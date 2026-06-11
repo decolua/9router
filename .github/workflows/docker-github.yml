@@ -8,7 +8,7 @@ name: Docker
 on:
   push:
     # Publish semver tags as releases.
-    tags: [ 'v*.*.*' ]
+    tags: [ 'v*.*.*-v*' ]
 
 env:
   # Use docker.io for Docker Hub if empty
