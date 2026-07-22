@@ -10,6 +10,7 @@ import { buildRequestDetail, extractRequestConfig, saveUsageStats, formatDoneLin
 import { ROLE, RESPONSES_ITEM } from "../../translator/schema/index.js";
 import { responsesToolCalls } from "../../translator/index.js";
 import { extractReasoningText } from "../../translator/concerns/reasoning.js";
+import { applyReasoningVisibility } from "../../utils/reasoningVisibility.js";
 
 // Responses-API providers (e.g. codex) may emit SSE without content-type + use Responses output shape
 const isResponsesProvider = (p) => PROVIDERS[p]?.format === FORMATS.OPENAI_RESPONSES;
@@ -332,16 +333,12 @@ async function readForcedSSE({ providerResponse, sourceFormat, targetFormat, pro
     // a 90%-cached request from a cheap one without this.
     if (usage && Object.keys(usage).length > 0) parsed.usage = usage;
 
-    // Strip reasoning_content only when content is non-empty.
-    // When content is empty (e.g. thinking models that used all tokens for reasoning),
-    // reasoning_content is the only useful output and must be preserved.
-    // Previously this was unconditional, which broke Qwen3.5, Claude extended thinking, etc.
-    if (parsed?.choices) {
-      for (const choice of parsed.choices) {
-        if (choice?.message?.reasoning_content && choice.message.content) {
-          delete choice.message.reasoning_content;
-        }
-      }
+    // reasoning_content is kept by default; only an explicit opt-out drops it.
+    // Skip for Claude/Responses clients so openAICompletionToClaudeMessage /
+    // chatCompletionToResponses can still turn reasoning_content into native
+    // thinking/reasoning blocks.
+    if (sourceFormat !== FORMATS.CLAUDE && sourceFormat !== FORMATS.OPENAI_RESPONSES) {
+      applyReasoningVisibility(parsed, clientRawRequest);
     }
 
     // A Responses-format client (e.g. Codex) forced this provider to stream,

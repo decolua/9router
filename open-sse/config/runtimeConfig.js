@@ -144,6 +144,14 @@ export const DEFAULT_MIN_TOKENS = 32000;
 
 export const TOKEN_SAVER_HEADER = "x-9router-token-saver";
 
+// Opt-out for reasoning_content on non-streaming responses. Send "off" to get the
+// legacy strip behaviour introduced in #517 (field dropped whenever content is
+// non-empty) for clients whose JSON parser rejects the non-standard field; send
+// "on" to keep reasoning even when STRIP_REASONING_CONTENT is enabled. Env
+// STRIP_REASONING_CONTENT flips the default for a whole deployment. See
+// utils/reasoningVisibility.js.
+export const REASONING_HEADER = "x-9router-reasoning";
+
 // Retry config for 429 responses (legacy - kept for backward compatibility)
 export const RETRY_CONFIG = {
   maxAttempts: 2,
