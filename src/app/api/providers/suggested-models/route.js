@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { FILTERS } from "./filters.js";
+import { normalizeDiscoveredModels } from "@/shared/utils/modelTokenLimits";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +27,9 @@ export async function GET(request) {
     const raw = json.data ?? json.models ?? json;
     // Object-shaped catalogs (minimax-code's {providers:[…]}) ride in as a
     // single-element array so every filter keeps an array input contract.
-    const data = filter(Array.isArray(raw) ? raw : typeof raw === "object" && raw !== null ? [raw] : []);
+    const data = normalizeDiscoveredModels(
+      filter(Array.isArray(raw) ? raw : typeof raw === "object" && raw !== null ? [raw] : []),
+    );
     return NextResponse.json({ data });
   } catch {
     return NextResponse.json({ data: [] });

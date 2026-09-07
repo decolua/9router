@@ -5,12 +5,19 @@ import { AI_MODELS } from "@/shared/constants/config";
 import { getProviderAlias, ALIAS_TO_ID } from "@/shared/constants/providers";
 import { getCapabilitiesForModel } from "open-sse/providers/capabilities.js";
 import { getThinkingLevels } from "open-sse/providers/thinkingLevels.js";
+import { applyModelLimitsToCaps, withoutModelLimits } from "@/shared/utils/modelTokenLimits";
 
 // GET /api/models - Get models with aliases
 export async function GET() {
   try {
     const modelAliases = await getModelAliases();
     const disabled = await getDisabledModels();
+    const allCustomModels = await getCustomModels();
+    const customByFullModel = new Map(
+      allCustomModels
+        .filter((m) => m?.providerAlias && m?.id && (m.kind || m.type || "llm") === "llm")
+        .map((m) => [`${m.providerAlias}/${m.id}`, m]),
+    );
 
     const models = AI_MODELS
       .filter((m) => {
@@ -24,6 +31,7 @@ export async function GET() {
         const routedModel = `${providerAlias}/${m.model}`;
         const c = getCapabilitiesForModel(m.provider, m.model);
         const thinkingLevels = getThinkingLevels(m.provider, m.model);
+        const custom = customByFullModel.get(fullModel) || customByFullModel.get(routedModel);
         return {
           ...m,
           fullModel,
@@ -32,13 +40,13 @@ export async function GET() {
           // Same per-model set /v1/models already publishes, so CLI-tool cards can
           // seed thinking levels instead of guessing them (Pi, opencode).
           ...(Array.isArray(thinkingLevels) && thinkingLevels.length > 0 ? { thinking_levels: thinkingLevels } : {}),
-          caps: {
+          caps: applyModelLimitsToCaps({
             vision: c.vision,
             search: c.search,
             reasoning: c.reasoning,
             contextWindow: c.contextWindow,
             maxOutput: c.maxOutput,
-          },
+          }, custom),
         };
       });
 
@@ -53,7 +61,7 @@ export async function GET() {
     // provider-scoped entries and falls back to the generic patterns.
     const seenFull = new Set(models.map((m) => m.fullModel));
     const seenRouted = new Set(models.map((m) => m.routedModel));
-    const customModels = (await getCustomModels()).filter((m) => {
+    const customModels = allCustomModels.filter((m) => {
       if (!m?.id || (m.kind || m.type || "llm") !== "llm") return false;
       if (seenRouted.has(`${m.providerAlias}/${m.id}`)) return false;
       return !seenFull.has(`${m.providerAlias}/${m.id}`);
@@ -71,14 +79,13 @@ export async function GET() {
         routedModel: fullModel,
         alias: modelAliases[fullModel] || m.id,
         ...(Array.isArray(thinkingLevels) && thinkingLevels.length > 0 ? { thinking_levels: thinkingLevels } : {}),
-        caps: {
+        caps: applyModelLimitsToCaps({
+          ...withoutModelLimits(c),
           vision: c.vision,
           search: c.search,
           reasoning: c.reasoning,
-          contextWindow: c.contextWindow,
-          maxOutput: c.maxOutput,
           ...(m.caps || {}),
-        },
+        }, m),
       });
     }
 
