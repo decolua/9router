@@ -26,6 +26,7 @@ import { installCodeBuddyMetadataSource } from "open-sse/providers/codebuddyMeta
 import { getCapabilitiesForModel } from "open-sse/providers/capabilities.js";
 import { getThinkingLevels } from "open-sse/providers/thinkingLevels.js";
 import codexProvider from "open-sse/providers/registry/codex.js";
+import { normalizeDiscoveredModel } from "@/shared/utils/modelTokenLimits";
 
 /**
  * Fill in what the provider omitted, in the field names the pickers already read.
@@ -647,6 +648,10 @@ function normalizeCatalog(provider, rows) {
       if (["string", "number", "boolean"].includes(typeof value)) model[key] = value;
       if (key === "supportedEffortLevels" && Array.isArray(value)) model[key] = value.filter((v) => typeof v === "string");
     }
+    // Keep the limits the provider itself reported in caps, before
+    // withModelCapabilities fills gaps from the local tables.
+    const { caps } = normalizeDiscoveredModel(m);
+    if (caps) model.caps = caps;
     if (provider === "nous") model.upstreamModelId = id;
     if (provider === "kiro" || provider === "kimchi") model.capabilities = m.capabilities;
     if (provider === "zed" && m.supportsTools) model.capabilities = { tools: true };

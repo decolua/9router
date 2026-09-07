@@ -8,7 +8,7 @@ import { ALIAS_TO_ID } from "@/shared/constants/providers";
 let cache = null; // { byFull, byId } | null
 let inflight = null;
 
-function buildMaps(models) {
+export function buildMaps(models) {
   const byFull = {};
   const byId = {};
   for (const m of models || []) {
@@ -46,9 +46,11 @@ function loadModelCaps() {
 export function resolveCaps(byFull, byId, key) {
   if (!key) return null;
   if (byFull[key]) return byFull[key];
-  const bare = key.includes("/") ? key.slice(key.indexOf("/") + 1) : key;
-  if (byId[bare]) return byId[bare];
-  const alias = key.includes("/") ? key.slice(0, key.indexOf("/")) : null;
+  const qualified = key.includes("/");
+  const bare = qualified ? key.slice(key.indexOf("/") + 1) : key;
+  // Do not leak custom limits from another provider with the same model ID.
+  if (!qualified && byId[bare]) return byId[bare];
+  const alias = qualified ? key.slice(0, key.indexOf("/")) : null;
   const provider = alias ? (ALIAS_TO_ID[alias] || alias) : null;
   const c = getCapabilitiesForModel(provider, bare);
   return {

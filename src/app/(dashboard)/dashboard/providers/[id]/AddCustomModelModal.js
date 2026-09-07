@@ -11,6 +11,8 @@ export default function AddCustomModelModal({ isOpen, providerAlias, providerDis
   const [modelId, setModelId] = useState("");
   const [caps, setCaps] = useState(defaultCaps);
   const [modelType, setModelType] = useState("llm");
+  const [contextWindow, setContextWindow] = useState("");
+  const [maxOutput, setMaxOutput] = useState("");
   const [testStatus, setTestStatus] = useState(null); // null | "testing" | "ok" | "error"
   const [testError, setTestError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -19,7 +21,16 @@ export default function AddCustomModelModal({ isOpen, providerAlias, providerDis
 
   // Reset state when modal opens
   useEffect(() => {
-    if (isOpen) { setModelId(""); setCaps(defaultCaps()); setModelType("llm"); setTransport(""); setTestStatus(null); setTestError(""); }
+    if (isOpen) {
+      setModelId("");
+      setCaps(defaultCaps());
+      setModelType("llm");
+      setTransport("");
+      setContextWindow("");
+      setMaxOutput("");
+      setTestStatus(null);
+      setTestError("");
+    }
   }, [isOpen]);
 
   // Strip provider's own alias prefix (e.g. "cc/model" -> "model" for cc provider)
@@ -53,7 +64,12 @@ export default function AddCustomModelModal({ isOpen, providerAlias, providerDis
     if (!cleanId || saving) return;
     setSaving(true);
     try {
-      await onSave(cleanId, modelType, modelType === "llm" ? caps : undefined, modelType === "stt" ? transport : null);
+      const llmCaps = {
+        ...caps,
+        ...(contextWindow ? { contextWindow: Number(contextWindow) } : {}),
+        ...(maxOutput ? { maxOutput: Number(maxOutput) } : {}),
+      };
+      await onSave(cleanId, modelType, modelType === "llm" ? llmCaps : undefined, modelType === "stt" ? transport : null);
     } finally {
       setSaving(false);
     }
@@ -140,6 +156,33 @@ export default function AddCustomModelModal({ isOpen, providerAlias, providerDis
             hint="Realtime transport marker for the STT dispatcher. Empty keeps the provider's REST format."
           />
         )}
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label className="text-sm font-medium mb-1.5 block">Context window</label>
+            <input
+              type="number"
+              min="1"
+              step="1"
+              value={contextWindow}
+              onChange={(e) => setContextWindow(e.target.value)}
+              placeholder="Optional, in tokens"
+              className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-background focus:outline-none focus:border-primary"
+            />
+          </div>
+          <div>
+            <label className="text-sm font-medium mb-1.5 block">Maximum output</label>
+            <input
+              type="number"
+              min="1"
+              step="1"
+              value={maxOutput}
+              onChange={(e) => setMaxOutput(e.target.value)}
+              placeholder="Optional, in tokens"
+              className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-background focus:outline-none focus:border-primary"
+            />
+          </div>
+        </div>
 
         {/* Test result */}
         {testStatus === "ok" && (

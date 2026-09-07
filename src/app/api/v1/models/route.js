@@ -29,6 +29,7 @@ import { resolveConnectionProxyConfig } from "@/lib/network/connectionProxy";
 import { capabilitiesFromServiceKind, getCapabilitiesForModel, aggregateComboCapabilities } from "open-sse/providers/capabilities.js";
 import { getThinkingLevels } from "open-sse/providers/thinkingLevels.js";
 import { getAzureDeploymentPool } from "open-sse/providers/azureDeployment.js";
+import { applyModelLimitsToCaps, modelLimitsForOpenAI, withoutModelLimits } from "@/shared/utils/modelTokenLimits";
 
 // Qoder shares one live resolver across intl (qoder) and CN (qoder-cn); the
 // credentials carry the provider id so qoderModels picks the right region's
@@ -418,6 +419,17 @@ function comboSeatLimits(combo, combosByName, visiting = new Set()) {
   };
 }
 
+function withLlmMetadata(entry, caps) {
+  if (!caps) return entry;
+  return { ...entry, capabilities: caps, ...modelLimitsForOpenAI({ caps }) };
+}
+
+function customModelCaps(customModel, fallbackCaps, useLimitFallback) {
+  if (!customModel) return fallbackCaps;
+  const base = useLimitFallback ? fallbackCaps : withoutModelLimits(fallbackCaps);
+  return applyModelLimitsToCaps({ ...base, ...(customModel.caps || {}) }, customModel);
+}
+
 /**
  * Build OpenAI-format models list filtered by service kinds.
  * @param {string[]} kindFilter - List of service kinds to include (e.g. ["llm"], ["webSearch","webFetch"]).
@@ -542,12 +554,18 @@ export async function buildModelsList(kindFilter, options = {}) {
       for (const model of providerModels) {
         if (!kindFilter.includes(modelKind(model))) continue;
         if (isDisabled(alias, model.id) || isDisabled(providerId, model.id)) continue;
-        models.push({
+        const customModel = customModels.find((item) =>
+          item?.providerAlias === alias && item.id === model.id && (item.kind || item.type || LLM_KIND) === LLM_KIND
+        );
+        const entry = {
           id: `${alias}/${model.id}`,
           object: "model",
           owned_by: alias,
-          capabilities: getCapabilitiesForModel(alias, model.id),
-        });
+        };
+        const caps = getCapabilitiesForModel(providerId, model.id);
+        models.push(modelKind(model) === LLM_KIND
+          ? withLlmMetadata(entry, customModelCaps(customModel, caps, true))
+          : { ...entry, capabilities: caps });
       }
     }
 
@@ -561,11 +579,16 @@ export async function buildModelsList(kindFilter, options = {}) {
       const modelId = String(customModel.id).trim();
       if (!modelId) continue;
 
-      models.push({
+      const caps = customModelCaps(
+        customModel,
+        getCapabilitiesForModel(providerAlias, modelId),
+        false,
+      );
+      models.push(withLlmMetadata({
         id: `${providerAlias}/${modelId}`,
         object: "model",
         owned_by: providerAlias,
-      });
+      }, caps));
     }
   } else {
     for (const [providerId, conn] of activeConnectionByProvider.entries()) {
@@ -599,6 +622,7 @@ export async function buildModelsList(kindFilter, options = {}) {
       const staticModelKindById = new Map(
         providerModels.map((m) => [m.id, modelKind(m)])
       );
+      const staticModelIds = new Set(providerModels.map((m) => m.id));
       let liveModelKindById = new Map();
       let liveById = new Map();
 
@@ -665,6 +689,7 @@ export async function buildModelsList(kindFilter, options = {}) {
         .filter((modelId) => typeof modelId === "string" && modelId.trim() !== "");
 
       const customModelKindById = new Map();
+      const customModelById = new Map();
       const customModelIds = customModels
         .filter((m) => {
           if (!m?.id) return false;
@@ -677,7 +702,10 @@ export async function buildModelsList(kindFilter, options = {}) {
         })
         .map((m) => {
           const modelId = String(m.id).trim();
-          if (modelId) customModelKindById.set(modelId, getModelKind(m) || LLM_KIND);
+          if (modelId) {
+            customModelKindById.set(modelId, getModelKind(m) || LLM_KIND);
+            customModelById.set(modelId, m);
+          }
           return modelId;
         })
         .filter((modelId) => modelId !== "");
@@ -733,16 +761,21 @@ export async function buildModelsList(kindFilter, options = {}) {
         if (!liveCaps && !serviceCaps && kind === LLM_KIND) {
           staticCaps = getCapabilitiesForModel(providerId, modelId, catalogProvider);
         }
-        const caps = liveCaps || serviceCaps || staticCaps;
-        if (caps) {
-          model.capabilities = liveModel && kind === LLM_KIND ? {
+        let caps = liveCaps || serviceCaps || staticCaps;
+        if (caps && liveModel && kind === LLM_KIND) {
+          caps = {
             ...caps,
             ...(Number.isFinite(liveModel.contextLength) && { contextWindow: liveModel.contextLength }),
             ...(Number.isFinite(liveModel.maxOutputTokens) && { maxOutput: liveModel.maxOutputTokens }),
             ...(typeof liveModel.isVL === "boolean" && { vision: liveModel.isVL }),
             ...(typeof liveModel.isReasoning === "boolean" && { reasoning: liveModel.isReasoning }),
-          } : caps;
+          };
         }
+        const customModel = customModelById.get(modelId);
+        if (customModel && (kind === LLM_KIND || allowAsLlm)) {
+          caps = customModelCaps(customModel, caps || getCapabilitiesForModel(providerId, modelId, catalogProvider), staticModelIds.has(modelId));
+        }
+        if (caps) model.capabilities = caps;
         // Token limits under the snake_case names the OpenAI/OpenRouter
         // convention uses. `capabilities.contextWindow` is camelCase and nested,
         // so clients matching context_length find nothing, fall back to guessing
@@ -756,13 +789,15 @@ export async function buildModelsList(kindFilter, options = {}) {
           // Live-catalog and service-kind capabilities are usually partial
           // (often just { tools: true }), so fill the gaps from the static
           // table rather than emitting null and leaving clients to guess.
-          if ((!Number.isFinite(contextWindow) || !Number.isFinite(maxOutput)) && !staticCaps) {
+          if ((!Number.isFinite(contextWindow) || !Number.isFinite(maxOutput)) && !staticCaps && !customModel) {
             staticCaps = getCapabilitiesForModel(providerId, modelId, catalogProvider);
             if (!Number.isFinite(contextWindow)) contextWindow = staticCaps.contextWindow;
             if (!Number.isFinite(maxOutput)) maxOutput = staticCaps.maxOutput;
           }
           if (Number.isFinite(contextWindow)) model.context_length = contextWindow;
+          if (Number.isFinite(contextWindow)) model.max_input_tokens = contextWindow;
           if (Number.isFinite(maxOutput)) model.max_completion_tokens = maxOutput;
+          if (Number.isFinite(maxOutput)) model.max_output_tokens = maxOutput;
           // Selectable reasoning levels (the set the dashboard picker shows) so clients
           // can build their effort selector from the gateway instead of keeping a
           // per-model table. Omitted when the model has no reasoning.

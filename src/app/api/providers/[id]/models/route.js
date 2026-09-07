@@ -4,6 +4,7 @@ import { isOpenAICompatibleProvider, isAnthropicCompatibleProvider } from "@/sha
 import { supportsLiveCatalog } from "@/shared/utils/selectableModels";
 import { withModelCapabilities, discoverConnectionModels } from "@/lib/modelCatalog/discovery";
 import { getProviderCatalog } from "@/lib/modelCatalog/sync";
+import { normalizeDiscoveredModels } from "@/shared/utils/modelTokenLimits";
 
 /**
  * GET /api/providers/[id]/models - Get models list from provider
@@ -45,7 +46,7 @@ async function listModels({ params }, forceRefresh) {
       }
 
       const data = await response.json();
-      const models = data.data || data.models || [];
+      const models = normalizeDiscoveredModels(data.data || data.models || []);
 
       return NextResponse.json({
         provider: connection.provider,
@@ -86,7 +87,7 @@ async function listModels({ params }, forceRefresh) {
       }
 
       const data = await response.json();
-      const models = data.data || data.models || [];
+      const models = normalizeDiscoveredModels(data.data || data.models || []);
 
       return NextResponse.json({
         provider: connection.provider,
