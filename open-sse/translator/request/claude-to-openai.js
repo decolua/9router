@@ -4,6 +4,7 @@ import { adjustMaxTokens } from "../formats/maxTokens.js";
 import { encodeDataUri } from "../concerns/image.js";
 import { ROLE, OPENAI_BLOCK, CLAUDE_BLOCK } from "../schema/index.js";
 import { collapseTextParts, stripAnthropicBillingHeader } from "../concerns/message.js";
+import { chatStrictFrom } from "../concerns/toolStrict.js";
 
 // Convert Claude request to OpenAI format
 export function claudeToOpenAIRequest(model, body, stream, credentials, opts = {}) {
@@ -85,7 +86,8 @@ export function claudeToOpenAIRequest(model, body, stream, credentials, opts = {
       function: {
         name: tool.name,
         description: String(tool.description || ""),
-        parameters: tool.input_schema || { type: "object", properties: {} }
+        parameters: tool.input_schema || { type: "object", properties: {} },
+        ...chatStrictFrom(tool)
       }
     }));
   }
