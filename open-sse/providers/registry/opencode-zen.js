@@ -25,7 +25,9 @@ export default {
   oauth: OPENCODE_CONSOLE_OAUTH,
   transport: {
     baseUrl: "https://opencode.ai/zen/v1/chat/completions",
-    headers: {},
+    headers: {
+      "x-opencode-client": "desktop",
+    },
     usage: {
       url: "https://opencode.ai/zen/v1/usage",
     },
