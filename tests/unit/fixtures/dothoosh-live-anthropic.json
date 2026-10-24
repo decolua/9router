@@ -1,0 +1,274 @@
+{
+  "data": [
+    {
+      "type": "model",
+      "id": "claude-fable-5-1",
+      "display_name": "Claude Fable 5.1",
+      "created_at": "2026-08-28T00:00:00Z",
+      "name": "Claude Fable 5.1",
+      "context_length": 1000000,
+      "architecture": {
+        "modality": "text->text",
+        "input_modalities": [
+          "text"
+        ],
+        "output_modalities": [
+          "text"
+        ]
+      },
+      "top_provider": {
+        "context_length": 1000000,
+        "max_completion_tokens": 128000,
+        "is_moderated": false
+      },
+      "pricing": {
+        "prompt": "0.000012833334",
+        "completion": "0.000064166669",
+        "input_cache_read": "0.000000320835",
+        "input_cache_write": "0.000016041668",
+        "input_cache_write_1h": "0.000025666668",
+        "request": "0"
+      },
+      "supported_parameters": [
+        "include_reasoning",
+        "max_tokens",
+        "reasoning",
+        "tool_choice",
+        "tools"
+      ]
+    },
+    {
+      "type": "model",
+      "id": "claude-fable-5-2",
+      "display_name": "Claude Fable 5.2",
+      "created_at": "2026-11-09T18:30:00Z",
+      "name": "Claude Fable 5.2",
+      "context_length": 1000000,
+      "architecture": {
+        "modality": "text->text",
+        "input_modalities": [
+          "text"
+        ],
+        "output_modalities": [
+          "text"
+        ]
+      },
+      "top_provider": {
+        "context_length": 1000000,
+        "max_completion_tokens": 128000,
+        "is_moderated": false
+      },
+      "pricing": {
+        "prompt": "0.00001026667",
+        "completion": "0.000051333336",
+        "input_cache_read": "0.000000256669",
+        "input_cache_write": "0.000012833334",
+        "input_cache_write_1h": "0.000020533336",
+        "request": "0"
+      },
+      "supported_parameters": [
+        "include_reasoning",
+        "max_tokens",
+        "reasoning",
+        "tool_choice",
+        "tools"
+      ]
+    },
+    {
+      "type": "model",
+      "id": "claude-haiku-5-5",
+      "display_name": "Claude Haiku 5.5",
+      "created_at": "2026-10-07T18:00:00Z",
+      "name": "Claude Haiku 5.5",
+      "context_length": 1000000,
+      "architecture": {
+        "modality": "text->text",
+        "input_modalities": [
+          "text"
+        ],
+        "output_modalities": [
+          "text"
+        ]
+      },
+      "top_provider": {
+        "context_length": 1000000,
+        "max_completion_tokens": 128000,
+        "is_moderated": false
+      },
+      "pricing": {
+        "prompt": "0.000000128336",
+        "completion": "0.000000641667",
+        "input_cache_read": "0.000000012835",
+        "input_cache_write": "0.000000160418",
+        "input_cache_write_1h": "0.000000256669",
+        "request": "0"
+      },
+      "pricing_tiers": [
+        {
+          "above_input_tokens": 100000,
+          "prompt": "0.000000641667",
+          "completion": "0.000003208334",
+          "input_cache_read": "0.00000006417",
+          "input_cache_write": "0.000000802084",
+          "input_cache_write_1h": "0.000001283334"
+        }
+      ],
+      "supported_parameters": [
+        "include_reasoning",
+        "max_tokens",
+        "reasoning",
+        "tool_choice",
+        "tools"
+      ]
+    },
+    {
+      "type": "model",
+      "id": "claude-opus-5-5",
+      "display_name": "Claude Opus 5.5",
+      "created_at": "2026-09-21T16:24:00Z",
+      "name": "Claude Opus 5.5",
+      "context_length": 1000000,
+      "architecture": {
+        "modality": "text->text",
+        "input_modalities": [
+          "text"
+        ],
+        "output_modalities": [
+          "text"
+        ]
+      },
+      "top_provider": {
+        "context_length": 1000000,
+        "max_completion_tokens": 128000,
+        "is_moderated": false
+      },
+      "pricing": {
+        "prompt": "0.000005133335",
+        "completion": "0.000025666668",
+        "input_cache_read": "0.000000256669",
+        "input_cache_write": "0.000006416669",
+        "input_cache_write_1h": "0.00001026667",
+        "request": "0"
+      },
+      "supported_parameters": [
+        "include_reasoning",
+        "max_tokens",
+        "reasoning",
+        "tool_choice",
+        "tools"
+      ]
+    },
+    {
+      "type": "model",
+      "id": "claude-sonnet-5-5",
+      "display_name": "Claude Sonnet 5.5",
+      "created_at": "2026-09-28T00:00:00Z",
+      "name": "Claude Sonnet 5.5",
+      "context_length": 1000000,
+      "architecture": {
+        "modality": "text->text",
+        "input_modalities": [
+          "text"
+        ],
+        "output_modalities": [
+          "text"
+        ]
+      },
+      "top_provider": {
+        "context_length": 1000000,
+        "max_completion_tokens": 128000,
+        "is_moderated": false
+      },
+      "pricing": {
+        "prompt": "0.000002566667",
+        "completion": "0.000012833334",
+        "input_cache_read": "0.000000128336",
+        "input_cache_write": "0.000003208334",
+        "input_cache_write_1h": "0.000005133335",
+        "request": "0"
+      },
+      "supported_parameters": [
+        "include_reasoning",
+        "max_tokens",
+        "reasoning",
+        "tool_choice",
+        "tools"
+      ]
+    },
+    {
+      "type": "model",
+      "id": "deepseek-flash",
+      "display_name": "DeepSeek V4.1 Flash",
+      "created_at": "2026-10-15T11:03:41Z",
+      "name": "DeepSeek V4.1 Flash",
+      "context_length": 1048576,
+      "architecture": {
+        "modality": "text->text",
+        "input_modalities": [
+          "text"
+        ],
+        "output_modalities": [
+          "text"
+        ]
+      },
+      "top_provider": {
+        "context_length": 1048576,
+        "max_completion_tokens": 393216,
+        "is_moderated": false
+      },
+      "pricing": {
+        "prompt": "0.000000385001",
+        "completion": "0.000001540002",
+        "input_cache_read": "0.000000007702",
+        "request": "0"
+      },
+      "supported_parameters": [
+        "include_reasoning",
+        "max_tokens",
+        "reasoning",
+        "tool_choice",
+        "tools"
+      ]
+    },
+    {
+      "type": "model",
+      "id": "deepseek-v4-pro",
+      "display_name": "DeepSeek V4 Pro",
+      "created_at": "2026-10-15T11:03:41Z",
+      "name": "DeepSeek V4 Pro",
+      "context_length": 1048576,
+      "architecture": {
+        "modality": "text->text",
+        "input_modalities": [
+          "text"
+        ],
+        "output_modalities": [
+          "text"
+        ]
+      },
+      "top_provider": {
+        "context_length": 1048576,
+        "max_completion_tokens": 393216,
+        "is_moderated": false
+      },
+      "pricing": {
+        "prompt": "0.000001694001",
+        "completion": "0.000005082003",
+        "input_cache_read": "0.000000056468",
+        "request": "0"
+      },
+      "supported_parameters": [
+        "include_reasoning",
+        "max_tokens",
+        "reasoning",
+        "tool_choice",
+        "tools"
+      ]
+    }
+  ],
+  "has_more": false,
+  "first_id": "claude-fable-5-1",
+  "last_id": "deepseek-v4-pro",
+  "catalog_version": "sha256:7_mOTYOCoieFoK7mirqL1lSIS1SM79vNJkC1qCj8EZg",
+  "pricing_version": "public-v1789"
+}
