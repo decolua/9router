@@ -2,14 +2,14 @@ import { createServer } from "node:http";
 import { once } from "node:events";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { handleChatCore } from "../../open-sse/handlers/chatCore.js";
+import { formatDoneLine } from "../../open-sse/handlers/chatCore/requestDetail.js";
 
-const { logTargetRequest, trackPendingRequest } = vi.hoisted(() => ({
-  logTargetRequest: vi.fn(), trackPendingRequest: vi.fn(),
+const { logTargetRequest, trackPendingRequest, saveRequestDetail } = vi.hoisted(() => ({
+  logTargetRequest: vi.fn(), trackPendingRequest: vi.fn(), saveRequestDetail: vi.fn(async () => {}),
 }));
 
 vi.mock("@/lib/usageDb.js", () => ({
-  trackPendingRequest,
-  saveRequestDetail: async () => {},
+  trackPendingRequest, saveRequestDetail,
   appendRequestLog: async () => {},
   saveRequestUsage: async () => {},
 }));
@@ -142,6 +142,9 @@ describe("loopback 9router stream resets", () => {
       expect(trackPendingRequest.mock.calls).toEqual([
         [model, provider, connectionId, true], [model, provider, connectionId, false, !recovers],
       ]);
+      expect(saveRequestDetail).toHaveBeenLastCalledWith(expect.objectContaining({
+        status: recovers ? "success" : "error", streamTelemetry: expect.objectContaining({ attemptCount: 2 }),
+      }));
     });
   });
 
@@ -166,6 +169,10 @@ describe("loopback 9router stream resets", () => {
       expect(attempts).toHaveLength(1);
       expect(onRequestSuccess).not.toHaveBeenCalled();
       expect(log.errorLine).toHaveBeenCalledWith(expect.any(String), expect.any(String), expect.stringContaining("UPSTREAM ERROR"));
+      expect(saveRequestDetail).toHaveBeenLastCalledWith(expect.objectContaining({
+        status: "interrupted",
+        streamTelemetry: expect.objectContaining({ attemptCount: 1, phase: "committed" }),
+      }));
     });
   });
 
@@ -182,6 +189,26 @@ describe("loopback 9router stream resets", () => {
       expect(log.line).toHaveBeenCalledWith(expect.any(String), expect.any(String), expect.stringContaining("DOWNSTREAM CANCELLED"));
       expect(log.errorLine).not.toHaveBeenCalled();
       expect(onRequestSuccess).not.toHaveBeenCalled();
+      expect(saveRequestDetail).toHaveBeenLastCalledWith(expect.objectContaining({
+        status: "cancelled", streamTelemetry: expect.objectContaining({ phase: "downstream" }),
+      }));
     });
+  });
+
+  it("formats canonicalized cache counts alongside reasoning, finish, estimated usage, and output limits", () => {
+    const line = formatDoneLine({
+      usage: {
+        input_tokens: 100,
+        output_tokens: 40,
+        cache_read_input_tokens: 200,
+        cache_creation_input_tokens: 50,
+        completion_tokens_details: { reasoning_tokens: 12 },
+        estimated: true,
+      },
+      latency: { ttft: 120, total: 950 },
+      finishReason: "length",
+      providerRequest: { max_output_tokens: 4096 },
+    });
+    expect(line).toBe("DONE 950ms · TTFT 120ms · IN 350 (CACHE ↻200 +50) · OUT 40 · REASONING 12 · FINISH length · USAGE estimated · max_output_tokens=4096");
   });
 });
