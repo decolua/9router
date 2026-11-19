@@ -17,7 +17,7 @@ import { v4 as uuidv4 } from "uuid";
 import { refreshKiroToken } from "../services/tokenRefresh.js";
 import { SSE_DONE, SSE_HEADERS } from "../utils/sseConstants.js";
 import { getCapabilitiesForModel } from "../providers/capabilities.js";
-import { STREAM_FIRST_CHUNK_TIMEOUT_MS } from "../config/runtimeConfig.js";
+import { STREAM_FIRST_CHUNK_TIMEOUT_MS, resolveStreamFetchTimeouts } from "../config/runtimeConfig.js";
 import { AWS_EVENTSTREAM } from "../config/awsConstants.js";
 import { crc32, parseEventFrame } from "../utils/awsEventStream.js";
 import { buildKiroIdentityHeaders } from "../shared/kiroIdentity.js";
@@ -445,13 +445,15 @@ export class KiroExecutor extends BaseExecutor {
 
     log?.debug?.("KIRO", `CreateResponse -> ${url} | model=${crBody.model}`);
 
+    const streamTimeouts = resolveStreamFetchTimeouts(this.config);
     let response;
     try {
       response = await proxyAwareFetch(url, {
         method: "POST",
         headers,
         body: JSON.stringify(crBody),
-        signal
+        signal,
+        ...streamTimeouts,
       }, proxyOptions);
 
       // Kiro upstream enforces a strict 1-concurrent-request window. If rapid sequential
@@ -464,7 +466,8 @@ export class KiroExecutor extends BaseExecutor {
             method: "POST",
             headers,
             body: JSON.stringify(crBody),
-            signal
+            signal,
+            ...streamTimeouts,
           }, proxyOptions);
         }
       }
