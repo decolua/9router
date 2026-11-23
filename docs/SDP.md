@@ -327,3 +327,42 @@
   - `docs/SDP.md`
 - **Status saat ini:** Selesai (Rebuilding container & verifikasi API).
 - **Catatan untuk AI selanjutnya (Handoff Note):** Root manifest `package.json` dan `cli/package.json` kini keduanya di versi `0.5.119`. Endpoint `/api/version` sekarang tahan terhadap inkonsistensi versi upstream. Volume `./data:/app/data` tetap utuh.
+
+### 2026-11-23 — Upstream Sync to v0.5.123 & Comprehensive Auto-Update Fix
+- **Tugas:**
+  1. Menjawab pertanyaan pengguna mengapa tombol "Update" belum berfungsi saat ada pembaruan resmi v0.5.123.
+  2. Melakukan sinkronisasi pembaruan upstream resmi ke versi `v0.5.123` (commit `5ae63d22`).
+  3. Menyelesaikan konflik git merge dan memperbaiki akar penyebab kegagalan tombol Update secara menyeluruh.
+- **Akar Masalah Tombol Update:**
+  1. **File Status `update-status.json` Terkunci Permissions:**
+     Pada update sebelumnya, file `update-status.json` dibuat di dalam container dan dimiliki oleh `100999:100999` dengan izin `-rw-rw-r--` (others: read-only). Meskipun direktori `/data` diatur ke `777`, Python `open(STATUS_FILE, "w")` yang berjalan sebagai `vnot` (UID 1000) gagal dengan `[Errno 13] Permission denied` karena izin write pada *file itu sendiri* tidak ada untuk others. Skrip `webhook.py` hanya mencoba `sudo chmod 777` pada *direktori*, bukan pada filenya atau me-remove file lama, sehingga penulisan status selalu gagal.
+  2. **Git Merge Conflict Menghentikan Proses Update Otomatis:**
+     Ketika tombol Update ditekan, `webhook.py` mengeksekusi `git merge master`. Terjadi konflik pada 4 file:
+     - `open-sse/handlers/systemoneCore.js` (validasi payload System One dan selector Clairic).
+     - `package.json` (versi `0.5.119` vs `0.5.123`).
+     - `src/app/api/models/test/ping.js` (probe STT, SystemOne, dan parameter timeout).
+     - `src/sse/handlers/systemone.js` (validasi payload fields/questions).
+     Karena terjadi konflik, `webhook.py` secara aman menjalankan `git merge --abort` dan mencoba menulis status error/conflict. Namun karena file status tidak dapat ditulis (poin 1), pesan konflik tidak pernah sampai ke antarmuka web, menyebabkan frontend polling terjebak hingga timeout 5 menit.
+- **Penyelesaian:**
+  1. **Resolusi Konflik Git (v0.5.123):**
+     - Menyelesaikan konflik pada `open-sse/handlers/systemoneCore.js` dengan mengadopsi fungsi upstream `validateSystemonePayload` sambil mempertahankan pemetaan khusus model Clairic Cloudflare AI.
+     - Menyelesaikan konflik pada `src/sse/handlers/systemone.js` dengan mendelegasikan validasi ke `systemoneCore.js`.
+     - Menyelesaikan konflik pada `src/app/api/models/test/ping.js` dengan memadukan struktur probe baru upstream dan `timeoutMs || 15000`.
+     - Menggabungkan upstream `master` (v0.5.123) ke dalam `vnot-production`.
+  2. **Perbaikan Tuntas Hak Akses File Status:**
+     - Memperbarui `webhook.py` agar jika file status ada namun tidak berizin tulis untuk user saat ini, file tersebut dihapus terlebih dahulu (`os.remove` / `sudo rm -f`), lalu ditulis kembali dan diatur ke `chmod 0666`.
+     - Memperbarui `/entrypoint.sh` di `Dockerfile` untuk memastikan `chmod 666 /app/data/update-status.json` saat container berjalan.
+     - Merestart service daemon `9router-updater.service`.
+  3. **Build & Verifikasi:**
+     - Menjalankan `docker compose up -d --build` untuk menerapkan kode v0.5.123.
+     - Membersihkan cache build Docker.
+- **File yang diubah/dibuat:**
+  - `open-sse/handlers/systemoneCore.js`
+  - `package.json`
+  - `src/app/api/models/test/ping.js`
+  - `src/sse/handlers/systemone.js`
+  - `Dockerfile`
+  - `/home/vnot/utils/9router-updater/webhook.py`
+  - `docs/SDP.md`
+- **Status saat ini:** Selesai (Rebuild & Verifikasi).
+- **Catatan untuk AI selanjutnya (Handoff Note):** Branch `vnot-production` kini berbasis `v0.5.123`. Webhook updater kini kebal terhadap issue permission file status. Bind mount `./data:/app/data` terjaga utuh.
