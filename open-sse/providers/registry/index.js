@@ -156,6 +156,7 @@ import p159 from "./desearch.js";
 import p160 from "./google-ai-plan.js";
 import p161 from "./chatgpt.js";
 import qwenwork from "./qwenwork.js";
+import qwenworkEnterprise from "./qwenwork-enterprise.js";
 export default [
   p0,
   p1,
@@ -312,4 +313,5 @@ export default [
   p160,
   p161,
   qwenwork,
+  qwenworkEnterprise,
 ];
