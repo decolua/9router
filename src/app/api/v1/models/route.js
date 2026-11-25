@@ -10,6 +10,7 @@ import {
 import { getProviderConnections, getCombos, getCustomModels, getModelAliases } from "@/lib/localDb";
 import { getDisabledModels } from "@/lib/disabledModelsDb";
 import { getKeyAccessContext, filterModelsListForKey } from "@/sse/services/keyAccess.js";
+import { isConnectionBlockedBySchedule } from "@/shared/services/providerSchedule";
 import { resolveKiroModels } from "open-sse/services/kiroModels.js";
 import { resolveKimchiModels } from "open-sse/services/kimchiModels.js";
 import { resolveQoderModels, routableQoderModels } from "open-sse/services/qoderModels.js";
@@ -371,7 +372,8 @@ export async function buildModelsList(kindFilter, options = {}) {
   let connections = [];
   try {
     connections = await getProviderConnections();
-    connections = connections.filter(c => c.isActive !== false);
+    const nowMs = Date.now();
+    connections = connections.filter(c => c.isActive !== false && !isConnectionBlockedBySchedule(c, nowMs));
   } catch (e) {
     console.log("Could not fetch providers, returning all models");
   }

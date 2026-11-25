@@ -25,6 +25,7 @@ import BulkImportCodexModal from "./BulkImportCodexModal";
 import BulkImportGrokCliModal from "./BulkImportGrokCliModal";
 import CustomConfigCard from "./CustomConfigCard";
 import AutoPingScheduleModal from "./AutoPingScheduleModal";
+import ProviderScheduleModal from "./ProviderScheduleModal";
 import WebLoginButton, { WEB_LOGIN_PROVIDERS } from "../components/WebLoginButton.js";
 import MinimaxLeaseButton from "../components/MinimaxLeaseButton.js";
 import { getScheduleSlotLabels } from "@/shared/services/quotaPingSchedule";
@@ -82,6 +83,7 @@ export default function ProviderDetailPage() {
   const [thinkingMode, setThinkingMode] = useState("auto");
   const [autoPing, setAutoPing] = useState({ enabled: false, connections: {}, schedules: {} });
   const [scheduleConnection, setScheduleConnection] = useState(null);
+  const [providerScheduleTarget, setProviderScheduleTarget] = useState(null);
   const [suggestedModels, setSuggestedModels] = useState([]);
   const [liveModels, setLiveModels] = useState([]);
   // Live-catalog fetch warning/error (surfaced for zed only; cursor behavior unchanged).
@@ -477,6 +479,25 @@ export default function ProviderDetailPage() {
       connections: { ...autoPing.connections, [connectionId]: reactive },
       schedules: { ...autoPing.schedules, [connectionId]: schedule },
     });
+  };
+
+  const handleSaveProviderSchedule = async (connectionId, schedule) => {
+    try {
+      const res = await fetch(`/api/providers/${connectionId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ providerSchedule: schedule }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        console.log("Error saving active window:", data.error || res.status);
+        return;
+      }
+      // The API applies the window immediately; reload to pick up isActive.
+      await fetchConnections();
+    } catch (error) {
+      console.log("Error saving active window:", error);
+    }
   };
 
   useEffect(() => {
@@ -1108,6 +1129,7 @@ export default function ProviderDetailPage() {
                   setShowEditModal(true);
                 }}
                 onDelete={() => handleDelete(conn.id)}
+                onConfigureSchedule={() => setProviderScheduleTarget(conn)}
                 oneByOneStatus={oneByOneResults[conn.id] || null}
               />
             </div>
@@ -2000,6 +2022,16 @@ export default function ProviderDetailPage() {
           reactive={autoPing.connections[scheduleConnection.id] === true}
           schedule={autoPing.schedules?.[scheduleConnection.id] || null}
           onSave={(result) => handleSaveAutoPing(scheduleConnection.id, result)}
+        />
+      )}
+
+      {providerScheduleTarget && (
+        <ProviderScheduleModal
+          isOpen={!!providerScheduleTarget}
+          onClose={() => setProviderScheduleTarget(null)}
+          connection={providerScheduleTarget}
+          schedule={providerScheduleTarget.providerSchedule || null}
+          onSave={(schedule) => handleSaveProviderSchedule(providerScheduleTarget.id, schedule)}
         />
       )}
 
