@@ -5,7 +5,8 @@
 - Gave the segmented control an orientation and fill option, so the usage period selector stretches evenly and the usage rail can stack its six tabs vertically without truncating labels.
 - Standardized the endpoint hero and stat cards on one shared block treatment, with matching borders, radii, and offset shadows across every screen size.
 - Switched the welcome banner mark from the black 9R tile to the donut brand logo already used in the sidebar.
-- Gave the update banner the same block treatment as the rest of the dashboard: a labeled masthead strip, a version line paired with the build chip, and the notes laid out as a two-column list instead of one dense paragraph.
+- Rebuilt the update banner as an ink plate instead of an amber strip: dark surface, cream copy, a sun-yellow label, version chip, bullet pips and offset shadow, with the actions pinned to one row.
+- Trimmed the welcome hero copy to a single promise and dropped the product name from the header title, so the dialog reads Welcome, then 9ROUTER, then the explanation without repeating itself.
 - Retuned the welcome banner: the donut mark now anchors the hero at every width with the 9Router wordmark and build tag beside it, the copy says what the gateway does, the BUILD and REVIEW tiles stretch to one height, and the three actions rank as primary, secondary, then a text link.
 
 ## WHAT'S FIXED?
@@ -17,6 +18,7 @@
 - Let a dashboard session reach the chat pipeline without an access key, while key-signed sessions stay out of the console and the route still fails closed when settings cannot be read.
 - Put the yellow logo stage behind every provider mark, not only the provider directory: the frame now lives on the shared icon component, so the CLI tool cards, provider detail header, topology nodes and limit rows all sit on the same plate.
 - Stopped the update banner from clipping long release notes and replaced its date summary with a plain sync hint, so the banner no longer implies a release is newer than the local build.
+- Fixed the update banner's primary action, which kept the coral brand fill and read as unrelated to the plate; it now uses the same sun-yellow accent as the label, chip and shadow.
 
 # 24-11-2026
 ## WHAT'S UPDATED?

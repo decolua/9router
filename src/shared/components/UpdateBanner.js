@@ -33,13 +33,12 @@ function readDismissed() {
 }
 
 /**
- * Version tag. The same chip the welcome dialog sets next to its wordmark:
- * a bordered mono label in theme tokens, so it survives dark and glass without
- * a colour of its own.
+ * Version tag. It has to read on the ink plate, so the chip borrows the accent
+ * instead of the paper fill: same mono label, but outlined in sun-yellow.
  */
 function VersionChip({ children }) {
   return (
-    <span className="border-2 border-text-main bg-[#ffd45c] px-1.5 py-0.5 font-mono text-[10px] font-black uppercase tracking-[0.1em] text-text-main rounded-[2px]">
+    <span className="rounded-[2px] border-2 border-[#ffd45c] px-1.5 py-0.5 font-mono text-[10px] font-black uppercase tracking-[0.1em] text-[#ffd45c]">
       {children}
     </span>
   );
@@ -63,17 +62,15 @@ VersionChip.propTypes = {
  * that is N commits behind) or from the changelog (a newer release exists), so
  * a deploy without git history is still told to update.
  *
- * The card is the welcome dialog's surface, not an alert: same bg-surface fill,
- * same 1px border-border-subtle edge, same 14px radius, and the header row the
- * welcome dialog opens with - an icon tile at size-11/rounded-xl, a title in
- * text-primary, a version chip, one muted line under it - then the actions.
- * Before this, the banner was an amber-tinted strip (bg-amber-500/10, amber
- * text, amber hover) which is the one treatment in the dashboard that no theme
- * token could reach: it sat on top of dark and glass with its own colour and
- * read as a foreign element. Colour here comes from the tokens alone, exactly
- * as the welcome dialog's does; the update glyph is the only accent. Same
- * radius and border as every other panel means it reads as part of the page
- * instead of an interruption painted over it.
+ * The card is an ink plate, not an alert tint: the dashboard is paper, so the
+ * one surface that asks for action flips to text-main and prints in cream, with
+ * sun-yellow reserved for the label, the chip and the offset shadow that lifts
+ * it off the page. Before this, the banner was an amber-tinted strip
+ * (bg-amber-500/10, amber text, amber hover) which no theme token could reach;
+ * a cream card then blended into the other panels and read as more content
+ * instead of a decision. An inverted plate separates it without inventing a
+ * colour: every value here is already in the palette, and the update glyph is
+ * the only thing that changes between dark and light themes.
  */
 export default function UpdateBanner({ pollMs = POLL_MS }) {
   // Re-keyed per route below, so the banner briefly exits and re-enters on
@@ -191,27 +188,28 @@ export default function UpdateBanner({ pollMs = POLL_MS }) {
           key={pathname}
           className={`w-full mb-4 ${closing ? "pointer-events-none -translate-y-2 opacity-0 transition-all duration-200 ease-in" : "slide-in-top"}`}
         >
-          <div className="rounded-[3px] border-2 border-text-main bg-[#fff1bf] px-4 py-4 shadow-[5px_5px_0_var(--neo-ink)] sm:px-5">
-            {/* Masthead: the update glyph rides a sun-yellow tile, the label is
-                the mono overline every dashboard block wears, and the version
-                sits in an ink-outlined chip instead of a muted pill. */}
+          <div className="rounded-[3px] border-2 border-text-main bg-text-main px-4 py-4 text-[#fffdf8] shadow-[6px_6px_0_#ffd45c] sm:px-5">
+            {/* Masthead: label and chip carry the accent, everything else is
+                cream on ink, and the dismiss sits on the same baseline. */}
             <div className="flex items-start gap-3">
-              <div className="flex size-11 shrink-0 items-center justify-center rounded-[2px] border-2 border-text-main bg-[#ffd45c] text-text-main shadow-[2px_2px_0_var(--neo-ink)]">
-                <span className="material-symbols-outlined text-[22px]">upgrade</span>
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-[2px] border-2 border-[#ffd45c] bg-[#ffd45c] text-text-main">
+                <span className="material-symbols-outlined text-[20px]">upgrade</span>
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="font-mono text-[10px] font-black uppercase tracking-[0.14em] text-[#514c43]">
+                  <p className="font-mono text-[10px] font-black uppercase tracking-[0.18em] text-[#ffd45c]">
                     Update available
                   </p>
                   {latestVersion && <VersionChip>{latestVersion}</VersionChip>}
                 </div>
-                <p className="mt-1 text-[12.5px] font-semibold leading-snug text-[#514c43]">{summaryFor(info)}</p>
+                <p className="mt-1.5 text-[12.5px] font-medium leading-snug text-[#fff1bf]/85">
+                  {summaryFor(info)}
+                </p>
               </div>
               <button
                 type="button"
                 onClick={handleDismiss}
-                className="-mr-1 -mt-1 shrink-0 rounded-[2px] border-2 border-transparent p-1 text-text-main transition-colors hover:border-text-main hover:bg-[#ffd45c]"
+                className="-mr-1 -mt-1 shrink-0 rounded-[2px] border-2 border-[#ffd45c]/45 p-1 text-[#fffdf8]/80 transition-colors hover:border-[#ffd45c] hover:bg-[#ffd45c] hover:text-text-main"
                 title="Close"
                 aria-label="Dismiss update notice"
               >
@@ -219,28 +217,26 @@ export default function UpdateBanner({ pollMs = POLL_MS }) {
               </button>
             </div>
 
-            {/* Release notes as ink-pip blocks: the dashed rule keeps the list
-                inside the same card instead of giving it a box of its own. */}
+            {/* Release notes as accent pips: the dashed rule keeps the list
+                inside the same plate instead of giving it a box of its own. */}
             {Array.isArray(info.releaseNotes) && info.releaseNotes.length > 0 && (
-              <ul className="mt-3 grid gap-x-5 gap-y-1.5 border-t-2 border-dashed border-[#514c43]/30 pt-3 text-[12.5px] leading-snug text-[#514c43] sm:grid-cols-2">
+              <ul className="mt-3 grid gap-x-5 gap-y-1.5 border-t-2 border-dashed border-[#ffd45c]/35 pt-3 text-[12.5px] leading-snug text-[#fffdf8]/70 sm:grid-cols-2">
                 {info.releaseNotes.slice(0, 4).map((note) => (
                   <li key={note} className="flex gap-2">
-                    <span aria-hidden="true" className="mt-[6px] size-1.5 shrink-0 bg-text-main" />
+                    <span aria-hidden="true" className="mt-[6px] size-1.5 shrink-0 bg-[#ffd45c]" />
                     <span className="min-w-0 break-words">{note}</span>
                   </li>
                 ))}
               </ul>
             )}
 
-            {/* Actions, in the welcome dialog's row. The command stays visible
-                and selectable; copying it is the job of "Update now" ->
-                "Copy & Shutdown", so a second Copy button here only offered the
-                same clipboard write twice. */}
-            <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-stretch">
+            {/* Actions. Heights are pinned to the button (h-9) so the GitHub
+                link and the command chip sit on one line instead of stepping. */}
+            <div className="mt-3.5 flex flex-col gap-2 border-t-2 border-[#ffd45c]/25 pt-3.5 sm:flex-row sm:items-center">
               <Button
                 variant="primary"
                 fullWidth
-                className="sm:w-auto"
+                className="rounded-[2px] !bg-[#ffd45c] !border-[#ffd45c] !text-text-main hover:!bg-[#fff1bf] hover:!border-[#fff1bf] sm:w-auto"
                 onClick={() => setShowConfirm(true)}
               >
                 Update now
@@ -249,14 +245,14 @@ export default function UpdateBanner({ pollMs = POLL_MS }) {
                 href={GITHUB_CONFIG.repoUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-1.5 rounded-[2px] border-2 border-text-main bg-white px-3 py-2 text-sm font-semibold text-text-main shadow-[2px_2px_0_var(--neo-ink)] transition-colors hover:bg-[#c8ee68]"
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-[2px] border-2 border-[#ffd45c]/55 px-3 text-sm font-semibold text-[#fffdf8] transition-colors hover:border-[#ffd45c] hover:bg-[#ffd45c] hover:text-text-main"
               >
                 <span className="material-symbols-outlined text-[16px]">launch</span>
                 GitHub
               </a>
               <code
                 title={installCmd}
-                className="hidden min-w-0 flex-1 select-all items-center overflow-hidden whitespace-nowrap rounded-[2px] border-2 border-text-main bg-[#fffdf8] px-2.5 font-mono text-[11px] font-bold text-[#514c43] sm:flex"
+                className="hidden min-w-0 flex-1 select-all items-center overflow-hidden whitespace-nowrap rounded-[2px] border-2 border-[#ffd45c]/40 bg-[#fffdf8]/5 px-2.5 font-mono text-[11px] font-bold text-[#fff1bf]/80 sm:flex h-9"
               >
                 <span className="truncate">{installCmd}</span>
               </code>

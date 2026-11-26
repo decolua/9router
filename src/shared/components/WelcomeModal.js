@@ -41,7 +41,7 @@ export default function WelcomeModal() {
     {
       icon: "monitoring",
       label: "REVIEW",
-      description: "Check usage, inspect logs, and follow request errors.",
+      description: "Check usage, inspect logs, and fix the requests that failed.",
     },
   ];
 
@@ -50,7 +50,7 @@ export default function WelcomeModal() {
       <Modal
         isOpen={isOpen}
         onClose={handleClose}
-        title="Welcome to 9Router"
+        title="Welcome"
         closeOnOverlay={false}
         showTrafficLights={false}
         size="lg"
@@ -90,12 +90,12 @@ export default function WelcomeModal() {
                   v{APP_CONFIG.version}
                 </span>
               </div>
-              <h2 className="mt-1.5 text-[19px] font-black leading-[1.2] tracking-tight text-text-main sm:text-[21px]">
+              <h2 className="mt-2 text-[20px] font-black leading-[1.15] tracking-[-0.01em] text-text-main sm:text-[22px]">
                 Choose a route for every request.
               </h2>
-              <p className="mt-1.5 text-[12.5px] font-semibold leading-snug text-[#514c43]">
-                9Router is the gateway in front of your models: connect a provider once, decide which
-                model each request should reach, and review the traffic from the same dashboard.
+              <p className="mt-1.5 text-[12px] font-semibold leading-[1.5] text-[#514c43]">
+                9Router is the gateway in front of your models: connect a provider once, then decide
+                which model each request reaches. Usage, logs and errors stay in one place.
               </p>
             </div>
           </div>
@@ -109,15 +109,15 @@ export default function WelcomeModal() {
               key={area.label}
               className="flex h-full flex-col border-2 border-text-main bg-[#fffdf8] p-3 shadow-[2px_2px_0_var(--neo-ink)]"
             >
-              <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-[16px] leading-none text-text-main">
+              <div className="flex items-center gap-1.5">
+                <span className="material-symbols-outlined text-[15px] leading-none text-text-main">
                   {area.icon}
                 </span>
                 <span className="font-mono text-[10px] font-black uppercase tracking-[0.14em] text-[#514c43]">
                   {area.label}
                 </span>
               </div>
-              <p className="mt-1 flex-1 text-[12.5px] font-semibold leading-snug text-[#514c43]">
+              <p className="mt-1.5 flex-1 text-[12px] font-semibold leading-[1.45] text-[#514c43]">
                 {area.description}
               </p>
             </div>
@@ -141,18 +141,21 @@ export default function WelcomeModal() {
           </Button>
         </div>
 
-        {/* Tertiary: stays a text link so it cannot outrank the two real actions. */}
-        <a
-          href={GITHUB_CONFIG.repoUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mx-auto mt-2.5 flex w-fit items-center justify-center gap-1.5 px-2 py-1 font-mono text-[10px] font-black uppercase tracking-[0.12em] text-[#514c43] underline decoration-2 underline-offset-2 transition-colors hover:bg-[#fff1bf] hover:text-text-main"
-        >
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-          </svg>
-          Star on GitHub
-        </a>
+        {/* Tertiary: stays a text link so it cannot outrank the two real actions,
+            and the dashed rule separates it from the buttons above. */}
+        <div className="mt-3 flex justify-center border-t-2 border-dashed border-[#514c43]/25 pt-2">
+          <a
+            href={GITHUB_CONFIG.repoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex w-fit items-center justify-center gap-1.5 px-2 py-1 font-mono text-[10px] font-black uppercase tracking-[0.12em] text-[#514c43] underline decoration-2 underline-offset-2 transition-colors hover:bg-[#fff1bf] hover:text-text-main"
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+            </svg>
+            Star on GitHub
+          </a>
+        </div>
       </Modal>
       <ChangelogModal isOpen={changelogOpen} onClose={() => setChangelogOpen(false)} />
     </>
