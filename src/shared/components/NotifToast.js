@@ -93,13 +93,19 @@ export default function NotifToast({ jobs = [], onPick = null }) {
   if (!live.length) return null;
 
   return (
-    <div className="border-b border-border-subtle">
-      <div className="px-3.5 pt-3 pb-1">
-        <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">
+    <div className="space-y-2 p-2 pb-0">
+      <div className="flex items-center gap-1.5 border-2 border-text-main bg-[#ffd45c] px-2 py-1">
+        <span className="material-symbols-outlined text-[14px] text-text-main">
+          {live.some((t) => t.state !== "done") ? "progress_activity" : "check_circle"}
+        </span>
+        <span className="font-mono text-[9.5px] font-black uppercase tracking-[0.12em] text-text-main">
           {live.some((t) => t.state !== "done") ? "Running in background" : "Completed"}
         </span>
+        <span className="ml-auto border border-text-main bg-surface px-1 font-mono text-[9px] font-black leading-[14px] text-text-main">
+          {live.length}
+        </span>
       </div>
-      <ul className="max-h-[min(180px,30vh)] overflow-y-auto custom-scrollbar">
+      <ul className="max-h-[min(180px,30vh)] space-y-2 overflow-y-auto custom-scrollbar">
         {live.map((task) => {
           const pct = percentOf(task.progress);
           // The message already carries the counts ("20/30 proxies"); the
@@ -117,69 +123,63 @@ export default function NotifToast({ jobs = [], onPick = null }) {
             .filter(Boolean)
             .join(", ");
           return (
-            <li key={task.id} className="border-b border-border-subtle/60 last:border-0">
-              <div className="group flex items-start">
+            <li
+              key={task.id}
+              className="flex items-stretch border-2 border-text-main bg-surface shadow-[3px_3px_0_var(--neo-ink)]"
+            >
+              <span
+                aria-hidden="true"
+                className={`w-1.5 shrink-0 ${finished ? "bg-[#c8ee68]" : "bg-[#83d8e8]"}`}
+              />
+              <div className="group flex min-w-0 flex-1 items-start">
                 <button
                   type="button"
                   onClick={() => onPick?.(task)}
                   aria-label={aria}
-                  className="block min-w-0 flex-1 text-left"
+                  className="block min-w-0 flex-1 px-2.5 py-2 text-left transition-colors group-hover:bg-[#fff6dc]"
                 >
-                  <span className="flex items-start gap-2 px-3.5 py-2.5 transition-colors group-hover:bg-surface-2">
-                  <span
-                    className={`material-symbols-outlined text-[16px] mt-0.5 shrink-0 ${
-                      finished ? "text-success" : "text-primary"
-                    }`}
-                  >
-                    {finished ? "check_circle" : "progress_activity"}
+                  <span className="flex items-baseline gap-2">
+                    <span className="truncate text-[12px] font-bold text-text-main">
+                      {task.title || "Working"}
+                    </span>
+                    <span
+                      className={`shrink-0 border border-text-main px-1 font-mono text-[8.5px] font-black uppercase leading-[13px] tracking-[0.06em] ${
+                        finished ? "bg-[#c8ee68] text-text-main" : "bg-[#fff1bf] text-[#39352f]"
+                      }`}
+                    >
+                      {finished ? "Done" : task.state}
+                    </span>
                   </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-baseline gap-2">
-                      <span className="truncate text-xs font-medium text-text-main">
-                        {task.title || "Working"}
-                      </span>
-                      <span
-                        className={`shrink-0 text-[10px] font-semibold uppercase tracking-wide ${
-                          finished ? "text-success" : "text-text-muted"
-                        }`}
-                      >
-                        {finished ? "Completed" : task.state}
-                      </span>
-                    </span>
-                    <span className="mt-0.5 block truncate font-mono text-[11px] leading-tight text-text-muted">
-                      {line}
-                    </span>
-                    <span className="mt-1.5 block h-1 overflow-hidden rounded bg-border">
+                  <span className="mt-0.5 block truncate font-mono text-[10.5px] leading-tight text-text-muted">
+                    {line}
+                  </span>
+                  <span className="mt-1.5 flex items-center gap-1.5">
+                    <span className="block h-2 flex-1 overflow-hidden border-2 border-text-main bg-[#f7f1e4]">
                       {pct === null ? (
-                        <span className="progress-indeterminate block h-full w-2/5 bg-primary" />
+                        <span className="progress-indeterminate block h-full w-2/5 bg-[#83d8e8]" />
                       ) : (
                         <span
                           className={`block h-full transition-[width] duration-300 ${
-                            finished ? "bg-success" : "bg-primary"
+                            finished ? "bg-[#c8ee68]" : "bg-[#83d8e8]"
                           }`}
                           style={{ width: `${pct}%` }}
                         />
                       )}
                     </span>
-                  </span>
                     {pct !== null ? (
-                      <span
-                        className={`shrink-0 font-mono text-[11px] font-semibold tabular-nums ${
-                          finished ? "text-success" : "text-primary"
-                        }`}
-                      >
+                      <span className="shrink-0 font-mono text-[10px] font-black tabular-nums text-text-main">
                         {pct}%
                       </span>
                     ) : null}
                   </span>
                 </button>
-                <div className="flex shrink-0 items-center pr-2.5 py-2.5">
+                <div className="flex shrink-0 items-center border-l-2 border-text-main px-1">
                   <button
                     type="button"
                     onClick={() => dismissTask(task)}
                     title="Remove"
                     aria-label={`Remove ${task.title || "task"}`}
-                    className="flex size-6 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-surface-2 hover:text-text-main"
+                    className="flex size-6 items-center justify-center rounded-[2px] text-text-muted transition-colors hover:bg-[#ff7657] hover:text-text-main"
                   >
                     <span className="material-symbols-outlined text-[15px]">cancel</span>
                   </button>

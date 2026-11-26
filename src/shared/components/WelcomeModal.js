@@ -57,11 +57,11 @@ export default function WelcomeModal() {
       >
         <section className="border-2 border-text-main bg-[#ffd45c] p-4 shadow-[4px_4px_0_var(--neo-ink)] sm:p-5">
           <img
-            src="/icons/icon-512.svg"
+            src="/providers/9router-logo.png"
             alt=""
             width={44}
             height={44}
-            className="size-11 border-2 border-text-main bg-[#fffdf8] p-1"
+            className="size-11 border-2 border-text-main bg-[#fffdf8] object-contain p-1"
           />
           <h2 className="mt-4 max-w-xl text-2xl font-black leading-tight tracking-tight text-text-main sm:text-3xl">
             Give each request a route you chose.

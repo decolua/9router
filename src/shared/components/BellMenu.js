@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { cn } from "@/shared/utils/cn";
 
 /** Panel width on a desktop; capped so a phone keeps a thumb-width margin. */
-const WIDTH = 340;
+const WIDTH = 384;
 const MARGIN = 8;
 /** Smallest usable panel before the scroll region takes over. */
 const MIN_HEIGHT = 160;
@@ -85,7 +85,11 @@ export default function BellMenu({ open, onClose, triggerRef, label, header, chi
         aria-label={label}
         className={cn(
           "fixed z-50 flex flex-col overflow-hidden slide-in-top",
-          "rounded-xl border border-border-subtle bg-surface shadow-[var(--shadow-elev)]"
+          // Same object language as the changelog dialog: a sheet of paper with
+          // an ink outline and a hard offset shadow. A hairline-bordered card
+          // floating on a 12px blur read as a different UI from everything
+          // else on the page.
+          "rounded-[3px] border-2 border-text-main bg-surface shadow-[6px_6px_0_var(--neo-ink)]"
         )}
         style={{ left: pos.left, top: pos.top, width: pos.width, maxHeight: pos.maxHeight }}
       >

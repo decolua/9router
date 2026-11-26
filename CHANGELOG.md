@@ -1,5 +1,14 @@
 # 26-11-2026
+## WHAT'S UPDATED?
+- Rebuilt the notification panel as a neo-brutalist sheet: lilac masthead with an Inbox title, hard border and offset ink shadow, a fixed filter rail, and rows that read as separate blocks instead of a flat list.
+- Restyled the background-run toasts to match the same language, with a colored header strip, inline status label, and a capped scroll area so long runs no longer push the page.
+- Gave the segmented control an orientation and fill option, so the usage period selector stretches evenly and the usage rail can stack its six tabs vertically without truncating labels.
+- Standardized the endpoint hero and stat cards on one shared block treatment, with matching borders, radii, and offset shadows across every screen size.
+- Switched the welcome banner mark from the black 9R tile to the donut brand logo already used in the sidebar.
+
 ## WHAT'S FIXED?
+- Fixed the dashboard block grid, where a fractional hero column forced the cards down to ~130px and left rows uneven; the hero now spans full width until xl and the cards line up on a consistent measure.
+- Fixed the notification panel width and placement so it no longer collapses its footer or clips the last row at narrow viewports.
 - Fixed the Basic Chat console, which posted to /api/dashboard/chat/completions without a handler behind it and answered 401 on every send; the new route re-issues the call through /api/v1/chat/completions so model resolution, combos and streaming stay on the same pipeline.
 - Let a dashboard session reach the chat pipeline without an access key, while key-signed sessions stay out of the console and the route still fails closed when settings cannot be read.
 

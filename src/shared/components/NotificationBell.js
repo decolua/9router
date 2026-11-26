@@ -6,13 +6,17 @@ import BellMenu from "./BellMenu";
 import NotifToast, { mergeLiveTasks } from "./NotifToast";
 import { useSessionStore } from "@/store/sessionStore";
 import { useTaskStore } from "@/store/taskStore";
+import { cn } from "@/shared/utils/cn";
 
 const POLL_MS = 60000;
 
+// Each severity owns a fill colour, not just an icon tint: in a panel that is
+// mostly text, a solid bar down the left edge is what lets the eye sort the
+// list before reading a word of it.
 const SEVERITY_STYLE = {
-  error: { dot: "bg-red-500", text: "text-red-500", icon: "report" },
-  warning: { dot: "bg-amber-500", text: "text-amber-500", icon: "warning_amber" },
-  info: { dot: "bg-primary", text: "text-primary", icon: "announcement" },
+  error: { bar: "bg-[#ff7657]", chip: "bg-[#ff7657]", text: "text-[#8f2b12]", icon: "report", tag: "Alert" },
+  warning: { bar: "bg-[#ffd45c]", chip: "bg-[#ffd45c]", text: "text-[#7a5200]", icon: "warning_amber", tag: "Warn" },
+  info: { bar: "bg-[#83d8e8]", chip: "bg-[#83d8e8]", text: "text-[#0f5c6b]", icon: "announcement", tag: "Info" },
 };
 
 /**
@@ -34,6 +38,10 @@ export default function NotificationBell() {
   const [items, setItems] = useState([]);
   const [unread, setUnread] = useState(0);
   const [jobs, setJobs] = useState([]);
+  // "Unread only" is a view over the same list, not a second fetch: the panel
+  // already holds every notice, and the operator asking "what still needs me"
+  // should not have to scan past what they have read.
+  const [onlyUnread, setOnlyUnread] = useState(false);
   const ref = useRef(null);
 
   const load = useCallback(async () => {
@@ -205,6 +213,7 @@ export default function NotificationBell() {
   if (!isAdmin) return null;
 
   const visible = items.filter((n) => !n.cleared);
+  const shown = onlyUnread ? visible.filter((n) => !n.read) : visible;
 
   return (
     <div ref={ref}>
@@ -219,26 +228,29 @@ export default function NotificationBell() {
             return !v;
           })
         }
-        className="relative flex size-10 shrink-0 items-center justify-center rounded-[10px] text-text-muted hover:text-text-main hover:bg-surface-2 transition-colors"
+        className="relative flex size-10 shrink-0 items-center justify-center rounded-[3px] border-2 border-text-main bg-surface text-text-main shadow-[3px_3px_0_var(--neo-ink)] transition-[transform,box-shadow,background-color] duration-150 hover:-translate-y-0.5 hover:bg-[#ffd45c] active:translate-y-0 active:shadow-[1px_1px_0_var(--neo-ink)]"
         title="Notifications"
         aria-label={`Notifications${unread ? `, ${unread} unread` : ""}${
           running ? `, ${running} running` : ""
         }`}
         aria-expanded={open}
       >
-        <span className="material-symbols-outlined text-[20px]">notifications_active</span>
+        <span className="material-symbols-outlined text-[20px]">
+          {open ? "notifications" : "notifications_active"}
+        </span>
         {running > 0 && (
-          // Sits clear of the badge's circle (outside it by ~1.5px) rather than
-          // under it, so the count is never half-covered.
+          // Work in flight gets its own corner marker: the badge counts notices
+          // and tasks together, so without this a running import and a single
+          // unread notice look identical.
           <span
             aria-hidden="true"
-            className="absolute -top-1.5 -right-1.5 size-1.5 rounded-full bg-success"
+            className="absolute -top-1.5 -left-1.5 size-2.5 rounded-[2px] border-2 border-text-main bg-[#c8ee68]"
           />
         )}
         {badge > 0 && (
           <span
-            className={`absolute -top-0.5 -right-0.5 min-w-[16px] h-[16px] px-1 rounded-full text-[10px] font-bold leading-[16px] text-white ${
-              items.some((n) => !n.read && n.severity === "error") ? "bg-red-500" : "bg-primary"
+            className={`absolute -top-2 -right-2 min-w-[18px] px-1 font-mono text-[10px] font-black leading-[16px] text-text-main border-2 border-text-main rounded-[2px] ${
+              items.some((n) => !n.read && n.severity === "error") ? "bg-[#ff7657]" : "bg-[#ffd45c]"
             }`}
           >
             {badge > 99 ? "99+" : badge}
@@ -252,101 +264,175 @@ export default function NotificationBell() {
         triggerRef={ref}
         label="Notifications"
         header={
-          <div className="flex items-center justify-between border-b border-border-subtle px-3.5 py-2.5">
-            <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-              Notifications
-            </span>
-            {unread > 0 && (
-              <button
-                type="button"
-                onClick={markAllRead}
-                className="text-[11px] text-primary hover:underline"
-              >
-                Mark all read
-              </button>
-            )}
+          // A solid masthead, not a line of grey label text: the panel needs a
+          // clear top edge so it reads as a sheet, and the count belongs where
+          // the eye lands first.
+          <div className="border-b-2 border-text-main bg-[#c6b5ff]">
+            <div className="flex items-center gap-2 px-3 py-2">
+              <span className="material-symbols-outlined text-[18px] text-text-main">inbox</span>
+              <span className="font-mono text-[11px] font-black uppercase tracking-[0.14em] text-text-main">
+                Inbox
+              </span>
+              <span className="border-2 border-text-main bg-surface px-1.5 py-px font-mono text-[10px] font-black leading-[14px] text-text-main">
+                {unread} new
+              </span>
+              {unread > 0 && (
+                <button
+                  type="button"
+                  onClick={markAllRead}
+                  className="ml-auto rounded-[2px] border-2 border-text-main bg-surface px-2 py-1 font-mono text-[9.5px] font-black uppercase tracking-[0.08em] text-text-main shadow-[2px_2px_0_var(--neo-ink)] transition-[transform,box-shadow] duration-100 hover:-translate-y-px hover:bg-[#c8ee68] active:translate-y-0 active:shadow-none"
+                >
+                  Mark all read
+                </button>
+              )}
+            </div>
+            <div className="flex items-center gap-1.5 border-t-2 border-text-main px-3 py-1.5">
+              {[
+                { id: false, label: "All" },
+                { id: true, label: "Unread" },
+              ].map((f) => (
+                <button
+                  key={String(f.id)}
+                  type="button"
+                  onClick={() => setOnlyUnread(f.id)}
+                  aria-pressed={onlyUnread === f.id}
+                  className={cn(
+                    "rounded-[2px] border-2 border-text-main px-2 py-[3px] font-mono text-[9.5px] font-black uppercase tracking-[0.1em] transition-colors",
+                    onlyUnread === f.id
+                      ? "bg-[#c8ee68] text-text-main"
+                      : "bg-surface/60 text-[#514c43] hover:bg-[#fff1bf]"
+                  )}
+                >
+                  {f.label}
+                </button>
+              ))}
+              <span className="ml-auto font-mono text-[9px] uppercase tracking-[0.1em] text-[#514c43]">
+                {shown.length} item{shown.length === 1 ? "" : "s"}
+              </span>
+            </div>
           </div>
         }
       >
         <NotifToast jobs={jobs} onPick={handlePick} />
-        {visible.length === 0 ? (
-          // Only claim "nothing" when the panel really is empty: a running
-          // task listed just above contradicts it.
-          <p className="px-4 py-6 text-center text-xs text-text-muted">
-            {live.length > 0 ? "No notifications." : "Nothing to report."}
-          </p>
-        ) : (
-          visible.map((n) => {
-            const style = SEVERITY_STYLE[n.severity] || SEVERITY_STYLE.info;
-            // Every entry opens the changelog: the bell says something
-            // changed, and the changelog says what.
-            return (
-              // Siblings, not a button in a button: the row stays clickable to
-              // open the changelog, and the two controls keep their own hit area.
-              <div
-                key={n.id}
-                className="flex items-start border-b border-border-subtle/60 last:border-0"
-              >
+        <div className="space-y-2 p-2">
+          {shown.length === 0 ? (
+            // Only claim "nothing" when the panel really is empty: a running
+            // task listed just above contradicts it.
+            <div className="border-2 border-dashed border-text-main/35 px-4 py-6 text-center">
+              <span className="material-symbols-outlined text-[22px] text-text-muted">
+                {onlyUnread && visible.length > 0 ? "mark_email_read" : "notifications_off"}
+              </span>
+              <p className="mt-1 font-mono text-[10px] font-black uppercase tracking-[0.12em] text-text-muted">
+                {onlyUnread && visible.length > 0
+                  ? "All caught up"
+                  : live.length > 0
+                    ? "No notifications"
+                    : "Nothing to report"}
+              </p>
+              {onlyUnread && visible.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => {
-                    setOpen(false);
-                    setChangelogOpen(true);
-                  }}
-                  className="min-w-0 flex-1 text-left"
+                  onClick={() => setOnlyUnread(false)}
+                  className="mt-2 font-mono text-[9.5px] font-black uppercase tracking-[0.1em] text-text-main underline decoration-2 underline-offset-2"
                 >
-                  <span
-                    className={`flex items-start gap-2 px-3.5 py-2.5 transition-colors hover:bg-surface-2 ${
-                      n.read ? "opacity-65" : ""
-                    }`}
-                  >
-                    <span
-                      className={`material-symbols-outlined text-[16px] mt-0.5 shrink-0 ${style.text}`}
-                    >
-                      {style.icon}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-xs font-medium text-text-main">{n.title}</span>
-                      {n.body && (
-                        <span className="block text-[11px] text-text-muted mt-0.5 break-words">
-                          {n.body}
-                        </span>
-                      )}
-                      <span className="block text-[10px] text-text-muted/70 mt-1">
-                        {new Date(n.at).toLocaleString()}
-                      </span>
-                    </span>
-                    {!n.read && (
-                      <span className={`size-1.5 rounded-full mt-1.5 shrink-0 ${style.dot}`} />
-                    )}
-                  </span>
+                  Show all
                 </button>
-                <div className="flex shrink-0 items-center gap-0.5 pr-2.5 py-2.5">
-                  {!n.read && (
-                    <button
-                      type="button"
-                      onClick={() => markReadOne(n)}
-                      title="Mark as read"
-                      aria-label={`Mark ${n.title} as read`}
-                      className="flex size-6 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-surface-2 hover:text-text-main"
-                    >
-                      <span className="material-symbols-outlined text-[15px]">done_all</span>
-                    </button>
+              )}
+            </div>
+          ) : (
+            shown.map((n) => {
+              const style = SEVERITY_STYLE[n.severity] || SEVERITY_STYLE.info;
+              // Every entry opens the changelog: the bell says something
+              // changed, and the changelog says what.
+              return (
+                // Siblings, not a button in a button: the row stays clickable to
+                // open the changelog, and the two controls keep their own hit area.
+                <div
+                  key={n.id}
+                  className={cn(
+                    "flex items-stretch border-2 border-text-main bg-surface",
+                    n.read
+                      ? "opacity-70"
+                      : "shadow-[3px_3px_0_var(--neo-ink)]"
                   )}
+                >
+                  <span aria-hidden="true" className={`w-1.5 shrink-0 ${style.bar}`} />
                   <button
                     type="button"
-                    onClick={() => dismissOne(n)}
-                    title="Remove notification"
-                    aria-label={`Remove ${n.title}`}
-                    className="flex size-6 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-surface-2 hover:text-text-main"
+                    onClick={() => {
+                      setOpen(false);
+                      setChangelogOpen(true);
+                    }}
+                    className="min-w-0 flex-1 px-2.5 py-2 text-left transition-colors hover:bg-[#fff6dc]"
                   >
-                    <span className="material-symbols-outlined text-[15px]">delete_forever</span>
+                    <span className="flex items-center gap-1.5">
+                      <span
+                        className={`border border-text-main px-1 py-px font-mono text-[8.5px] font-black uppercase leading-[12px] text-text-main ${style.chip}`}
+                      >
+                        {style.tag}
+                      </span>
+                      <span className="font-mono text-[9px] uppercase tracking-[0.08em] text-text-muted">
+                        {new Date(n.at).toLocaleString(undefined, {
+                          month: "short",
+                          day: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </span>
+                      {!n.read && (
+                        <span className="ml-auto shrink-0 font-mono text-[8.5px] font-black uppercase tracking-[0.1em] text-[#8f2b12]">
+                          ● new
+                        </span>
+                      )}
+                    </span>
+                    <span className="mt-1 block text-[12.5px] font-bold leading-snug text-text-main">
+                      {n.title}
+                    </span>
+                    {n.body && (
+                      <span className="mt-0.5 block text-[11.5px] leading-snug text-text-muted break-words">
+                        {n.body}
+                      </span>
+                    )}
                   </button>
+                  <div className="flex shrink-0 flex-col justify-center gap-0.5 border-l-2 border-text-main px-1">
+                    {!n.read && (
+                      <button
+                        type="button"
+                        onClick={() => markReadOne(n)}
+                        title="Mark as read"
+                        aria-label={`Mark ${n.title} as read`}
+                        className="flex size-6 items-center justify-center rounded-[2px] text-text-muted transition-colors hover:bg-[#c8ee68] hover:text-text-main"
+                      >
+                        <span className="material-symbols-outlined text-[15px]">done_all</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => dismissOne(n)}
+                      title="Remove notification"
+                      aria-label={`Remove ${n.title}`}
+                      className="flex size-6 items-center justify-center rounded-[2px] text-text-muted transition-colors hover:bg-[#ff7657] hover:text-text-main"
+                    >
+                      <span className="material-symbols-outlined text-[15px]">delete_forever</span>
+                    </button>
+                  </div>
                 </div>
-              </div>
-            );
-          })
-        )}
+              );
+            })
+          )}
+
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              setChangelogOpen(true);
+            }}
+            className="flex w-full items-center justify-center gap-1.5 rounded-[2px] border-2 border-text-main bg-[#f7f1e4] px-2 py-1.5 font-mono text-[9.5px] font-black uppercase tracking-[0.1em] text-text-main transition-colors hover:bg-[#ffd45c]"
+          >
+            <span className="material-symbols-outlined text-[14px]">history</span>
+            What changed?
+          </button>
+        </div>
       </BellMenu>
 
       <ChangelogModal isOpen={changelogOpen} onClose={() => setChangelogOpen(false)} />

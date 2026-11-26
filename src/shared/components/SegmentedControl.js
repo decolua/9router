@@ -21,7 +21,17 @@ export default function SegmentedControl({
   size = "md",
   label,
   className,
+  // A rail down the side of a page is a stack, not a row: "Overview |
+  // Leaderboard | Sessions" wrapped onto three ragged lines in a 220px
+  // column and each line was as wide as its own label. Vertical keeps every
+  // option the full width of the rail, so the block reads as a list of tabs.
+  orientation = "horizontal",
+  // Equal-width options in a row. Only meaningful horizontally: it spreads
+  // the options to fill the track instead of leaving a small control floating
+  // at the left edge of a wide toolbar.
+  fill = false,
 }) {
+  const vertical = orientation === "vertical";
   const sizes = {
     sm: "h-7 text-xs",
     md: "h-9 text-sm",
@@ -67,7 +77,9 @@ export default function SegmentedControl({
       className={cn(
         // Wrap rather than scroll. A horizontal scrollbar hides options behind
         // it, and a tab you cannot see is a tab that does not exist.
-        "relative inline-flex flex-wrap items-center p-1 rounded-[var(--r-control)]",
+        "relative p-1 rounded-[var(--r-control)]",
+        vertical ? "flex w-full flex-col items-stretch gap-0.5" : "inline-flex flex-wrap items-center",
+        fill && !vertical && "flex w-full",
         "bg-surface-2",
         className
       )}
@@ -99,7 +111,11 @@ export default function SegmentedControl({
             data-segment-value={option.value}
             onClick={() => onChange(option.value)}
             className={cn(
-              "chrome-focus relative z-10 shrink-0 px-4 rounded-[var(--r-chip)] font-medium transition-colors duration-[var(--motion-fast)]",
+              "chrome-focus relative z-10 rounded-[var(--r-chip)] font-medium transition-colors duration-[var(--motion-fast)]",
+              vertical
+                ? "flex w-full items-center gap-2 px-3 text-left"
+                : "shrink-0 px-4",
+              fill && !vertical && "flex flex-1 basis-0 items-center justify-center px-2",
               sizes[size] ?? sizes.md,
               selected
                 ? "text-text-main"
@@ -107,11 +123,16 @@ export default function SegmentedControl({
             )}
           >
             {option.icon && (
-              <span className="material-symbols-outlined text-[16px] mr-1.5">
+              <span
+                className={cn(
+                  "material-symbols-outlined shrink-0 text-[16px]",
+                  vertical ? "w-4 text-center" : "mr-1.5"
+                )}
+              >
                 {option.icon}
               </span>
             )}
-            {option.label}
+            <span className="truncate">{option.label}</span>
           </button>
         );
       })}
