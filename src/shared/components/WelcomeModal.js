@@ -150,11 +150,11 @@ export default function WelcomeModal() {
           </button>
         }
       >
-        <div className="-mx-4 -mt-4 -mb-6 sm:-mx-6 sm:-mt-6">
+        <div className="-mx-4 -mt-4 -mb-6 overflow-x-hidden sm:-mx-6 sm:-mt-6">
           {/* Masthead: brand block on lilac, with the version struck on like a
               stamp. It bleeds to the panel edge so the body below can scroll
               underneath it without the header repeating itself. */}
-          <div className="flex items-center gap-3 border-b-2 border-text-main bg-[#c6b5ff] px-4 py-3 sm:px-5">
+          <div className="sticky top-0 z-10 flex items-center gap-3 border-b-2 border-text-main bg-[#c6b5ff] px-4 py-3 sm:px-5">
             <div className="flex size-12 shrink-0 items-center justify-center rounded-[2px] border-2 border-text-main bg-[#fffdf8] shadow-[3px_3px_0_var(--neo-ink)] sm:size-14">
               <img
                 src="/providers/9router-logo.png"
@@ -287,7 +287,7 @@ export default function WelcomeModal() {
 
             <div className="mt-2.5 flex items-center justify-between gap-3 border-t-2 border-dashed border-[#514c43]/25 pt-2.5">
               <span className="font-mono text-[9px] font-black uppercase tracking-[0.14em] text-[#514c43]">
-                MIT licensed · local data
+                MIT licensed
               </span>
               <a
                 href={GITHUB_CONFIG.repoUrl}

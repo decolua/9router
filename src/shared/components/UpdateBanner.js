@@ -286,15 +286,29 @@ export default function UpdateBanner({ pollMs = POLL_MS }) {
               isDisconnected={isDisconnected}
             />
           ) : (
-            <div className="text-center p-8">
-              <div className="flex items-center justify-center size-16 rounded-full bg-red-500/20 text-red-500 mx-auto mb-4">
-                <span className="material-symbols-outlined text-[32px]">power_settings_new</span>
+            <div className="w-full max-w-sm overflow-hidden rounded-[3px] border-2 border-text-main bg-[#fffdf8] shadow-[8px_8px_0_var(--neo-ink)]">
+              <div className="flex items-center gap-2 border-b-2 border-text-main bg-[#ff7657] px-3 py-2">
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-[2px] border-2 border-text-main bg-text-main text-[#ff7657]">
+                  <span className="material-symbols-outlined text-[16px] leading-none">power_settings_new</span>
+                </span>
+                <p className="font-mono text-[10px] font-black uppercase leading-none tracking-[0.18em] text-text-main">
+                  Connection lost
+                </p>
               </div>
-              <h2 className="text-xl font-semibold text-white mb-2">Server Disconnected</h2>
-              <p className="text-text-muted mb-6">The proxy server has been stopped.</p>
-              <Button variant="secondary" onClick={() => globalThis.location.reload()}>
-                Reload Page
-              </Button>
+              <div className="px-4 py-4">
+                <h2 className="text-lg font-black leading-tight text-text-main">Server disconnected</h2>
+                <p className="mt-1.5 text-[12.5px] font-semibold leading-snug text-[#514c43]">
+                  The proxy process has stopped, so nothing can reach the API until it runs again.
+                </p>
+                <Button
+                  variant="primary"
+                  fullWidth
+                  className="mt-3.5 rounded-[2px]"
+                  onClick={() => globalThis.location.reload()}
+                >
+                  Reload page
+                </Button>
+              </div>
             </div>
           )}
         </div>
@@ -310,7 +324,7 @@ function summaryFor(info) {
     return `This install is ${behind} commit${behind > 1 ? "s" : ""} behind master.`;
   }
   if (info.currentRelease) {
-    return "Your install differs from the published release — pull it to stay in sync.";
+    return "Your install differs from the published release. Pull it to stay in sync.";
   }
   return `${info.latestVersion} is published on the repository.`;
 }
