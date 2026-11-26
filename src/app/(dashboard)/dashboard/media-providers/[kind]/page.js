@@ -57,7 +57,7 @@ function MediaProviderCard({ provider, kind, connections, isCustom, onToggle }) 
       >
         <div className="flex min-w-0 items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="size-8 flex items-center justify-center shrink-0 bg-transparent">
+            <div className="provider-logo-frame flex size-11 shrink-0 items-center justify-center p-1">
               <ProviderIcon
                 src={getCustomLogo(provider) || `/providers/${provider.id}.png`}
                 alt={provider.name}
@@ -65,6 +65,7 @@ function MediaProviderCard({ provider, kind, connections, isCustom, onToggle }) 
                 className="object-contain max-w-[30px] max-h-[30px]"
                 fallbackText={provider.textIcon || provider.id.slice(0, 2).toUpperCase()}
                 fallbackColor={provider.color}
+                framed={false}
               />
             </div>
             <div className="min-w-0">
@@ -109,12 +110,12 @@ function ComboList({ combos }) {
                   const pid = typeof entry === "string" ? entry.split("/")[0] : "";
                   const p = AI_PROVIDERS[pid];
                   return (
-                    <div key={`${entry}-${i}`} title={p?.name || entry} className="size-5 rounded flex items-center justify-center" style={{ backgroundColor: `${(p?.color ?? "#888")}15` }}>
+                    <div key={`${entry}-${i}`} title={p?.name || entry} className="flex size-6 items-center justify-center rounded-[2px] border-2 border-text-main bg-[#fff1bf] p-0.5">
                       <ProviderIcon
                         src={`/providers/${pid}.png`}
                         alt={p?.name || pid}
-                        size={18}
-                        className="object-contain rounded max-w-[18px] max-h-[18px]"
+                        size={16}
+                        className="object-contain rounded max-w-[16px] max-h-[16px]"
                         fallbackText={p?.textIcon || pid.slice(0, 2).toUpperCase()}
                         fallbackColor={p?.color}
                       />

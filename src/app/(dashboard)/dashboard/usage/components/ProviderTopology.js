@@ -50,10 +50,7 @@ function ProviderNode({ data }) {
       <Handle type="target" position={Position.Right} id="right" className="!bg-transparent !border-0 !w-0 !h-0" />
 
       {/* Provider icon */}
-      <div
-        className="w-8 h-8 rounded-md flex items-center justify-center shrink-0"
-        style={{ backgroundColor: `${color}15` }}
-      >
+      <div className="provider-logo-frame w-8 h-8 flex items-center justify-center shrink-0">
         {imageUrl && !imgError ? (
           <img
             src={imageUrl}

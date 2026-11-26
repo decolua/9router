@@ -958,6 +958,7 @@ function ProviderCard({ providerId, provider, stats, authType, onToggle, opencod
                   provider.textIcon || provider.id.slice(0, 2).toUpperCase()
                 }
                 fallbackColor={provider.color}
+                framed={false}
               />
             </div>
             <div className="min-w-0">
@@ -1112,6 +1113,7 @@ function ApiKeyProviderCard({
                   provider.textIcon || provider.id.slice(0, 2).toUpperCase()
                 }
                 fallbackColor={provider.color}
+                framed={false}
               />
             </div>
             <div className="min-w-0">

@@ -1102,13 +1102,14 @@ export default function ModelSelectModal({
             <div key={providerId}>
               {/* Provider header */}
               <div className="flex items-center gap-1.5 mb-1.5 sticky top-0 bg-surface py-0.5 z-10">
-                <ProviderIcon
-                  src={`/providers/${providerId}.png`}
-                  alt={group.name}
-                  size={14}
-                  fallbackText={(group.name || providerId).slice(0, 2).toUpperCase()}
-                  fallbackColor={group.color}
-                />
+                <span className="provider-logo-frame flex size-6 shrink-0 items-center justify-center p-0.5">
+                  <ProviderIcon
+                    src={`/providers/${providerId}.png`}
+                    alt={group.name}
+                    size={14}
+                    fallbackText={(group.name || providerId).slice(0, 2).toUpperCase()}
+                    fallbackColor={group.color} framed={false} />
+                </span>
                 {allowProviderWildcard ? (
                   <button
                     type="button"

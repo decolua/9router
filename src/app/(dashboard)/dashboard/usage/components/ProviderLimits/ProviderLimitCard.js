@@ -61,18 +61,14 @@ export default function ProviderLimitCard({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           {/* Provider Logo */}
-          <div
-            className="size-10 rounded-lg flex items-center justify-center p-1.5"
-            style={{ backgroundColor: `${providerColor}15` }}
-          >
+          <div className="provider-logo-frame flex size-12 shrink-0 items-center justify-center p-1">
             <ProviderIcon
               src={`/providers/${provider}.png`}
               alt={provider || "Provider"}
               size={40}
               className="object-contain rounded-lg"
               fallbackText={provider?.slice(0, 2).toUpperCase() || "PR"}
-              fallbackColor={providerColor}
-            />
+              fallbackColor={providerColor} framed={false} />
           </div>
 
           <div>

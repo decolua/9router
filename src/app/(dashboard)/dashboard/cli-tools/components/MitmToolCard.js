@@ -134,7 +134,7 @@ export default function MitmToolCard({
       <Card padding="xs" className="overflow-hidden">
         <div className="flex items-start justify-between gap-3 hover:cursor-pointer sm:items-center" onClick={onToggle}>
           <div className="flex min-w-0 items-center gap-3">
-            <div className="size-8 flex items-center justify-center shrink-0">
+            <div className="provider-logo-frame size-8 flex items-center justify-center shrink-0">
               <Image
                 src={tool.image}
                 alt={tool.name}

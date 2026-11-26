@@ -20,32 +20,45 @@ export default function ProviderIcon({
   className = "",
   fallbackText = "?",
   fallbackColor,
+  framed = true,
 }) {
   const effectiveSrc = resolveSrc(src, providerId);
   const [errored, setErrored] = useState(false);
 
+  const innerSize = framed ? Math.max(12, Math.round(size * 0.78)) : size;
+
   if (!effectiveSrc || errored) {
-    return (
+    const fallback = (
       <span
         className={`inline-flex items-center justify-center font-bold ${className}`.trim()}
         style={{
-          width: size,
-          height: size,
+          width: innerSize,
+          height: innerSize,
           color: fallbackColor,
-          fontSize: Math.max(10, Math.floor(size * 0.38)),
+          fontSize: Math.max(10, Math.floor(innerSize * 0.38)),
         }}
       >
         {fallbackText}
       </span>
     );
+    return framed ? (
+      <span
+        className={`provider-logo-frame inline-flex shrink-0 items-center justify-center ${className}`.trim()}
+        style={{ width: size, height: size }}
+      >
+        {fallback}
+      </span>
+    ) : (
+      fallback
+    );
   }
 
-  return (
+  const icon = (
     <img
       src={effectiveSrc}
       alt={alt}
-      width={size}
-      height={size}
+      width={innerSize}
+      height={innerSize}
       className={`object-contain ${className || ""}`.trim()}
       loading="lazy"
       decoding="async"
@@ -57,6 +70,17 @@ export default function ProviderIcon({
       }}
     />
   );
+
+  if (!framed) return icon;
+
+  return (
+    <span
+      className={`provider-logo-frame inline-flex shrink-0 items-center justify-center ${className}`.trim()}
+      style={{ width: size, height: size }}
+    >
+      {icon}
+    </span>
+  );
 }
 
 ProviderIcon.propTypes = {
@@ -67,4 +91,5 @@ ProviderIcon.propTypes = {
   className: PropTypes.string,
   fallbackText: PropTypes.string,
   fallbackColor: PropTypes.string,
+  framed: PropTypes.bool,
 };

@@ -299,14 +299,15 @@ export default function ComboDetailPage() {
               return (
                 <div key={`${entry}-${idx}`} className="flex items-center gap-3 p-2 rounded-lg bg-surface-2 border border-border-subtle">
                   <span className="text-xs text-text-muted w-5 text-center">{idx + 1}</span>
-                  <ProviderIcon
-                    src={`/providers/${providerId}.png`}
-                    alt={p?.name || providerId}
-                    size={24}
-                    className="object-contain rounded shrink-0"
-                    fallbackText={p?.textIcon || providerId.slice(0, 2).toUpperCase()}
-                    fallbackColor={p?.color}
-                  />
+                  <span className="provider-logo-frame flex size-9 shrink-0 items-center justify-center p-0.5">
+                    <ProviderIcon
+                      src={`/providers/${providerId}.png`}
+                      alt={p?.name || providerId}
+                      size={24}
+                      className="object-contain rounded shrink-0"
+                      fallbackText={p?.textIcon || providerId.slice(0, 2).toUpperCase()}
+                      fallbackColor={p?.color} framed={false} />
+                  </span>
                   <div className="min-w-0 flex-1">
                     <div className="text-sm font-medium truncate">{p?.name || providerId}</div>
                     {model && <code className="text-[10px] text-text-muted font-mono truncate block">{model}</code>}

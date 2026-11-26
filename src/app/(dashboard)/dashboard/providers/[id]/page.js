@@ -1683,7 +1683,7 @@ export default function ProviderDetailPage() {
           Back to Providers
         </Link>
         <div className="flex min-w-0 items-center gap-3 sm:gap-4">
-          <div className="flex size-12 shrink-0 items-center justify-center bg-transparent">
+          <div className="provider-logo-frame flex size-12 shrink-0 items-center justify-center">
             {headerImgError || !getHeaderIconPath() ? (
               <span className="text-sm font-bold" style={{ color: providerInfo.color }}>
                 {providerInfo.textIcon || providerInfo.id.slice(0, 2).toUpperCase()}

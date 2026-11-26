@@ -910,13 +910,14 @@ export default function ProviderLimits() {
                     grid_view
                   </span>
                 ) : (
-                  <ProviderIcon
-                    src={`/providers/${providerFilter}.png`}
-                    alt={providerFilter}
-                    size={18}
-                    className="size-[18px] rounded object-contain"
-                    fallbackText={providerFilter.slice(0, 2).toUpperCase()}
-                  />
+                  <span className="provider-logo-frame flex size-6 shrink-0 items-center justify-center p-0.5">
+                    <ProviderIcon
+                      src={`/providers/${providerFilter}.png`}
+                      alt={providerFilter}
+                      size={16}
+                      className="object-contain"
+                      fallbackText={providerFilter.slice(0, 2).toUpperCase()} framed={false} />
+                  </span>
                 )}
                 <span className="truncate hidden lg:inline">
                   {selectedProviderLabel}
@@ -972,13 +973,14 @@ export default function ProviderLimits() {
                         }}
                         className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors ${providerFilter === provider ? "bg-primary/10 text-primary" : "text-text-primary hover:bg-black/5 dark:hover:bg-white/10"}`}
                       >
-                        <ProviderIcon
-                          src={`/providers/${provider}.png`}
-                          alt={provider}
-                          size={24}
-                          className="size-6 rounded-md object-contain"
-                          fallbackText={provider.slice(0, 2).toUpperCase()}
-                        />
+                        <span className="provider-logo-frame flex size-8 shrink-0 items-center justify-center p-0.5">
+                          <ProviderIcon
+                            src={`/providers/${provider}.png`}
+                            alt={provider}
+                            size={22}
+                            className="object-contain"
+                            fallbackText={provider.slice(0, 2).toUpperCase()} framed={false} />
+                        </span>
                         <span className="font-medium min-w-0 truncate" title={providerLabel(provider)}>
                           {providerLabel(provider)}
                         </span>
@@ -1144,7 +1146,7 @@ export default function ProviderLimits() {
               <div className="px-3 py-2 border-b border-black/10 dark:border-white/10">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <div className="w-8 h-8 shrink-0 rounded-md flex items-center justify-center overflow-hidden">
+                    <div className="provider-logo-frame flex size-9 shrink-0 items-center justify-center p-0.5">
                       <ProviderIcon
                         src={`/providers/${conn.provider}.png`}
                         alt={conn.provider}
@@ -1152,8 +1154,7 @@ export default function ProviderLimits() {
                         className="object-contain"
                         fallbackText={
                           conn.provider?.slice(0, 2).toUpperCase() || "PR"
-                        }
-                      />
+                        } framed={false} />
                     </div>
                     <div className="min-w-0">
                       <h3 className="text-sm font-semibold text-text-primary truncate">

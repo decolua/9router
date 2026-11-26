@@ -5,12 +5,15 @@
 - Gave the segmented control an orientation and fill option, so the usage period selector stretches evenly and the usage rail can stack its six tabs vertically without truncating labels.
 - Standardized the endpoint hero and stat cards on one shared block treatment, with matching borders, radii, and offset shadows across every screen size.
 - Switched the welcome banner mark from the black 9R tile to the donut brand logo already used in the sidebar.
+- Gave the update banner the same block treatment as the rest of the dashboard: a labeled masthead strip, a version line paired with the build chip, and the notes laid out as a two-column list instead of one dense paragraph.
 
 ## WHAT'S FIXED?
 - Fixed the dashboard block grid, where a fractional hero column forced the cards down to ~130px and left rows uneven; the hero now spans full width until xl and the cards line up on a consistent measure.
 - Fixed the notification panel width and placement so it no longer collapses its footer or clips the last row at narrow viewports.
 - Fixed the Basic Chat console, which posted to /api/dashboard/chat/completions without a handler behind it and answered 401 on every send; the new route re-issues the call through /api/v1/chat/completions so model resolution, combos and streaming stay on the same pipeline.
 - Let a dashboard session reach the chat pipeline without an access key, while key-signed sessions stay out of the console and the route still fails closed when settings cannot be read.
+- Put the yellow logo stage behind every provider mark, not only the provider directory: the frame now lives on the shared icon component, so the CLI tool cards, provider detail header, topology nodes and limit rows all sit on the same plate.
+- Stopped the update banner from clipping long release notes and replaced its date summary with a plain sync hint, so the banner no longer implies a release is newer than the local build.
 
 # 24-11-2026
 ## WHAT'S UPDATED?

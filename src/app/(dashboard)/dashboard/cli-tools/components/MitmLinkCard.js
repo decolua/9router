@@ -13,7 +13,7 @@ export default function MitmLinkCard({ tool }) {
       <Card padding="sm" className="overflow-hidden hover:border-primary/50 transition-colors cursor-pointer">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="size-8 flex items-center justify-center shrink-0">
+            <div className="provider-logo-frame size-8 flex items-center justify-center shrink-0">
               <Image
                 src={tool.image}
                 alt={tool.name}

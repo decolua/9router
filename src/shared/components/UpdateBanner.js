@@ -39,7 +39,7 @@ function readDismissed() {
  */
 function VersionChip({ children }) {
   return (
-    <span className="rounded-md border border-border px-1.5 py-0.5 font-mono text-[10px] font-medium tracking-normal text-text-muted">
+    <span className="border-2 border-text-main bg-[#ffd45c] px-1.5 py-0.5 font-mono text-[10px] font-black uppercase tracking-[0.1em] text-text-main rounded-[2px]">
       {children}
     </span>
   );
@@ -191,25 +191,27 @@ export default function UpdateBanner({ pollMs = POLL_MS }) {
           key={pathname}
           className={`w-full mb-4 ${closing ? "pointer-events-none -translate-y-2 opacity-0 transition-all duration-200 ease-in" : "slide-in-top"}`}
         >
-          <div className="rounded-[14px] border border-border-subtle bg-surface px-5 py-4 shadow-[var(--shadow-elev)]">
-            {/* Header: icon tile, title with its version tag, one muted line
-                under it - the welcome dialog's header row with the update
-                glyph where the product mark sits. */}
+          <div className="rounded-[3px] border-2 border-text-main bg-[#fff1bf] px-4 py-4 shadow-[5px_5px_0_var(--neo-ink)] sm:px-5">
+            {/* Masthead: the update glyph rides a sun-yellow tile, the label is
+                the mono overline every dashboard block wears, and the version
+                sits in an ink-outlined chip instead of a muted pill. */}
             <div className="flex items-start gap-3">
-              <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-border-subtle text-primary">
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-[2px] border-2 border-text-main bg-[#ffd45c] text-text-main shadow-[2px_2px_0_var(--neo-ink)]">
                 <span className="material-symbols-outlined text-[22px]">upgrade</span>
               </div>
               <div className="min-w-0 flex-1">
-                <p className="flex flex-wrap items-center gap-2 text-lg font-bold tracking-tight leading-tight text-primary">
-                  Update available
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-mono text-[10px] font-black uppercase tracking-[0.14em] text-[#514c43]">
+                    Update available
+                  </p>
                   {latestVersion && <VersionChip>{latestVersion}</VersionChip>}
-                </p>
-                <p className="mt-0.5 text-xs leading-relaxed text-text-muted">{summaryFor(info)}</p>
+                </div>
+                <p className="mt-1 text-[12.5px] font-semibold leading-snug text-[#514c43]">{summaryFor(info)}</p>
               </div>
               <button
                 type="button"
                 onClick={handleDismiss}
-                className="-mr-1 shrink-0 rounded p-1 text-text-muted transition-colors hover:text-primary"
+                className="-mr-1 -mt-1 shrink-0 rounded-[2px] border-2 border-transparent p-1 text-text-main transition-colors hover:border-text-main hover:bg-[#ffd45c]"
                 title="Close"
                 aria-label="Dismiss update notice"
               >
@@ -217,14 +219,14 @@ export default function UpdateBanner({ pollMs = POLL_MS }) {
               </button>
             </div>
 
-            {/* Release notes, listed the way the welcome dialog lists its facts:
-                the card is already the container, so the list needs none of its
-                own, and a note cut mid-word is a note nobody can read. */}
+            {/* Release notes as ink-pip blocks: the dashed rule keeps the list
+                inside the same card instead of giving it a box of its own. */}
             {Array.isArray(info.releaseNotes) && info.releaseNotes.length > 0 && (
-              <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-text-main marker:text-text-muted">
-                {info.releaseNotes.slice(0, 3).map((note) => (
-                  <li key={note} className="leading-relaxed">
-                    {note}
+              <ul className="mt-3 grid gap-x-5 gap-y-1.5 border-t-2 border-dashed border-[#514c43]/30 pt-3 text-[12.5px] leading-snug text-[#514c43] sm:grid-cols-2">
+                {info.releaseNotes.slice(0, 4).map((note) => (
+                  <li key={note} className="flex gap-2">
+                    <span aria-hidden="true" className="mt-[6px] size-1.5 shrink-0 bg-text-main" />
+                    <span className="min-w-0 break-words">{note}</span>
                   </li>
                 ))}
               </ul>
@@ -234,10 +236,7 @@ export default function UpdateBanner({ pollMs = POLL_MS }) {
                 and selectable; copying it is the job of "Update now" ->
                 "Copy & Shutdown", so a second Copy button here only offered the
                 same clipboard write twice. */}
-            <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
-              <code className="hidden select-all overflow-x-auto whitespace-nowrap rounded-lg border border-border-subtle bg-bg px-2.5 py-1.5 font-mono text-[11px] text-text-muted sm:block">
-                {installCmd}
-              </code>
+            <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-stretch">
               <Button
                 variant="primary"
                 fullWidth
@@ -250,11 +249,17 @@ export default function UpdateBanner({ pollMs = POLL_MS }) {
                 href={GITHUB_CONFIG.repoUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium text-text-main transition-colors hover:border-primary hover:text-primary"
+                className="inline-flex items-center justify-center gap-1.5 rounded-[2px] border-2 border-text-main bg-white px-3 py-2 text-sm font-semibold text-text-main shadow-[2px_2px_0_var(--neo-ink)] transition-colors hover:bg-[#c8ee68]"
               >
                 <span className="material-symbols-outlined text-[16px]">launch</span>
                 GitHub
               </a>
+              <code
+                title={installCmd}
+                className="hidden min-w-0 flex-1 select-all items-center overflow-hidden whitespace-nowrap rounded-[2px] border-2 border-text-main bg-[#fffdf8] px-2.5 font-mono text-[11px] font-bold text-[#514c43] sm:flex"
+              >
+                <span className="truncate">{installCmd}</span>
+              </code>
             </div>
           </div>
         </div>
@@ -311,7 +316,7 @@ function summaryFor(info) {
     return `This install is ${behind} commit${behind > 1 ? "s" : ""} behind master.`;
   }
   if (info.currentRelease) {
-    return `${info.currentRelease} is installed and ${info.latestVersion} is published.`;
+    return "Your install differs from the published release — pull it to stay in sync.";
   }
   return `${info.latestVersion} is published on the repository.`;
 }
