@@ -68,32 +68,35 @@ export default function WelcomeModal() {
           </button>
         }
       >
-        {/* Hero: one plate, no second heading. The mark sits level with the
-            headline and the version reads as metadata, not as a button. */}
+        {/* Hero: the brand mark leads, the wordmark and build tag identify it,
+            and the copy explains the product in one breath. */}
         <section className="border-2 border-text-main bg-[#ffd45c] p-4 shadow-[4px_4px_0_var(--neo-ink)]">
-          <div className="flex items-start gap-4">
+          <div className="flex items-center gap-3 sm:gap-4">
+            <div className="flex size-14 shrink-0 items-center justify-center rounded-[2px] border-2 border-text-main bg-[#fffdf8] shadow-[3px_3px_0_var(--neo-ink)] sm:size-16">
+              <img
+                src="/providers/9router-logo.png"
+                alt="9Router logo"
+                width={48}
+                height={48}
+                className="size-10 object-contain sm:size-12"
+              />
+            </div>
             <div className="min-w-0 flex-1">
-              <h2 className="text-[19px] font-black leading-[1.2] tracking-tight text-text-main sm:text-[21px]">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="font-mono text-[10px] font-black uppercase tracking-[0.16em] text-text-main">
+                  9Router
+                </span>
+                <span className="border border-text-main bg-[#fffdf8] px-1.5 py-0.5 font-mono text-[9px] font-black uppercase tracking-[0.1em] text-[#514c43]">
+                  v{APP_CONFIG.version}
+                </span>
+              </div>
+              <h2 className="mt-1.5 text-[19px] font-black leading-[1.2] tracking-tight text-text-main sm:text-[21px]">
                 Choose a route for every request.
               </h2>
               <p className="mt-1.5 text-[12.5px] font-semibold leading-snug text-[#514c43]">
-                Connect provider access, decide where requests should go, and review what happened from
-                the same dashboard.
+                9Router is the gateway in front of your models: connect a provider once, decide which
+                model each request should reach, and review the traffic from the same dashboard.
               </p>
-            </div>
-            <div className="hidden shrink-0 flex-col items-center sm:flex">
-              <div className="flex size-12 items-center justify-center rounded-[2px] border-2 border-text-main bg-[#fffdf8] shadow-[3px_3px_0_var(--neo-ink)]">
-                <img
-                  src="/providers/9router-logo.png"
-                  alt=""
-                  width={34}
-                  height={34}
-                  className="size-[34px] object-contain"
-                />
-              </div>
-              <span className="mt-1 font-mono text-[9px] font-black uppercase tracking-[0.1em] text-[#514c43]">
-                v{APP_CONFIG.version}
-              </span>
             </div>
           </div>
         </section>
