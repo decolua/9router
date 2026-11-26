@@ -6,8 +6,11 @@
 - Standardized the endpoint hero and stat cards on one shared block treatment, with matching borders, radii, and offset shadows across every screen size.
 - Switched the welcome banner mark from the black 9R tile to the donut brand logo already used in the sidebar.
 - Gave the update banner the same block treatment as the rest of the dashboard: a labeled masthead strip, a version line paired with the build chip, and the notes laid out as a two-column list instead of one dense paragraph.
+- Retuned the welcome banner: the headline now leads the yellow plate on its own, the version reads as plain metadata beside the mark, the BUILD and REVIEW tiles stretch to one height, and the three actions rank as primary, secondary, then a text link.
 
 ## WHAT'S FIXED?
+- Fixed the welcome banner, which offered no visible way out on desktop once the overlay click was disabled; it now carries a close control in the header that lines up with the content edge.
+- Balanced the welcome banner tiles so one copy block no longer runs longer than its neighbour, and tightened the vertical rhythm between the plate, tiles and actions.
 - Fixed the dashboard block grid, where a fractional hero column forced the cards down to ~130px and left rows uneven; the hero now spans full width until xl and the cards line up on a consistent measure.
 - Fixed the notification panel width and placement so it no longer collapses its footer or clips the last row at narrow viewports.
 - Fixed the Basic Chat console, which posted to /api/dashboard/chat/completions without a handler behind it and answered 401 on every send; the new route re-issues the call through /api/v1/chat/completions so model resolution, combos and streaming stay on the same pipeline.

@@ -19,6 +19,8 @@ export default function Modal({
   closeOnOverlay = true,
   showTrafficLights = true,
   className,
+  headerClassName,
+  headerActions,
 }) {
   const sizes = {
     sm: "max-w-sm",
@@ -75,7 +77,7 @@ export default function Modal({
       >
         {/* Header */}
         {(title || showTrafficLights) && (
-          <div className="flex items-center justify-between gap-3 px-[var(--pad-surface-sm)] py-3 border-b border-border-subtle min-h-[var(--h-header)]">
+          <div className={cn("flex items-center justify-between gap-3 px-[var(--pad-surface-sm)] py-3 border-b border-border-subtle min-h-[var(--h-header)]", headerClassName)}>
             <div className="flex items-center min-w-0 flex-1">
               {/* Traffic lights - desktop only */}
               {showTrafficLights && (
@@ -99,6 +101,7 @@ export default function Modal({
                 <h2 className="text-base font-semibold text-text-main truncate min-w-0">{title}</h2>
               )}
             </div>
+            {headerActions && <div className="flex shrink-0 items-center gap-2">{headerActions}</div>}
             {/* X button - mobile only */}
             <button
               onClick={onClose}
