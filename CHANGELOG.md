@@ -10,6 +10,7 @@
 - Rebuilt the manual update panel as a printed sheet: ink outline with a hard offset shadow, an amber masthead carrying the target version, the install command in a bordered well, and a numbered run order instead of a paragraph.
 - Gave the welcome document a sticky masthead, so the mark, build and self-hosted stamp stay in view while the body scrolls.
 - Dropped the em dash from the update banner summary and shortened its label row to the plain sync hint.
+- Labelled the build by the day it was cut instead of the npm version, so the sidebar and the welcome masthead read v2026-11-26 rather than v0.5.401.
 
 ## WHAT'S FIXED?
 - Clipped horizontal overflow in the welcome document, where the bleeding masthead and the card shadows produced a stray horizontal scrollbar under the body.

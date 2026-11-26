@@ -169,8 +169,8 @@ export default function WelcomeModal() {
                 <span className="font-mono text-[11px] font-black uppercase tracking-[0.18em] text-text-main">
                   9Router
                 </span>
-                <span className="rounded-[2px] border-2 border-text-main bg-[#fffdf8] px-1.5 py-0.5 font-mono text-[9px] font-black uppercase leading-none tracking-[0.1em] text-text-main">
-                  v{APP_CONFIG.version}
+                <span className="rounded-[2px] border-2 border-text-main bg-[#fffdf8] px-1.5 py-0.5 font-mono text-[9px] font-black leading-none tracking-[0.1em] text-text-main">
+                  v{APP_CONFIG.release}
                 </span>
                 <span className="rounded-[2px] border border-text-main/70 bg-[#fffdf8]/60 px-1.5 py-0.5 font-mono text-[9px] font-black uppercase leading-none tracking-[0.1em] text-[#514c43]">
                   Gateway

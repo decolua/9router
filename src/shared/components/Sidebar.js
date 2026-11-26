@@ -256,7 +256,7 @@ export default function Sidebar({ onClose, side = "right" }) {
               <h1 className="text-lg font-semibold tracking-tight text-text-main">
                 {APP_CONFIG.name}
               </h1>
-              <span className="text-xs text-text-muted">v{APP_CONFIG.version}</span>
+              <span className="text-xs text-text-muted">v{APP_CONFIG.release}</span>
             </div>
           </Link>
           {sessionReady && isApiKeyUser && (
