@@ -5,9 +5,8 @@
 - Gave the segmented control an orientation and fill option, so the usage period selector stretches evenly and the usage rail can stack its six tabs vertically without truncating labels.
 - Standardized the endpoint hero and stat cards on one shared block treatment, with matching borders, radii, and offset shadows across every screen size.
 - Switched the welcome banner mark from the black 9R tile to the donut brand logo already used in the sidebar.
-- Rebuilt the update banner as an ink plate instead of an amber strip: dark surface, cream copy, a sun-yellow label, version chip, bullet pips and offset shadow, with the actions pinned to one row.
-- Trimmed the welcome hero copy to a single promise and dropped the product name from the header title, so the dialog reads Welcome, then 9ROUTER, then the explanation without repeating itself.
-- Retuned the welcome banner: the donut mark now anchors the hero at every width with the 9Router wordmark and build tag beside it, the copy says what the gateway does, the BUILD and REVIEW tiles stretch to one height, and the three actions rank as primary, secondary, then a text link.
+- Rebuilt the update banner as a paper block instead of an ink plate: cream card with an ink border and hard offset shadow, a sun-yellow masthead strip carrying the icon square, mono label, version chip and dismiss, then the summary, notes and actions below.
+- Rewrote the welcome banner as a document rather than a hero card: a bleeding masthead with the mark, build and self-hosted stamp, then a scrolling body of labelled sections (what the gateway does, first three moves, good to know, provider families, troubleshooting), with the actions last.
 
 ## WHAT'S FIXED?
 - Fixed the welcome banner, which offered no visible way out on desktop once the overlay click was disabled; it now carries a close control in the header that lines up with the content edge.
