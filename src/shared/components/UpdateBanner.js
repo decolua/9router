@@ -274,7 +274,7 @@ export default function UpdateBanner({ pollMs = POLL_MS }) {
       />
 
       {(isDisconnected || isUpdating) && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim  p-6 fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(25,24,23,0.42)] p-6 fade-in">
           {isUpdating ? (
             <ManualUpdatePanel
               latestVersion={info.latestVersion}
