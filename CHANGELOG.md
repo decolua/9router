@@ -1,3 +1,8 @@
+# 26-11-2026
+## WHAT'S FIXED?
+- Fixed the Basic Chat console, which posted to /api/dashboard/chat/completions without a handler behind it and answered 401 on every send; the new route re-issues the call through /api/v1/chat/completions so model resolution, combos and streaming stay on the same pipeline.
+- Let a dashboard session reach the chat pipeline without an access key, while key-signed sessions stay out of the console and the route still fails closed when settings cannot be read.
+
 # 24-11-2026
 ## WHAT'S UPDATED?
 - Rebuilt the login and limited-access screens as a high-contrast access checkpoint, with a responsive layout, clearer credential choices, and keyboard-visible controls while preserving password, API key, SSO, password-change, rate-limit, error, and sign-out flows.

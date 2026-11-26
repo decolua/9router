@@ -35,7 +35,7 @@ import { stripModelContextMarker } from "open-sse/utils/modelMarkers.js";
  * Supports: OpenAI, Claude, Gemini, OpenAI Responses API formats
  * Format detection and translation handled by translator
  */
-async function _handleChat(request, clientRawRequest = null) {
+async function _handleChat(request, clientRawRequest = null, options = {}) {
   let body;
   try {
     body = await request.json();
@@ -77,9 +77,11 @@ async function _handleChat(request, clientRawRequest = null) {
     return errorResponse(HTTP_STATUS.BAD_REQUEST, "Missing model");
   }
 
-  // Enforce API key if provided or if required by settings
+  // Enforce API key if provided or if required by settings. The dashboard chat
+  // console is signed in with a session and never holds a key: treating it as a
+  // remote client would force the administrator to mint one just to try a model.
   const settings = await getSettings();
-  if (settings.requireApiKey && !apiKey) {
+  if (settings.requireApiKey && !apiKey && !options.dashboardSession) {
     if (shouldLogAuthFailure("chat", getClientIp(request), null)) {
       log.warn("AUTH", "Missing API key (requireApiKey=true)");
     }
@@ -572,8 +574,8 @@ async function handleSingleModelChat(body, modelStr, clientRawRequest = null, re
  * Public entry: every error body leaving this handler passes through the
  * Hide Raw Errors mask, so no branch can leak an upstream message.
  */
-export async function handleChat(request, clientRawRequest = null) {
-  const response = await _handleChat(request, clientRawRequest);
+export async function handleChat(request, clientRawRequest = null, options = {}) {
+  const response = await _handleChat(request, clientRawRequest, options);
   if (!response || response.status < 400) return response;
   const settings = await getSettings();
   return maskHiddenError(response, Boolean(settings?.hideError));
