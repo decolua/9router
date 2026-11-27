@@ -40,19 +40,22 @@ cd tools/whatsapp-meta-bridge
 CGO_ENABLED=1 go build -o wametaai .
 ```
 
-Pair a phone once:
-
-```bash
-WA_PHONE=<country code + number, digits only> ./wametaai
-```
-
-The process prints an 8-character code. Enter it under **WhatsApp > Linked
-devices > Link with phone number** on the account you want Meta AI to answer
-from. The session is written to `wametaai.db`; later runs need no code:
+Pair a phone. Start the bridge, open **Providers > Meta AI (WhatsApp)** in 9router,
+type the number in international format and press **Send code**:
 
 ```bash
 ./wametaai            # serves http://127.0.0.1:8788/v1
 ```
+
+The dashboard shows an 8-character code next to the number. Enter it under
+**WhatsApp > Linked devices > Link with phone number** on the account you want
+Meta AI to answer from. The card stays on "Not linked" until the phone confirms
+and WhatsApp reports the device as paired; only then does the provider answer
+requests. The session is written to `wametaai.db`, so later runs need no code.
+
+Headless provisioning (CI, a container without a browser) can skip the
+dashboard: `WA_PHONE=<country code + number, digits only> ./wametaai` prints the
+same code to stdout.
 
 Run it under systemd, tmux or any supervisor if it should survive reboots.
 

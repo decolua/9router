@@ -199,10 +199,205 @@ func looksTruncated(s string) bool {
 
 type bridge struct {
 	client *whatsmeow.Client
+	link   *linker
 	// One WhatsApp thread means one in-flight question; a global lock is the whole story.
 	sendMu  sync.Mutex
 	active  *collector
 	activeM sync.RWMutex
+}
+
+// linker owns the "not linked yet" side of the bridge. A fresh install starts
+// here: the dashboard posts a phone number, the bridge asks WhatsApp for a
+// pairing code, the user types that code under Linked devices, and only the
+// confirmation event flips the state to linked. Nothing is reported ready
+// before WhatsApp acknowledges the device.
+type linker struct {
+	mu      sync.Mutex
+	client  *whatsmeow.Client
+	linked  bool
+	phone   string
+	code    string
+	codeAt  time.Time
+	busy    bool
+	lastErr string
+}
+
+// pairingWindow matches the login socket lifetime: WhatsApp closes it after the
+// QR/code budget runs out, so a code older than this can no longer be entered.
+const pairingWindow = 150 * time.Second
+
+func digitsOnly(s string) string {
+	return strings.Map(func(r rune) rune {
+		if r >= '0' && r <= '9' {
+			return r
+		}
+		return -1
+	}, s)
+}
+
+func (l *linker) ready() bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.linked
+}
+
+func (l *linker) markLinked() {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.linked = true
+	l.code = ""
+	l.codeAt = time.Time{}
+	l.busy = false
+	l.lastErr = ""
+}
+
+func (l *linker) snapshot() map[string]any {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	state := "unpaired"
+	expiresIn := 0
+	if l.linked {
+		state = "linked"
+	} else if l.busy {
+		state = "starting"
+	} else if l.code != "" {
+		left := int(pairingWindow.Seconds() - time.Since(l.codeAt).Seconds())
+		if left <= 0 {
+			// The window closed without the code being entered: drop it so the
+			// dashboard asks for the number again instead of showing a dead code.
+			l.code = ""
+			state = "expired"
+			l.lastErr = "the pairing code expired before it was entered"
+		} else {
+			state = "code"
+			expiresIn = left
+		}
+	}
+	return map[string]any{
+		"state":      state,
+		"phone":      l.phone,
+		"code":       l.code,
+		"expires_in": expiresIn,
+		"error":      l.lastErr,
+	}
+}
+
+var (
+	errAlreadyLinked = fmt.Errorf("this bridge is already linked to a WhatsApp account")
+	errPairingBusy   = fmt.Errorf("a pairing code is being requested, try again in a moment")
+	errShortPhone    = fmt.Errorf("enter the phone number with its country code, digits only")
+	errLeadingZero   = fmt.Errorf("drop the leading 0: the number must start with the country code")
+)
+
+// start requests a pairing code for phone. It returns the code WhatsApp will
+// accept, not a link: the device stays unlinked until the user enters it.
+func (l *linker) start(phone string) (string, error) {
+	l.mu.Lock()
+	if l.linked {
+		l.mu.Unlock()
+		return "", errAlreadyLinked
+	}
+	if l.busy {
+		l.mu.Unlock()
+		return "", errPairingBusy
+	}
+	digits := digitsOnly(phone)
+	if len(digits) <= 6 {
+		l.mu.Unlock()
+		return "", errShortPhone
+	}
+	if strings.HasPrefix(digits, "0") {
+		l.mu.Unlock()
+		return "", errLeadingZero
+	}
+	// Reuse a code that is still inside the window for the same number.
+	if l.code != "" && l.phone == digits && time.Since(l.codeAt) < pairingWindow-20*time.Second {
+		code := l.code
+		l.mu.Unlock()
+		return code, nil
+	}
+	l.busy = true
+	l.lastErr = ""
+	l.phone = digits
+	l.mu.Unlock()
+
+	code, err := l.requestCode(digits)
+
+	l.mu.Lock()
+	l.busy = false
+	if err != nil {
+		l.code = ""
+		l.lastErr = err.Error()
+	} else {
+		l.code = code
+		l.codeAt = time.Now()
+	}
+	l.mu.Unlock()
+	return code, err
+}
+
+// requestCode drives the whatsmeow handshake. The login socket has to be open
+// before a code can be registered, and the QR channel has to be drained even
+// though this install pairs by code.
+func (l *linker) requestCode(digits string) (string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+	defer cancel()
+
+	// A half-open socket from a previous attempt cannot register a new code.
+	l.client.Disconnect()
+
+	qrChan, err := l.client.GetQRChannel(ctx)
+	if err != nil {
+		return "", fmt.Errorf("open pairing socket: %w", err)
+	}
+	if err := l.client.Connect(); err != nil {
+		return "", fmt.Errorf("connect: %w", err)
+	}
+	go func() {
+		for range qrChan {
+			// Draining is mandatory; codes are requested below, not scanned.
+		}
+	}()
+	select {
+	case <-qrChan:
+	case <-time.After(2 * time.Second):
+	case <-ctx.Done():
+		return "", fmt.Errorf("connect timed out")
+	}
+
+	code, err := l.client.PairPhone(ctx, digits, true, whatsmeow.PairClientChrome, "Chrome (MacOS)")
+	if err != nil {
+		return "", fmt.Errorf("pair: %w", err)
+	}
+	log.Printf("pairing code requested for %s: %s", digits, code)
+	return code, nil
+}
+
+func (l *linker) serve(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	switch r.Method {
+	case http.MethodGet:
+		json.NewEncoder(w).Encode(l.snapshot())
+	case http.MethodPost:
+		var in struct {
+			Phone string `json:"phone"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+			w.WriteHeader(http.StatusBadRequest)
+			json.NewEncoder(w).Encode(map[string]any{"error": map[string]string{"message": "invalid JSON body"}})
+			return
+		}
+		code, err := l.start(in.Phone)
+		if err != nil {
+			w.WriteHeader(http.StatusBadRequest)
+			json.NewEncoder(w).Encode(map[string]any{"error": map[string]string{"message": err.Error()}})
+			return
+		}
+		json.NewEncoder(w).Encode(map[string]any{"state": "code", "code": code, "expires_in": int(pairingWindow.Seconds())})
+	default:
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		json.NewEncoder(w).Encode(map[string]any{"error": map[string]string{"message": "use GET or POST"}})
+	}
 }
 
 func (b *bridge) handle(raw any) {
@@ -655,6 +850,15 @@ func betweenFences(s string) string {
 func tokens(s string) int { return (len(s) + 3) / 4 }
 
 func (b *bridge) serveChat(w http.ResponseWriter, r *http.Request) {
+	if b.link != nil && !b.link.ready() {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusServiceUnavailable)
+		json.NewEncoder(w).Encode(map[string]any{"error": map[string]string{
+			"message": "bridge is not linked to WhatsApp yet: pair it from the Meta AI provider page",
+			"type":    "bridge_not_linked",
+		}})
+		return
+	}
 	var req chatReq
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
@@ -781,32 +985,37 @@ func main() {
 		log.Fatalf("device: %v", err)
 	}
 	client := whatsmeow.NewClient(device, waLog.Stdout("wa", "INFO", true))
-	b := &bridge{client: client}
+	link := &linker{client: client, linked: client.Store.ID != nil}
+	b := &bridge{client: client, link: link}
 	client.AddEventHandler(b.handle)
+	client.AddEventHandler(func(evt any) {
+		switch evt.(type) {
+		case *events.PairSuccess, *events.Connected:
+			// Connected also fires when a stored device reconnects; PairSuccess
+			// is the one that means the code was accepted.
+			if client.Store.ID != nil {
+				link.markLinked()
+			}
+		}
+	})
 
 	if client.Store.ID == nil {
-		phone := os.Getenv("WA_PHONE")
-		if phone == "" {
-			log.Fatal("not linked yet: set WA_PHONE=<digits, country code first>")
-		}
-		qrChan, _ := client.GetQRChannel(ctx)
-		if err := client.Connect(); err != nil {
-			log.Fatalf("connect: %v", err)
-		}
-		go func() {
-			for range qrChan {
-				// Draining the QR channel is required even when pairing by phone code.
+		if phone := os.Getenv("WA_PHONE"); phone != "" {
+			// Optional headless pairing for provisioning scripts: request the
+			// code at boot. The dashboard flow below does the same thing.
+			if code, err := link.start(phone); err != nil {
+				log.Printf("pairing failed: %v", err)
+			} else {
+				log.Printf("pairing code for %s: %s", phone, code)
 			}
-		}()
-		code, err := client.PairPhone(ctx, phone, true, whatsmeow.PairClientChrome, "Chrome (MacOS)")
-		if err != nil {
-			log.Fatalf("pair: %v", err)
+		} else {
+			log.Printf("not linked yet: open the Meta AI provider in 9router and enter a phone number")
 		}
-		log.Printf("\n\n  WhatsApp > Linked devices > Link with phone number\n  pairing code: %s\n\n", code)
 	} else if err := client.Connect(); err != nil {
 		log.Fatalf("connect: %v", err)
 	}
 
+	http.HandleFunc("/v1/pairing", link.serve)
 	http.HandleFunc("/v1/chat/completions", b.serveChat)
 	http.HandleFunc("/v1/models", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")

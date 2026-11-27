@@ -1,6 +1,15 @@
-# v27-11-2026 · 13 commits
+# v27-11-2026 · 14 commits
 
 ## Features
+- **Bridge**: pair Meta AI from the dashboard with a WhatsApp code
+  - Add a `linker` to the WhatsApp bridge so pairing state lives next to the
+  - chat path instead of inside it: POST /v1/pairing takes a phone number,
+  - calls whatsmeow PairPhone once the socket is up and returns the 8-character
+  - code, GET /v1/pairing reports unpaired/code/linked.
+  - Only `PairSuccess` and `Connected` with a stored device ID flip the linker
+  - to linked, so the provider is never reported ready before WhatsApp accepts
+  - the code; chat requests answer 503 while unlinked.
+  - Forward pairing through `/api/bridge/[id]/pairing` with a fixed per-provider
 - **Changelog**: carry commit bodies into nested detail bullets
   - Read subject and body per commit with %x1f/%x1e separators so a body's newlines survive the git log pass.
   - Add detailsFromBody() to strip list markers, comments and trailers, dedupe, cap at eight lines and pass them to renderSection as indented sub-bullets.

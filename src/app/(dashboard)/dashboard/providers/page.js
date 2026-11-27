@@ -719,9 +719,6 @@ export default function ProvidersPage() {
           <h2 className="text-lg sm:text-xl font-semibold flex items-center gap-2 leading-tight">
             Bridge Providers
           </h2>
-          <p className="text-xs text-text-muted">
-            Runs on your own machine and holds its own session, so there is no key to paste. Each install links its own account; stop the relay and the provider goes offline.
-          </p>
         </div>
         <div className="grid grid-cols-1 auto-rows-fr gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
           {bridgeEntries.map(([key, info]) => (

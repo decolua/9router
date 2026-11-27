@@ -1,29 +1,25 @@
 "use client";
 
-// Setup panel for bridge providers.
-// A bridge provider has no credential to paste: a companion process on this
-// machine holds the session and answers on loopback. This card explains how to
-// get that process running for the current install, so every user links their
-// own account instead of inheriting someone else's.
+// Pairing panel for bridge providers.
+//
+// A bridge holds its own session, so there is no API key to paste: the user
+// types their WhatsApp number here, WhatsApp shows a pairing code, and the card
+// only flips to "Linked" once the phone confirms it. Everything is polled from
+// the local bridge, so nothing about one install leaks into another.
 
+import { useCallback, useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { Card, Badge } from "@/shared/components";
 
-const BRIDGE_SETUP = {
+const BRIDGE_META = {
   "metaai-wa": {
-    process: "tools/whatsapp-meta-bridge",
+    model: "metaai/meta-ai",
     endpoint: "http://127.0.0.1:8788/v1/chat/completions",
     envVar: "META_AI_BRIDGE_URL",
-    model: "metaai/meta-ai",
-    build: "cd tools/whatsapp-meta-bridge && go build -o wametaai .",
-    run: "WA_PHONE=<your number> ./wametaai",
-    steps: [
-      "Build the bridge next to this repo.",
-      "Run it once with WA_PHONE set to your own number, then open WhatsApp > Linked devices > Link a device and approve the pairing code it prints.",
-      "Leave it running. The session is written to wametaai.db on this machine only, so it is never shared with anyone else.",
-    ],
   },
 };
+
+const POLL_MS = 3000;
 
 function CodeLine({ children }) {
   return (
@@ -36,55 +32,209 @@ function CodeLine({ children }) {
 CodeLine.propTypes = { children: PropTypes.node.isRequired };
 
 export default function BridgeSetupCard({ providerId }) {
-  const setup = BRIDGE_SETUP[providerId];
-  if (!setup) return null;
+  const meta = BRIDGE_META[providerId];
+  const [status, setStatus] = useState({ state: "loading" });
+  const [phone, setPhone] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const timer = useRef(null);
+
+  const refresh = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/bridge/${providerId}/pairing`, { cache: "no-store" });
+      const data = await res.json();
+      setStatus(data);
+    } catch {
+      setStatus({ state: "offline" });
+    }
+  }, [providerId]);
+
+  useEffect(() => {
+    if (!meta) return undefined;
+    refresh();
+    return () => clearTimeout(timer.current);
+  }, [meta, refresh]);
+
+  // Keep polling while the link is not confirmed: a pairing code only becomes
+  // a session after the phone approves it, so "ready" cannot be assumed.
+  useEffect(() => {
+    if (!meta) return undefined;
+    const waiting = ["code", "starting", "unpaired", "expired", "offline", "loading"].includes(
+      status.state
+    );
+    if (!waiting) return undefined;
+    timer.current = setTimeout(refresh, POLL_MS);
+    return () => clearTimeout(timer.current);
+  }, [meta, status.state, refresh]);
+
+  if (!meta) return null;
+
+  const sendCode = async (event) => {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const res = await fetch(`/api/bridge/${providerId}/pairing`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data?.error?.message || "Could not request a pairing code.");
+      } else {
+        setStatus({ ...data, phone: phone.replace(/\D/g, "") });
+      }
+    } catch {
+      setError("Could not reach the bridge. Is it running?");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const linked = status.state === "linked";
+  const hasCode = status.state === "code" && status.code;
+  const offline = status.state === "offline";
 
   return (
     <Card className="xl:col-span-2">
       <div className="mb-4 flex items-center gap-3">
         <div className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
-          <span className="material-symbols-outlined text-[20px]">cable</span>
+          <span className="material-symbols-outlined text-[20px]">phonelink_lock</span>
         </div>
         <div className="flex-1">
-          <p className="text-sm font-medium">Local bridge</p>
+          <p className="text-sm font-medium">WhatsApp connection</p>
           <p className="text-xs text-text-muted">
-            No API key. A companion process on this machine holds its own WhatsApp session and relays
-            prompts to Meta AI.
+            {linked ? "This install is linked to your WhatsApp account." : "Link your own WhatsApp account to answer through Meta AI."}
           </p>
         </div>
-        <Badge variant="warning" size="sm">Loopback only</Badge>
+        {linked ? (
+          <Badge variant="success" size="sm">Linked</Badge>
+        ) : offline ? (
+          <Badge variant="error" size="sm">Bridge offline</Badge>
+        ) : (
+          <Badge variant="warning" size="sm">Not linked</Badge>
+        )}
       </div>
 
-      <div className="space-y-4">
-        <div>
-          <p className="mb-1 text-xs font-medium text-text-muted">Endpoint</p>
-          <CodeLine>{setup.endpoint}</CodeLine>
-          <p className="mt-1 text-xs text-text-muted">
-            Set <span className="font-mono">{setup.envVar}</span> to point 9router at a bridge running
-            on another loopback port.
-          </p>
+      {linked ? (
+        <div className="space-y-3">
+          <div className="rounded-md border border-white/10 px-3 py-2 text-xs text-text-muted">
+            Call the model as <span className="font-mono">{meta.model}</span>. Tool calling works: the
+            bridge folds your function definitions into the prompt and turns the reply back into
+            standard <span className="font-mono">tool_calls</span>.
+          </div>
+          <div>
+            <p className="mb-1 text-xs font-medium text-text-muted">Endpoint</p>
+            <CodeLine>{meta.endpoint}</CodeLine>
+            <p className="mt-1 text-xs text-text-muted">
+              Set <span className="font-mono">{meta.envVar}</span> to use a bridge on another loopback
+              port. Keep it bound to 127.0.0.1: the session can speak as your WhatsApp account.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setStatus({ state: "loading" });
+              refresh();
+            }}
+            className="text-xs text-primary hover:underline"
+          >
+            Refresh status
+          </button>
         </div>
-
-        <div>
-          <p className="mb-2 text-xs font-medium text-text-muted">Setup</p>
+      ) : hasCode ? (
+        <div className="space-y-4">
+          <div>
+            <p className="mb-1 text-xs font-medium text-text-muted">Your pairing code</p>
+            <p className="select-all font-mono text-3xl font-semibold tracking-widest text-text-main">
+              {status.code}
+            </p>
+            <p className="mt-1 text-xs text-text-muted">
+              {status.expires_in > 0
+                ? `Expires in ${Math.floor(status.expires_in / 60)}:${String(status.expires_in % 60).padStart(2, "0")}`
+                : "Expires in a moment"}
+            </p>
+          </div>
           <ol className="list-decimal space-y-2 pl-5 text-sm">
-            {setup.steps.map((step, index) => (
-              <li key={index}>{step}</li>
-            ))}
+            <li>Open WhatsApp on {status.phone ? `+${status.phone}` : "your phone"}.</li>
+            <li>Go to Settings &gt; Linked devices &gt; Link a device.</li>
+            <li>Choose &quot;Link with phone number instead&quot; and enter the code above.</li>
           </ol>
-          <div className="mt-3 space-y-2">
-            <CodeLine>{setup.build}</CodeLine>
-            <CodeLine>{setup.run}</CodeLine>
+          <p className="text-xs text-text-muted">
+            Waiting for WhatsApp to confirm. This card turns green on its own, and the bridge only
+            starts answering after that.
+          </p>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={sendCode}
+              className="rounded-md border border-white/10 px-3 py-1.5 text-xs hover:bg-white/5 disabled:opacity-50"
+            >
+              {busy ? "Requesting..." : "Send a new code"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setStatus({ state: "unpaired" });
+                setError("");
+              }}
+              className="text-xs text-text-muted hover:text-text-main"
+            >
+              Use another number
+            </button>
           </div>
         </div>
+      ) : (
+        <form onSubmit={sendCode} className="space-y-4">
+          <div>
+            <label htmlFor="bridge-phone" className="mb-1 block text-xs font-medium text-text-muted">
+              WhatsApp number
+            </label>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input
+                id="bridge-phone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                value={phone}
+                onChange={(event) => setPhone(event.target.value)}
+                placeholder="6281234567890"
+                className="flex-1 rounded-md border border-white/10 bg-black/20 px-3 py-2 text-sm text-text-main outline-none focus:border-primary"
+              />
+              <button
+                type="submit"
+                disabled={busy || phone.replace(/\D/g, "").length < 7}
+                className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+              >
+                {busy || status.state === "starting" ? "Sending code..." : "Send code"}
+              </button>
+            </div>
+            <p className="mt-1 text-xs text-text-muted">
+              Country code first, digits only. No leading 0.
+            </p>
+          </div>
 
-        <div className="rounded-md border border-white/10 px-3 py-2 text-xs text-text-muted">
-          Call the model as <span className="font-mono">{setup.model}</span>. Tool calling works: the
-          bridge folds your function definitions into the prompt and turns the reply back into standard{" "}
-          <span className="font-mono">tool_calls</span>. Anyone who can reach the bridge can speak as
-          your WhatsApp account, so keep it bound to 127.0.0.1.
-        </div>
-      </div>
+          {(error || status.error) && (
+            <p className="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">
+              {error || status.error}
+            </p>
+          )}
+
+          {offline && (
+            <div className="space-y-2 text-xs text-text-muted">
+              <p>The bridge process is not running. Start it, then reload this page:</p>
+              <CodeLine>cd tools/whatsapp-meta-bridge &amp;&amp; go build -o wametaai . &amp;&amp; ./wametaai</CodeLine>
+            </div>
+          )}
+
+          <div className="rounded-md border border-white/10 px-3 py-2 text-xs text-text-muted">
+            The session is stored on this machine only (<span className="font-mono">wametaai.db</span>)
+            and is never uploaded or shared.
+          </div>
+        </form>
+      )}
     </Card>
   );
 }
