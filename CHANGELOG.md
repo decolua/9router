@@ -1,10 +1,14 @@
-# v27-11-2026 · 11 commits
+# v27-11-2026 · 12 commits
 
 ## Features
 - **Changelog**: carry commit bodies into nested detail bullets
   - Read subject and body per commit with %x1f/%x1e separators so a body's newlines survive the git log pass.
   - Add detailsFromBody() to strip list markers, comments and trailers, dedupe, cap at eight lines and pass them to renderSection as indented sub-bullets.
   - Accept a body from --msg-file as well, so the prepare-commit-msg hook publishes the full message instead of the subject alone.
+- **Providers**: add Bridge Providers shelf for loopback relays
+  - Add the metaai-wa registry entry (alias metaai, category bridge, noAuth, model meta-ai) for relays that hold their own linked-device session
+  - Add a BRIDGE_PROVIDERS bucket and its own shelf on the providers grid so a relay is never presented as an API-key provider
+  - Accept bridge providers in the auth, models and providers routes so their models reach /v1/models without a connection row
 - **Providers**: force web tool calling, setup banners, neo menu restyle, model sync
 - **Release**: label builds by the day they ship (v27-11-2026)
   - changelog headings are dated tags (v27-11-2026), one tag per day, no semver bump

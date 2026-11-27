@@ -5,6 +5,7 @@ export const dynamic = "force-dynamic";
 import {
   AI_PROVIDERS,
   FREE_PROVIDERS,
+  BRIDGE_PROVIDERS,
   getProviderAlias,
   isAnthropicCompatibleProvider,
   isOpenAICompatibleProvider,
@@ -378,8 +379,10 @@ export async function buildModelsList(kindFilter, options = {}) {
     }
   }
 
-  // Include no-auth free providers (e.g. opencode) so their models are exposed in /v1/models
-  for (const [id, provider] of Object.entries(FREE_PROVIDERS || {})) {
+  // Include no-auth free providers (e.g. opencode) and loopback bridges
+  // (e.g. Meta AI over WhatsApp) so their models are exposed in /v1/models even
+  // though they never own a connection row.
+  for (const [id, provider] of Object.entries({ ...FREE_PROVIDERS, ...BRIDGE_PROVIDERS } || {})) {
     if (provider?.noAuth && !activeConnectionByProvider.has(id)) {
       activeConnectionByProvider.set(id, {
         id: "noauth",

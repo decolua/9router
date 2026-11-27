@@ -20,6 +20,7 @@ import {
   UNAUTH_PROVIDERS,
   FREE_TIER_PROVIDERS,
   WEB_COOKIE_PROVIDERS,
+  BRIDGE_PROVIDERS,
   OPENAI_COMPATIBLE_PREFIX,
   ANTHROPIC_COMPATIBLE_PREFIX,
 } from "@/shared/constants/providers";
@@ -422,6 +423,14 @@ export default function ProvidersPage() {
         matchSearch(info.name) &&
         matchStatus(getProviderStats(key, ["cookie", "apikey"])),
     );
+  // Local bridges: always "ready" on the grid (noAuth) but only actually work
+  // while the relay process is up - the card links to a page that explains it.
+  const bridgeEntries = Object.entries(BRIDGE_PROVIDERS).filter(
+    ([key, info]) =>
+      !info.hidden &&
+      matchSearch(info.name) &&
+      matchStatus(getProviderStats(key, [""]) , true),
+  );
 
   // API Key: connected providers first, then alphabetical by name
   const apikeyEntries = Object.entries(APIKEY_PROVIDERS)
@@ -699,6 +708,32 @@ export default function ProvidersPage() {
               />
             );
           })}
+        </div>
+      </div>
+      )}
+
+      {/* Local Bridge Providers - loopback relays that hold their own session (e.g. WhatsApp) */}
+      {bridgeEntries.length > 0 && (
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-2 border-b-2 border-black pb-3 sm:flex-row sm:items-center sm:justify-between">
+          <h2 className="text-lg sm:text-xl font-semibold flex items-center gap-2 leading-tight">
+            Local Bridges
+          </h2>
+          <p className="text-xs text-text-muted">
+            Relay ya jalan sendiri - nggak ada key buat di-paste. Matiin prosesnya, provider ini ikut mati.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 auto-rows-fr gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+          {bridgeEntries.map(([key, info]) => (
+            <ProviderCard
+              key={key}
+              providerId={key}
+              provider={info}
+              stats={getProviderStats(key, "free")}
+              authType="free"
+              onToggle={() => {}}
+            />
+          ))}
         </div>
       </div>
       )}
