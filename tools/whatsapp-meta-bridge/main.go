@@ -198,12 +198,28 @@ func looksTruncated(s string) bool {
 }
 
 type bridge struct {
-	client *whatsmeow.Client
-	link   *linker
+	// The session is replaced when the user unlinks: whatsmeow marks a deleted
+	// device unusable forever, so relinking needs a freshly loaded device and a
+	// brand-new client, not a reconnect on the old one.
+	clientMu sync.RWMutex
+	client   *whatsmeow.Client
+	link     *linker
 	// One WhatsApp thread means one in-flight question; a global lock is the whole story.
 	sendMu  sync.Mutex
 	active  *collector
 	activeM sync.RWMutex
+}
+
+func (b *bridge) cli() *whatsmeow.Client {
+	b.clientMu.RLock()
+	defer b.clientMu.RUnlock()
+	return b.client
+}
+
+func (b *bridge) setClient(c *whatsmeow.Client) {
+	b.clientMu.Lock()
+	b.client = c
+	b.clientMu.Unlock()
 }
 
 // linker owns the "not linked yet" side of the bridge. A fresh install starts
@@ -212,14 +228,15 @@ type bridge struct {
 // confirmation event flips the state to linked. Nothing is reported ready
 // before WhatsApp acknowledges the device.
 type linker struct {
-	mu      sync.Mutex
-	client  *whatsmeow.Client
-	linked  bool
-	phone   string
-	code    string
-	codeAt  time.Time
-	busy    bool
-	lastErr string
+	mu        sync.Mutex
+	b         *bridge
+	container *sqlstore.Container
+	linked    bool
+	phone     string
+	code      string
+	codeAt    time.Time
+	busy      bool
+	lastErr   string
 }
 
 // pairingWindow matches the login socket lifetime: WhatsApp closes it after the
@@ -344,13 +361,13 @@ func (l *linker) requestCode(digits string) (string, error) {
 	defer cancel()
 
 	// A half-open socket from a previous attempt cannot register a new code.
-	l.client.Disconnect()
+	l.b.cli().Disconnect()
 
-	qrChan, err := l.client.GetQRChannel(ctx)
+	qrChan, err := l.b.cli().GetQRChannel(ctx)
 	if err != nil {
 		return "", fmt.Errorf("open pairing socket: %w", err)
 	}
-	if err := l.client.Connect(); err != nil {
+	if err := l.b.cli().Connect(); err != nil {
 		return "", fmt.Errorf("connect: %w", err)
 	}
 	go func() {
@@ -365,7 +382,7 @@ func (l *linker) requestCode(digits string) (string, error) {
 		return "", fmt.Errorf("connect timed out")
 	}
 
-	code, err := l.client.PairPhone(ctx, digits, true, whatsmeow.PairClientChrome, "Chrome (MacOS)")
+	code, err := l.b.cli().PairPhone(ctx, digits, true, whatsmeow.PairClientChrome, "Chrome (MacOS)")
 	if err != nil {
 		return "", fmt.Errorf("pair: %w", err)
 	}
@@ -378,17 +395,31 @@ func (l *linker) requestCode(digits string) (string, error) {
 // is deleted, because a half-dead session would otherwise keep the bridge
 // claiming "linked" forever.
 func (l *linker) reset(ctx context.Context) error {
-	l.client.Disconnect()
-	// During pairing there is no device row yet, and Logout already deletes the
-	// row on success, so only fall back to an explicit delete when it fails.
-	if l.client.Store.ID != nil {
-		if err := l.client.Logout(ctx); err != nil {
+	old := l.b.cli()
+	old.Disconnect()
+	// During pairing there is no device row yet. When there is one, Logout
+	// already deletes it; Delete is the fallback for a session WhatsApp no
+	// longer recognises.
+	if old.Store.ID != nil {
+		if err := old.Logout(ctx); err != nil {
 			log.Printf("logout: %v", err)
-			if err := l.client.Store.Delete(ctx); err != nil {
+			if err := old.Store.Delete(ctx); err != nil {
 				return fmt.Errorf("delete device: %w", err)
 			}
 		}
 	}
+
+	// store.Device.Delete marks the in-memory device as deleted and swaps every
+	// session store for a noop one, so the old client can never connect again
+	// ("invalid use of deleted device"). Reload an empty device instead.
+	fresh, err := l.container.GetFirstDevice(ctx)
+	if err != nil {
+		return fmt.Errorf("reload device: %w", err)
+	}
+	client := whatsmeow.NewClient(fresh, waLog.Stdout("wa", "INFO", true))
+	l.attach(client)
+	l.b.setClient(client)
+
 	l.mu.Lock()
 	l.linked = false
 	l.phone = ""
@@ -515,7 +546,7 @@ func (b *bridge) ask(ctx context.Context, prompt string) (string, error) {
 		b.activeM.Unlock()
 	}()
 
-	_, err := b.client.SendMessage(ctx, botJID, &waE2E.Message{Conversation: proto.String(prompt)})
+	_, err := b.cli().SendMessage(ctx, botJID, &waE2E.Message{Conversation: proto.String(prompt)})
 	if err != nil {
 		return "", fmt.Errorf("send to %s: %w", botJID, err)
 	}
@@ -1007,6 +1038,22 @@ func (b *bridge) serveChat(w http.ResponseWriter, r *http.Request) {
 
 func msgID() string { return whatsmeow.GenerateMessageID() }
 
+// attach wires the event handlers a client needs. It runs again for every
+// client built after an unlink, because the handlers belong to the client.
+func (l *linker) attach(client *whatsmeow.Client) {
+	client.AddEventHandler(l.b.handle)
+	client.AddEventHandler(func(evt any) {
+		switch evt.(type) {
+		case *events.PairSuccess, *events.Connected:
+			// Connected also fires when a stored device reconnects; PairSuccess
+			// is the one that means the code was accepted.
+			if client.Store.ID != nil {
+				l.markLinked()
+			}
+		}
+	})
+}
+
 func main() {
 	ctx := context.Background()
 	dbLog := waLog.Stdout("db", "WARN", true)
@@ -1019,19 +1066,10 @@ func main() {
 		log.Fatalf("device: %v", err)
 	}
 	client := whatsmeow.NewClient(device, waLog.Stdout("wa", "INFO", true))
-	link := &linker{client: client, linked: client.Store.ID != nil}
-	b := &bridge{client: client, link: link}
-	client.AddEventHandler(b.handle)
-	client.AddEventHandler(func(evt any) {
-		switch evt.(type) {
-		case *events.PairSuccess, *events.Connected:
-			// Connected also fires when a stored device reconnects; PairSuccess
-			// is the one that means the code was accepted.
-			if client.Store.ID != nil {
-				link.markLinked()
-			}
-		}
-	})
+	b := &bridge{client: client}
+	link := &linker{b: b, container: container, linked: client.Store.ID != nil}
+	b.link = link
+	link.attach(client)
 
 	if client.Store.ID == nil {
 		if phone := os.Getenv("WA_PHONE"); phone != "" {

@@ -1,4 +1,4 @@
-# v27-11-2026 · 16 commits
+# v27-11-2026 · 17 commits
 
 ## Features
 - **Bridge**: let the dashboard unlink a WhatsApp session
@@ -42,6 +42,15 @@
 - **Router**: smart combo UI, custom system prompt, upstream parity modules
 
 ## Fixes
+- **Bridge**: pair from an Add Connection dialog and survive unlinking
+  - The WhatsApp bridge card was its own panel, so it did not look or behave
+  - like the other providers. It is now a Connections card: Add Connection
+  - opens the pairing dialog, a linked session shows up as one row, and the
+  - grid's Manage button opens the provider page like every other card.
+  - Relinking used to fail with 'invalid use of deleted device': unlinking
+  - calls Device.Delete, which swaps the session stores for a noop one, so the
+  - same client can never connect again. The linker now reloads an empty device
+  - from the container, builds a fresh client and re-registers the handlers.
 - **Icons**: ship real brand marks for the ten providers that fell back to text
   - ChatGPT Web, DeepRelay, Muse Web, OpenDesign Go, QwenCloud, SenseNova (both regions), Synthetic, UC Web and Veo AI Free Web had no asset under public/providers, so ProviderIcon rendered its text fallback. Each now poi...
 - **UI**: header breadcrumb truncation on mobile + code block no mid-word wrap + tab scroll hint

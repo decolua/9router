@@ -25,13 +25,13 @@ import {
   ANTHROPIC_COMPATIBLE_PREFIX,
 } from "@/shared/constants/providers";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { getErrorCode, getRelativeTime } from "@/shared/utils";
 import { useNotificationStore } from "@/store/notificationStore";
 import { useHeaderSearchStore } from "@/store/headerSearchStore";
 import { useTaskStore } from "@/store/taskStore";
 import ModelAvailabilityBadge from "./components/ModelAvailabilityBadge";
 import AddCompatibleModal from "./components/AddCompatibleModal";
-import { BridgePairingPanel } from "@/shared/components/BridgeSetupCard";
 import { STATUS_FILTER_OPTIONS, matchesStatusFilter } from "./utils";
 
 function getStatusDisplay(connected, error, errorCode) {
@@ -104,6 +104,7 @@ function getConnectionErrorTag(connection) {
 const APIKEY_INITIAL_VISIBLE = 20;
 
 export default function ProvidersPage() {
+  const router = useRouter();
   const [connections, setConnections] = useState([]);
   // Bridge relays answer for themselves: a loopback process may be up while the
   // WhatsApp session is still unpaired, so the grid reads their real state
@@ -135,44 +136,6 @@ export default function ProvidersPage() {
     registerSearch("Search providers...");
     return () => unregisterSearch();
   }, [registerSearch, unregisterSearch]);
-
-  // Bridge relays own their session: poll them so the grid shows the truth
-  // instead of a permanent "Ready" badge.
-  useEffect(() => {
-    const ids = Object.keys(BRIDGE_PROVIDERS);
-    if (!ids.length) return undefined;
-    let alive = true;
-    const load = async () => {
-      const next = {};
-      await Promise.all(
-        ids.map(async (id) => {
-          try {
-            const res = await fetch(`/api/bridge/${id}/pairing`, {
-              cache: "no-store",
-            });
-            const data = await res.json();
-            next[id] =
-              data?.state === "code"
-                ? "pairing"
-                : data?.state === "linked"
-                  ? "linked"
-                  : "offline";
-          } catch {
-            next[id] = "offline";
-          }
-        }),
-      );
-      if (alive) setBridgeLink(next);
-    };
-    load();
-    const t = setInterval(load, 15000);
-    return () => {
-      alive = false;
-      clearInterval(t);
-    };
-  }, []);
-
-  const [bridgeModal, setBridgeModal] = useState(null);
 
   const matchSearch = (name) => {
     if (!searchQuery.trim()) return true;
@@ -814,7 +777,7 @@ export default function ProvidersPage() {
                 authType="free"
                 onToggle={() => {}}
                 connectLabel={state === "linked" ? "Manage" : "Connect"}
-                onConnect={() => setBridgeModal(key)}
+                onConnect={() => router.push(`/dashboard/providers/${key}`)}
               />
             );
           })}
@@ -924,15 +887,6 @@ export default function ProvidersPage() {
         setShowAddMoonshotCompatibleModal(false);
         }}
         />
-
-      <Modal
-        isOpen={!!bridgeModal}
-        onClose={() => setBridgeModal(null)}
-        title={`Connect ${BRIDGE_PROVIDERS[bridgeModal]?.name || "Bridge"}`}
-        size="lg"
-      >
-        {bridgeModal && <BridgePairingPanel providerId={bridgeModal} />}
-      </Modal>
 
       {/* OpenCode Free Lane Switch Banner Modal */}
       <Modal
