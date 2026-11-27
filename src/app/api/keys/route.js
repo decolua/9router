@@ -124,6 +124,7 @@ export async function POST(request) {
       systemPrompt: systemPrompt || "",
       permissions: finalPermissions,
       createdBy,
+      access: body?.access,
     });
     if (prefix) {
       try {

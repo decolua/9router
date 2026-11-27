@@ -1,3 +1,4 @@
+import { getKeyAccessContext, enforceKeyAccessProvider } from "../services/keyAccess.js";
 import {
   getProviderCredentials,
   markAccountUnavailable,
@@ -114,6 +115,23 @@ async function _handleFetch(request) {
     });
   }
 
+  const keyAccessDenied = await enforceKeyAccessProvider(await getKeyAccessContext(request), providerInput, comboModels);
+  if (keyAccessDenied) return keyAccessDenied;
+  if (comboModels) {
+    const comboStrategies = settings.comboStrategies || {};
+    const comboStrategy = comboStrategies[providerInput]?.fallbackStrategy || settings.comboStrategy || "fallback";
+    const comboStickyLimit = settings.comboStickyRoundRobinLimit;
+    log.info("FETCH", `Combo "${providerInput}" with ${comboModels.length} providers (strategy: ${comboStrategy}, sticky: ${comboStickyLimit})`);
+    return handleComboChat({
+      body,
+      models: comboModels,
+      handleSingleModel: (b, m) => handleSingleProviderFetch(b, m, request, apiKey, settings),
+      log,
+      comboName: providerInput,
+      comboStrategy,
+      comboStickyLimit
+    });
+  }
   return handleSingleProviderFetch(body, providerInput, request, apiKey, settings);
 }
 

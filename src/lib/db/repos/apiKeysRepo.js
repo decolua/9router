@@ -6,6 +6,7 @@ import { DEFAULT_PERMISSIONS } from "@/lib/auth/permissionPaths";
 // the self-check loads it without dragging in the database driver and uuid. Re-exported
 // here so the existing `from "./apiKeysRepo.js"` importers are unaffected.
 import { parseAllowedModels, matchesAllowedModels, buildAllowedModelsSql, applyModelChangesToAllowList } from "./allowedModels.js";
+import { keyAccessFromColumns, keyAccessToColumns } from "@/shared/utils/keyAccess.js";
 
 export { parseAllowedModels, matchesAllowedModels, buildAllowedModelsSql };
 
@@ -49,6 +50,7 @@ function rowToKey(row) {
     expiresAt: row.expiresAt || null,
     systemPrompt: row.systemPrompt || "",
     permissions: parsePermissions(row.permissions),
+    access: keyAccessFromColumns(row.accessRestricted, row.accessAllow),
     createdBy: row.createdBy || "",
   };
 }
@@ -116,8 +118,14 @@ export async function createApiKey(name, machineId, options = {}) {
     createdBy: options.createdBy || "",
   };
   const permStr = typeof options.permissions === "string" ? options.permissions : JSON.stringify(apiKey.permissions);
+  apiKey.access = keyAccessFromColumns(0, "");
+  if (options.access !== undefined) {
+    const cols = keyAccessToColumns(options.access);
+    apiKey.access = keyAccessFromColumns(cols.restricted, cols.allow);
+  }
+  const accessCols = keyAccessToColumns(apiKey.access);
   db.run(
-    `INSERT INTO apiKeys(id, key, name, machineId, isActive, createdAt, tokenLimit, usedTokens, limitKind, requestLimit, usedRequests, resetInterval, lastResetAt, allowedModels, rpmLimit, tpmLimit, dailyCostLimit, costSpent, costDay, ipWhitelist, expiresAt, systemPrompt, permissions, createdBy) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO apiKeys(id, key, name, machineId, isActive, createdAt, tokenLimit, usedTokens, limitKind, requestLimit, usedRequests, resetInterval, lastResetAt, allowedModels, rpmLimit, tpmLimit, dailyCostLimit, costSpent, costDay, ipWhitelist, expiresAt, systemPrompt, permissions, createdBy, accessRestricted, accessAllow) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       apiKey.id,
       apiKey.key,
@@ -143,6 +151,8 @@ export async function createApiKey(name, machineId, options = {}) {
       apiKey.systemPrompt,
       permStr,
       apiKey.createdBy,
+      accessCols.restricted,
+      accessCols.allow,
     ]
   );
   return apiKey;
@@ -156,8 +166,9 @@ export async function updateApiKey(id, data) {
     if (!row) return;
     const merged = { ...rowToKey(row), ...data };
     const permStr = typeof merged.permissions === "string" ? merged.permissions : JSON.stringify(merged.permissions || {});
+    const accessCols = keyAccessToColumns(merged.access);
     db.run(
-      `UPDATE apiKeys SET key = ?, name = ?, machineId = ?, isActive = ?, tokenLimit = ?, usedTokens = ?, limitKind = ?, requestLimit = ?, usedRequests = ?, resetInterval = ?, lastResetAt = ?, allowedModels = ?, rpmLimit = ?, tpmLimit = ?, dailyCostLimit = ?, costSpent = ?, costDay = ?, ipWhitelist = ?, expiresAt = ?, systemPrompt = ?, permissions = ?, createdBy = ? WHERE id = ?`,
+      `UPDATE apiKeys SET key = ?, name = ?, machineId = ?, isActive = ?, tokenLimit = ?, usedTokens = ?, limitKind = ?, requestLimit = ?, usedRequests = ?, resetInterval = ?, lastResetAt = ?, allowedModels = ?, rpmLimit = ?, tpmLimit = ?, dailyCostLimit = ?, costSpent = ?, costDay = ?, ipWhitelist = ?, expiresAt = ?, systemPrompt = ?, permissions = ?, createdBy = ?, accessRestricted = ?, accessAllow = ? WHERE id = ?`,
       [
         merged.key,
         merged.name,
@@ -181,6 +192,8 @@ export async function updateApiKey(id, data) {
         merged.systemPrompt || "",
         permStr,
         merged.createdBy || "",
+        accessCols.restricted,
+        accessCols.allow,
         id,
       ]
     );

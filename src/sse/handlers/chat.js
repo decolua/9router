@@ -20,6 +20,9 @@ import { errorResponse, unavailableResponse, maskHiddenError } from "open-sse/ut
 import { upstreamResponseHeaders } from "open-sse/utils/upstreamHeaders.js";
 import { handleComboChat, handleFusionChat, detectRequiredCapabilities } from "open-sse/services/combo.js";
 import { augmentModelsWithCapacityAdapter, withCapacityAdapterStripping, getActiveAdapterStrategy } from "open-sse/services/capacityAdapter.js";
+import { getKeyAccessContext, enforceKeyAccess, filterAdapterModels } from "../services/keyAccess.js";
+import { resolveSmartChoice } from "../services/systemoneRouter.js";
+import { resolveSessionIdentity } from "open-sse/utils/sessionManager.js";
 import { handleBypassRequest } from "open-sse/utils/bypassHandler.js";
 import { HTTP_STATUS } from "open-sse/config/runtimeConfig.js";
 import { OPENCODE_FALLBACK_BUDGET_MS, GENERIC_FALLBACK_BUDGET_MS } from "open-sse/config/errorConfig.js";
@@ -58,6 +61,11 @@ async function _handleChat(request, clientRawRequest = null, options = {}) {
   // The capability travels in the anthropic-beta header, forwarded as-is.
   let { model: modelStr, contextMarker } = stripModelContextMarker(body.model);
   if (contextMarker) body.model = modelStr;
+
+  // Stable per-conversation identity; smart routing keeps a conversation on the
+  // model it picked so a session does not bounce between members each turn.
+  const session = resolveSessionIdentity({ headers: clientRawRequest?.headers, body });
+  const sessionId = session?.sessionId || null;
 
 
   // Request summary is emitted as the unified "▶" line in chatCore (has fmt/thinking/account)
@@ -127,6 +135,13 @@ async function _handleChat(request, clientRawRequest = null, options = {}) {
     }
   }
 
+  // Per-key access control: a restricted key may call only its listed combos and
+  // models. Checked once on the requested target, before bypass, combo expansion
+  // and any credential lookup; an allowed combo grants the members it routes to.
+  const keyAccess = await getKeyAccessContext(request);
+  const keyAccessDenied = await enforceKeyAccess(keyAccess, modelStr);
+  if (keyAccessDenied) return keyAccessDenied;
+
   // Bypass naming/warmup requests before combo rotation to avoid wasting rotation slots
   const userAgent = request?.headers?.get("user-agent") || "";
   const bypassResponse = handleBypassRequest(body, modelStr, userAgent, !!settings.ccFilterNaming);
@@ -158,7 +173,7 @@ async function _handleChat(request, clientRawRequest = null, options = {}) {
     const comboStrategies = settings.comboStrategies || {};
     const comboSpecificStrategy = comboStrategies[comboEntryName]?.fallbackStrategy;
     const comboStrategy = comboSpecificStrategy || settings.comboStrategy || "fallback";
-    const augmentedModels = augmentModelsWithCapacityAdapter(comboModels, requiredCapabilities, settings);
+    const augmentedModels = await filterAdapterModels(keyAccess, augmentModelsWithCapacityAdapter(comboModels, requiredCapabilities, settings), comboModels);
     const adapterAdded = augmentedModels.filter((m) => !comboModels.includes(m));
 
     if (comboStrategy === "fusion") {
@@ -193,13 +208,22 @@ async function _handleChat(request, clientRawRequest = null, options = {}) {
       log,
       comboName: comboEntryName,
       comboStrategy,
-      comboStickyLimit
+      comboStickyLimit,
+      sessionId,
+      smartPolicy: comboStrategies[comboEntryName]?.smartPolicy || "smart",
+      sessionSticky: comboStrategies[comboEntryName]?.sessionSticky !== false,
+      confidenceThreshold: typeof comboStrategies[comboEntryName]?.confidenceThreshold === "number"
+        ? comboStrategies[comboEntryName].confidenceThreshold
+        : 0.8,
+      resolveSmartChoice: comboStrategy === "smart"
+        ? (b, m) => resolveSmartChoice({ body: b, models: m, routerModel: comboStrategies[comboEntryName]?.routerModel, log })
+        : null,
     });
   }
 
   // Single model request - may still switch to a capacity-adapter model if the
   // target lacks a capability the request needs (e.g. no vision, request has an image).
-  const soloAugmented = augmentModelsWithCapacityAdapter([modelStr], requiredCapabilities, settings);
+  const soloAugmented = await filterAdapterModels(keyAccess, augmentModelsWithCapacityAdapter([modelStr], requiredCapabilities, settings), [modelStr]);
   if (soloAugmented.length > 1) {
     const adapterAdded = soloAugmented.filter((m) => m !== modelStr);
     log.info("CHAT", `Capacity adapter for [${[...requiredCapabilities].join(",")}] on "${modelStr}" → trying ${soloAugmented.join(", ")}`);
@@ -279,6 +303,8 @@ async function handleSingleModelChat(body, modelStr, clientRawRequest = null, re
       }
 
       const comboStickyLimit = chatSettings.comboStickyRoundRobinLimit;
+      const nestedSession = resolveSessionIdentity({ headers: clientRawRequest?.headers, body });
+      const nestedComboCfg = comboStrategies[comboEntryName] || {};
       log.info("CHAT", `Combo "${comboEntryName}" with ${augmentedModels.length} models (strategy: ${comboStrategy}, sticky: ${comboStickyLimit})`);
       return handleComboChat({
         body,
@@ -288,9 +314,16 @@ async function handleSingleModelChat(body, modelStr, clientRawRequest = null, re
           adapterAdded
         ),
         log,
-        comboName: modelStr,
+        comboName: comboEntryName,
         comboStrategy,
-        comboStickyLimit
+        comboStickyLimit,
+        sessionId: nestedSession?.sessionId || null,
+        smartPolicy: nestedComboCfg.smartPolicy || "smart",
+        sessionSticky: nestedComboCfg.sessionSticky !== false,
+        confidenceThreshold: typeof nestedComboCfg.confidenceThreshold === "number" ? nestedComboCfg.confidenceThreshold : 0.8,
+        resolveSmartChoice: comboStrategy === "smart"
+          ? (b, m) => resolveSmartChoice({ body: b, models: m, routerModel: nestedComboCfg.routerModel, log })
+          : null
       });
     }
     log.warn("CHAT", "Invalid model format", { model: modelStr });
@@ -476,6 +509,8 @@ async function handleSingleModelChat(body, modelStr, clientRawRequest = null, re
       cavemanEnabled: !!chatSettings.cavemanEnabled,
       cavemanLevel: chatSettings.cavemanLevel || "full",
       ponytailEnabled: !!chatSettings.ponytailEnabled,
+      customPromptEnabled: !!chatSettings.customPromptEnabled,
+      customPrompt: chatSettings.customPrompt || "",
       ponytailLevel: chatSettings.ponytailLevel || "full",
       pxpipeEnabled: !!chatSettings.pxpipeEnabled,
       pxpipeMinChars: chatSettings.pxpipeMinChars,

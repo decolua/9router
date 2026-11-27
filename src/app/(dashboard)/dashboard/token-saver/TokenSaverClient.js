@@ -52,6 +52,8 @@ export default function TokenSaverClient() {
   const [cacheStats, setCacheStats] = useState(null);
   const [cavemanLevel, setCavemanLevel] = useState("full");
   const [ponytailEnabled, setPonytailEnabled] = useState(false);
+  const [customPromptEnabled, setCustomPromptEnabled] = useState(false);
+  const [customPrompt, setCustomPrompt] = useState("");
   const [ponytailLevel, setPonytailLevel] = useState("full");
   const [pxpipeEnabled, setPxpipeEnabled] = useState(false);
   const [pxpipeMinChars, setPxpipeMinChars] = useState(25000);
@@ -395,6 +397,16 @@ export default function TokenSaverClient() {
     patchSetting({ ponytailEnabled: value });
   };
 
+  const handleCustomPromptEnabled = (value) => {
+    setCustomPromptEnabled(value);
+    patchSetting({ customPromptEnabled: value });
+  };
+
+  const handleCustomPromptChange = (value) => {
+    setCustomPrompt(value);
+    patchSetting({ customPrompt: value });
+  };
+
   const handlePonytailLevel = (level) => {
     setPonytailLevel(level);
     patchSetting({ ponytailLevel: level });
@@ -483,6 +495,8 @@ export default function TokenSaverClient() {
           setCavemanLevel(data.cavemanLevel || "full");
           setPonytailEnabled(!!data.ponytailEnabled);
           setPonytailLevel(data.ponytailLevel || "full");
+          setCustomPromptEnabled(!!data.customPromptEnabled);
+          setCustomPrompt(data.customPrompt || "");
           setPxpipeEnabled(!!data.pxpipeEnabled);
           if (typeof data.pxpipeMinChars === "number") setPxpipeMinChars(data.pxpipeMinChars);
           refreshHeadroomStatus();
@@ -792,6 +806,37 @@ export default function TokenSaverClient() {
             <Toggle
               checked={ponytailEnabled}
               onChange={() => handlePonytailEnabled(!ponytailEnabled)}
+            />
+          </div>
+        </div>
+        {/* Custom system prompt */}
+        <div className="flex items-start justify-between py-4 border-b border-border gap-4 flex-wrap">
+          <div className="min-w-0 flex-1">
+            <p className="font-medium">
+              Custom system prompt
+            </p>
+            <p className="text-sm text-text-muted">
+              Append your own instruction to the system message of every outgoing request
+            </p>
+            {customPromptEnabled && (
+              <div className="mt-2 space-y-1.5">
+                <textarea
+                  value={customPrompt}
+                  onChange={(e) => handleCustomPromptChange(e.target.value)}
+                  rows={4}
+                  placeholder="e.g. Answer in Bahasa Indonesia, keep replies under 5 lines."
+                  className="w-full px-3 py-2 text-xs font-mono rounded-[2px] border-2 border-text-main bg-surface text-text-main shadow-[2px_2px_0_var(--neo-ink)] focus:outline-none focus:shadow-[3px_3px_0_var(--neo-ink)]"
+                />
+                <p className="font-mono text-[10px] font-black uppercase tracking-[0.14em] text-text-muted">
+                  {customPrompt.trim().length} chars · appended only when token saver is on
+                </p>
+              </div>
+            )}
+          </div>
+          <div className="shrink-0 pt-0.5">
+            <Toggle
+              checked={customPromptEnabled}
+              onChange={() => handleCustomPromptEnabled(!customPromptEnabled)}
             />
           </div>
         </div>

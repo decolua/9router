@@ -1,3 +1,4 @@
+import { getKeyAccessContext, enforceKeyAccess } from "../services/keyAccess.js";
 import {
   extractApiKey, isValidApiKey, apiKeyGateFailure,
   getProviderCredentials, markAccountUnavailable,
@@ -48,6 +49,8 @@ async function _handleTts(request) {
   if (!modelStr) return errorResponse(HTTP_STATUS.BAD_REQUEST, "Missing model");
   if (!body.input) return errorResponse(HTTP_STATUS.BAD_REQUEST, "Missing required field: input");
 
+  const keyAccessDenied = await enforceKeyAccess(await getKeyAccessContext(request), modelStr);
+  if (keyAccessDenied) return keyAccessDenied;
   // Combo expansion: model may be a combo name → run fallback/round-robin across models
   const comboModels = await getComboModels(modelStr);
   if (comboModels) {

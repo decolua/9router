@@ -91,6 +91,8 @@ export const TABLES = {
       rpmLimit: "INTEGER DEFAULT 0",
       tpmLimit: "INTEGER DEFAULT 0",
       ipWhitelist: "TEXT DEFAULT ''",
+      accessRestricted: "INTEGER DEFAULT 0",
+      accessAllow: "TEXT DEFAULT ''",
       expiresAt: "TEXT",
       systemPrompt: "TEXT DEFAULT ''",
       permissions: "TEXT DEFAULT ''",

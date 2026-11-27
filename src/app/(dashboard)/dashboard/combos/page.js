@@ -51,6 +51,7 @@ const STRATEGY_OPTIONS = [
   { value: "fallback", label: "Fallback - try in order" },
   { value: "round-robin", label: "Round Robin - rotate" },
   { value: "fusion", label: "Fusion - panel + judge" },
+  { value: "smart", label: "Smart - router picks per turn" },
 ];
 
 export default function CombosPage() {
@@ -614,6 +615,10 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
   const current = strategy.fallbackStrategy || "fallback";
   const judge = strategy.judgeModel || "";
   const isFusion = current === "fusion";
+  const isSmart = current === "smart";
+  const sessionSticky = strategy.sessionSticky !== false;
+  const confidenceThreshold =
+    typeof strategy.confidenceThreshold === "number" ? strategy.confidenceThreshold : 0.8;
   const comboCaps = aggregateComboCapabilities(combo.models, comboByName, getCaps);
 
   return (
@@ -671,6 +676,40 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
               </div>
             )}
             {/* Fusion: judge picker (Auto = first model) */}
+            {isSmart && (
+              <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2">
+                <span className="font-mono text-[10px] font-black uppercase tracking-[0.14em] text-text-muted">
+                  smart
+                </span>
+                <button
+                  onClick={() => onSetStrategy({ sessionSticky: !sessionSticky })}
+                  className={`inline-flex items-center gap-1 rounded-[2px] border-2 border-text-main px-1.5 py-0.5 font-mono text-[10px] font-black uppercase tracking-[0.14em] shadow-[2px_2px_0_var(--neo-ink)] transition-transform hover:-translate-y-0.5 ${
+                    sessionSticky ? "bg-[#c8ee68] text-text-main" : "bg-surface text-text-muted"
+                  }`}
+                  title="Keep a conversation on the model the router picked for it"
+                >
+                  sticky {sessionSticky ? "on" : "off"}
+                </button>
+                <label
+                  className="inline-flex items-center gap-1 font-mono text-[10px] font-black uppercase tracking-[0.14em] text-text-muted"
+                  title="Router confidence below this falls back to the first model"
+                >
+                  conf
+                  <input
+                    type="number"
+                    step="0.05"
+                    min="0"
+                    max="1"
+                    value={confidenceThreshold}
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      onSetStrategy({ confidenceThreshold: Number.isFinite(val) ? val : 0.8 });
+                    }}
+                    className="w-14 rounded-[2px] border-2 border-text-main bg-surface px-1 py-0.5 font-mono text-[10px] font-black text-text-main shadow-[2px_2px_0_var(--neo-ink)] focus:outline-none"
+                  />
+                </label>
+              </div>
+            )}
             {isFusion && (
               <div className="mt-2 flex min-w-0 flex-wrap items-center gap-1.5">
                 <span className="text-[11px] font-medium text-text-muted">Judge</span>

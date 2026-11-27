@@ -1,3 +1,4 @@
+import { getKeyAccessContext, enforceKeyAccessResolved } from "../services/keyAccess.js";
 import {
   getProviderCredentials,
   markAccountUnavailable,
@@ -81,6 +82,8 @@ async function _handleSystemone(request) {
 
   const { provider, model } = modelInfo;
 
+  const keyAccessDenied = await enforceKeyAccessResolved(await getKeyAccessContext(request), modelStr, provider, model);
+  if (keyAccessDenied) return keyAccessDenied;
   if (modelStr !== `${provider}/${model}`) {
     log.info("ROUTING", `${modelStr} → ${provider}/${model}`);
   } else {

@@ -1,3 +1,4 @@
+import { getKeyAccessContext, enforceKeyAccessResolved } from "../services/keyAccess.js";
 import {
   extractApiKey, isValidApiKey, apiKeyGateFailure,
   getProviderCredentials, markAccountUnavailable,
@@ -64,6 +65,8 @@ async function _handleStt(request) {
   if (!modelInfo.provider) return errorResponse(HTTP_STATUS.BAD_REQUEST, "Invalid model format");
 
   const { provider, model } = modelInfo;
+  const keyAccessDenied = await enforceKeyAccessResolved(await getKeyAccessContext(request), modelStr, provider, model);
+  if (keyAccessDenied) return keyAccessDenied;
   log.info("ROUTING", `Provider: ${provider}, Model: ${model}`);
 
   const modelTransport = await resolveCustomModelTransport(provider, model);

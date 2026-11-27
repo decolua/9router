@@ -1,3 +1,4 @@
+import { getKeyAccessContext, enforceKeyAccessResolved } from "../services/keyAccess.js";
 import {
   getProviderCredentials,
   markAccountUnavailable,
@@ -122,6 +123,10 @@ async function _handleVideoCreate(request, action) {
   if (resolved.error) return resolved.error;
   const { provider, model } = resolved;
 
+  const keyAccessDenied = await enforceKeyAccessResolved(
+    await getKeyAccessContext(request), bodyInfo.parsed?.model ? String(bodyInfo.parsed.model) : "", provider, model
+  );
+  if (keyAccessDenied) return keyAccessDenied;
   // Strip the provider prefix (e.g. "xai/grok-imagine-video") before forwarding;
   // otherwise forward the original bytes untouched.
   let forwardBody = bodyInfo.raw;
