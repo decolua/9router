@@ -1323,28 +1323,26 @@ const scopedModelPatterns =
 
   return (
     <div className="flex flex-col gap-6">
-      {/* One column until xl: at lg the two-card rail squeezed to ~130px wide,
-          which wrapped every label onto three lines and left the hero taller
-          than the rail. The split only earns its keep once both tracks can
-          hold their content. */}
-      <section className="grid min-w-0 items-stretch gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(19rem,1fr)]">
-        <div className="flex flex-col justify-center border-2 border-[#191817] bg-[#c6b5ff] p-5 shadow-[5px_5px_0_#191817] sm:p-6">
+      {/* Full-width hero, then the two readout tiles on their own row: the
+          hero never shares a track with the tiles, so the heading and the
+          counters keep the same width at every breakpoint. */}
+      <section className="flex min-w-0 flex-col gap-4">
+        <div className="border-2 border-[#191817] bg-[#c6b5ff] p-5 shadow-[5px_5px_0_#191817] sm:p-6">
           <p className="font-mono text-[11px] font-black uppercase tracking-[0.16em] text-[#39352f]">Traffic desk / 01</p>
-          <h1 className="mt-3 text-2xl font-black tracking-tight text-[#191817] sm:text-3xl">Endpoint &amp; access</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#39352f]">
+          <h1 className="mt-3 inline-block border-2 border-[#191817] bg-[#c8ee68] px-3 py-1 text-2xl font-black tracking-tight text-[#191817] shadow-[3px_3px_0_#191817] sm:text-3xl">
+            Endpoint &amp; access
+          </h1>
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#39352f]">
             Set the address clients call, decide whether requests need a key, and issue scoped credentials.
           </p>
         </div>
-        {/* Two tiles side by side while the page is one column, stacked once
-            the rail appears: a 2-up grid inside a 19rem track is what clipped
-            the labels in the first place. */}
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
-          <div className="flex min-h-28 flex-col justify-between border-2 border-[#191817] bg-[#fff1bf] p-4 shadow-[4px_4px_0_#191817]">
+        <div className="grid min-w-0 gap-4 sm:grid-cols-[1.15fr_1fr]">
+          <div className="flex min-h-32 flex-col justify-between border-2 border-[#191817] bg-[#fff1bf] p-5 shadow-[5px_5px_0_#191817]">
             <span className="font-mono text-[10px] font-black uppercase tracking-[0.14em] text-[#514c43]">Access keys</span>
             <strong className="text-3xl font-black tabular-nums text-[#191817]">{keys.length}</strong>
             <span className="text-xs font-bold text-[#514c43]">issued on this instance</span>
           </div>
-          <div className="flex min-h-28 flex-col justify-between border-2 border-[#191817] bg-[#c8ee68] p-4 shadow-[4px_4px_0_#191817]">
+          <div className="flex min-h-32 flex-col justify-between border-2 border-[#191817] bg-[#c8ee68] p-5 shadow-[5px_5px_0_#191817]">
             <span className="font-mono text-[10px] font-black uppercase tracking-[0.14em] text-[#514c43]">Request gate</span>
             <strong className="text-lg font-black leading-tight text-[#191817]">{requireApiKey ? "KEY REQUIRED" : "OPEN MODE"}</strong>
             <span className="text-xs font-bold text-[#514c43]">{requireApiKey ? "unkeyed requests rejected" : "key checks are optional"}</span>
