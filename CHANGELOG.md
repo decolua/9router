@@ -1,3 +1,11 @@
+# v0.6.0 (2026-11-27) · 2 commits
+
+## Features
+- **Router**: smart combo UI, custom system prompt, upstream parity modules
+
+## Docs
+- **Combos**: document the Smart strategy in the combo guide
+
 # 26-11-2026
 ## WHAT'S UPDATED?
 - Rebuilt the notification panel as a neo-brutalist sheet: lilac masthead with an Inbox title, hard border and offset ink shadow, a fixed filter rail, and rows that read as separate blocks instead of a flat list.

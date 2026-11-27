@@ -386,6 +386,7 @@ export default function CombosPage() {
             <li><span className="font-medium text-text-main">Fallback</span> - tries models in order (next on failure)</li>
             <li><span className="font-medium text-text-main">Round Robin</span> - rotates models across requests to spread load</li>
             <li><span className="font-medium text-text-main">Fusion</span> - queries all models in parallel and merges their answers into one, giving the best quality at the highest cost because every request bills all panel models plus the judge (N+1 calls)</li>
+            <li><span className="font-medium text-text-main">Smart</span> - scores every model each turn (reasoning load, context fit, health, latency, cost) and routes to the best-scoring one; sticky keeps the same model through a session and confidence below the threshold escalates to the next candidate</li>
           </ul>
           <p className="hidden text-xs text-text-muted mt-3 max-w-2xl">
             <span className="font-medium text-text-main">Cursor / Claude Default</span> create combos named exactly like those clients&apos; model IDs (e.g. <code className="font-mono">composer-2.5</code>, <code className="font-mono">opus</code>), seeded with the matching <code className="font-mono">cu/…</code> or <code className="font-mono">cc/…</code> route so traffic can hit 9router without the prefix.
