@@ -31,7 +31,7 @@ function CodeLine({ children }) {
 
 CodeLine.propTypes = { children: PropTypes.node.isRequired };
 
-export default function BridgeSetupCard({ providerId }) {
+export function BridgePairingPanel({ providerId }) {
   const meta = BRIDGE_META[providerId];
   const [status, setStatus] = useState({ state: "loading" });
   const [phone, setPhone] = useState("");
@@ -69,6 +69,29 @@ export default function BridgeSetupCard({ providerId }) {
 
   if (!meta) return null;
 
+  // Forgetting the session is destructive: the phone has to approve a new code
+  // afterwards, so ask first instead of unlinking on a stray click.
+  const unlink = async () => {
+    if (!window.confirm("Unlink this WhatsApp session? The phone must pair again with a new code.")) {
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      const res = await fetch(`/api/bridge/${providerId}/pairing`, { method: "DELETE" });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data?.error?.message || "Could not unlink the session.");
+      } else {
+        setStatus({ ...data, state: "unpaired" });
+      }
+    } catch {
+      setError("Could not reach the bridge. Is it running?");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const sendCode = async (event) => {
     event.preventDefault();
     setBusy(true);
@@ -97,7 +120,7 @@ export default function BridgeSetupCard({ providerId }) {
   const offline = status.state === "offline";
 
   return (
-    <Card className="xl:col-span-2">
+    <>
       <div className="mb-4 flex items-center gap-3">
         <div className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
           <span className="material-symbols-outlined text-[20px]">phonelink_lock</span>
@@ -132,16 +155,26 @@ export default function BridgeSetupCard({ providerId }) {
               port. Keep it bound to 127.0.0.1: the session can speak as your WhatsApp account.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              setStatus({ state: "loading" });
-              refresh();
-            }}
-            className="text-xs text-primary hover:underline"
-          >
-            Refresh status
-          </button>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setStatus({ state: "loading" });
+                refresh();
+              }}
+              className="text-xs text-primary hover:underline"
+            >
+              Refresh status
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={unlink}
+              className="text-xs text-red-300 hover:underline disabled:opacity-50"
+            >
+              Link a different number
+            </button>
+          </div>
         </div>
       ) : hasCode ? (
         <div className="space-y-4">
@@ -235,10 +268,22 @@ export default function BridgeSetupCard({ providerId }) {
           </div>
         </form>
       )}
+    </>
+  );
+}
+
+export default function BridgeSetupCard({ providerId }) {
+  return (
+    <Card className="xl:col-span-2">
+      <BridgePairingPanel providerId={providerId} />
     </Card>
   );
 }
 
 BridgeSetupCard.propTypes = {
+  providerId: PropTypes.string.isRequired,
+};
+
+BridgePairingPanel.propTypes = {
   providerId: PropTypes.string.isRequired,
 };

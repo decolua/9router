@@ -373,6 +373,33 @@ func (l *linker) requestCode(digits string) (string, error) {
 	return code, nil
 }
 
+// reset forgets the stored session so the next request pairs a fresh device.
+// Logout is best-effort: even if WhatsApp is unreachable, the local device row
+// is deleted, because a half-dead session would otherwise keep the bridge
+// claiming "linked" forever.
+func (l *linker) reset(ctx context.Context) error {
+	l.client.Disconnect()
+	// During pairing there is no device row yet, and Logout already deletes the
+	// row on success, so only fall back to an explicit delete when it fails.
+	if l.client.Store.ID != nil {
+		if err := l.client.Logout(ctx); err != nil {
+			log.Printf("logout: %v", err)
+			if err := l.client.Store.Delete(ctx); err != nil {
+				return fmt.Errorf("delete device: %w", err)
+			}
+		}
+	}
+	l.mu.Lock()
+	l.linked = false
+	l.phone = ""
+	l.code = ""
+	l.codeAt = time.Time{}
+	l.busy = false
+	l.lastErr = ""
+	l.mu.Unlock()
+	return nil
+}
+
 func (l *linker) serve(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	switch r.Method {
@@ -394,9 +421,16 @@ func (l *linker) serve(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		json.NewEncoder(w).Encode(map[string]any{"state": "code", "code": code, "expires_in": int(pairingWindow.Seconds())})
+	case http.MethodDelete:
+		if err := l.reset(r.Context()); err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			json.NewEncoder(w).Encode(map[string]any{"error": map[string]string{"message": err.Error()}})
+			return
+		}
+		json.NewEncoder(w).Encode(l.snapshot())
 	default:
 		w.WriteHeader(http.StatusMethodNotAllowed)
-		json.NewEncoder(w).Encode(map[string]any{"error": map[string]string{"message": "use GET or POST"}})
+		json.NewEncoder(w).Encode(map[string]any{"error": map[string]string{"message": "use GET, POST or DELETE"}})
 	}
 }
 

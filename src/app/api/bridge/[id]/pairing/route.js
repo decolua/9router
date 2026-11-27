@@ -65,3 +65,22 @@ export async function POST(request, { params }) {
     );
   }
 }
+
+// Unlink: the stored session lives in the bridge's own database, so only the
+// bridge can forget it. Used when the operator wants to pair a different number.
+export async function DELETE(_request, { params }) {
+  const base = resolveBase(params.id);
+  if (!base) {
+    return NextResponse.json({ error: { message: "unknown bridge provider" } }, { status: 404 });
+  }
+  try {
+    const res = await callBridge(base, { method: "DELETE" });
+    const data = await res.json();
+    return NextResponse.json(data, { status: res.status });
+  } catch {
+    return NextResponse.json(
+      { error: { message: "the bridge process is not running" } },
+      { status: 503 }
+    );
+  }
+}

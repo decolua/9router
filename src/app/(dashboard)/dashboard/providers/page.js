@@ -31,6 +31,7 @@ import { useHeaderSearchStore } from "@/store/headerSearchStore";
 import { useTaskStore } from "@/store/taskStore";
 import ModelAvailabilityBadge from "./components/ModelAvailabilityBadge";
 import AddCompatibleModal from "./components/AddCompatibleModal";
+import { BridgePairingPanel } from "@/shared/components/BridgeSetupCard";
 import { STATUS_FILTER_OPTIONS, matchesStatusFilter } from "./utils";
 
 function getStatusDisplay(connected, error, errorCode) {
@@ -134,6 +135,44 @@ export default function ProvidersPage() {
     registerSearch("Search providers...");
     return () => unregisterSearch();
   }, [registerSearch, unregisterSearch]);
+
+  // Bridge relays own their session: poll them so the grid shows the truth
+  // instead of a permanent "Ready" badge.
+  useEffect(() => {
+    const ids = Object.keys(BRIDGE_PROVIDERS);
+    if (!ids.length) return undefined;
+    let alive = true;
+    const load = async () => {
+      const next = {};
+      await Promise.all(
+        ids.map(async (id) => {
+          try {
+            const res = await fetch(`/api/bridge/${id}/pairing`, {
+              cache: "no-store",
+            });
+            const data = await res.json();
+            next[id] =
+              data?.state === "code"
+                ? "pairing"
+                : data?.state === "linked"
+                  ? "linked"
+                  : "offline";
+          } catch {
+            next[id] = "offline";
+          }
+        }),
+      );
+      if (alive) setBridgeLink(next);
+    };
+    load();
+    const t = setInterval(load, 15000);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, []);
+
+  const [bridgeModal, setBridgeModal] = useState(null);
 
   const matchSearch = (name) => {
     if (!searchQuery.trim()) return true;
@@ -774,6 +813,8 @@ export default function ProvidersPage() {
                 stats={getProviderStats(key, "free")}
                 authType="free"
                 onToggle={() => {}}
+                connectLabel={state === "linked" ? "Manage" : "Connect"}
+                onConnect={() => setBridgeModal(key)}
               />
             );
           })}
@@ -883,6 +924,15 @@ export default function ProvidersPage() {
         setShowAddMoonshotCompatibleModal(false);
         }}
         />
+
+      <Modal
+        isOpen={!!bridgeModal}
+        onClose={() => setBridgeModal(null)}
+        title={`Connect ${BRIDGE_PROVIDERS[bridgeModal]?.name || "Bridge"}`}
+        size="lg"
+      >
+        {bridgeModal && <BridgePairingPanel providerId={bridgeModal} />}
+      </Modal>
 
       {/* OpenCode Free Lane Switch Banner Modal */}
       <Modal
@@ -1000,7 +1050,7 @@ export default function ProvidersPage() {
   );
 }
 
-function ProviderCard({ providerId, provider, stats, authType, onToggle, opencodeInstalled = true, cliMode = false, onOpenLaneModal = null }) {
+function ProviderCard({ providerId, provider, stats, authType, onToggle, opencodeInstalled = true, cliMode = false, onOpenLaneModal = null, connectLabel = "", onConnect = null }) {
   const { connected, error, errorCode, errorTime, allDisabled } = stats;
   const isNoAuth = !!provider.noAuth;
 
@@ -1073,6 +1123,19 @@ function ProviderCard({ providerId, provider, stats, authType, onToggle, opencod
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
+            {onConnect && (
+              <Button
+                size="sm"
+                variant="primary"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onConnect();
+                }}
+              >
+                {connectLabel || "Connect"}
+              </Button>
+            )}
             {providerId === "opencode" && onOpenLaneModal && (
               <button
                 type="button"
@@ -1134,6 +1197,8 @@ ProviderCard.propTypes = {
   onToggle: PropTypes.func,
   cliMode: PropTypes.bool,
   onOpenLaneModal: PropTypes.func,
+  connectLabel: PropTypes.string,
+  onConnect: PropTypes.func,
 };
 
 function ApiKeyProviderCard({

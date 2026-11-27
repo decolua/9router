@@ -1,6 +1,11 @@
-# v27-11-2026 · 15 commits
+# v27-11-2026 · 16 commits
 
 ## Features
+- **Bridge**: let the dashboard unlink a WhatsApp session
+  - Pairing from the grid existed, but a linked install had no way back: the
+  - card only showed the endpoint. Add a guarded 'Link a different number'
+  - button that DELETEs the stored device, and skip the delete when pairing
+  - never produced a device row (Logout already removes it on success).
 - **Bridge**: pair Meta AI from the dashboard with a WhatsApp code
   - Add a `linker` to the WhatsApp bridge so pairing state lives next to the
   - chat path instead of inside it: POST /v1/pairing takes a phone number,
