@@ -523,3 +523,14 @@ html.neobrutalism .provider-surface .provider-notice .material-symbols-outlined,
 html.neobrutalism .provider-surface .provider-notice p {
   color: var(--neo-ink) !important;
 }
+
+/* The setup banner's call-to-action was white-on-light-blue: unreadable at 12px.
+   Ink on cyan with a hard border keeps it legible and matches the notice block. */
+html.neobrutalism .provider-notice a {
+  color: var(--neo-ink) !important;
+  background-color: var(--neo-cyan) !important;
+  border: 2px solid var(--neo-ink) !important;
+  border-radius: 0 !important;
+  box-shadow: 2px 2px 0 var(--neo-ink);
+  font-weight: 700;
+}

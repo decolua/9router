@@ -1,4 +1,4 @@
-# v0.6.0 (2026-11-27) · 6 commits
+# v0.6.0 (2026-11-27) · 7 commits
 
 ## Features
 - **Changelog**: carry commit bodies into nested detail bullets
@@ -19,6 +19,9 @@
   - List Smart next to Fallback, Round Robin and Fusion so the guide explains every strategy the card can select.
   - Spell out what the router scores each turn (reasoning load, context fit, health, latency, cost) and how sticky sessions plus the confidence threshold escalate to the next candidate.
   - Keep the per-combo badges, confidence readout and strategy picker in sync with the new copy.
+
+## Internal
+- **Providers**: high-contrast CTA inside setup banners
 
 # 26-11-2026
 ## WHAT'S UPDATED?
