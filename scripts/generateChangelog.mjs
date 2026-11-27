@@ -45,24 +45,38 @@ function git(args, { allowFailure = false } = {}) {
   }
 }
 
-/** Commits from the start of today, oldest first. */
+/** Commits from the start of today, oldest first, with their bodies. */
 function commitsToday(dateStamp) {
-  const raw = git(["log", "--since", `${dateStamp} 00:00:00`, "--pretty=format:%s"], { allowFailure: true });
+  // \x1f separates subject from body, \x1e ends a record, so a body's own
+  // newlines survive intact.
+  const raw = git(["log", "--since", `${dateStamp} 00:00:00`, "--pretty=format:%s%x1f%b%x1e"], { allowFailure: true });
   if (!raw) return [];
   return raw
-    .split("\n")
-    .map((s) => s.trim())
+    .split("\x1e")
+    .map((record) => record.replace(/^\n+/, "").trim())
     .filter(Boolean)
-    .map((subject) => ({ subject }));
+    .map((record) => {
+      const [subject = "", body = ""] = record.split("\x1f");
+      return { subject: subject.trim(), body };
+    })
+    .filter((c) => Boolean(c.subject));
 }
 
-/** First line of a commit message file, or null. Merge commits are skipped. */
+/** Subject and body of a commit message file, or null. Merge commits are skipped. */
 function subjectFromFile(file) {
   if (!file) return null;
   try {
-    const first = readFileSync(file, "utf8").split("\n")[0].trim();
+    const lines = readFileSync(file, "utf8").split("\n");
+    const first = (lines[0] || "").trim();
     if (!first || first.startsWith("Merge ")) return null;
-    return { subject: first };
+    // The rest can still be the editable template, so comment lines are kept
+    // out here; the core drops trailers and blanks as well.
+    const body = lines
+      .slice(1)
+      .filter((line) => !line.trim().startsWith("#"))
+      .join("\n")
+      .trim();
+    return { subject: first, body };
   } catch {
     return null;
   }

@@ -117,6 +117,37 @@ function isIgnored(subject) {
   return IGNORED.test(String(subject || "").trim());
 }
 
+// Commit-body lines that are bookkeeping rather than user-facing detail.
+const BODY_TRAILER = /^(signed-off-by|co-authored-by|reviewed-by|refs?|see|cherry picked)\b[:\s]/i;
+const MAX_DETAILS = 8;
+
+/**
+ * Pull readable detail lines out of a commit body. A body is where the actual
+ * scope of a change lives, so it is kept as nested bullets instead of being
+ * thrown away; trailers and filler are dropped, and the list is capped so a
+ * chatty body cannot swamp the section.
+ */
+export function detailsFromBody(body) {
+  const out = [];
+  const seen = new Set();
+  for (const rawLine of String(body || "").split("\n")) {
+    const line = rawLine
+      .replace(/^\s*[-*+]\s+/, "")
+      .replace(/^\s*\d+[.)]\s+/, "")
+      .trim();
+    if (!line) continue;
+    if (line.startsWith("#")) continue;
+    if (BODY_TRAILER.test(line)) continue;
+    const detail = line.length > 220 ? `${line.slice(0, 217)}...` : line;
+    const key = detail.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(detail);
+    if (out.length >= MAX_DETAILS) break;
+  }
+  return out;
+}
+
 /**
  * Commits -> bullets. `extra` is the commit being created right now (a git hook
  * runs before the object exists), so it is folded in with today's date.
@@ -131,13 +162,19 @@ export function bulletsFromCommits(commits, extra) {
     const parsed = parseConventional(commit.subject);
     const section = sectionFor(parsed);
     const bullet = `- **${areaFor({ scope: parsed.scope, text: parsed.text })}**: ${parsed.text}`;
-    if (!bySection.has(section)) bySection.set(section, new Set());
-    bySection.get(section).add(bullet);
+    if (!bySection.has(section)) bySection.set(section, new Map());
+    const bucket = bySection.get(section);
+    const details = detailsFromBody(commit.body);
+    const merged = bucket.get(bullet) || [];
+    for (const detail of details) {
+      if (!merged.includes(detail)) merged.push(detail);
+    }
+    bucket.set(bullet, merged);
   }
 
   const out = [];
   for (const section of SECTION_ORDER) {
-    for (const bullet of bySection.get(section) || []) out.push({ section, bullet });
+    for (const [bullet, details] of bySection.get(section) || []) out.push({ section, bullet, details });
   }
   return out;
 }
@@ -184,9 +221,11 @@ export function latestDate(md) {
 
 export function renderSection({ version, date, bullets, commitCount }) {
   const bySection = new Map();
-  for (const { section, bullet } of bullets) {
+  for (const { section, bullet, details } of bullets) {
     if (!bySection.has(section)) bySection.set(section, []);
-    bySection.get(section).push(bullet);
+    const lines = [bullet];
+    for (const detail of details || []) lines.push(`  - ${detail}`);
+    bySection.get(section).push(lines.join("\n"));
   }
   const commitLabel = commitCount ? ` · ${commitCount} commit${commitCount === 1 ? "" : "s"}` : "";
   const parts = [`# ${version} (${date})${commitLabel}`];
