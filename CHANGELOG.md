@@ -1,4 +1,4 @@
-# v0.6.0 (2026-11-27) · 4 commits
+# v0.6.0 (2026-11-27) · 5 commits
 
 ## Features
 - **Changelog**: carry commit bodies into nested detail bullets
@@ -8,6 +8,8 @@
 - **Router**: smart combo UI, custom system prompt, upstream parity modules
 
 ## Fixes
+- **Icons**: ship real brand marks for the ten providers that fell back to text
+  - ChatGPT Web, DeepRelay, Muse Web, OpenDesign Go, QwenCloud, SenseNova (both regions), Synthetic, UC Web and Veo AI Free Web had no asset under public/providers, so ProviderIcon rendered its text fallback. Each now poi...
 - **Update**: stop reporting updates when the compare has no answer
   - A diverged local fork without an upstream compare response used to flag an update from a bare sha mismatch. Only a positive behind-by count now raises the badge, and date-shaped release headings keep their literal for...
 
