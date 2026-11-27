@@ -223,7 +223,7 @@
 }
 .provider-console .pc-code {
   display: block;
-  max-height: 108px;
+  max-height: 168px;
   overflow: auto;
   padding: 7px 8px;
   border: 1px dashed var(--color-border);
@@ -231,10 +231,16 @@
   background: var(--color-surface-2);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 10px;
-  line-height: 1.5;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  line-height: 1.55;
+  white-space: pre;
+  overflow-wrap: normal;
+  tab-size: 2;
   color: var(--color-text-main);
+}
+.provider-console .pc-code::-webkit-scrollbar { height: 6px; width: 6px; }
+.provider-console .pc-code::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 3px;
 }
 .provider-console .pc-finder-input {
   width: 100%;
@@ -327,4 +333,27 @@ html.neobrutalism .provider-console .pc-finder-input {
 html.neobrutalism .provider-console .pc-finder-row:hover {
   border-color: var(--neo-ink);
   background: var(--neo-lime);
+}
+
+/* ---------- mobile polish ---------- */
+@media (max-width: 640px) {
+  .provider-console .pc-tabs {
+    -webkit-mask-image: linear-gradient(to right, #000 86%, transparent 100%);
+    mask-image: linear-gradient(to right, #000 86%, transparent 100%);
+    padding-right: 22px;
+    scroll-snap-type: x proximity;
+  }
+  .provider-console .pc-tab {
+    padding: 7px 11px;
+    font-size: 11.5px;
+    scroll-snap-align: start;
+  }
+  .provider-console .pc-finder-row,
+  .provider-console .pc-copy {
+    min-height: 32px;
+  }
+  .provider-console .pc-side {
+    max-height: none;
+    overflow: visible;
+  }
 }

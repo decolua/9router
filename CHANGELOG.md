@@ -1,4 +1,4 @@
-# v0.6.0 (2026-11-27) · 8 commits
+# v0.6.0 (2026-11-27) · 9 commits
 
 ## Features
 - **Changelog**: carry commit bodies into nested detail bullets
@@ -11,6 +11,10 @@
 ## Fixes
 - **Icons**: ship real brand marks for the ten providers that fell back to text
   - ChatGPT Web, DeepRelay, Muse Web, OpenDesign Go, QwenCloud, SenseNova (both regions), Synthetic, UC Web and Veo AI Free Web had no asset under public/providers, so ProviderIcon rendered its text fallback. Each now poi...
+- **UI**: header breadcrumb truncation on mobile + code block no mid-word wrap + tab scroll hint
+  - Give the header title chain min-w-0 plus truncate and pin the bell with shrink-0, so a provider name ellipsises at 390px instead of sliding under the notification control.
+  - Mask the tab strip's trailing edge and add scroll-snap with 32px hit targets, so the fourth tab reads as scrollable rather than clipped.
+  - Set the curl well to white-space pre with its own horizontal scrollbar and raise the max-height to 168px, so command lines stop breaking mid-token.
 - **Update**: stop reporting updates when the compare has no answer
   - A diverged local fork without an upstream compare response used to flag an update from a bare sha mismatch. Only a positive behind-by count now raises the badge, and date-shaped release headings keep their literal for...
 
