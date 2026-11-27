@@ -1,4 +1,4 @@
-# v27-11-2026 · 10 commits
+# v27-11-2026 · 11 commits
 
 ## Features
 - **Changelog**: carry commit bodies into nested detail bullets
@@ -30,6 +30,8 @@
 
 ## Internal
 - **Models**: Provider console restyle: identity rail + dossier + work area; fix crash from empty model slots; shrink provider logos
+- **Endpoint**: drop the per-key restrict-access toggle
+  - The key row already has an on/off switch, and the restrict toggle pointed at a handler that was never defined, so flipping it threw. Removed the control and its component; per-key allowlists set through the API still ...
 - **Providers**: high-contrast CTA inside setup banners
 
 # 26-11-2026

@@ -23,7 +23,6 @@ import { clientPingUrl, clientPingAny } from "./endpointPing";
 import { cn } from "@/shared/utils/cn";
 import useSettingsStore from "@/store/settingsStore";
 import EndpointRow from "./components/EndpointRow";
-import KeyAccessControls from "./components/KeyAccessControls";
 import BulkEditKeys from "./components/BulkEditKeys";
 import StatusAlert from "./components/StatusAlert";
 import Tooltip from "./components/Tooltip";
@@ -1751,11 +1750,6 @@ const scopedModelPatterns =
                         );
                       })()}
                     </div>
-                    <KeyAccessControls
-                      apiKey={key}
-                      onChange={(access) => handleUpdateKeyAccess(key.id, access)}
-                      onRequestRestrict={() => handleUpdateKeyAccess(key.id, { restricted: true, allow: key.access?.allow || [] })}
-                    />
                   </div>
                 </div>
 
