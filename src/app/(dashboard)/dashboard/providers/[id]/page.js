@@ -7,7 +7,7 @@ import Image from "next/image";
 import { getProviderIconSrc, markProviderIconMissing } from "@/shared/utils/providerIcon";
 import { getCustomLogo } from "@/shared/utils/providerLogo";
 import { buildStudioTargetIndex } from "@/shared/utils/studioModelVisibility";
-import { Card, Button, Badge, Input, Modal, CardSkeleton, OAuthModal, KiroOAuthWrapper, CursorAuthModal, ZedAuthModal, XiaomiMimoAuthModal, IFlowCookieModal, GitLabAuthModal, Toggle, Select, EditConnectionModal, NoAuthProxyCard, ConfirmModal, ModelTierBadge } from "@/shared/components";
+import { Card, Button, Badge, Input, Modal, CardSkeleton, OAuthModal, KiroOAuthWrapper, CursorAuthModal, ZedAuthModal, XiaomiMimoAuthModal, IFlowCookieModal, GitLabAuthModal, Toggle, Select, EditConnectionModal, NoAuthProxyCard, BridgeSetupCard, ConfirmModal, ModelTierBadge } from "@/shared/components";
 import { OAUTH_PROVIDERS, APIKEY_PROVIDERS, FREE_PROVIDERS, FREE_TIER_PROVIDERS, WEB_COOKIE_PROVIDERS, BRIDGE_PROVIDERS, getProviderAlias, resolveProviderId, isOpenAICompatibleProvider, isAnthropicCompatibleProvider, AI_PROVIDERS } from "@/shared/constants/providers";
 import { getModelsByProviderId, getModelKind } from "@/shared/constants/models";
 import { getThinkingLevels } from "open-sse/providers/thinkingLevels.js";
@@ -1652,11 +1652,18 @@ export default function ProviderDetailPage() {
   const finderRows = modelFilter.trim()
     ? consoleModels.filter((m) => `${m.id} ${m.name || ""}`.toLowerCase().includes(modelFilter.trim().toLowerCase()))
     : consoleModels;
-  const providerBaseUrl =
-    providerInfo.transport?.baseUrl || providerInfo.baseUrl || providerInfo.website || "";
+  const providerBaseRaw =
+    providerInfo.endpointBaseUrl || providerInfo.transport?.baseUrl || providerInfo.baseUrl || providerInfo.website || "";
+  const providerBaseUrl = providerBaseRaw.replace(/\/+$/, "");
+  const endpointUrl = !providerBaseUrl
+    ? "https://your-9router-host/v1/chat/completions"
+    : /\/chat\/completions$/.test(providerBaseUrl)
+      ? providerBaseUrl
+      : `${providerBaseUrl}/v1/chat/completions`;
+  const isBridgeProvider = !!BRIDGE_PROVIDERS[providerId];
   const endpointSnippet = [
-    `curl -X POST ${providerBaseUrl ? providerBaseUrl.replace(/\/$/, "") : "https://your-9router-host"}/v1/chat/completions`,
-    `  -H "Authorization: Bearer ***"`,
+    `curl -X POST ${endpointUrl}`,
+    ...(isBridgeProvider ? [] : [`  -H "Authorization: Bearer ***"`]),
     `  -H "Content-Type: application/json"`,
     `  -d '{"model":"${(consoleModels[0] && consoleModels[0].id) || "your-model"}","messages":[{"role":"user","content":"ping"}]}'`,
   ].join("\n");
@@ -1762,7 +1769,7 @@ export default function ProviderDetailPage() {
             <dl className="m-0">
               <div className="pc-kv"><dt>ID</dt><dd>{providerId}</dd></div>
               <div className="pc-kv"><dt>Auth</dt><dd>{providerInfo.authType || "apiKey"}</dd></div>
-              <div className="pc-kv"><dt>Category</dt><dd>{providerInfo.category || "—"}</dd></div>
+              <div className="pc-kv"><dt>Category</dt><dd className="capitalize">{providerInfo.category || "—"}</dd></div>
               <div className="pc-kv"><dt>Models</dt><dd>{consoleModelTotal}</dd></div>
               <div className="pc-kv"><dt>Live</dt><dd>{connections.length}</dd></div>
             </dl>
@@ -2015,7 +2022,9 @@ export default function ProviderDetailPage() {
       <div id="pc-connections" className="scroll-mt-4" />
 
       {/* Connections */}
-      {isFreeNoAuth ? (
+      {BRIDGE_PROVIDERS[providerId] ? (
+        <BridgeSetupCard providerId={providerId} />
+      ) : isFreeNoAuth ? (
         <NoAuthProxyCard providerId={providerId} />
       ) : (
         <Card className="xl:col-span-2">

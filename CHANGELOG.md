@@ -1,4 +1,4 @@
-# v27-11-2026 · 12 commits
+# v27-11-2026 · 13 commits
 
 ## Features
 - **Changelog**: carry commit bodies into nested detail bullets
@@ -10,6 +10,12 @@
   - Add a BRIDGE_PROVIDERS bucket and its own shelf on the providers grid so a relay is never presented as an API-key provider
   - Accept bridge providers in the auth, models and providers routes so their models reach /v1/models without a connection row
 - **Providers**: force web tool calling, setup banners, neo menu restyle, model sync
+- **Providers**: ship Meta AI over WhatsApp as a bridge provider
+  - Serve the Meta AI model through a loopback WhatsApp relay and expose it as metaai/meta-ai with the real brand mark
+  - Allow META_AI_BRIDGE_URL to move the relay endpoint without editing the registry, accepting either a root URL or a full completion URL
+  - Mark the model as tool-capable: the relay folds function definitions into the prompt and parses the reply back into standard tool_calls
+  - Add a setup card on the provider page with build, pairing and endpoint steps, and show the loopback endpoint in the quick-request snippet
+  - Ship the relay source under tools/whatsapp-meta-bridge and ignore its session database so a linked account never reaches git
 - **Release**: label builds by the day they ship (v27-11-2026)
   - changelog headings are dated tags (v27-11-2026), one tag per day, no semver bump
   - package.json keeps the dotted form 27.11.2026 so npm stays semver-valid

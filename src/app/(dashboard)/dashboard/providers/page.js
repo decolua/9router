@@ -712,15 +712,15 @@ export default function ProvidersPage() {
       </div>
       )}
 
-      {/* Local Bridge Providers - loopback relays that hold their own session (e.g. WhatsApp) */}
+      {/* Bridge Providers - local relays that own a session (e.g. WhatsApp) */}
       {bridgeEntries.length > 0 && (
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-2 border-b-2 border-black pb-3 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="text-lg sm:text-xl font-semibold flex items-center gap-2 leading-tight">
-            Local Bridges
+            Bridge Providers
           </h2>
           <p className="text-xs text-text-muted">
-            Relay ya jalan sendiri - nggak ada key buat di-paste. Matiin prosesnya, provider ini ikut mati.
+            Runs on your own machine and holds its own session, so there is no key to paste. Each install links its own account; stop the relay and the provider goes offline.
           </p>
         </div>
         <div className="grid grid-cols-1 auto-rows-fr gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">

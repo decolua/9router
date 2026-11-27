@@ -9,8 +9,24 @@ import { buildTtsProviderModels } from "../config/ttsModels.js";
 const OAUTH_INJECT_FIELDS = ["clientId", "clientSecret", "tokenUrl"];
 
 // transport: re-apply shared default (format:"openai") + inject oauth-canonical fields
-function buildTransport(transport, oauth) {
+// Bridge providers own their session and may listen on a custom loopback port,
+// so a deployment can move one without forking the registry. The env var names
+// the bridge root (http://host:port) or the full endpoint; the /v1 path suffix
+// is added here so a plain address is enough.
+const TRANSPORT_BASEURL_ENV = {
+  "metaai-wa": "META_AI_BRIDGE_URL",
+};
+
+function buildTransport(transport, oauth, providerId) {
   const t = { ...transport };
+  const envKey = TRANSPORT_BASEURL_ENV[providerId];
+  const envValue = envKey ? String(process.env[envKey] || "").trim() : "";
+  if (envValue) {
+    const root = envValue.replace(/\/+$/, "");
+    t.baseUrl = /\/chat\/completions$/.test(root)
+      ? root
+      : `${root.replace(/\/v1$/, "")}/v1/chat/completions`;
+  }
   if (!t.format) t.format = PROVIDER_DEFAULTS.format;
   if (oauth) {
     for (const f of OAUTH_INJECT_FIELDS) {
@@ -33,7 +49,7 @@ export const PROVIDER_OAUTH = {};
 export const PROVIDER_MEDIA = {};
 for (const entry of REGISTRY) {
   if (entry.transport) {
-    PROVIDERS[entry.id] = buildTransport(entry.transport, entry.oauth);
+    PROVIDERS[entry.id] = buildTransport(entry.transport, entry.oauth, entry.id);
     if (entry.transports) PROVIDERS[entry.id].transports = entry.transports;
   }
   if (entry.models !== undefined) {

@@ -105,3 +105,9 @@ graphify-out/*
 .start-dev.ps1
 start-dev-silent.cjs
 debug.log
+
+# Local bridge sessions — linked-device credentials must never be committed
+tools/whatsapp-meta-bridge/wametaai
+tools/whatsapp-meta-bridge/*.db
+tools/whatsapp-meta-bridge/*.db-*
+

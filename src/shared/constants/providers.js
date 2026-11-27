@@ -35,6 +35,8 @@ function buildProviderEntry(r) {
     ...(r.hasOAuth ? { hasOAuth: true } : {}),
     ...(r.authModes ? { authModes: r.authModes } : {}),
     ...(r.authType ? { authType: r.authType } : {}),
+    category: r.category,
+    ...(r.transport?.baseUrl ? { endpointBaseUrl: r.transport.baseUrl } : {}),
     ...(r.authHint ? { authHint: r.authHint } : {}),
     ...(r.apiKeyOptionalWith ? { apiKeyOptionalWith: r.apiKeyOptionalWith } : {}),
     ...(r.credentialForm ? { credentialForm: r.credentialForm } : {}),
