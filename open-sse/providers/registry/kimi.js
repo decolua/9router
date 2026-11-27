@@ -77,6 +77,8 @@ export default {
     { id: "k3.1-pro-highspeed", name: "k3.1-pro-highspeed" },
     { id: "k3-256k", name: "k3-256k" },
     { id: "k2.8-preview", name: "k2.8-preview" },
+  { id: "kimi-k3.1-pro", name: "Kimi K3.1 Pro" },
+  { id: "kimi-k3.1-pro-highspeed", name: "Kimi K3.1 Pro Highspeed" },
 ],
   serviceKinds: ["llm", "webSearch"],
   searchViaChat: {

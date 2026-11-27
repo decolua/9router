@@ -703,18 +703,8 @@ export class DeepSeekWebExecutor extends BaseExecutor {
 
     try {
       const accessToken = await acquireAccessToken(userToken, signal, log);
-      let disableToolCalling = false;
-      try {
-        const { getSettings } = await import("@/lib/localDb.js");
-        const settings = await getSettings();
-        if (settings?.webCookieToolCalling?.["deepseek-web"] === false) {
-          disableToolCalling = true;
-        }
-      } catch {
-        // fail-open
-      }
-
-      const toolMode = disableToolCalling ? false : hasTools(bodyObj);
+      // Always bridge: the per-provider toggle is gone by design.
+      const toolMode = hasTools(bodyObj);
       const toolPrompt = toolMode ? buildToolSystemPrompt(bodyObj.tools) : "";
 
       // Special turns (assistant tool_calls, tool results) become transcript

@@ -39,6 +39,7 @@ export default {
     { id: "hf:Qwen/Qwen3.8-27B", name: "Qwen3.8 27B" },
     { id: "hf:openai/gpt-oss-120b", name: "GPT-OSS 120B" },
     { id: "hf:nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-NVFP4", name: "Nemotron 3 Super 120B" },
+    { id: "hf:moonshotai/Kimi-K3.1-Pro", name: "Kimi K3.1 Pro" },
   ],
   passthroughModels: true,
   features: {

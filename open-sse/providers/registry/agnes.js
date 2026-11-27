@@ -33,6 +33,8 @@ export default {
     { id: "agnes-2.5-pro", name: "Agnes 2.5 Pro" },
     { id: "agnes-2.5-pro-beta", name: "Agnes 2.5 Pro Beta" },
     { id: "agnes-3.0-flash", name: "Agnes 3.0 Flash" },
+    { id: "agnes-2.5-pro-alpha", name: "Agnes 2.5 Pro Alpha" },
+    { id: "agnes-2.0-flash", name: "Agnes 2.0 Flash" },
   ],
   passthroughModels: true,
 };

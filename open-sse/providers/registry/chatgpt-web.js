@@ -12,6 +12,12 @@ export default {
     color: "#10A37F",
     textIcon: "CG",
     website: "https://chatgpt.com",
+
+    notice: {
+      signupUrl: "https://chatgpt.com",
+      apiKeyUrl: "https://chatgpt.com",
+      text: "ChatGPT web chat (GPT-5.6 Sol — Instant, Thinking, Pro, GPT-5.6 Luna — Free, GPT-5.5). Open chatgpt.com, log in, then copy the \"__Secure-next-auth.session-token\" cookie from DevTools → Application → Cookies → chatgpt.com and paste it here. A full Playwright storage-state JSON from that browser also works — that format survives session rotation best.",
+    },
   },
   category: "webCookie",
   authType: "cookie",

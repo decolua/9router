@@ -25,6 +25,8 @@ export default {
   models: [
     { id: "sonar-pro", name: "Sonar Pro" },
     { id: "sonar", name: "Sonar" },
+    { id: "sonar-deep-research", name: "Perplexity Sonar Deep Research" },
+    { id: "sonar-reasoning-pro", name: "Sonar Reasoning Pro" },
   ],
   serviceKinds: ["llm","webSearch"],
   searchViaChat: {

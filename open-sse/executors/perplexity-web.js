@@ -2,6 +2,13 @@ import { BaseExecutor } from "./base.js";
 import { PROVIDERS } from "../config/providers.js";
 import { SSE_DONE, SSE_HEADERS_NO_BUFFER } from "../utils/sseConstants.js";
 import { sseChunk } from "../utils/sse.js";
+import {
+  buildWebToolPrompt,
+  emitToolCallChunks,
+  generateToolCallId,
+  hasTools,
+  parseToolCallReply,
+} from "./webCookieToolBridge.js";
 
 const PPLX_SSE_ENDPOINT = PROVIDERS["perplexity-web"].baseUrl;
 const PPLX_API_VERSION = "2.18";
@@ -291,7 +298,7 @@ async function* extractContent(eventStream, signal) {
   yield { delta: "", answer: fullAnswer, backendUuid: backendUuid ?? undefined, done: true };
 }
 
-function buildStreamingResponse(eventStream, model, cid, created, history, currentMsg, signal) {
+function buildStreamingResponse(eventStream, model, cid, created, history, currentMsg, signal, toolMode = false) {
   const encoder = new TextEncoder();
   return new ReadableStream({
     async start(controller) {
@@ -303,6 +310,7 @@ function buildStreamingResponse(eventStream, model, cid, created, history, curre
 
         let fullAnswer = "";
         let respBackendUuid = null;
+        let buffered = "";
 
         for await (const chunk of extractContent(eventStream, signal)) {
           if (chunk.backendUuid) respBackendUuid = chunk.backendUuid;
@@ -324,7 +332,8 @@ function buildStreamingResponse(eventStream, model, cid, created, history, curre
           let dt = chunk.delta || "";
           if (dt) {
             dt = cleanResponse(dt, false);
-            if (dt) {
+            if (dt && toolMode) buffered += dt;
+            else if (dt) {
               controller.enqueue(encoder.encode(sseChunk({
                 id: cid, object: "chat.completion.chunk", created, model, system_fingerprint: null,
                 choices: [{ index: 0, delta: { content: dt }, finish_reason: null, logprobs: null }],
@@ -334,13 +343,33 @@ function buildStreamingResponse(eventStream, model, cid, created, history, curre
           if (chunk.answer) fullAnswer = chunk.answer;
         }
 
-        controller.enqueue(encoder.encode(sseChunk({
-          id: cid, object: "chat.completion.chunk", created, model, system_fingerprint: null,
-          choices: [{ index: 0, delta: {}, finish_reason: "stop", logprobs: null }],
-        })));
+        if (toolMode) {
+          const { content, calls } = parseToolCallReply(fullAnswer || buffered);
+          if (content) {
+            controller.enqueue(encoder.encode(sseChunk({
+              id: cid, object: "chat.completion.chunk", created, model, system_fingerprint: null,
+              choices: [{ index: 0, delta: { content }, finish_reason: null, logprobs: null }],
+            })));
+          }
+          const send = (payload) => controller.enqueue(encoder.encode(sseChunk({
+            id: cid, object: "chat.completion.chunk", created, model, system_fingerprint: null, ...payload,
+          })));
+          const sent = emitToolCallChunks(send, () => {}, calls);
+          if (!sent) {
+            controller.enqueue(encoder.encode(sseChunk({
+              id: cid, object: "chat.completion.chunk", created, model, system_fingerprint: null,
+              choices: [{ index: 0, delta: {}, finish_reason: "stop", logprobs: null }],
+            })));
+          }
+        } else {
+          controller.enqueue(encoder.encode(sseChunk({
+            id: cid, object: "chat.completion.chunk", created, model, system_fingerprint: null,
+            choices: [{ index: 0, delta: {}, finish_reason: "stop", logprobs: null }],
+          })));
+        }
         controller.enqueue(encoder.encode(SSE_DONE));
 
-        sessionStore(history, currentMsg, cleanResponse(fullAnswer), respBackendUuid);
+        sessionStore(history, currentMsg, cleanResponse(toolMode ? (parseToolCallReply(fullAnswer || buffered).content ?? "") : fullAnswer), respBackendUuid);
       } catch (err) {
         controller.enqueue(encoder.encode(sseChunk({
           id: cid, object: "chat.completion.chunk", created, model, system_fingerprint: null,
@@ -354,7 +383,7 @@ function buildStreamingResponse(eventStream, model, cid, created, history, curre
   });
 }
 
-async function buildNonStreamingResponse(eventStream, model, cid, created, history, currentMsg, signal) {
+async function buildNonStreamingResponse(eventStream, model, cid, created, history, currentMsg, signal, toolMode = false) {
   let fullAnswer = "";
   let respBackendUuid = null;
   const thinkingParts = [];
@@ -378,12 +407,24 @@ async function buildNonStreamingResponse(eventStream, model, cid, created, histo
   const msg = { role: "assistant", content: fullAnswer };
   if (reasoningContent) msg.reasoning_content = reasoningContent;
 
+  if (toolMode) {
+    const parsed = parseToolCallReply(fullAnswer);
+    msg.content = parsed.content || null;
+    if (parsed.calls.length) {
+      msg.tool_calls = parsed.calls.map((call) => ({
+        id: generateToolCallId(),
+        type: "function",
+        function: { name: call.name, arguments: JSON.stringify(call.arguments ?? {}) },
+      }));
+    }
+  }
+
   const promptTokens = Math.ceil(currentMsg.length / 4);
   const completionTokens = Math.ceil(fullAnswer.length / 4);
 
   return new Response(JSON.stringify({
     id: cid, object: "chat.completion", created, model, system_fingerprint: null,
-    choices: [{ index: 0, message: msg, finish_reason: "stop", logprobs: null }],
+    choices: [{ index: 0, message: msg, finish_reason: msg.tool_calls ? "tool_calls" : "stop", logprobs: null }],
     usage: { prompt_tokens: promptTokens, completion_tokens: completionTokens, total_tokens: promptTokens + completionTokens },
   }), { status: 200, headers: { "Content-Type": "application/json" } });
 }
@@ -422,7 +463,12 @@ export class PerplexityWebExecutor extends BaseExecutor {
     const followUpUuid = sessionLookup(parsed.history);
     if (followUpUuid) log?.info?.("PPLX-WEB", `Session continue: ${followUpUuid.slice(0, 12)}...`);
 
-    const query = buildQuery(parsed, followUpUuid, body?.tools);
+    // Perplexity Web answers with plain prose. When the client sent `tools`,
+    // the shared bridge folds the schema into the query and the reply is parsed
+    // back into OpenAI tool_calls below.
+    const toolMode = hasTools(body);
+    const bridged = buildWebToolPrompt(messages, body, { style: "marker" });
+    const query = toolMode ? bridged.prompt : buildQuery(parsed, followUpUuid, body?.tools);
     if (!query.trim()) {
       const errResp = new Response(JSON.stringify({
         error: { message: "Empty query after processing", type: "invalid_request" },
@@ -488,13 +534,13 @@ export class PerplexityWebExecutor extends BaseExecutor {
 
     let finalResponse;
     if (stream) {
-      const sseStream = buildStreamingResponse(response.body, model, cid, created, parsed.history, parsed.currentMsg, signal);
+      const sseStream = buildStreamingResponse(response.body, model, cid, created, parsed.history, parsed.currentMsg, signal, toolMode);
       finalResponse = new Response(sseStream, {
         status: 200,
         headers: { ...SSE_HEADERS_NO_BUFFER },
       });
     } else {
-      finalResponse = await buildNonStreamingResponse(response.body, model, cid, created, parsed.history, parsed.currentMsg, signal);
+      finalResponse = await buildNonStreamingResponse(response.body, model, cid, created, parsed.history, parsed.currentMsg, signal, toolMode);
     }
     return { response: finalResponse, url: PPLX_SSE_ENDPOINT, headers, transformedBody: pplxBody };
   }

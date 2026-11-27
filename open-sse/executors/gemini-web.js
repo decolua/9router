@@ -392,8 +392,11 @@ export function buildGeminiPrompt(messages) {
  * Assistant tool_calls and tool results are folded in as readable transcript
  * lines so a multi-step agent loop stays coherent.
  */
-export function buildPromptWithTools(messages, body, options = {}) {
-  const toolMode = options.disableToolCalling ? false : hasTools(body);
+export function buildPromptWithTools(messages, body) {
+  // Tool calling is unconditional for web sessions: whenever the client sends
+  // tools the bridge encodes them into the prompt, and there is no switch to
+  // turn it back off.
+  const toolMode = hasTools(body);
   if (!toolMode) return { prompt: buildGeminiPrompt(messages), toolMode: false };
   const instructions = buildToolInstructions(body, "fenced");
   const { mode, forced } = selectableTools(body);
@@ -689,17 +692,9 @@ export class GeminiWebExecutor extends BaseExecutor {
     }
 
     try {
-      let disableToolCalling = false;
-      try {
-        const { getSettings } = await import("@/lib/localDb.js");
-        const settings = await getSettings();
-        if (settings?.webCookieToolCalling?.["gemini-web"] === false) {
-          disableToolCalling = true;
-        }
-      } catch {
-        // fail-open
-      }
-      const built = buildPromptWithTools(messages, bodyObj, { disableToolCalling });
+      // Tool bridging is always on for web providers: there is no per-provider
+      // kill switch any more, so a client that sends `tools` always gets them.
+      const built = buildPromptWithTools(messages, bodyObj);
       prompt = built.prompt;
       toolMode = built.toolMode;
     } catch (err) {

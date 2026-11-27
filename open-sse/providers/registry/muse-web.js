@@ -14,6 +14,12 @@ export default {
     color: "#7C3AED",
     textIcon: "MU",
     website: "https://muse.ai",
+
+    notice: {
+      signupUrl: "https://muse.ai",
+      apiKeyUrl: "https://muse.ai",
+      text: "Muse web chat and media (Muse Chat, Muse Image, Muse Video). Open muse.ai, log in, then copy the \"hatch_sess\", \"hatch_gw\", \"hatch_vml\" and \"hatch_native_auth_device\" cookies from DevTools → Application → Cookies → muse.ai and paste the Cookie header here. Muse rotates hatch_sess often, so re-export if the agent goes silent.",
+    },
   },
   category: "webCookie",
   authType: "cookie",

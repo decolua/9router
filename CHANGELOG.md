@@ -1,10 +1,11 @@
-# v0.6.0 (2026-11-27) · 5 commits
+# v0.6.0 (2026-11-27) · 6 commits
 
 ## Features
 - **Changelog**: carry commit bodies into nested detail bullets
   - Read subject and body per commit with %x1f/%x1e separators so a body's newlines survive the git log pass.
   - Add detailsFromBody() to strip list markers, comments and trailers, dedupe, cap at eight lines and pass them to renderSection as indented sub-bullets.
   - Accept a body from --msg-file as well, so the prepare-commit-msg hook publishes the full message instead of the subject alone.
+- **Providers**: force web tool calling, setup banners, neo menu restyle, model sync
 - **Router**: smart combo UI, custom system prompt, upstream parity modules
 
 ## Fixes

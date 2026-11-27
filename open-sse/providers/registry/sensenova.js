@@ -48,6 +48,7 @@ export default {
     { id: "glm-5.3", name: "GLM-5.3" },
     { id: "glm-5.2", name: "GLM-5.2" },
     { id: "kimi-k3", name: "Kimi K3" },
+    { id: "deepseek-v4-pro", name: "DeepSeek V4 Pro" },
   ],
   serviceKinds: ["llm", "image", "imageToText"],
   imageConfig: {

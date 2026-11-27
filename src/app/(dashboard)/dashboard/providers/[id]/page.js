@@ -99,8 +99,6 @@ export default function ProviderDetailPage() {
   const [liveModels, setLiveModels] = useState([]);
   // Live-catalog fetch warning/error (surfaced for zed only; cursor behavior unchanged).
   const [liveModelsError, setLiveModelsError] = useState(null);
-  const [webCookieToolCalling, setWebCookieToolCalling] = useState(true);
-  const [updatingToolCalling, setUpdatingToolCalling] = useState(false);
   const [kiloFreeModels, setKiloFreeModels] = useState([]);
   const [disabledModelIds, setDisabledModelIds] = useState([]);
   const [confirmState, setConfirmState] = useState(null);
@@ -132,29 +130,6 @@ export default function ProviderDetailPage() {
       setSelectedLaneMode(!targetMode);
     } finally {
       setSwitchingLane(false);
-    }
-  };
-
-  // Toggle tool calling for web-cookie providers (e.g. Gemini Web)
-  const handleToggleWebCookieToolCalling = async (enabled) => {
-    if (updatingToolCalling) return;
-    setUpdatingToolCalling(true);
-    setWebCookieToolCalling(enabled);
-    try {
-      const settingsRes = await fetch("/api/settings", { cache: "no-store" });
-      const current = settingsRes.ok ? await settingsRes.json() : {};
-      const tc = { ...(current.webCookieToolCalling || {}) };
-      tc[providerId] = enabled;
-      await fetch("/api/settings", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ webCookieToolCalling: tc }),
-      });
-    } catch (e) {
-      console.warn("Failed to update tool calling setting:", e.message);
-      setWebCookieToolCalling(!enabled);
-    } finally {
-      setUpdatingToolCalling(false);
     }
   };
 
@@ -493,8 +468,6 @@ export default function ProviderDetailPage() {
       const isCli = settingsData.opencodeCliMode === true;
       setOpencodeCliMode(isCli);
       setSelectedLaneMode(isCli);
-      const isTcEnabled = settingsData?.webCookieToolCalling?.[providerId] !== false;
-      setWebCookieToolCalling(isTcEnabled);
       setProviderStrategy(override.fallbackStrategy || null);
       setProviderStickyLimit(override.stickyRoundRobinLimit != null ? String(override.stickyRoundRobinLimit) : "1");
       // Load per-provider thinking config
@@ -1672,7 +1645,7 @@ export default function ProviderDetailPage() {
   };
 
   return (
-    <div className="grid min-w-0 grid-cols-1 items-start gap-6 px-1 sm:gap-8 sm:px-0 xl:grid-cols-2">
+    <div className="provider-surface grid min-w-0 grid-cols-1 items-start gap-6 px-1 sm:gap-8 sm:px-0 xl:grid-cols-2">
       {/* Header */}
       <div className="min-w-0 xl:col-span-2">
         <Link
@@ -1757,7 +1730,7 @@ export default function ProviderDetailPage() {
       )}
 
       {providerInfo.notice?.text && !providerInfo.deprecated && (
-        <div className="flex flex-col gap-2 rounded-lg border border-blue-500/30 bg-blue-500/10 px-3 py-2 sm:flex-row sm:items-center xl:col-span-2">
+        <div className="provider-notice flex flex-col gap-2 rounded-lg border border-blue-500/30 bg-blue-500/10 px-3 py-2 sm:flex-row sm:items-center xl:col-span-2">
           <span className="material-symbols-outlined text-[16px] text-blue-500 shrink-0">help_outline</span>
           <p className="min-w-0 flex-1 text-xs leading-relaxed text-blue-600 dark:text-blue-400">{providerInfo.notice.text}</p>
           {providerInfo.notice.apiKeyUrl && (
@@ -1877,34 +1850,6 @@ export default function ProviderDetailPage() {
       )}
 
       {/* Web Cookie Provider Tool Calling Banner */}
-      {isWebCookie && (
-        <div className="flex items-center justify-between gap-4 rounded-xl border border-border-subtle bg-surface-2/60 p-4 xl:col-span-2">
-          <div className="flex items-start gap-3 min-w-0 flex-1">
-            <div className="size-9 rounded-lg bg-brand-500/10 flex items-center justify-center shrink-0 mt-0.5">
-              <span className="material-symbols-outlined text-[20px] text-brand-500">engineering</span>
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h3 className="text-sm font-semibold text-text-main truncate">Support Tool Calling</h3>
-                <Badge variant={webCookieToolCalling ? "success" : "default"} size="sm" dot>
-                  {webCookieToolCalling ? "Enabled" : "Disabled"}
-                </Badge>
-              </div>
-              <p className="text-xs text-text-muted mt-1 leading-relaxed">
-                Enable OpenAI-compatible function calling bridge for web session models. Encodes schemas into system prompt and reconstructs returned structured output into valid tool calls.
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center shrink-0">
-            <Toggle
-              checked={webCookieToolCalling}
-              disabled={updatingToolCalling}
-              onChange={handleToggleWebCookieToolCalling}
-            />
-          </div>
-        </div>
-      )}
-
       {isCompatible && providerNode && (
         <Card className="xl:col-span-2">
           <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">

@@ -417,6 +417,29 @@ export function buildToolCallResponse({ id, model, messageText, calls, reasoning
   };
 }
 
+/**
+ * One-shot prompt assembly for executors that only accept a single string.
+ *
+ * Gemini Web keeps its own builder because it also folds media parts; the
+ * remaining chat-shaped web providers (Muse, Perplexity, ...) all want the same
+ * three-part shape: instructions, transcript, trailing reminder. Keeping it in
+ * one place means a fix to the fence anchoring lands everywhere at once.
+ *
+ * Returns { prompt, toolMode }. When the client sent no tools this is a no-op
+ * and the caller's own flattening stays in charge.
+ */
+export function buildWebToolPrompt(messages, body, options = {}) {
+  const { style = "marker", plainPrompt = "" } = options;
+  if (!hasTools(body)) return { prompt: plainPrompt, toolMode: false };
+  const { mode, forced } = selectableTools(body);
+  const parts = [
+    buildToolInstructions(body, style),
+    renderToolTranscript(messages || [], style),
+    buildToolReminder(style, { mode, forced }),
+  ].filter((part) => part && part.trim());
+  return { prompt: parts.join("\n\n"), toolMode: true };
+}
+
 export const __selftest = {
   parseToolChoice,
   selectableTools,

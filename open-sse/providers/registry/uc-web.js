@@ -8,6 +8,12 @@ export default {
     color: "#F43F5E",
     textIcon: "UC",
     website: "https://uncensored.com",
+
+    notice: {
+      signupUrl: "https://uncensored.com",
+      apiKeyUrl: "https://uncensored.com",
+      text: "UC Web media (Seedream v4.5, v5, v5 Flash, Nano Banana, Nano Banana Pro, Nano Banana 2). Open uncensored.com, log in, then copy the \"__client\" and \"__client_uat\" cookies from DevTools → Application → Cookies → uncensored.com and paste the whole Cookie header here. Image and video stay un-metered on the web plan.",
+    },
   },
   category: "webCookie",
   authType: "cookie",

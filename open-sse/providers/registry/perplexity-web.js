@@ -12,6 +12,12 @@ export default {
     color: "#20808D",
     textIcon: "PW",
     website: "https://www.perplexity.ai",
+
+    notice: {
+      signupUrl: "https://www.perplexity.ai",
+      apiKeyUrl: "https://www.perplexity.ai",
+      text: "Perplexity web chat (Auto, Sonar, GPT-5.4, Gemini 3.1 Pro, Claude Sonnet 4.6, Claude Opus 4.6, Nemotron 3 Super). Open perplexity.ai, log in, then copy the \"__Secure-next-auth.session-token\" cookie from DevTools → Application → Cookies → perplexity.ai and paste it here. A Pro or Max account is what unlocks the copilot models.",
+    },
   },
   category: "webCookie",
   authType: "cookie",

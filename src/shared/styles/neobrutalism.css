@@ -467,3 +467,59 @@ html.neobrutalism select option { background: var(--neo-white); color: var(--neo
     animation-duration: 0.01ms !important;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Provider menus (directory + detail)
+   The provider screens are where people spend the most time flipping between
+   upstreams, so they get one consistent ink-and-paper treatment: hard 2px ink
+   borders on every control, offset shadows, square corners, and a mono kicker
+   on section headings. Colours stay semantic - the notice banner keeps its
+   info tint, only the border/shadow language changes.
+--------------------------------------------------------------------------- */
+html.neobrutalism .provider-surface select,
+html.neobrutalism .provider-surface input[type="text"],
+html.neobrutalism .provider-surface input[type="search"],
+html.neobrutalism .provider-surface input[type="number"],
+html.neobrutalism .provider-surface input[type="password"],
+html.neobrutalism .provider-surface input:not([type]) {
+  border: 2px solid var(--neo-ink) !important;
+  border-radius: 0 !important;
+  background-color: var(--neo-white) !important;
+  box-shadow: 2px 2px 0 var(--neo-ink);
+  font-weight: 600;
+  color: var(--neo-ink);
+}
+html.neobrutalism .provider-surface select:focus,
+html.neobrutalism .provider-surface input:focus {
+  box-shadow: 1px 1px 0 var(--neo-ink);
+  transform: translate(1px, 1px);
+  outline: 2px solid var(--neo-cyan);
+  outline-offset: 2px;
+}
+html.neobrutalism .provider-surface h2 {
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+html.neobrutalism .provider-surface h2::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  background: var(--neo-lime);
+  border: 2px solid var(--neo-ink);
+  vertical-align: baseline;
+}
+html.neobrutalism .provider-surface .provider-notice,
+html.neobrutalism .provider-surface .provider-notice * {
+  border-radius: 0 !important;
+}
+html.neobrutalism .provider-surface .provider-notice {
+  border: 2px solid var(--neo-ink) !important;
+  background-color: var(--neo-sun) !important;
+  box-shadow: 4px 4px 0 var(--neo-ink);
+}
+html.neobrutalism .provider-surface .provider-notice .material-symbols-outlined,
+html.neobrutalism .provider-surface .provider-notice p {
+  color: var(--neo-ink) !important;
+}

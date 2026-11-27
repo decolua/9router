@@ -29,6 +29,13 @@ import {
 } from "./muse-web/session.js";
 import { flattenMessages } from "./muse-web/prompt.js";
 import * as dom from "./muse-web/dom.js";
+import {
+  buildWebToolPrompt,
+  emitToolCallChunks,
+  generateToolCallId,
+  hasTools,
+  parseToolCallReply,
+} from "./webCookieToolBridge.js";
 
 export { isMissingBrowserExecutable } from "./browserExecutableCheck.js";
 
@@ -483,32 +490,19 @@ export class MuseWebExecutor extends BaseExecutor {
     const messages = requestBody.messages || [];
     const modelId = model || DEFAULT_MODEL_ID;
 
-    // The muse.ai Hatch agent only uses its own built-in tools (web search,
-    // image generation) and explicitly ignores prompt-level tool contracts —
-    // verified live: it answers around them instead of emitting calls. Fail
-    // fast with a clean 400 rather than a doomed emulation.
-    const requestedTools = requestBody.tools;
-    const requestedFunctions = requestBody.functions;
-    if (requestedTools != null && (!Array.isArray(requestedTools) || requestedTools.length > 0)) {
-      return {
-        response: errorResponse(400, "Muse Web does not support OpenAI function tools"),
-        url: "https://muse.ai",
-        headers: {},
-        transformedBody: body,
-      };
-    }
-    if (requestedFunctions != null && (!Array.isArray(requestedFunctions) || requestedFunctions.length > 0)) {
-      return {
-        response: errorResponse(400, "Muse Web does not support legacy function tools"),
-        url: "https://muse.ai",
-        headers: {},
-        transformedBody: body,
-      };
-    }
-
+    // muse.ai Hatch has no protocol-level function calling, so the shared
+    // prompt bridge encodes the client's `tools` schema into the message and
+    // parses the reply back into OpenAI tool_calls. The built-in agent tools
+    // stay available; the bridge only adds the fence contract on top.
+    const toolMode = hasTools(requestBody);
     const { text: flatPrompt, images } = flattenMessages(messages);
+    const { prompt: bridgedPrompt } = buildWebToolPrompt(messages, requestBody, {
+      style: "marker",
+      plainPrompt: flatPrompt,
+    });
+    const prompt = toolMode ? bridgedPrompt : flatPrompt;
 
-    if (!flatPrompt) {
+    if (!prompt) {
       return {
         response: errorResponse(400, "No user message found"),
         url: "https://muse.ai",
@@ -531,7 +525,7 @@ export class MuseWebExecutor extends BaseExecutor {
 
       const base = await readChatState(page);
       await attachImages(page, images);
-      await sendPrompt(page, flatPrompt);
+      await sendPrompt(page, prompt);
 
       const closePage = async () => {
         signal?.removeEventListener("abort", onAbort);
@@ -545,20 +539,39 @@ export class MuseWebExecutor extends BaseExecutor {
         const readable = new ReadableStream(
           {
             async start(controller) {
+              const emit = (chunk) =>
+                controller.enqueue(encoder.encode(`data: ${JSON.stringify(chunk)}\n\n`));
+              const push = (delta, finishReason) =>
+                emit(formatStreamChunk(delta, modelId, finishReason ?? null));
+              // emitToolCallChunks hands back OpenAI-shaped fragments, which are
+              // merged into the delta of this executor's own chunk envelope.
+              const pushRaw = (payload, finishReason) => {
+                const chunk = formatStreamChunk("", modelId, finishReason ?? null);
+                if (payload && typeof payload === "object") Object.assign(chunk.choices[0].delta, payload);
+                emit(chunk);
+              };
               try {
-                await pollChat({
+                // Tool turns cannot stream as they arrive: the fence and its
+                // JSON must be removed before the client sees text, so the
+                // reply is buffered and re-emitted once it is complete.
+                let buffered = "";
+                const text = await pollChat({
                   page: streamPage,
                   base,
                   signal,
                   onDelta: (delta) => {
-                    controller.enqueue(
-                      encoder.encode(`data: ${JSON.stringify(formatStreamChunk(delta, modelId))}\n\n`)
-                    );
+                    if (toolMode) buffered += delta;
+                    else push(delta);
                   },
                 });
-                controller.enqueue(
-                  encoder.encode(`data: ${JSON.stringify(formatStreamChunk("", modelId, "stop"))}\n\n`)
-                );
+                if (toolMode) {
+                  const { content, calls } = parseToolCallReply(text || buffered);
+                  if (content) push(content);
+                  const sent = emitToolCallChunks(pushRaw, () => {}, calls);
+                  if (!sent) push("", "stop");
+                } else {
+                  push("", "stop");
+                }
                 controller.enqueue(encoder.encode(SSE_DONE));
                 controller.close();
               } catch (error) {
@@ -587,6 +600,45 @@ export class MuseWebExecutor extends BaseExecutor {
 
       const responseText = await pollChat({ page, base, signal });
       await closePage();
+      if (toolMode) {
+        const { content, calls } = parseToolCallReply(responseText);
+        const payload = {
+          id: `chatcmpl-muw-${Date.now()}`,
+          object: "chat.completion",
+          created: Math.floor(Date.now() / 1000),
+          model: modelId,
+          choices: [
+            {
+              index: 0,
+              message: {
+                role: "assistant",
+                content: content || null,
+                ...(calls.length
+                  ? {
+                      tool_calls: calls.map((call) => ({
+                        id: generateToolCallId(),
+                        type: "function",
+                        function: { name: call.name, arguments: JSON.stringify(call.arguments ?? {}) },
+                      })),
+                    }
+                  : {}),
+              },
+              finish_reason: calls.length ? "tool_calls" : "stop",
+              logprobs: null,
+            },
+          ],
+          usage: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 },
+        };
+        return {
+          response: new Response(JSON.stringify(payload), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          }),
+          url: "https://muse.ai",
+          headers: {},
+          transformedBody: body,
+        };
+      }
       return {
         response: new Response(JSON.stringify(formatChatCompletion(responseText, modelId)), {
           status: 200,

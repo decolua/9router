@@ -12,6 +12,12 @@ export default {
     color: "#1DA1F2",
     textIcon: "GW",
     website: "https://grok.com",
+
+    notice: {
+      signupUrl: "https://grok.com",
+      apiKeyUrl: "https://grok.com",
+      text: "Grok web chat and Imagine media (Grok 4, Grok 4 Mini, Grok 3, Grok 3 Thinking, Grok Imagine image and video). Open grok.com, log in, then copy the \"sso\" cookie (plus \"cf_clearance\" if you want image/video generation) from DevTools → Application → Cookies → grok.com and paste the whole Cookie header here. For best session longevity, exporting from Firefox is recommended.",
+    },
   },
   category: "webCookie",
   authType: "cookie",
