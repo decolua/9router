@@ -6,15 +6,26 @@ export const dynamic = "force-dynamic";
 
 const OFFICIAL_URL = "https://raw.githubusercontent.com/decolua/9router/refs/heads/master/CHANGELOG.md";
 
-// This repo's own CHANGELOG.md is the fork's (Serenhope) changelog; the official one lives upstream.
+// A standalone server runs from `.next/standalone`, so `cwd` holds the build-time
+// copy of CHANGELOG.md rather than the live one tracked in git. Walk a few levels
+// up to find the repo copy first, and only then fall back to the bundled snapshot.
+const CHANGELOG_CANDIDATES = [
+  process.cwd(),
+  path.join(process.cwd(), "..", ".."),
+  path.join(process.cwd(), "..", "..", ".."),
+  path.join(process.cwd(), ".."),
+];
+
 function readLocalChangelog() {
-  try {
-    const text = fs.readFileSync(path.join(process.cwd(), "CHANGELOG.md"), "utf8");
-    return text.trim() ? text : null;
-  } catch {
-    // Missing in bundled/standalone runtimes - not an error, the caller falls back.
-    return null;
+  for (const dir of CHANGELOG_CANDIDATES) {
+    try {
+      const text = fs.readFileSync(path.join(dir, "CHANGELOG.md"), "utf8");
+      if (text.trim()) return text;
+    } catch {
+      // Try the next level up; missing in bundled runtimes is not an error.
+    }
   }
+  return null;
 }
 
 async function fetchOfficialChangelog() {

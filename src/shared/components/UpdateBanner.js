@@ -16,6 +16,10 @@ import { useSessionStore } from "@/store/sessionStore";
 // leading "v", exactly once.
 function formatVersion(version) {
   if (typeof version !== "string" || !version) return "";
+  // Upstream headings can be a bare date ("# 2026-11-24") for a section that has
+  // no release tag yet. Slapping a "v" on that prints "v2026-11-24", which reads
+  // as a version number; a date stays a date.
+  if (/^\d{4}-\d{2}-\d{2}$/.test(version)) return version;
   return version.startsWith("v") ? version : `v${version}`;
 }
 

@@ -242,9 +242,9 @@ export async function getUpdateInfo(currentVersion) {
       behindBy = compare ? compare.pendingBy : null;
     }
   }
-  const gitSaysUpdate = behindBy === null
-    ? Boolean(localSha && head && localSha !== head.sha)
-    : behindBy > 0;
+  // An unpublished or diverged checkout answers null from the compare endpoint;
+  // a bare sha mismatch is not proof of pending upstream work, so stay quiet.
+  const gitSaysUpdate = behindBy !== null && behindBy > 0;
 
   // release signal: the repository's newest changelog entry against this build.
   const releaseOrder = compareReleases(release?.version, localRelease);

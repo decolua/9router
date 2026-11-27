@@ -1,4 +1,4 @@
-# v0.6.0 (2026-11-27) · 3 commits
+# v0.6.0 (2026-11-27) · 4 commits
 
 ## Features
 - **Changelog**: carry commit bodies into nested detail bullets
@@ -6,6 +6,10 @@
   - Add detailsFromBody() to strip list markers, comments and trailers, dedupe, cap at eight lines and pass them to renderSection as indented sub-bullets.
   - Accept a body from --msg-file as well, so the prepare-commit-msg hook publishes the full message instead of the subject alone.
 - **Router**: smart combo UI, custom system prompt, upstream parity modules
+
+## Fixes
+- **Update**: stop reporting updates when the compare has no answer
+  - A diverged local fork without an upstream compare response used to flag an update from a bare sha mismatch. Only a positive behind-by count now raises the badge, and date-shaped release headings keep their literal for...
 
 ## Docs
 - **Combos**: document the Smart strategy in the combo guide
