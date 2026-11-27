@@ -1,4 +1,4 @@
-# v27-11-2026 · 17 commits
+# v27-11-2026 · 18 commits
 
 ## Features
 - **Bridge**: let the dashboard unlink a WhatsApp session
@@ -42,6 +42,9 @@
 - **Router**: smart combo UI, custom system prompt, upstream parity modules
 
 ## Fixes
+- **Bridge**: match the provider Connections card layout
+  - Header now carries the Round Robin toggle plus sticky limit, and the
+  - empty state is the only place with an Add Connection button.
 - **Bridge**: pair from an Add Connection dialog and survive unlinking
   - The WhatsApp bridge card was its own panel, so it did not look or behave
   - like the other providers. It is now a Connections card: Add Connection

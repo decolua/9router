@@ -10,7 +10,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
-import { Card, Badge, Button, Modal } from "@/shared/components";
+import { Card, Badge, Button, Modal, Toggle } from "@/shared/components";
 
 const BRIDGE_META = {
   "metaai-wa": {
@@ -234,6 +234,8 @@ export default function BridgeSetupCard({ providerId }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [strategy, setStrategy] = useState(null);
+  const [sticky, setSticky] = useState("1");
   const timer = useRef(null);
 
   const refresh = useCallback(async () => {
@@ -251,6 +253,40 @@ export default function BridgeSetupCard({ providerId }) {
     timer.current = setInterval(refresh, 15000);
     return () => clearInterval(timer.current);
   }, [meta, refresh]);
+
+  // Same settings key the other providers write, so the toggle reads back
+  // identically after a reload.
+  useEffect(() => {
+    if (!meta) return;
+    fetch("/api/settings", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : {}))
+      .then((data) => {
+        const override = (data.providerStrategies || {})[providerId] || {};
+        setStrategy(override.fallbackStrategy || null);
+        setSticky(override.stickyRoundRobinLimit != null ? String(override.stickyRoundRobinLimit) : "1");
+      })
+      .catch(() => {});
+  }, [meta, providerId]);
+
+  const saveStrategy = async (next, limit) => {
+    try {
+      const res = await fetch("/api/settings", { cache: "no-store" });
+      const data = res.ok ? await res.json() : {};
+      const updated = { ...(data.providerStrategies || {}) };
+      const override = {};
+      if (next) override.fallbackStrategy = next;
+      if (next === "round-robin" && limit !== "") override.stickyRoundRobinLimit = Number(limit) || 3;
+      if (Object.keys(override).length === 0) delete updated[providerId];
+      else updated[providerId] = override;
+      await fetch("/api/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ providerStrategies: updated }),
+      });
+    } catch (e) {
+      console.log("saveStrategy error:", e);
+    }
+  };
 
   if (!meta) return null;
 
@@ -282,23 +318,44 @@ export default function BridgeSetupCard({ providerId }) {
     <Card className="xl:col-span-2">
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h2 className="text-lg font-semibold">Connections</h2>
-        <Button
-          size="sm"
-          icon="add_circle"
-          onClick={() => {
-            setError("");
-            setOpen(true);
-          }}
-        >
-          Add Connection
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-text-muted font-medium">Round Robin</span>
+          <Toggle
+            checked={strategy === "round-robin"}
+            onChange={(enabled) => {
+              const next = enabled ? "round-robin" : null;
+              setStrategy(next);
+              if (enabled && !sticky) setSticky("1");
+              saveStrategy(next, enabled ? (sticky || "1") : sticky);
+            }}
+          />
+          {strategy === "round-robin" && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-xs text-text-muted">Sticky:</span>
+              <input
+                type="number"
+                min={1}
+                value={sticky}
+                onChange={(e) => {
+                  setSticky(e.target.value);
+                  saveStrategy("round-robin", e.target.value);
+                }}
+                className="w-16 rounded-md border border-border bg-background px-2 py-1 text-xs focus:border-primary focus:outline-none"
+              />
+            </div>
+          )}
+        </div>
       </div>
 
       {!linked ? (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-text-muted">
             No connections yet
-            {offline ? " — the local bridge process is not running." : ""}
+            {offline && (
+              <span className="block text-xs text-red-300">
+                The local bridge process is not running.
+              </span>
+            )}
           </p>
           <Button size="sm" icon="add_circle" onClick={() => setOpen(true)}>
             Add Connection
