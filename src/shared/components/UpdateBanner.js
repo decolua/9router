@@ -20,6 +20,10 @@ function formatVersion(version) {
   // no release tag yet. Slapping a "v" on that prints "v2026-11-24", which reads
   // as a version number; a date stays a date.
   if (/^\d{4}-\d{2}-\d{2}$/.test(version)) return version;
+  // npm's `version` field cannot hold a dashed tag, so a dated release ships as
+  // "27.11.2026" there. Print the tag form the changelog uses: v27-11-2026.
+  const dotted = version.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
+  if (dotted) return `v${dotted[1]}-${dotted[2]}-${dotted[3]}`;
   return version.startsWith("v") ? version : `v${version}`;
 }
 

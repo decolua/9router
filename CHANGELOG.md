@@ -1,4 +1,4 @@
-# v0.6.0 (2026-11-27) · 9 commits
+# v27-11-2026 · 10 commits
 
 ## Features
 - **Changelog**: carry commit bodies into nested detail bullets
@@ -6,6 +6,10 @@
   - Add detailsFromBody() to strip list markers, comments and trailers, dedupe, cap at eight lines and pass them to renderSection as indented sub-bullets.
   - Accept a body from --msg-file as well, so the prepare-commit-msg hook publishes the full message instead of the subject alone.
 - **Providers**: force web tool calling, setup banners, neo menu restyle, model sync
+- **Release**: label builds by the day they ship (v27-11-2026)
+  - changelog headings are dated tags (v27-11-2026), one tag per day, no semver bump
+  - package.json keeps the dotted form 27.11.2026 so npm stays semver-valid
+  - sidebar and welcome masthead show the day-first label
 - **Router**: smart combo UI, custom system prompt, upstream parity modules
 
 ## Fixes

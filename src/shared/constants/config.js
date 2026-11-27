@@ -2,10 +2,15 @@ import pkg from "../../../package.json" with { type: "json" };
 
 // The build is labelled by the day it was cut, not by the npm version. next.config
 // stamps APP_RELEASE from the top CHANGELOG heading, so a fork that ships daily
-// reads as v2026-11-26 instead of a semver number nobody bumps. Falls back to the
+// reads as v27-11-2026 instead of a semver number nobody bumps. Falls back to the
 // package version when a build had no changelog heading to read.
 const releaseStamp = String(process.env.APP_RELEASE || "").replace(/^v/i, "").trim();
-const releaseLabel = /^\d{4}-\d{2}-\d{2}$/.test(releaseStamp) ? releaseStamp : pkg.version;
+const dayFirst = releaseStamp.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+const releaseLabel = dayFirst
+  ? `${dayFirst[3]}-${dayFirst[2]}-${dayFirst[1]}`
+  : /^\d{2}-\d{2}-\d{4}$/.test(releaseStamp)
+    ? releaseStamp
+    : pkg.version;
 
 // App configuration
 export const APP_CONFIG = {

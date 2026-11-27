@@ -3,7 +3,13 @@
 export function releaseFromHeading(heading) {
   const text = String(heading || "").trim();
   const version = text.match(/^v\d[^\s(]*/i)?.[0];
-  if (version) return version;
+  if (version) {
+    // Day-shaped tags carry the release date, so hand the comparator an ISO
+    // stamp instead of an opaque tag: v27-11-2026 -> 2026-11-27.
+    const dayFirst = version.match(/^v(\d{2})-(\d{2})-(\d{4})$/);
+    if (dayFirst) return `${dayFirst[3]}-${dayFirst[2]}-${dayFirst[1]}`;
+    return version;
+  }
   const date = text.match(/^(\d{4}-\d{2}-\d{2}|\d{2}-\d{2}-\d{4})\b/)?.[1];
   if (!date) return "";
   return /^\d{2}-/.test(date) ? date.split("-").reverse().join("-") : date;

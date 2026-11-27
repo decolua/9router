@@ -25,10 +25,9 @@ import path from "node:path";
 import process from "node:process";
 import {
   todayStamp,
+  dateVersion,
   bulletsFromCommits,
-  bumpVersion,
   parseSections,
-  latestVersion,
   renderSection,
   spliceChangelog,
 } from "./changelogCore.mjs";
@@ -82,14 +81,6 @@ function subjectFromFile(file) {
   }
 }
 
-function readVersion() {
-  try {
-    return JSON.parse(readFileSync(PKG, "utf8")).version || "0.0.0";
-  } catch {
-    return "0.0.0";
-  }
-}
-
 function writeVersion(version) {
   try {
     const pkg = JSON.parse(readFileSync(PKG, "utf8"));
@@ -131,28 +122,33 @@ function main() {
     return 0;
   }
 
-  // Today's section already exists: reuse its version and rebuild the body
-  // from the same commits. This is what keeps a second run idempotent instead
-  // of bumping 0.5.152 to 0.5.153 every time.
+  // Today's section already exists: reuse its version and rebuild the body from
+  // the same commits, so a second run over the same day is idempotent instead of
+  // inventing a new tag. Releases are dated (v27-11-2026), one tag per day.
   const version = todayTop
     ? (todayTop.title.match(/^v[^\s(]*/) || [])[0]
-    : `v${bumpVersion(latestVersion(existing) || `v${readVersion()}`, {
-        feat: bullets.some((b) => b.section === "Features"),
-      }).replace(/^v/i, "")}`;
+    : dateVersion(date);
 
   const section = renderSection({ version, date, bullets, commitCount });
   const next = spliceChangelog(existing, section, { version, date });
+
+  // npm's `version` field must stay semver, so a dated tag is written with dots
+  // ("27.11.2026") while the changelog and the UI keep the dashed form.
+  const plain = version.replace(/^v/i, "");
+  const bumped = /^\d{2}-\d{2}-\d{4}$/.test(plain) ? plain.replace(/-/g, ".") : plain;
 
   if (dryRun) {
     console.log(section);
     return 0;
   }
   if (next === existing) {
+    // Nothing new in the body, but package.json can still lag behind the tag
+    // (first run after the version scheme changes), so keep it in step.
+    if (!check) writeVersion(bumped);
     return 0;
   }
 
   writeFileSync(CHANGELOG, next);
-  const bumped = version.replace(/^v/i, "");
   const versionWritten = writeVersion(bumped);
   if (check) {
     console.error("[changelog] CHANGELOG.md is out of date; run: node scripts/generateChangelog.mjs");

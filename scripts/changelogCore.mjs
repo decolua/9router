@@ -65,6 +65,31 @@ export function todayStamp(date = new Date()) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+/** Release tag for a day: ISO "2026-11-27" -> "v27-11-2026". */
+export function dateVersion(dateStamp) {
+  const [year, month, day] = String(dateStamp || "").split("-");
+  if (!year || !month || !day) return "";
+  return `v${day}-${month}-${year}`;
+}
+
+/** True when a version tag is already the day-shaped form, e.g. v27-11-2026. */
+export function isDateVersion(version) {
+  return /^v\d{2}-\d{2}-\d{4}$/.test(String(version || "").trim());
+}
+
+/**
+ * The release date a section heading carries, either as a parenthesised ISO
+ * stamp or inside a day-shaped tag. Null when the heading has no date.
+ */
+export function headingDate(title) {
+  const text = String(title || "");
+  const paren = text.match(HEADING_DATE);
+  if (paren) return paren[1];
+  const dayFirst = text.match(/^v?(\d{2})-(\d{2})-(\d{4})\b/);
+  if (dayFirst) return `${dayFirst[3]}-${dayFirst[2]}-${dayFirst[1]}`;
+  return null;
+}
+
 /**
  * Split "fix(models): stop the picker" into its parts. A commit with no type is
  * not conventional and is treated as an Internal note rather than dropped.
@@ -198,7 +223,7 @@ export function parseSections(md) {
     const m = line.match(VERSION_HEADING);
     if (m) {
       if (cur) sections.push(cur);
-      cur = { title: m[1].trim(), date: (m[1].match(HEADING_DATE) || [])[1] || null, body: "", start: 0 };
+      cur = { title: m[1].trim(), date: headingDate(m[1]), body: "", start: 0 };
     } else if (cur) {
       cur.body += line + "\n";
     }
@@ -216,7 +241,7 @@ export function latestVersion(md) {
 /** Date of the newest section, ISO, or null. */
 export function latestDate(md) {
   const first = String(md || "").match(/^#{1,2}\s+(v[0-9][^\n]*)$/im);
-  return first ? ((first[1].match(HEADING_DATE) || [])[1] || null) : null;
+  return first ? headingDate(first[1]) : null;
 }
 
 export function renderSection({ version, date, bullets, commitCount }) {
@@ -228,7 +253,10 @@ export function renderSection({ version, date, bullets, commitCount }) {
     bySection.get(section).push(lines.join("\n"));
   }
   const commitLabel = commitCount ? ` · ${commitCount} commit${commitCount === 1 ? "" : "s"}` : "";
-  const parts = [`# ${version} (${date})${commitLabel}`];
+  // A day-shaped tag already carries the date, so the parenthesised stamp would
+  // only repeat it: "# v27-11-2026 · 9 commits".
+  const stamp = isDateVersion(version) ? "" : ` (${date})`;
+  const parts = [`# ${version}${stamp}${commitLabel}`];
   for (const section of SECTION_ORDER) {
     const lines = bySection.get(section);
     if (lines && lines.length) parts.push(`## ${section}\n${lines.join("\n")}`);
@@ -249,7 +277,7 @@ export function spliceChangelog(md, section, { version, date }) {
   const match = firstLine.match(VERSION_HEADING);
   const firstIsSame = Boolean(match)
     && match[1].trim().startsWith(version)
-    && ((match[1].match(HEADING_DATE) || [])[1] || null) === date;
+    && headingDate(match[1]) === date;
 
   if (firstIsSame) {
     // Skip the WHOLE old section (heading + body), not just the heading line,
