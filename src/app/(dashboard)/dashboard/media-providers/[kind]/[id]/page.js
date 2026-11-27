@@ -83,11 +83,11 @@ export default function MediaProviderDetailPage() {
 
         {/* Header */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-          <div className="provider-logo-frame flex size-14 shrink-0 items-center justify-center p-1">
+          <div className="provider-logo-frame flex size-11 shrink-0 items-center justify-center p-1.5">
             <ProviderIcon
               src={getCustomLogo(provider) || `/providers/${provider.id}.png`}
               alt={provider.name}
-              size={48}
+              size={28}
               className="object-contain max-w-[48px] max-h-[48px]"
               fallbackText={provider.textIcon || provider.id.slice(0, 2).toUpperCase()}
               fallbackColor={provider.color} framed={false} />

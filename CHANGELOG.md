@@ -1,4 +1,4 @@
-# v0.6.0 (2026-11-27) · 7 commits
+# v0.6.0 (2026-11-27) · 8 commits
 
 ## Features
 - **Changelog**: carry commit bodies into nested detail bullets
@@ -21,6 +21,7 @@
   - Keep the per-combo badges, confidence readout and strategy picker in sync with the new copy.
 
 ## Internal
+- **Models**: Provider console restyle: identity rail + dossier + work area; fix crash from empty model slots; shrink provider logos
 - **Providers**: high-contrast CTA inside setup banners
 
 # 26-11-2026

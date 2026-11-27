@@ -949,11 +949,11 @@ function ProviderCard({ providerId, provider, stats, authType, onToggle, opencod
         <div className="flex min-w-0 items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             {/* The paper stamp gives each complete logo a clear, consistent stage. */}
-            <div className="provider-logo-frame flex size-11 shrink-0 items-center justify-center p-1">
+            <div className="provider-logo-frame flex size-10 shrink-0 items-center justify-center p-1.5">
               <ProviderIcon
                 src={`/providers/${provider.id}.png`}
                 alt={provider.name}
-                size={32}
+                size={22}
                 fallbackText={
                   provider.textIcon || provider.id.slice(0, 2).toUpperCase()
                 }
@@ -1104,11 +1104,11 @@ function ApiKeyProviderCard({
       >
         <div className="flex min-w-0 items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="provider-logo-frame flex size-11 shrink-0 items-center justify-center p-1">
+            <div className="provider-logo-frame flex size-10 shrink-0 items-center justify-center p-1.5">
               <ProviderIcon
                 src={getIconPath()}
                 alt={provider.name}
-                size={32}
+                size={22}
                 fallbackText={
                   provider.textIcon || provider.id.slice(0, 2).toUpperCase()
                 }

@@ -57,11 +57,11 @@ function MediaProviderCard({ provider, kind, connections, isCustom, onToggle }) 
       >
         <div className="flex min-w-0 items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="provider-logo-frame flex size-11 shrink-0 items-center justify-center p-1">
+            <div className="provider-logo-frame flex size-10 shrink-0 items-center justify-center p-1.5">
               <ProviderIcon
                 src={getCustomLogo(provider) || `/providers/${provider.id}.png`}
                 alt={provider.name}
-                size={30}
+                size={22}
                 className="object-contain max-w-[30px] max-h-[30px]"
                 fallbackText={provider.textIcon || provider.id.slice(0, 2).toUpperCase()}
                 fallbackColor={provider.color}

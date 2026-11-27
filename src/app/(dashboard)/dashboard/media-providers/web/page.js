@@ -40,11 +40,11 @@ function ProviderCard({ provider, kind, connections }) {
     <Link href={`/dashboard/media-providers/${kind}/${provider.id}`} className="group">
       <Card padding="xs" className={`h-full hover:bg-surface-2 transition-colors cursor-pointer ${allDisabled ? "opacity-50" : ""}`}>
         <div className="flex min-w-0 items-center gap-3">
-          <div className="provider-logo-frame flex size-11 shrink-0 items-center justify-center p-1">
+          <div className="provider-logo-frame flex size-10 shrink-0 items-center justify-center p-1.5">
             <ProviderIcon
               src={`/providers/${provider.id}.png`}
               alt={provider.name}
-              size={30}
+              size={22}
               className="object-contain rounded-lg max-w-[30px] max-h-[30px]"
               fallbackText={provider.textIcon || provider.id.slice(0, 2).toUpperCase()}
               fallbackColor={provider.color} framed={false} />

@@ -1,0 +1,330 @@
+/*
+ * Provider console — replaces the old centred two-column card stack with a
+ * fixed identity rail, a sticky dossier column and a wide working area.
+ * The layout has to survive both themes, so structural rules use tokens only;
+ * the paper/ink treatment is layered on under html.neobrutalism.
+ */
+
+.provider-console {
+  display: block;
+  min-width: 0;
+}
+
+/* ---------- identity rail ---------- */
+.provider-console .pc-rail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 12px 14px;
+  border: 2px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+}
+
+.provider-console .pc-rail-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  border: 2px solid var(--color-border);
+  border-radius: 6px;
+  color: var(--color-text-main);
+  background: transparent;
+}
+.provider-console .pc-rail-back:hover {
+  background: var(--color-surface-2);
+}
+
+/* Logo occupies a fixed, small stage: oversized artwork was bleeding into the
+   44px frame and reading heavier than the provider name next to it. */
+.provider-console .pc-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  border: 1.5px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface-2);
+  overflow: hidden;
+}
+.provider-console .pc-logo img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+.provider-console .pc-logo > span {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.provider-console .pc-id {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.provider-console .pc-name {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.provider-console .pc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.provider-console .pc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+.provider-console .pc-chip--live {
+  color: var(--neo-ink, #191817);
+  background: var(--neo-lime, #c8ee68);
+}
+.provider-console .pc-chip--idle {
+  color: var(--neo-ink, #191817);
+  background: var(--neo-sun, #ffd45c);
+}
+
+.provider-console .pc-rail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+/* ---------- jump nav ---------- */
+.provider-console .pc-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 10px 0 2px;
+  scrollbar-width: none;
+}
+.provider-console .pc-tabs::-webkit-scrollbar {
+  display: none;
+}
+.provider-console .pc-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border: 1.5px solid var(--color-border);
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--color-text-main);
+  background: var(--color-surface);
+  white-space: nowrap;
+}
+.provider-console .pc-tab:hover {
+  background: var(--color-surface-2);
+}
+
+/* ---------- grid ---------- */
+.provider-console .pc-grid {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+  margin-top: 12px;
+}
+.provider-console .pc-side {
+  position: sticky;
+  top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.provider-console .pc-main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+@media (max-width: 1180px) {
+  .provider-console .pc-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .provider-console .pc-side {
+    position: static;
+  }
+}
+
+/* ---------- dossier cards ---------- */
+.provider-console .pc-card {
+  min-width: 0;
+  padding: 11px 12px;
+  border: 2px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+}
+.provider-console .pc-card-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 8px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.provider-console .pc-kv {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 0;
+  font-size: 11px;
+  border-bottom: 1px dashed color-mix(in srgb, var(--color-border) 35%, transparent);
+}
+.provider-console .pc-kv:last-child {
+  border-bottom: 0;
+}
+.provider-console .pc-kv dt {
+  color: var(--color-text-muted);
+  flex: 0 0 auto;
+}
+.provider-console .pc-kv dd {
+  min-width: 0;
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.provider-console .pc-code {
+  display: block;
+  max-height: 108px;
+  overflow: auto;
+  padding: 7px 8px;
+  border: 1px dashed var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface-2);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--color-text-main);
+}
+.provider-console .pc-finder-input {
+  width: 100%;
+  padding: 5px 8px;
+  border: 1.5px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+  font-size: 11px;
+  color: var(--color-text-main);
+}
+.provider-console .pc-finder-input:focus {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+.provider-console .pc-finder-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 176px;
+  overflow-y: auto;
+  margin-top: 6px;
+}
+.provider-console .pc-finder-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  padding: 3px 6px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font-size: 10.5px;
+  text-align: left;
+  color: var(--color-text-main);
+}
+.provider-console .pc-finder-row:hover {
+  border-color: var(--color-border);
+  background: var(--color-surface-2);
+}
+.provider-console .pc-finder-row span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.provider-console .pc-finder-count {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  letter-spacing: 0.04em;
+}
+
+/* ---------- neobrutalist skin ---------- */
+html.neobrutalism .provider-console .pc-rail {
+  border-color: var(--neo-ink);
+  background: var(--neo-white);
+  box-shadow: 4px 4px 0 var(--neo-ink);
+}
+html.neobrutalism .provider-console .pc-logo {
+  border: 2px solid var(--neo-ink);
+  background: var(--neo-sun);
+  box-shadow: 2px 2px 0 var(--neo-ink);
+}
+html.neobrutalism .provider-console .pc-tab {
+  border-color: var(--neo-ink);
+  background: var(--neo-white);
+  box-shadow: 2px 2px 0 var(--neo-ink);
+}
+html.neobrutalism .provider-console .pc-tab:hover {
+  background: var(--neo-cyan);
+}
+html.neobrutalism .provider-console .pc-card {
+  border-color: var(--neo-ink);
+  background: var(--neo-white);
+  box-shadow: 3px 3px 0 var(--neo-ink);
+}
+html.neobrutalism .provider-console .pc-card-head {
+  color: var(--neo-ink);
+  opacity: 0.62;
+}
+html.neobrutalism .provider-console .pc-code {
+  border-color: var(--neo-ink);
+  background: var(--neo-paper-deep);
+}
+html.neobrutalism .provider-console .pc-finder-input {
+  border-color: var(--neo-ink);
+  background: var(--neo-white);
+}
+html.neobrutalism .provider-console .pc-finder-row:hover {
+  border-color: var(--neo-ink);
+  background: var(--neo-lime);
+}
