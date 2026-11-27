@@ -1,4 +1,4 @@
-# v27-11-2026 · 14 commits
+# v27-11-2026 · 15 commits
 
 ## Features
 - **Bridge**: pair Meta AI from the dashboard with a WhatsApp code
@@ -25,6 +25,11 @@
   - Mark the model as tool-capable: the relay folds function definitions into the prompt and parses the reply back into standard tool_calls
   - Add a setup card on the provider page with build, pairing and endpoint steps, and show the loopback endpoint in the quick-request snippet
   - Ship the relay source under tools/whatsapp-meta-bridge and ignore its session database so a linked account never reaches git
+- **Providers**: show real pairing state on the bridge card
+  - The grid labelled every registered provider "Ready", which claimed a working
+  - Meta AI the moment the relay was listed. Bridge entries now read
+  - /v1/pairing through the loopback route every 15s and render Linked, Pairing,
+  - Not linked or Relay offline instead.
 - **Release**: label builds by the day they ship (v27-11-2026)
   - changelog headings are dated tags (v27-11-2026), one tag per day, no semver bump
   - package.json keeps the dotted form 27.11.2026 so npm stays semver-valid

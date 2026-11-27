@@ -104,6 +104,10 @@ const APIKEY_INITIAL_VISIBLE = 20;
 
 export default function ProvidersPage() {
   const [connections, setConnections] = useState([]);
+  // Bridge relays answer for themselves: a loopback process may be up while the
+  // WhatsApp session is still unpaired, so the grid reads their real state
+  // instead of claiming "Ready" the moment the provider is registered.
+  const [bridgeLink, setBridgeLink] = useState({});
   const [providerNodes, setProviderNodes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showAllApikey, setShowAllApikey] = useState(false);
@@ -162,6 +166,37 @@ export default function ProvidersPage() {
       if (ca !== cb) return cb - ca;
       return (a.name || "").localeCompare(b.name || "");
     });
+
+  useEffect(() => {
+    const ids = Object.keys(BRIDGE_PROVIDERS || {});
+    if (ids.length === 0) return undefined;
+    let alive = true;
+    const readState = async (id) => {
+      try {
+        const res = await fetch(`/api/bridge/${id}/pairing`, {
+          cache: "no-store",
+        });
+        if (!res.ok) return [id, "offline"];
+        const body = await res.json();
+        const state = body?.state;
+        if (state === "linked") return [id, "linked"];
+        if (state === "code" || state === "starting") return [id, "pairing"];
+        return [id, "unpaired"];
+      } catch {
+        return [id, "offline"];
+      }
+    };
+    const load = async () => {
+      const pairs = await Promise.all(ids.map(readState));
+      if (alive) setBridgeLink(Object.fromEntries(pairs));
+    };
+    load();
+    const timer = setInterval(load, 15000);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, []);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -721,16 +756,27 @@ export default function ProvidersPage() {
           </h2>
         </div>
         <div className="grid grid-cols-1 auto-rows-fr gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
-          {bridgeEntries.map(([key, info]) => (
-            <ProviderCard
-              key={key}
-              providerId={key}
-              provider={info}
-              stats={getProviderStats(key, "free")}
-              authType="free"
-              onToggle={() => {}}
-            />
-          ))}
+          {bridgeEntries.map(([key, info]) => {
+            const state = bridgeLink[key];
+            const statusBadge =
+              state === "linked"
+                ? { label: "Linked", variant: "success" }
+                : state === "pairing"
+                  ? { label: "Pairing", variant: "warning" }
+                  : state === "offline"
+                    ? { label: "Relay offline", variant: "error" }
+                    : { label: "Not linked", variant: "warning" };
+            return (
+              <ProviderCard
+                key={key}
+                providerId={key}
+                provider={{ ...info, statusBadge }}
+                stats={getProviderStats(key, "free")}
+                authType="free"
+                onToggle={() => {}}
+              />
+            );
+          })}
         </div>
       </div>
       )}
