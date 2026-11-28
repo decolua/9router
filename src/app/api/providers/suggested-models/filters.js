@@ -125,6 +125,14 @@ export const FILTERS = {
       .sort((a, b) => String(a.id).localeCompare(String(b.id))),
 
   "nous-free": normalizeNousFreeModels,
+
+  // FreePI client-version payload: { models: [{ id, name, display_name, free }] }
+  // Names carry "🔥 Free Unlimited" suffixes; display_name is the clean label.
+  freepi: (models) =>
+    (Array.isArray(models) ? models : [])
+      .filter((m) => typeof m?.id === "string" && m.id.trim() !== "")
+      .map((m) => ({ id: m.id, name: m.display_name || m.name || m.id, isFree: m.free === true }))
+      .sort((a, b) => Number(b.isFree) - Number(a.isFree) || a.id.localeCompare(b.id)),
 };
 
 // ---------------------------------------------------------------------------

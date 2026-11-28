@@ -221,16 +221,22 @@ html.neobrutalism .neo-inset {
   background-color: var(--color-surface-2) !important;
   box-shadow: 3px 3px 0 var(--neo-ink) !important;
 }
-/* Provider and CLI marks use a warm stamp so full artwork stays legible on paper. */
+/* Provider and CLI marks share the same white stage everywhere; the stamp
+   below only sharpens it, so one mark looks identical in every menu. */
 html.neobrutalism .provider-logo-frame {
   box-sizing: border-box;
+  padding: 0;
   border: 2px solid var(--neo-ink);
-  background-color: var(--neo-sun);
+  border-radius: 8px;
+  background-color: #fff;
   box-shadow: 2px 2px 0 var(--neo-ink);
+  overflow: hidden;
 }
 html.neobrutalism .provider-logo-frame img {
-  /* A fine ink edge makes white marks read on the yellow stage without altering the artwork. */
-  filter: drop-shadow(0 0 1px var(--neo-ink));
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: none;
 }
 html.neobrutalism .provider-directory-card {
   border-color: var(--neo-ink) !important;

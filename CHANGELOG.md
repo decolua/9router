@@ -1,4 +1,4 @@
-# v28-11-2026 · 6 commits
+# v28-11-2026 · 7 commits
 
 ## Features
 - **Providers**: drop Meta AI WhatsApp bridge provider; fix(endpoint): keep access keys and request gate side by side
@@ -6,6 +6,7 @@
 - **Xrouter parity**: affinity, circuit breaker, cooldown, tokenmaxxing, security jail, telemetry, test-proxy, auto-prune, caller allowlist
 
 ## Fixes
+- **Providers**: normalize all provider logos + add freepi suggested-models filter
 - **Tunnel**: forward the server's actual PORT and accept a slow public alias
 
 ## Improvements

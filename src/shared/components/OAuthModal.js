@@ -178,6 +178,11 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
         if (data.error === "slow_down") {
           interval = Math.min(interval + 5, 30);
         }
+        // Device-flow upstreams (FreePI) can demand a longer back-off than the
+        // advertised interval; ignoring it earns a hard rate limit.
+        if (Number.isFinite(Number(data.retryAfter)) && Number(data.retryAfter) > interval) {
+          interval = Math.min(Math.ceil(Number(data.retryAfter)), 60);
+        }
       } catch (err) {
         setError(err.message);
         setStep("error");
@@ -292,8 +297,23 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
         "minimax-code",
         "minimax-code-global",
         "nous",
+        "zcode",
+        "freepi",
       ];
-      if (deviceCodeProviders.includes(provider)) {
+      let isDeviceCodeProvider = deviceCodeProviders.includes(provider);
+      // The hardcoded list drifts whenever a new device-code provider is added
+      // (freepi shipped without it and the modal refused to connect). Ask the
+      // authorize route what flow it actually uses instead of trusting the list.
+      if (!isDeviceCodeProvider) {
+        try {
+          const probe = await fetch(`/api/oauth/${provider}/authorize`);
+          if (probe.ok) {
+            const meta = await probe.json();
+            if (meta?.flowType === "device_code") isDeviceCodeProvider = true;
+          }
+        } catch {}
+      }
+      if (isDeviceCodeProvider) {
         setIsDeviceCode(true);
         setStep("waiting");
 

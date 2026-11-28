@@ -48,14 +48,15 @@
   height: 34px;
   flex: 0 0 auto;
   border: 1.5px solid var(--color-border);
-  border-radius: 8px;
-  background: var(--color-surface-2);
+  border-radius: 9px;
+  background: #fff;
   overflow: hidden;
 }
 .provider-console .pc-logo img {
-  width: 22px;
-  height: 22px;
+  width: 100%;
+  height: 100%;
   object-fit: contain;
+  display: block;
 }
 .provider-console .pc-logo > span {
   font-size: 11px;
@@ -302,7 +303,8 @@ html.neobrutalism .provider-console .pc-rail {
 }
 html.neobrutalism .provider-console .pc-logo {
   border: 2px solid var(--neo-ink);
-  background: var(--neo-sun);
+  border-radius: 9px;
+  background: #fff;
   box-shadow: 2px 2px 0 var(--neo-ink);
 }
 html.neobrutalism .provider-console .pc-tab {
