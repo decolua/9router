@@ -1,8 +1,9 @@
-# v28-11-2026 · 12 commits
+# v28-11-2026 · 13 commits
 
 ## Features
 - **Providers**: drop Meta AI WhatsApp bridge provider; fix(endpoint): keep access keys and request gate side by side
 - **Auth**: show factory default password on login page until a password is set
+- **Branding**: logo provider dari sumber resmi + frame sticker neo-brutalist
 - **Providers**: port 13 web/oauth/apikey providers with tool calling + logos
 - **Xrouter parity**: affinity, circuit breaker, cooldown, tokenmaxxing, security jail, telemetry, test-proxy, auto-prune, caller allowlist
 

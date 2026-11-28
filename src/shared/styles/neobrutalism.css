@@ -227,10 +227,19 @@ html.neobrutalism .provider-logo-frame {
   box-sizing: border-box;
   padding: 0;
   border: 2px solid var(--neo-ink);
-  border-radius: 8px;
+  border-radius: 26%;
   background-color: #fff;
-  box-shadow: 2px 2px 0 var(--neo-ink);
+  box-shadow: 0 3px 0 var(--neo-ink);
   overflow: hidden;
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+@media (hover: hover) {
+  html.neobrutalism a:hover > .provider-logo-frame,
+  html.neobrutalism button:hover > .provider-logo-frame,
+  html.neobrutalism .provider-directory-card:hover .provider-logo-frame {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 0 var(--neo-ink);
+  }
 }
 html.neobrutalism .provider-logo-frame img {
   width: 100%;

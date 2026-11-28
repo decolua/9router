@@ -821,26 +821,41 @@ button:disabled,
    so the tile only has to be square, clipped and lightly framed; padding from
    the call sites (p-1.5 etc.) is zeroed here to stop double inset. */
 .provider-logo-frame {
+  --mark-ink: #191817;
   box-sizing: border-box;
   padding: 0;
-  border-radius: 24%;
+  border: 2px solid var(--mark-ink);
+  border-radius: 26%;
   overflow: hidden;
   background-color: #fff;
   box-shadow:
-    inset 0 0 0 1px rgb(15 15 20 / 0.10),
-    0 1px 2px rgb(15 15 20 / 0.06);
+    0 2px 0 0 var(--mark-ink),
+    0 3px 8px -3px rgb(25 24 23 / 0.35);
+  transition: transform 140ms ease, box-shadow 140ms ease;
 }
 html.dark .provider-logo-frame,
 html[data-theme="dark"] .provider-logo-frame {
-  background-color: #f6f6f7;
+  --mark-ink: #f6f6f7;
+  background-color: #fff;
   box-shadow:
-    inset 0 0 0 1px rgb(0 0 0 / 0.14),
-    0 1px 2px rgb(0 0 0 / 0.35);
+    0 2px 0 0 var(--mark-ink),
+    0 3px 10px -3px rgb(0 0 0 / 0.55);
+}
+/* Interactive rows lift the tile instead of recolouring it. */
+a:hover > .provider-logo-frame,
+button:hover > .provider-logo-frame,
+[role="button"]:hover > .provider-logo-frame,
+.provider-row:hover .provider-logo-frame {
+  transform: translateY(-1px);
+  box-shadow:
+    0 3px 0 0 var(--mark-ink),
+    0 6px 14px -4px rgb(25 24 23 / 0.4);
 }
 .provider-logo-frame img {
   width: 100%;
   height: 100%;
   object-fit: contain;
+  border-radius: 0;
   display: block;
 }
 /* Some call sites wrap ProviderIcon in their own frame; the inner one must not
