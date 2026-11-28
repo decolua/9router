@@ -21,8 +21,10 @@ const variants = {
 };
 
 const sizes = {
-  xs: "h-6 px-2.5 text-[11px] rounded-[6px] gap-1.5",
-  sm: "h-7 px-3 text-xs rounded-[8px]",
+  xs: "h-7 px-2.5 text-[11px] rounded-[8px] gap-1.5",
+  // sm and md share one height: rows mixed the two (28px "Enable" beside a
+  // 36px "Issue Key") and looked ragged. Two tiers only - compact and default.
+  sm: "h-9 px-3 text-xs rounded-[10px]",
   md: "h-9 px-4 text-sm rounded-[10px]",
   lg: "h-11 px-6 text-sm rounded-[10px]",
 };

@@ -228,7 +228,7 @@ export default function NotificationBell() {
             return !v;
           })
         }
-        className="relative flex size-10 shrink-0 items-center justify-center rounded-[3px] border-2 border-text-main bg-surface text-text-main shadow-[3px_3px_0_var(--neo-ink)] transition-[transform,box-shadow,background-color] duration-150 hover:-translate-y-0.5 hover:bg-[#ffd45c] active:translate-y-0 active:shadow-[1px_1px_0_var(--neo-ink)]"
+        className="relative flex size-10 shrink-0 items-center justify-center rounded-[10px] border-2 border-text-main bg-surface text-text-main shadow-[3px_3px_0_var(--neo-ink)] transition-[transform,box-shadow,background-color] duration-150 hover:-translate-y-0.5 hover:bg-[#ffd45c] active:translate-y-0 active:shadow-[1px_1px_0_var(--neo-ink)]"
         title="Notifications"
         aria-label={`Notifications${unread ? `, ${unread} unread` : ""}${
           running ? `, ${running} running` : ""

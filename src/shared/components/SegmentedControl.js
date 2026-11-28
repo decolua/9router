@@ -33,7 +33,9 @@ export default function SegmentedControl({
 }) {
   const vertical = orientation === "vertical";
   const sizes = {
-    sm: "h-7 text-xs",
+    // One height for both tiers: a 28px rail next to a 36px rail on the same
+    // page read as two different control systems.
+    sm: "h-9 text-xs",
     md: "h-9 text-sm",
     lg: "h-11 text-base",
   };

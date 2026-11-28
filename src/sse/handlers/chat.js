@@ -247,6 +247,11 @@ async function _handleChat(request, clientRawRequest = null, options = {}) {
  * Handle single model chat request
  */
 async function handleSingleModelChat(body, modelStr, clientRawRequest = null, request = null, apiKey = null, requestedModel = null) {
+  // Conversation identity drives affinity (which account a conversation sticks
+  // to). This path used to reference the identifier declared in _handleChat, so
+  // every single-model request threw ReferenceError: sessionId is not defined.
+  const session = resolveSessionIdentity({ headers: clientRawRequest?.headers, body });
+  const sessionId = session?.sessionId || null;
   const modelInfo = await getModelInfo(modelStr);
 
   // If provider is null, this might be a combo name - check and handle.

@@ -1,4 +1,4 @@
-# v28-11-2026 · 9 commits
+# v28-11-2026 · 10 commits
 
 ## Features
 - **Providers**: drop Meta AI WhatsApp bridge provider; fix(endpoint): keep access keys and request gate side by side
@@ -7,6 +7,15 @@
 - **Xrouter parity**: affinity, circuit breaker, cooldown, tokenmaxxing, security jail, telemetry, test-proxy, auto-prune, caller allowlist
 
 ## Fixes
+- **Chat**: define sessionId in single-model path; unify control sizes; round provider marks
+  - handleSingleModelChat referenced sessionId declared in _handleChat, so every
+  - single-model chat request died with ReferenceError and returned 500 - this is
+  - what made FreePI model tests fail.
+  - Icon-only buttons are 36x36 everywhere (padding-only sizing produced 22x32 /
+  - 28x36 / 30x36 in one row); Button sm now matches md, SegmentedControl sm
+  - matches md, Toggle has one track size.
+  - Provider artwork rendered without the frame gets the same 22% rounding, so
+  - no menu shows a sharp-cornered mark.
 - **Providers**: normalize all provider logos + add freepi suggested-models filter
 - **Tunnel**: forward the server's actual PORT and accept a slow public alias
 

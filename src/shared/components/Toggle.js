@@ -11,10 +11,13 @@ export default function Toggle({
   size = "md",
   className,
 }) {
+  // One switch size everywhere. Three tracks (32x16, 44x24, 56x28) made a
+  // settings column look ragged and read smaller than the control it toggles;
+  // `size` is still accepted so existing call sites keep working.
   const sizes = {
-    sm: { track: "w-8 h-4", thumb: "size-3", translate: "translate-x-4" },
+    sm: { track: "w-11 h-6", thumb: "size-5", translate: "translate-x-5" },
     md: { track: "w-11 h-6", thumb: "size-5", translate: "translate-x-5" },
-    lg: { track: "w-14 h-7", thumb: "size-6", translate: "translate-x-7" },
+    lg: { track: "w-11 h-6", thumb: "size-5", translate: "translate-x-5" },
   };
 
   const handleClick = () => {
