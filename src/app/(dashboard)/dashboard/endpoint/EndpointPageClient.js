@@ -1327,25 +1327,25 @@ const scopedModelPatterns =
           hero never shares a track with the tiles, so the heading and the
           counters keep the same width at every breakpoint. */}
       <section className="flex min-w-0 flex-col gap-4">
-        <div className="border-2 border-[#191817] bg-[#c6b5ff] p-5 shadow-[5px_5px_0_#191817] sm:p-6">
-          <p className="font-mono text-[11px] font-black uppercase tracking-[0.16em] text-[#39352f]">Traffic desk / 01</p>
-          <h1 className="mt-3 inline-block border-2 border-[#191817] bg-[#c8ee68] px-3 py-1 text-2xl font-black tracking-tight text-[#191817] shadow-[3px_3px_0_#191817] sm:text-3xl">
+        <div className="rounded-none border-4 border-black bg-[#c8b9ff] px-6 pb-6 pt-5 shadow-[8px_8px_0_#000]">
+          <p className="text-[12px] font-medium uppercase leading-none tracking-[1.5px] text-[#222222]">Traffic desk / 01</p>
+          <h1 className="mt-5 inline-block rounded-none border-4 border-black bg-[#b7f36b] px-3 py-2 text-[28px] font-bold leading-[1.1] text-black shadow-[6px_6px_0_#000]">
             Endpoint &amp; access
           </h1>
-          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#39352f]">
+          <p className="mt-4 max-w-[600px] text-[16px] font-normal leading-[1.5] text-[#222222]">
             Set the address clients call, decide whether requests need a key, and issue scoped credentials.
           </p>
         </div>
-        <div className="grid min-w-0 gap-4 sm:grid-cols-[1.15fr_1fr]">
-          <div className="flex min-h-32 flex-col justify-between border-2 border-[#191817] bg-[#fff1bf] p-5 shadow-[5px_5px_0_#191817]">
-            <span className="font-mono text-[10px] font-black uppercase tracking-[0.14em] text-[#514c43]">Access keys</span>
-            <strong className="text-3xl font-black tabular-nums text-[#191817]">{keys.length}</strong>
-            <span className="text-xs font-bold text-[#514c43]">issued on this instance</span>
+        <div className="grid min-w-0 gap-[14px] sm:grid-cols-[1.04fr_1fr]">
+          <div className="flex min-h-[141px] flex-col rounded-none border-4 border-black bg-[#fff2c6] px-6 py-5 shadow-[8px_8px_0_#000]">
+            <span className="text-[12px] font-medium uppercase leading-none tracking-[1.5px] text-[#222222]">Access keys</span>
+            <strong className="mt-[18px] text-[40px] font-bold leading-none tabular-nums text-black">{keys.length}</strong>
+            <span className="mt-5 text-[14px] font-normal leading-none text-[#222222]">issued on this instance</span>
           </div>
-          <div className="flex min-h-32 flex-col justify-between border-2 border-[#191817] bg-[#c8ee68] p-5 shadow-[5px_5px_0_#191817]">
-            <span className="font-mono text-[10px] font-black uppercase tracking-[0.14em] text-[#514c43]">Request gate</span>
-            <strong className="text-lg font-black leading-tight text-[#191817]">{requireApiKey ? "KEY REQUIRED" : "OPEN MODE"}</strong>
-            <span className="text-xs font-bold text-[#514c43]">{requireApiKey ? "unkeyed requests rejected" : "key checks are optional"}</span>
+          <div className="flex min-h-[141px] flex-col rounded-none border-4 border-black bg-[#b7f36b] px-6 py-5 shadow-[8px_8px_0_#000]">
+            <span className="text-[12px] font-medium uppercase leading-none tracking-[1.5px] text-[#222222]">Request gate</span>
+            <strong className="mt-[18px] text-[22px] font-bold uppercase leading-[1.2] text-black">{requireApiKey ? "KEY REQUIRED" : "OPEN MODE"}</strong>
+            <span className="mt-5 text-[14px] font-normal leading-none text-[#222222]">{requireApiKey ? "unkeyed requests rejected" : "key checks are optional"}</span>
           </div>
         </div>
       </section>

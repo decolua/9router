@@ -1,10 +1,13 @@
-# v28-11-2026 · 2 commits
+# v28-11-2026 · 3 commits
 
 ## Fixes
 - **Tunnel**: forward the server's actual PORT and accept a slow public alias
 
 ## Improvements
 - **Dashboard**: paint a skeleton immediately on route change
+
+## Internal
+- **Endpoint**: match traffic-desk mock — 4px black rules, 8px hard shadows, 40px counter
 
 # v27-11-2026 · 19 commits
 
