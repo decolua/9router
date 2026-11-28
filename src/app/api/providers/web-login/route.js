@@ -98,7 +98,7 @@ export async function GET(request) {
     } catch (error) {
       session.status = "error";
       session.error = error?.code === "PROVIDER_NAME_CONFLICT"
-        ? `A connection named "${error.existingName}" already exists — edit or delete it first`
+        ? `A connection named "${error.existingName}" already exists. Edit or delete it first`
         : error?.message || "Failed to save connection";
     }
   }

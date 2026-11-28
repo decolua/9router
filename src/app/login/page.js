@@ -406,7 +406,7 @@ export default function LoginPage() {
                             Use it
                           </button>
                         </div>
-                        <p className="mt-1 text-[11px] leading-relaxed text-[#514c43]">Factory password — still untouched on this instance. Sign in, then change it in Settings.</p>
+                        <p className="mt-1 text-[11px] leading-relaxed text-[#514c43]">This instance still uses the factory password. Sign in, then change it in Settings.</p>
                       </div>
                     )}
                     {resetHint && (

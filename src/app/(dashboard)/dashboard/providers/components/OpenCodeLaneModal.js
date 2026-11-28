@@ -52,7 +52,7 @@ export default function OpenCodeLaneModal({ isOpen, cliMode, busy, onCancel, onC
             </div>
             <p className="mt-1 text-xs leading-relaxed text-text-muted">
               Sends the request straight to opencode.ai with the Bun-shaped TLS fingerprint.
-              Works on any host — no CLI, no proxy, no sidecar. Fastest path.
+              Works on any host with no CLI, no proxy, no sidecar. Fastest path.
             </p>
           </div>
 

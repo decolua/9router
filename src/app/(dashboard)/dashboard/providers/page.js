@@ -1017,7 +1017,7 @@ function ProviderCard({ providerId, provider, stats, authType, onToggle, opencod
                   e.stopPropagation();
                   onOpenLaneModal();
                 }}
-                title={cliMode ? "Lane: CLI — click to switch" : "Lane: Direct — click to switch"}
+                title={cliMode ? "Lane: CLI (click to switch)" : "Lane: Direct (click to switch)"}
                 aria-label="Switch OpenCode Free lane"
                 className={`flex size-7 shrink-0 items-center justify-center rounded-lg border transition-all ${
                   cliMode

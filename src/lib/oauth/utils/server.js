@@ -975,7 +975,7 @@ export function startZedProxy(preferredPort = 0) {
       if (!hasZedParams) {
         console.log(`[Zed proxy] ignoring non-callback ${req.method} ${url.pathname} (session kept, server kept)`);
         res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-        res.end(renderCodexResultPage(false, "Waiting for Zed sign-in — this request carried no login data."));
+        res.end(renderCodexResultPage(false, "Waiting for Zed sign-in. This request carried no login data."));
         return;
       }
       // Pass raw callback path+query to exchangeTokens → parseZedCallbackPayload.
@@ -1498,7 +1498,7 @@ export async function pasteAwsQuickUrl(pasted) {
   // earlier attempt) — say so instead of blaming the pasted URL.
   const sessionGone = () =>
     Object.assign(
-      new Error("Login session not found — it does not survive a gateway restart and links expire. Start the sign-in again (the pasted address stays valid only for the session that created it)."),
+      new Error("Login session not found. It does not survive a gateway restart and links expire. Start the sign-in again (the pasted address stays valid only for the session that created it)."),
       { kind: "paste" }
     );
   const q = parseAwsQuickPastedQuery(pasted);
@@ -1635,7 +1635,7 @@ export function startAwsQuickProxy() {
         const isCallback = q.has("code") || q.has("state") || q.has("error");
         if (!isCallback) {
           res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-          res.end(renderCodexResultPage(false, "Waiting for Amazon Quick sign-in — complete the login in the quick.aws.com tab."));
+          res.end(renderCodexResultPage(false, "Waiting for Amazon Quick sign-in. Complete the login in the quick.aws.com tab."));
           return;
         }
         if (!isLoopbackOrigin(req.headers.origin)) {

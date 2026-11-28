@@ -1,4 +1,4 @@
-# v28-11-2026 · 8 commits
+# v28-11-2026 · 9 commits
 
 ## Features
 - **Providers**: drop Meta AI WhatsApp bridge provider; fix(endpoint): keep access keys and request gate side by side
@@ -14,6 +14,7 @@
 - **Dashboard**: paint a skeleton immediately on route change
 
 ## Internal
+- **UI**: drop em-dash AI-slop phrasing from dashboard strings
 - **Endpoint**: match traffic-desk mock — 4px black rules, 8px hard shadows, 40px counter
 
 # v27-11-2026 · 19 commits

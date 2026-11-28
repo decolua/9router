@@ -1407,7 +1407,7 @@ export default function ProxyPoolsPage() {
               <ol className="list-decimal pl-4 space-y-0.5">
                 <li>Go to <b>User Settings</b> → <b>Applications</b> → <b>Personal access tokens</b></li>
                 <li>Select <b>New access token</b> and generate a token</li>
-                <li>Copy the token — you won&apos;t see it again after leaving the page</li>
+                <li>Copy the token now. You won&apos;t see it again after leaving the page.</li>
               </ol>
             </div>
           </div>

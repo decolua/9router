@@ -740,7 +740,7 @@ function FinalResult({ ranked, pick, setPick, runId }) {
                 key={def.key}
                 type="button"
                 onClick={() => setPick(winner.index)}
-                title={`${def.hint} — select this model as your preferred answer`}
+                title={`${def.hint}. Select this model as your preferred answer`}
                 className={`flex flex-col gap-1.5 p-3 rounded-xl border text-left transition-colors ${
                   pick === winner.index
                     ? "border-primary/50 bg-primary/5"

@@ -166,7 +166,7 @@ const applyToAllProfiles = async ({ normalizedBaseUrl, apiKey, model }) => {
         results.push({
           profile: profile.name,
           status: "skipped",
-          reason: `main model uses provider "${main.provider || "unknown"}" — configure this profile individually`,
+          reason: `main model uses provider "${main.provider || "unknown"}". Configure this profile individually`,
         });
       } else if (model) {
         yaml = upsertModelBlock(yaml, buildModelBlock(model, normalizedBaseUrl));

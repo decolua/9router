@@ -53,7 +53,7 @@ export async function POST(request) {
       const status = siteRes.status === 422 ? 409 : siteRes.status;
       const hint =
         siteRes.status === 422
-          ? ` Site name "${siteName}" is taken — choose a different name.`
+          ? ` Site name "${siteName}" is taken. Choose a different name.`
           : "";
       return NextResponse.json({ error: `${message}.${hint}` }, { status });
     }

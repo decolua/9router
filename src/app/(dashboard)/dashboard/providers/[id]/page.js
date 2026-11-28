@@ -1720,7 +1720,7 @@ export default function ProviderDetailPage() {
                 setLaneBannerOpen(true);
               }}
               disabled={switchingLane}
-              title={opencodeCliMode ? "Lane: CLI — click to switch" : "Lane: Direct — click to switch"}
+              title={opencodeCliMode ? "Lane: CLI (click to switch)" : "Lane: Direct (click to switch)"}
               className={`flex size-7 shrink-0 items-center justify-center rounded-lg border transition-all ${
                 opencodeCliMode
                   ? "border-brand-500/50 bg-brand-500/15 text-brand-500 hover:bg-brand-500/25"
