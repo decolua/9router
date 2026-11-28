@@ -7,7 +7,13 @@ import { DATA_DIR } from "@/lib/dataDir";
 import { getSettings } from "@/lib/localDb";
 
 // Fork default password; upstream's 24h session lifetime is kept.
-const DEFAULT_PASSWORD = "seren123";
+export const DEFAULT_PASSWORD = "seren123";
+
+// The password the factory state accepts. Mirrors verifyDashboardPassword so the
+// login page can surface the same value a fresh instance will accept.
+export function getDefaultPassword() {
+  return process.env.INITIAL_PASSWORD || DEFAULT_PASSWORD;
+}
 const SESSION_MAX_AGE_SEC = 24 * 60 * 60;
 
 function loadJwtSecret() {

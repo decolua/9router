@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 import { getSettings } from "@/lib/localDb";
 import { isOidcConfigured } from "@/lib/auth/oidc";
 import { isSamlConfigured } from "@/lib/auth/saml.js";
-import { getDashboardAuthSession } from "@/lib/auth/dashboardSession";
+import { getDashboardAuthSession, getDefaultPassword } from "@/lib/auth/dashboardSession";
 import { firstAllowedPage, normalizePermissions, FULL_PERMISSIONS, DEFAULT_PERMISSIONS } from "@/lib/auth/permissionPaths";
 
 export async function GET() {
@@ -51,6 +51,10 @@ export async function GET() {
       samlConfigured: isSamlConfigured(settings),
       samlLoginLabel: (settings.samlLoginLabel || "Sign in with SAML SSO").trim() || "Sign in with SAML SSO",
       hasPassword: !!settings.password,
+      // Factory password is only still valid while no password has been stored.
+      // Once a real hash exists the hint disappears so the login page never
+      // advertises a credential that no longer opens the door.
+      defaultPassword: settings.password ? null : getDefaultPassword(),
       displayName,
       loginMethod,
       authenticated: !!session,
