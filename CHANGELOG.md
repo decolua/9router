@@ -1,7 +1,10 @@
-# v28-11-2026 · 1 commit
+# v28-11-2026 · 2 commits
 
 ## Fixes
 - **Tunnel**: forward the server's actual PORT and accept a slow public alias
+
+## Improvements
+- **Dashboard**: paint a skeleton immediately on route change
 
 # v27-11-2026 · 19 commits
 
