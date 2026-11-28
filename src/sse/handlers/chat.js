@@ -437,7 +437,10 @@ async function handleSingleModelChat(body, modelStr, clientRawRequest = null, re
   const fallbackDeadlineMs = Date.now() + (provider === "opencode" ? OPENCODE_FALLBACK_BUDGET_MS : GENERIC_FALLBACK_BUDGET_MS);
 
   while (true) {
-    const credentials = await getProviderCredentials(provider, excludeConnectionIds, model, { requestedModel: requestedModel || model });
+    const credentials = await getProviderCredentials(provider, excludeConnectionIds, model, {
+        requestedModel: requestedModel || model,
+        conversationKey: sessionId,
+      });
 
     // All accounts unavailable
     if (!credentials || credentials.allRateLimited) {

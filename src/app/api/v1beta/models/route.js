@@ -1,5 +1,7 @@
 import { PROVIDER_MODELS } from "@/shared/constants/models";
 import { resolveModelDisplayName } from "@/shared/utils/modelDisplayName";
+import { getSettings } from "@/lib/localDb";
+import { callerAllowlistDenial } from "@/sse/services/callerAllowlist.js";
 
 export const dynamic = "force-dynamic";
 
@@ -20,8 +22,11 @@ export async function OPTIONS() {
  * GET /v1beta/models - Gemini compatible models list
  * Returns models in Gemini API format
  */
-export async function GET() {
+export async function GET(request) {
   try {
+    const _settings = await getSettings();
+    const _denial = callerAllowlistDenial(request, _settings);
+    if (_denial) return Response.json(_denial, { status: 403 });
     const models = [];
     const seen = new Set();
 
@@ -40,6 +45,9 @@ export async function GET() {
     
     for (const [provider, providerModels] of Object.entries(PROVIDER_MODELS)) {
       for (const model of providerModels) {
+        // Registry entries are normally dense; skip any hole so one bad entry
+        // cannot take the whole Gemini catalog down.
+        if (!model || !model.id) continue;
         // Registry names are authoritative; ids the registry does not name (and
         // that clients would otherwise render as a slug) get a readable name.
         const displayName = resolveModelDisplayName(model.id, model.name);

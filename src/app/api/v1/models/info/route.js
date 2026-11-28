@@ -1,6 +1,8 @@
 import { PROVIDER_MODELS } from "open-sse/config/providerModels.js";
 import { AI_PROVIDERS, ALIAS_TO_ID } from "@/shared/constants/providers";
 import { getModelKind } from "@/shared/constants/models";
+import { getSettings } from "@/lib/localDb";
+import { callerAllowlistDenial } from "@/sse/services/callerAllowlist.js";
 
 export const dynamic = "force-dynamic";
 
@@ -86,6 +88,8 @@ export async function OPTIONS() {
 
 // GET /v1/models/info?id={alias}/{modelId} - metadata for a single model
 export async function GET(request) {
+  const _denial = callerAllowlistDenial(request, await getSettings());
+  if (_denial) return Response.json(_denial, { status: 403 });
   const { searchParams } = new URL(request.url);
   const id = searchParams.get("id");
   const kind = searchParams.get("kind");

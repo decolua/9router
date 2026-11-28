@@ -331,3 +331,50 @@ export async function cleanupProviderConnections() {
   });
   return cleaned;
 }
+
+const DEAD_TEST_STATUSES = new Set(["unavailable", "error", "expired", "invalid"]);
+const DEAD_ERROR_CODES = new Set([401, 402, 403]);
+const DEAD_ERROR_PATTERNS = [
+  "quota", "insufficient", "exhausted", "out of credits", "no credits",
+  "invalid token", "token revoked", "token expired", "account suspended",
+  "balance is insufficient", "payment required", "unauthorized",
+];
+
+function isDeadConnection(conn) {
+  if (!conn) return false;
+  // Never prune a connection an operator just re-authorized.
+  if (conn.testStatus === "active") return false;
+  if (conn.testStatus && DEAD_TEST_STATUSES.has(String(conn.testStatus).toLowerCase())) return true;
+  const code = Number(conn.errorCode);
+  if (Number.isFinite(code) && DEAD_ERROR_CODES.has(code)) return true;
+  const msg = String(conn.lastError || "").toLowerCase();
+  if (msg && DEAD_ERROR_PATTERNS.some((p) => msg.includes(p))) return true;
+  return false;
+}
+
+/**
+ * Delete provider connections that are provably unusable: failed test status,
+ * 401/402/403 error codes, or an error message that says the credential/quota is
+ * gone. Anything ambiguous (network error, rate limit, timeout) is kept — a bad
+ * afternoon at the provider must not wipe the account list.
+ */
+export async function pruneDeadProviderConnections({ includeWeb = true, dryRun = false } = {}) {
+  const db = await getAdapter();
+  const rows = db.all(`SELECT * FROM providerConnections`);
+  const removed = [];
+  for (const row of rows) {
+    if (!includeWeb && String(row.authType || "").toLowerCase() === "cookie") continue;
+    const conn = rowToConn(row);
+    if (!isDeadConnection(conn)) continue;
+    removed.push({ id: conn.id, name: conn.name || conn.email || conn.id, provider: conn.provider, testStatus: conn.testStatus || null, errorCode: conn.errorCode ?? null });
+  }
+  if (!dryRun && removed.length) {
+    const ids = removed.map((r) => r.id);
+    db.transaction(() => {
+      for (const id of ids) db.run(`DELETE FROM providerConnections WHERE id = ?`, [id]);
+    });
+  }
+  return { count: removed.length, removed, dryRun };
+}
+
+export { isDeadConnection };

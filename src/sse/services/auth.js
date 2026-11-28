@@ -1,4 +1,7 @@
 import { getProviderConnections, validateApiKey, updateProviderConnection, getSettings, getProxyPools } from "@/lib/localDb";
+import { getAffinityConnectionId, setAffinityConnection, hydrateAffinity } from "./conversationAffinity.js";
+import { isCircuitBreakerOpen, recordCircuitSuccess } from "./circuitBreaker.js";
+import { registerCooldown, clearCooldown } from "./cooldownRegistry.js";
 import { resolveConnectionProxyConfig, pickProxyPoolId } from "@/lib/network/connectionProxy";
 import { formatRetryAfter, checkFallbackError, isModelLockActive, buildModelLockUpdate, getEarliestModelLockUntil } from "open-sse/services/accountFallback.js";
 import { MAX_RATE_LIMIT_COOLDOWN_MS } from "open-sse/config/errorConfig.js";
@@ -114,6 +117,8 @@ export async function getProviderCredentials(provider, excludeConnectionIds = nu
     const availableConnections = connections.filter(c => {
       if (excludeSet.has(c.id)) return false;
       if (isModelLockActive(c, model)) return false;
+      // Circuit breaker: skip an account that just failed hard; the cooldown expires on its own.
+      if (isCircuitBreakerOpen(c.id)) return false;
       const enabled = c.providerSpecificData?.enabledModels;
       if (providerId === "codex" && Array.isArray(enabled) && enabled.length && requestedModel && !enabled.includes(requestedModel)) return false;
       // Antigravity: skip if live quota exhausted for this model
@@ -173,6 +178,23 @@ export async function getProviderCredentials(provider, excludeConnectionIds = nu
     const strategy = providerOverride.fallbackStrategy || settings.fallbackStrategy || "fill-first";
 
     let connection;
+
+    // Cache-aware conversation affinity: keep a conversation on the connection
+    // that already holds its prompt cache, so the upstream cache discount is not
+    // thrown away by a rotation. Only applies while that connection is free.
+    const conversationKey = options?.conversationKey || null;
+    if (!connection && conversationKey && settings.cacheAffinityEnabled !== false) {
+      await hydrateAffinity();
+      const affinityId = getAffinityConnectionId(providerId, conversationKey);
+      if (affinityId) {
+        const pinned = availableConnections.find((c) => c.id === affinityId);
+        if (pinned) {
+          connection = pinned;
+          log.debug("AFFINITY", `${provider} | pinned ${affinityId.slice(0, 8)} for ${conversationKey.slice(0, 12)}`);
+        }
+      }
+    }
+
     // Pin to preferred connection if specified and available
     if (preferredConnectionId) {
       connection = availableConnections.find((c) => c.id === preferredConnectionId);
@@ -224,6 +246,10 @@ export async function getProviderCredentials(provider, excludeConnectionIds = nu
     } else {
       // Default: fill-first (already sorted by priority in getProviderConnections)
       connection = availableConnections[0];
+    }
+
+    if (conversationKey && connection?.id) {
+      setAffinityConnection(providerId, conversationKey, connection.id);
     }
 
     const resolvedProxy = await resolveConnectionProxyConfig(connection.providerSpecificData || {});
@@ -316,6 +342,16 @@ export async function markAccountUnavailable(connectionId, status, errorText, pr
     backoffLevel: newBackoffLevel ?? backoffLevel
   });
 
+  // Mirror the DB lock into the in-process breaker/cooldown registry so account
+  // selection can skip this connection without a DB round-trip per candidate.
+  registerCooldown(connectionId, {
+    untilMs: Date.now() + Math.max(cooldownMs, 1000),
+    reason: `upstream ${status}`,
+    status: Number(status) || 429,
+    provider,
+    model,
+  });
+
   const lockKey = Object.keys(lockUpdate)[0];
   const connName = conn?.displayName || conn?.name || conn?.email || connectionId.slice(0, 8);
   log.warn("AUTH", `${connName} locked ${lockKey} for ${Math.round(cooldownMs / 1000)}s [${status}]`);
@@ -338,6 +374,8 @@ export async function markAccountUnavailable(connectionId, status, errorText, pr
  */
 export async function clearAccountError(connectionId, currentConnection, model = null) {
   if (!connectionId || connectionId === "noauth") return;
+  clearCooldown(connectionId);
+  recordCircuitSuccess(connectionId);
   const conn = currentConnection._connection || currentConnection;
   const now = Date.now();
   const allLockKeys = Object.keys(conn).filter(k => k.startsWith("modelLock_"));
