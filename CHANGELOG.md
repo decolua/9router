@@ -1,3 +1,8 @@
+# v28-11-2026 · 1 commit
+
+## Fixes
+- **Tunnel**: forward the server's actual PORT and accept a slow public alias
+
 # v27-11-2026 · 19 commits
 
 ## Features

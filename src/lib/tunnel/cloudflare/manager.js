@@ -87,9 +87,17 @@ export async function enableTunnel(localPort = 20128) {
     await updateSettings({ tunnelEnabled: true, tunnelUrl });
     console.log(`[Tunnel] registered shortId=${shortId} publicUrl=${publicUrl}`);
 
-    // Verify publicUrl first (worker route is reliable; direct *.trycloudflare.com DNS may lag)
-    await waitForHealth(publicUrl, token);
-    console.log("[Tunnel] public URL healthy");
+    // Verify publicUrl first (worker route is reliable; direct *.trycloudflare.com DNS may lag).
+    // The worker alias can take longer than HEALTH_CHECK.timeoutMs to resolve on a
+    // fresh shortId; if the tunnel's own hostname already answers, the origin is
+    // wired correctly and the public alias will catch up — don't fail the enable.
+    try {
+      await waitForHealth(publicUrl, token);
+      console.log("[Tunnel] public URL healthy");
+    } catch (e) {
+      if (!(await probeUrlAlive(tunnelUrl))) throw e;
+      console.warn("[Tunnel] public URL not healthy yet, continuing via direct tunnel URL");
+    }
     // Direct tunnel probe is best-effort: DNS for *.trycloudflare.com can be slow/blocked
     if (!(await probeUrlAlive(tunnelUrl))) {
       console.warn("[Tunnel] direct URL not reachable yet, continuing via publicUrl");

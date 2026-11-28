@@ -9,7 +9,10 @@ const DNS_WARMUP_DELAY_MS = 8000;
 
 export async function POST() {
   try {
-    const result = await enableTunnel();
+    // Follow the port the server actually listens on: a standalone preview can
+    // run on any PORT, and a hard 20128 leaves the quick tunnel pointed at a
+    // dead origin (502 for every public request).
+    const result = await enableTunnel(Number(process.env.PORT) || 20128);
     getSettings()
       .then(configureTunnelMonitoring)
       .catch((error) => console.warn("Tunnel monitor start failed:", error.message));
