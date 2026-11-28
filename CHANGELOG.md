@@ -1,4 +1,4 @@
-# v28-11-2026 · 10 commits
+# v28-11-2026 · 11 commits
 
 ## Features
 - **Providers**: drop Meta AI WhatsApp bridge provider; fix(endpoint): keep access keys and request gate side by side
@@ -7,6 +7,7 @@
 - **Xrouter parity**: affinity, circuit breaker, cooldown, tokenmaxxing, security jail, telemetry, test-proxy, auto-prune, caller allowlist
 
 ## Fixes
+- **Branding**: semua mark provider jadi 1:1 (rebuild plated/glyph/blob 22 aset)
 - **Chat**: define sessionId in single-model path; unify control sizes; round provider marks
   - handleSingleModelChat referenced sessionId declared in _handleChat, so every
   - single-model chat request died with ReferenceError and returned 500 - this is
