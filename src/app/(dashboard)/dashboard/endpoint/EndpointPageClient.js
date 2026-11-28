@@ -1336,15 +1336,15 @@ const scopedModelPatterns =
             Set the address clients call, decide whether requests need a key, and issue scoped credentials.
           </p>
         </div>
-        <div className="grid min-w-0 gap-[14px] sm:grid-cols-[1.04fr_1fr]">
-          <div className="flex min-h-[141px] flex-col rounded-none border-4 border-black bg-[#fff2c6] px-6 py-5 shadow-[8px_8px_0_#000]">
+        <div className="grid min-w-0 grid-cols-[1.04fr_1fr] gap-[10px] sm:gap-[14px]">
+          <div className="flex min-h-[141px] min-w-0 flex-col rounded-none border-4 border-black bg-[#fff2c6] px-4 py-5 shadow-[8px_8px_0_#000] sm:px-6">
             <span className="text-[12px] font-medium uppercase leading-none tracking-[1.5px] text-[#222222]">Access keys</span>
             <strong className="mt-[18px] text-[40px] font-bold leading-none tabular-nums text-black">{keys.length}</strong>
             <span className="mt-5 text-[14px] font-normal leading-none text-[#222222]">issued on this instance</span>
           </div>
-          <div className="flex min-h-[141px] flex-col rounded-none border-4 border-black bg-[#b7f36b] px-6 py-5 shadow-[8px_8px_0_#000]">
+          <div className="flex min-h-[141px] min-w-0 flex-col rounded-none border-4 border-black bg-[#b7f36b] px-4 py-5 shadow-[8px_8px_0_#000] sm:px-6">
             <span className="text-[12px] font-medium uppercase leading-none tracking-[1.5px] text-[#222222]">Request gate</span>
-            <strong className="mt-[18px] text-[22px] font-bold uppercase leading-[1.2] text-black">{requireApiKey ? "KEY REQUIRED" : "OPEN MODE"}</strong>
+            <strong className="mt-[18px] break-words text-[20px] font-bold uppercase leading-[1.2] text-black sm:text-[22px]">{requireApiKey ? "KEY REQUIRED" : "OPEN MODE"}</strong>
             <span className="mt-5 text-[14px] font-normal leading-none text-[#222222]">{requireApiKey ? "unkeyed requests rejected" : "key checks are optional"}</span>
           </div>
         </div>

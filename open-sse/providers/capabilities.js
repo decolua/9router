@@ -229,13 +229,6 @@ const DEVIN_CLI_GPT_CAPS = { vision: true, reasoning: true, search: true, thinki
  * Provider-specific capability overrides. Keyed by provider alias/id.
  */
 export const PROVIDER_CAPABILITIES = {
-  // Meta AI over WhatsApp: plain-text replies relayed through a linked device.
-  // The bridge folds tools into the prompt and parses the calls back, so tool
-  // calling is real, but the wire carries no vision, PDF, audio, grounding or
-  // reasoning channel.
-  "metaai-wa": {
-    "meta-ai": { vision: false, pdf: false, audioInput: false, search: false, reasoning: false, tools: true, contextWindow: 16000, maxOutput: 2000 },
-  },
   // DeepAI's chat endpoint is text-only form-encoded prose: it has no vision
   // input, no grounding/search tool and no reasoning channel (reasoning params
   // sent to it are ignored, verified against the upstream). Model-name

@@ -1,7 +1,0 @@
-# Build output and the linked-device session stay on this machine only.
-wametaai
-wametaai.db
-wametaai.db-*
-*.db
-*.db-journal
-*.log

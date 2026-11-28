@@ -155,8 +155,6 @@ import p152 from "./xquik.js";
 import p153 from "./youcom.js";
 import p154 from "./zcode.js";
 import p155 from "./zed.js";
-// Local bridge providers (loopback relays that hold their own session).
-import pBridgeMetaAI from "./metaai-wa.js";
 
 export default [
   p0,
@@ -315,5 +313,4 @@ export default [
   p153,
   p154,
   p155,
-  pBridgeMetaAI,
 ];

@@ -1,4 +1,7 @@
-# v28-11-2026 · 3 commits
+# v28-11-2026 · 4 commits
+
+## Features
+- **Providers**: drop Meta AI WhatsApp bridge provider; fix(endpoint): keep access keys and request gate side by side
 
 ## Fixes
 - **Tunnel**: forward the server's actual PORT and accept a slow public alias
