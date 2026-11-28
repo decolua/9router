@@ -59,6 +59,7 @@
     "sql.js": "^1.14.1",
     "undici": "^7.19.2",
     "uuid": "^13.0.0",
+    "ws": "^8.23.1",
     "zod": "^3.23.8",
     "zustand": "^5.0.10"
   },
@@ -79,10 +80,10 @@
     "cross-env": "^10.1.0",
     "eslint": "^8.57.1",
     "eslint-config-next": "14.2.35",
+    "playwright-core": "^1.62.1",
     "postcss": "^8.5.6",
     "tailwindcss": "^4",
     "typescript": "^5.6.3",
-    "playwright-core": "^1.62.1",
     "wreq-js": "^3.2.0"
   }
 }

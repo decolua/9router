@@ -155,6 +155,19 @@ import p152 from "./xquik.js";
 import p153 from "./youcom.js";
 import p154 from "./zcode.js";
 import p155 from "./zed.js";
+import p156 from "./arena-ai.js";
+import p157 from "./aws-quick.js";
+import p158 from "./claude-web.js";
+import p159 from "./copilot-web.js";
+import p160 from "./dothoosh.js";
+import p161 from "./freepi.js";
+import p162 from "./jetbrains.js";
+import p163 from "./kimi-web.js";
+import p164 from "./notion-web.js";
+import p165 from "./ovh.js";
+import p166 from "./river.js";
+import p167 from "./yuanbao-web.js";
+import p168 from "./zai-web.js";
 
 export default [
   p0,
@@ -313,4 +326,17 @@ export default [
   p153,
   p154,
   p155,
+  p156,
+  p157,
+  p158,
+  p159,
+  p160,
+  p161,
+  p162,
+  p163,
+  p164,
+  p165,
+  p166,
+  p167,
+  p168,
 ];

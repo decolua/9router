@@ -1,13 +1,23 @@
 import http from "http";
+import crypto from "crypto";
 import { URL } from "url";
 import { CODEX_CONFIG, TRAE_CONFIG, WINDSURF_CONFIG, ZED_HOSTED_CONFIG } from "../constants/oauth.js";
+import {
+  AWS_QUICK_CONFIG,
+  buildSigninUrl as buildAwsQuickSigninUrl,
+  buildAuthorizeUrl as buildAwsQuickAuthorizeUrl,
+  registerAwsQuickClient as registerAwsQuickOidcClient,
+  completeAwsQuickExchange as completeAwsQuickOidcExchange,
+  parsePastedQuery as parseAwsQuickPastedQuery,
+  discoveryOfQuery as awsQuickDiscoveryOfQuery,
+} from "../providers/aws-quick.js";
 
 // Loopback origin guard for local callback proxies.
 // Legit OAuth redirects are top-level navigations (no `Origin` header); a cross-site
 // page issuing `fetch(..., {mode:"no-cors"})` to scan + hit 127.0.0.1 always sends
 // `Origin: https://attacker`. Reject any non-loopback Origin to block login-CSRF.
 function isLoopbackOrigin(origin) {
-  if (!origin) return true; // navigation redirect - allow
+  if (!origin) return true; // navigation redirect — allow
   return /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(origin);
 }
 
@@ -44,7 +54,7 @@ export function startLocalServer(onCallback, fixedPort = null) {
 </head>
 <body>
   <div class="container">
-    <div class="success"><svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>
+    <div class="success">&#10003;</div>
     <h1>Authentication Successful</h1>
     <p id="message">Closing in <span id="countdown">3</span> seconds...</p>
   </div>
@@ -132,7 +142,7 @@ let codexProxyTimeout = null;
 const CODEX_PROXY_TIMEOUT_MS = 300000; // 5 minutes
 const CODEX_PORT = CODEX_CONFIG.fixedPort;
 
-// Pending exchange sessions keyed by state - used by server-side exchange mode
+// Pending exchange sessions keyed by state — used by server-side exchange mode
 const pendingExchanges = new Map();
 
 /**
@@ -175,9 +185,7 @@ function escapeHtml(str) {
 
 function renderCodexResultPage(success, message) {
   const color = success ? "#22c55e" : "#ef4444";
-  const icon = success ?
-    '<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>' :
-    '<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+  const icon = success ? "&#10003;" : "&#10007;";
   const title = success ? "Authentication Successful" : "Authentication Failed";
   const safeMessage = escapeHtml(message);
   return `<!DOCTYPE html>
@@ -200,7 +208,8 @@ export function startCodexProxy(appPort) {
       return;
     }
 
-    const server = http.createServer(async (req, res) => {
+    const createServer = globalThis.__origHttpCreateServer || http.createServer.bind(http);
+    const server = createServer(async (req, res) => {
       const url = new URL(req.url, "http://localhost");
 
       if (url.pathname !== "/callback" && url.pathname !== "/auth/callback") {
@@ -260,7 +269,7 @@ export function startCodexProxy(appPort) {
         return;
       }
 
-      // Mode B: legacy channel fallback - 302 redirect to app /callback
+      // Mode B: legacy channel fallback — 302 redirect to app /callback
       const redirectUrl = `http://localhost:${appPort}/callback${url.search}`;
       res.writeHead(302, { Location: redirectUrl });
       res.end();
@@ -344,7 +353,8 @@ export function startXaiProxy(appPort) {
       return;
     }
 
-    const server = http.createServer(async (req, res) => {
+    const createServer = globalThis.__origHttpCreateServer || http.createServer.bind(http);
+    const server = createServer(async (req, res) => {
       const url = new URL(req.url, "http://localhost");
       if (url.pathname !== "/callback" && url.pathname !== "/auth/callback") {
         res.writeHead(404);
@@ -437,6 +447,251 @@ export function stopXaiProxy() {
 }
 
 // ───────────────────────────────────────────────────────────────────────────
+// JetBrains AI (Grazie) fixed-port proxy on 127.0.0.1:62345
+// Handles PKCE loopback redirect from https://junie.jetbrains.com/cli-auth
+// Server + sessions live on globalThis so Next hot-reload neither duplicates
+// the listener nor drops pending login sessions.
+// ───────────────────────────────────────────────────────────────────────────
+
+const jetbrainsRuntime = (globalThis.__jetbrainsOAuthRuntime ??= {
+  server: null,
+  timeout: null,
+  sessions: new Map(), // state → session
+});
+const JETBRAINS_PROXY_TIMEOUT_MS = 300000; // 5 minutes
+const JETBRAINS_PROXY_PORT = 62345;
+
+function renderJetbrainsManualReceiptPage({ code, state, error, fullUrl }) {
+  if (error) {
+    return renderCodexResultPage(false, `JetBrains authorization failed: ${escapeHtml(error)}`);
+  }
+  const safeFullUrl = escapeHtml(fullUrl || "");
+  const safeCode = escapeHtml(code || "");
+  return `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>JetBrains AI Authorization</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; background: #0f172a; color: #f8fafc; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 2rem; max-width: 520px; width: 90%; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
+    .icon { font-size: 2.5rem; margin-bottom: 0.75rem; color: #10b981; }
+    h1 { font-size: 1.35rem; margin: 0 0 0.5rem 0; font-weight: 600; }
+    p { color: #94a3b8; font-size: 0.875rem; margin: 0 0 1.25rem 0; line-height: 1.5; }
+    .input-box { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+    input { flex: 1; padding: 0.65rem 0.75rem; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #fff; font-family: monospace; font-size: 0.8rem; }
+    button { padding: 0.65rem 1rem; background: #3b82f6; color: white; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; white-space: nowrap; font-size: 0.85rem; }
+    button:hover { background: #2563eb; }
+    .note { font-size: 0.75rem; color: #64748b; margin-top: 0.5rem; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="icon">✓</div>
+    <h1>JetBrains AI Authorized</h1>
+    <p>Copy the callback URL below and paste it into the XRouter modal:</p>
+    <div class="input-box">
+      <input type="text" id="cbUrl" value="${safeFullUrl}" readonly />
+      <button id="copyBtn" onclick="navigator.clipboard.writeText(document.getElementById('cbUrl').value); this.textContent='Copied!'">Copy URL</button>
+    </div>
+    ${safeCode ? `<div class="note">Authorization Code: <code style="color:#38bdf8;">${safeCode.slice(0, 16)}...</code></div>` : ""}
+  </div>
+  <script>
+    const payload = { code: "${escapeHtml(code || "")}", state: "${escapeHtml(state || "")}", fullUrl: window.location.href };
+    try {
+      const channel = new BroadcastChannel("oauth_callback");
+      channel.postMessage(payload);
+      channel.close();
+    } catch(e) {}
+    try {
+      if (window.opener) {
+        window.opener.postMessage({ type: "oauth_callback", data: payload }, "*");
+      }
+    } catch(e) {}
+    try {
+      localStorage.setItem("oauth_callback", JSON.stringify({ ...payload, timestamp: Date.now() }));
+    } catch(e) {}
+  </script>
+</body>
+</html>`;
+}
+
+function pruneExpiredJetbrainsSessions(now = Date.now()) {
+  const maxAgeMs = 10 * 60 * 1000; // 10 minutes TTL
+  for (const [state, session] of jetbrainsRuntime.sessions.entries()) {
+    if (!session.createdAt || now - session.createdAt > maxAgeMs) {
+      jetbrainsRuntime.sessions.delete(state);
+    }
+  }
+}
+
+function renderJetbrainsSuccessPage(email) {
+  const safeEmail = escapeHtml(email || "");
+  const msg = safeEmail ? `Signed in as ${safeEmail}. You can close this window.` : "JetBrains AI connected successfully! You can close this window.";
+  return `<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>JetBrains AI Connected</title>
+<style>
+  body{font-family:system-ui,-apple-system,sans-serif;display:flex;justify-content:center;align-items:center;height:100vh;margin:0;background:#0f172a;color:#f8fafc}
+  .c{text-align:center;padding:2.5rem 2rem;background:#1e293b;border:1px solid #334155;border-radius:12px;box-shadow:0 10px 25px rgba(0,0,0,.5);max-width:440px;width:90%}
+  .i{color:#10b981;font-size:3rem;line-height:1}
+  h1{margin:1rem 0 .5rem;font-size:1.35rem;font-weight:600}
+  p{color:#94a3b8;font-size:.875rem;margin:0 0 1rem;line-height:1.5}
+  .cd{font-size:.75rem;color:#64748b}
+</style>
+</head><body><div class="c">
+  <div class="i">&#10003;</div>
+  <h1>Authentication Successful</h1>
+  <p>${msg}</p>
+  <div class="cd">Closing in <span id="cd">3</span>s...</div>
+</div>
+<script>
+  const payload = { status: "done", provider: "jetbrains", email: "${safeEmail}" };
+  try {
+    const channel = new BroadcastChannel("oauth_callback");
+    channel.postMessage({ type: "oauth_callback", data: payload });
+    channel.postMessage(payload);
+    channel.close();
+  } catch(e) {}
+  try {
+    if (window.opener) {
+      window.opener.postMessage({ type: "oauth_callback", data: payload }, "*");
+    }
+  } catch(e) {}
+  try {
+    localStorage.setItem("oauth_callback", JSON.stringify({ ...payload, timestamp: Date.now() }));
+  } catch(e) {}
+  let n=3;const cd=document.getElementById("cd");
+  const t=setInterval(()=>{n--;if(cd)cd.textContent=n;if(n<=0){clearInterval(t);window.close();}},1000);
+</script>
+</body></html>`;
+}
+
+export function registerJetbrainsSession({ state, codeVerifier, redirectUri }) {
+  if (!state || !codeVerifier || !redirectUri) return false;
+  pruneExpiredJetbrainsSessions();
+  jetbrainsRuntime.sessions.set(state, {
+    codeVerifier,
+    redirectUri,
+    status: "pending",
+    createdAt: Date.now(),
+  });
+  return true;
+}
+
+export function getJetbrainsSessionStatus(state) {
+  return jetbrainsRuntime.sessions.get(state) || null;
+}
+
+export function clearJetbrainsSession(state) {
+  jetbrainsRuntime.sessions.delete(state);
+}
+
+export function startJetbrainsProxy(appPort) {
+  return new Promise((resolve) => {
+    if (jetbrainsRuntime.server) {
+      resolve({ success: true, port: JETBRAINS_PROXY_PORT });
+      return;
+    }
+
+    const createServer = globalThis.__origHttpCreateServer || http.createServer.bind(http);
+    const server = createServer(async (req, res) => {
+      const url = new URL(req.url, "http://localhost:62345");
+
+      if (url.pathname === "/favicon.ico") {
+        res.writeHead(204);
+        res.end();
+        return;
+      }
+
+      const code = url.searchParams.get("code");
+      const state = url.searchParams.get("state");
+      const errorParam = url.searchParams.get("error");
+      const session = state ? jetbrainsRuntime.sessions.get(state) : null;
+
+      if (session) {
+        try {
+          if (errorParam) {
+            throw new Error(url.searchParams.get("error_description") || errorParam);
+          }
+          if (!code) throw new Error("No authorization code received");
+
+          const { exchangeTokens } = await import("../providers/index.js");
+          const { createProviderConnection } = await import("@/models");
+
+          const tokenData = await exchangeTokens(
+            "jetbrains",
+            code,
+            session.redirectUri || `http://localhost:${JETBRAINS_PROXY_PORT}`,
+            session.codeVerifier,
+            state
+          );
+          const connection = await createProviderConnection({
+            provider: "jetbrains",
+            authType: "oauth",
+            ...tokenData,
+            expiresAt: tokenData.expiresIn
+              ? new Date(Date.now() + tokenData.expiresIn * 1000).toISOString()
+              : null,
+            testStatus: "active",
+          });
+
+          session.status = "done";
+          session.connectionId = connection.id;
+          session.email = connection.email;
+
+          res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+          res.end(renderJetbrainsSuccessPage(connection.email));
+        } catch (err) {
+          session.status = "error";
+          session.error = err.message;
+          res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+          res.end(renderCodexResultPage(false, err.message));
+        } finally {
+          stopJetbrainsProxy();
+        }
+        return;
+      }
+
+      // No session registered or manual paste flow:
+      // DO NOT 302 redirect to localhost:20128/callback!
+      // Render receipt page with full callback URL, code, copy button, and broadcast dispatch.
+      const fullCallbackUrl = `http://localhost:62345${req.url}`;
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      res.end(renderJetbrainsManualReceiptPage({ code, state, error: errorParam, fullUrl: fullCallbackUrl }));
+      stopJetbrainsProxy();
+    });
+
+    server.listen(JETBRAINS_PROXY_PORT, "127.0.0.1", () => {
+      jetbrainsRuntime.server = server;
+      jetbrainsRuntime.timeout = setTimeout(() => stopJetbrainsProxy(), JETBRAINS_PROXY_TIMEOUT_MS);
+      resolve({ success: true, port: JETBRAINS_PROXY_PORT });
+    });
+
+    server.on("error", (err) => {
+      if (err.code === "EADDRINUSE") {
+        resolve({ success: false, reason: "port_busy" });
+      } else {
+        resolve({ success: false, reason: err.message });
+      }
+    });
+  });
+}
+
+export function stopJetbrainsProxy() {
+  if (jetbrainsRuntime.timeout) {
+    clearTimeout(jetbrainsRuntime.timeout);
+    jetbrainsRuntime.timeout = null;
+  }
+  if (jetbrainsRuntime.server) {
+    try {
+      jetbrainsRuntime.server.close();
+    } catch {}
+    jetbrainsRuntime.server = null;
+  }
+  pruneExpiredJetbrainsSessions();
+}
+
+// ───────────────────────────────────────────────────────────────────────────
 // Trae dynamic-port proxy. Singleton session (one connect at a time per provider).
 // Callback path = /callback with params refreshToken + loginHost.
 // ───────────────────────────────────────────────────────────────────────────
@@ -466,7 +721,8 @@ export function startTraeProxy() {
       resolve({ success: true, port: traeProxyPort, callbackUrl: `http://127.0.0.1:${traeProxyPort}${TRAE_CONFIG.callbackPath}` });
       return;
     }
-    const server = http.createServer(async (req, res) => {
+    const createServer = globalThis.__origHttpCreateServer || http.createServer.bind(http);
+    const server = createServer(async (req, res) => {
       const url = new URL(req.url, "http://localhost");
       if (url.pathname !== TRAE_CONFIG.callbackPath && url.pathname !== "/auth/callback") {
         res.writeHead(404);
@@ -570,7 +826,8 @@ export function startWindsurfProxy() {
       resolve({ success: true, port: windsurfProxyPort, callbackUrl: `http://127.0.0.1:${windsurfProxyPort}${WINDSURF_CONFIG.callbackPath}` });
       return;
     }
-    const server = http.createServer(async (req, res) => {
+    const createServer = globalThis.__origHttpCreateServer || http.createServer.bind(http);
+    const server = createServer(async (req, res) => {
       const url = new URL(req.url, "http://localhost");
       if (url.pathname !== WINDSURF_CONFIG.callbackPath) {
         res.writeHead(404);
@@ -680,7 +937,8 @@ export function startZedProxy(preferredPort = 0) {
       resolve({ success: true, port: zedProxyPort, callbackUrl: `http://127.0.0.1:${zedProxyPort}/` });
       return;
     }
-    const server = http.createServer(async (req, res) => {
+    const createServer = globalThis.__origHttpCreateServer || http.createServer.bind(http);
+    const server = createServer(async (req, res) => {
       const url = new URL(req.url, "http://localhost");
       // Log path + redacted params (access_token is the RSA-encrypted credential).
       const redacted = Object.fromEntries(url.searchParams);
@@ -717,7 +975,7 @@ export function startZedProxy(preferredPort = 0) {
       if (!hasZedParams) {
         console.log(`[Zed proxy] ignoring non-callback ${req.method} ${url.pathname} (session kept, server kept)`);
         res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-        res.end(renderCodexResultPage(false, "Waiting for Zed sign-in - this request carried no login data."));
+        res.end(renderCodexResultPage(false, "Waiting for Zed sign-in — this request carried no login data."));
         return;
       }
       // Pass raw callback path+query to exchangeTokens → parseZedCallbackPayload.
@@ -825,9 +1083,7 @@ export function clearXiaomiMimoSession(state) {
 
 function renderXiaomiMimoResultPage(success, message) {
   const color = success ? "#22c55e" : "#ef4444";
-  const icon = success ?
-    '<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>' :
-    '<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+  const icon = success ? "&#10003;" : "&#10007;";
   const title = success ? "Authentication Successful" : "Authentication Failed";
   return `<!DOCTYPE html>
 <html>
@@ -844,7 +1100,7 @@ function renderXiaomiMimoResultPage(success, message) {
   <div class="container">
     <div class="icon">${icon}</div>
     <h1>${title}</h1>
-    <p>${message || (success ? "You can close this tab and return to 9Router." : "Please try again.")}</p>
+    <p>${message || (success ? "You can close this tab and return to X Router." : "Please try again.")}</p>
     ${success ? "<script>setTimeout(() => window.close(), 3000);</script>" : ""}
   </div>
 </body>
@@ -866,7 +1122,8 @@ export function startXiaomiMimoProxy() {
       return;
     }
 
-    const server = http.createServer(async (req, res) => {
+    const createServer = globalThis.__origHttpCreateServer || http.createServer.bind(http);
+    const server = createServer(async (req, res) => {
       // Origin guard
       if (!isLoopbackOrigin(req.headers.origin)) {
         res.writeHead(403);
@@ -883,7 +1140,7 @@ export function startXiaomiMimoProxy() {
         return;
       }
 
-      // Try each pending session's private key - the callback URL carries no
+      // Try each pending session's private key — the callback URL carries no
       // state param, so we attempt decryption with every pending key.
       const pendingSessions = [...xiaomiMimoSessions.entries()]
         .filter(([, s]) => s.status === "pending");
@@ -905,7 +1162,7 @@ export function startXiaomiMimoProxy() {
             matchedState = state;
             break;
           } catch {
-            // Wrong key for this session - try next
+            // Wrong key for this session — try next
           }
         }
 
@@ -926,6 +1183,36 @@ export function startXiaomiMimoProxy() {
             accessToken: result.sk,
             baseUrl: result.url || "https://api.xiaomimimo.com/v1",
           };
+
+          // Auto-save provider connection server-side (Zero Drama OAuth)
+          try {
+            const { createProviderConnection } = await import("@/models");
+            let passToken = null;
+            try {
+              const { readDesktopPassToken } = await import("open-sse/shared/mimoAccount.js");
+              passToken = await readDesktopPassToken();
+            } catch {}
+
+            await createProviderConnection({
+              provider: "xiaomi-mimo",
+              authType: "oauth",
+              accessToken: result.sk,
+              refreshToken: null,
+              expiresAt: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
+              email: result.uid ? `${result.uid}@xiaomi` : null,
+              displayName: result.uid ? `Xiaomi ${result.uid}` : "Xiaomi MiMo",
+              providerSpecificData: {
+                uid: result.uid || null,
+                baseUrl: result.url || "https://api.xiaomimimo.com/v1",
+                authMethod: "oauth",
+                mimoPassToken: passToken?.passToken || null,
+                mimoUserId: passToken?.userId || null,
+                mimoCUserId: passToken?.cUserId || null,
+              },
+            });
+          } catch (saveErr) {
+            console.error("[xiaomi-mimo oauth] auto create connection failed:", saveErr.message);
+          }
         }
 
         res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
@@ -970,8 +1257,486 @@ export function stopXiaomiMimoProxy() {
   if (xiaomiMimoProxyServer) { xiaomiMimoProxyServer.close(); xiaomiMimoProxyServer = null; }
   xiaomiMimoProxyPort = null;
   // No callback can arrive once the listener is down, so drop every pending
-  // session - each holds an X25519 private key and they would otherwise
+  // session — each holds an X25519 private key and they would otherwise
   // accumulate for the process lifetime (one per /authorize call).
   xiaomiMimoSessions.clear();
 }
 
+// ───────────────────────────────────────────────────────────────────────────
+// Amazon Quick (aws-quick) two-hop loopback proxy. Singleton server, dynamic
+// port (AWS OIDC public clients accept any loopback URI with an empty path).
+//   Hop 1: GET /callback?nonce&issuerUrl&tenantUrl&idcRegion…  → validate
+//          nonce → dynamic OIDC client registration → 302 authorize (PKCE)
+//   Hop 2: GET /?code&state → validate state → PKCE exchange → user-info →
+//          settle the session result (exchange endpoint creates the connection)
+// Server + sessions live on globalThis so Next hot-reload neither duplicates
+// the listener nor drops pending login sessions.
+// ───────────────────────────────────────────────────────────────────────────
+
+const awsQuickRuntime = (globalThis.__awsQuickOAuthRuntime ??= {
+  server: null,
+  timeout: null,
+  port: null,
+  sessions: new Map(), // state → session
+});
+
+function findAwsQuickSessionByNonce(nonce) {
+  if (!nonce) return null;
+  for (const session of awsQuickRuntime.sessions.values()) {
+    if (session.nonce === nonce) return session;
+  }
+  return null;
+}
+
+/**
+ * Drop sessions past their lifetime. Every entry is one login attempt holding
+ * a PKCE verifier + OIDC client secret, so they must not accumulate for the
+ * process lifetime (one per /authorize call).
+ */
+function sweepAwsQuickSessions() {
+  const now = Date.now();
+  for (const [state, session] of awsQuickRuntime.sessions.entries()) {
+    if (session.expiresAt && session.expiresAt <= now) {
+      awsQuickRuntime.sessions.delete(state);
+    }
+  }
+}
+
+// AWS OIDC public clients (the desktop flow) only accept a bare loopback
+// redirect URI — no path, no trailing slash.
+const AWS_QUICK_LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "[::1]"]);
+
+/**
+ * Normalize a callback URL to the bare `http://<host>:<port>` form.
+ * @returns {{port: number, redirectUri: string}|null} null when the URL is not
+ * an http loopback URL with an explicit port.
+ */
+function normalizeAwsQuickRedirectUri(redirectUri) {
+  let parsed;
+  try {
+    parsed = new URL(String(redirectUri || ""));
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== "http:") return null;
+  if (!AWS_QUICK_LOOPBACK_HOSTS.has(parsed.hostname)) return null;
+  const port = Number(parsed.port);
+  if (!Number.isInteger(port) || port <= 0) return null;
+  return { port, redirectUri: `http://${parsed.hostname}:${port}` };
+}
+
+function settleAwsQuickSession(session, { tokens, userInfo }) {
+  session.status = "done";
+  session.result = {
+    tokens,
+    clientId: session.clientId,
+    clientSecret: session.clientSecret,
+    discovery: { ...(session.discovery || {}) },
+    tenantUrl: session.discovery?.tenant_url || "",
+    userInfo,
+    stage: session.stage,
+  };
+}
+
+/**
+ * Create (or adopt, on a paste-back retry) the login session for one attempt.
+ * The nonce binds hop-1 to this attempt; the PKCE pair is generated here and
+ * never leaves the server.
+ */
+export function registerAwsQuickSession({ state, redirectUri, stage, appVersion }) {
+  sweepAwsQuickSessions();
+  if (!state) return false;
+  // Validate + normalize once: the caller's callback URL may carry a path
+  // (`/callback`), but AWS OIDC only registers the bare loopback origin.
+  const normalized = normalizeAwsQuickRedirectUri(redirectUri);
+  if (!normalized) return false;
+  const { port } = normalized;
+  const bareRedirectUri = normalized.redirectUri;
+  const expiresAt = Date.now() + AWS_QUICK_CONFIG.oauthTimeoutMs;
+  const existing = awsQuickRuntime.sessions.get(state);
+  if (existing) {
+    // Retry attempt: keep nonce/verifier/discovery, refresh the callback port.
+    existing.port = port;
+    existing.redirectUri = bareRedirectUri;
+    existing.expiresAt = expiresAt;
+    return true;
+  }
+  const nonce = crypto.randomBytes(32).toString("base64url");
+  const verifier = crypto.randomBytes(32).toString("base64url");
+  const challenge = crypto.createHash("sha256").update(verifier).digest("base64url");
+  awsQuickRuntime.sessions.set(state, {
+    state,
+    nonce,
+    verifier,
+    challenge,
+    port,
+    redirectUri: bareRedirectUri,
+    stage: stage || "prod",
+    appVersion: appVersion || null,
+    discovery: null,
+    discoverySavedAt: null,
+    clientId: null,
+    clientSecret: null,
+    status: "pending",
+    result: null,
+    error: null,
+    createdAt: Date.now(),
+    expiresAt,
+  });
+  return true;
+}
+
+/**
+ * Build the URL the popup/paste flow opens for this attempt. With fresh saved
+ * discovery (paste-back retry) it registers the OIDC client and returns the
+ * authorize URL directly, skipping the discovery hop (magpie parity).
+ */
+export async function resolveAwsQuickAuthorizeUrl({ state, redirectUri, stage, appVersion }) {
+  sweepAwsQuickSessions();
+  const session = awsQuickRuntime.sessions.get(state);
+  if (!session) throw new Error("No active Amazon Quick login session; restart the login flow");
+  // Keep the session's validated loopback origin (registered from redirectUri);
+  // the caller may pass a differing one on retry, so refresh it when valid.
+  const normalized = normalizeAwsQuickRedirectUri(redirectUri);
+  if (normalized) {
+    session.port = normalized.port;
+    session.redirectUri = normalized.redirectUri;
+  }
+  const port = session.port;
+  const stage_ = stage || session.stage || "prod";
+  const discoveryFresh =
+    session.discovery &&
+    session.discoverySavedAt &&
+    Date.now() - session.discoverySavedAt <= (AWS_QUICK_CONFIG.discoveryMaxAgeMs);
+  if (discoveryFresh) {
+    // Register first, consume the saved hop-1 fields only once registration
+    // succeeded — a failed registration must not destroy the retry window.
+    const savedAt = session.discoverySavedAt;
+    let client;
+    try {
+      client = await registerAwsQuickOidcClient({
+        discovery: session.discovery,
+        redirectUri: session.redirectUri,
+        stage: stage_,
+      });
+    } catch (err) {
+      session.discoverySavedAt = savedAt;
+      throw err;
+    }
+    // takeDiscovery semantics: the saved hop-1 fields are consumed by this attempt.
+    session.discoverySavedAt = null;
+    session.clientId = client.clientId;
+    session.clientSecret = client.clientSecret;
+    session.discovery.idc_region = client.idcRegion;
+    const authorizeUrl = buildAwsQuickAuthorizeUrl({
+      clientId: client.clientId,
+      redirectUri: session.redirectUri,
+      state,
+      codeChallenge: session.challenge,
+      idcRegion: client.idcRegion,
+      stage: stage_,
+    });
+    return {
+      state,
+      // authUrl mirrors authorizeUrl: the shared proxy-flow modal opens
+      // authData.authUrl, the aws-quick paste-retry path reads authorizeUrl.
+      authUrl: authorizeUrl,
+      authorizeUrl,
+      redirectUri: session.redirectUri,
+      codeVerifier: null, // PKCE verifier stays server-side (session-scoped)
+      flowType: "authorization_code",
+      discoverySkipped: true,
+    };
+  }
+
+  const authorizeUrl = buildAwsQuickSigninUrl({ port, nonce: session.nonce, appVersion: appVersion || session.appVersion, stage: stage_ });
+  return {
+    state,
+    authUrl: authorizeUrl, // shared proxy-flow modal opens authData.authUrl
+    authorizeUrl,
+    redirectUri: session.redirectUri,
+    codeVerifier: null,
+    flowType: "authorization_code",
+    discoverySkipped: false,
+  };
+}
+
+export function getAwsQuickSessionStatus(state) {
+  sweepAwsQuickSessions();
+  const s = awsQuickRuntime.sessions.get(state);
+  if (!s) return null;
+  // Tokens/clientSecret stay server-side — the /exchange endpoint reads the
+  // session directly; the client only needs status + error.
+  return { status: s.status, error: s.error || null, discoverySaved: !!(s.discovery && s.discoverySavedAt) };
+}
+
+/** Raw session incl. the settled result — server-side use only (/exchange). */
+export function getAwsQuickSessionResult(state) {
+  const s = awsQuickRuntime.sessions.get(state);
+  if (!s) return null;
+  return { status: s.status, error: s.error || null, result: s.result || null };
+}
+
+export function clearAwsQuickSession(state) {
+  awsQuickRuntime.sessions.delete(state);
+}
+
+/**
+ * Paste-back fallback: finish (or pre-stage) a login from the final address of
+ * a browser that could not reach this machine's 127.0.0.1 listener.
+ *   /callback?nonce&issuerUrl&… (hop 1) → rememberDiscovery + ask to retry
+ *   /?code&state                (hop 2) → complete the exchange, settle session
+ * @returns {Promise<{status: "discovery-saved"|"done", state: string}>}
+ */
+export async function pasteAwsQuickUrl(pasted) {
+  const pasteError = () =>
+    Object.assign(
+      new Error("Not a completed-login address. Paste the full URL from the browser address bar after Amazon Quick sign-in finishes."),
+      { kind: "paste" }
+    );
+  // A vanished session is almost always a server restart (or a link from an
+  // earlier attempt) — say so instead of blaming the pasted URL.
+  const sessionGone = () =>
+    Object.assign(
+      new Error("Login session not found — it does not survive a gateway restart and links expire. Start the sign-in again (the pasted address stays valid only for the session that created it)."),
+      { kind: "paste" }
+    );
+  const q = parseAwsQuickPastedQuery(pasted);
+  if (!q) throw pasteError();
+  sweepAwsQuickSessions();
+
+  if (q.has("nonce")) {
+    // Hop 1 reached the browser but not our listener: keep the discovery
+    // fields so the next attempt goes straight to the OIDC authorize URL.
+    const session = findAwsQuickSessionByNonce(q.get("nonce"));
+    if (!session) throw sessionGone();
+    if (q.get("error")) {
+      throw new Error(`Login failed: ${q.get("error")} ${q.get("error_description") || ""}`.trim());
+    }
+    // Build + validate first: a partial write would advertise a saved
+    // discovery the retry path cannot actually use.
+    const discovery = awsQuickDiscoveryOfQuery(q);
+    if (!discovery.issuer_url) throw new Error("discovery callback did not provide issuerUrl");
+    session.discovery = discovery;
+    session.discoverySavedAt = Date.now();
+    return { status: "discovery-saved", state: session.state };
+  }
+
+  if (q.has("code")) {
+    const session = q.get("state") ? awsQuickRuntime.sessions.get(q.get("state")) : null;
+    if (!session) throw sessionGone();
+    try {
+      const { tokens, userInfo } = await completeAwsQuickOidcExchange({ query: q, session });
+      settleAwsQuickSession(session, { tokens, userInfo });
+    } catch (e) {
+      if (e?.kind === "mismatch") throw pasteError();
+      // Never downgrade a session that already settled (a late duplicate paste
+      // must not turn a usable result into an error).
+      if (session.status !== "done") {
+        session.status = "error";
+        session.error = e.message;
+      }
+      throw e;
+    }
+    return { status: "done", state: session.state };
+  }
+
+  if (q.has("error")) {
+    throw new Error(`Login failed: ${q.get("error")} ${q.get("error_description") || ""}`.trim());
+  }
+  throw pasteError();
+}
+
+/**
+ * Start the aws-quick loopback proxy (dynamic port). Both hops are handled
+ * in-server; the session is settled (not persisted) for /exchange to consume.
+ */
+export function startAwsQuickProxy() {
+  return new Promise((resolve) => {
+    if (awsQuickRuntime.server) {
+      // Reuse the live listener, but renew its idle timeout (zed pattern).
+      if (awsQuickRuntime.timeout) clearTimeout(awsQuickRuntime.timeout);
+      awsQuickRuntime.timeout = setTimeout(() => { console.log("[aws-quick oauth] timeout, stopping"); stopAwsQuickProxy(); }, AWS_QUICK_CONFIG.oauthTimeoutMs);
+      resolve({ success: true, port: awsQuickRuntime.port, callbackUrl: `http://127.0.0.1:${awsQuickRuntime.port}` });
+      return;
+    }
+
+    const createServer = globalThis.__origHttpCreateServer || http.createServer.bind(http);
+    const server = createServer(async (req, res) => {
+      const url = new URL(req.url, "http://127.0.0.1");
+      if (url.pathname === "/favicon.ico") {
+        res.writeHead(204);
+        res.end();
+        return;
+      }
+
+      // Hop 1: discovery callback — validate nonce, register client, 302 authorize.
+      if (url.pathname === "/callback") {
+        if (!isLoopbackOrigin(req.headers.origin)) {
+          res.writeHead(403, { "Content-Type": "text/html; charset=utf-8" });
+          res.end(renderCodexResultPage(false, "Cross-origin callback rejected"));
+          return;
+        }
+        const q = url.searchParams;
+        const session = findAwsQuickSessionByNonce(q.get("nonce"));
+        if (!session) {
+          // Stale/foreign link — answer without touching any session and keep
+          // the server alive so the real callback can still land.
+          res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+          res.end(renderCodexResultPage(false, "No active Amazon Quick login matches this link. Restart the login flow."));
+          return;
+        }
+        try {
+          if (q.get("error")) {
+            throw new Error(`Login failed: ${q.get("error")} ${q.get("error_description") || ""}`.trim());
+          }
+          // Validate before writing: a partial discovery would strand the
+          // session with fields the retry path cannot use.
+          const discovery = awsQuickDiscoveryOfQuery(q);
+          if (!discovery.issuer_url) throw new Error("discovery callback did not provide issuerUrl");
+          session.discovery = discovery;
+          const client = await registerAwsQuickOidcClient({
+            discovery: session.discovery,
+            redirectUri: session.redirectUri,
+            stage: session.stage,
+          });
+          session.clientId = client.clientId;
+          session.clientSecret = client.clientSecret;
+          session.discovery.idc_region = client.idcRegion;
+          const location = buildAwsQuickAuthorizeUrl({
+            clientId: client.clientId,
+            redirectUri: session.redirectUri,
+            state: session.state,
+            codeChallenge: session.challenge,
+            idcRegion: client.idcRegion,
+            stage: session.stage,
+          });
+          res.writeHead(302, { Location: location, "Cache-Control": "no-store" });
+          res.end();
+          // Non-reversible short tag: the state must never land in logs verbatim.
+          const stateTag = crypto.createHash("sha256").update(String(session.state)).digest("hex").slice(0, 8);
+          console.log(`[aws-quick oauth] hop-1 discovery ok, redirecting to authorize (state ${stateTag}…)`);
+        } catch (err) {
+          session.status = "error";
+          session.error = err.message;
+          console.log("[aws-quick oauth] hop-1 failed:", err.message);
+          res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+          res.end(renderCodexResultPage(false, err.message));
+          // Keep this attempt's error readable by the poller after the listener goes.
+          stopAwsQuickProxy(session.state);
+        }
+        return;
+      }
+
+      // Hop 2: OIDC redirect lands on "/" (public-client redirect URIs have an
+      // empty path). A bare "/" visit shows the waiting page.
+      if (url.pathname === "/" || url.pathname === "/index.html") {
+        const q = url.searchParams;
+        const isCallback = q.has("code") || q.has("state") || q.has("error");
+        if (!isCallback) {
+          res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+          res.end(renderCodexResultPage(false, "Waiting for Amazon Quick sign-in — complete the login in the quick.aws.com tab."));
+          return;
+        }
+        if (!isLoopbackOrigin(req.headers.origin)) {
+          res.writeHead(403, { "Content-Type": "text/html; charset=utf-8" });
+          res.end(renderCodexResultPage(false, "Cross-origin callback rejected"));
+          return;
+        }
+        const session = q.get("state") ? awsQuickRuntime.sessions.get(q.get("state")) : null;
+        if (!session) {
+          res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+          res.end(renderCodexResultPage(false, "No active Amazon Quick login session"));
+          return;
+        }
+        try {
+          const { tokens, userInfo } = await completeAwsQuickOidcExchange({ query: q, session });
+          settleAwsQuickSession(session, { tokens, userInfo });
+          const who = userInfo.email || userInfo.display_name || userInfo.user_name || "";
+          console.log(`[aws-quick oauth] hop-2 exchange ok${who ? ` (${who})` : ""}`);
+          res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+          res.end(renderCodexResultPage(true, who ? `Signed in as ${who}. You can close this window.` : "You can close this window."));
+          stopAwsQuickProxy();
+        } catch (err) {
+          if (err?.kind === "mismatch") {
+            // Not this login's callback (stale link) — keep waiting (magpie parity).
+            res.writeHead(400, { "Content-Type": "text/html; charset=utf-8" });
+            res.end(renderCodexResultPage(false, err.message));
+            return;
+          }
+          // A settled session is never downgraded: a duplicate/late callback
+          // must not erase a result the /exchange endpoint can still consume.
+          if (session.status !== "done") {
+            session.status = "error";
+            session.error = err.message;
+          }
+          console.log("[aws-quick oauth] hop-2 failed:", err.message);
+          res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+          res.end(renderCodexResultPage(false, err.message));
+          // Keep this attempt's error readable by the poller after the listener goes.
+          stopAwsQuickProxy(session.state);
+        }
+        return;
+      }
+
+      res.writeHead(404);
+      res.end("Not found");
+    });
+
+    server.on("error", (err) => {
+      console.log("[aws-quick oauth] listen error:", err.message);
+      resolve({ success: false, reason: err.message });
+    });
+
+    server.listen(0, "127.0.0.1", () => {
+      awsQuickRuntime.server = server;
+      awsQuickRuntime.port = server.address().port;
+      awsQuickRuntime.timeout = setTimeout(() => {
+        console.log("[aws-quick oauth] timeout, stopping");
+        stopAwsQuickProxy();
+      }, AWS_QUICK_CONFIG.oauthTimeoutMs);
+      console.log(`[aws-quick oauth] listening on port ${awsQuickRuntime.port}`);
+      resolve({
+        success: true,
+        port: awsQuickRuntime.port,
+        callbackUrl: `http://127.0.0.1:${awsQuickRuntime.port}`,
+      });
+    });
+  });
+}
+
+/**
+ * Stop the loopback listener and drop unfinished attempts.
+ * @param {string|null} keepState state whose failure must stay readable by the
+ *   modal poller — the listener is gone, but /poll-status still needs the error.
+ */
+export function stopAwsQuickProxy(keepState = null) {
+  // The listener is a single gateway-wide singleton: another tab (or another
+  // user) may still be mid-login on it. Closing it for one caller would strand
+  // every other attempt, so only stop when nothing else is still pending.
+  const othersPending = [...awsQuickRuntime.sessions.entries()].some(
+    ([state, session]) => state !== keepState && session.status === "pending",
+  );
+  if (othersPending && awsQuickRuntime.server) {
+    if (keepState) awsQuickRuntime.sessions.delete(keepState);
+    if (awsQuickRuntime.timeout) clearTimeout(awsQuickRuntime.timeout);
+    awsQuickRuntime.timeout = setTimeout(() => stopAwsQuickProxy(), AWS_QUICK_CONFIG.oauthTimeoutMs);
+    console.log(`[aws-quick oauth] keeping listener (port ${awsQuickRuntime.port}) — another login is pending`);
+    return;
+  }
+  console.log(`[aws-quick oauth] stopping (port ${awsQuickRuntime.port || "-"})`);
+  if (awsQuickRuntime.timeout) { clearTimeout(awsQuickRuntime.timeout); awsQuickRuntime.timeout = null; }
+  if (awsQuickRuntime.server) { awsQuickRuntime.server.close(); awsQuickRuntime.server = null; }
+  awsQuickRuntime.port = null;
+  // No callback can arrive once the listener is down: drop every unfinished
+  // attempt (each holds a PKCE verifier + client secret) but keep settled
+  // sessions (and the one failure the poller must still read) for a late
+  // /exchange or /poll-status — all of them re-stamped with a fresh deadline.
+  for (const [state, session] of awsQuickRuntime.sessions.entries()) {
+    if (state === keepState || session.status === "done") {
+      session.expiresAt = Date.now() + AWS_QUICK_CONFIG.oauthTimeoutMs;
+    } else {
+      awsQuickRuntime.sessions.delete(state);
+    }
+  }
+}

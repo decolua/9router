@@ -2,7 +2,7 @@
  * OAuth Configuration Constants - static data lives in registry, re-exported here for consumers.
  */
 import { platform, arch } from "os";
-import { ANTIGRAVITY_OAUTH_CLIENT, GOOGLE_OAUTH_CLIENT } from "open-sse/providers/shared.js";
+import { ANTIGRAVITY_OAUTH_CLIENT, GOOGLE_OAUTH_CLIENT, ANTIGRAVITY_IDE_VERSION, ANTIGRAVITY_IDE_USER_AGENT } from "open-sse/providers/shared.js";
 import { PROVIDER_OAUTH, PROVIDERS as REGISTRY_PROVIDERS } from "open-sse/providers/index.js";
 
 /**
@@ -23,6 +23,9 @@ export const CLAUDE_CONFIG = { ...PROVIDER_OAUTH["claude"] };
 
 // Codex (OpenAI) OAuth Configuration (Authorization Code Flow with PKCE)
 export const CODEX_CONFIG = { ...PROVIDER_OAUTH["codex"] };
+
+// JetBrains AI (Grazie) OAuth Configuration (Authorization Code Flow with PKCE on loopback 62345)
+export const JETBRAINS_CONFIG = { ...PROVIDER_OAUTH["jetbrains"] };
 
 // Gemini (Google) OAuth Configuration (Standard OAuth2)
 // clientId/clientSecret from GOOGLE_OAUTH_CLIENT (shared.js) - not stored in registry
@@ -47,6 +50,10 @@ export const IFLOW_CONFIG = { ...PROVIDER_OAUTH["iflow"] };
 export const ANTIGRAVITY_CONFIG = {
   ...ANTIGRAVITY_OAUTH_CLIENT,
   ...PROVIDER_OAUTH["antigravity"],
+  // Hub release the provider fingerprints (see providers/shared.js). Onboarding
+  // and chat both have to quote the same version the official client does.
+  ideVersion: ANTIGRAVITY_IDE_VERSION,
+  loadCodeAssistUserAgent: ANTIGRAVITY_IDE_USER_AGENT,
   loadCodeAssistClientMetadata: JSON.stringify({ ideType: 9, platform: getOAuthPlatformEnum(), pluginType: 2 }),
 };
 
@@ -131,6 +138,12 @@ export const GROK_CLI_CONFIG = { ...PROVIDER_OAUTH["grok-cli"] };
 // (Meta rejects refresh_token grants; the minted Model API key never expires).
 export const MUSE_CONFIG = { ...PROVIDER_OAUTH["muse"] };
 
+export const ZCODE_CONFIG = {
+  ...PROVIDER_OAUTH["zcode"],
+  businessLoginUrl: "https://api.z.ai/api/auth/z/login",
+  clientVersion: "3.17.1",
+};
+
 // Trae (ByteDance marscode) OAuth - authorization_code flow with local callback.
 //   1) POST GetLoginGuidance {loginTraceID} → {Result.LoginHost}
 //   2) Browser opens ${loginHost}/authorization?client_id=...&login_trace_id=...&auth_callback_url=${cb}
@@ -211,14 +224,6 @@ export const WINDSURF_CONFIG = {
 // platform business JWT and finally a long-lived coding-plan API key (no
 // refresh grant).
 export const GLM_OAUTH_CONFIG = { ...PROVIDER_OAUTH["glm"] };
-
-// ZCode (Z.ai / BigModel) start-plan lane - business JWT exchange + coding-plan
-// minting. Mirrors the desktop client's ZCode config (clientVersion 3.17.x).
-export const ZCODE_CONFIG = {
-  ...PROVIDER_OAUTH["zcode"],
-  businessLoginUrl: "https://api.z.ai/api/auth/z/login",
-  clientVersion: "3.17.1",
-};
 
 // Zed hosted LLM aggregator - RSA keypair native-app auth (NOT OAuth).
 // Client generates ephemeral RSA-2048 keypair; user signs in at zed.dev/native_app_signin;
