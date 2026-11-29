@@ -38,9 +38,9 @@ describe("Kiro region sink guard", () => {
   });
 
   it("still regionalizes a valid IDC region", () => {
-    const urls = new KiroExecutor().getOrderedBaseUrls({ providerSpecificData: { authMethod: "idc", region: "eu-west-1" } });
+    const urls = new KiroExecutor().getOrderedBaseUrls({ providerSpecificData: { authMethod: "idc", region: "eu-central-1" } });
 
-    expect(urls.some((u) => hostOf(u) === "q.eu-west-1.amazonaws.com")).toBe(true);
+    expect(urls.some((u) => hostOf(u) === "q.eu-central-1.amazonaws.com")).toBe(true);
   });
 
   it("IDC token refresh never posts the client secret off AWS", async () => {

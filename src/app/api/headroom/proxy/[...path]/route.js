@@ -44,7 +44,8 @@ const INTERNAL_AUTH_HEADERS = new Set([
 
 export function forwardedHeaders(request, target) {
   const headers = new Headers(request.headers);
-  for (const header of headers.keys()) {
+  // Iterate over a copy: deleting while iterating Headers skips the next entry.
+  for (const header of [...headers.keys()]) {
     const name = header.toLowerCase();
     if (HOP_BY_HOP_HEADERS.has(name) || INTERNAL_AUTH_HEADERS.has(name)) headers.delete(header);
   }
@@ -82,7 +83,8 @@ async function proxy(request, { params }) {
     });
 
     const headers = new Headers(response.headers);
-    for (const header of headers.keys()) {
+    // Iterate over a copy: deleting while iterating Headers skips the next entry.
+  for (const header of [...headers.keys()]) {
       if (HOP_BY_HOP_HEADERS.has(header.toLowerCase())) headers.delete(header);
     }
 
