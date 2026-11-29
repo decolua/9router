@@ -1,5 +1,5 @@
-// Gate: so kết quả test hiện tại với baseline known-fails.
-// PASS nếu KHÔNG có test nào pass(baseline) → fail(now). Test mới được phép.
+// Gate: compare current test results against the known-fails baseline.
+// PASS if NO test goes pass(baseline) -> fail(now). New tests are allowed.
 // Usage: node tests/__baseline__/verify-no-regression.mjs <current-results.json> [--base <base-results.json>]
 //
 // --base: vitest JSON from the PR's base commit. Failures already present on the base
@@ -51,7 +51,7 @@ function collectFails(path) {
 const nowFails = collectFails(resultsPath);
 const baseFails = basePath ? new Set(collectFails(basePath)) : new Set();
 
-// Regression = fail bây giờ NHƯNG không có trong baseline known-fails (hoặc base)
+// Regression = fails now BUT is neither in known-fails nor failing on the base
 const regressions = nowFails.filter(f => !knownFails.has(f) && !baseFails.has(f));
 
 if (basePath) {
