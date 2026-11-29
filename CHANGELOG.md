@@ -1,3 +1,8 @@
+# v29-11-2026 · 1 commit
+
+## Internal
+- **General**: round plate corners to 23.3% and rebuild aws-quick as 1:1 square tile
+
 # v28-11-2026 · 13 commits
 
 ## Features
