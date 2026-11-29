@@ -1,18 +1,15 @@
-# 2026-11-29 · 14 changes
+# 2026-11-29 · 15 changes
 
 ## Features
 - **Providers**: add 14 free-tier providers with matching logo tiles
-  - Registers AtlasCloud, Cheaperinference, DeepInfra, Experiential, Lightning AI,
-  - NaraRoute, Novita AI, Opper, OrcaRouter, Scaleway, W&B Inference, Wafer, xKiro and ZenMux; asset dir bumped to /providers/v9 and novita plate re-cut.
+  - Registers AtlasCloud, Cheaperinference, DeepInfra, Experiential, Lightning AI, NaraRoute, Novita AI, Opper, OrcaRouter, Scaleway, W&B Inference, Wafer, xKiro and ZenMux; asset dir bumped to /providers/v9 and novita pl...
 
 ## Fixes
 - **Brand**: serve the donut logo with a transparent plate everywhere and drop the Next.js default favicon
 - **Providers**: real Tencent Yuanbao mark, serve assets from /providers/v7
-  - yuanbao-web.png was a dark placeholder. Replace it with the official
-  - Yuanbao app icon (static.yuanbao.tencent.com logo_with_bg.png), cropped to the mark and fitted to the same 176px art box used by the rest of the set. Directory bumped v6 -> v7 so the edge cannot serve the old bytes.
+  - yuanbao-web.png was a dark placeholder. Replace it with the official Yuanbao app icon (static.yuanbao.tencent.com logo_with_bg.png), cropped to the mark and fitted to the same 176px art box used by the rest of the set...
 - **Providers**: serve normalized logos from /providers/v5
-  - Edge cache pinned /providers/<name>.png to the pre-normalization bytes, so the new inset plates never reached the browser (cf-cache-status HIT, query strings ignored). Move the set under /providers/v5 and rewrite the
-  - 72 references; the new path is a cache miss and serves the current files.
+  - Edge cache pinned /providers/<name>.png to the pre-normalization bytes, so the new inset plates never reached the browser (cf-cache-status HIT, query strings ignored). Move the set under /providers/v5 and rewrite the ...
   - Restore 9router-logo.png to the original brand mark — it is the house logo, not a provider tile, so it must not get a plate.
 - **Providers**: serve the re-cut icon set from /providers/v10
 - **UI**: let hidden/md:hidden win over the icon-button square rule so the welcome modal shows one close control
@@ -20,32 +17,46 @@
 ## Docs
 - **Changelog**: normalize every entry to one canonical shape
   - one heading format across all 390 entries: `# YYYY-MM-DD · N changes`, date descending, `---` between entries only section names collapsed to Features/Fixes/Improvements/Security/Docs/Internal and always emitted in th...
+- **Changelog**: record the 2026-11-26 dashboard pass and today's icon work
+  - Fill the gaps the audit found: ten 2026-11-26 commits (welcome hero, update banner, chat completions route, release-date label) had no entry, and today's re-cut /providers/v10 set plus the canonical-shape pass were mi...
+  - Also fix two generator faults the merge exposed: a continuation line glued only when it started lowercase (hard-wrapped sentences ending mid-clause stayed split), and spliceChangelog dropping the block after today's one.
 
 ## Internal
 - **General**: normalize oversize plates to 200px footprint inside 256 tile (aws parity)
 - **General**: round plate corners to 23.3% and rebuild aws-quick as 1:1 square tile
 - **General**: normalise every release to one dated H1 with canonical category headings
 - **General**: add GSAP ScrollTrigger choreography, Lenis smooth scroll, and Motion reveals
-  - SmoothScroll provider drives Lenis from gsap.ticker, intercepts in-page anchors (offset -84) and bails on prefers-reduced-motion
-  - ScrollFX choreographs hero line masks, card entrance, dashed connector draw, word rise and a scrubbed progress rail via gsap.matchMedia
-  - Motion: nav entrance + mobile menu AnimatePresence, feature cards stagger/hover lifts, wrapped in MotionConfig reducedMotion=user
-  - Hooks are data attributes only, so section components stay presentational
+  - SmoothScroll provider drives Lenis from gsap.ticker, intercepts in-page anchors (offset -84) and bails on prefers-reduced-motion ScrollFX choreographs hero line masks, card entrance, dashed connector draw, word rise a...
 - **General**: arena ai column mark, nous seal, mimo wordmark tiles
 - **Providers**: restore a0ffdad2 artwork, serve from /providers/v6
   - The regenerated set from b403017e (glyph box 152px, clipped to plate)
-  - over-tightened the marks. Restore the a0ffdad2 bytes verbatim for all
-  - 202 PNGs and move the directory to /providers/v6 so the edge cache cannot keep serving the previous generation.
+  - over-tightened the marks. Restore the a0ffdad2 bytes verbatim for all 202 PNGs and move the directory to /providers/v6 so the edge cache cannot keep serving the previous generation.
 - **Providers**: inset logo plates on every provider mark (AWS parity)
-  - Rebuild all 202 provider logos with the same geometry as aws-quick.png:
-  - 256px canvas, 200px plate inset by 28px, r=46 (23%), glyph fitted to a
-  - 152px box and clipped to the plate rounding. The plate keeps each mark's own background colour, so artwork fills the tile interior instead of bleeding into the border.
+  - Rebuild all 202 provider logos with the same geometry as aws-quick.png: 256px canvas, 200px plate inset by 28px, r=46 (23%), glyph fitted to a 152px box and clipped to the plate rounding. The plate keeps each mark's o...
   - Adds scripts/normalizeProviderLogos.py so the set can be regenerated.
 
-# 2026-11-29 · 2 changes
+---
+
+# 2026-11-28 · 13 changes
+
+## Features
+- **Providers**: drop Meta AI WhatsApp bridge provider; fix(endpoint): keep access keys and request gate side by side
+- **Auth**: show factory default password on login page until a password is set
+- **Branding**: logo provider dari sumber resmi + frame sticker neo-brutalist
+- **Providers**: port 13 web/oauth/apikey providers with tool calling + logos
+- **Xrouter parity**: affinity, circuit breaker, cooldown, tokenmaxxing, security jail, telemetry, test-proxy, auto-prune, caller allowlist
+- **Dashboard**: paint a skeleton immediately on route change
+
+## Fixes
+- **Branding**: crush/huggingface/jina-ai jadi tile monogram kontras
+- **Branding**: semua mark provider jadi 1:1 (rebuild plated/glyph/blob 22 aset)
+- **Chat**: define sessionId in single-model path; unify control sizes; round provider marks handleSingleModelChat referenced sessionId declared in _handleChat, so every single-model chat request died with ReferenceError and returned 500 - this is what made FreePI model tests fail. Icon-only buttons are 36x36 everywhere (padding-only sizing produced 22x32 /28x36 / 30x36 in one row); Button sm now matches md, SegmentedControl sm matches md, Toggle has one track size. Provider artwork rendered without the frame gets the same 22% rounding, so no menu shows a sharp-cornered mark.
+- **Providers**: normalize all provider logos + add freepi suggested-models filter
+- **Tunnel**: forward the server's actual PORT and accept a slow public alias
 
 ## Internal
-- **General**: normalize oversize plates to 200px footprint inside 256 tile (aws parity)
-- **General**: round plate corners to 23.3% and rebuild aws-quick as 1:1 square tile
+- **UI**: drop em-dash AI-slop phrasing from dashboard strings
+- **Endpoint**: match traffic-desk mock — 4px black rules, 8px hard shadows, 40px counter
 
 ---
 
@@ -103,7 +114,7 @@
 
 ---
 
-# 2026-11-26 · 21 changes
+# 2026-11-26 · 31 changes
 
 ## Features
 - Rebuilt the notification panel as a neo-brutalist sheet: lilac masthead with an Inbox title, hard border and offset ink shadow, a fixed filter rail, and rows that read as separate blocks instead of a flat list.
@@ -117,6 +128,8 @@
 - Gave the welcome document a sticky masthead, so the mark, build and self-hosted stamp stay in view while the body scrolls.
 - Dropped the em dash from the update banner summary and shortened its label row to the plain sync hint.
 - Labelled the build by the day it was cut instead of the npm package version, so the sidebar and the welcome masthead show the release date rather than a semantic version.
+- **Chat**: give the dashboard console a working completions route
+- **Dashboard**: lead the welcome hero with the donut mark and explain the gateway
 
 ## Fixes
 - Clipped horizontal overflow in the welcome document, where the bleeding masthead and the card shadows produced a stray horizontal scrollbar under the body.
@@ -129,6 +142,16 @@
 - Put the yellow logo stage behind every provider mark, not only the provider directory: the frame now lives on the shared icon component, so the CLI tool cards, provider detail header, topology nodes and limit rows all sit on the same plate.
 - Stopped the update banner from clipping long release notes and replaced its date summary with a plain sync hint, so the banner no longer implies a release is newer than the local build.
 - Fixed the update banner's primary action, which kept the coral brand fill and read as unrelated to the plate; it now uses the same sun-yellow accent as the label, chip and shadow.
+- **Dashboard**: tidy welcome banner spacing and give it a real close control
+- **Providers**: unify the provider logo plate across dashboard, restyle the update banner
+
+## Improvements
+- **Dashboard**: refine dashboard blocks and notification UI; use the donut mark in the welcome banner
+- **Dashboard**: restyle the update banner as an ink plate and tighten the welcome copy
+- **Dashboard**: rebuild the update banner as a paper block and the welcome banner as a scrolling document
+- **Dashboard**: dim the page under the manual update sheet and log the pass in CHANGELOG
+- **UI**: finish the antislop pass on welcome, banner and manual update sheet
+- **Build**: label the build by release date instead of the npm version
 
 ---
 

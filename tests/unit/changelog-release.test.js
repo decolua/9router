@@ -19,3 +19,21 @@ describe("update release markers", () => {
     expect(compareDateReleases("v0.5.420", "v0.5.419")).toBeUndefined();
   });
 });
+
+describe("spliceChangelog", () => {
+  it("replaces today's block and keeps every neighbour", async () => {
+    const { spliceChangelog } = await import("../../scripts/changelogCore.mjs");
+    const md = [
+      "# 2026-11-29 · 1 changes", "", "## Fixes", "- old", "",
+      "---", "",
+      "# 2026-11-28 · 2 changes", "", "## Fixes", "- keep", "",
+      "---", "",
+      "# 2026-11-27 · 1 changes", "", "## Fixes", "- keep2", "",
+    ].join("\n");
+    const out = spliceChangelog(md, "# 2026-11-29 · 9 changes\n\n## Fixes\n- new", { version: "v29-11-2026", date: "2026-11-29" });
+    expect(out).not.toContain("- old");
+    expect(out).toContain("- keep");
+    expect(out).toContain("- keep2");
+    expect(out.match(/# 2026-11-29/g)).toHaveLength(1);
+  });
+});

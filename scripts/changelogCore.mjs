@@ -166,11 +166,12 @@ export function detailsFromBody(body) {
     if (!line) continue;
     if (line.startsWith("#")) continue;
     if (BODY_TRAILER.test(line)) continue;
-    // Commit bodies are hard-wrapped; glue a continuation back onto its line so
-    // the bullet reads as one sentence instead of three half-sentences.
+    // A continuation is any line whose predecessor did not end a sentence:
+    // commit bodies are hard-wrapped mid-phrase, so gluing them back is the only
+    // way the bullet reads as one statement instead of three half-sentences.
     const prev = lines[lines.length - 1];
-    const continues = prev && (/[,\-–]$/.test(prev) || /[a-z0-9]$/.test(prev));
-    if (continues && /^[a-z(&`]/.test(line)) lines[lines.length - 1] = `${prev} ${line}`;
+    const continues = prev && !/[.!?)]$/.test(prev);
+    if (continues) lines[lines.length - 1] = `${prev} ${line}`;
     else lines.push(line);
   }
   for (const line of lines) {
@@ -278,34 +279,18 @@ export function renderSection({ version, date, bullets, commitCount }) {
  * section is the same version+date (the regenerate-today case).
  */
 export function spliceChangelog(md, section, { version, date }) {
-  const text = String(md || "").trim();
-  // Match the FIRST LINE only: VERSION_HEADING is anchored with $ and the
-  // changelog is multiline, so running it against the whole document never
-  // matches a heading and every run would prepend a duplicate section.
-  const firstLine = text.split("\n")[0];
-  const match = firstLine.match(VERSION_HEADING);
-  const head = match ? match[1].trim() : "";
-  const firstIsSame = Boolean(match)
-    && (head.startsWith(date) || (head.startsWith(version) && headingDate(head) === date));
-
-  if (firstIsSame) {
-    // Skip the WHOLE old section (heading + body), not just the heading line,
-    // or the old body is kept and the new one is prepended on top of it.
-    const rest = text.slice(match[0].length + (text[match[0].length] === "\n" ? 1 : 0));
-    // Locate the next version heading by scanning lines: VERSION_HEADING is $
-    // -anchored without the m flag, so a whole-document match silently fails
-    // and everything below the first section would be dropped.
-    const restLines = rest.split("\n");
-    let after = "";
-    for (let i = 0; i < restLines.length; i += 1) {
-      if (restLines[i].match(VERSION_HEADING)) {
-        after = restLines.slice(i).join("\n");
-        break;
-      }
-    }
-    return `${section}\n\n${after}`.trim() + "\n";
-  }
-  return `${section}\n\n${text}`.trim() + "\n";
+  // Blocks are "H1 + body" separated by a `---` rule. Split on the rule so a
+  // section never swallows its neighbour, then replace or prepend block one.
+  const blocks = String(md || "")
+    .split(/\n+---\n+/)
+    .map((block) => block.trim())
+    .filter(Boolean);
+  const head = blocks.length ? blocks[0].split("\n")[0].replace(/^#\s*/, "") : "";
+  const same = head.startsWith(date)
+    || (head.startsWith(version) && headingDate(head) === date);
+  if (same) blocks[0] = String(section).trim();
+  else blocks.unshift(String(section).trim());
+  return `${blocks.join("\n\n---\n\n")}\n`;
 }
 
 export { SECTION_ORDER, AREA_KEYWORDS };
