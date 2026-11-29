@@ -157,7 +157,7 @@ export default function WelcomeModal() {
           <div className="sticky top-0 z-10 flex items-center gap-3 border-b-2 border-text-main bg-[#c6b5ff] px-4 py-3 sm:px-5">
             <div className="flex size-12 shrink-0 items-center justify-center rounded-[2px] border-2 border-text-main bg-[#fffdf8] shadow-[3px_3px_0_var(--neo-ink)] sm:size-14">
               <img
-                src="/providers/v5/9router-logo.png"
+                src="/providers/v6/9router-logo.png"
                 alt="9Router logo"
                 width={44}
                 height={44}

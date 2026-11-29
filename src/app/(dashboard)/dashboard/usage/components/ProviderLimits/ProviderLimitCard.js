@@ -63,7 +63,7 @@ export default function ProviderLimitCard({
           {/* Provider Logo */}
           <div className="provider-logo-frame flex size-12 shrink-0 items-center justify-center p-1">
             <ProviderIcon
-              src={`/providers/v5/${provider}.png`}
+              src={`/providers/v6/${provider}.png`}
               alt={provider || "Provider"}
               size={40}
               className="object-contain rounded-lg"

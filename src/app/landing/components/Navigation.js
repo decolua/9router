@@ -11,7 +11,7 @@ export default function Navigation() {
     <motion.nav data-nav initial={{ y: -72, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }} className="fixed top-0 z-50 w-full border-b-2 border-[#191817] bg-[#f7f1e4] shadow-[0_3px_0_#191817]">
       <div className="mx-auto flex h-[4.5rem] max-w-7xl items-center justify-between px-5 md:px-8">
         <motion.button type="button" whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }} transition={{ type: "spring", stiffness: 400, damping: 22 }} className="flex items-center gap-3 bg-transparent p-0" onClick={() => router.push("/")} aria-label="Navigate to home">
-          <Image src="/providers/v5/9router-logo.png" alt="" width={36} height={36} className="size-9 object-contain" priority unoptimized />
+          <Image src="/providers/v6/9router-logo.png" alt="" width={36} height={36} className="size-9 object-contain" priority unoptimized />
           <span className="text-xl font-black tracking-tight text-[#191817]">9Router<span className="ml-1 text-[#b83b26]">/</span></span>
         </motion.button>
         <div className="hidden items-center gap-7 md:flex">

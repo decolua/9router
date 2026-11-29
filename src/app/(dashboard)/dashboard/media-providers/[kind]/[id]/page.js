@@ -85,7 +85,7 @@ export default function MediaProviderDetailPage() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
           <div className="provider-logo-frame flex size-11 shrink-0 items-center justify-center p-1.5">
             <ProviderIcon
-              src={getCustomLogo(provider) || `/providers/v5/${provider.id}.png`}
+              src={getCustomLogo(provider) || `/providers/v6/${provider.id}.png`}
               alt={provider.name}
               size={28}
               className="object-contain max-w-[48px] max-h-[48px]"

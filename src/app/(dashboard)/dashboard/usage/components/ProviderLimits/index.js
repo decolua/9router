@@ -912,7 +912,7 @@ export default function ProviderLimits() {
                 ) : (
                   <span className="provider-logo-frame flex size-6 shrink-0 items-center justify-center p-0.5">
                     <ProviderIcon
-                      src={`/providers/v5/${providerFilter}.png`}
+                      src={`/providers/v6/${providerFilter}.png`}
                       alt={providerFilter}
                       size={16}
                       className="object-contain"
@@ -975,7 +975,7 @@ export default function ProviderLimits() {
                       >
                         <span className="provider-logo-frame flex size-8 shrink-0 items-center justify-center p-0.5">
                           <ProviderIcon
-                            src={`/providers/v5/${provider}.png`}
+                            src={`/providers/v6/${provider}.png`}
                             alt={provider}
                             size={22}
                             className="object-contain"
@@ -1148,7 +1148,7 @@ export default function ProviderLimits() {
                   <div className="flex items-center gap-2 min-w-0">
                     <div className="provider-logo-frame flex size-9 shrink-0 items-center justify-center p-0.5">
                       <ProviderIcon
-                        src={`/providers/v5/${conn.provider}.png`}
+                        src={`/providers/v6/${conn.provider}.png`}
                         alt={conn.provider}
                         size={32}
                         className="object-contain"

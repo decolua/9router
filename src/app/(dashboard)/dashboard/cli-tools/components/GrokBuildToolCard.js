@@ -257,7 +257,7 @@ export default function GrokBuildToolCard({
         <div className="flex min-w-0 items-center gap-3">
           <div className="provider-logo-frame size-8 flex items-center justify-center shrink-0">
             <Image
-              src={tool.image || "/providers/v5/grok-cli.png"}
+              src={tool.image || "/providers/v6/grok-cli.png"}
               alt={tool.name}
               width={32}
               height={32}

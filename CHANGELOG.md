@@ -1,4 +1,4 @@
-# v29-11-2026 · 6 commits
+# v29-11-2026 · 7 commits
 
 ## Fixes
 - **Providers**: serve normalized logos from /providers/v5
@@ -18,6 +18,11 @@
   - ScrollFX choreographs hero line masks, card entrance, dashed connector draw, word rise and a scrubbed progress rail via gsap.matchMedia
   - Motion: nav entrance + mobile menu AnimatePresence, feature cards stagger/hover lifts, wrapped in MotionConfig reducedMotion=user
   - Hooks are data attributes only, so section components stay presentational
+- **Providers**: restore a0ffdad2 artwork, serve from /providers/v6
+  - The regenerated set from b403017e (glyph box 152px, clipped to plate)
+  - over-tightened the marks. Restore the a0ffdad2 bytes verbatim for all
+  - 202 PNGs and move the directory to /providers/v6 so the edge cache
+  - cannot keep serving the previous generation.
 - **Providers**: inset logo plates on every provider mark (AWS parity)
   - Rebuild all 202 provider logos with the same geometry as aws-quick.png:
   - 256px canvas, 200px plate inset by 28px, r=46 (23%), glyph fitted to a
