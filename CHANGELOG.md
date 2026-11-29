@@ -1,9 +1,14 @@
-# v29-11-2026 · 3 commits
+# v29-11-2026 · 4 commits
 
 ## Internal
 - **General**: normalize oversize plates to 200px footprint inside 256 tile (aws parity)
 - **General**: round plate corners to 23.3% and rebuild aws-quick as 1:1 square tile
 - **General**: normalise every release to one dated H1 with canonical category headings
+- **General**: add GSAP ScrollTrigger choreography, Lenis smooth scroll, and Motion reveals
+  - SmoothScroll provider drives Lenis from gsap.ticker, intercepts in-page anchors (offset -84) and bails on prefers-reduced-motion
+  - ScrollFX choreographs hero line masks, card entrance, dashed connector draw, word rise and a scrubbed progress rail via gsap.matchMedia
+  - Motion: nav entrance + mobile menu AnimatePresence, feature cards stagger/hover lifts, wrapped in MotionConfig reducedMotion=user
+  - Hooks are data attributes only, so section components stay presentational
 
 # 2026-11-29 · 2 changes
 

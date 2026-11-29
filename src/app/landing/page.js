@@ -1,6 +1,9 @@
 "use client";
 import { useRouter } from "next/navigation";
+import { MotionConfig } from "motion/react";
 import Navigation from "./components/Navigation";
+import SmoothScroll from "./components/SmoothScroll";
+import ScrollFX from "./components/ScrollFX";
 import HeroSection from "./components/HeroSection";
 import FlowAnimation from "./components/FlowAnimation";
 import HowItWorks from "./components/HowItWorks";
@@ -10,26 +13,44 @@ import Footer from "./components/Footer";
 export default function LandingPage() {
   const router = useRouter();
   return (
-    <div className="relative overflow-x-hidden bg-transparent font-sans text-text-main antialiased selection:bg-[#c8ee68] selection:text-[#191817]">
-      <div className="relative z-10">
-        <Navigation />
-        <main>
-          <div className="relative"><HeroSection /><div className="flex justify-center px-4 pb-14 md:pb-20"><FlowAnimation /></div></div>
-          <GetStarted />
-          <HowItWorks />
-          <Features />
-          <section className="relative overflow-hidden border-y-2 border-[#191817] bg-[#c6b5ff] px-6 py-16 md:py-24">
-            <div className="relative z-10 mx-auto max-w-5xl border-2 border-[#191817] bg-[#fffdf8] p-7 text-center shadow-[8px_8px_0_#191817] sm:p-10 md:p-14">
-              <span className="mb-6 inline-flex border-2 border-[#191817] bg-[#ffd45c] px-3 py-1 text-xs font-extrabold uppercase tracking-[0.15em] shadow-[3px_3px_0_#191817]">One endpoint. More room to build.</span>
-              <h2 className="mx-auto mb-6 max-w-3xl text-4xl font-black leading-tight md:text-6xl">Ready to simplify your AI infrastructure?</h2>
-              <p className="mx-auto mb-9 max-w-2xl text-lg leading-relaxed text-[#39352f] md:text-xl">Join developers streamlining their AI integrations with free, open-source 9Router.</p>
-              <div className="flex flex-col justify-center gap-4 sm:flex-row"><button onClick={() => router.push("/dashboard")} className="h-14 border-2 border-[#191817] bg-[#ff7657] px-8 text-base font-extrabold text-[#191817] shadow-[5px_5px_0_#191817] transition-transform hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[3px_3px_0_#191817]">Start free →</button><button onClick={() => window.open("https://github.com/serenhope/9router#readme", "_blank")} className="h-14 border-2 border-[#191817] bg-[#fffdf8] px-8 text-base font-extrabold text-[#191817] shadow-[5px_5px_0_#191817] transition-transform hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[3px_3px_0_#191817]">Read documentation ↗</button></div>
-            </div>
-          </section>
-        </main>
-        <Footer />
+    <SmoothScroll>
+      <MotionConfig reducedMotion="user">
+      <div className="relative overflow-x-hidden bg-transparent font-sans text-text-main antialiased selection:bg-[#c8ee68] selection:text-[#191817]">
+        <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 z-[70] h-[3px] origin-left scale-x-0 bg-[#ff7657]" data-scroll-progress />
+        <ScrollFX />
+        <div className="relative z-10">
+          <Navigation />
+          <main>
+            <div className="relative"><HeroSection /><div className="flex justify-center px-4 pb-14 md:pb-20"><FlowAnimation /></div></div>
+            <GetStarted />
+            <HowItWorks />
+            <Features />
+            <section className="relative overflow-hidden border-y-2 border-[#191817] bg-[#c6b5ff] px-6 py-16 md:py-24">
+              <div className="relative z-10 mx-auto max-w-5xl border-2 border-[#191817] bg-[#fffdf8] p-7 text-center shadow-[8px_8px_0_#191817] sm:p-10 md:p-14">
+                <span data-reveal className="mb-6 inline-flex border-2 border-[#191817] bg-[#ffd45c] px-3 py-1 text-xs font-extrabold uppercase tracking-[0.15em] shadow-[3px_3px_0_#191817]">One endpoint. More room to build.</span>
+                <h2 className="mx-auto mb-6 max-w-3xl text-4xl font-black leading-tight md:text-6xl">
+                  {["Ready", "to", "simplify", "your"].map((word) => (
+                    <span key={word} className="inline-block overflow-hidden pb-1 align-bottom"><span data-word className="inline-block">{word}&nbsp;</span></span>
+                  ))}
+                  <span className="inline-block overflow-hidden pb-1 align-bottom"><span data-word className="inline-block text-[#b83b26]">AI&nbsp;infrastructure?</span></span>
+                </h2>
+                <p data-reveal className="mx-auto mb-9 max-w-2xl text-lg leading-relaxed text-[#39352f] md:text-xl">Join developers streamlining their AI integrations with free, open-source 9Router.</p>
+                <div data-reveal className="flex flex-col justify-center gap-4 sm:flex-row"><button onClick={() => router.push("/dashboard")} className="h-14 border-2 border-[#191817] bg-[#ff7657] px-8 text-base font-extrabold text-[#191817] shadow-[5px_5px_0_#191817] transition-transform hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[3px_3px_0_#191817]">Start free →</button><button onClick={() => window.open("https://github.com/serenhope/9router#readme", "_blank")} className="h-14 border-2 border-[#191817] bg-[#fffdf8] px-8 text-base font-extrabold text-[#191817] shadow-[5px_5px_0_#191817] transition-transform hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[3px_3px_0_#191817]">Read documentation ↗</button></div>
+              </div>
+            </section>
+          </main>
+          <Footer />
+        </div>
+        <style jsx global>{`
+          @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+          @keyframes dash { to { stroke-dashoffset: -20; } }
+          html.lenis-active { scroll-behavior: auto !important; }
+          html.lenis-active, html.lenis-active body { height: auto; }
+          html.lenis-active [data-reveal], html.lenis-active [data-reveal-group] > * { will-change: transform, opacity; }
+          @media (prefers-reduced-motion: reduce) { html.lenis-active [data-reveal] { opacity: 1 !important; transform: none !important; } }
+        `}</style>
       </div>
-      <style jsx global>{`@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } } @keyframes dash { to { stroke-dashoffset: -20; } }`}</style>
-    </div>
+      </MotionConfig>
+    </SmoothScroll>
   );
 }

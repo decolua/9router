@@ -13,7 +13,7 @@ export default function GetStarted() {
   return (
     <section id="get-started" className="border-y-2 border-[#191817] bg-[#eee4d2] px-6 py-16 md:py-24">
       <div className="mx-auto max-w-7xl">
-        <div className="mb-10 flex flex-col gap-6 border-b-2 border-[#191817] pb-8 md:flex-row md:items-end md:justify-between">
+        <div data-reveal className="mb-10 flex flex-col gap-6 border-b-2 border-[#191817] pb-8 md:flex-row md:items-end md:justify-between">
           <div>
             <span className="inline-block border-2 border-[#191817] bg-[#ffd45c] px-3 py-1 text-xs font-extrabold uppercase tracking-[0.12em] shadow-[3px_3px_0_#191817]">Quick start / 03 steps</span>
             <h2 className="mt-5 max-w-2xl text-4xl font-black leading-[1.05] tracking-tight md:text-6xl">From zero to routed in <span className="underline decoration-[#ff7657] decoration-8 underline-offset-4">30 seconds.</span></h2>
@@ -21,7 +21,7 @@ export default function GetStarted() {
           <p className="max-w-md text-base font-medium leading-relaxed text-[#514c43] md:text-lg">One endpoint for your AI tools. Install once, configure in the dashboard, and keep building.</p>
         </div>
         <div className="grid items-stretch gap-6 lg:grid-cols-2">
-          <div className="grid auto-rows-fr gap-4 sm:grid-cols-3 lg:grid-cols-1">
+          <div data-reveal-group className="grid auto-rows-fr gap-4 sm:grid-cols-3 lg:grid-cols-1">
             {steps.map(([number, title, description, tone]) => (
               <article className="flex min-h-36 items-start gap-4 border-2 border-[#191817] bg-[#fffdf8] p-5 shadow-[5px_5px_0_#191817] md:p-6" key={number}>
                 <span className={`flex size-12 shrink-0 items-center justify-center border-2 border-[#191817] ${tone} text-lg font-black shadow-[3px_3px_0_#191817]`}>{number}</span>
@@ -29,7 +29,7 @@ export default function GetStarted() {
               </article>
             ))}
           </div>
-          <div className="flex min-w-0 flex-col overflow-hidden border-2 border-[#191817] bg-[#191817] text-[#fffdf8] shadow-[6px_6px_0_#191817]">
+          <div data-reveal className="flex min-w-0 flex-col overflow-hidden border-2 border-[#191817] bg-[#191817] text-[#fffdf8] shadow-[6px_6px_0_#191817]">
             <div className="flex items-center gap-2 border-b-2 border-[#191817] bg-[#ff7657] px-4 py-3 text-[#191817]">
               <span className="size-3 border-2 border-[#191817] bg-[#eb5360]" /><span className="size-3 border-2 border-[#191817] bg-[#ffd45c]" /><span className="size-3 border-2 border-[#191817] bg-[#c8ee68]" />
               <span className="ml-2 font-mono text-xs font-bold uppercase tracking-wider">terminal / 9router</span><span className="ml-auto font-mono text-[10px] font-bold uppercase">ready</span>
