@@ -250,7 +250,7 @@ export default function Sidebar({ onClose, side = "right" }) {
         <div className="flex flex-col gap-2 border-b border-border-subtle px-5 py-5 sm:px-6">
           <Link href="/dashboard" className="flex items-center gap-3">
             <div className="flex items-center justify-center size-9 shrink-0 overflow-hidden rounded-[10px]">
-              <Image src="/providers/v7/9router-logo.png" alt={APP_CONFIG.name} width={36} height={36} className="size-full object-contain" sizes="36px" priority unoptimized />
+              <Image src="/providers/v9/9router-logo.png" alt={APP_CONFIG.name} width={36} height={36} className="size-full object-contain" sizes="36px" priority unoptimized />
             </div>
             <div className="flex flex-col">
               <h1 className="text-lg font-semibold tracking-tight text-text-main">

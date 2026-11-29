@@ -42,7 +42,7 @@ function ProviderCard({ provider, kind, connections }) {
         <div className="flex min-w-0 items-center gap-3">
           <div className="provider-logo-frame flex size-10 shrink-0 items-center justify-center p-1.5">
             <ProviderIcon
-              src={`/providers/v7/${provider.id}.png`}
+              src={`/providers/v9/${provider.id}.png`}
               alt={provider.name}
               size={22}
               className="object-contain rounded-lg max-w-[30px] max-h-[30px]"
@@ -79,7 +79,7 @@ function ComboList({ combos }) {
                   return (
                     <div key={`${entry}-${i}`} title={p?.name || entry} className="flex size-6 items-center justify-center rounded-[2px] border-2 border-text-main bg-[#fff1bf] p-0.5">
                       <ProviderIcon
-                        src={`/providers/v7/${pid}.png`}
+                        src={`/providers/v9/${pid}.png`}
                         alt={p?.name || pid}
                         size={16}
                         className="object-contain rounded max-w-[16px] max-h-[16px]"

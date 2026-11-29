@@ -1,4 +1,10 @@
-# v29-11-2026 · 9 commits
+# v29-11-2026 · 10 commits
+
+## Features
+- **Providers**: add 14 free-tier providers with matching logo tiles
+  - Registers AtlasCloud, Cheaperinference, DeepInfra, Experiential, Lightning AI,
+  - NaraRoute, Novita AI, Opper, OrcaRouter, Scaleway, W&B Inference, Wafer,
+  - xKiro and ZenMux; asset dir bumped to /providers/v9 and novita plate re-cut.
 
 ## Fixes
 - **Providers**: real Tencent Yuanbao mark, serve assets from /providers/v7

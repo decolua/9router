@@ -168,6 +168,20 @@ import p165 from "./ovh.js";
 import p166 from "./river.js";
 import p167 from "./yuanbao-web.js";
 import p168 from "./zai-web.js";
+import p169 from "./deepinfra.js";
+import p170 from "./zenmux.js";
+import p171 from "./wandb.js";
+import p172 from "./wafer.js";
+import p173 from "./novita.js";
+import p174 from "./nararoute.js";
+import p175 from "./scaleway.js";
+import p176 from "./lightning.js";
+import p177 from "./experiential.js";
+import p178 from "./cheaperinference.js";
+import p179 from "./orcarouter.js";
+import p180 from "./atlascloud.js";
+import p181 from "./xkiro.js";
+import p182 from "./opper.js";
 
 export default [
   p0,
@@ -339,4 +353,18 @@ export default [
   p166,
   p167,
   p168,
+  p169,
+  p170,
+  p171,
+  p172,
+  p173,
+  p174,
+  p175,
+  p176,
+  p177,
+  p178,
+  p179,
+  p180,
+  p181,
+  p182,
 ];
