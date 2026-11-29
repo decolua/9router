@@ -1,4 +1,4 @@
-# v29-11-2026 · 10 commits
+# v29-11-2026 · 11 commits
 
 ## Features
 - **Providers**: add 14 free-tier providers with matching logo tiles
@@ -19,6 +19,7 @@
   - 72 references; the new path is a cache miss and serves the current files.
   - Restore 9router-logo.png to the original brand mark — it is the house
   - logo, not a provider tile, so it must not get a plate.
+- **UI**: let hidden/md:hidden win over the icon-button square rule so the welcome modal shows one close control
 
 ## Internal
 - **General**: normalize oversize plates to 200px footprint inside 256 tile (aws parity)

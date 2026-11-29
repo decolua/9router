@@ -873,15 +873,20 @@ button:hover > .provider-logo-frame,
    30x36 controls sitting in one row; the square target makes a row of actions
    line up and keeps the touch area honest on mobile. Buttons that carry text
    or a badge keep their own size. */
+/* Responsive pairs (`hidden md:flex` / `md:hidden`) must still be honoured, so
+   the box metrics live in one rule and the display lives in another that skips
+   any button carrying a hidden token. */
 button:has(> .material-symbols-outlined:only-child):not([class*="px-"]):not([class*="w-full"]) {
   box-sizing: border-box;
   min-width: 36px;
   min-height: 36px;
   padding: 0;
+  flex: 0 0 auto;
+}
+button:has(> .material-symbols-outlined:only-child):not([class*="px-"]):not([class*="w-full"]):not(.hidden):not([class*=":hidden"]) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 auto;
 }
 
 /* ---- Provider marks, squared off ------------------------------------------
