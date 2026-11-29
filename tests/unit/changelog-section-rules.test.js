@@ -10,7 +10,7 @@ const changelog = readFileSync(resolve(root, "CHANGELOG.md"), "utf8");
 // plain function out of the source keeps this an ordinary unit test.
 const slice = modal.slice(
   modal.indexOf("function stripSectionRules"),
-  modal.indexOf("// Split markdown into per-version sections")
+  modal.indexOf("function splitVersions")
 );
 const stripSectionRules = new Function(slice + "\nreturn stripSectionRules;")();
 

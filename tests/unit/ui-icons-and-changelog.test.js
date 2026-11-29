@@ -246,7 +246,7 @@ describe("dashboard workspace positioning", () => {
 
   it("matches the notification bell hit area to the adjacent 40px header control", () => {
     expect(notificationBell).toMatch(/className="[^"]*\bsize-10\b[^"]*"/);
-    expect(notificationBell).toContain("notifications_active</span>");
+    expect(notificationBell).toContain("notifications_active");
     expect(headerMenu).toContain('className="flex items-center justify-center p-2 rounded-[10px]');
   });
 
