@@ -1,4 +1,4 @@
-# v29-11-2026 · 8 commits
+# v29-11-2026 · 9 commits
 
 ## Fixes
 - **Providers**: real Tencent Yuanbao mark, serve assets from /providers/v7
@@ -23,6 +23,7 @@
   - ScrollFX choreographs hero line masks, card entrance, dashed connector draw, word rise and a scrubbed progress rail via gsap.matchMedia
   - Motion: nav entrance + mobile menu AnimatePresence, feature cards stagger/hover lifts, wrapped in MotionConfig reducedMotion=user
   - Hooks are data attributes only, so section components stay presentational
+- **General**: arena ai column mark, nous seal, mimo wordmark tiles
 - **Providers**: restore a0ffdad2 artwork, serve from /providers/v6
   - The regenerated set from b403017e (glyph box 152px, clipped to plate)
   - over-tightened the marks. Restore the a0ffdad2 bytes verbatim for all
