@@ -1,4 +1,4 @@
-# v29-11-2026 · 11 commits
+# v29-11-2026 · 12 commits
 
 ## Features
 - **Providers**: add 14 free-tier providers with matching logo tiles
@@ -7,6 +7,7 @@
   - xKiro and ZenMux; asset dir bumped to /providers/v9 and novita plate re-cut.
 
 ## Fixes
+- **Brand**: serve the donut logo with a transparent plate everywhere and drop the Next.js default favicon
 - **Providers**: real Tencent Yuanbao mark, serve assets from /providers/v7
   - yuanbao-web.png was a dark placeholder. Replace it with the official
   - Yuanbao app icon (static.yuanbao.tencent.com logo_with_bg.png), cropped
