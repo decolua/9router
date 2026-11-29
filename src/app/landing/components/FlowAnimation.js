@@ -3,10 +3,10 @@ import { useEffect, useState } from "react";
 import ProviderIcon from "@/shared/components/ProviderIcon";
 
 const CLI_TOOLS = [
-  { id: "claude", name: "Claude Code", image: "/providers/v6/claude.png" },
-  { id: "codex", name: "OpenAI Codex", image: "/providers/v6/codex.png" },
-  { id: "cline", name: "Cline", image: "/providers/v6/cline.png" },
-  { id: "cursor", name: "Cursor", image: "/providers/v6/cursor.png" },
+  { id: "claude", name: "Claude Code", image: "/providers/v7/claude.png" },
+  { id: "codex", name: "OpenAI Codex", image: "/providers/v7/codex.png" },
+  { id: "cline", name: "Cline", image: "/providers/v7/cline.png" },
+  { id: "cursor", name: "Cursor", image: "/providers/v7/cursor.png" },
 ];
 
 const PROVIDERS = [

@@ -1,6 +1,11 @@
-# v29-11-2026 · 7 commits
+# v29-11-2026 · 8 commits
 
 ## Fixes
+- **Providers**: real Tencent Yuanbao mark, serve assets from /providers/v7
+  - yuanbao-web.png was a dark placeholder. Replace it with the official
+  - Yuanbao app icon (static.yuanbao.tencent.com logo_with_bg.png), cropped
+  - to the mark and fitted to the same 176px art box used by the rest of the
+  - set. Directory bumped v6 -> v7 so the edge cannot serve the old bytes.
 - **Providers**: serve normalized logos from /providers/v5
   - Edge cache pinned /providers/<name>.png to the pre-normalization bytes,
   - so the new inset plates never reached the browser (cf-cache-status HIT,

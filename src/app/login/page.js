@@ -15,7 +15,7 @@ function AuthBrandPanel() {
     <aside className="relative hidden min-h-screen flex-col justify-between overflow-hidden border-r-2 border-[#191817] bg-[#191817] p-8 text-[#fffdf8] lg:flex xl:p-12">
       <div className="flex items-center gap-3">
         <span className="flex size-12 shrink-0 items-center justify-center border-2 border-[#fffdf8] bg-[#ff7657] p-1 shadow-[3px_3px_0_#fffdf8]">
-          <Image src="/providers/v6/9router-logo.png" alt="9Router" width={36} height={36} className="size-full object-contain" priority unoptimized />
+          <Image src="/providers/v7/9router-logo.png" alt="9Router" width={36} height={36} className="size-full object-contain" priority unoptimized />
         </span>
         <span>
           <span className="block text-lg font-black tracking-tight">9Router</span>
@@ -56,7 +56,7 @@ function AuthMobileBrand() {
   return (
     <div className="mb-8 flex items-center gap-3 lg:hidden">
       <span className="flex size-11 shrink-0 items-center justify-center border-2 border-[#191817] bg-[#ff7657] p-1 shadow-[3px_3px_0_#191817]">
-        <Image src="/providers/v6/9router-logo.png" alt="9Router" width={36} height={36} className="size-full object-contain" priority unoptimized />
+        <Image src="/providers/v7/9router-logo.png" alt="9Router" width={36} height={36} className="size-full object-contain" priority unoptimized />
       </span>
       <span>
         <span className="block text-lg font-black tracking-tight text-[#191817]">9Router</span>
