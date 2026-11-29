@@ -85,6 +85,8 @@ export function headingDate(title) {
   const text = String(title || "");
   const paren = text.match(HEADING_DATE);
   if (paren) return paren[1];
+  const iso = text.match(/^(\d{4}-\d{2}-\d{2})\b/);
+  if (iso) return iso[1];
   const dayFirst = text.match(/^v?(\d{2})-(\d{2})-(\d{4})\b/);
   if (dayFirst) return `${dayFirst[3]}-${dayFirst[2]}-${dayFirst[1]}`;
   return null;
@@ -155,6 +157,7 @@ const MAX_DETAILS = 8;
 export function detailsFromBody(body) {
   const out = [];
   const seen = new Set();
+  const lines = [];
   for (const rawLine of String(body || "").split("\n")) {
     const line = rawLine
       .replace(/^\s*[-*+]\s+/, "")
@@ -163,6 +166,14 @@ export function detailsFromBody(body) {
     if (!line) continue;
     if (line.startsWith("#")) continue;
     if (BODY_TRAILER.test(line)) continue;
+    // Commit bodies are hard-wrapped; glue a continuation back onto its line so
+    // the bullet reads as one sentence instead of three half-sentences.
+    const prev = lines[lines.length - 1];
+    const continues = prev && (/[,\-–]$/.test(prev) || /[a-z0-9]$/.test(prev));
+    if (continues && /^[a-z(&`]/.test(line)) lines[lines.length - 1] = `${prev} ${line}`;
+    else lines.push(line);
+  }
+  for (const line of lines) {
     const detail = line.length > 220 ? `${line.slice(0, 217)}...` : line;
     const key = detail.toLowerCase();
     if (seen.has(key)) continue;
@@ -240,7 +251,7 @@ export function latestVersion(md) {
 
 /** Date of the newest section, ISO, or null. */
 export function latestDate(md) {
-  const first = String(md || "").match(/^#{1,2}\s+(v[0-9][^\n]*)$/im);
+  const first = String(md || "").match(/^#{1,2}\s+(v?\d[^\n]*)$/im);
   return first ? headingDate(first[1]) : null;
 }
 
@@ -252,11 +263,9 @@ export function renderSection({ version, date, bullets, commitCount }) {
     for (const detail of details || []) lines.push(`  - ${detail}`);
     bySection.get(section).push(lines.join("\n"));
   }
-  const commitLabel = commitCount ? ` · ${commitCount} commit${commitCount === 1 ? "" : "s"}` : "";
-  // A day-shaped tag already carries the date, so the parenthesised stamp would
-  // only repeat it: "# v27-11-2026 · 9 commits".
-  const stamp = isDateVersion(version) ? "" : ` (${date})`;
-  const parts = [`# ${version}${stamp}${commitLabel}`];
+  // One heading per entry, date first and no release tag: "# 2026-11-27 · 9 changes".
+  const changeLabel = ` · ${bullets.length} change${bullets.length === 1 ? "" : "s"}`;
+  const parts = [`# ${date}${changeLabel}`];
   for (const section of SECTION_ORDER) {
     const lines = bySection.get(section);
     if (lines && lines.length) parts.push(`## ${section}\n${lines.join("\n")}`);
@@ -275,9 +284,9 @@ export function spliceChangelog(md, section, { version, date }) {
   // matches a heading and every run would prepend a duplicate section.
   const firstLine = text.split("\n")[0];
   const match = firstLine.match(VERSION_HEADING);
+  const head = match ? match[1].trim() : "";
   const firstIsSame = Boolean(match)
-    && match[1].trim().startsWith(version)
-    && headingDate(match[1]) === date;
+    && (head.startsWith(date) || (head.startsWith(version) && headingDate(head) === date));
 
   if (firstIsSame) {
     // Skip the WHOLE old section (heading + body), not just the heading line,

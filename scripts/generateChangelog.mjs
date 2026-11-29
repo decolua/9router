@@ -126,7 +126,7 @@ function main() {
   // the same commits, so a second run over the same day is idempotent instead of
   // inventing a new tag. Releases are dated (v27-11-2026), one tag per day.
   const version = todayTop
-    ? (todayTop.title.match(/^v[^\s(]*/) || [])[0]
+    ? ((todayTop.title.match(/^v[^\s(]*/) || [])[0] || dateVersion(date))
     : dateVersion(date);
 
   const section = renderSection({ version, date, bullets, commitCount });
