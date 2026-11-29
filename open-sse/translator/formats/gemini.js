@@ -154,77 +154,36 @@ export function generateProjectId() {
   return `${adj}-${noun}-${crypto.randomUUID().slice(0, 5)}`;
 }
 
-// Helper: Remove unsupported keywords recursively from object/array
-// Also strips all vendor extension fields (x- prefixed) not supported by Gemini
-function removeUnsupportedKeywords(obj, keywords) {
-  if (!obj || typeof obj !== "object") return;
+const GEMINI_SCHEMA_TYPES = new Set(["string", "number", "integer", "boolean", "object", "array"]);
+const GEMINI_SCHEMA_FIELDS = new Set([
+  "type", "description", "enum", "items", "properties", "required",
+  "nullable", "minimum", "maximum", "pattern", "propertyOrdering",
+]);
 
-  if (Array.isArray(obj)) {
-    for (const item of obj) {
-      removeUnsupportedKeywords(item, keywords);
-    }
-    return;
-  }
-
-  for (const key of Object.keys(obj)) {
-    if (keywords.includes(key) || key.startsWith("x-")) {
-      delete obj[key];
-      continue;
-    }
-
-    const value = obj[key];
-    if (value && typeof value === "object") {
-      removeUnsupportedKeywords(value, keywords);
-    }
-  }
+function isSchemaObject(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-// Convert const to enum
-function convertConstToEnum(obj) {
-  if (!obj || typeof obj !== "object") return;
-
-  if (obj.const !== undefined && !obj.enum) {
-    obj.enum = [obj.const];
-    delete obj.const;
-  }
-
-  for (const value of Object.values(obj)) {
-    if (value && typeof value === "object") {
-      convertConstToEnum(value);
-    }
-  }
-}
-
-// Convert enum values to strings (Gemini requires string enum values + explicit type:"string")
-function convertEnumValuesToStrings(obj) {
-  if (!obj || typeof obj !== "object") return;
-
-  if (obj.enum && Array.isArray(obj.enum)) {
-    obj.enum = obj.enum.map(v => String(v));
-    // Gemini API requires type:"string" when enum is present — without it returns 400
-    if (!obj.type) {
-      obj.type = "string";
-    }
-  }
-
-  for (const value of Object.values(obj)) {
-    if (value && typeof value === "object") {
-      convertEnumValuesToStrings(value);
-    }
+// A properties map is a collection of child schemas, never a schema itself.
+function forEachSubschema(schema, visit) {
+  if (isSchemaObject(schema.properties)) Object.values(schema.properties).forEach(visit);
+  if (isSchemaObject(schema.items)) visit(schema.items);
+  for (const key of ["allOf", "anyOf", "oneOf", "prefixItems"]) {
+    if (Array.isArray(schema[key])) schema[key].forEach(visit);
   }
 }
 
 // Merge allOf schemas
 function mergeAllOf(obj) {
-  if (!obj || typeof obj !== "object") return;
+  if (!isSchemaObject(obj)) return;
 
   if (obj.allOf && Array.isArray(obj.allOf)) {
     const merged = {};
 
     for (const item of obj.allOf) {
-      if (item.properties) {
-        if (!merged.properties) merged.properties = {};
-        Object.assign(merged.properties, item.properties);
+      if (!isSchemaObject(item)) continue;
+      if (isSchemaObject(item.properties)) {
+        merged.properties = { ...merged.properties, ...item.properties };
       }
       if (item.required && Array.isArray(item.required)) {
         if (!merged.required) merged.required = [];
@@ -238,14 +197,10 @@ function mergeAllOf(obj) {
 
     delete obj.allOf;
     if (merged.properties) obj.properties = { ...obj.properties, ...merged.properties };
-    if (merged.required) obj.required = [...(obj.required || []), ...merged.required];
+    if (merged.required) obj.required = [...(Array.isArray(obj.required) ? obj.required : []), ...merged.required];
   }
 
-  for (const value of Object.values(obj)) {
-    if (value && typeof value === "object") {
-      mergeAllOf(value);
-    }
-  }
+  forEachSubschema(obj, mergeAllOf);
 }
 
 // Select best schema from anyOf/oneOf
@@ -277,38 +232,27 @@ function selectBest(items) {
 
 // Flatten anyOf/oneOf
 function flattenAnyOfOneOf(obj) {
-  if (!obj || typeof obj !== "object") return;
+  if (!isSchemaObject(obj)) return;
 
-  if (obj.anyOf && Array.isArray(obj.anyOf) && obj.anyOf.length > 0) {
-    const nonNullSchemas = obj.anyOf.filter(s => s && s.type !== "null");
+  for (const keyword of ["anyOf", "oneOf"]) {
+    if (!Array.isArray(obj[keyword])) continue;
+    const nonNullSchemas = obj[keyword].filter(s => isSchemaObject(s) && s.type !== "null");
     if (nonNullSchemas.length > 0) {
       const bestIdx = selectBest(nonNullSchemas);
       const selected = nonNullSchemas[bestIdx];
-      delete obj.anyOf;
-      Object.assign(obj, selected);
+      delete obj[keyword];
+      for (const [key, value] of Object.entries(selected)) {
+        if (key !== "__proto__") obj[key] = value;
+      }
     }
   }
 
-  if (obj.oneOf && Array.isArray(obj.oneOf) && obj.oneOf.length > 0) {
-    const nonNullSchemas = obj.oneOf.filter(s => s && s.type !== "null");
-    if (nonNullSchemas.length > 0) {
-      const bestIdx = selectBest(nonNullSchemas);
-      const selected = nonNullSchemas[bestIdx];
-      delete obj.oneOf;
-      Object.assign(obj, selected);
-    }
-  }
-
-  for (const value of Object.values(obj)) {
-    if (value && typeof value === "object") {
-      flattenAnyOfOneOf(value);
-    }
-  }
+  forEachSubschema(obj, flattenAnyOfOneOf);
 }
 
 // Flatten type arrays
 function flattenTypeArrays(obj) {
-  if (!obj || typeof obj !== "object") return;
+  if (!isSchemaObject(obj)) return;
 
   if (obj.type && Array.isArray(obj.type)) {
     const nonNullTypes = obj.type.filter(t => t !== "null");
@@ -336,34 +280,16 @@ function flattenTypeArrays(obj) {
     }
   }
 
-  for (const value of Object.values(obj)) {
-    if (value && typeof value === "object") {
-      flattenTypeArrays(value);
-    }
-  }
-}
-
-// Infer missing type=object when properties exist (Gemini requires explicit type)
-function ensureObjectType(obj) {
-  if (!obj || typeof obj !== "object") return;
-  if (obj.properties && !obj.type) obj.type = "object";
-  for (const [key, v] of Object.entries(obj)) {
-    if (!v || typeof v !== "object") continue;
-    if (key === "properties" && !Array.isArray(v)) {
-      for (const sub of Object.values(v)) ensureObjectType(sub);
-    } else {
-      ensureObjectType(v);
-    }
-  }
+  forEachSubschema(obj, flattenTypeArrays);
 }
 
 // Convert prefixItems (tuple validation) to items — Gemini cannot express tuples,
 // and a type:"array" schema without items is rejected with "missing field"
 function convertPrefixItems(obj) {
-  if (!obj || typeof obj !== "object") return;
+  if (!isSchemaObject(obj)) return;
 
   if (Array.isArray(obj.prefixItems) && obj.prefixItems.length > 0) {
-    const variants = obj.prefixItems.filter(s => s && s.type !== "null");
+    const variants = obj.prefixItems.filter(s => isSchemaObject(s) && s.type !== "null");
     if (!obj.items && variants.length === 1) {
       obj.items = variants[0];
     } else if (!obj.items && variants.length > 1) {
@@ -372,161 +298,75 @@ function convertPrefixItems(obj) {
     delete obj.prefixItems;
   }
 
-  for (const value of Object.values(obj)) {
-    if (value && typeof value === "object") {
-      convertPrefixItems(value);
-    }
-  }
+  forEachSubschema(obj, convertPrefixItems);
 }
 
-// Gemini requires items on every type:"array" schema — fill a permissive placeholder
-function ensureArrayItems(obj) {
-  if (!obj || typeof obj !== "object") return;
-  if (obj.type === "array") {
-    if (!obj.items || typeof obj.items !== "object" || Object.keys(obj.items).length === 0) {
-      obj.items = { type: "string" };
-    } else if (!obj.items.type) {
-      if (obj.items.properties) {
-        obj.items.type = "object";
-      } else if (obj.items.items) {
-        obj.items.type = "array";
-      } else {
-        obj.items.type = "string";
-      }
-    }
+function finalizeGeminiSchema(schema) {
+  const enumValues = Array.isArray(schema.enum) ? schema.enum : schema.const !== undefined ? [schema.const] : null;
+  const type = typeof schema.type === "string" ? schema.type.toLowerCase() : "";
+  const empty = Object.keys(schema).every((key) => !GEMINI_SCHEMA_FIELDS.has(key));
+  schema.type = GEMINI_SCHEMA_TYPES.has(type) ? type
+    : isSchemaObject(schema.properties) ? "object"
+    : isSchemaObject(schema.items) ? "array"
+    : enumValues ? "string"
+    : empty ? "object" : "string";
+
+  for (const key of Object.keys(schema)) {
+    if (!GEMINI_SCHEMA_FIELDS.has(key)) delete schema[key];
   }
-  for (const v of Object.values(obj)) if (v && typeof v === "object") ensureArrayItems(v);
-}
+  if (typeof schema.description !== "string") delete schema.description;
+  if (typeof schema.nullable !== "boolean") delete schema.nullable;
+  if (schema.type === "string" && enumValues?.length) schema.enum = enumValues.map(String);
+  else delete schema.enum;
+  if (schema.type !== "string" || typeof schema.pattern !== "string") delete schema.pattern;
+  if (!["number", "integer"].includes(schema.type) || !Number.isFinite(schema.minimum)) delete schema.minimum;
+  if (!["number", "integer"].includes(schema.type) || !Number.isFinite(schema.maximum)) delete schema.maximum;
 
-// Gemini Schema proto validation rules:
-// 1. Schema.items predicate: $type == Type.ARRAY. If type is not "array", items field MUST NOT exist.
-// 2. Schema.properties / required predicate: $type == Type.OBJECT. If type is not "object", properties and required MUST NOT exist.
-function enforceTypeConstraints(obj) {
-  if (!obj || typeof obj !== "object") return;
-
-  for (const value of Object.values(obj)) {
-    if (value && typeof value === "object") {
-      enforceTypeConstraints(value);
-    }
-  }
-
-  if (obj.type === "array") {
-    delete obj.properties;
-    delete obj.required;
-    if (!obj.items || typeof obj.items !== "object" || Object.keys(obj.items).length === 0) {
-      obj.items = { type: "string" };
-    } else if (!obj.items.type) {
-      if (obj.items.properties) {
-        obj.items.type = "object";
-      } else if (obj.items.items) {
-        obj.items.type = "array";
-      } else {
-        obj.items.type = "string";
-      }
-    }
+  if (schema.type === "array") {
+    if (!isSchemaObject(schema.items) || !Object.keys(schema.items).length) schema.items = { type: "string" };
+    finalizeGeminiSchema(schema.items);
   } else {
-    // Non-array schemas MUST NOT carry items
-    delete obj.items;
+    delete schema.items;
   }
 
-  if (obj.type !== "object") {
-    delete obj.properties;
-    delete obj.required;
+  if (schema.type !== "object") {
+    delete schema.properties;
+    delete schema.required;
+    delete schema.propertyOrdering;
+    return;
+  }
+
+  const properties = isSchemaObject(schema.properties) ? schema.properties : {};
+  for (const [name, child] of Object.entries(properties)) {
+    if (isSchemaObject(child)) finalizeGeminiSchema(child);
+    else properties[name] = { type: "string" };
+  }
+
+  if (!Object.keys(properties).length) {
+    schema.properties = {
+      reason: { type: "string", description: "Brief explanation of why you are calling this tool" },
+    };
+    schema.required = ["reason"];
+    delete schema.propertyOrdering;
+    return;
+  }
+
+  for (const field of ["required", "propertyOrdering"]) {
+    const names = Array.isArray(schema[field]) ? schema[field] : [];
+    const valid = [...new Set(names.filter((name) => typeof name === "string" && Object.hasOwn(properties, name)))];
+    if (valid.length) schema[field] = valid;
+    else delete schema[field];
   }
 }
 
-// Clean JSON Schema for Antigravity API compatibility - removes unsupported keywords recursively
 export function cleanJSONSchemaForAntigravity(schema) {
-  if (!schema || typeof schema !== "object") return schema;
-
-  // Mutate directly (schema is only used once per request)
-  let cleaned = schema;
-
-  // Phase 1: Convert and prepare
-  convertConstToEnum(cleaned);
-  convertEnumValuesToStrings(cleaned);
-
-  // Phase 2: Flatten complex structures
-  mergeAllOf(cleaned);
-  convertPrefixItems(cleaned);
-  flattenAnyOfOneOf(cleaned);
-  flattenTypeArrays(cleaned);
-
-  // Phase 2.5: Infer missing type=object when properties exist (Gemini requirement)
-  ensureObjectType(cleaned);
-  ensureArrayItems(cleaned);
-
-  // Phase 3: Remove all unsupported keywords at ALL levels (including inside arrays)
-  removeUnsupportedKeywords(cleaned, UNSUPPORTED_SCHEMA_CONSTRAINTS);
-
-  // Phase 4: Cleanup required fields recursively
-  function cleanupRequired(obj) {
-    if (!obj || typeof obj !== "object") return;
-
-    if (obj.required && Array.isArray(obj.required) && obj.properties) {
-      const validRequired = obj.required.filter(field =>
-        Object.prototype.hasOwnProperty.call(obj.properties, field)
-      );
-      if (validRequired.length === 0) {
-        delete obj.required;
-      } else {
-        obj.required = validRequired;
-      }
-    }
-
-    // Recurse into nested objects
-    for (const value of Object.values(obj)) {
-      if (value && typeof value === "object") {
-        cleanupRequired(value);
-      }
-    }
-  }
-
-  cleanupRequired(cleaned);
-
-  // Phase 5: Add placeholder for empty object schemas (Antigravity requirement)
-  function addPlaceholders(obj) {
-    if (!obj || typeof obj !== "object") return;
-
-    // Empty schema {} (no type, no properties) after $ref removal — treat as object with placeholder
-    if (Object.keys(obj).length === 0) {
-      obj.type = "object";
-      obj.properties = {
-        reason: {
-          type: "string",
-          description: "Brief explanation of why you are calling this tool"
-        }
-      };
-      obj.required = ["reason"];
-      return;
-    }
-
-    if (obj.type === "object") {
-      if (!obj.properties || Object.keys(obj.properties).length === 0) {
-        obj.properties = {
-          reason: {
-            type: "string",
-            description: "Brief explanation of why you are calling this tool"
-          }
-        };
-        obj.required = ["reason"];
-      }
-    }
-
-    // Recurse into nested objects
-    for (const value of Object.values(obj)) {
-      if (value && typeof value === "object") {
-        addPlaceholders(value);
-      }
-    }
-  }
-
-  addPlaceholders(cleaned);
-
-  // Phase 6: Enforce Gemini protobuf type predicates (items only on array, properties/required only on object)
-  enforceTypeConstraints(cleaned);
-
-  return cleaned;
+  if (!isSchemaObject(schema)) return schema;
+  mergeAllOf(schema);
+  convertPrefixItems(schema);
+  flattenAnyOfOneOf(schema);
+  flattenTypeArrays(schema);
+  finalizeGeminiSchema(schema);
+  return schema;
 }
 
 // Gemini / Cloud Code treat a `$ref` key inside functionResponse.response as a
