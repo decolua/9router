@@ -49,7 +49,7 @@ describe("checkFallbackError decision matrix", () => {
   // rule return the upstream error for this request without cooling the account down.
   it("does not cool the account down for a definitively non-retryable 400 (malformed request)", () => {
     const malformed = checkFallbackError(400, "Invalid schema: 'tool_choice' is not supported for this model", 0);
-    expect(malformed).toEqual({ shouldFallback: false, cooldownMs: 0 });
+    expect(malformed).toEqual({ shouldFallback: false, cooldownMs: 0, requestScoped: true });
   });
 
   it("falls back for account-scoped and transient failures, not for request-scoped 4xx", () => {
@@ -62,7 +62,7 @@ describe("checkFallbackError decision matrix", () => {
       expect(checkFallbackError(status, text, 0).shouldFallback, `${status} ${text}`).toBe(true);
     }
     for (const [status, text] of [[400, "bad request"], [422, "unprocessable entity"]]) {
-      expect(checkFallbackError(status, text, 0), `${status} ${text}`).toEqual({ shouldFallback: false, cooldownMs: 0 });
+      expect(checkFallbackError(status, text, 0), `${status} ${text}`).toEqual({ shouldFallback: false, cooldownMs: 0, requestScoped: true });
     }
   });
 
