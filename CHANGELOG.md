@@ -1,6 +1,7 @@
-# v29-11-2026 · 1 commit
+# v29-11-2026 · 2 commits
 
 ## Internal
+- **General**: normalize oversize plates to 200px footprint inside 256 tile (aws parity)
 - **General**: round plate corners to 23.3% and rebuild aws-quick as 1:1 square tile
 
 # v28-11-2026 · 13 commits
