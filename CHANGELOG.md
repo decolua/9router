@@ -1,4 +1,4 @@
-# 2026-11-29 · 13 changes
+# 2026-11-29 · 14 changes
 
 ## Features
 - **Providers**: add 14 free-tier providers with matching logo tiles
@@ -14,6 +14,7 @@
   - Edge cache pinned /providers/<name>.png to the pre-normalization bytes, so the new inset plates never reached the browser (cf-cache-status HIT, query strings ignored). Move the set under /providers/v5 and rewrite the
   - 72 references; the new path is a cache miss and serves the current files.
   - Restore 9router-logo.png to the original brand mark — it is the house logo, not a provider tile, so it must not get a plate.
+- **Providers**: serve the re-cut icon set from /providers/v10
 - **UI**: let hidden/md:hidden win over the icon-button square rule so the welcome modal shows one close control
 
 ## Docs
