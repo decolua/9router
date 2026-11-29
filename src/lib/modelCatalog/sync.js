@@ -1,4 +1,4 @@
-// Daily refresh of model capabilities from models.dev.
+// Daily refresh of model capabilities and list prices from models.dev.
 //
 // Downloads the catalog, keeps only what differs from the hand-written tables,
 // and writes it next to the database. Failures are swallowed on purpose: a
@@ -77,6 +77,25 @@ function slim(catalog) {
   return out;
 }
 
+// models.dev cost (USD per 1M tokens) -> our pricing shape. A "context" tier
+// (e.g. Claude Haiku 5.5 above 100K prompt tokens) becomes long_context.
+export function toPricing(cost) {
+  if (!cost || typeof cost !== "object") return null;
+  const { input, output } = cost;
+  if (!(Number.isFinite(input) && Number.isFinite(output))) return null;
+  const rates = (c) => {
+    const r = { input: c.input, output: c.output, reasoning: c.reasoning ?? c.output };
+    if (Number.isFinite(c.cache_read)) r.cached = c.cache_read;
+    if (Number.isFinite(c.cache_write)) r.cache_creation = c.cache_write;
+    return r;
+  };
+  const pricing = rates(cost);
+  const tier = (cost.tiers || []).find((t) => t?.tier?.type === "context" && Number.isFinite(t.tier.size)
+    && Number.isFinite(t.input) && Number.isFinite(t.output));
+  if (tier) pricing.long_context = { threshold: tier.tier.size, ...rates(tier) };
+  return pricing;
+}
+
 export function build(catalog, entries) {
   // Upstream provider id -> the local ids it belongs to, taken from the registry
   // snapshot so a gateway listed upstream under another name is still filed
@@ -101,6 +120,9 @@ export function build(catalog, entries) {
   // "free" and "efficient" are router modes in one catalog and model names in
   // another, so a router mode inherited a stranger's vision.
   const models = {};
+  // Prices are the gateway's own list price, so like limits they are keyed by
+  // provider + model, filed under every local id the upstream provider backs.
+  const prices = {};
   for (const [providerId, provider] of Object.entries(catalog)) {
     const locals = localIds.get(providerId) || [providerId];
     const modelsById = {};
@@ -113,6 +135,11 @@ export function build(catalog, entries) {
       // stack their modalities.
       if (seen.has(id)) continue;
       seen.add(id);
+      const pricing = toPricing(model?.cost);
+      if (pricing) {
+        for (const local of locals) prices[`${local}:${id}`] = pricing;
+        if (!locals.includes(providerId)) prices[`${providerId}:${id}`] = pricing;
+      }
       const declared = {};
       for (const input of model?.modalities?.input || []) {
         const key = MODALITY_BY_INPUT[input];
@@ -152,7 +179,7 @@ export function build(catalog, entries) {
     if (Object.keys(delta).length) (providers[provider] || (providers[provider] = {}))[model] = delta;
   }
 
-  return { models, providers };
+  return { models, providers, prices };
 }
 
 // Snapshot every registered model with the capabilities the hand-written tables
@@ -204,8 +231,8 @@ export async function syncModelCatalog() {
       const catalog = await response.json();
       const etag = response.headers.get("etag") || null;
       const entries = await collectEntries();
-      const { models, providers } = build(catalog, entries);
-      const serialized = JSON.stringify({ v: CATALOG_VERSION, etag, syncedAt: Date.now(), models, providers });
+      const { models, providers, prices } = build(catalog, entries);
+      const serialized = JSON.stringify({ v: CATALOG_VERSION, etag, syncedAt: Date.now(), models, providers, prices });
 
       writeAtomic(CATALOG_FILE, serialized);
       writeAtomic(CATALOG_RAW_FILE, JSON.stringify(slim(catalog)));
