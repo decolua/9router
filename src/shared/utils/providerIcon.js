@@ -54,7 +54,7 @@ export function resolveProviderIconId(providerId) {
 /** `/providers/{id}.png` or null when previously failed. */
 export function getProviderIconSrc(providerId) {
   const id = resolveProviderIconId(providerId);
-  return id ? `/providers/${id}.png` : null;
+  return id ? `/providers/v5/${id}.png` : null;
 }
 
 /** Call from img onError so later mounts skip the request. */

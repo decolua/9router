@@ -301,7 +301,7 @@ export default function ComboDetailPage() {
                   <span className="text-xs text-text-muted w-5 text-center">{idx + 1}</span>
                   <span className="provider-logo-frame flex size-9 shrink-0 items-center justify-center p-0.5">
                     <ProviderIcon
-                      src={`/providers/${providerId}.png`}
+                      src={`/providers/v5/${providerId}.png`}
                       alt={p?.name || providerId}
                       size={24}
                       className="object-contain rounded shrink-0"

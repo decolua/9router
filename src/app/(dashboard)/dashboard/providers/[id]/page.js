@@ -1634,13 +1634,13 @@ export default function ProviderDetailPage() {
   const getHeaderIconPath = () => {
     if (getCustomLogo(providerInfo)) return getCustomLogo(providerInfo);
     if (isOpenAICompatible && (providerInfo.brand === "moonshot" || /moonshot|kimi/i.test(providerInfo.name || ""))) {
-      return "/providers/moonshot-ai.png";
+      return "/providers/v5/moonshot-ai.png";
     }
     if (isOpenAICompatible && providerInfo.apiType) {
-      return "/providers/openai.png";
+      return "/providers/v5/openai.png";
     }
     if (isAnthropicCompatible) {
-      return "/providers/claude.png";
+      return "/providers/v5/claude.png";
     }
     return getProviderIconSrc(providerInfo.id);
   };

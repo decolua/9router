@@ -952,7 +952,7 @@ function ProviderCard({ providerId, provider, stats, authType, onToggle, opencod
             {/* The paper stamp gives each complete logo a clear, consistent stage. */}
             <div className="provider-logo-frame flex size-10 shrink-0 items-center justify-center p-1.5">
               <ProviderIcon
-                src={`/providers/${provider.id}.png`}
+                src={`/providers/v5/${provider.id}.png`}
                 alt={provider.name}
                 size={22}
                 fallbackText={
@@ -1104,10 +1104,10 @@ function ApiKeyProviderCard({
     const customLogo = getCustomLogo(provider);
     if (customLogo) return customLogo;
     if (isCompatible && (provider.brand === "moonshot" || /moonshot|kimi/i.test(provider.name || "")))
-      return "/providers/moonshot-ai.png";
+      return "/providers/v5/moonshot-ai.png";
     if (isCompatible && provider.apiType)
-      return "/providers/openai.png";
-    if (isAnthropicCompatible) return "/providers/claude.png";
+      return "/providers/v5/openai.png";
+    if (isAnthropicCompatible) return "/providers/v5/claude.png";
     return getProviderIconSrc(provider.id);
   };
 

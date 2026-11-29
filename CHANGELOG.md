@@ -1,4 +1,13 @@
-# v29-11-2026 · 5 commits
+# v29-11-2026 · 6 commits
+
+## Fixes
+- **Providers**: serve normalized logos from /providers/v5
+  - Edge cache pinned /providers/<name>.png to the pre-normalization bytes,
+  - so the new inset plates never reached the browser (cf-cache-status HIT,
+  - query strings ignored). Move the set under /providers/v5 and rewrite the
+  - 72 references; the new path is a cache miss and serves the current files.
+  - Restore 9router-logo.png to the original brand mark — it is the house
+  - logo, not a provider tile, so it must not get a plate.
 
 ## Internal
 - **General**: normalize oversize plates to 200px footprint inside 256 tile (aws parity)
