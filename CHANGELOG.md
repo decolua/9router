@@ -1,4 +1,4 @@
-# v29-11-2026 · 4 commits
+# v29-11-2026 · 5 commits
 
 ## Internal
 - **General**: normalize oversize plates to 200px footprint inside 256 tile (aws parity)
@@ -9,6 +9,13 @@
   - ScrollFX choreographs hero line masks, card entrance, dashed connector draw, word rise and a scrubbed progress rail via gsap.matchMedia
   - Motion: nav entrance + mobile menu AnimatePresence, feature cards stagger/hover lifts, wrapped in MotionConfig reducedMotion=user
   - Hooks are data attributes only, so section components stay presentational
+- **Providers**: inset logo plates on every provider mark (AWS parity)
+  - Rebuild all 202 provider logos with the same geometry as aws-quick.png:
+  - 256px canvas, 200px plate inset by 28px, r=46 (23%), glyph fitted to a
+  - 152px box and clipped to the plate rounding. The plate keeps each mark's
+  - own background colour, so artwork fills the tile interior instead of
+  - bleeding into the border.
+  - Adds scripts/normalizeProviderLogos.py so the set can be regenerated.
 
 # 2026-11-29 · 2 changes
 
