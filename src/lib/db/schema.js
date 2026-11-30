@@ -3,7 +3,7 @@
 // pre-change safety backup in migrate.js: when the stored version is lower,
 // one lightweight DB backup is taken before applying schema changes. Forgetting
 // to bump only skips that backup - it does NOT break the additive auto-sync.
-export const SCHEMA_VERSION = 16;
+export const SCHEMA_VERSION = 17;
 
 export const PRAGMA_SQL = `
 PRAGMA journal_mode = WAL;
@@ -107,6 +107,11 @@ export const TABLES = {
       dailyCostLimit: "REAL DEFAULT 0",
       costSpent: "REAL DEFAULT 0",
       costDay: "TEXT DEFAULT ''",
+      // Monthly cap rides alongside the daily one: same limitKind gate, but the
+      // counter is stamped with the UTC month so yesterday's spend never blocks.
+      monthlyCostLimit: "REAL DEFAULT 0",
+      costMonthSpent: "REAL DEFAULT 0",
+      costMonth: "TEXT DEFAULT ''",
     },
     indexes: ["CREATE INDEX IF NOT EXISTS idx_ak_key ON apiKeys(key)"],
   },
@@ -118,6 +123,11 @@ export const TABLES = {
       models: "TEXT NOT NULL",
       // 0 means auto: the window follows the largest member model.
       contextWindow: "INTEGER DEFAULT 0",
+      // Per-combo daily money cap, accrued from usage rows whose requested model
+      // is this combo name. 0 disables the cap.
+      dailyCostLimit: "REAL DEFAULT 0",
+      costSpent: "REAL DEFAULT 0",
+      costDay: "TEXT DEFAULT ''",
       createdAt: "TEXT NOT NULL",
       updatedAt: "TEXT NOT NULL",
     },

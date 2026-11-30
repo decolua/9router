@@ -1,3 +1,10 @@
+# 2026-11-30 · 1 change
+
+## Features
+- **General**: spend caps, insights, metrics, replay, snippets; drop Test Connection buttons
+
+---
+
 # 2026-11-29 · 15 changes
 
 ## Features

@@ -345,6 +345,9 @@ export async function saveRequestUsage(entry) {
       const next = (cur ? parseInt(cur.value, 10) : 0) + 1;
       db.run(`INSERT INTO _meta(key, value) VALUES('totalRequestsLifetime', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`, [String(next)]);
 
+      // Cost is needed by both the per-key and per-combo counters.
+      const usageCost = Number(entry.cost) || 0;
+
       // Update API Key usedTokens and sliding window
       if (entry.apiKey) {
          const totalTokens = promptTokens + completionTokens;
@@ -357,7 +360,7 @@ export async function saveRequestUsage(entry) {
          // Daily cost counter, written in the same transaction as the usage row so the
          // two can never disagree. date('now') is UTC, the same bucket utcDayKey()
          // returns: a new day replaces the counter instead of adding to yesterday's.
-         const cost = Number(entry.cost) || 0;
+         const cost = usageCost;
          if (cost > 0) {
             db.run(
                `UPDATE apiKeys
@@ -366,10 +369,30 @@ export async function saveRequestUsage(entry) {
                  WHERE key = ?`,
                [cost, cost, entry.apiKey]
             );
+            db.run(
+               `UPDATE apiKeys
+                   SET costMonthSpent = CASE WHEN costMonth = strftime('%Y-%m', 'now') THEN COALESCE(costMonthSpent, 0) + ? ELSE ? END,
+                       costMonth = strftime('%Y-%m', 'now')
+                 WHERE key = ?`,
+               [cost, cost, entry.apiKey]
+            );
          }
          import("./apiKeysRepo.js").then(({ recordApiKeyUsageInWindow }) => {
            recordApiKeyUsageInWindow(entry.apiKey, totalTokens);
          }).catch(() => {});
+      }
+
+      // Per-combo day counter. The usage row records the model the client asked
+      // for, so a combo request lands here under the combo name; plain model
+      // traffic simply finds no row and the UPDATE is a no-op.
+      if (usageCost > 0 && entry.requestedModel) {
+        db.run(
+          `UPDATE combos
+              SET costSpent = CASE WHEN costDay = date('now') THEN COALESCE(costSpent, 0) + ? ELSE ? END,
+                  costDay = date('now')
+            WHERE name = ?`,
+          [usageCost, usageCost, entry.requestedModel]
+        );
       }
 
       inserted = true;

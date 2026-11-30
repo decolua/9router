@@ -5,6 +5,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { RequestLogger, CardSkeleton, SegmentedControl } from "@/shared/components";
 import UsageStats from "@/shared/components/UsageStats";
 import RequestDetailsTab from "./components/RequestDetailsTab";
+import InsightsTab from "./components/InsightsTab";
 import ErrorClassificationTab from "./components/ErrorClassificationTab";
 import ModelLeaderboardTab from "./components/ModelLeaderboardTab";
 import TokenSavingsTab from "./components/TokenSavingsTab";
@@ -33,7 +34,7 @@ function UsageContent() {
   const [period, setPeriod] = useState("today");
 
   const tabFromUrl = searchParams.get("tab");
-  const activeTab = tabFromUrl && ["overview", "logs", "details", "errors", "leaderboard", "savings"].includes(tabFromUrl)
+  const activeTab = tabFromUrl && ["overview", "logs", "details", "errors", "leaderboard", "savings", "insights"].includes(tabFromUrl)
     ? tabFromUrl
     : "overview";
 
@@ -55,6 +56,7 @@ function UsageContent() {
             { value: "errors", label: "Errors", icon: "error" },
             { value: "leaderboard", label: "Leaderboard", icon: "leaderboard" },
             { value: "savings", label: "Savings", icon: "savings" },
+            { value: "insights", label: "Insights", icon: "insights" },
           ]}
           value={activeTab}
           onChange={handleTabChange}
@@ -88,6 +90,7 @@ function UsageContent() {
       {activeTab === "errors" && <ErrorClassificationTab period={period} />}
       {activeTab === "leaderboard" && <ModelLeaderboardTab period={period} />}
       {activeTab === "savings" && <TokenSavingsTab period={period} />}
+      {activeTab === "insights" && <InsightsTab />}
       </main>
     </div>
   );

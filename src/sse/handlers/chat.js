@@ -13,6 +13,7 @@ import { getSettings } from "@/lib/localDb";
 import { getClientIp } from "@/lib/auth/loginLimiter";
 import { getModelInfo, getComboModels } from "../services/model.js";
 import { handleChatCore } from "open-sse/handlers/chatCore.js";
+import { recordPhase } from "open-sse/utils/overheadTracker.js";
 import { DEFAULT_HEADROOM_URL } from "@/lib/headroom/detect";
 import { getTransform as getPxpipeTransform } from "@/lib/pxpipe/loader.js";
 import { appendPxpipeEvent } from "@/lib/pxpipe/events.js";
@@ -39,6 +40,7 @@ import { stripModelContextMarker } from "open-sse/utils/modelMarkers.js";
  * Format detection and translation handled by translator
  */
 async function _handleChat(request, clientRawRequest = null, options = {}) {
+  const __phaseStart = performance.now();
   let body;
   try {
     body = await request.json();
@@ -141,6 +143,8 @@ async function _handleChat(request, clientRawRequest = null, options = {}) {
   const keyAccess = await getKeyAccessContext(request);
   const keyAccessDenied = await enforceKeyAccess(keyAccess, modelStr);
   if (keyAccessDenied) return keyAccessDenied;
+  // Waterfall hop 1: key resolution + quota gate, up to the first model decision.
+  recordPhase("gate", performance.now() - __phaseStart);
 
   // Bypass naming/warmup requests before combo rotation to avoid wasting rotation slots
   const userAgent = request?.headers?.get("user-agent") || "";
@@ -169,6 +173,25 @@ async function _handleChat(request, clientRawRequest = null, options = {}) {
   const comboModels = await getComboModels(comboEntryName);
 
   if (comboModels) {
+    // Per-combo daily money cap. Checked here, before any rotation slot or
+    // credential is spent, so an over-budget combo costs nothing to refuse.
+    try {
+      const { getComboCostState } = await import("@/lib/db/repos/combosRepo.js");
+      const cap = await getComboCostState(comboEntryName);
+      if (cap && cap.dailyCostLimit > 0 && cap.spent >= cap.dailyCostLimit) {
+        return new Response(
+          JSON.stringify({
+            error: {
+              message: `Combo "${comboEntryName}" reached its daily spend cap of $${cap.dailyCostLimit.toFixed(2)} (spent $${cap.spent.toFixed(4)}).`,
+              type: "cost_limit_exceeded",
+              code: "combo_daily_cost_cap",
+            },
+          }),
+          { status: 429, headers: { "Content-Type": "application/json" } }
+        );
+      }
+    } catch { /* cap check is best-effort; never block routing on it */ }
+
     // Check for combo-specific strategy first, fallback to global
     const comboStrategies = settings.comboStrategies || {};
     const comboSpecificStrategy = comboStrategies[comboEntryName]?.fallbackStrategy;
@@ -489,6 +512,8 @@ async function handleSingleModelChat(body, modelStr, clientRawRequest = null, re
 
     // Use shared chatCore
     const providerThinking = (chatSettings.providerThinking || {})[provider] || null;
+    // Waterfall hop 2: combo/model resolution + credential pick, before upstream.
+    recordPhase("route", performance.now() - __phaseStart);
     const result = await handleChatCore({
       body: { ...body, model: `${provider}/${effectiveModel}` },
       modelInfo: { provider, model: effectiveModel },

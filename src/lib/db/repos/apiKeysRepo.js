@@ -25,6 +25,10 @@ export function utcDayKey(date = new Date()) {
   return date.toISOString().slice(0, 10);
 }
 
+export function utcMonthKey(date = new Date()) {
+  return date.toISOString().slice(0, 7);
+}
+
 function rowToKey(row) {
   if (!row) return null;
   return {
@@ -47,6 +51,9 @@ function rowToKey(row) {
     dailyCostLimit: Number(row.dailyCostLimit) || 0,
     costSpent: Number(row.costSpent) || 0,
     costDay: row.costDay || "",
+    monthlyCostLimit: Number(row.monthlyCostLimit) || 0,
+    costMonthSpent: Number(row.costMonthSpent) || 0,
+    costMonth: row.costMonth || "",
     expiresAt: row.expiresAt || null,
     systemPrompt: row.systemPrompt || "",
     permissions: parsePermissions(row.permissions),
@@ -109,6 +116,9 @@ export async function createApiKey(name, machineId, options = {}) {
     dailyCostLimit: Number(options.dailyCostLimit) || 0,
     costSpent: Number(options.costSpent) || 0,
     costDay: options.costDay || "",
+    monthlyCostLimit: Number(options.monthlyCostLimit) || 0,
+    costMonthSpent: Number(options.costMonthSpent) || 0,
+    costMonth: options.costMonth || "",
     expiresAt: options.expiresAt || null,
     systemPrompt: options.systemPrompt || "",
     permissions: typeof options.permissions === "object" ? options.permissions : parsePermissions(options.permissions),
@@ -125,7 +135,7 @@ export async function createApiKey(name, machineId, options = {}) {
   }
   const accessCols = keyAccessToColumns(apiKey.access);
   db.run(
-    `INSERT INTO apiKeys(id, key, name, machineId, isActive, createdAt, tokenLimit, usedTokens, limitKind, requestLimit, usedRequests, resetInterval, lastResetAt, allowedModels, rpmLimit, tpmLimit, dailyCostLimit, costSpent, costDay, ipWhitelist, expiresAt, systemPrompt, permissions, createdBy, accessRestricted, accessAllow) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO apiKeys(id, key, name, machineId, isActive, createdAt, tokenLimit, usedTokens, limitKind, requestLimit, usedRequests, resetInterval, lastResetAt, allowedModels, rpmLimit, tpmLimit, dailyCostLimit, costSpent, costDay, monthlyCostLimit, costMonthSpent, costMonth, ipWhitelist, expiresAt, systemPrompt, permissions, createdBy, accessRestricted, accessAllow) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       apiKey.id,
       apiKey.key,
@@ -146,6 +156,9 @@ export async function createApiKey(name, machineId, options = {}) {
       apiKey.dailyCostLimit,
       apiKey.costSpent,
       apiKey.costDay,
+      apiKey.monthlyCostLimit,
+      apiKey.costMonthSpent,
+      apiKey.costMonth,
       "",
       apiKey.expiresAt,
       apiKey.systemPrompt,
@@ -168,7 +181,7 @@ export async function updateApiKey(id, data) {
     const permStr = typeof merged.permissions === "string" ? merged.permissions : JSON.stringify(merged.permissions || {});
     const accessCols = keyAccessToColumns(merged.access);
     db.run(
-      `UPDATE apiKeys SET key = ?, name = ?, machineId = ?, isActive = ?, tokenLimit = ?, usedTokens = ?, limitKind = ?, requestLimit = ?, usedRequests = ?, resetInterval = ?, lastResetAt = ?, allowedModels = ?, rpmLimit = ?, tpmLimit = ?, dailyCostLimit = ?, costSpent = ?, costDay = ?, ipWhitelist = ?, expiresAt = ?, systemPrompt = ?, permissions = ?, createdBy = ?, accessRestricted = ?, accessAllow = ? WHERE id = ?`,
+      `UPDATE apiKeys SET key = ?, name = ?, machineId = ?, isActive = ?, tokenLimit = ?, usedTokens = ?, limitKind = ?, requestLimit = ?, usedRequests = ?, resetInterval = ?, lastResetAt = ?, allowedModels = ?, rpmLimit = ?, tpmLimit = ?, dailyCostLimit = ?, costSpent = ?, costDay = ?, monthlyCostLimit = ?, costMonthSpent = ?, costMonth = ?, ipWhitelist = ?, expiresAt = ?, systemPrompt = ?, permissions = ?, createdBy = ?, accessRestricted = ?, accessAllow = ? WHERE id = ?`,
       [
         merged.key,
         merged.name,
@@ -187,6 +200,9 @@ export async function updateApiKey(id, data) {
         Number(merged.dailyCostLimit) || 0,
         Number(merged.costSpent) || 0,
         merged.costDay || "",
+        Number(merged.monthlyCostLimit) || 0,
+        Number(merged.costMonthSpent) || 0,
+        merged.costMonth || "",
         "",
         merged.expiresAt || null,
         merged.systemPrompt || "",
@@ -347,6 +363,16 @@ export async function validateApiKey(key, requestedModel = null) {
     if (limitKind === "cost" && dailyCostLimit > 0) {
       const spentToday = row.costDay === utcDayKey() ? Number(row.costSpent) || 0 : 0;
       if (spentToday >= dailyCostLimit) {
+        result = "COST_LIMIT_EXCEEDED";
+        return;
+      }
+    }
+
+    // Monthly money cap. Same stamp trick as the daily one, at month granularity.
+    const monthlyCostLimit = Number(row.monthlyCostLimit) || 0;
+    if (limitKind === "cost" && monthlyCostLimit > 0) {
+      const spentThisMonth = row.costMonth === utcMonthKey() ? Number(row.costMonthSpent) || 0 : 0;
+      if (spentThisMonth >= monthlyCostLimit) {
         result = "COST_LIMIT_EXCEEDED";
         return;
       }

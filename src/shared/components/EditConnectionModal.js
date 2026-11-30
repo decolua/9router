@@ -424,22 +424,6 @@ export default function EditConnectionModal({ isOpen, connection, proxyPools, on
           />
         )}
 
-        {!isCompatible && !isAzure && !isCloudflareAi && (
-          <div className="flex items-center gap-3">
-            <Button onClick={handleTest} variant="secondary" disabled={testing}>
-              {testing ? "Testing..." : "Test Connection"}
-            </Button>
-            {testResult && (
-              <div className="flex flex-col gap-1">
-                <Badge variant={testResult === "success" ? "success" : "error"}>
-                  {testResult === "success" ? "Valid" : "Failed"}
-                </Badge>
-                {testError && <p className="text-xs text-text-muted break-words">{testError}</p>}
-              </div>
-            )}
-          </div>
-        )}
-
         <div className="flex gap-2">
           <Button onClick={handleSubmit} fullWidth disabled={saving}>{saving ? "Saving..." : "Save"}</Button>
           <Button onClick={onClose} variant="ghost" fullWidth>Cancel</Button>

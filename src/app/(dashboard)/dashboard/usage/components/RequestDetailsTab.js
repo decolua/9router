@@ -109,6 +109,9 @@ export default function RequestDetailsTab() {
   });
   const [loading, setLoading] = useState(false);
   const [selectedDetail, setSelectedDetail] = useState(null);
+  const [replayBusy, setReplayBusy] = useState(false);
+  const [replayResult, setReplayResult] = useState(null);
+  const [replayError, setReplayError] = useState(null);
   // Set when the per-record full payload could not be loaded (key session), so
   // the drawer can say why instead of showing a redacted body silently.
   const [fullBodyError, setFullBodyError] = useState("");
@@ -166,6 +169,8 @@ export default function RequestDetailsTab() {
   }, [fetchDetails]);
 
   const handleViewDetail = async (detail) => {
+    setReplayResult(null);
+    setReplayError(null);
     setSelectedDetail(detail);
     setFullBodyError("");
     setIsDrawerOpen(true);
@@ -384,6 +389,48 @@ export default function RequestDetailsTab() {
               <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-600 dark:text-amber-400">
                 <span className="material-symbols-outlined text-[16px]">help</span>
                 <span>{fullBodyError}</span>
+              </div>
+            )}
+            <div className="flex items-center gap-3">
+              <Button
+                size="sm"
+                variant="secondary"
+                icon="replay"
+                disabled={replayBusy}
+                onClick={async () => {
+                  setReplayBusy(true);
+                  setReplayError(null);
+                  setReplayResult(null);
+                  try {
+                    const res = await fetch(`/api/usage/request-details/${selectedDetail.id}/replay`, { method: "POST" });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+                    setReplayResult(data);
+                  } catch (err) {
+                    setReplayError(err.message);
+                  } finally {
+                    setReplayBusy(false);
+                  }
+                }}
+              >
+                {replayBusy ? "Replaying..." : "Replay & Diff"}
+              </Button>
+              {replayResult && (
+                <span className={cn("text-xs font-medium", replayResult.identical ? "text-green-600" : "text-amber-600")}>
+                  {replayResult.identical ? "Identical output" : "Output differs"} · {replayResult.replayMs}ms
+                  {replayResult.usageDelta ? ` · Δ prompt ${replayResult.usageDelta.promptTokens} / completion ${replayResult.usageDelta.completionTokens}` : ""}
+                </span>
+              )}
+              {replayError && <span className="text-xs text-red-600">{replayError}</span>}
+            </div>
+            {replayResult && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {[["Before", replayResult.before?.text], ["After", replayResult.after?.text]].map(([label, text]) => (
+                  <div key={label} className="rounded-lg border border-border/50 p-3">
+                    <div className="mb-1 text-xs font-medium text-text-muted">{label}</div>
+                    <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words text-xs text-text-main">{text}</pre>
+                  </div>
+                ))}
               </div>
             )}
             <div className="grid min-w-0 grid-cols-1 gap-4 text-sm sm:grid-cols-2">

@@ -1,4 +1,5 @@
 import { FORMATS } from "../../translator/formats.js";
+import { recordPhase } from "../../utils/overheadTracker.js";
 import { needsTranslation } from "../../translator/index.js";
 import { createSSETransformStreamWithLogger, createPassthroughStreamWithLogger } from "../../utils/stream.js";
 import { pipeWithDisconnect } from "../../utils/streamHandler.js";
@@ -49,6 +50,13 @@ function buildTransformStream({ provider, sourceFormat, targetFormat, userAgent,
  * Handle streaming response - pipe provider SSE through transform stream to client.
  */
 export async function handleStreamingResponse({ providerResponse, provider, model, sourceFormat, targetFormat, userAgent, body, stream, translatedBody, finalBody, requestStartTime, connectionId, apiKey, clientRawRequest, onRequestSuccess, reqLogger, toolNameMap, customToolNames, streamController, onStreamComplete, streamDetailId, pxpipe, reqTag, log, credentials, requestedModel, hideError = false }) {
+  // Waterfall hop 3: time from request start to upstream response headers.
+  // requestStartTime is Date.now() epoch ms, so measure with the same clock.
+  const __upstreamHeadersMs = Date.now() - Number(requestStartTime);
+  if (Number.isFinite(__upstreamHeadersMs) && __upstreamHeadersMs >= 0) {
+    recordPhase("upstream_headers", __upstreamHeadersMs);
+  }
+
   if (onRequestSuccess) {
     Promise.resolve()
       .then(onRequestSuccess)

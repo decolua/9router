@@ -79,6 +79,33 @@ export function extractUsageFromResponse(responseBody) {
   return null;
 }
 
+// Request details are stored on disk and rendered in the panel, so anything that
+// looks like a credential is masked on the way in rather than at render time.
+const SECRET_KEY_RE = /(api[-_]?key|authorization|token|secret|password|cookie|bearer|session|private[-_]?key|refresh[-_]?token|access[-_]?token)/i;
+const SECRET_VALUE_RE = /\b(sk-[A-Za-z0-9_\-]{8,}|Bearer\s+[A-Za-z0-9._\-]{8,}|ghp_[A-Za-z0-9]{8,}|AIza[A-Za-z0-9_\-]{10,})/g;
+const REDACTED = "[redacted]";
+const MAX_DEPTH = 8;
+
+export function redactValue(value, depth = 0) {
+  if (value === null || value === undefined) return value;
+  if (depth > MAX_DEPTH) return "[depth-limit]";
+  if (typeof value === "string") {
+    return value.length > 4000 ? `${value.slice(0, 4000)}…[truncated]` : value.replace(SECRET_VALUE_RE, REDACTED);
+  }
+  if (typeof value !== "object") return value;
+  if (Array.isArray(value)) return value.map((v) => redactValue(v, depth + 1));
+  const out = {};
+  for (const [k, v] of Object.entries(value)) {
+    if (SECRET_KEY_RE.test(k) && v !== null && v !== undefined && typeof v !== "object") {
+      out[k] = REDACTED;
+    } else {
+      out[k] = redactValue(v, depth + 1);
+    }
+  }
+  return out;
+}
+
+
 export function buildRequestDetail(base, overrides = {}) {
   return {
     provider: base.provider || "unknown",
@@ -87,10 +114,10 @@ export function buildRequestDetail(base, overrides = {}) {
     timestamp: new Date().toISOString(),
     latency: base.latency || { ttft: 0, total: 0 },
     tokens: base.tokens || { prompt_tokens: 0, completion_tokens: 0 },
-    request: base.request,
-    providerRequest: base.providerRequest || null,
-    providerResponse: base.providerResponse || null,
-    response: base.response || {},
+    request: base.request ? redactValue(base.request) : undefined,
+    providerRequest: base.providerRequest ? redactValue(base.providerRequest) : null,
+    providerResponse: base.providerResponse ? redactValue(base.providerResponse) : null,
+    response: redactValue(base.response || {}),
     resolvedModel: base.requestedModel && base.requestedModel !== base.model ? base.model : undefined,
  pxpipe: base.pxpipe || undefined,
     status: base.status || "success",
