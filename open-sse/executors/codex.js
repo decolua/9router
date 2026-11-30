@@ -13,10 +13,12 @@ import { DEFAULT_RETRY_CONFIG, HTTP_STATUS, resolveRetryEntry } from "../config/
 import { dbg } from "../utils/debugLog.js";
 import { resolveSessionId } from "../utils/sessionManager.js";
 import { stripCodexUnsupportedPatterns } from "../utils/codexToolSchema.js";
+import { FORMATS } from "../translator/formats.js";
 
 // SSE error patterns inside 200-OK bodies. Some retry same account first; capacity rotates accounts.
 const CODEX_SSE_RETRY_PATTERNS = ["server_is_overloaded", "service_unavailable_error"];
 const CODEX_SSE_ACCOUNT_FALLBACK_PATTERNS = ["selected model is at capacity", "model_at_capacity"];
+const CODEX_SSE_STARTUP_FALLBACK_PATTERNS = [...CODEX_SSE_ACCOUNT_FALLBACK_PATTERNS, ...CODEX_SSE_RETRY_PATTERNS];
 const CODEX_SSE_USER_OUTPUT_PATTERNS = [
   "event: response.output_text.delta",
   "event: response.function_call_arguments.delta",
@@ -190,6 +192,24 @@ function extractSseErrorMessage(text, fallback) {
   return fallback || CODEX_MODEL_CAPACITY_MESSAGE;
 }
 
+function classifyResponsesStartupEvent(frame) {
+  const lines = frame.split(/\r?\n/);
+  const data = lines.filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trimStart()).join("\n");
+  if (!data.trim()) return null;
+  try {
+    const payload = JSON.parse(data);
+    const event = lines.find((line) => line.startsWith("event:"))?.slice(6).trim() || payload?.type;
+    if (event === "error" || event === "response.failed" || payload?.error) {
+      const error = payload?.error || payload?.response?.error || payload;
+      const lower = [error?.code, error?.type, error?.message, typeof error === "string" ? error : null]
+        .filter(Boolean).join(" ").toLowerCase();
+      const matched = CODEX_SSE_STARTUP_FALLBACK_PATTERNS.find((pattern) => lower.includes(pattern));
+      if (matched) return { matched, message: extractSseErrorMessage(frame, matched) };
+    }
+  } catch { /* Forward non-JSON data to the normal stream handler. */ }
+  return { matched: null };
+}
+
 function codexSseErrorResponse(status, message) {
   return new Response(JSON.stringify({
     error: {
@@ -288,6 +308,7 @@ export class CodexExecutor extends BaseExecutor {
       await this.prefetchImages(args.body);
     }
 
+    const nativeResponsesStream = args.clientRequestedStreaming === true && args.sourceFormat === FORMATS.OPENAI_RESPONSES;
     // Retry loop for SSE-level overloaded errors (200 OK body contains event: error)
     // Reuses 503 retry config — same semantic: upstream temporarily unavailable
     const retryConfig = { ...DEFAULT_RETRY_CONFIG, ...this.config.retry };
@@ -295,7 +316,7 @@ export class CodexExecutor extends BaseExecutor {
     let attempt = 0;
     while (true) {
       const result = await super.execute(args);
-      const peek = await this._peekSseTransientError(result.response);
+      const peek = await this._peekSseTransientError(result.response, nativeResponsesStream);
       if (!peek.matched) {
         // Replace body with re-assembled stream (prefix bytes already read + rest)
         if (peek.replacementBody) {
@@ -307,7 +328,7 @@ export class CodexExecutor extends BaseExecutor {
         }
         return result;
       }
-      if (peek.accountFallback) {
+      if (peek.accountFallback || nativeResponsesStream) {
         args.log?.warn?.("RETRY", `CODEX | SSE account fallback "${peek.message}"`);
         result.response = codexSseErrorResponse(HTTP_STATUS.SERVICE_UNAVAILABLE, peek.message || CODEX_MODEL_CAPACITY_MESSAGE);
         return result;
@@ -327,20 +348,47 @@ export class CodexExecutor extends BaseExecutor {
   // Peek first N bytes of SSE body to detect upstream transient errors.
   // Returns { matched: string|null, message: string|null, accountFallback: boolean, replacementBody: ReadableStream|null }.
   // Caller must use replacementBody when no error matched (original body has been read).
-  async _peekSseTransientError(response) {
+  async _peekSseTransientError(response, nativeResponsesStream = false) {
     if (!response || !response.ok || !response.body) return { matched: null, message: null, accountFallback: false, replacementBody: null };
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
     const chunks = [];
     let text = "";
+    let pending = "";
     let matched = null;
+    let message = null;
     let accountFallback = false;
     try {
       while (text.length < CODEX_SSE_PEEK_BYTES) {
         const { done, value } = await reader.read();
-        if (done) break;
+        if (done) {
+          if (nativeResponsesStream) {
+            const event = classifyResponsesStartupEvent(pending + decoder.decode());
+            matched = event?.matched || null;
+            message = event?.message || null;
+          }
+          break;
+        }
         chunks.push(value);
-        text += decoder.decode(value, { stream: true });
+        const decoded = decoder.decode(value, { stream: true });
+        text += decoded;
+        if (nativeResponsesStream) {
+          pending += decoded;
+          const frames = pending.split(/\r?\n\r?\n/);
+          pending = frames.pop();
+          // Inspect in wire order even when creation and a later error share a network chunk.
+          let event;
+          for (const frame of frames) {
+            event = classifyResponsesStartupEvent(frame);
+            if (event) break;
+          }
+          if (event) {
+            matched = event.matched;
+            message = event.message;
+            break;
+          }
+          continue;
+        }
         const lowerText = text.toLowerCase();
         const accountHit = CODEX_SSE_ACCOUNT_FALLBACK_PATTERNS.find(p => lowerText.includes(p));
         if (accountHit) { matched = accountHit; accountFallback = true; break; }
@@ -355,7 +403,7 @@ export class CodexExecutor extends BaseExecutor {
     if (matched) {
       try { await reader.cancel(); } catch { /* noop */ }
       try { reader.releaseLock(); } catch { /* noop */ }
-      return { matched, message: extractSseErrorMessage(text, matched), accountFallback, replacementBody: null };
+      return { matched, message: message || extractSseErrorMessage(text, matched), accountFallback, replacementBody: null };
     }
 
     reader.releaseLock();
