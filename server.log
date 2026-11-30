@@ -4,3 +4,9 @@
 
  ✓ Starting...
  ✓ Ready in 56ms
+[DB] Driver: better-sqlite3 | file: /data/home/.9router/db/data.sqlite
+[19:36:20] ⚠️  [AUTH] Missing API key (requireApiKey=true)
+[19:36:35] 🟣 ▶ POST fp/deepseek-v4.1-flash → freepi/deepseek-v4.1-flash · FMT: openai→openai · JSON · 1 MSG · ACC:@serenhope
+[FREEPI] raised max_tokens 20 → 256 (reasoning would have consumed the budget)
+[19:36:36] 🟣 📊 DONE 1065ms · IN 32 · OUT 25
+[InitApp] Tunnel was enabled, auto-resuming...

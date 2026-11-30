@@ -1,7 +1,8 @@
-# 2026-11-30 · 3 changes
+# 2026-11-30 · 4 changes
 
 ## Features
 - **General**: spend caps, insights, metrics, replay, snippets; drop Test Connection buttons
+- **CLI tools**: mirror provider service kinds and connection count in model picker headers
 
 ## Fixes
 - **Chat**: declare __phaseStart in handleSingleModelChat — freepi/single-model requests returned 500
