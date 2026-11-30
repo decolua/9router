@@ -5,6 +5,7 @@ import { isCloudflareWorker } from "@/shared/utils/runtime";
 
 import { getProviderConnectionById, updateProviderConnection } from "@/lib/localDb";
 import { USAGE_APIKEY_PROVIDERS } from "@/shared/constants/providers";
+import { isLeaseConnection } from "open-sse/services/minimaxCodeLease.js";
 
 // Lazy-loaded modules (deferred on CF Workers to avoid undici/MessagePort crash)
 let _getUsageForProvider, _isUnrecoverableRefreshError, _getExecutor, _resolveConnectionProxyConfig;
@@ -167,8 +168,10 @@ export async function GET(request, { params }) {
       connection.authType === "apikey" || connection.authType === "api_key";
     const isApikeyEligible =
       isApikeyAuth && USAGE_APIKEY_PROVIDERS.includes(connection.provider);
+    // Lease connections borrow the desktop app's token inside the usage handler.
+    const isLease = isLeaseConnection(connection);
 
-    if (!isOAuth && !isApikeyEligible) {
+    if (!isOAuth && !isApikeyEligible && !isLease) {
       return Response.json({ message: "Usage not available for this connection" });
     }
 
