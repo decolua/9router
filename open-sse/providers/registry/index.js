@@ -38,7 +38,6 @@ import p35 from "./commandcode.js";
 import p36 from "./coqui.js";
 import p37 from "./cursor.js";
 import p38 from "./dahl.js";
-import p39 from "./deepai.js";
 import p40 from "./deepgram.js";
 import p41 from "./deeprelay.js";
 import p42 from "./deepseek-web.js";
@@ -223,7 +222,6 @@ export default [
   p36,
   p37,
   p38,
-  p39,
   p40,
   p41,
   p42,

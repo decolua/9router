@@ -32,7 +32,6 @@ import { MinimaxCodeExecutor } from "./minimax-code.js";
 import { DevinCliExecutor } from "./devin-cli.js";
 import { DeepSeekWebExecutor } from "./deepseek-web.js";
 import { ZCodeExecutor } from "./zcode.js";
-import { DeepAIExecutor } from "./deepai.js";
 import { GrokWebExecutor } from "./grok-web.js";
 import { PerplexityWebExecutor } from "./perplexity-web.js";
 import { MuseWebExecutor } from "./muse-web.js";
@@ -100,8 +99,6 @@ const executors = {
   "deepseek-cookie": new DeepSeekWebExecutor(),
   zcode: new ZCodeExecutor(),
   zc: new ZCodeExecutor(),
-  deepai: new DeepAIExecutor(),
-  dai: new DeepAIExecutor(),
   "grok-web": new GrokWebExecutor(),
   "perplexity-web": new PerplexityWebExecutor(),
   "muse-web": new MuseWebExecutor(),
@@ -167,7 +164,6 @@ export { default as WindsurfExecutor } from "./windsurf.js";
 export { DevinCliExecutor } from "./devin-cli.js";
 export { DeepSeekWebExecutor } from "./deepseek-web.js";
 export { ZCodeExecutor } from "./zcode.js";
-export { DeepAIExecutor } from "./deepai.js";
 export { GrokWebExecutor } from "./grok-web.js";
 export { PerplexityWebExecutor } from "./perplexity-web.js";
 export { MuseWebExecutor } from "./muse-web.js";

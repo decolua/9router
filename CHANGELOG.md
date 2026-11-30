@@ -1,10 +1,14 @@
-# 2026-11-30 · 2 changes
+# 2026-11-30 · 3 changes
 
 ## Features
 - **General**: spend caps, insights, metrics, replay, snippets; drop Test Connection buttons
 
 ## Fixes
 - **Chat**: declare __phaseStart in handleSingleModelChat — freepi/single-model requests returned 500
+
+## Internal
+- **Providers**: remove DeepAI Free
+  - Drop registry entry, executor, capability overrides, unauth id list and model-tier special case for deepai/dai; delete provider icon.
 
 ---
 
