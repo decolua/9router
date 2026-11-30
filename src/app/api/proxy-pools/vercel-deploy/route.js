@@ -6,7 +6,21 @@ const VERCEL_API = "https://api.vercel.com";
 // Relay function source code deployed to Vercel
 // Forwards requests to target URL specified in x-relay-target header
 const RELAY_FUNCTION_CODE = `
-export const config = { runtime: "edge" };
+export const config = {
+  runtime: "edge",
+  regions: ["iad1"],
+};
+
+const BLOCKED_HEADERS = new Set([
+  "x-relay-target",
+  "x-relay-path",
+  "host",
+  "forwarded",
+  "x-forwarded-for",
+  "x-forwarded-host",
+  "x-forwarded-proto",
+  "x-real-ip",
+]);
 
 export default async function handler(req) {
   const target = req.headers.get("x-relay-target");
@@ -20,15 +34,18 @@ export default async function handler(req) {
 
   const targetUrl = target.replace(/\\/$/, "") + relayPath;
 
-  const rawHeaders = {};
-  for (const [k, v] of req.headers.entries()) rawHeaders[k] = v;
-  delete rawHeaders["x-relay-target"];
-  delete rawHeaders["x-relay-path"];
-  delete rawHeaders["host"];
+  const cleanHeaders = {};
+  for (const [k, v] of req.headers.entries()) {
+    const lk = k.toLowerCase();
+    if (BLOCKED_HEADERS.has(lk)) continue;
+    if (lk.startsWith("x-vercel-")) continue;
+    if (lk.startsWith("cf-")) continue;
+    cleanHeaders[k] = v;
+  }
 
   const response = await fetch(targetUrl, {
     method: req.method,
-    headers: rawHeaders,
+    headers: cleanHeaders,
     body: req.method !== "GET" && req.method !== "HEAD" ? req.body : undefined,
     duplex: "half",
   });

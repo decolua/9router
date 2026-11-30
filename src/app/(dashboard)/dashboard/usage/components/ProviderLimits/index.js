@@ -28,6 +28,9 @@ import {
   reconcileConnectionsPage,
   getQuotaCache,
   setQuotaCache,
+  runWithConcurrency,
+  QUOTA_FETCH_CONCURRENCY,
+  QUOTA_FETCH_DELAY_MS,
   QUOTA_CACHE_KEY,
   REFRESH_INTERVAL_MS,
   CLAUDE_REFRESH_INTERVAL_MS,
@@ -524,7 +527,7 @@ export default function ProviderLimits() {
   }, []);
 
   const refreshAll = useCallback(async (force = false) => {
-    if (refreshingAll) return;
+    if (refreshingAll || connectionsLoading) return;
 
     setRefreshingAll(true);
     setCountdown(60);
@@ -538,7 +541,8 @@ export default function ProviderLimits() {
     try {
       const visibleConnections = await fetchConnections(page);
 
-      setLoading(buildLoadingState(visibleConnections));
+      const targets = visibleConnections.filter(shouldFetch);
+      setLoading(buildLoadingState(targets));
       setErrors((prev) =>
         filterQuotaStateByConnections(prev, visibleConnections),
       );
@@ -546,10 +550,11 @@ export default function ProviderLimits() {
         filterQuotaStateByConnections(prev, visibleConnections),
       );
 
-      await Promise.all(
-        visibleConnections
-          .filter(shouldFetch)
-          .map((conn) => fetchQuota(conn.id, conn.provider)),
+      await runWithConcurrency(
+        targets,
+        QUOTA_FETCH_CONCURRENCY,
+        (conn) => fetchQuota(conn.id, conn.provider, { force }),
+        QUOTA_FETCH_DELAY_MS,
       );
 
       setLastUpdated(new Date());
@@ -558,12 +563,15 @@ export default function ProviderLimits() {
     } finally {
       setRefreshingAll(false);
     }
-  }, [refreshingAll, fetchConnections, fetchQuota, page]);
+  }, [refreshingAll, connectionsLoading, fetchConnections, fetchQuota, page]);
 
   useEffect(() => {
+    let cancelled = false;
+
     const initializeData = async () => {
       setConnectionsLoading(true);
       const visibleConnections = await fetchConnections(page);
+      if (cancelled) return;
       setConnectionsLoading(false);
 
       // Always fetch fresh quota on mount, no cache display
@@ -575,13 +583,24 @@ export default function ProviderLimits() {
         filterQuotaStateByConnections(prev, visibleConnections),
       );
 
-      await Promise.all(
-        visibleConnections.map((conn) => fetchQuota(conn.id, conn.provider)),
+      await runWithConcurrency(
+        visibleConnections,
+        QUOTA_FETCH_CONCURRENCY,
+        (conn) => fetchQuota(conn.id, conn.provider),
+        QUOTA_FETCH_DELAY_MS,
+        () => cancelled,
       );
-      setLastUpdated(new Date());
+
+      if (!cancelled) {
+        setLastUpdated(new Date());
+      }
     };
 
     initializeData();
+
+    return () => {
+      cancelled = true;
+    };
   }, [fetchConnections, fetchQuota, page]);
 
   useEffect(() => {
@@ -793,14 +812,16 @@ export default function ProviderLimits() {
       if (!targetIds.length || bulkToggling) return;
       setBulkToggling(true);
       try {
-        await Promise.all(
-          targetIds.map((id) =>
+        await runWithConcurrency(
+          targetIds,
+          QUOTA_FETCH_CONCURRENCY,
+          (id) =>
             fetch(`/api/providers/${id}`, {
               method: "PUT",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ isActive }),
             }),
-          ),
+          QUOTA_FETCH_DELAY_MS,
         );
         await reconcileConnectionsPage(fetchConnections, page);
       } catch (error) {

@@ -19,6 +19,8 @@ function isCloudflareWorker() {
 }
 
 function loadJwtSecret() {
+  const cfCtx = globalThis[Symbol.for("__cloudflare-context__")];
+  if (cfCtx?.env?.JWT_SECRET) return cfCtx.env.JWT_SECRET;
   if (process.env.JWT_SECRET) return process.env.JWT_SECRET;
 
   // On Cloudflare Workers / serverless edge, filesystem is unavailable.
@@ -46,7 +48,9 @@ function loadJwtSecret() {
   }
 }
 
-const SECRET = new TextEncoder().encode(loadJwtSecret());
+function getJwtSecretBytes() {
+  return new TextEncoder().encode(loadJwtSecret());
+}
 
 export function shouldUseSecureCookie(request) {
   const forceSecureCookie = process.env.AUTH_COOKIE_SECURE === "true";
@@ -60,13 +64,13 @@ export async function createDashboardAuthToken(claims = {}) {
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime("24h")
-    .sign(SECRET);
+    .sign(getJwtSecretBytes());
 }
 
 export async function verifyDashboardAuthToken(token) {
   if (!token) return false;
   try {
-    await jwtVerify(token, SECRET);
+    await jwtVerify(token, getJwtSecretBytes());
     return true;
   } catch {
     return false;
@@ -76,7 +80,7 @@ export async function verifyDashboardAuthToken(token) {
 export async function getDashboardAuthSession(token) {
   if (!token) return null;
   try {
-    const { payload } = await jwtVerify(token, SECRET);
+    const { payload } = await jwtVerify(token, getJwtSecretBytes());
     return payload;
   } catch {
     return null;

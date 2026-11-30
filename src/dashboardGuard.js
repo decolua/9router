@@ -178,7 +178,14 @@ async function canAccessLocalOnlyRoute(request) {
 }
 
 async function hasValidToken(request) {
-  const token = request.cookies.get("auth_token")?.value;
+  let token = request.cookies.get("auth_token")?.value;
+  if (!token) {
+    const cookieHeader = request.headers.get("cookie");
+    if (cookieHeader) {
+      const match = cookieHeader.match(/(?:^|;\s*)auth_token=([^;]+)/);
+      if (match) token = decodeURIComponent(match[1].trim());
+    }
+  }
   return await verifyDashboardAuthToken(token);
 }
 
@@ -274,13 +281,8 @@ export async function proxy(request) {
     if (!requireLogin) return NextResponse.next();
 
     // Verify JWT token
-    const token = request.cookies.get("auth_token")?.value;
-    if (token) {
-      if (await verifyDashboardAuthToken(token)) {
-        return NextResponse.next();
-      } else {
-        return NextResponse.redirect(new URL("/login", request.url));
-      }
+    if (await hasValidToken(request)) {
+      return NextResponse.next();
     }
 
     return NextResponse.redirect(new URL("/login", request.url));

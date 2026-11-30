@@ -50,3 +50,58 @@ if (fs.existsSync(copyTracedFile)) {
     console.log('[patch-nft] Successfully patched copyTracedFiles');
   }
 }
+
+// 4. Patch cookie & opennext converters (fixes TypeError: Cannot read properties of undefined reading parse)
+const cookieDistFile = 'node_modules/@opennextjs/cloudflare/node_modules/cookie/dist/index.js';
+if (fs.existsSync(cookieDistFile)) {
+  let ck = fs.readFileSync(cookieDistFile, 'utf8');
+  if (!ck.includes('exports.default = exports;')) {
+    ck = ck.replace(
+      'Object.defineProperty(exports, "__esModule", { value: true });',
+      'Object.defineProperty(exports, "__esModule", { value: true });\nexports.default = exports;'
+    );
+    fs.writeFileSync(cookieDistFile, ck);
+    console.log('[patch-nft] Successfully patched cookie/dist/index.js');
+  }
+}
+
+for (const convPath of [
+  'node_modules/@opennextjs/cloudflare/node_modules/@opennextjs/aws/dist/overrides/converters/edge.js',
+  'node_modules/@opennextjs/cloudflare/node_modules/@opennextjs/aws/dist/overrides/converters/node.js'
+]) {
+  if (fs.existsSync(convPath)) {
+    let conv = fs.readFileSync(convPath, 'utf8');
+    let changed = false;
+    if (conv.includes('import cookieParser from "cookie";')) {
+      conv = conv.replace('import cookieParser from "cookie";', 'import * as cookieParser from "cookie";');
+      changed = true;
+    }
+    if (conv.includes('cookieParser.parse(cookieHeader)')) {
+      conv = conv.replace('cookieParser.parse(cookieHeader)', '(cookieParser.parse || cookieParser.default?.parse)(cookieHeader)');
+      changed = true;
+    }
+    if (changed) {
+      fs.writeFileSync(convPath, conv);
+      console.log(`[patch-nft] Successfully patched ${convPath}`);
+    }
+  }
+}
+
+const openNextBundles = [
+  '.open-next/middleware/handler.mjs',
+  '.open-next/server-functions/default/handler.mjs',
+  '.open-next/server-functions/default/index.mjs',
+];
+for (const b of openNextBundles) {
+  if (fs.existsSync(b)) {
+    let bc = fs.readFileSync(b, 'utf8');
+    if (bc.includes('import_cookie.default.parse(cookieHeader)')) {
+      bc = bc.replaceAll(
+        'import_cookie.default.parse(cookieHeader)',
+        '(import_cookie.parse || import_cookie.default?.parse)(cookieHeader)'
+      );
+      fs.writeFileSync(b, bc);
+      console.log(`[patch-nft] Successfully patched ${b}`);
+    }
+  }
+}

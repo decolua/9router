@@ -4,6 +4,7 @@ import {
   clearAccountError,
   extractApiKey,
   isValidApiKey,
+  isInternalRequest,
 } from "../services/auth.js";
 import { getSettings } from "@/lib/localDb";
 import { getModelInfo } from "../services/model.js";
@@ -44,7 +45,7 @@ export async function handleSystemone(request) {
 
   // Enforce API key if enabled in settings
   const settings = await getSettings();
-  if (settings.requireApiKey) {
+  if (settings.requireApiKey && !(await isInternalRequest(request))) {
     if (!apiKey) {
       log.warn("AUTH", "Missing API key (requireApiKey=true)");
       return errorResponse(HTTP_STATUS.UNAUTHORIZED, "Missing API key");
@@ -82,11 +83,19 @@ export async function handleSystemone(request) {
   }
 
   // Credential + fallback loop (mirrors handleEmbeddings)
+  const isInternal = await isInternalRequest(request);
+  const maxFallbacks = isInternal ? 1 : 3;
+  let fallbackAttempts = 0;
+
   const excludeConnectionIds = new Set();
   let lastError = null;
   let lastStatus = null;
 
   while (true) {
+    if (fallbackAttempts >= maxFallbacks) {
+      log.warn("FALLBACK", `Capping fallback attempts at ${maxFallbacks} (provider=${provider})`);
+      return errorResponse(lastStatus || HTTP_STATUS.SERVICE_UNAVAILABLE, lastError || "All accounts unavailable");
+    }
     const credentials = await getProviderCredentials(provider, excludeConnectionIds, model);
 
     // All accounts unavailable
@@ -140,6 +149,7 @@ export async function handleSystemone(request) {
     const { shouldFallback } = await markAccountUnavailable(credentials.connectionId, result.status, result.error, provider, model);
 
     if (shouldFallback) {
+      fallbackAttempts++;
       log.warn("AUTH", `Account ${credentials.connectionName} unavailable (${result.status}), trying fallback`);
       excludeConnectionIds.add(credentials.connectionId);
       lastError = result.error;

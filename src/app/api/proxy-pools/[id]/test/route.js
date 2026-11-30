@@ -3,13 +3,12 @@ import { getProxyPoolById, updateProxyPool } from "@/models";
 import { testProxyUrl } from "@/lib/network/proxyTest";
 
 async function testVercelRelay(relayUrl, timeoutMs = 10000) {
-  // Lazy-load undici to avoid MessagePort crash on Cloudflare Workers
-  const { fetch: undiciFetch } = await import("undici");
+  const fetchFn = typeof globalThis.fetch === "function" ? globalThis.fetch : (await import("undici")).fetch;
   const controller = new AbortController();
   const startedAt = Date.now();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await undiciFetch(relayUrl, {
+    const res = await fetchFn(relayUrl, {
       method: "GET",
       headers: {
         "x-relay-target": "https://httpbin.org",

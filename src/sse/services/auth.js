@@ -1,3 +1,4 @@
+import { getConsistentMachineId } from "@/shared/utils/machineId";
 import { getProviderConnections, validateApiKey, updateProviderConnection, getSettings, getProxyPools } from "@/lib/localDb";
 import { resolveConnectionProxyConfig, pickProxyPoolId } from "@/lib/network/connectionProxy";
 import { formatRetryAfter, checkFallbackError, isModelLockActive, buildModelLockUpdate, getEarliestModelLockUntil } from "open-sse/services/accountFallback.js";
@@ -25,6 +26,19 @@ function githubMonthlyResetMs(status, errorText, provider) {
  * @param {Set<string>|string|null} excludeConnectionIds - Connection ID(s) to exclude (for retry with next account)
  * @param {string|null} model - Model name for per-model rate limit filtering
  */
+export function getAccountHealthRank(conn) {
+  // Rank 0: active & healthy (no error)
+  if (conn.testStatus === "active" && !conn.lastError) return 0;
+  // Rank 1: active (with non-fatal last error or tested before)
+  if (conn.testStatus === "active") return 1;
+  // Rank 2: new / untracked connection
+  if (!conn.testStatus && !conn.lastError) return 2;
+  // Rank 3: unavailable (temporary backoff, 502, rate limit)
+  if (conn.testStatus === "unavailable") return 3;
+  // Rank 4: error (fatal / auth failure)
+  return 4;
+}
+
 export async function getProviderCredentials(provider, excludeConnectionIds = null, model = null, options = {}) {
   // Normalize to Set for consistent handling
   const excludeSet = excludeConnectionIds instanceof Set
@@ -156,6 +170,8 @@ export async function getProviderCredentials(provider, excludeConnectionIds = nu
 
       // Sort by lastUsed (most recent first) to find current candidate
       const byRecency = [...availableConnections].sort((a, b) => {
+        const rankDiff = getAccountHealthRank(a) - getAccountHealthRank(b);
+        if (rankDiff !== 0) return rankDiff;
         if (!a.lastUsedAt && !b.lastUsedAt) return (a.priority || 999) - (b.priority || 999);
         if (!a.lastUsedAt) return 1;
         if (!b.lastUsedAt) return -1;
@@ -165,7 +181,7 @@ export async function getProviderCredentials(provider, excludeConnectionIds = nu
       const current = byRecency[0];
       const currentCount = current?.consecutiveUseCount || 0;
 
-      if (current && current.lastUsedAt && currentCount < stickyLimit) {
+      if (current && current.lastUsedAt && currentCount < stickyLimit && getAccountHealthRank(current) <= 1) {
         // Stay with current account
         connection = current;
         // Update lastUsedAt and increment count (await to ensure persistence)
@@ -176,6 +192,8 @@ export async function getProviderCredentials(provider, excludeConnectionIds = nu
       } else {
         // Pick the least recently used (excluding current if possible)
         const sortedByOldest = [...availableConnections].sort((a, b) => {
+          const rankDiff = getAccountHealthRank(a) - getAccountHealthRank(b);
+          if (rankDiff !== 0) return rankDiff;
           if (!a.lastUsedAt && !b.lastUsedAt) return (a.priority || 999) - (b.priority || 999);
           if (!a.lastUsedAt) return -1;
           if (!b.lastUsedAt) return 1;
@@ -192,10 +210,21 @@ export async function getProviderCredentials(provider, excludeConnectionIds = nu
       }
     } else {
       // Default: fill-first (already sorted by priority in getProviderConnections)
-      connection = availableConnections[0];
+      const sorted = [...availableConnections].sort((a, b) => {
+        const rankDiff = getAccountHealthRank(a) - getAccountHealthRank(b);
+        if (rankDiff !== 0) return rankDiff;
+        return (a.priority || 999) - (b.priority || 999);
+      });
+      connection = sorted[0];
     }
 
-    const resolvedProxy = await resolveConnectionProxyConfig(connection.providerSpecificData || {});
+    const defaultProxyPoolId = providerOverride.proxyPoolId || settings.providerStrategies?.[providerId]?.proxyPoolId || null;
+    const connPsd = connection.providerSpecificData || {};
+    const effectivePsd = {
+      ...connPsd,
+      proxyPoolId: connPsd.proxyPoolId || defaultProxyPoolId || null,
+    };
+    const resolvedProxy = await resolveConnectionProxyConfig(effectivePsd);
 
     return {
       authType: connection.authType,
@@ -361,6 +390,24 @@ export function extractApiKey(request) {
 /**
  * Validate API key (optional - for local use can skip)
  */
+
+/**
+ * Check if request is an internal health/ping request signed with the machine CLI token
+ */
+export async function isInternalRequest(request) {
+  if (request && request[Symbol.for('9router.internal_request')] === true) {
+    return true;
+  }
+  const token = request?.headers?.get('x-9r-cli-token');
+  if (!token) return false;
+  try {
+    const expected = await getConsistentMachineId('9r-cli-auth');
+    return Boolean(expected && token === expected);
+  } catch {
+    return false;
+  }
+}
+
 export async function isValidApiKey(apiKey) {
   if (!apiKey) return false;
   return await validateApiKey(apiKey);
