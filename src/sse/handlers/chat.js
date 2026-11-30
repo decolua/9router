@@ -27,6 +27,8 @@ import { updateProviderCredentials, checkAndRefreshToken } from "../services/tok
 import { getProjectIdForConnection } from "open-sse/services/projectId.js";
 import { stripModelContextMarker } from "open-sse/utils/modelMarkers.js";
 import { getKeyAccessContext, enforceKeyAccess, filterAdapterModels } from "../services/keyAccess.js";
+import { isModelScheduledDisabled } from "@/lib/modelSchedule.js";
+import { getProviderAlias } from "@/shared/constants/providers.js";
 import { resolveSmartChoice } from "../services/systemoneRouter.js";
 
 /**
@@ -192,6 +194,24 @@ export async function handleChat(request, clientRawRequest = null) {
  */
 async function handleSingleModelChat(body, modelStr, clientRawRequest = null, request = null, apiKey = null, requestedModel = null) {
   const modelInfo = await getModelInfo(modelStr);
+
+  // 高峰期规避：模型在当前时段被定时开关禁用时，返回明确 503（而非静默失败）。
+  // 仅拦截直连单模型请求；combo 成员由列表层隐藏，回退逻辑本次不改（见 SPEC 边界情况）。
+  if (modelInfo?.provider) {
+    const alias = getProviderAlias(modelInfo.provider) || modelInfo.provider;
+    try {
+      if (await isModelScheduledDisabled(alias, modelInfo.model || modelStr)) {
+        log.warn("CHAT", `Model "${modelStr}" scheduled-disabled for provider "${alias}" in current window`);
+        return unavailableResponse(
+          HTTP_STATUS.SERVICE_UNAVAILABLE,
+          `模型 ${modelStr} 在当前时段已被定时禁用（高峰期规避），请改用其他模型`,
+        );
+      }
+    } catch (e) {
+      // fail-open：定时开关读取异常时不影响正常路由
+      log.warn("CHAT", `Model schedule check failed (fail-open): ${e?.message || e}`);
+    }
+  }
 
   // If provider is null, this might be a combo name - check and handle
   if (!modelInfo.provider) {
