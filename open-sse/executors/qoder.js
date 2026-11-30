@@ -310,6 +310,12 @@ async function buildQoderRequestBody({ model, body, credentials, log, proxyOptio
     maxTokens = body.max_completion_tokens;
   }
 
+  const parameters = { max_tokens: maxTokens };
+  const responseFormat = body.response_format;
+  if (site?.supportsResponseFormat && (responseFormat?.type === "json_object" || responseFormat?.type === "json_schema")) {
+    parameters.response_format = responseFormat;
+  }
+
   const lastUser = lastUserText(messages);
   const psd = credentials.providerSpecificData || {};
   const sessionId = stableHash("qoder-session", psd.userId, qoderKey);
@@ -352,7 +358,7 @@ async function buildQoderRequestBody({ model, body, credentials, log, proxyOptio
       system: systemText,
       messages,
       tools: Array.isArray(tools) ? tools : [],
-      parameters: { max_tokens: maxTokens },
+      parameters,
       chat_context: {
         chatPrompt: "",
         imageUrls: null,

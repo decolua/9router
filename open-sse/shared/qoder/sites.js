@@ -16,6 +16,7 @@
  *              /algo/api/v2/model/list array this site reads its catalog from
  *   deviceFlow device-flow specifics: redirectUri (null ⇒ omit redirect_uri)
  *   catalog    model catalog fallback (503) and site-specific model list path
+ *   supportsResponseFormat  whether native chat accepts parameters.response_format
  *   usage      quota endpoint: kind "quotaApi" (default) or "accountContext";
  *              path overrides the account-context endpoint (kind only)
  *   pat        whether personal access tokens (pt-…) are supported
@@ -81,6 +82,7 @@ export const QODER_SITE_QWENWORK = Object.freeze({
     login: "https://gateway.qwenwork.cn/device/selectAccounts",
     website: "https://qwenwork.cn",
   },
+  supportsResponseFormat: true,
   cosy: Object.freeze({
     // QwenWork's desktop client (QwenWorkCN.app) sends these COSY values;
     // rsaPublicKey is the same RSA key as Qoder's.
@@ -120,6 +122,7 @@ export const QODER_SITE_QWENWORK_ENTERPRISE = Object.freeze({
     login: "https://gateway.qwenwork.cn/device/selectAccounts",
     website: "https://qwenwork.cn",
   },
+  supportsResponseFormat: true,
   cosy: Object.freeze({
     // Same clientId/COSY values as the public cloud (magpie PR #319).
     clientType: "6",
