@@ -101,6 +101,55 @@ describe("enterprise routing (tokens never leave the domain)", () => {
   });
 });
 
+describe("QwenWork structured output", () => {
+  const jsonObject = { type: "json_object" };
+  const jsonSchema = {
+    type: "json_schema",
+    json_schema: {
+      name: "answer",
+      strict: true,
+      schema: {
+        type: "object",
+        properties: { answer: { type: "string" } },
+        required: ["answer"],
+        additionalProperties: false,
+      },
+    },
+  };
+
+  it.each([
+    ["qwenwork-enterprise", jsonSchema, jsonSchema],
+    ["qwenwork", jsonObject, jsonObject],
+    ["qwenwork-enterprise", { type: "text" }, undefined],
+    ["qoder-cn", jsonObject, undefined],
+  ])("maps the format for %s (%j)", async (provider, responseFormat, expected) => {
+    globalThis.__stubFetch = async (url) => {
+      if (new URL(url).pathname.endsWith("/model/list")) {
+        const models = [{ key: "flash", enable: true }];
+        return Response.json({ chat: models, qwork: models });
+      }
+      return new Response('data: {"statusCodeValue":200,"body":"[DONE]"}\n\n', {
+        headers: { "Content-Type": "text/event-stream" },
+      });
+    };
+
+    const { response, transformedBody } = await new QoderExecutor(provider).execute({
+      model: "flash",
+      body: { messages: [{ role: "user", content: "Return JSON." }], response_format: responseFormat },
+      credentials: provider === "qwenwork-enterprise"
+        ? ENT_CREDS
+        : { accessToken: "dt-format-token", providerSpecificData: { userId: "u-format" } },
+      stream: true,
+    });
+
+    expect(response.ok).toBe(true);
+    await response.text();
+    expect(transformedBody).not.toHaveProperty("response_format");
+    if (expected) expect(transformedBody.parameters.response_format).toEqual(expected);
+    else expect(transformedBody.parameters).not.toHaveProperty("response_format");
+  });
+});
+
 describe("enterprise token refresh (3.6)", () => {
   const executor = new QoderExecutor("qwenwork-enterprise");
 
