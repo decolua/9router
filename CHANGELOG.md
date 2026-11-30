@@ -1,8 +1,11 @@
-# 2026-11-30 · 5 changes
+# 2026-11-30 · 6 changes
 
 ## Features
 - **General**: spend caps, insights, metrics, replay, snippets; drop Test Connection buttons
 - **CLI tools**: mirror provider service kinds and connection count in model picker headers
+- **Gemini free**: preset 1-6, custom ids, system prompt, web search, vision parts
+  - PRESETS maps 1..6 onto the advertised ids; unknown ids pass through as customModelId (relay clamps them to flash-lite and echoes the id back)
+  - system messages / body.system become upstream systemInstruction, prefixed with a per-model default persona web_search tool declarations or webSearch/web_search flags set webSearch OpenAI image_url parts converted to r...
 - **Providers**: add Gemini Free (anonymous) executor and FreePI keyless web search
   - gemini-free: no-credential provider on the unauth shelf; relay-backed streaming with cookie passthrough to the existing GeminiWebExecutor freepi-search: JSON-RPC tools/call web_search at api.freepi.ai/mcp/web, no auth...
   - and route them through the generic registry-driven refresh
