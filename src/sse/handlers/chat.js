@@ -275,6 +275,9 @@ async function handleSingleModelChat(body, modelStr, clientRawRequest = null, re
   // every single-model request threw ReferenceError: sessionId is not defined.
   const session = resolveSessionIdentity({ headers: clientRawRequest?.headers, body });
   const sessionId = session?.sessionId || null;
+  // phase clock for waterfall hops; declared here too because this function is
+  // called from the single-model path, not from _handleChat's scope.
+  const __phaseStart = performance.now();
   const modelInfo = await getModelInfo(modelStr);
 
   // If provider is null, this might be a combo name - check and handle.

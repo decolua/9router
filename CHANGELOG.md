@@ -1,7 +1,10 @@
-# 2026-11-30 · 1 change
+# 2026-11-30 · 2 changes
 
 ## Features
 - **General**: spend caps, insights, metrics, replay, snippets; drop Test Connection buttons
+
+## Fixes
+- **Chat**: declare __phaseStart in handleSingleModelChat — freepi/single-model requests returned 500
 
 ---
 
