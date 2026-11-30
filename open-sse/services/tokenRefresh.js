@@ -19,9 +19,6 @@ import {
   refreshWindsurfToken,
   refreshMiniMaxCodeToken,
   refreshNousToken,
-  refreshGlmToken,
-  refreshZcodeToken,
-  refreshJetBrainsToken,
   classifyOAuthRefreshError,
 } from "./tokenRefresh/providers.js";
 import { refreshAwsQuickToken } from "./tokenRefresh/aws-quick.js";
@@ -45,9 +42,6 @@ export {
   refreshWindsurfToken,
   refreshMiniMaxCodeToken,
   refreshNousToken,
-  refreshGlmToken,
-  refreshZcodeToken,
-  refreshJetBrainsToken,
   refreshAwsQuickToken,
   classifyOAuthRefreshError,
 };
@@ -172,15 +166,17 @@ const REFRESH_HANDLERS = {
   "minimax-code": (c, log) => refreshMiniMaxCodeToken("minimax-code", c.refreshToken, log),
   "minimax-code-global": (c, log) => refreshMiniMaxCodeToken("minimax-code-global", c.refreshToken, log),
   nous: (c, log) => refreshNousToken(c.refreshToken, log),
-  glm: (c, log) => refreshGlmToken(c.refreshToken, c, log),
-  zcode: (c, log) => refreshZcodeToken(c.refreshToken, c, log),
+  // glm/zcode/jetbrains (and its aliases) refresh through the generic
+  // registry-driven flow: their tokenUrl/clientId live in config/providers.js.
+  glm: (c, log) => refreshAccessToken("glm", c.refreshToken, c, log),
+  zcode: (c, log) => refreshAccessToken("zcode", c.refreshToken, c, log),
   // Amazon Quick: AWS SSO OIDC with camelCase JSON body; RT rotates on every
   // refresh (returned merged — chatCore persists it via onCredentialsRefreshed).
   "aws-quick": (c, log) => refreshAwsQuickToken(c.refreshToken, c.providerSpecificData, log),
-  jetbrains: (c, log) => refreshJetBrainsToken(c.refreshToken, c, log),
-  jb: (c, log) => refreshJetBrainsToken(c.refreshToken, c, log),
-  grazie: (c, log) => refreshJetBrainsToken(c.refreshToken, c, log),
-  junie: (c, log) => refreshJetBrainsToken(c.refreshToken, c, log),
+  jetbrains: (c, log) => refreshAccessToken("jetbrains", c.refreshToken, c, log),
+  jb: (c, log) => refreshAccessToken("jb", c.refreshToken, c, log),
+  grazie: (c, log) => refreshAccessToken("grazie", c.refreshToken, c, log),
+  junie: (c, log) => refreshAccessToken("junie", c.refreshToken, c, log),
   vertex: vertexRefreshHandler,
   "vertex-partner": vertexRefreshHandler
 };

@@ -1,0 +1,32 @@
+// FreePi Web Search — keyless MCP web_search endpoint (api.freepi.ai/mcp/web).
+export default {
+  id: "freepi-search",
+  alias: "fpsearch",
+  aliases: ["freepi-search", "fp-search"],
+  uiAlias: "fpsearch",
+  display: {
+    name: "FreePI Search",
+    icon: "travel_explore",
+    color: "#3B82F6",
+    textIcon: "FS",
+    website: "https://freepi.ai/search",
+    notice: { signupUrl: "https://freepi.ai" },
+  },
+  category: "freeTier",
+  authType: "none",
+  noAuth: true,
+  serviceKinds: ["webSearch"],
+  searchConfig: {
+    baseUrl: "https://api.freepi.ai/mcp/web",
+    method: "POST",
+    authType: "none",
+    authHeader: "none",
+    costPerQuery: 0,
+    freeMonthlyQuota: 999999,
+    searchTypes: ["web", "news"],
+    defaultMaxResults: 5,
+    maxMaxResults: 20,
+    timeoutMs: 20000,
+    cacheTTLMs: 180000,
+  },
+};

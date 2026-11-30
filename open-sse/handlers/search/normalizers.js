@@ -212,6 +212,30 @@ function normalizeSearxng(data, _query, _searchType) {
   return { results, totalResults: results.length };
 }
 
+function normalizeFreepiSearch(data, _query, _searchType) {
+  const now = new Date().toISOString();
+  const raw = Array.isArray(data?.result?.content)
+    ? data.result.content.find((c) => c?.type === "text")?.text || ""
+    : "";
+  // The MCP tool answers with a plain text list: "1. Title\nURL\nsnippet".
+  const body = raw.replace(/^\s*Note:[\s\S]*?\n\n/, "");
+  const blocks = body.split(/\n(?=\d+\.\s)/).map((b) => b.trim()).filter(Boolean);
+  const results = blocks.map((block, idx) => {
+    let lines = block.split("\n");
+    const head = lines.shift()?.replace(/^\d+\.\s*/, "").trim() || "";
+    let url = "";
+    if (lines[0] && /^https?:\/\//.test(lines[0].trim())) url = lines.shift().trim();
+    if (!url) {
+      const m = block.match(/https?:\/\/\S+/);
+      url = m ? m[0] : "";
+      if (m) lines = lines.map((l) => l.replace(m[0], "").trim()).filter(Boolean);
+    }
+    const snippet = lines.join(" ").replace(/\s+/g, " ").trim();
+    return makeResult("freepi-search", { title: head, url, snippet }, idx, now);
+  }).filter((r) => r.url || r.title);
+  return { results, totalResults: results.length };
+}
+
 function normalizeXquik(data, _query, _searchType) {
   const now = new Date().toISOString();
   const items = Array.isArray(data.tweets) ? data.tweets : [];
@@ -306,6 +330,7 @@ const NORMALIZERS = {
   "searchapi": normalizeSearchApi,
   "youcom": normalizeYouCom,
   "searxng": normalizeSearxng,
+  "freepi-search": normalizeFreepiSearch,
   "xquik": normalizeXquik,
   "tinyfish": normalizeTinyfish,
   "ollama-search": normalizeOllamaSearch,

@@ -1,8 +1,11 @@
-# 2026-11-30 · 4 changes
+# 2026-11-30 · 5 changes
 
 ## Features
 - **General**: spend caps, insights, metrics, replay, snippets; drop Test Connection buttons
 - **CLI tools**: mirror provider service kinds and connection count in model picker headers
+- **Providers**: add Gemini Free (anonymous) executor and FreePI keyless web search
+  - gemini-free: no-credential provider on the unauth shelf; relay-backed streaming with cookie passthrough to the existing GeminiWebExecutor freepi-search: JSON-RPC tools/call web_search at api.freepi.ai/mcp/web, no auth...
+  - and route them through the generic registry-driven refresh
 
 ## Fixes
 - **Chat**: declare __phaseStart in handleSingleModelChat — freepi/single-model requests returned 500

@@ -3,6 +3,7 @@ import { AzureExecutor } from "./azure.js";
 import { BedrockExecutor } from "./bedrock.js";
 import { GeminiCLIExecutor } from "./gemini-cli.js";
 import { GeminiWebExecutor } from "./gemini-web.js";
+import { GeminiFreeExecutor } from "./gemini-free.js";
 import { GithubExecutor } from "./github.js";
 import { IFlowExecutor } from "./iflow.js";
 import { QoderExecutor } from "./qoder.js";
@@ -49,6 +50,8 @@ const executors = {
   azure: new AzureExecutor(),
   "gemini-cli": new GeminiCLIExecutor(),
   "gemini-web": new GeminiWebExecutor(),
+  "gemini-free": new GeminiFreeExecutor(),
+  gfree: new GeminiFreeExecutor(),
   gweb: new GeminiWebExecutor(),
   "gemini-cookie": new GeminiWebExecutor(),
   github: new GithubExecutor(),

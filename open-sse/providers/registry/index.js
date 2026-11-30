@@ -181,6 +181,9 @@ import p179 from "./orcarouter.js";
 import p180 from "./atlascloud.js";
 import p181 from "./xkiro.js";
 import p182 from "./opper.js";
+import p183 from "./ccode.js";
+import p184 from "./gemini-free.js";
+import p185 from "./freepi-search.js";
 
 export default [
   p0,
@@ -365,4 +368,7 @@ export default [
   p180,
   p181,
   p182,
+  p183,
+  p184,
+  p185,
 ];
