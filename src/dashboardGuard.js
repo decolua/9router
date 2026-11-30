@@ -1,6 +1,4 @@
 import { NextResponse } from "next/server";
-import { getSettings, validateApiKey } from "@/lib/localDb";
-import { getConsistentMachineId } from "@/shared/utils/machineId";
 import { verifyDashboardAuthToken } from "@/lib/auth/dashboardSession";
 import { hasTrustedPeerHeaders } from "@/lib/auth/trustedPeer";
 
@@ -9,7 +7,14 @@ const CLI_TOKEN_SALT = "9r-cli-auth";
 
 let cachedCliToken = null;
 async function getCliToken() {
-  if (!cachedCliToken) cachedCliToken = await getConsistentMachineId(CLI_TOKEN_SALT);
+  if (!cachedCliToken) {
+    try {
+      const { getConsistentMachineId } = await import("@/shared/utils/machineId");
+      cachedCliToken = await getConsistentMachineId(CLI_TOKEN_SALT);
+    } catch {
+      cachedCliToken = null;
+    }
+  }
   return cachedCliToken;
 }
 
@@ -155,7 +160,12 @@ function extractApiKey(request) {
 async function hasValidApiKey(request) {
   const apiKey = extractApiKey(request);
   if (!apiKey) return false;
-  return await validateApiKey(apiKey);
+  try {
+    const { validateApiKey } = await import("@/lib/localDb");
+    return await validateApiKey(apiKey);
+  } catch {
+    return false;
+  }
 }
 
 async function canAccessPublicLlmApi(request) {
@@ -172,13 +182,21 @@ async function canAccessLocalOnlyRoute(request) {
 }
 
 async function hasValidToken(request) {
-  const token = request.cookies.get("auth_token")?.value;
+  let token = request.cookies.get("auth_token")?.value;
+  if (!token) {
+    const cookieHeader = request.headers.get("cookie");
+    if (cookieHeader) {
+      const match = cookieHeader.match(/(?:^|;\s*)auth_token=([^;]+)/);
+      if (match) token = decodeURIComponent(match[1].trim());
+    }
+  }
   return await verifyDashboardAuthToken(token);
 }
 
 // Read settings directly from DB to avoid self-fetch deadlock in proxy
 async function loadSettings() {
   try {
+    const { getSettings } = await import("@/lib/localDb");
     return await getSettings();
   } catch {
     return null;
@@ -267,13 +285,8 @@ export async function proxy(request) {
     if (!requireLogin) return NextResponse.next();
 
     // Verify JWT token
-    const token = request.cookies.get("auth_token")?.value;
-    if (token) {
-      if (await verifyDashboardAuthToken(token)) {
-        return NextResponse.next();
-      } else {
-        return NextResponse.redirect(new URL("/login", request.url));
-      }
+    if (await hasValidToken(request)) {
+      return NextResponse.next();
     }
 
     return NextResponse.redirect(new URL("/login", request.url));

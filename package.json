@@ -7,13 +7,17 @@
     "node": ">=20.18.1"
   },
   "scripts": {
-    "dev": "next dev --port 20127",
-    "dev:webpack": "next dev --webpack --port 20127",
-    "build": "next build --webpack",
-    "postbuild": "node scripts/copy-standalone-assets.mjs",
+    "dev": "next dev --webpack --port 20128",
+    "dev:webpack": "next dev --webpack --port 20128",
+    "build": "node scripts/patch-nft.cjs && opennextjs-cloudflare build && node scripts/patch-nft.cjs",
+    "build:next": "node --max-old-space-size=6144 ./node_modules/next/dist/bin/next build --webpack",
+    "postbuild:next": "node scripts/copy-standalone-assets.mjs",
     "postbuild:bun": "node scripts/copy-standalone-assets.mjs",
-    "start": "node custom-server.js --port 20127",
-    "dev:bun": "bun --bun next dev --webpack --port 20127",
+    "start": "node custom-server.js --port 20128",
+    "build:worker": "node scripts/patch-nft.cjs && opennextjs-cloudflare build && node scripts/patch-nft.cjs",
+    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy": "node scripts/patch-nft.cjs && opennextjs-cloudflare build && node scripts/patch-nft.cjs && opennextjs-cloudflare deploy",
+    "dev:bun": "bun --bun next dev --webpack --port 20128",
     "build:bun": "bun --bun next build --webpack",
     "start:bun": "bun ./.next/standalone/custom-server.js",
     "cli:pack": "npm --prefix cli run pack:cli",
@@ -61,12 +65,14 @@
   "comment_aws_sdk_credential_providers": "kept in optionalDependencies (npm still installs these by default) and imported lazily in shared/awsCredentials.js — only AWS Bedrock connections using profile/SSO mode need it; static accessKeyId/secretAccessKey connections never load it",
   "comment_playwright_core": "devDependency only (keeps end-user installs small); open-sse/services/lazyRuntime.js downloads it + wreq-js on first use into <DATA_DIR>/runtime. playwright-core ships no browser binaries (run `npx playwright-core install chromium` or point OBSCURA_CDP_ENDPOINT/cloakbrowser at a stealth engine)",
   "devDependencies": {
+    "@opennextjs/cloudflare": "^1.20.6",
     "@tailwindcss/postcss": "^4.1.18",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "playwright-core": "^1.62.1",
     "postcss": "^8.5.6",
     "tailwindcss": "^4",
+    "wrangler": "^4.140.0",
     "wreq-js": "^3.2.0"
   },
   "overrides": {

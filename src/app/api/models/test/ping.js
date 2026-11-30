@@ -4,6 +4,13 @@ import { getModelMeta } from "open-sse/config/providerModels.js";
 import { unwrapClineEnvelope } from "open-sse/shared/clineEnvelope.js";
 import { UPDATER_CONFIG } from "@/shared/constants/config";
 import { getConsistentMachineId } from "@/shared/utils/machineId";
+import { handleChat } from "@/sse/handlers/chat.js";
+import { handleEmbeddings } from "@/sse/handlers/embeddings.js";
+import { handleImageGeneration } from "@/sse/handlers/imageGeneration.js";
+import { handleStt } from "@/sse/handlers/stt.js";
+import { handleSystemone } from "@/sse/handlers/systemone.js";
+import { GET as getProviderModelsRoute } from "@/app/api/providers/[id]/models/route.js";
+import { initTranslators } from "open-sse/translator/index.js";
 
 const CLI_TOKEN_SALT = "9r-cli-auth";
 
@@ -56,12 +63,88 @@ async function getInternalHeaders() {
   return headers;
 }
 
+
+const INTERNAL_REQUEST_SYMBOL = Symbol.for("9router.internal_request");
+
+let translatorsInitialized = false;
+async function ensureTranslators() {
+  if (!translatorsInitialized) {
+    await initTranslators();
+    translatorsInitialized = true;
+  }
+}
+
+export async function internalFetch(url, options = {}) {
+  if (typeof globalThis.fetch?.mock !== "undefined") {
+    return globalThis.fetch(url, options);
+  }
+
+  const parsedUrl = new URL(url, "http://localhost");
+  const pathname = parsedUrl.pathname;
+
+  try {
+    if (pathname === "/api/v1/chat/completions") {
+      await ensureTranslators();
+      const req = new Request(parsedUrl.toString(), options);
+      req[INTERNAL_REQUEST_SYMBOL] = true;
+      return await handleChat(req);
+    }
+    if (pathname === "/api/v1/embeddings") {
+      await ensureTranslators();
+      const req = new Request(parsedUrl.toString(), options);
+      req[INTERNAL_REQUEST_SYMBOL] = true;
+      return await handleEmbeddings(req);
+    }
+    if (pathname === "/api/v1/images/generations") {
+      await ensureTranslators();
+      const req = new Request(parsedUrl.toString(), options);
+      req[INTERNAL_REQUEST_SYMBOL] = true;
+      return await handleImageGeneration(req);
+    }
+    if (pathname === "/api/v1/audio/transcriptions") {
+      await ensureTranslators();
+      const req = new Request(parsedUrl.toString(), options);
+      req[INTERNAL_REQUEST_SYMBOL] = true;
+      return await handleStt(req);
+    }
+    if (pathname === "/api/v1/systemone") {
+      await ensureTranslators();
+      const req = new Request(parsedUrl.toString(), options);
+      req[INTERNAL_REQUEST_SYMBOL] = true;
+      return await handleSystemone(req);
+    }
+
+    const matchModels = pathname.match(/^\/api\/providers\/([^/]+)\/models$/);
+    if (matchModels) {
+      const req = new Request(parsedUrl.toString(), options);
+      req[INTERNAL_REQUEST_SYMBOL] = true;
+      return await getProviderModelsRoute(req, { params: Promise.resolve({ id: matchModels[1] }) });
+    }
+  } catch (err) {
+    return new Response(JSON.stringify({ error: { message: err?.message || String(err) } }), {
+      status: 500,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+
+  const hostname = parsedUrl.hostname;
+  const isSelf = hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1" || hostname.endsWith(".workers.dev");
+  if (isSelf) {
+    return new Response(JSON.stringify({ error: { message: `No internal handler for route: ${pathname}` } }), {
+      status: 404,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+
+  return globalThis.fetch(url, options);
+}
+
 export async function pingModelByKind(model, kind, baseUrl = `http://127.0.0.1:${process.env.PORT || UPDATER_CONFIG.appPort}`) {
   const headers = await getInternalHeaders();
   const start = Date.now();
 
   if (kind === "embedding") {
-    const res = await fetch(`${baseUrl}/api/v1/embeddings`, {
+    const res = await internalFetch(`${baseUrl}/api/v1/embeddings`, {
       method: "POST",
       headers,
       body: JSON.stringify({ model, input: "test" }),
@@ -84,7 +167,7 @@ export async function pingModelByKind(model, kind, baseUrl = `http://127.0.0.1:$
   }
 
   if (kind === "image") {
-    const res = await fetch(`${baseUrl}/api/v1/images/generations`, {
+    const res = await internalFetch(`${baseUrl}/api/v1/images/generations`, {
       method: "POST",
       headers,
       body: JSON.stringify({ model, prompt: "test" }),
@@ -113,7 +196,7 @@ export async function pingModelByKind(model, kind, baseUrl = `http://127.0.0.1:$
     form.append("file", sampleAudio, "test.wav");
     form.append("model", model);
 
-    const res = await fetch(`${baseUrl}/api/v1/audio/transcriptions`, {
+    const res = await internalFetch(`${baseUrl}/api/v1/audio/transcriptions`, {
       method: "POST",
       headers: Object.fromEntries(Object.entries(headers).filter(([key]) => key.toLowerCase() !== "content-type")),
       body: form,
@@ -144,7 +227,8 @@ export async function pingModelByKind(model, kind, baseUrl = `http://127.0.0.1:$
     const meta = resolvedProvider ? (getModelMeta(resolvedProvider, rawModelId) || getModelMeta(rawProvider, rawModelId)) : null;
     const isFieldsShape = meta?.payloadShape === "fields";
 
-    const res = await fetch(`${baseUrl}/api/v1/systemone`, {
+    const res = await internalFetch(`${baseUrl}/api/v1/systemone`, {
+
       method: "POST",
       headers,
       body: JSON.stringify({
@@ -191,7 +275,7 @@ export async function pingModelByKind(model, kind, baseUrl = `http://127.0.0.1:$
     return { ok: true, latencyMs, error: null, status: res.status };
   }
 
-  const res = await fetch(`${baseUrl}/api/v1/chat/completions`, {
+  const res = await internalFetch(`${baseUrl}/api/v1/chat/completions`, {
     method: "POST",
     headers,
     body: JSON.stringify({
@@ -203,6 +287,7 @@ export async function pingModelByKind(model, kind, baseUrl = `http://127.0.0.1:$
       max_tokens: 1024,
       stream: false,
       messages: [{ role: "user", content: "hi" }],
+      reasoning_effort: "low",
     }),
     signal: AbortSignal.timeout(15000),
   });

@@ -109,7 +109,7 @@ const getPageInfo = (pathname) => {
   if (pathname.includes("/mitm"))
     return {
       title: "MITM Proxy",
-      description: "Intercept CLI tool traffic and route through 9Router",
+      description: "Intercept CLI tool traffic and route through AI Router Proxy",
       icon: "security",
       breadcrumbs: [],
     };
@@ -137,7 +137,7 @@ const getPageInfo = (pathname) => {
   if (pathname.includes("/skills"))
     return {
       title: "Agent Skills",
-      description: "Copy a link and paste to your AI to use 9Router — no install needed",
+      description: "Copy a link and paste to your AI to use AI Router Proxy — no install needed",
       icon: "extension",
       breadcrumbs: [],
     };
@@ -146,6 +146,13 @@ const getPageInfo = (pathname) => {
       title: "Endpoint",
       description: "API endpoint configuration",
       icon: "api",
+      breadcrumbs: [],
+    };
+  if (pathname.includes("/cloudflare"))
+    return {
+      title: "Cloudflare Limits",
+      description: "Cloudflare Workers, D1, KV, and Pages quotas & runtime boundaries",
+      icon: "cloud",
       breadcrumbs: [],
     };
   if (pathname.includes("/profile"))

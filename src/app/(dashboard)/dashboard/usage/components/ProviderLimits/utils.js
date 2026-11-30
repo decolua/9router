@@ -20,6 +20,8 @@ export const QUOTA_SORT_OPTIONS = [
   { value: "remaining-asc", label: "% quota: low to high" },
   { value: "remaining-desc", label: "% quota: high to low" },
 ];
+export const QUOTA_FETCH_CONCURRENCY = 3;
+export const QUOTA_FETCH_DELAY_MS = 60;
 
 // ─── Pure helpers ─────────────────────────────────────────────────────────────
 export function getConnectionLabel(connection) {
@@ -188,6 +190,50 @@ export function getPaginationPageValue(dataPagination, fallbackPage) {
 
 export function getProviderOptions(dataProviderOptions) {
   return dataProviderOptions || [];
+}
+
+/**
+ * Execute an async worker on a collection of items with controlled concurrency
+ * and optional delay between items to avoid swamping edge / Worker runtimes.
+ *
+ * @param {Array<any>} items
+ * @param {number} concurrency - Max active concurrent promises
+ * @param {(item: any, index: number) => Promise<any>} fn - Async task
+ * @param {number} [delayBetweenTasksMs=0] - Delay after each task finishes
+ * @param {(() => boolean)|null} [isCancelled=null] - Optional cancellation check
+ * @returns {Promise<void>}
+ */
+export async function runWithConcurrency(
+  items,
+  concurrency = QUOTA_FETCH_CONCURRENCY,
+  fn,
+  delayBetweenTasksMs = QUOTA_FETCH_DELAY_MS,
+  isCancelled = null,
+) {
+  if (!items || items.length === 0) return;
+  const queue = items.map((item, index) => ({ item, index }));
+
+  const worker = async () => {
+    while (queue.length > 0) {
+      if (isCancelled && isCancelled()) break;
+      const next = queue.shift();
+      if (!next) break;
+
+      try {
+        await fn(next.item, next.index);
+      } catch (err) {
+        console.error("runWithConcurrency task failed:", err);
+      }
+
+      if (isCancelled && isCancelled()) break;
+      if (delayBetweenTasksMs > 0 && queue.length > 0) {
+        await new Promise((resolve) => setTimeout(resolve, delayBetweenTasksMs));
+      }
+    }
+  };
+
+  const workerCount = Math.min(concurrency, items.length);
+  await Promise.all(Array.from({ length: workerCount }, worker));
 }
 
 export async function reconcileConnectionsPage(fetchConnections, targetPage) {

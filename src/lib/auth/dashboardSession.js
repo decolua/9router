@@ -9,19 +9,48 @@ import { getSettings } from "@/lib/localDb";
 const DEFAULT_PASSWORD = "123456";
 const SESSION_MAX_AGE_SEC = 24 * 60 * 60;
 
+function isCloudflareWorker() {
+  try {
+    if (typeof WebSocketPair !== "undefined") return true;
+    if (typeof navigator !== "undefined" && navigator?.userAgent === "Cloudflare-Workers") return true;
+    if (process.env.OPENNEXT_CLOUDFLARE === "1") return true;
+  } catch {}
+  return false;
+}
+
 function loadJwtSecret() {
+  const cfCtx = globalThis[Symbol.for("__cloudflare-context__")];
+  if (cfCtx?.env?.JWT_SECRET) return cfCtx.env.JWT_SECRET;
   if (process.env.JWT_SECRET) return process.env.JWT_SECRET;
+
+  // On Cloudflare Workers / serverless edge, filesystem is unavailable.
+  // Use a deterministic fallback stored in globalThis to stay stable within the isolate,
+  // but warn loudly — callers should set JWT_SECRET env var for cross-isolate consistency.
+  if (isCloudflareWorker()) {
+    if (!globalThis.__jwtSecretFallback) {
+      globalThis.__jwtSecretFallback = crypto.randomBytes(32).toString("hex");
+      console.warn("[Auth] JWT_SECRET env var not set — using ephemeral secret. Sessions will not survive cold starts or cross middleware/server boundaries. Set JWT_SECRET in wrangler.jsonc vars.");
+    }
+    return globalThis.__jwtSecretFallback;
+  }
+
   const file = path.join(DATA_DIR, "jwt-secret");
   try {
     return fs.readFileSync(file, "utf8").trim();
   } catch {}
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-  const generated = crypto.randomBytes(32).toString("hex");
-  fs.writeFileSync(file, generated, { mode: 0o600 });
-  return generated;
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    const generated = crypto.randomBytes(32).toString("hex");
+    fs.writeFileSync(file, generated, { mode: 0o600 });
+    return generated;
+  } catch {
+    return crypto.randomBytes(32).toString("hex");
+  }
 }
 
-const SECRET = new TextEncoder().encode(loadJwtSecret());
+function getJwtSecretBytes() {
+  return new TextEncoder().encode(loadJwtSecret());
+}
 
 export function shouldUseSecureCookie(request) {
   const forceSecureCookie = process.env.AUTH_COOKIE_SECURE === "true";
@@ -35,13 +64,13 @@ export async function createDashboardAuthToken(claims = {}) {
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime("24h")
-    .sign(SECRET);
+    .sign(getJwtSecretBytes());
 }
 
 export async function verifyDashboardAuthToken(token) {
   if (!token) return false;
   try {
-    await jwtVerify(token, SECRET);
+    await jwtVerify(token, getJwtSecretBytes());
     return true;
   } catch {
     return false;
@@ -51,7 +80,7 @@ export async function verifyDashboardAuthToken(token) {
 export async function getDashboardAuthSession(token) {
   if (!token) return null;
   try {
-    const { payload } = await jwtVerify(token, SECRET);
+    const { payload } = await jwtVerify(token, getJwtSecretBytes());
     return payload;
   } catch {
     return null;

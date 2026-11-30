@@ -18,6 +18,23 @@ function hasClaudeCliHeader(headers) {
   return values.some((v) => typeof v === "string" && CLAUDE_UA_PROBE.test(v));
 }
 
+const NATIVE_FETCH = Symbol.for("9router.native_fetch");
+const nativeFetch = globalThis[NATIVE_FETCH] || globalThis.fetch;
+if (!globalThis[NATIVE_FETCH] && typeof nativeFetch === "function") {
+  globalThis[NATIVE_FETCH] = nativeFetch;
+}
+
+export function isCloudflareWorker() {
+  try {
+    if (typeof WebSocketPair !== "undefined") return true;
+    if (typeof navigator !== "undefined" && navigator?.userAgent === "Cloudflare-Workers") return true;
+    if (typeof EdgeRuntime !== "undefined") return true;
+    if (globalThis[Symbol.for("__cloudflare-context__")]) return true;
+    if (process.env.OPENNEXT_CLOUDFLARE === "1") return true;
+  } catch {}
+  return false;
+}
+
 const proxyDispatchers = new Map();
 const directDispatchers = new Map();
 
@@ -40,6 +57,10 @@ export function isStaleSocketError(error) {
 // to match within one undici version.
 let undiciFetch = null;
 async function rawFetch(url, options) {
+  if (isCloudflareWorker()) {
+    const { dispatcher, ...cleanOptions } = options || {};
+    return nativeFetch(url, cleanOptions);
+  }
   undiciFetch ??= (await import("undici")).fetch;
   return undiciFetch(url, options);
 }
@@ -382,9 +403,17 @@ async function fetchWithTlsFallback(url, options, proxyUrl, forceFreshSocket = f
     // Protocol adapters may need Node's HTTP/1 transport on the direct path.
     // Keep proxy/no-proxy resolution and strict-proxy enforcement here.
     if (!proxyUrl && options.directFetch) return await options.directFetch(url, options);
+
+    if (isCloudflareWorker()) {
+      return await rawFetch(url, options);
+    }
+
     const dispatcher = await getDispatcher(proxyUrl, false, forceFreshSocket);
     return await rawFetch(url, { ...options, dispatcher });
   } catch (err) {
+    if (isCloudflareWorker()) {
+      throw err;
+    }
     const isStrictSsl = options.strictTls === true || process.env.STRICT_SSL === "true" || process.env.STRICT_SSL === "1";
     if (!isStrictSsl && isTlsCertError(err)) {
       if (!isBodyReplaySafe(options.body)) {
@@ -524,7 +553,7 @@ export async function proxyAwareFetch(url, options = {}, proxyOptions = null) {
   }
 
   // MITM DNS bypass: for known MITM-intercepted hosts, resolve real IP to avoid DNS spoof
-  if (shouldBypassMitmDns(targetUrl)) {
+  if (!isCloudflareWorker() && shouldBypassMitmDns(targetUrl)) {
     if (proxyUrl) {
       // Proxy resolves DNS externally (not affected by /etc/hosts) — use proxy directly
       try {
@@ -547,6 +576,13 @@ export async function proxyAwareFetch(url, options = {}, proxyOptions = null) {
   }
 
   if (proxyUrl) {
+    if (isCloudflareWorker()) {
+      if (proxyOptions?.strictProxy === true) {
+        throw new Error("[ProxyFetch] Proxy required but failed: direct forward proxies are not supported on Cloudflare Workers edge (strictProxy=true)");
+      }
+      console.warn("[ProxyFetch] Direct forward proxies not supported on Cloudflare Workers edge; using direct native fetch");
+      return fetchWithTlsFallback(url, options, null, forceFreshSocket);
+    }
     try {
       return await fetchWithTlsFallback(url, options, proxyUrl, forceFreshSocket);
     } catch (proxyError) {
