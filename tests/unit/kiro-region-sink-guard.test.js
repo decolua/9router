@@ -20,6 +20,7 @@ describe("Kiro region sink guard", () => {
   });
 
   afterEach(() => {
+    vi.doUnmock("../../open-sse/utils/proxyFetch.js");
     global.fetch = originalFetch;
   });
 
@@ -48,7 +49,12 @@ describe("Kiro region sink guard", () => {
       ok: true,
       json: () => Promise.resolve({ accessToken: "a", refreshToken: "r", expiresIn: 3600 }),
     });
-    global.fetch = fetchMock;
+    // Token refresh goes through proxyAwareFetch (its own undici instance), so a
+    // global.fetch mock no longer intercepts it.
+    vi.doMock("../../open-sse/utils/proxyFetch.js", async (importOriginal) => ({
+      ...(await importOriginal()),
+      proxyAwareFetch: fetchMock,
+    }));
 
     const { refreshKiroToken } = await import("../../open-sse/services/tokenRefresh.js");
     await refreshKiroToken("refresh-token-region-guard", {
