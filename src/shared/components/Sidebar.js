@@ -312,22 +312,27 @@ export default function Sidebar({ onClose }) {
               </span>
             </a>
 
-            {/* 9English */}
-            <a
-              href="https://9english.net/"
-              target="_blank"
-              rel="noreferrer"
+            {/* Cloudflare Limits */}
+            <Link
+              href="/dashboard/cloudflare"
               onClick={onClose}
               className={cn(
                 "flex items-center gap-3 px-3 py-1 rounded-lg transition-all group w-full",
-                "text-text-muted hover:bg-surface-2 hover:text-text-main"
+                isActive("/dashboard/cloudflare")
+                  ? "bg-primary/10 text-primary"
+                  : "text-text-muted hover:bg-surface-2 hover:text-text-main"
               )}
             >
-              <span className="material-symbols-outlined text-[18px] group-hover:text-primary transition-colors">
-                translate
+              <span
+                className={cn(
+                  "material-symbols-outlined text-[18px]",
+                  isActive("/dashboard/cloudflare") ? "fill-1" : "group-hover:text-primary transition-colors"
+                )}
+              >
+                cloud
               </span>
-              <span className="text-[13px] font-medium">9English</span>
-            </a>
+              <span className="text-[13px] font-medium">Cloudflare Limits</span>
+            </Link>
 
             {/* Settings */}
             <Link

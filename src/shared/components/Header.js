@@ -148,6 +148,13 @@ const getPageInfo = (pathname) => {
       icon: "api",
       breadcrumbs: [],
     };
+  if (pathname.includes("/cloudflare"))
+    return {
+      title: "Cloudflare Limits",
+      description: "Cloudflare Workers, D1, KV, and Pages quotas & runtime boundaries",
+      icon: "cloud",
+      breadcrumbs: [],
+    };
   if (pathname.includes("/profile"))
     return {
       title: "Settings",
