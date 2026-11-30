@@ -10,7 +10,7 @@
     "dev": "next dev --webpack --port 20128",
     "dev:webpack": "next dev --webpack --port 20128",
     "build": "node scripts/patch-nft.cjs && opennextjs-cloudflare build && node scripts/patch-nft.cjs",
-    "build:next": "next build --webpack",
+    "build:next": "node --max-old-space-size=6144 ./node_modules/next/dist/bin/next build --webpack",
     "postbuild:next": "node scripts/copy-standalone-assets.mjs",
     "postbuild:bun": "node scripts/copy-standalone-assets.mjs",
     "start": "node custom-server.js --port 20128",

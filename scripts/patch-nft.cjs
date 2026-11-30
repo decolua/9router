@@ -11,30 +11,44 @@ if (fs.existsSync(globFile)) {
 }
 
 // 2. Patch @vercel/nft to:
-// a. Skip globbing asset directories outside project root (e.g. C:\Users\... when project is on D:\...)
-// b. Do not emit files outside this.base (prevents cross-drive invalid paths like D:\...\C:\... in .open-next)
-const nftFile = 'node_modules/next/dist/compiled/@vercel/nft/index.js';
+// a. Skip globbing asset directories outside project root (e.g. C:\\Users\\... when project is on D:\\...)
+// b. Do not emit files outside this.base (prevents cross-drive invalid paths like D:\\...\\C:\\... in .open-next)
+const nftFile = "node_modules/next/dist/compiled/@vercel/nft/index.js";
 if (fs.existsSync(nftFile)) {
-  let c = fs.readFileSync(nftFile, 'utf8');
+  let c = fs.readFileSync(nftFile, "utf8");
   
   // Patch emitAssetDirectory
-  const target1 = 'if(!r.analysis.emitGlobs)return;';
-  const patchMarker1 = '_rel.startsWith("..")';
-  if (!c.includes(patchMarker1)) {
-    const replacement1 = 'if(!r.analysis.emitGlobs)return;const _rel=a.default.relative(r.base,e);if(_rel.startsWith("..")||a.default.isAbsolute(_rel))return;';
-    c = c.replace(target1, replacement1);
+  if (!c.includes("_rel.startsWith(\"..\")")) {
+    if (c.includes("if(!s.analysis.emitGlobs)return;")) {
+      c = c.replace(
+        "if(!s.analysis.emitGlobs)return;",
+        "if(!s.analysis.emitGlobs)return;const _rel=o.default.relative(s.base,e);if(_rel.startsWith(\"..\")||o.default.isAbsolute(_rel))return;"
+      );
+    } else if (c.includes("if(!r.analysis.emitGlobs)return;")) {
+      c = c.replace(
+        "if(!r.analysis.emitGlobs)return;",
+        "if(!r.analysis.emitGlobs)return;const _rel=a.default.relative(r.base,e);if(_rel.startsWith(\"..\")||a.default.isAbsolute(_rel))return;"
+      );
+    }
   }
 
   // Patch emitFile to not emit files outside this.base
-  const target2 = 'e=(0,c.relative)(this.base,e);if(r){';
-  const patchMarker2 = 'if(e.startsWith("..")||(0,c.isAbsolute)(e))return false;';
-  if (!c.includes(patchMarker2)) {
-    const replacement2 = 'e=(0,c.relative)(this.base,e);if(e.startsWith("..")||(0,c.isAbsolute)(e))return false;if(r){';
-    c = c.replace(target2, replacement2);
+  if (!c.includes("if(e.startsWith(\"..\")||")) {
+    if (c.includes("e=(0,u.relative)(this.base,e);if(s){")) {
+      c = c.replace(
+        "e=(0,u.relative)(this.base,e);if(s){",
+        "e=(0,u.relative)(this.base,e);if(e.startsWith(\"..\")||(0,u.isAbsolute)(e))return false;if(s){"
+      );
+    } else if (c.includes("e=(0,c.relative)(this.base,e);if(r){")) {
+      c = c.replace(
+        "e=(0,c.relative)(this.base,e);if(r){",
+        "e=(0,c.relative)(this.base,e);if(e.startsWith(\"..\")||(0,c.isAbsolute)(e))return false;if(r){"
+      );
+    }
   }
 
   fs.writeFileSync(nftFile, c);
-  console.log('[patch-nft] Successfully patched @vercel/nft');
+  console.log("[patch-nft] Successfully patched @vercel/nft");
 }
 
 // 3. Patch @opennextjs copyTracedFiles to defensively skip invalid destination paths (e.g. cross-drive C: on Windows)
