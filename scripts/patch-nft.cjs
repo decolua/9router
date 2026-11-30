@@ -109,13 +109,69 @@ const openNextBundles = [
 for (const b of openNextBundles) {
   if (fs.existsSync(b)) {
     let bc = fs.readFileSync(b, 'utf8');
+    let changed = false;
     if (bc.includes('import_cookie.default.parse(cookieHeader)')) {
       bc = bc.replaceAll(
         'import_cookie.default.parse(cookieHeader)',
         '(import_cookie.parse || import_cookie.default?.parse)(cookieHeader)'
       );
+      changed = true;
+    }
+    if (bc.includes('p.endsWith("prefetch-hints"))return{}}')) {
+      bc = bc.replaceAll(
+        'p.endsWith("prefetch-hints"))return{}}',
+        'p.endsWith("prefetch-hints")||p.endsWith("preview-props"))return{}}'
+      );
+      changed = true;
+    }
+    // Fix Next 16.4+ custom cache handlers import error (file:/.next/None)
+    const cacheHandlerCondRegex = /globalThis\[handlersSetSymbol\]=new Set\(globalThis\[handlersMapSymbol\]\.values\(\)\),![a-zA-Z0-9_$]+\)return;/g;
+    if (cacheHandlerCondRegex.test(bc)) {
+      bc = bc.replaceAll(cacheHandlerCondRegex, "globalThis[handlersSetSymbol]=new Set(globalThis[handlersMapSymbol].values()),true)return;");
+      changed = true;
+    }
+    if (changed) {
       fs.writeFileSync(b, bc);
       console.log(`[patch-nft] Successfully patched ${b}`);
     }
+  }
+}
+
+// 5. Patch OpenNext load-manifest for Next 16.4+ (preview-props.json)
+const loadManifestPlugin = 'node_modules/@opennextjs/cloudflare/dist/cli/build/patches/plugins/load-manifest.js';
+if (fs.existsSync(loadManifestPlugin)) {
+  let lm = fs.readFileSync(loadManifestPlugin, 'utf8');
+  let changed = false;
+  if (!lm.includes('preview-props')) {
+    lm = lm.replace(
+      '**/{*-manifest,required-server-files,prefetch-hints}.json',
+      '**/{*-manifest,required-server-files,prefetch-hints,preview-props}.json'
+    );
+    lm = lm.replace(
+      'p.endsWith("prefetch-hints")',
+      'p.endsWith("prefetch-hints") || p.endsWith("preview-props")'
+    );
+    changed = true;
+  }
+  if (changed) {
+    fs.writeFileSync(loadManifestPlugin, lm);
+    console.log('[patch-nft] Successfully patched load-manifest.js');
+  }
+}
+
+// 6. Patch OpenNext next-server plugin for Next 16.4+ (prevent loadCustomCacheHandlers from iterating undefined outer vars)
+const nextServerPlugin = "node_modules/@opennextjs/cloudflare/dist/cli/build/patches/plugins/next-server.js";
+if (fs.existsSync(nextServerPlugin)) {
+  let ns = fs.readFileSync(nextServerPlugin, "utf8");
+  let changed = false;
+  const targetCode = "globalThis[handlersSetSymbol] = new Set(globalThis[handlersMapSymbol].values());";
+  const returnCode = "globalThis[handlersSetSymbol] = new Set(globalThis[handlersMapSymbol].values());\n  return;";
+  if (!ns.includes(returnCode) && ns.includes(targetCode)) {
+    ns = ns.replace(targetCode, returnCode);
+    changed = true;
+  }
+  if (changed) {
+    fs.writeFileSync(nextServerPlugin, ns);
+    console.log("[patch-nft] Successfully patched next-server.js createComposableCacheHandlersRule");
   }
 }
