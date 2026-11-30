@@ -35,10 +35,19 @@ function buildTargetUrl(base, path, search) {
   return target;
 }
 
-function forwardedHeaders(request, target) {
+const INTERNAL_AUTH_HEADERS = new Set([
+  "x-9r-cli-token",
+  "x-9r-peer-token",
+  "x-9r-real-ip",
+  "x-9r-via-proxy",
+]);
+
+export function forwardedHeaders(request, target) {
   const headers = new Headers(request.headers);
-  for (const header of headers.keys()) {
-    if (HOP_BY_HOP_HEADERS.has(header.toLowerCase())) headers.delete(header);
+  // Iterate over a copy: deleting while iterating Headers skips the next entry.
+  for (const header of [...headers.keys()]) {
+    const name = header.toLowerCase();
+    if (HOP_BY_HOP_HEADERS.has(name) || INTERNAL_AUTH_HEADERS.has(name)) headers.delete(header);
   }
   headers.delete("host");
   // Never leak viewer credentials to a non-loopback Headroom host
@@ -74,7 +83,8 @@ async function proxy(request, { params }) {
     });
 
     const headers = new Headers(response.headers);
-    for (const header of headers.keys()) {
+    // Iterate over a copy: deleting while iterating Headers skips the next entry.
+  for (const header of [...headers.keys()]) {
       if (HOP_BY_HOP_HEADERS.has(header.toLowerCase())) headers.delete(header);
     }
 

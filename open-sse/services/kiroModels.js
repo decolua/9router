@@ -22,6 +22,7 @@
 import { v4 as uuidv4 } from "uuid";
 import { createHash } from "crypto";
 import { refreshKiroToken } from "./tokenRefresh.js";
+import { safeAwsRegion } from "../config/awsRegion.js";
 import { buildKiroIdentityHeaders } from "../shared/kiroIdentity.js";
 
 const DEFAULT_REGION = "us-east-1";
@@ -50,7 +51,7 @@ function stripSyntheticSuffixes(id) {
 function regionFromProfileArn(profileArn) {
   if (!profileArn || typeof profileArn !== "string") return DEFAULT_REGION;
   const parts = profileArn.split(":");
-  if (parts.length >= 4 && parts[3]) return parts[3];
+  if (parts.length >= 4 && parts[3]) return safeAwsRegion(parts[3], DEFAULT_REGION);
   return DEFAULT_REGION;
 }
 
@@ -136,7 +137,7 @@ function formatDisplayName(modelName, modelId, rateMultiplier) {
  */
 async function fetchKiroCatalogRaw(credentials, signal) {
   const profileArn = credentials?.providerSpecificData?.profileArn || "";
-  const region = regionFromProfileArn(profileArn);
+  const region = safeAwsRegion(regionFromProfileArn(profileArn), DEFAULT_REGION);
   const params = new URLSearchParams();
   params.set("origin", "AI_EDITOR");
   if (profileArn) params.set("profileArn", profileArn);
