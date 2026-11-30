@@ -1,3 +1,5 @@
+import { isCloudflareWorker } from "@/shared/utils/runtime.js";
+
 const DEFAULT_TEST_URL = "https://google.com/";
 const DEFAULT_TIMEOUT_MS = 8000;
 
@@ -24,6 +26,14 @@ function normalizeString(value) {
 }
 
 export async function testProxyUrl({ proxyUrl, testUrl, timeoutMs } = {}) {
+  if (isCloudflareWorker()) {
+    return {
+      ok: false,
+      status: 400,
+      error: "Direct forward proxy testing is not supported on Cloudflare Workers edge. Please use Vercel Relay or Cloudflare proxy pools.",
+    };
+  }
+
   const normalizedProxyUrl = normalizeString(proxyUrl);
   if (!normalizedProxyUrl) {
     return { ok: false, status: 400, error: "proxyUrl is required" };

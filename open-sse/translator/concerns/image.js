@@ -16,6 +16,17 @@ import { lookup } from "node:dns/promises";
 import { Agent } from "undici";
 import { MAX_IMAGE_BYTES, FETCH_TIMEOUT_MS, IMAGE_SIGNATURES, BLOCKED_HOSTS } from "../../config/mediaConfig.js";
 
+function isCloudflareWorker() {
+  try {
+    if (typeof WebSocketPair !== "undefined") return true;
+    if (typeof navigator !== "undefined" && navigator?.userAgent === "Cloudflare-Workers") return true;
+    if (typeof EdgeRuntime !== "undefined") return true;
+    if (globalThis[Symbol.for("__cloudflare-context__")]) return true;
+    if (process.env.OPENNEXT_CLOUDFLARE === "1") return true;
+  } catch {}
+  return false;
+}
+
 // True if an IPv4/IPv6 address is private/reserved (SSRF target).
 function isPrivateIp(ip) {
   if (!ip) return true;
@@ -38,6 +49,9 @@ function isPrivateIp(ip) {
 // Rejects if any resolved record is private/reserved (defeats multi-A tricks).
 async function resolvePinnedIps(hostname) {
   if (!hostname || BLOCKED_HOSTS.has(hostname.toLowerCase())) return null;
+  if (isCloudflareWorker()) {
+    return [{ address: hostname, family: 4 }];
+  }
   try {
     const records = await lookup(hostname, { all: true });
     if (!records.length || records.some((r) => isPrivateIp(r.address))) return null;
@@ -89,13 +103,18 @@ export async function fetchImageAsBase64(imageUrl, options = {}) {
   const fetchSignal = signal || controller.signal;
 
   // Pin connect to the validated IP so no second DNS resolution can rebind (TOCTOU fix).
-  const dispatcher = new Agent({
-    connect: { lookup: (_h, _o, cb) => cb(null, [{ address: pinnedIps[0].address, family: pinnedIps[0].family }]) },
-  });
+  const isCf = isCloudflareWorker();
+  const dispatcher = isCf
+    ? undefined
+    : new Agent({
+        connect: { lookup: (_h, _o, cb) => cb(null, [{ address: pinnedIps[0].address, family: pinnedIps[0].family }]) },
+      });
 
   try {
     // redirect:"manual" prevents a public URL redirecting to a private one (SSRF bypass).
-    const response = await fetch(imageUrl, { signal: fetchSignal, redirect: "manual", dispatcher });
+    const fetchOpts = { signal: fetchSignal, redirect: "manual" };
+    if (dispatcher) fetchOpts.dispatcher = dispatcher;
+    const response = await fetch(imageUrl, fetchOpts);
     if (!response.ok || !response.body) return null;
 
     // Stream-read with a hard byte cap to avoid loading huge payloads into memory.
