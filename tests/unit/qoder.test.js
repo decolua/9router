@@ -13,7 +13,10 @@ import { describe, it, expect, beforeEach } from "vitest";
 import crypto from "crypto";
 
 import { qoderEncodeBody } from "../../src/lib/qoder/encoding.js";
-import { buildCosyHeaders } from "../../src/lib/qoder/cosy.js";
+import {
+  buildCosyHeaders,
+  computeCosySignature,
+} from "../../src/lib/qoder/cosy.js";
 import { QoderService } from "../../src/lib/oauth/services/qoder.js";
 import {
   QODER_CHAT_URL_ENCODED,
@@ -210,6 +213,32 @@ describe("buildCosyHeaders", () => {
     const expectedHash = crypto.createHash("md5").update(body).digest("hex");
     expect(headers["Cosy-Bodyhash"]).toBe(expectedHash);
     expect(headers["Cosy-Bodylength"]).toBe(String(body.length));
+  });
+
+  it("can sign a different canonical body without changing body integrity headers", () => {
+    const body = Buffer.from("multipart body", "utf8");
+    const signatureBody = Buffer.from(String(body.length), "ascii");
+    const headers = buildCosyHeaders(body, QODER_MODEL_LIST_URL, creds, { signatureBody });
+    const expectedHash = crypto.createHash("md5").update(body).digest("hex");
+    expect(headers["Cosy-Bodyhash"]).toBe(expectedHash);
+    expect(headers["Cosy-Bodylength"]).toBe(String(body.length));
+
+    const payloadB64 = headers.Authorization.split(".")[1];
+    const expectedSignature = computeCosySignature({
+      payloadB64,
+      cosyKey: headers["Cosy-Key"],
+      timestamp: headers["Cosy-Date"],
+      body: signatureBody,
+      sigPath: headers["Cosy-Sigpath"],
+    });
+    expect(headers.Authorization.split(".")[2]).toBe(expectedSignature);
+    expect(expectedSignature).not.toBe(computeCosySignature({
+      payloadB64,
+      cosyKey: headers["Cosy-Key"],
+      timestamp: headers["Cosy-Date"],
+      body,
+      sigPath: headers["Cosy-Sigpath"],
+    }));
   });
 
   it("empty body produces the canonical empty-MD5 hash", () => {
@@ -506,14 +535,14 @@ describe("wrapQoderSSE", () => {
 
   // Regression for review finding #3: chunks could leak past [DONE] when
   // the success branch had no doneEmitted guard. We synthesize an error
-  // envelope (which sets doneEmitted=true) followed by a valid envelope
+  // envelope after content (which sets doneEmitted=true), followed by a valid envelope
   // and assert the second envelope is NOT forwarded.
   it("does not forward chunks after [DONE] has been emitted", async () => {
     const errorEnv = JSON.stringify({ statusCodeValue: 500, body: "boom" });
     const validInner = JSON.stringify({ choices: [{ delta: { content: "leak" } }] });
     const validEnv = JSON.stringify({ statusCodeValue: 200, body: validInner });
     const wrapped = await wrapQoderSSE(
-      makeResponse([`data: ${errorEnv}\n\ndata: ${validEnv}\n\n`]),
+      makeResponse([envelope(JSON.stringify({ choices: [{ delta: { content: "hi" } }] })) + `data: ${errorEnv}\n\ndata: ${validEnv}\n\n`]),
       "qoder/auto",
     );
     const out = await drain(wrapped);
@@ -539,12 +568,13 @@ describe("wrapQoderSSE", () => {
     expect(() => JSON.parse(dataLine.slice("data: ".length))).not.toThrow();
   });
 
-  it("upstream error envelope produces an error chunk + [DONE]", async () => {
+  it("upstream first-frame error envelope produces an HTTP error", async () => {
     const env = JSON.stringify({ statusCodeValue: 503, body: "service unavailable" });
     const wrapped = await wrapQoderSSE(makeResponse([`data: ${env}\n\n`]), "qoder/lite");
-    const out = await drain(wrapped);
-    expect(out).toContain("[qoder error 503");
-    expect(out).toContain("data: [DONE]\n\n");
+    expect(wrapped.status).toBe(503);
+    expect(await wrapped.json()).toEqual({
+      error: { message: "service unavailable", code: 503 },
+    });
   });
 
   it("non-ok responses are returned unchanged (no transform)", async () => {
@@ -650,6 +680,11 @@ describe("qoderInferenceBase", () => {
   it("sends job tokens to api2 and device tokens to api3", () => {
     expect(qoderInferenceBase({ accessToken: "jt-abc" })).toContain("api2.qoder.sh");
     expect(qoderInferenceBase({ accessToken: "dt-abc" })).toContain("api3.qoder.sh");
+  });
+
+  it("serves every token kind from the CN gateway for the qoder-cn region", () => {
+    expect(qoderInferenceBase({ accessToken: "jt-abc" }, "cn")).toContain("gateway.qoder.com.cn");
+    expect(qoderInferenceBase({ accessToken: "dt-abc" }, "cn")).toContain("gateway.qoder.com.cn");
   });
 });
 
