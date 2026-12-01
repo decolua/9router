@@ -7,7 +7,7 @@ import { CAPACITY_META, STT_TRANSPORT_META, STT_TRANSPORTS } from "@/shared/cons
 
 const defaultCaps = () => Object.fromEntries(Object.keys(CAPACITY_META).map((key) => [key, false]));
 
-export default function AddCustomModelModal({ isOpen, providerAlias, providerDisplayAlias, onSave, onClose }) {
+export default function AddCustomModelModal({ isOpen, providerAlias, providerDisplayAlias, onSave, onClose, lockedCaps = null }) {
   const [modelId, setModelId] = useState("");
   const [caps, setCaps] = useState(defaultCaps);
   const [modelType, setModelType] = useState("llm");
@@ -27,6 +27,11 @@ export default function AddCustomModelModal({ isOpen, providerAlias, providerDis
     const prefix = `${providerAlias}/`;
     return id.startsWith(prefix) ? id.slice(prefix.length) : id;
   };
+
+  // Locked capabilities are forced regardless of what the user toggles; dbw is
+  // a text + reasoning endpoint, so vision must never be advertised.
+  const effectiveCaps = { ...caps, ...(lockedCaps || {}) };
+  const isLocked = (key) => !!lockedCaps && Object.hasOwn(lockedCaps, key);
 
   const handleTest = async () => {
     const cleanId = stripAlias(modelId.trim());
@@ -53,7 +58,7 @@ export default function AddCustomModelModal({ isOpen, providerAlias, providerDis
     if (!cleanId || saving) return;
     setSaving(true);
     try {
-      await onSave(cleanId, modelType, modelType === "llm" ? caps : undefined, modelType === "stt" ? transport : null);
+      await onSave(cleanId, modelType, modelType === "llm" ? effectiveCaps : undefined, modelType === "stt" ? transport : null);
     } finally {
       setSaving(false);
     }
@@ -80,7 +85,7 @@ export default function AddCustomModelModal({ isOpen, providerAlias, providerDis
             setTestStatus(null);
             setTestError("");
           }}
-          disabled={saving || testStatus === "testing"}
+          disabled={saving || testStatus === "testing" || !!lockedCaps}
           hint={modelType === "llm"
             ? "Chat models appear in this provider's Available Models."
             : "Audio transcription models use /v1/audio/transcriptions."}
@@ -119,10 +124,11 @@ export default function AddCustomModelModal({ isOpen, providerAlias, providerDis
               {Object.entries(CAPACITY_META).map(([key, meta]) => (
                 <Toggle
                   key={key}
-                  checked={!!caps[key]}
+                  checked={!!effectiveCaps[key]}
                   onChange={(v) => setCaps((prev) => ({ ...prev, [key]: v }))}
                   label={meta.label}
-                  description={meta.desc}
+                  description={isLocked(key) ? `${meta.desc}（该 Provider 固定）` : meta.desc}
+                  disabled={isLocked(key)}
                   size="sm"
                 />
               ))}
@@ -177,4 +183,5 @@ AddCustomModelModal.propTypes = {
   providerDisplayAlias: PropTypes.string.isRequired,
   onSave: PropTypes.func.isRequired,
   onClose: PropTypes.func.isRequired,
+  lockedCaps: PropTypes.object,
 };
