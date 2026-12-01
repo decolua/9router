@@ -113,3 +113,5 @@ preview-*.png
 
 # dev-only preview credential
 .preview-password
+.gh-token
+.askpass.sh

@@ -1,10 +1,11 @@
-# 2026-12-01 · 2 changes
+# 2026-12-01 · 3 changes
 
 ## Features
 - **Providers**: real Gemini Free/FreePI logos, self-host snippets, drop OVH Cloud
   - snippet now targets the running 9router origin instead of the upstream base URL gemini-free and freepi-search borrow base brand marks (providerIcon aliases) with shipped PNG tiles in /providers/v10 remove the OVH Clou...
 
 ## Internal
+- **General**: ignore local push token helper
 - **Providers**: dash-free provider ids with alias fallback
   - registry: rename ids to dash-free form, keep old ids as aliases executors/normalizers/handlers: match new ids restore EGRESS_CONFIG in runtimeConfig rewrite unit tests for new ids; add alias resolution guard
 
