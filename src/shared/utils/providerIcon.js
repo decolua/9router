@@ -19,6 +19,9 @@ const ICON_ALIASES = {
   "mm": "minimax",
   "mmg": "minimax",
   zcode: "glm",
+  // Free-tier twins ship without their own art; borrow the base brand mark
+  "gemini-free": "gemini",
+  "freepi-search": "freepi",
 };
 
 const TYPE_PREFIX_ALIASES = {

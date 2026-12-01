@@ -1652,14 +1652,10 @@ export default function ProviderDetailPage() {
   const finderRows = modelFilter.trim()
     ? consoleModels.filter((m) => `${m.id} ${m.name || ""}`.toLowerCase().includes(modelFilter.trim().toLowerCase()))
     : consoleModels;
-  const providerBaseRaw =
-    providerInfo.endpointBaseUrl || providerInfo.transport?.baseUrl || providerInfo.baseUrl || providerInfo.website || "";
-  const providerBaseUrl = providerBaseRaw.replace(/\/+$/, "");
-  const endpointUrl = !providerBaseUrl
-    ? "https://your-9router-host/v1/chat/completions"
-    : /\/chat\/completions$/.test(providerBaseUrl)
-      ? providerBaseUrl
-      : `${providerBaseUrl}/v1/chat/completions`;
+  // Snippet always points at THIS 9router instance, never the upstream provider.
+  // Window origin is the public tunnel host when the dashboard is opened remotely.
+  const routerOrigin = typeof window !== "undefined" ? window.location.origin : "";
+  const endpointUrl = `${routerOrigin || "https://your-9router-host"}/v1/chat/completions`;
   const endpointSnippet = [
     `curl -X POST ${endpointUrl}`,
     `  -H "Authorization: Bearer ***"`,

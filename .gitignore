@@ -110,3 +110,6 @@ debug.log
 
 preview.log
 preview-*.png
+
+# dev-only preview credential
+.preview-password
