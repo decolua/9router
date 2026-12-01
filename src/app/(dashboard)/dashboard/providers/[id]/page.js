@@ -14,6 +14,7 @@ import { getThinkingLevels } from "open-sse/providers/thinkingLevels.js";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import { useTaskStore } from "@/store/taskStore";
 import { useModelCaps } from "@/shared/hooks/useModelCaps";
+import { resolveRouterOrigin } from "@/shared/utils/publicOrigin";
 import { translate } from "@/i18n/runtime";
 import { fetchSuggestedModels } from "@/shared/utils/providerModelsFetcher";
 import { getProviderCustomModelRows } from "@/shared/utils/providerCustomModels";
@@ -52,6 +53,12 @@ export default function ProviderDetailPage() {
   const { getCaps } = useModelCaps();
   const [connections, setConnections] = useState([]);
   const [loading, setLoading] = useState(true);
+  // Snippet host for this instance. Empty during SSR, filled on the client so the
+  // copy-paste cURL always targets this router, never the upstream provider.
+  const [routerOrigin, setRouterOrigin] = useState("");
+  useEffect(() => {
+    setRouterOrigin(resolveRouterOrigin(""));
+  }, []);
   const [providerNode, setProviderNode] = useState(null);
   const [proxyPools, setProxyPools] = useState([]);
   const [showOAuthModal, setShowOAuthModal] = useState(false);
@@ -1653,14 +1660,25 @@ export default function ProviderDetailPage() {
     ? consoleModels.filter((m) => `${m.id} ${m.name || ""}`.toLowerCase().includes(modelFilter.trim().toLowerCase()))
     : consoleModels;
   // Snippet always points at THIS 9router instance, never the upstream provider.
-  // Window origin is the public tunnel host when the dashboard is opened remotely.
-  const routerOrigin = typeof window !== "undefined" ? window.location.origin : "";
-  const endpointUrl = `${routerOrigin || "https://your-9router-host"}/v1/chat/completions`;
+  // The host comes from NEXT_PUBLIC_BASE_URL when set, otherwise from the browser
+  // origin (already the public tunnel host when the dashboard is opened remotely).
+  const snippetPath = isAnthropicCompatible
+    ? "/v1/messages"
+    : providerNode?.apiType === "responses"
+      ? "/v1/responses"
+      : "/v1/chat/completions";
+  const snippetModel = (consoleModels[0] && consoleModels[0].id) || "your-model";
+  const endpointUrl = `${routerOrigin || "https://your-9router-host"}${snippetPath}`;
+  const endpointBody = isAnthropicCompatible
+    ? `{"model":"${snippetModel}","max_tokens":64,"messages":[{"role":"user","content":"ping"}]}`
+    : providerNode?.apiType === "responses"
+      ? `{"model":"${snippetModel}","input":"ping"}`
+      : `{"model":"${snippetModel}","messages":[{"role":"user","content":"ping"}]}`;
   const endpointSnippet = [
     `curl -X POST ${endpointUrl}`,
     `  -H "Authorization: Bearer ***"`,
     `  -H "Content-Type: application/json"`,
-    `  -d '{"model":"${(consoleModels[0] && consoleModels[0].id) || "your-model"}","messages":[{"role":"user","content":"ping"}]}'`,
+    `  -d '${endpointBody}'`,
   ].join("\n");
 
   return (

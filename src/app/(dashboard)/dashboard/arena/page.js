@@ -6,6 +6,7 @@ import { PROVIDER_ID_TO_ALIAS } from "@/shared/constants/models";
 import { getPricingForModel, calculateCostFromTokens, formatCost } from "open-sse/providers/pricing.js";
 import { describeEmptyResponse } from "@/shared/utils/modelResponse";
 import { streamChatCompletion } from "@/shared/utils/chatStream";
+import { resolveRouterOrigin } from "@/shared/utils/publicOrigin";
 
 const MAX_MODELS = 4;
 const MIN_MODELS = 1;
@@ -39,7 +40,7 @@ function showCost(cost) {
 
 // Copy-paste clients for the very request the playground just sent.
 function buildSnippets(model, prompt) {
-  const origin = typeof window !== "undefined" ? window.location.origin : "http://localhost:20127";
+  const origin = resolveRouterOrigin("http://localhost:20127");
   const body = {
     model: model || "provider/model",
     messages: [{ role: "user", content: prompt.trim() || "<prompt>" }],

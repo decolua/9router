@@ -11,6 +11,7 @@ import { Card, Button, Input, Select, Modal, CardSkeleton, Toggle, ConfirmModal,
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import { nextResetAt, formatDuration } from "@/shared/utils/interval";
 import { useNow } from "@/shared/hooks/useNow";
+import { resolveRouterOrigin } from "@/shared/utils/publicOrigin";
 import {
   TUNNEL_BENEFITS,
   TUNNEL_PING_INTERVAL_MS,
@@ -1303,11 +1304,11 @@ const scopedModelPatterns =
     return "";
   };
 
+  // Public base for every copy-paste snippet: env override wins, otherwise the
+  // origin this dashboard is served from (localhost, own domain, or tunnel host).
   const [baseUrl] = useState(() => {
-    if (typeof window !== "undefined") {
-      return `${window.location.origin}/v1`;
-    }
-    return "/v1";
+    const origin = resolveRouterOrigin("");
+    return origin ? `${origin}/v1` : "/v1";
   });
 
   if (loading) {
