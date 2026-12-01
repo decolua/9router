@@ -213,6 +213,7 @@ function ModelStudioContent({ antiProbe = true }) {
   // fields the operator ticks are sent.
   const [selectedNames, setSelectedNames] = useState(() => new Set());
   const [showBulkEdit, setShowBulkEdit] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   const { copied: copiedName, copy } = useCopyToClipboard(1800);
 
   const fetchData = useCallback(async () => {
@@ -298,6 +299,27 @@ function ModelStudioContent({ antiProbe = true }) {
       return next;
     });
 
+  // Search filters the same three things the cards show: the callable name,
+  // the model it routes to, and the vendor it claims to belong to. Matching is
+  // case-insensitive substring so "claude" finds every claude-* route.
+  const filteredModels = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return models;
+    return models.filter((m) => {
+      const hay = [
+        m.callName,
+        m.targetModel,
+        m.ownedBy,
+        m.providerPrefix,
+        m.provider,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return hay.includes(q);
+    });
+  }, [models, searchQuery]);
+
   const handleBulkApply = async (patch, renames = {}) => {
     const names = Array.from(selectedNames);
     const res = await fetch("/api/model-editor/bulk", {
@@ -346,10 +368,10 @@ function ModelStudioContent({ antiProbe = true }) {
             {selectedNames.size < models.length && (
               <button
                 type="button"
-                onClick={() => setSelectedNames(new Set(models.map((m) => m.callName)))}
+                onClick={() => setSelectedNames(new Set(filteredModels.map((m) => m.callName)))}
                 className="rounded-full px-2.5 py-1.5 text-xs text-text-muted transition-colors hover:bg-surface hover:text-text-main"
               >
-                Select all {models.length}
+                Select all {filteredModels.length}
               </button>
             )}
             <button
@@ -372,7 +394,36 @@ function ModelStudioContent({ antiProbe = true }) {
           <h2 className="text-base font-bold text-text-main">Your custom routes</h2>
           <p className="mt-0.5 text-xs text-text-muted">Names and routing rules exposed through your model API.</p>
         </div>
-        {models.length > 0 && <span className="rounded-md border-2 border-border bg-surface px-2 py-1 font-mono text-[11px] font-semibold text-text-muted">{models.length.toString().padStart(2, "0")} TOTAL</span>}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative w-full sm:w-56">
+            <span className="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-text-muted">
+              manage_search
+            </span>
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search models..."
+              aria-label="Search custom models"
+              className="w-full rounded-[10px] border border-transparent bg-surface-2 py-2 pl-10 pr-9 text-sm text-text-main transition-all duration-150 ease-out placeholder-text-muted/70 focus:border-brand-500/40 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label="Clear search"
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-text-muted transition-colors hover:text-text-main"
+              >
+                <span className="material-symbols-outlined text-[16px]">close_small</span>
+              </button>
+            )}
+          </div>
+          {models.length > 0 && (
+            <span className="rounded-md border-2 border-border bg-surface px-2 py-1 font-mono text-[11px] font-semibold text-text-muted">
+              {searchQuery.trim() ? `${filteredModels.length}/${models.length}` : models.length.toString().padStart(2, "0")} TOTAL
+            </span>
+          )}
+        </div>
       </div>
       {loading ? (
         <Card padding="md">
@@ -391,9 +442,22 @@ function ModelStudioContent({ antiProbe = true }) {
             Add your first model
           </Button>
         </Card>
+      ) : filteredModels.length === 0 ? (
+        <Card padding="lg" className="flex flex-col items-center gap-3 text-center py-10">
+          <span className="material-symbols-outlined text-[34px] text-text-muted/50">search_off</span>
+          <div>
+            <p className="text-sm font-medium text-text-main">No models match “{searchQuery.trim()}”</p>
+            <p className="text-xs text-text-muted mt-1 max-w-md">
+              Search matches the callable name, the target model, and the vendor name. {models.length} models exist.
+            </p>
+          </div>
+          <Button size="sm" variant="secondary" icon="close_small" onClick={() => setSearchQuery("")}>
+            Clear search
+          </Button>
+        </Card>
       ) : (
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:auto-rows-fr">
-          {models.map((model) => (
+          {filteredModels.map((model) => (
             <Card key={model.callName} padding="md" className="flex h-full min-w-0 flex-col gap-3 border-2 border-border shadow-[3px_3px_0_var(--color-border)]">
               <div className="flex min-w-0 items-start justify-between gap-2">
                 <input
