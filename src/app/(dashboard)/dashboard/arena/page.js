@@ -360,7 +360,7 @@ function ArenaContent() {
       </div>
 
       <Card padding="md" className={`flex flex-col gap-4 lg:row-start-2 ${done.length > 0 || busy ? "lg:col-start-1" : "lg:col-span-2"}`}>
-        <div className={`grid grid-cols-1 gap-3 ${done.length > 0 || busy ? "sm:grid-cols-2 lg:grid-cols-1" : "sm:grid-cols-2"}`}>
+        <div className="grid grid-cols-1 gap-3">
           {slots.map((model, index) => (
             <div key={index} className="min-w-0 rounded-xl border border-border-subtle bg-surface-2/35 p-3">
               <div className="mb-2 flex items-center justify-between gap-2">
@@ -386,12 +386,13 @@ function ArenaContent() {
                   onChange={(e) => setSlot(index, e.target.value)}
                   placeholder="e.g. cc/claude-sonnet-4.5 or choose a connected model"
                   className="min-w-0 flex-1 font-mono text-sm"
+                  inputClassName="h-10"
                 />
                 <Button
                   variant="secondary"
                   icon="search"
                   onClick={() => setShowPicker(index)}
-                  className="shrink-0"
+                  className="shrink-0 h-10 w-10 px-0"
                   aria-label={`Choose model ${index + 1}`}
                   title={`Choose model ${index + 1}`}
                 />

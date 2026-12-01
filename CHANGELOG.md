@@ -1,4 +1,4 @@
-# 2026-12-01 · 18 changes
+# 2026-12-01 · 19 changes
 
 ## Features
 - **Bulk**: full create-parity bulk edit for custom models and API keys
@@ -17,6 +17,7 @@
 - **Snippets**: derive every quick-request URL from this instance's own origin
 
 ## Fixes
+- **Arena**: full-width model input with matching 40px picker button
 - **Branding**: MiMoCode Free uses the Xiaomi Tokenplan mark
 - **Branding**: Poolside and Hugging Face use official brand marks
 - **Changelog**: clip detail bullets at a sentence boundary
