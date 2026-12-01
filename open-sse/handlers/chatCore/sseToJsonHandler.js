@@ -352,7 +352,10 @@ export async function handleForcedSSEToJson({ providerResponse, sourceFormat, ta
     // When content is empty (e.g. thinking models that used all tokens for reasoning),
     // reasoning_content is the only useful output and must be preserved.
     // Previously this was unconditional, which broke Qwen3.5, Claude extended thinking, etc.
-    if (parsed?.choices) {
+    // Native Doubao Work Mode exposes reasoning alongside content; retain both
+    // in forced-stream JSON responses, as for the provider's normal stream.
+    const preserveReasoning = provider === "dbw" || provider === "doubao-work";
+    if (!preserveReasoning && parsed?.choices) {
       for (const choice of parsed.choices) {
         if (choice?.message?.reasoning_content && choice.message.content) {
           delete choice.message.reasoning_content;

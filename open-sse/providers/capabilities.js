@@ -35,6 +35,7 @@
 // model spec); set `search` from vendor docs (Claude 4.x+, GPT-5.x/4o, Gemini
 // 2.0+, Grok, Perplexity). Verify with: curl -s https://models.dev/api.json
 
+import { DOUBAO_MODEL_DEFAULTS } from "../config/doubaoConstants.js";
 import { matchPattern } from "./pricing.js";
 import { looksLikeVisionModel } from "./visionPatterns.js";
 
@@ -258,6 +259,12 @@ const DEVIN_CLI_GPT_CAPS = { vision: true, reasoning: true, search: true, thinki
  * Provider-specific capability overrides. Keyed by provider alias/id.
  */
 export const PROVIDER_CAPABILITIES = {
+  // 豆包工作模式：纯文本 + 推理，能力开关固定，上下文按模型默认或 256k 兜底。
+  "dbw": Object.fromEntries(
+    Object.entries(DOUBAO_MODEL_DEFAULTS).map(([id, model]) => [id, {
+      contextWindow: Number(model.totalWindowSize),
+    }])
+  ),
   // Native /v1/models resolves latest to Large 4 (2026-11-13); older Large IDs and resellers keep their own limits.
   "mistral": {
     "mistral-large-latest": { vision: true, contextWindow: 1048576 },
@@ -904,6 +911,25 @@ export function getCapabilitiesForModel(provider, model) {
       vision: !isCommandCodeTextOnly(model),
       contextWindow: 1000000,
       maxOutput: 384000,
+    };
+  }
+
+  if (provider === "dbw" || provider === "doubao-work") {
+    const providerCaps = PROVIDER_CAPABILITIES.dbw;
+    return {
+      ...DEFAULT_CAPABILITIES,
+      reasoning: true,
+      thinkingFormat: "openai",
+      thinkingCanDisable: false,
+      vision: false,
+      pdf: false,
+      audioInput: false,
+      videoInput: false,
+      imageOutput: false,
+      audioOutput: false,
+      tools: false,
+      contextWindow: 256000,
+      ...(providerCaps?.[model] || providerCaps?.[baseModel] || {}),
     };
   }
 
