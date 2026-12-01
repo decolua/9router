@@ -26,7 +26,6 @@ import { HTTP_STATUS } from "open-sse/config/runtimeConfig.js";
 import { detectFormatByEndpoint } from "open-sse/translator/formats.js";
 import { resolveSessionIdentity } from "open-sse/utils/sessionManager.js";
 import * as log from "../utils/logger.js";
-import { extractSessionKey, containsEncryptedContent, affinityIdentity, affinityLog, withAffinityHeaders, affinityUnavailableResponse } from "../services/sessionAffinity.js";
 import { isAbortError } from "open-sse/utils/abort.js";
 import { updateProviderCredentials, checkAndRefreshToken } from "../services/tokenRefresh.js";
 import { getProjectIdForConnection } from "open-sse/services/projectId.js";
@@ -113,7 +112,6 @@ export async function handleChat(request, clientRawRequest = null) {
   if (bypassResponse) return bypassResponse.response || bypassResponse;
 
   const requiredCapabilities = detectRequiredCapabilities(body);
-  const encryptedContent = containsEncryptedContent(body);
 
   // Check if model is a combo (has multiple models with fallback)
   const comboModels = await getComboModels(modelStr);
@@ -122,14 +120,6 @@ export async function handleChat(request, clientRawRequest = null) {
     const comboStrategies = settings.comboStrategies || {};
     const comboSpecificStrategy = comboStrategies[modelStr]?.fallbackStrategy;
     const comboStrategy = comboSpecificStrategy || settings.comboStrategy || "fallback";
-    // A combo can change providers before it reaches credential selection. The
-    // original owner cannot be inferred safely from ciphertext alone.
-    if (encryptedContent) {
-      const requestId = request.headers.get("x-request-id") || request.headers.get("x-correlation-id") || monitoring?.correlationId;
-      affinityLog("affinity_unavailable", null, null, requestId,
-        comboStrategy === "fusion" ? "fusion_with_encrypted_content" : "combo_with_encrypted_content");
-      return affinityUnavailableResponse("encrypted_content must target its original pinned provider/model, not a combo");
-    }
     const augmentedModels = await filterAdapterModels(keyAccess, augmentModelsWithCapacityAdapter(comboModels, requiredCapabilities, settings), comboModels);
     const adapterAdded = augmentedModels.filter((m) => !comboModels.includes(m));
 
@@ -186,7 +176,6 @@ export async function handleChat(request, clientRawRequest = null) {
             log,
           })
         : null,
-      allowFallback: !extractSessionKey(request?.headers, body),
       signal: request?.signal
     });
   }
@@ -194,8 +183,7 @@ export async function handleChat(request, clientRawRequest = null) {
   // Single model request — may still switch to a capacity-adapter model if the
   // target lacks a capability the request needs (e.g. no vision, request has an image).
   const soloAugmented = await filterAdapterModels(keyAccess, augmentModelsWithCapacityAdapter([modelStr], requiredCapabilities, settings), [modelStr]);
-  // A session owner must not be silently replaced by a capacity adapter.
-  if (soloAugmented.length > 1 && !extractSessionKey(request?.headers, body)) {
+  if (soloAugmented.length > 1) {
     const adapterAdded = soloAugmented.filter((m) => m !== modelStr);
     log.info("CHAT", `Capacity adapter for [${[...requiredCapabilities].join(",")}] on "${modelStr}" → trying ${soloAugmented.join(", ")}`);
     return handleComboChat({
@@ -232,12 +220,6 @@ async function handleSingleModelChat(body, modelStr, clientRawRequest = null, re
       const comboStrategies = chatSettings.comboStrategies || {};
       const comboSpecificStrategy = comboStrategies[modelStr]?.fallbackStrategy;
       const comboStrategy = comboSpecificStrategy || chatSettings.comboStrategy || "fallback";
-      if (containsEncryptedContent(body)) {
-        const requestId = request?.headers?.get("x-request-id") || request?.headers?.get("x-correlation-id") || monitoring?.correlationId;
-        affinityLog("affinity_unavailable", null, null, requestId,
-          comboStrategy === "fusion" ? "fusion_with_encrypted_content" : "combo_with_encrypted_content");
-        return affinityUnavailableResponse("encrypted_content must target its original pinned provider/model, not a combo");
-      }
       const requiredCapabilities = detectRequiredCapabilities(body);
       // Nested combo (a combo member that is itself a combo): the access decision
       // was made on the outer target; only drop adapter models the key may not call.
@@ -300,7 +282,6 @@ async function handleSingleModelChat(body, modelStr, clientRawRequest = null, re
               log,
             })
           : null,
-        allowFallback: !extractSessionKey(request?.headers, body),
         signal: signal || request?.signal
       });
     }
@@ -309,15 +290,6 @@ async function handleSingleModelChat(body, modelStr, clientRawRequest = null, re
   }
 
   const { provider, model } = modelInfo;
-  const encryptedContent = containsEncryptedContent(body);
-  const sessionKey = extractSessionKey(request?.headers, body);
-  const requestId = request?.headers?.get("x-request-id") || request?.headers?.get("x-correlation-id") || monitoring?.correlationId;
-  const identity = affinityIdentity(sessionKey, provider, apiKey);
-  if (encryptedContent && !identity) {
-    affinityLog("affinity_unavailable", null, null, requestId, "missing_session_key");
-    log.warn("AFFINITY", "encrypted_content without session key; refusing unpinned routing");
-    return affinityUnavailableResponse("encrypted_content requires a session key and an existing pin");
-  }
 
   // Routing shown in the unified "▶" line (client model → provider/model)
 
@@ -335,21 +307,13 @@ async function handleSingleModelChat(body, modelStr, clientRawRequest = null, re
     let credentials;
     try {
       credentials = await getProviderCredentials(provider, excludeConnectionIds, model, {
-        sessionKey, apiKey, encryptedContent, requestId, requestedModel: requestedModel || model, signal: signal || request?.signal,
+        requestedModel: requestedModel || model, signal: signal || request?.signal,
       });
     } catch (error) {
       if (isAbortError(error, signal || request?.signal)) {
         return errorResponse(HTTP_STATUS.CLIENT_CLOSED_REQUEST, "Request aborted");
       }
-      if (!sessionKey) throw error;
-      affinityLog("affinity_unavailable", identity, null, requestId, "owner_selection_failed");
-      return affinityUnavailableResponse("session owner selection failed", true);
-    }
-    if (credentials?.affinityUnavailable) return affinityUnavailableResponse(credentials.reason, credentials.retryable);
-    // Ciphertext can only be replayed on an owner established by a prior turn.
-    if (encryptedContent && credentials && credentials.affinity !== "hit") {
-      affinityLog("affinity_unavailable", identity, credentials.connectionId, requestId, "encrypted_content_without_owner");
-      return affinityUnavailableResponse("encrypted_content requires an existing owner pin");
+      throw error;
     }
 
     // All accounts unavailable
@@ -378,9 +342,7 @@ async function handleSingleModelChat(body, modelStr, clientRawRequest = null, re
       if (isAbortError(error, signal || request?.signal)) {
         return errorResponse(HTTP_STATUS.CLIENT_CLOSED_REQUEST, "Request aborted");
       }
-      if (!sessionKey) throw error;
-      affinityLog("affinity_unavailable", identity, credentials.connectionId, requestId, "owner_refresh_failed");
-      return affinityUnavailableResponse("pinned account refresh failed", true);
+      throw error;
     }
 
     // Ensure real project ID is available for providers that need it (P0 fix: cold miss)
@@ -472,9 +434,7 @@ async function handleSingleModelChat(body, modelStr, clientRawRequest = null, re
         startTime: attemptStartedAt,
       }));
       if (aborted) return errorResponse(HTTP_STATUS.CLIENT_CLOSED_REQUEST, "Request aborted");
-      if (!sessionKey) throw error;
-      affinityLog("affinity_unavailable", identity, credentials.connectionId, requestId, "owner_request_failed");
-      return affinityUnavailableResponse("pinned account request failed", true);
+      throw error;
     }
 
     emitGatewayAttempt(buildGatewayAttemptLog({
@@ -487,7 +447,7 @@ async function handleSingleModelChat(body, modelStr, clientRawRequest = null, re
 
     if (result.success) {
       if (result.bypass) releaseMutationAttempt();
-      return withAffinityHeaders(result.response, credentials);
+      return result.response;
     }
 
     // Antigravity 409/429: refresh live quota to get exact resetAt before locking
@@ -513,11 +473,6 @@ async function handleSingleModelChat(body, modelStr, clientRawRequest = null, re
     }
 
     if (shouldFallback) {
-      if (sessionKey) {
-        affinityLog("affinity_unavailable", identity, credentials.connectionId, requestId, `pinned_upstream_${result.status}`);
-        log.warn("AFFINITY", `session owner failed (${result.status}); retaining owner and refusing account switch`);
-        return affinityUnavailableResponse(`pinned account failed with upstream ${result.status}`, true);
-      }
       log.warn("FALLBACK", `⇄ ACC:${credentials.connectionName} UNAVAILABLE (${result.status}) → NEXT ACCOUNT`);
       excludeConnectionIds.add(credentials.connectionId);
       lastError = result.error;
@@ -526,6 +481,6 @@ async function handleSingleModelChat(body, modelStr, clientRawRequest = null, re
       continue;
     }
 
-    return withAffinityHeaders(result.response, credentials);
+    return result.response;
   }
 }

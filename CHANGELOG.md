@@ -1,3 +1,7 @@
+# v0.5.123-azox.5 (2026-12-01)
+
+- Remove AZOX durable session ownership and restore normal combo/account fallback. See [release notes](docs/RELEASE-v0.5.123-azox.5.md).
+
 # v0.5.123 (2026-11-22)
 
 ## Features

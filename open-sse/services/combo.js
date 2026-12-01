@@ -410,7 +410,6 @@ export async function handleComboChat({
   sessionSticky = true,
   confidenceThreshold = 0.8,
   resolveSmartChoice = null,
-  allowFallback = true,
   signal,
 }) {
   if (signal?.aborted) return errorResponse(HTTP_STATUS.CLIENT_CLOSED_REQUEST, "Request aborted");
@@ -532,7 +531,7 @@ export async function handleComboChat({
         discardResponseBody(result, "combo request aborted");
         return errorResponse(HTTP_STATUS.CLIENT_CLOSED_REQUEST, "Request aborted");
       }
-      if (result.status === HTTP_STATUS.CLIENT_CLOSED_REQUEST || !allowFallback) return result;
+      if (result.status === HTTP_STATUS.CLIENT_CLOSED_REQUEST) return result;
 
       // Success (2xx). A 2xx is necessary but NOT sufficient: Gemini aborts (e.g.
       // MALFORMED_FUNCTION_CALL) still return 200 and stream empty content, which would
@@ -612,7 +611,6 @@ export async function handleComboChat({
       if (comboStrategy === "smart" && sessionId && modelStr === activeStickyModel) {
         clearStickyComboSession(comboName, sessionId);
       }
-      if (!allowFallback) return result;
 
       // Extract error info from response
       let errorText = result.statusText || "";
@@ -644,9 +642,6 @@ export async function handleComboChat({
         discardResponseBody(result, "Combo diagnostic read failed");
         result = rebuildUpstreamResponse(result, JSON.stringify({ error: { message: errorText || `Upstream HTTP ${result.status}` } }));
       }
-
-      // A failed owner must never cause a second provider to receive this session.
-      if (errorCode === "session_affinity_unavailable") return result;
 
       // Track earliest retryAfter across all combo models
       if (retryAfter !== null && (earliestRetryAfter === null || retryAfter < earliestRetryAfter)) {
@@ -699,12 +694,6 @@ export async function handleComboChat({
       log.warn("COMBO", `Model ${modelStr} failed, trying next`, { status: result.status });
     } catch (error) {
       if (isAbortError(error, signal)) return errorResponse(HTTP_STATUS.CLIENT_CLOSED_REQUEST, "Request aborted");
-      if (!allowFallback || error?.code === "session_affinity_unavailable") {
-        return new Response(JSON.stringify({ error: {
-          code: "session_affinity_unavailable",
-          message: "The session owner is unavailable. Retry the same session when its original account recovers.",
-        } }), { status: 409, headers: { "Content-Type": "application/json" } });
-      }
       allCredentialsUnavailable = false;
       // Catch unexpected exceptions to ensure fallback continues
       if (comboStrategy === "smart" && sessionId && modelStr === activeStickyModel) {
