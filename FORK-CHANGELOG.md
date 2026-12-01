@@ -160,8 +160,18 @@ but only when the client sent no effort. Agent clients always send one, so the
 suffix was thrown away and the model ran at the client's default (medium).
 The `(low)` spelling already won over the client (thinkingUnified); the dash
 spelling now does too: effort in the model id > `reasoning.effort` >
-`reasoning_effort` > default. The dash form takes none/minimal/low/medium/high/xhigh;
-`max` is written `(max)`.
+`reasoning_effort` > default. The dash form takes none/minimal/low/medium/high/xhigh/max,
+so `cx/gpt-6-luna-max` and `cx/gpt-6-luna(max)` are the same request.
+
+Two guards keep the suffix from being over-read. A registered id is never split, and
+`-max` is only read as an effort when the model behind it takes `max` — a real id
+such as `gpt-5.1-codex-max` stays whole.
+
+The suffix is now read before anything is decided from the model. Whether a model is
+a Responses Lite one (the transport, the `x-openai-internal-codex-responses-lite`
+header, the `context: "all_turns"` shape) used to be decided on the id with the
+suffix still on it, so `cx/gpt-6-luna-high` and `-xhigh` went out as an ordinary
+Responses request. They now go out as Lite, like the `(high)` spelling always did.
 
 #### Effort can be set per model
 
@@ -395,6 +405,25 @@ the runtime entrypoint is upstream's again and that Dockerfile hunk stops being
 a merge conflict.
 
 The Claude Code CLI provider is unaffected.
+
+#### The upstream ChatGPT Web provider, which came back with the v0.5.109 sync
+
+A different provider from the bridge above, with the same id: upstream's web-cookie
+`chatgpt-web` (alias `cg`, `serviceKinds: ["image"]`, commit 38a0c449). It reappeared
+in the model picker because the picker only shows providers with an active
+connection, and for the LLM view (no `kindFilter`) it does not look at
+`serviceKinds` at all — so any `chatgpt-web` connection listed the provider's
+`gpt-5-6…` models even though the provider is parked on image.
+
+Removed: its registry entry, executor and `executors/chatgpt-web/` adapter, the image
+adapter, the login-capture and identity-check entries, the icon alias, and its rows
+in the alias / provider baselines. Kept: `chatgptWebTools.js` (gemini-web imports it)
+and `browserExecutableCheck.js` (other web executors use it).
+
+Not touched: any existing `chatgpt-web` connection row in a database. The code is
+gone, so it no longer lists models, but the row stays until it is deleted from the
+dashboard. An upstream sync will bring these files back as modify/delete
+conflicts — take the deletion.
 
 ### Fixes
 
