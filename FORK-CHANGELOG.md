@@ -50,6 +50,228 @@ against, the 2.1.301 binary (the rate-limit schema is the same as on 2.1.295).
 
 ### Fixes
 
+#### The session cache is on by default; it covers a chat, not an agent's tool loop
+
+`CLI_CLAUDE_SESSION_CACHE` was opt-in, and without it a text conversation got **no cache
+hit on its history at all**. Measured live through the executor on the host's login (haiku,
+a first user message of about 10k tokens), share of the prompt read back from cache, with no
+`CLI_CLAUDE_*` variable set — this is what a fresh deployment now does:
+
+| text conversation, 3 turns | turn 1 | turn 2 | turn 3 |
+|---|---|---|---|
+| before (off) | 18.5% | 18.6% | 18.6% |
+| now (shipped defaults) | 18.4% | 96.7% | 99.8% |
+
+Tokens written to cache per turn went from about 9.8k to 400 and then 24. `CLI_CLAUDE_SESSION_CACHE=0`
+turns it off, as do `false`, `off` and `no`.
+
+**An agent's tool loop is not helped by it — the relay is what helps, and it is off.** The
+same measurement over four turns that each end in a tool call (a call, its result, a second
+call, its result):
+
+| tool loop, 4 turns | turn 1 | turn 2 | turn 3 | turn 4 |
+|---|---|---|---|---|
+| shipped (session cache on, relay off) | 20.2% | 20.4% | 20.3% | 20.3% |
+| session cache off | 20.2% | 20.5% | 20.3% | 20.3% |
+| relay on, session cache off | 20.2% | 20.5% | **97.9%** | **97.9%** |
+| relay on, session cache on | 20.2% | 20.5% | **97.9%** | **97.9%** |
+
+A turn that ended in a tool call is never resumed (the CLI answers its own call in the
+transcript with a denial, and the client's real result is dropped), so every turn of a loop
+rewrites the conversation to the cache. The relay is the only configuration that gets a hit
+in a loop — from the third turn, because it can only move the marker once there is an earlier
+turn to move it onto.
+
+**With both on, the session used to cancel the relay's gain, and no longer does.** The last
+row read 20% until the session path was kept away from tool conversations. Cause: a turn the
+session cannot resume (a tool result, or a user turn over a history of tool calls) got a
+session of its own, and with it a fresh working directory and session id. Both are in the
+environment message that opens the prompt, so every turn began differently and nothing could
+match. With `CLI_CLAUDE_CACHE_RELAY=1`, a conversation that contains a tool call or a tool
+result now runs stateless (a stable cwd and session id per conversation, `--no-session-persistence`)
+and the relay carries it. A conversation without tools is untouched: it still resumes. Mixed
+conversation, 8 turns, user questions between tool loops (the history is scripted so the
+user turns are deterministic), relay on: 20 / 20 / 97.7 / 97.4 / 97.7 / 97.4 / 97.7 / 97.9%.
+Before the change the user turns in that run read 20% each (a seeded session, new cwd).
+
+**The relay stays off by default, and that decides whether an agent client gets this.** Not
+because it measured badly — it is the only 98% in a loop — but because this repo's own note
+(`open-sse/config/claudeCli.js`) records a real-subscription run where relayed requests
+stalled inside the Next server, and what is verified now does not close that: the relay was
+exercised live in-process (this script, real API), and inside the Next server only against a
+local stand-in for the API. The real API through the relay inside the server has not been run.
+The likeliest cause of the old stall was a proxy variable making the child reach the loopback
+relay through the proxy; that is now bypassed (`NO_PROXY` for loopback) and warned about once.
+Known cost: about one request in fourteen made a second model call. For a client that is
+mostly tool calls — Hermes is one — **set `CLI_CLAUDE_CACHE_RELAY=1`** to get the 98% its own
+claude-subscription-directsdk reports; without it the loop reads the 20% above.
+
+What the session cache costs:
+
+- Transcripts of recent conversations sit under the account's config directory for 15 minutes
+  and are then deleted (`CLI_CLAUDE_SESSION_MAX`, 500, bounds how many). For an account
+  attached by directory that is its own `<DATA_DIR>/claude-cli-accounts/<id>/projects/`; for
+  one attached by token, `$HOME/.claude/projects/`. Every conversation leaves one, a single
+  question included. Before this, nothing was kept.
+- The registry of which conversation continues which session is process memory. The deployment
+  is one router process per volume (`replicas: 1`, `Recreate`), which is what makes that safe.
+- If the config directory cannot be written, planning the session fails and the request runs
+  without it; a CLI that files sessions somewhere else switches the cache off for the process,
+  with a log line. It does not become an error.
+
+The Kubernetes-Application manifest already sets `CLI_CLAUDE_SESSION_CACHE=1`, so this changes
+nothing for that deployment; it changes what a deployment gets with no configuration.
+
+#### The Claude Code CLI provider read any file a request named with `@path`
+
+A request whose text said `@/some/absolute/path` made the CLI read that file into the
+prompt it sent upstream, and the model could repeat it. `--tools ""` does not stop it —
+it is not a tool call. Anyone holding an API key that could reach `claude-cli` could
+read the server's own files: its environment, the mounted secrets.
+
+Measured through the executor's own argument and environment builders against a local
+stand-in for the API, on 2.1.333 (Windows) and 2.1.330 (Linux, the image's version),
+reading the request the CLI sent for each combination:
+
+| text reaches the CLI as | `text_not_typed` | `CLAUDE_CODE_DISABLE_FILE_MENTIONS` | file read into the request |
+|---|---|---|---|
+| frames (last turn or history) | no | no | **yes** (how it was) |
+| frames | no | yes | no |
+| frames | yes | no | no |
+| frames | yes | yes | no |
+| plain text on stdin | — | no | **yes** |
+| plain text on stdin | — | yes | no |
+
+Both are now in place. `CLAUDE_CODE_DISABLE_FILE_MENTIONS=1` is in `CLAUDE_CLI_CHILD_ENV`,
+applied after the host's environment so a host variable cannot switch it back; it is
+the only guard for the plain-text path, used when a conversation ends on the
+assistant and cannot be replayed as frames. `text_not_typed` on user frames (see the
+slash-command entry below) closes the frame path on its own. Hermes closed the same hole
+in claude-subscription-directsdk 0.4.2.
+
+`scripts/fork/check-claude-cli-ack-replay.mjs` section 5 covers the last turn, an
+earlier turn and the plain-text path. With the environment line removed, only the
+plain-text check fails — which is what the table predicts, and why that case is there.
+**A deployed image has the hole until it is rebuilt.**
+
+#### History reaches the model in order, and the prefix repeats
+
+Three things the CLI does with a replayed conversation, measured with the request
+bodies captured, on 2.1.333 (Windows) and on 2.1.330 (Linux — the version the image
+pins):
+
+- **Frames are written one at a time, each history frame acknowledged first.** All at
+  once on stdin, the `shouldQuery:false` frames are queued and folded into the newest
+  turn: the request opened with the assistant's answers and carried every earlier
+  question inside the last user message — in the wrong order, and the model answered
+  them again. Now a frame is written, the CLI's zero-turn `result` is waited for, and
+  only then the next one goes (`claudeCliAckFeed.js`). It is how Hermes'
+  claude-subscription-directsdk feeds its replay. The request then reads user,
+  assistant, user, …, tool exchanges included; a query that is itself a tool result is
+  paired with its call, and the CLI adds no denial text of its own. A CLI that stops
+  acknowledging costs one `CLI_CLAUDE_ACK_TIMEOUT_MS` (30 s) and is given the rest at
+  once; two in a row switch the feed off for 10 minutes. `CLI_CLAUDE_ACK_REPLAY=0`
+  restores the old writing. A single question, a flattened prompt and a resumed or
+  seeded session are written whole, as before. 100 history turns cost 30–200 ms more
+  (two measurements). A history frame's acknowledgment no longer counts as the
+  account's quota verdict: it said nothing about the account, and counting it released
+  the response as a 200 before the CLI had said it was out of quota, which is the 429 a
+  combo uses to move on.
+- **One working directory.** The CLI writes its working directory into the environment
+  message near the top of every request, and each request ran in a temp directory of
+  its own, so the second message differed every time and nothing after the system
+  prompt could be read back from cache. Requests now share the process's one directory
+  (a session keeps its own). Hermes shares one for the same reason.
+- **One session id per conversation.** `--session-id` is passed next to
+  `--no-session-persistence` (nothing is kept on disk), derived from the system prompt
+  and the first turn, so it stays the same for every request of a conversation. With
+  the account's feature flags on, the CLI puts a per-session scratchpad directory in the
+  environment message, and a fresh id per spawn would move the prefix each time. The
+  flags together are accepted for consecutive and for concurrent children sharing an id
+  (both versions). Not exercised: an account with those flags on — the measurements here
+  use a made-up credential, and the flags follow the account.
+
+With these, consecutive requests repeat each other up to the new turn. The one block
+that does not recur is the message the CLI appends itself (today's date), and that is
+where it puts its cache marker — so without a session the marker still lands on a block
+that never comes back, and **in the default configuration only the system prompt reads
+from cache**. What this change fixes is the order, the security hole above, and the
+precondition for caching; not the cache hit itself.
+
+Also measured, not changed: with the cache relay on (`--relay` in the check) the
+existing `pinMessageBreakpoint` moves that marker onto the last user turn, which does
+recur (`earlierBreakpointReused: true`) — it works on the new request shape, on both
+versions. The relay stays **off**: the hang inside the Next server it was switched off
+for is neither reproduced nor explained, and the development PC cannot build the
+server. One candidate, from reading the code and not from a run: the relay's connection
+to the API (`claudeCliAdmission.js`) reads no proxy setting while the child it replaces
+does, so a host that reaches the API only through `HTTPS_PROXY` would see requests
+arrive at the relay and never be answered. The relay now says so once in the log when a
+proxy is set, and a child that talks to loopback (relay or test stand-in) gets
+`NO_PROXY` extended with loopback. Turning the relay on is a decision to make on a test
+deployment, reading `cache_read` in the log — not something this change does.
+
+The session cache (`CLI_CLAUDE_SESSION_CACHE=1`) was run through the executor with the
+real binary too: a second turn resumes the first one's session, reads user, assistant,
+user, and repeats the first request up to the new turn with its marker (`earlierBreakpointReused:
+true`); history this process never answered is seeded as a transcript and reads in order;
+a tool result as the query is replayed frame by frame and paired with its call.
+
+**Measured live, and it settles the question the paragraphs above leave open.** Through the
+executor on the host's own login (`scripts/fork/check-claude-cli-cache-live.mjs --live`,
+haiku, three turns, a first user message of about 10k tokens, 2026-12-01; 24 requests over
+two runs). Share of the prompt the API read back from cache:
+
+| arm | turn 1 | turn 2 | turn 3 |
+|---|---|---|---|
+| before this change (history written all at once) | 18.5% | 18.6% | 18.6% |
+| this change, no relay, no session cache (the default) | 18.5% | 18.6% | 18.6% |
+| cache relay on | 18.5% | 18.6% | 98.1% |
+| session cache (`CLI_CLAUDE_SESSION_CACHE=1`) | 18.4% | 96.7% | 99.8% |
+
+- **The default configuration gets no cache hit on the conversation**, before or after this
+  change: the history is written again every turn (about 9.8k tokens per turn here). The
+  ordering and working-directory fixes are preconditions; they do not change these numbers.
+- **The session cache hits from the second turn** (a write of about 400 tokens and then 24),
+  through the code changed here, on the real API. It is stateful (see its entry), and does
+  little for a conversation that ends turns in tool calls.
+- **The relay hits from the third turn, not the second:** the first request has no earlier
+  turn to move the marker onto, so the second request has nothing to read. And one of its
+  six turns across the two runs made two model calls and returned the answer twice
+  ("Tokyo.Tokyo."), billing both — the relay counts a second call instead of refusing it,
+  on purpose (see `claudeCliAdmission.js`), and that is the cost. Not run inside the Next
+  server, where it stalled.
+- A first version of this check put the 10k tokens in the system prompt and could not tell
+  the arms apart: the system prompt is read from cache by every arm, so its share drowned
+  out the conversation. The bulk belongs in the first user message, which is what a long
+  history is.
+
+So for the goal of fewer tokens the working answer is the session cache, and it is now on by
+default (the entry at the top of this section has the shipped-defaults numbers). Its costs
+— disk under the config volume, one router process per volume — are in AGENT-HANDOFF.md.
+
+Verified: `scripts/fork/check-claude-cli-ack-replay.mjs --relay` passes 35 of 35 on 2.1.330
+(Linux) and on 2.1.333 (Windows); no account is used. The claude-cli unit suites went from
+22 files / 390 tests to 26 / 436, all passing, on a Linux sandbox (WSL Ubuntu 24.04,
+Node 20.18.1); the whole suite there is 5513 passing / 56 failing before and 5559 / the
+same 56 after, no new failure. Three assertions that read "no `--session-id`" as "no
+session is kept" now read "`--no-session-persistence`, never `--resume`". Not
+measured: a live cache hit through the API (only request bodies were compared), and the
+relay inside the Next server. On the Windows development PC `claude-cli-executor.test.js`
+does not load (ajv 6 installed, ^8 declared) and the stand-in based tests need Linux.
+
+#### A message that began with a CLI command name was never sent to the model
+
+Measured on 2.1.333: a turn that opens with one of the CLI's built-in command names —
+`/help`, `/cost`, `/status`, `/usage`, `/context`, `/skills`, `/model`, … — is run as
+that command, locally, with no model request, even under `--disable-slash-commands`.
+The client got "/help isn't available in this environment" followed by a
+"Claude CLI exited with code 0 before completing" line, and the question was never
+asked. Nothing leaked — the commands are refused — but the request was lost. An unknown
+command or a path (`/tmp/notes.txt is empty`) was never affected. User frames now carry
+`text_not_typed: true`, the CLI's own mark for text that was not typed at a prompt
+(Hermes#550), history frames included.
+
 #### Claude Code accounts: keepalive, rename, Infisical seed
 
 - A keepalive that threw (binary missing, spawn refused) was only logged, so the card
@@ -309,7 +531,7 @@ account never pinged), or a pod restart across it. A keepalive meant to open a
 
 ### Features
 
-#### Claude Code CLI: the prompt cache survives across turns (`CLI_CLAUDE_SESSION_CACHE=1`, off by default)
+#### Claude Code CLI: the prompt cache survives across turns (`CLI_CLAUDE_SESSION_CACHE`, on by default since 2026-12-01)
 
 Every turn of a conversation through `claude-cli` used to reprocess the whole
 history: only the system prompt was ever read back from cache. The cause,
@@ -361,12 +583,14 @@ Measured live on haiku through the whole server, three turns each:
   child at `scripts/fork/lib/fake-anthropic.mjs`, so all of this can be checked
   without spending subscription usage: `scripts/fork/check-claude-cli-cache-offline.mjs`,
   `scripts/fork/check-claude-cli-resume-cache.mjs --offline`.
-- The cache relay (`CLI_CLAUDE_CACHE_RELAY`) is superseded and stays off: it
-  answers, but cannot make a folded replay's prefix recur.
+- The cache relay (`CLI_CLAUDE_CACHE_RELAY`) stays off: it answers, but could not make a
+  folded replay's prefix recur. (Since the history is replayed in order — see the entry
+  above — it can; it stays off for the reason given there.)
 
-Known and not changed here: with the flag off, and on the first turn of a
-session, the replayed history still reaches the model folded as above. See
-docs/fable/2026-09-24-claude-cli-prompt-cache-design.md.
+Was known and not changed here: with the flag off, and on the first turn of a
+session, the replayed history reached the model folded as above. Fixed since by
+feeding the frames one acknowledged frame at a time (the entry at the top of this
+section). See docs/fable/2026-09-24-claude-cli-prompt-cache-design.md.
 
 #### API Key Usage page: a per-key time series, a table of its own, and CSV export
 

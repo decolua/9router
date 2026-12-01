@@ -15,8 +15,17 @@ export const CLAUDE_CLI_MCP_TOOL_PREFIX = `mcp__${CLAUDE_CLI_MCP_SERVER}__`;
 // Every one of these is a way the CLI would otherwise act on its own behalf in
 // the middle of somebody's API request: retrying upstream (and billing the
 // subscription twice for one request), compacting the conversation the caller
-// sent, searching for tools, phoning home, or replaying a token-budget reminder
-// that invalidates the cached prefix. The same set the Hermes plugin pins.
+// sent, searching for tools, phoning home, replaying a token-budget reminder
+// that invalidates the cached prefix, or reading a file the caller merely
+// named. The same set the Hermes plugin pins.
+//
+// CLAUDE_CODE_DISABLE_FILE_MENTIONS: with it unset, a request whose text says
+// `@/some/absolute/path` makes the CLI read that file into the prompt itself —
+// measured on 2.1.333 with the flags above, a file outside the child's working
+// directory came back verbatim in the answer. `--tools ""` does not stop it: it
+// is not a tool call. Anyone holding an API key that can reach this provider
+// could read the server's own files that way (its environment, the mounted
+// secrets). Hermes closed the same hole in claude-subscription-directsdk 0.4.2.
 export const CLAUDE_CLI_CHILD_ENV = {
   CLAUDE_CODE_MAX_RETRIES: "0",
   DISABLE_AUTO_COMPACT: "1",
@@ -24,7 +33,30 @@ export const CLAUDE_CLI_CHILD_ENV = {
   ENABLE_TOOL_SEARCH: "false",
   CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1",
   CLAUDE_CODE_TOTAL_TOKENS_REMINDER: "off",
+  CLAUDE_CODE_DISABLE_FILE_MENTIONS: "1",
 };
+
+// A replayed conversation is fed to the CLI one frame at a time, waiting for it to
+// acknowledge each history frame (claudeCliAckFeed.js). Written all at once the
+// history is folded into the newest turn in the wrong order.
+//
+// On by default; `CLI_CLAUDE_ACK_REPLAY=0` goes back to writing everything and
+// closing stdin. A CLI that stops acknowledging costs one timeout per request, so
+// after CLAUDE_CLI_ACK_BREAKER_TRIPS in a row the feed is skipped for
+// CLAUDE_CLI_ACK_BREAKER_MS rather than adding 30 seconds to every request.
+export const CLAUDE_CLI_ACK_TIMEOUT_MS = 30000;
+export const CLAUDE_CLI_ACK_BREAKER_TRIPS = 2;
+export const CLAUDE_CLI_ACK_BREAKER_MS = 10 * 60 * 1000;
+
+export function ackReplayEnabled(env = process.env) {
+  return !["0", "false", "off", "no"].includes(String(env.CLI_CLAUDE_ACK_REPLAY ?? "1").trim().toLowerCase());
+}
+
+/** `CLI_CLAUDE_ACK_TIMEOUT_MS`, kept to a sane range; anything else is the default. */
+export function ackTimeoutMs(env = process.env) {
+  const value = Number(env.CLI_CLAUDE_ACK_TIMEOUT_MS);
+  return Number.isInteger(value) && value >= 100 && value <= 300000 ? value : CLAUDE_CLI_ACK_TIMEOUT_MS;
+}
 
 export const CLAUDE_CLI_DEFAULT_MAX_TURNS = 1;
 export const CLAUDE_CLI_MAX_TURNS_LIMIT = 10;
@@ -173,8 +205,10 @@ export function conflictingHostAuth(env = process.env) {
 // Until it does hold up, the default has to be the path that works. Set
 // CLI_CLAUDE_CACHE_RELAY=1 to try it.
 //
-// Superseded by the session cache (CLI_CLAUDE_SESSION_CACHE, see
-// executors/claudeCliSessions.js), which wins when both are on. Measured
+// For a conversation without tools the session cache (CLI_CLAUDE_SESSION_CACHE, see
+// executors/claudeCliSessions.js) supersedes it. For one that calls tools it is the
+// relay that hits (97-98% live, haiku; the session cannot resume a tool-ended turn),
+// and with the relay on such conversations skip the session. Measured
 // 2026-09-24 on 2.1.281, docs/fable/2026-09-24-claude-cli-prompt-cache-plan.md:
 // driven inside the Next server against a local stand-in for the API, and then
 // once against the real one, the relay answered every turn in ~2s with

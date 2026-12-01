@@ -102,9 +102,55 @@ listening.
 
 `check-k8s-manifests.mjs` fails if either is reverted.
 
+## Replaying history into the CLI (`CLI_CLAUDE_ACK_REPLAY`)
+
+On by default. A conversation is written to `claude -p` one frame at a time, and each
+history frame waits for the CLI's zero-turn `result` before the next goes; all at once,
+the CLI folds the history into the newest turn in the wrong order. A request also runs
+in the process's one working directory, not a temp directory of its own — the CLI
+puts the directory in the environment message, so a new one per request moves the
+cache prefix every time.
+
+- `CLI_CLAUDE_ACK_REPLAY=0` goes back to writing everything and closing stdin.
+- `CLI_CLAUDE_ACK_TIMEOUT_MS` (default 30000) is how long one history frame may go
+  unacknowledged. On timeout the rest is sent at once and the log says
+  `did not acknowledge history frame N of M`; two in a row switch the feed off for
+  10 minutes (`Frame-by-frame replay is off`). Seeing that line means the CLI changed
+  how it answers history — run `node scripts/fork/check-claude-cli-ack-replay.mjs` with
+  `CLI_CLAUDE_BIN` pointing at the image's binary. It needs no account.
+- Run that check whenever `CLAUDE_CODE_VERSION` moves. It passes on 2.1.330 (Linux, the
+  image's version when this was written) and 2.1.333 (Windows). On Node 20.18 give it
+  `NODE_OPTIONS=--experimental-detect-module`.
+- `--session-id` is passed next to `--no-session-persistence`, one id per conversation, so
+  nothing is stored; it keeps the environment message stable if the account has feature flags on.
+- `CLAUDE_CODE_DISABLE_FILE_MENTIONS=1` is pinned for the child. Without it a request
+  that says `@/path` makes the CLI read that file out of the server. Do not remove it.
+
+**Measured live (2026-12-01, haiku, 10k-token first user message, share read from cache on
+turns 1/2/3):** default 18/19/19%, relay 18/19/98%, session cache 18/97/100%. With the
+default configuration the conversation is rewritten to the cache every turn. The session cache
+is now on by default, which is what makes the hit. Re-measure with
+`node scripts/fork/check-claude-cli-cache-live.mjs --live` (spends a few haiku requests on
+the host's login).
+
+What this does not give you: a message-level cache hit without a session. The CLI puts
+its cache marker on a message of its own that changes every request. The cache relay
+(`CLI_CLAUDE_CACHE_RELAY=1`) moves it onto a block that recurs — offline that works —
+but it is off because it stalled inside the Next server, and that is not resolved. If
+the host reaches the API only through `HTTPS_PROXY`, suspect that first: the relay's
+connection to the API ignores proxy settings (the log says so once when it is on).
+
 ## Prompt-cache sessions (`CLI_CLAUDE_SESSION_CACHE`)
 
-Off by default. When on, conversations are written by Claude Code into
+On by default; `CLI_CLAUDE_SESSION_CACHE=0` turns it off. It helps a chat, not an agent's tool
+loop: measured live, a loop of tool calls reads about 20% from cache with or without it, and
+98% only with `CLI_CLAUDE_CACHE_RELAY=1` (off by default; see FORK-CHANGELOG). With the relay on,
+conversations that contain tool calls bypass the session (`planClaudeCliSession`): a session's
+fresh cwd/session id in the environment message otherwise breaks the cache on every turn.
+Measured live for a text conversation with nothing set,
+the share of the prompt read from cache on turns 1/2/3 is 18/97/100%; with it off it is
+18/19/19% and the whole history is rewritten to the cache every turn. Conversations are
+written by Claude Code into
 `$CLAUDE_CONFIG_DIR/projects/` — here the RWX config volume — for the session
 TTL (15 minutes, `CLI_CLAUDE_SESSION_TTL_MS`) and then deleted; plan volume
 space accordingly. The registry of which conversation continues which session
