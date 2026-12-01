@@ -123,7 +123,7 @@ export function areaFor({ scope, text }) {
     const words = scope.split(/[-_\s]+/).filter(Boolean);
     if (words.length) {
       const head = words[0].toLowerCase();
-      const named = { api: "API", cli: "CLI", ui: "UI", i18n: "i18n", db: "DB" };
+      const named = { api: "API", cli: "CLI", ui: "UI", i18n: "i18n", db: "DB", ccode: "CCode" };
       return words
         .map((w, i) => (i === 0 && named[w.toLowerCase()]) || w)
         .join(" ")
@@ -147,6 +147,17 @@ function isIgnored(subject) {
 // Commit-body lines that are bookkeeping rather than user-facing detail.
 const BODY_TRAILER = /^(signed-off-by|co-authored-by|reviewed-by|refs?|see|cherry picked)\b[:\s]/i;
 const MAX_DETAILS = 8;
+
+// Detail bullets are single statements, so a long body paragraph is clipped at a
+// sentence (or at worst a word) boundary instead of mid-word.
+function clipDetail(line, max = 220) {
+  if (line.length <= max) return line;
+  const head = line.slice(0, max);
+  const sentence = Math.max(head.lastIndexOf(". "), head.lastIndexOf("; "));
+  if (sentence > max * 0.5) return `${head.slice(0, sentence + 1)} ...`;
+  const space = head.lastIndexOf(" ");
+  return `${head.slice(0, space > 0 ? space : max).replace(/[ ,;:]$/, "")} ...`;
+}
 
 /**
  * Pull readable detail lines out of a commit body. A body is where the actual
@@ -175,7 +186,7 @@ export function detailsFromBody(body) {
     else lines.push(line);
   }
   for (const line of lines) {
-    const detail = line.length > 220 ? `${line.slice(0, 217)}...` : line;
+    const detail = clipDetail(line);
     const key = detail.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
