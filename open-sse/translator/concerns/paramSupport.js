@@ -59,6 +59,9 @@ const STRIP_RULES = [
   // Current OpenAI models (gpt-5.x / gpt-6.x) reject `max_tokens` with HTTP 400
   // ("Use 'max_completion_tokens' instead"). Clients send `max_tokens`, so rename it.
   { provider: "openai", renameParams: { max_tokens: "max_completion_tokens" } },
+  // The anthropic provider sends API version 2026-10-21, which answers 400 to any
+  // sampling param (even at its default) and to citations on user text blocks.
+  { provider: "anthropic", drop: ["temperature", "top_p", "top_k"], dropUserCitations: true },
 ];
 
 // Test a rule's match (regex or predicate) against the model id.
@@ -70,6 +73,17 @@ function matches(rule, model) {
 function clampNumber(body, key, ceiling) {
   if (typeof body[key] === "number" && Number.isFinite(body[key]) && body[key] > ceiling) {
     body[key] = ceiling;
+  }
+}
+
+// Drop `citations` from text blocks in user content, including the text inside
+// search_result blocks and tool_result content.
+function dropCitations(blocks) {
+  if (!Array.isArray(blocks)) return;
+  for (const block of blocks) {
+    if (!block || typeof block !== "object") continue;
+    if (block.type === "text") delete block.citations;
+    else if (block.type === "search_result" || block.type === "tool_result") dropCitations(block.content);
   }
 }
 
@@ -103,6 +117,11 @@ export function stripUnsupportedParams(provider, model, body) {
         for (const key of rule.dropMessageFields || []) {
           if (msg[key] !== undefined) delete msg[key];
         }
+      }
+    }
+    if (rule.dropUserCitations && Array.isArray(body.messages)) {
+      for (const msg of body.messages) {
+        if (msg?.role === "user") dropCitations(msg.content);
       }
     }
     // CF Workers AI oneOf root schema only accepts content as plain string (#1926)

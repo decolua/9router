@@ -99,22 +99,19 @@ exports[`GOLDEN buildHeaders (default executor providers) > anthropic → header
 {
   "apiKey": {
     "Accept": "text/event-stream",
-    "Anthropic-Beta": "claude-code-20250219,interleaved-thinking-2025-05-14",
     "Content-Type": "application/json",
-    "anthropic-version": "2023-06-01",
+    "anthropic-version": "2026-10-21",
     "x-api-key": "<CRED>",
   },
   "nonStream": {
-    "Anthropic-Beta": "claude-code-20250219,interleaved-thinking-2025-05-14",
     "Content-Type": "application/json",
-    "anthropic-version": "2023-06-01",
+    "anthropic-version": "2026-10-21",
     "x-api-key": "<CRED>",
   },
   "oauth": {
     "Accept": "text/event-stream",
-    "Anthropic-Beta": "claude-code-20250219,interleaved-thinking-2025-05-14",
     "Content-Type": "application/json",
-    "anthropic-version": "2023-06-01",
+    "anthropic-version": "2026-10-21",
     "x-api-key": "<CRED>",
   },
 }

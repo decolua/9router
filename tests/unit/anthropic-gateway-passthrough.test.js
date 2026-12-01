@@ -42,6 +42,15 @@ describe("DefaultExecutor.buildHeaders() forwards client anthropic-beta", () => 
     const flags = betaFlags(executor.buildHeaders({ apiKey: "k", rawHeaders: { "anthropic-beta": "safeguards-2026-09-01" } }, true, undefined, "claude-sonnet-5"));
     expect(flags).toContain("safeguards-2026-09-01");
   });
+
+  it("never sends claude-code-20250219 on the anthropic provider", () => {
+    const executor = new DefaultExecutor("anthropic");
+    expect(betaFlags(executor.buildHeaders({ apiKey: "k" }, true, undefined, "claude-sonnet-5"))).not.toContain("claude-code-20250219");
+    const rawHeaders = { "anthropic-beta": "claude-code-20250219,safeguards-2026-09-01" };
+    const flags = betaFlags(executor.buildHeaders({ apiKey: "k", rawHeaders }, true, undefined, "claude-sonnet-5"));
+    expect(flags).not.toContain("claude-code-20250219");
+    expect(flags).toContain("safeguards-2026-09-01");
+  });
 });
 
 describe("upstream response header forwarding", () => {

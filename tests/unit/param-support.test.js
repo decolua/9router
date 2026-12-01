@@ -184,4 +184,46 @@ describe("stripUnsupportedParams", () => {
 
     expect(body).toEqual({ max_tokens: 50 });
   });
+
+  it("drops every sampling param for the anthropic provider", () => {
+    const body = { max_tokens: 50, temperature: 1, top_p: 0.9, top_k: 40 };
+
+    stripUnsupportedParams("anthropic", "claude-haiku-5-5", body);
+
+    expect(body).toEqual({ max_tokens: 50 });
+  });
+
+  it("drops citations from user text for the anthropic provider", () => {
+    const cite = [{ type: "char_location", cited_text: "x" }];
+    const body = {
+      messages: [
+        { role: "user", content: [{ type: "text", text: "a", citations: cite }] },
+        { role: "assistant", content: [{ type: "text", text: "b", citations: cite }] },
+        {
+          role: "user",
+          content: [
+            {
+              type: "tool_result",
+              tool_use_id: "t1",
+              content: [{ type: "search_result", source: "s", title: "t", content: [{ type: "text", text: "c", citations: cite }] }],
+            },
+          ],
+        },
+      ],
+    };
+
+    stripUnsupportedParams("anthropic", "claude-haiku-5-5", body);
+
+    expect(body.messages[0].content[0]).toEqual({ type: "text", text: "a" });
+    expect(body.messages[1].content[0].citations).toBe(cite);
+    expect(body.messages[2].content[0].content[0].content[0]).toEqual({ type: "text", text: "c" });
+  });
+
+  it("keeps sampling params for the claude subscription provider", () => {
+    const body = { top_p: 0.9 };
+
+    stripUnsupportedParams("claude", "claude-haiku-5-5", body);
+
+    expect(body).toEqual({ top_p: 0.9 });
+  });
 });
