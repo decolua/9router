@@ -4,8 +4,8 @@ const CONSENT_ATTEMPTS = 2;
 const CONSENT_TIMEOUT_MS = 6000;
 const DEVICE_CODE_TIMEOUT_MS = 10000;
 const CONSENT_RETRY_DELAY_MS = 300;
-const IDENTITY_ATTEMPTS = 2;
-const IDENTITY_TIMEOUT_MS = 4000;
+const IDENTITY_ATTEMPTS = 3;
+const IDENTITY_TIMEOUT_MS = 6000;
 const IDENTITY_RETRY_DELAY_MS = 200;
 const AUTH_SCHEME = "Bearer";
 
@@ -84,6 +84,33 @@ async function fetchJson(url, token, timeoutMs) {
  * account could not match it — so every retry grew the pool by one duplicate
  * entry (same account, same 1-concurrency limit, half the requests throttled).
  */
+/**
+ * Offline identity fallback. FreePI tokens are JWTs carrying a stable `sub`
+ * (the FreePI user id). That is enough to key the connection when /me is down:
+ * without it the row lands with no email, dedup can never match it again, and
+ * the next login for the same GitHub account grows yet another duplicate row.
+ */
+function decodeJwtPayload(token) {
+  try {
+    const part = String(token || "").split(".")[1];
+    if (!part) return null;
+    return JSON.parse(Buffer.from(part, "base64url").toString("utf8"));
+  } catch {
+    return null;
+  }
+}
+
+function resolveSubject(token, tokenData) {
+  const claims = decodeJwtPayload(token);
+  return (
+    tokenData?.user_id ||
+    tokenData?.sub ||
+    claims?.sub ||
+    claims?.user_id ||
+    null
+  );
+}
+
 async function resolveIdentity(token) {
   let lastError = null;
   for (let attempt = 1; attempt <= IDENTITY_ATTEMPTS; attempt++) {
@@ -233,26 +260,47 @@ const freepi = {
     // it does not, so a /me outage cannot strip the connection's identity.
     const identity = tokenData.handle ? null : await resolveIdentity(token);
     const handle = tokenData.handle || identity?.handle;
-    if (!handle) return {};
+    const subject = resolveSubject(token, tokenData);
+
+    // Never drop the identity entirely: handle when we have it, else the JWT's
+    // stable subject. Returning {} here is what produced anonymous rows that
+    // no later login could dedupe against ("connected but not detected").
+    const email = handle
+      ? handleEmail(handle)
+      : subject
+        ? `freepi-user-${subject}`
+        : undefined;
 
     return {
       handle,
+      subject,
       tier: tokenData.tier || identity?.tier,
-      email: handleEmail(handle),
+      email,
+      identitySource: handle ? "handle" : subject ? "jwt-sub" : "none",
     };
   },
 
   mapTokens: (data, extra = {}) => {
     const token = data.access_token || data.token;
     const handle = extra?.handle || data.handle || undefined;
+    const subject = extra?.subject || resolveSubject(token, data);
     return {
       accessToken: token,
       tokenType: "Bearer",
-      email: extra?.email || handleEmail(handle),
-      displayName: handle ? `@${handle}` : "FreePI User",
+      email:
+        extra?.email ||
+        handleEmail(handle) ||
+        (subject ? `freepi-user-${subject}` : undefined),
+      displayName: handle
+        ? `@${handle}`
+        : subject
+          ? `FreePI ${String(subject).slice(0, 8)}`
+          : "FreePI User",
       providerSpecificData: {
         handle,
+        subjectId: subject || undefined,
         tier: extra?.tier || data.tier || undefined,
+        identitySource: extra?.identitySource || (handle ? "handle" : subject ? "jwt-sub" : "none"),
       },
     };
   },

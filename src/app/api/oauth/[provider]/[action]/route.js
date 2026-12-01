@@ -773,6 +773,16 @@ export async function POST(request, { params }) {
       if (result.success) {
         // Save to database (legacy kimi-coding OAuth → dual-auth kimi)
         const providerId = provider === "kimi-coding" ? "kimi" : provider;
+        // createProviderConnection dedupes on email, so a login for an account
+        // that is already stored silently updates the existing row. The modal
+        // used to hear only {id, provider}, so re-authorising the same GitHub /
+        // Google account looked exactly like nothing happened — and when GitHub
+        // auto-approved the *first* account it looked like the new one failed.
+        const previous = await getProviderConnections({ provider: providerId }).catch(() => []);
+        const reused = Boolean(
+          result.tokens?.email &&
+            previous?.some?.((c) => c.email && c.email === result.tokens.email),
+        );
         const connection = await createProviderConnection({
           provider: providerId,
           authType: "oauth",
@@ -785,9 +795,12 @@ export async function POST(request, { params }) {
 
         return NextResponse.json({ 
           success: true, 
+          reused,
           connection: {
             id: connection.id,
             provider: connection.provider,
+            email: connection.email || result.tokens?.email || null,
+            displayName: connection.displayName || result.tokens?.displayName || null,
           }
         });
       }

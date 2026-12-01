@@ -49,11 +49,19 @@ const claude = {
 
     return await response.json();
   },
+  // Anthropic's token response carries the signed-in account; dropping it left
+  // every Claude login as an anonymous row that re-login duplicated instead of
+  // updating ("connected twice, two entries").
   mapTokens: (tokens) => ({
     accessToken: tokens.access_token,
     refreshToken: tokens.refresh_token,
     expiresIn: tokens.expires_in,
     scope: tokens.scope,
+    email: tokens.account?.email_address || undefined,
+    displayName: tokens.account?.email_address || undefined,
+    providerSpecificData: {
+      ...(tokens.account?.uuid ? { accountUuid: tokens.account.uuid } : {}),
+    },
   }),
 };
 

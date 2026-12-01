@@ -132,7 +132,56 @@ function reorderInTx(db, providerId) {
   });
 }
 
-export async function createProviderConnection(data) {
+
+// OAuth providers whose token response carries no email (kimi, nous, codebuddy,
+// minimax-code, …) used to insert a fresh row on every login: with no identity
+// the dedupe branch above can never match, so re-authorising the same account
+// piled up duplicates and the pool showed "unknown" entries. Tokens are usually
+// JWTs, so fall back to their claims before giving up on identity.
+function decodeJwtClaims(token) {
+  try {
+    const part = String(token || "").split(".")[1];
+    if (!part) return null;
+    const json = Buffer.from(part.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8");
+    return JSON.parse(json);
+  } catch {
+    return null;
+  }
+}
+
+function deriveOauthIdentity(data) {
+  if (data.authType !== "oauth") return data;
+  if (data.email) return data;
+  const claims =
+    decodeJwtClaims(data.idToken) ||
+    decodeJwtClaims(data.id_token) ||
+    decodeJwtClaims(data.accessToken) ||
+    null;
+  if (!claims) return data;
+  const email =
+    (typeof claims.email === "string" && claims.email) ||
+    (typeof claims.preferred_username === "string" && claims.preferred_username.includes("@")
+      ? claims.preferred_username
+      : null) ||
+    (typeof claims.sub === "string" && claims.sub ? `${data.provider}-user-${claims.sub}` : null);
+  if (!email) return data;
+  return {
+    ...data,
+    email,
+    displayName:
+      data.displayName ||
+      (typeof claims.email === "string" ? claims.email : undefined) ||
+      (typeof claims.name === "string" ? claims.name : undefined),
+    providerSpecificData: {
+      ...(data.providerSpecificData || {}),
+      identitySource: "jwt-claims",
+      ...(typeof claims.sub === "string" ? { subjectId: claims.sub } : {}),
+    },
+  };
+}
+
+export async function createProviderConnection(input) {
+  const data = deriveOauthIdentity(input);
   const db = await getAdapter();
   const now = new Date().toISOString();
   let result;
@@ -192,6 +241,31 @@ export async function createProviderConnection(data) {
       existing = all.find(c => c.authType === "apikey" && c.name === data.name);
     }
     // access_token: never dedup - user manages duplicates manually
+
+    // Legacy OAuth rows were stored without an email (the old freepi flow
+    // returned {} when /me/stats failed), so an email-only dedupe can never
+    // match them and every re-authorise appended a duplicate. Fall back to the
+    // provider-side handle / subject those rows do carry.
+    if (!existing && data.authType === "oauth") {
+      const incomingHandle = data.providerSpecificData?.handle;
+      const incomingSubject =
+        data.providerSpecificData?.subjectId || data.providerSpecificData?.subject;
+      if (incomingHandle || incomingSubject) {
+        existing = all.find((c) => {
+          if (c.authType !== "oauth" || c.email) return false;
+          const psd = c.providerSpecificData || {};
+          if (incomingHandle && psd.handle === incomingHandle) return true;
+          return Boolean(
+            incomingSubject &&
+              (psd.subjectId === incomingSubject || psd.subject === incomingSubject),
+          );
+        });
+        if (existing) {
+          // Adopt the derived identity so the next login matches on email.
+          existing = { ...existing, email: data.email };
+        }
+      }
+    }
 
     if (existing) {
       // Name collision on an apikey connection used to silently replace the

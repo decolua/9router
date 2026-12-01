@@ -1,4 +1,4 @@
-# 2026-12-01 · 13 changes
+# 2026-12-01 · 14 changes
 
 ## Features
 - **Bulk**: full create-parity bulk edit for custom models and API keys
@@ -20,6 +20,9 @@
 - **Chat**: serve bare alias when a pinned provider prefix has no credentials
 - **Gitignore**: track public/providers/v11/9router-logo.png
   - The bare 9router-* pattern swallowed the v11 logo directory the app loads from Sidebar, login, landing and WelcomeModal, so the image 404'd on any deploy built from git (Railway). Whitelist the v11 asset alongside v7.
+- **Oauth**: identity fallback + legacy dedupe so re-connects are detected
+  - freepi: derive identity from JWT sub when /me/stats fails, never emit an empty connection row; retry /me/stats 3x/6s connectionsRepo: derive OAuth identity from JWT claims centrally, and match legacy rows that were ...
+  - oauth route: return reused + email/displayName on success OAuthModal: 'Account already connected' + reused notice, account-switch tip for session-based device providers
 
 ## Internal
 - **General**: ignore local push token helper

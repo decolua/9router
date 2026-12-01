@@ -37,6 +37,11 @@ const PASTE_TOKEN_PROVIDERS = {
  */
 export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, onClose, oauthMeta, idcConfig }) {
   const [step, setStep] = useState("waiting"); // waiting | input | success | error
+  // Which account actually landed in the DB (and whether it replaced an
+  // existing row). Without this the modal said "Connected!" even when GitHub
+  // silently re-authorised the account that was already linked, which reads as
+  // "the new account was not detected".
+  const [successInfo, setSuccessInfo] = useState(null);
   const [authData, setAuthData] = useState(null);
   const [callbackUrl, setCallbackUrl] = useState("");
   const [error, setError] = useState(null);
@@ -100,6 +105,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
 
+      setSuccessInfo({ email: data.connection?.email || null, displayName: data.connection?.displayName || null, reused: Boolean(data.reused) });
       setStep("success");
       onSuccessRef.current?.();
     } catch (err) {
@@ -119,6 +125,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
 
+      setSuccessInfo({ email: data.connection?.email || null, displayName: data.connection?.displayName || null, reused: Boolean(data.reused) });
       setStep("success");
       onSuccessRef.current?.();
     } catch (err) {
@@ -165,6 +172,11 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
 
         if (data.success) {
           pollingAbortRef.current = true; // Stop polling immediately
+          setSuccessInfo({
+            email: data.connection?.email || null,
+            displayName: data.connection?.displayName || null,
+            reused: Boolean(data.reused),
+          });
           setStep("success");
           setPolling(false);
           onSuccessRef.current?.();
@@ -511,6 +523,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
     setAuthData(null);
     setCallbackUrl("");
     setError(null);
+    setSuccessInfo(null);
     setIsDeviceCode(false);
     setDeviceData(null);
     setPolling(false);
@@ -689,6 +702,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error);
+        setSuccessInfo({ email: data.connection?.email || null, displayName: data.connection?.displayName || null, reused: Boolean(data.reused) });
         setStep("success");
         onSuccessRef.current?.();
         return;
@@ -713,6 +727,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error);
+        setSuccessInfo({ email: data.connection?.email || null, displayName: data.connection?.displayName || null, reused: Boolean(data.reused) });
         setStep("success");
         onSuccessRef.current?.();
         return;
@@ -953,6 +968,16 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
                   </Button>
                 </div>
               </div>
+              {["freepi", "github", "gitlab"].includes(provider) && (
+                <div
+                  data-account-switch-tip
+                  className="text-left text-xs text-text-main/80 neo-panel border-2 border-warning/60 bg-surface p-3 mb-4"
+                >
+                  The provider reuses your current browser session: if it is already signed in to
+                  another account, authorizing here links <b>that</b> account. To add a different
+                  one, sign out of {providerInfo.name} first (or authorize in a private window).
+                </div>
+              )}
               {deviceData.user_code && (
                 <div className="bg-primary/10 p-4 rounded-lg">
                   <p className="text-xs text-text-muted mb-1">Your Code</p>
@@ -983,10 +1008,29 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
             <div className="size-16 mx-auto mb-4 rounded-full bg-success/15 border border-success/30 flex items-center justify-center">
               <span className="material-symbols-outlined text-3xl text-green-600">task_alt</span>
             </div>
-            <h3 className="text-lg font-semibold mb-2">Connected Successfully!</h3>
-            <p className="text-sm text-text-muted mb-4">
+            <h3 className="text-lg font-semibold mb-2">
+              {successInfo?.reused ? "Account already connected" : "Connected Successfully!"}
+            </h3>
+            <p className="text-sm text-text-muted mb-3">
               Your {providerInfo.name} account has been connected.
             </p>
+            {successInfo?.email && (
+              <p className="text-sm font-mono mb-3 break-all">
+                {successInfo.displayName ? `${successInfo.displayName} · ` : ""}
+                {successInfo.email}
+              </p>
+            )}
+            {successInfo?.reused && (
+              <div
+                data-reused-notice
+                className="text-left text-xs text-text-main/80 neo-panel border-2 border-warning bg-surface p-3 mb-4"
+              >
+                This account was already linked, so the existing connection was updated instead of
+                adding a new one. If you meant to add a <b>different</b> account, the sign-in page
+                reused your current session — sign out of the provider (or use a private window),
+                then connect again.
+              </div>
+            )}
             <Button onClick={handleClose} fullWidth>
               Done
             </Button>
