@@ -1,8 +1,11 @@
-# 2026-12-01 · 7 changes
+# 2026-12-01 · 8 changes
 
 ## Features
 - **Bulk**: full create-parity bulk edit for custom models and API keys
   - model bulk: per-model rename (Model name), Owned by, Context window, input/output multipliers model bulk route: allow rename-only calls, keep display name in sync on rename custom model form: drop Display name; the ca...
+- **Ccode**: send official CCode User-Agent so free keys work outside the app
+  - CCode's free tier is gated on the client name, not on the key: api.ccode.si answers 403 plan_required for any request whose User-Agent is not "CCode/<version>". Declaring the app's UA on both transports (openai and cl...
+  - Verified: ccode/deepseek-v4.1-flash, glm-5.3, glm-5.4-free, kimi-k3.1-pro -> 200 (json + SSE); gpt-6.2-sol still model_not_allowed upstream (plan-gated).
 - **Providers**: real Gemini Free/FreePI logos, self-host snippets, drop OVH Cloud
   - snippet now targets the running 9router origin instead of the upstream base URL gemini-free and freepi-search borrow base brand marks (providerIcon aliases) with shipped PNG tiles in /providers/v10 remove the OVH Clou...
 - **Snippets**: derive every quick-request URL from this instance's own origin

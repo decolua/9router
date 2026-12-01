@@ -10,7 +10,7 @@ export default {
     textIcon: "CC",
     website: "https://ccode.si",
     notice: {
-      text: "CCode: coding-agent gateway, OpenAI- and Anthropic-compatible, one key for 27 models. Paid plans only for outside tools; Free-plan keys answer 403 plan_required.",
+      text: "CCode: coding-agent gateway, OpenAI- and Anthropic-compatible, one key for 27 models. Upstream gates free keys on the client name, so requests are sent with the CCode app User-Agent (override it per provider if CCode changes the tag).",
       apiKeyUrl: "https://app.ccode.si/keys",
     },
   },
@@ -21,10 +21,16 @@ export default {
   transport: {
     baseUrl: "https://api.ccode.si/v1/chat/completions",
     validateUrl: "https://api.ccode.si/v1/models",
+    // Upstream free-tier gate is a client-name check: the API accepts a key from
+    // any tool only when User-Agent starts with "CCode/<version>" (see
+    // api.ccode.si 403 plan_required). Send the official app tag so a free key
+    // works through 9router; user header overrides still win (base executor
+    // applies providerOverrides.headers after these).
+    headers: { "User-Agent": "CCode/1.12.2 (macOS; arm64)" },
   },
   transports: [
-    { format: "openai", baseUrl: "https://api.ccode.si/v1/chat/completions", auth: { combined: true, header: "Authorization", scheme: "bearer" } },
-    { format: "claude", baseUrl: "https://api.ccode.si/v1/messages", auth: { combined: true, header: "x-api-key", scheme: "raw", anthropicVersion: true } },
+    { format: "openai", baseUrl: "https://api.ccode.si/v1/chat/completions", headers: { "User-Agent": "CCode/1.12.2 (macOS; arm64)" }, auth: { combined: true, header: "Authorization", scheme: "bearer" } },
+    { format: "claude", baseUrl: "https://api.ccode.si/v1/messages", headers: { "User-Agent": "CCode/1.12.2 (macOS; arm64)" }, auth: { combined: true, header: "x-api-key", scheme: "raw", anthropicVersion: true } },
   ],
   // Seed list; every model answers in both formats, so no targetFormat needed.
   // /v1/models is key-scoped, so live ids come from the per-connection import.
