@@ -1,8 +1,10 @@
-# 2026-12-01 · 8 changes
+# 2026-12-01 · 9 changes
 
 ## Features
 - **Bulk**: full create-parity bulk edit for custom models and API keys
   - model bulk: per-model rename (Model name), Owned by, Context window, input/output multipliers model bulk route: allow rename-only calls, keep display name in sync on rename custom model form: drop Display name; the ca...
+- **Ccode**: seed every key-scoped CCode model, including -free twins
+  - /v1/models on a free key lists glm-5.4, glm-5.3-flash, qwen-4-max, qwen-3.8-max and a -free twin for each text model. Seeding them keeps the model picker complete; passthroughModels was already on, so nothing was unre...
 - **Ccode**: send official CCode User-Agent so free keys work outside the app
   - CCode's free tier is gated on the client name, not on the key: api.ccode.si answers 403 plan_required for any request whose User-Agent is not "CCode/<version>". Declaring the app's UA on both transports (openai and cl...
   - Verified: ccode/deepseek-v4.1-flash, glm-5.3, glm-5.4-free, kimi-k3.1-pro -> 200 (json + SSE); gpt-6.2-sol still model_not_allowed upstream (plan-gated).
