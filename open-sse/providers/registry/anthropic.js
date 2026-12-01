@@ -17,7 +17,7 @@ export default {
     baseUrl: "https://api.anthropic.com/v1/messages",
     format: "claude",
     headers: {
-      "anthropic-version": "2023-06-01",
+      "anthropic-version": "2026-10-21",
     },
   },
   models: [

@@ -100,18 +100,18 @@ exports[`GOLDEN buildHeaders (default executor providers) > anthropic → header
   "apiKey": {
     "Accept": "text/event-stream",
     "Content-Type": "application/json",
-    "anthropic-version": "2023-06-01",
+    "anthropic-version": "2026-10-21",
     "x-api-key": "<CRED>",
   },
   "nonStream": {
     "Content-Type": "application/json",
-    "anthropic-version": "2023-06-01",
+    "anthropic-version": "2026-10-21",
     "x-api-key": "<CRED>",
   },
   "oauth": {
     "Accept": "text/event-stream",
     "Content-Type": "application/json",
-    "anthropic-version": "2023-06-01",
+    "anthropic-version": "2026-10-21",
     "x-api-key": "<CRED>",
   },
 }
