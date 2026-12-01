@@ -65,16 +65,15 @@ a first user message of about 10k tokens), share of the prompt read back from ca
 Tokens written to cache per turn went from about 9.8k to 400 and then 24. `CLI_CLAUDE_SESSION_CACHE=0`
 turns it off, as do `false`, `off` and `no`.
 
-**An agent's tool loop is not helped by it — the relay is what helps, and it is off.** The
-same measurement over four turns that each end in a tool call (a call, its result, a second
-call, its result):
+**An agent's tool loop needs the relay, which is now on by default.** The same measurement
+over four turns that each end in a tool call (a call, its result, a second call, its result),
+share of the prompt read from cache:
 
 | tool loop, 4 turns | turn 1 | turn 2 | turn 3 | turn 4 |
 |---|---|---|---|---|
-| shipped (session cache on, relay off) | 20.2% | 20.4% | 20.3% | 20.3% |
-| session cache off | 20.2% | 20.5% | 20.3% | 20.3% |
-| relay on, session cache off | 20.2% | 20.5% | **97.9%** | **97.9%** |
-| relay on, session cache on | 20.2% | 20.5% | **97.9%** | **97.9%** |
+| session cache on, relay off | 20.2% | 20.4% | 20.3% | 20.3% |
+| session cache off, relay off | 20.2% | 20.5% | 20.3% | 20.3% |
+| relay on (the default now) | 20.2% | 20.5% | **97.9%** | **97.6%** |
 
 A turn that ended in a tool call is never resumed (the CLI answers its own call in the
 transcript with a denial, and the client's real result is dropped), so every turn of a loop
@@ -82,29 +81,30 @@ rewrites the conversation to the cache. The relay is the only configuration that
 in a loop — from the third turn, because it can only move the marker once there is an earlier
 turn to move it onto.
 
-**With both on, the session used to cancel the relay's gain, and no longer does.** The last
-row read 20% until the session path was kept away from tool conversations. Cause: a turn the
-session cannot resume (a tool result, or a user turn over a history of tool calls) got a
-session of its own, and with it a fresh working directory and session id. Both are in the
-environment message that opens the prompt, so every turn began differently and nothing could
-match. With `CLI_CLAUDE_CACHE_RELAY=1`, a conversation that contains a tool call or a tool
-result now runs stateless (a stable cwd and session id per conversation, `--no-session-persistence`)
-and the relay carries it. A conversation without tools is untouched: it still resumes. Mixed
-conversation, 8 turns, user questions between tool loops (the history is scripted so the
-user turns are deterministic), relay on: 20 / 20 / 97.7 / 97.4 / 97.7 / 97.4 / 97.7 / 97.9%.
-Before the change the user turns in that run read 20% each (a seeded session, new cwd).
+**The relay and the session no longer cancel each other.** With both on this read 20% until
+the session path was kept away from tool conversations. Cause: a turn the session cannot
+resume (a tool result, or a user turn over a history of tool calls) got a session of its own,
+and with it a fresh working directory and session id. Both are in the environment message that
+opens the prompt, so every turn began differently and nothing could match. With the relay on, a
+conversation that contains a tool call or a tool result now runs stateless (a stable cwd and
+session id per conversation, `--no-session-persistence`) and the relay carries it. A
+conversation without tools is untouched: it still resumes. Mixed conversation, 8 turns, user
+questions between tool loops (history scripted so the user turns are deterministic), nothing
+configured: 20 / 20.5 / 97.7 / 97.5 / 97.7 / 97.9 / 97.5 / 97.9%. Before, the user turns read 20%.
 
-**The relay stays off by default, and that decides whether an agent client gets this.** Not
-because it measured badly — it is the only 98% in a loop — but because this repo's own note
-(`open-sse/config/claudeCli.js`) records a real-subscription run where relayed requests
-stalled inside the Next server, and what is verified now does not close that: the relay was
-exercised live in-process (this script, real API), and inside the Next server only against a
-local stand-in for the API. The real API through the relay inside the server has not been run.
-The likeliest cause of the old stall was a proxy variable making the child reach the loopback
-relay through the proxy; that is now bypassed (`NO_PROXY` for loopback) and warned about once.
-Known cost: about one request in fourteen made a second model call. For a client that is
-mostly tool calls — Hermes is one — **set `CLI_CLAUDE_CACHE_RELAY=1`** to get the 98% its own
-claude-subscription-directsdk reports; without it the loop reads the 20% above.
+**`CLI_CLAUDE_CACHE_RELAY` is on by default (2026-12-01); `=0` (or `false`, `off`, `no`)
+turns it off.** It had been off because a real-subscription run once stalled relayed requests
+inside the Next server. That is now checked where it happened: `next dev --webpack` over a
+throwaway DATA_DIR, the host's own login as the account, no `CLI_CLAUDE_*` variable, a
+six-turn tool conversation through `/v1/chat/completions` against the real API
+(`scripts/fork/check-claude-cli-relay-server-live.mjs --live`). Every turn answered 200 in
+1.3–3.0 s, every relay line read `"failure":null,"status":200`, and the prompt was read from
+cache from the third turn on: cached_tokens 27782 / 27809 / 27891 of about 28000. Nothing stalled.
+The likeliest cause of the old stall, a proxy variable sending the child's loopback request
+through the proxy, is bypassed (`NO_PROXY` for loopback) and warned about once; this machine
+sets none, so that fix is covered by a test, not by this run. If relayed requests stall, the
+symptom is a 30 s wait and a 30 s account lock, and `CLI_CLAUDE_CACHE_RELAY=0` is the switch.
+Known cost: about one request in fourteen made a second model call.
 
 What the session cache costs:
 

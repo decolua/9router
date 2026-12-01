@@ -186,7 +186,7 @@ export function conflictingHostAuth(env = process.env) {
   });
 }
 
-// The cache relay, off unless asked for.
+// The cache relay, on unless switched off.
 //
 // It is the only part of this provider that is not simply `claude -p`: it puts
 // a loopback HTTP hop between the child and the API so the prompt-cache
@@ -194,16 +194,17 @@ export function conflictingHostAuth(env = process.env) {
 // — measured, the difference between reading 20k of cache back and reprocessing
 // all of it every turn.
 //
-// It is off because it does not yet hold up. Against a real subscription the
-// live suite scores 28/28 with it off and 4/28 with it on: the child's request
-// reaches the relay and no response comes back, and the CLI drops the
-// connection thirty seconds later. That failure then locks the account for
-// thirty seconds, so one bad request takes every request behind it with it.
-// The cause is not yet found — it does not reproduce outside the Next server,
-// where the same relay carries the same request to the same API and answers 200.
-//
-// Until it does hold up, the default has to be the path that works. Set
-// CLI_CLAUDE_CACHE_RELAY=1 to try it.
+// It is ON by default (since 2026-12-01), because it is the only thing that gives an
+// agent's tool loop a prompt-cache hit: measured live (haiku), 20% read from cache
+// without it and 97-98% from the third turn with it, user turns between loops included.
+// It had been off because, against a real subscription, relayed requests once reached
+// the relay and got no answer (the CLI dropped the connection thirty seconds later and the
+// account was locked for thirty seconds). That did not reproduce outside the Next server;
+// the likeliest cause, a proxy variable sending the child's loopback request through the
+// proxy, is now bypassed (NO_PROXY for loopback) and warned about once. Checked inside the
+// real Next server on the real API (scripts/fork/check-claude-cli-relay-server-live.mjs):
+// every turn 200 in 1-3 s, no stall. If relayed requests ever stall again,
+// CLI_CLAUDE_CACHE_RELAY=0 (also false, off, no) turns it off.
 //
 // For a conversation without tools the session cache (CLI_CLAUDE_SESSION_CACHE, see
 // executors/claudeCliSessions.js) supersedes it. For one that calls tools it is the
@@ -215,10 +216,11 @@ export function conflictingHostAuth(env = process.env) {
 // {"forwarded":1,"status":200} — the hang did not reproduce on a macOS host
 // without a proxy. But it read back nothing past the system prompt: the replay
 // folds history into the newest user turn, so the prefix diverges before any
-// breakpoint the relay could move. Kept, off, so a CLI that replays in order
-// can be re-measured with scripts/fork/check-claude-cli-cache-offline.mjs relay.
+// breakpoint the relay could move. That was before the replay was fed in order
+// (executors/claudeCliAckFeed.js); re-measure with
+// scripts/fork/check-claude-cli-cache-live.mjs --live --only tools.
 export function cacheRelayEnabled(env = process.env) {
-  return String(env.CLI_CLAUDE_CACHE_RELAY ?? "0").toLowerCase() === "1";
+  return !["0", "false", "off", "no"].includes(String(env.CLI_CLAUDE_CACHE_RELAY ?? "1").trim().toLowerCase());
 }
 
 // A stand-in for the API, for test harnesses only (scripts/fork/lib/fake-anthropic.mjs).

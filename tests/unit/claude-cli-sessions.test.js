@@ -15,6 +15,7 @@ import {
   sessionCacheEnabled,
   CLAUDE_CLI_SESSION_DIR_MARK,
 } from "open-sse/executors/claudeCliSessions.js";
+import { cacheRelayEnabled } from "open-sse/config/claudeCli.js";
 import { buildClaudeCliArgs } from "open-sse/executors/claude-cli.js";
 import { buildReplayFrames, transcriptSeed, transcriptRecords } from "open-sse/executors/claudeCliReplay.js";
 
@@ -362,6 +363,17 @@ describe("the arguments a session runs with", () => {
     expect(sessionCacheEnabled({ CLI_CLAUDE_SESSION_CACHE: "" })).toBe(true);
     for (const off of ["0", "false", "off", "no", " OFF "]) {
       expect(sessionCacheEnabled({ CLI_CLAUDE_SESSION_CACHE: off }), JSON.stringify(off)).toBe(false);
+    }
+  });
+
+  // The relay is what gives a tool loop its cache hit (20% -> 97-98%, live), so it is on
+  // unless switched off, like the session cache.
+  it("has the cache relay on unless switched off", () => {
+    expect(cacheRelayEnabled({})).toBe(true);
+    expect(cacheRelayEnabled({ CLI_CLAUDE_CACHE_RELAY: "1" })).toBe(true);
+    expect(cacheRelayEnabled({ CLI_CLAUDE_CACHE_RELAY: "" })).toBe(true);
+    for (const off of ["0", "false", "off", "no", " OFF "]) {
+      expect(cacheRelayEnabled({ CLI_CLAUDE_CACHE_RELAY: off }), JSON.stringify(off)).toBe(false);
     }
   });
 });

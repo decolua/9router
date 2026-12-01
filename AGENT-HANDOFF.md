@@ -144,7 +144,9 @@ connection to the API ignores proxy settings (the log says so once when it is on
 
 On by default; `CLI_CLAUDE_SESSION_CACHE=0` turns it off. It helps a chat, not an agent's tool
 loop: measured live, a loop of tool calls reads about 20% from cache with or without it, and
-98% only with `CLI_CLAUDE_CACHE_RELAY=1` (off by default; see FORK-CHANGELOG). With the relay on,
+98% only with the relay, which is on by default (`CLI_CLAUDE_CACHE_RELAY=0` turns it off; see
+FORK-CHANGELOG; verified in the real server on the real API with
+`scripts/fork/check-claude-cli-relay-server-live.mjs --live`). With the relay on,
 conversations that contain tool calls bypass the session (`planClaudeCliSession`): a session's
 fresh cwd/session id in the environment message otherwise breaks the cache on every turn.
 Measured live for a text conversation with nothing set,

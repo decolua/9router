@@ -104,6 +104,7 @@ export const ADDED_FILES = [
   "scripts/fork/check-claude-cli-ack-replay.mjs",
   // the same through the real API: tokens read from / written to cache per turn (spends haiku usage)
   "scripts/fork/check-claude-cli-cache-live.mjs",
+  "scripts/fork/check-claude-cli-relay-server-live.mjs",
   "scripts/fork/lib/fake-anthropic.mjs",
   "scripts/fork/lib/diff-prompt-prefix.mjs",
   "docs/fable/2026-09-24-claude-cli-prompt-cache-design.md",
