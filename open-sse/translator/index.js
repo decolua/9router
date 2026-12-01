@@ -11,6 +11,7 @@ import { ensureStreamToolCallIds } from "../utils/streamHelpers.js";
 import { AntigravityExecutor } from "../executors/antigravity.js";
 import { PROVIDERS } from "../providers/index.js";
 import { ROLE, GEMINI_ROLE } from "./schema/roles.js";
+import { CLAUDE_SYSTEM_PROMPT } from "../config/appConstants.js";
 
 // Registry for translators. Lazy-init guards against circular-import order:
 // translator modules call register() (side-effect) before this module's body runs.
@@ -150,6 +151,12 @@ export function translateRequest(sourceFormat, targetFormat, model, body, stream
 
   // Final step: prepare request for Claude format endpoints
   if (targetFormat === FORMATS.CLAUDE) {
+    // An API key calls the Messages API as a plain client: drop the Claude Code
+    // identity the translators add for the OAuth provider.
+    if (provider === "anthropic" && sourceFormat !== FORMATS.CLAUDE && Array.isArray(result.system)) {
+      result.system = result.system.filter((block) => block.text !== CLAUDE_SYSTEM_PROMPT);
+      if (result.system.length === 0) delete result.system;
+    }
     const apiKey = credentials?.accessToken || credentials?.apiKey || null;
     result = prepareClaudeRequest(result, provider, apiKey, connectionId, credentials?.rawHeaders, clientSessionId);
     if (Array.isArray(result?.messages)) result.messages = ensureTrailingUserTurn(result.messages, clientLastRole);

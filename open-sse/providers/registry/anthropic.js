@@ -18,7 +18,6 @@ export default {
     format: "claude",
     headers: {
       "anthropic-version": "2023-06-01",
-      "Anthropic-Beta": "interleaved-thinking-2025-05-14",
     },
   },
   models: [
