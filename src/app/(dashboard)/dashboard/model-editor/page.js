@@ -14,18 +14,24 @@ const SEGMENT_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/;
 const PREFIX_RE = NAME_RE;
 
 // Fields the bulk editor may write, and how each one reads to the operator.
+// Name is per-model (a rename map, not a shared value), so it is listed first
+// and rendered as one input per selected model.
 const MODEL_BULK_LABELS = {
-  targetModel: "Target model (what it routes to)",
+  callName: "Model name",
+  ownedBy: "Owned by (blank = use the model name)",
+  contextWindow: "Context window (0 = provider default)",
   inputMultiplier: "Input multiplier (0 = none)",
   outputMultiplier: "Output multiplier (0 = none)",
-  contextWindow: "Context window (0 = provider default)",
+  targetModel: "Target model (what it routes to)",
 };
 
 const MODEL_BULK_PLACEHOLDERS = {
-  targetModel: "Pick a model to route to",
+  callName: "New name",
+  ownedBy: "e.g. anthropic",
+  contextWindow: "e.g. 200000",
   inputMultiplier: "e.g. 2",
   outputMultiplier: "e.g. 5",
-  contextWindow: "e.g. 200000",
+  targetModel: "Pick a model to route to",
 };
 
 function formatTokens(n) {
@@ -292,22 +298,18 @@ function ModelStudioContent({ antiProbe = true }) {
       return next;
     });
 
-  const handleBulkApply = async (patch) => {
+  const handleBulkApply = async (patch, renames = {}) => {
     const names = Array.from(selectedNames);
     const res = await fetch("/api/model-editor/bulk", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ names, patch }),
+      body: JSON.stringify({ names, patch, renames }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || "Failed to apply bulk changes");
-    if (Array.isArray(data.missing) && data.missing.length) {
-      setSelectedNames((prev) => {
-        const next = new Set(prev);
-        for (const name of data.missing) next.delete(name);
-        return next;
-      });
-    }
+    // A rename makes the old selection meaningless, so the table starts clean
+    // instead of keeping handles that no longer resolve.
+    setSelectedNames(new Set());
     setShowBulkEdit(false);
     await fetchData();
   };
@@ -420,9 +422,6 @@ function ModelStudioContent({ antiProbe = true }) {
                       </span>
                     </button>
                   </div>
-                  {model.displayName && model.displayName !== model.callName && (
-                    <p className="text-xs text-text-muted mt-0.5 truncate">{model.displayName}</p>
-                  )}
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
                   <button
@@ -517,6 +516,7 @@ function ModelStudioContent({ antiProbe = true }) {
       {showBulkEdit && (
         <BulkEditModels
           count={selectedNames.size}
+          names={Array.from(selectedNames)}
           onApply={handleBulkApply}
           onClose={() => setShowBulkEdit(false)}
           activeProviders={activeProviders}
@@ -533,13 +533,20 @@ function ModelStudioContent({ antiProbe = true }) {
  * never rewrites what the user did not mean to change. Same shape as the API-key
  * bulk editor.
  */
-function BulkEditModels({ count, onApply, onClose, activeProviders = [], modelAliases = {} }) {
+function BulkEditModels({ count, names = [], onApply, onClose, activeProviders = [], modelAliases = {} }) {
   const [fields, setFields] = useState({
-    targetModel: { on: false, value: "" },
+    callName: { on: false, value: "" },
+    ownedBy: { on: false, value: "" },
+    contextWindow: { on: false, value: "" },
     inputMultiplier: { on: false, value: "" },
     outputMultiplier: { on: false, value: "" },
-    contextWindow: { on: false, value: "" },
+    targetModel: { on: false, value: "" },
   });
+  // A rename is per model, so this map holds one draft name per selected model.
+  // Prefilled with the current name: a row left untouched is not renamed.
+  const [renameDrafts, setRenameDrafts] = useState(() =>
+    Object.fromEntries(names.map((n) => [n, n])),
+  );
   const [showPicker, setShowPicker] = useState(false);
   const [applying, setApplying] = useState(false);
   const [error, setError] = useState("");
@@ -548,11 +555,13 @@ function BulkEditModels({ count, onApply, onClose, activeProviders = [], modelAl
     setFields((prev) => ({ ...prev, [name]: { ...prev[name], on: !prev[name].on } }));
   const setValue = (name, value) =>
     setFields((prev) => ({ ...prev, [name]: { ...prev[name], value } }));
+  const setDraft = (from, value) =>
+    setRenameDrafts((prev) => ({ ...prev, [from]: value }));
 
   const handleApply = async () => {
     const patch = {};
     for (const [name, { on, value }] of Object.entries(fields)) {
-      if (!on) continue;
+      if (!on || name === "callName") continue;
       if (name === "targetModel") {
         const target = String(value || "").trim();
         if (!target) {
@@ -562,6 +571,17 @@ function BulkEditModels({ count, onApply, onClose, activeProviders = [], modelAl
         patch.targetModel = target;
         continue;
       }
+      if (name === "ownedBy") {
+        // Blank is meaningful here: it drops the label and the model presents
+        // itself under its own call name again.
+        const label = String(value ?? "").trim();
+        if (label.length > 200) {
+          setError("Owned by is too long");
+          return;
+        }
+        patch.ownedBy = label;
+        continue;
+      }
       const n = Number(value);
       if (!Number.isFinite(n) || n < 0) {
         setError(`${MODEL_BULK_LABELS[name]} must be a number of 0 or more`);
@@ -569,14 +589,35 @@ function BulkEditModels({ count, onApply, onClose, activeProviders = [], modelAl
       }
       patch[name] = n;
     }
-    if (!Object.keys(patch).length) {
+
+    const renames = {};
+    if (fields.callName.on) {
+      const seen = new Set();
+      for (const from of names) {
+        const next = String(renameDrafts[from] ?? "").trim();
+        if (!next || next === from) continue;
+        if (!NAME_RE.test(next)) {
+          setError(`"${next}" is not a valid model name (letters, numbers, dot, dash, underscore, slashes for prefixes)`);
+          return;
+        }
+        const lower = next.toLowerCase();
+        if (seen.has(lower)) {
+          setError(`Two models cannot both be named "${next}"`);
+          return;
+        }
+        seen.add(lower);
+        renames[from] = next;
+      }
+    }
+
+    if (!Object.keys(patch).length && !Object.keys(renames).length) {
       setError("Enable at least one field to change");
       return;
     }
     setError("");
     setApplying(true);
     try {
-      await onApply(patch);
+      await onApply(patch, renames);
       onClose();
     } catch (err) {
       setError(err?.message || "Failed to apply bulk changes");
@@ -618,11 +659,39 @@ function BulkEditModels({ count, onApply, onClose, activeProviders = [], modelAl
                     {fields[name].value ? "swap_horiz" : "search"}
                   </span>
                 </button>
+              ) : name === "callName" ? (
+                <div className="space-y-1.5">
+                  {names.map((from) => (
+                    <div key={from} className="flex items-center gap-2">
+                      <span className="min-w-0 flex-1 truncate font-mono text-xs text-text-muted">
+                        {from}
+                      </span>
+                      <span className="material-symbols-outlined text-[16px] text-text-muted shrink-0">
+                        arrow_forward
+                      </span>
+                      <input
+                        type="text"
+                        value={renameDrafts[from] ?? ""}
+                        onChange={(e) => setDraft(from, e.target.value)}
+                        disabled={!fields[name].on}
+                        placeholder={from}
+                        aria-label={`New name for ${from}`}
+                        className={`w-1/2 shrink-0 px-2 py-1.5 rounded-lg border bg-transparent font-mono text-xs text-text-main outline-none transition-colors ${(renameDrafts[from] ?? "").trim() === from
+                          ? "border-border"
+                          : "border-primary/50 bg-primary/5"
+                          } ${fields[name].on ? "" : "opacity-50"}`}
+                      />
+                    </div>
+                  ))}
+                  <p className="text-[11px] text-text-muted">
+                    Rows left as they are keep their current name. Renaming routes
+                    and limits stay attached to the model.
+                  </p>
+                </div>
               ) : (
                 <Input
-                  type="number"
-                  step="0.1"
-                  min="0"
+                  type={name === "ownedBy" ? "text" : "number"}
+                  {...(name === "ownedBy" ? {} : { step: "0.1", min: "0" })}
                   value={fields[name].value}
                   onChange={(e) => setValue(name, e.target.value)}
                   disabled={!fields[name].on}
@@ -706,7 +775,6 @@ function StudioFormModal({
     const idx = stored.lastIndexOf("/");
     return idx > 0 ? stored.slice(idx + 1) : stored;
   });
-  const [displayName, setDisplayName] = useState(source?.displayName || "");
   // Label this model claims in a model listing (owned_by). Free-form; blank means
   // "present itself as the model name clients call".
   const [ownedBy, setOwnedBy] = useState(source?.ownedBy || "");
@@ -817,7 +885,6 @@ function StudioFormModal({
         body: JSON.stringify({
           callName: fullCallName,
           previousName: editing?.callName,
-          displayName: displayName.trim(),
           ownedBy: ownedBy.trim(),
           targetModel,
           // Sent verbatim: the server keeps this as targetLabel, so the picker
@@ -954,17 +1021,6 @@ function StudioFormModal({
                 )}
               </div>
             )}
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-text-main mb-1">
-              Display name <span className="text-text-muted font-normal">(optional)</span>
-            </label>
-            <Input
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              placeholder="Friendly label shown in the dashboard"
-            />
           </div>
 
           <div>

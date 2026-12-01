@@ -1,6 +1,8 @@
-# 2026-12-01 · 4 changes
+# 2026-12-01 · 5 changes
 
 ## Features
+- **Bulk**: full create-parity bulk edit for custom models and API keys
+  - model bulk: per-model rename (Model name), Owned by, Context window, input/output multipliers model bulk route: allow rename-only calls, keep display name in sync on rename custom model form: drop Display name; the ca...
 - **Providers**: real Gemini Free/FreePI logos, self-host snippets, drop OVH Cloud
   - snippet now targets the running 9router origin instead of the upstream base URL gemini-free and freepi-search borrow base brand marks (providerIcon aliases) with shipped PNG tiles in /providers/v10 remove the OVH Clou...
 

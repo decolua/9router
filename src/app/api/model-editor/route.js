@@ -70,7 +70,9 @@ async function validate({ callName, targetModel, previousName }) {
   return null;
 }
 
-// POST /api/model-editor - create { callName, targetModel, displayName?, contextWindow?, systemPrompt? }
+// POST /api/model-editor - create { callName, targetModel, ownedBy?, contextWindow?, systemPrompt? }
+// Display name is gone: a model presents itself under its own call name, so a
+// rename always carries the label with it instead of leaving a stale one behind.
 export async function POST(request) {
   try {
   const body = await request.json();
@@ -84,7 +86,6 @@ export async function POST(request) {
   callName,
   targetModel,
   targetLabel: body.targetModel,
-  displayName: body.displayName,
   ownedBy: body.ownedBy,
   contextWindow: body.contextWindow,
   systemPrompt: body.systemPrompt,
@@ -120,7 +121,6 @@ export async function PUT(request) {
   callName,
   targetModel,
   targetLabel: body.targetModel,
-  displayName: body.displayName,
   ownedBy: body.ownedBy,
   contextWindow: body.contextWindow,
   systemPrompt: body.systemPrompt,
