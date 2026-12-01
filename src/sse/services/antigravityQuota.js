@@ -28,6 +28,11 @@ const STRIKE_BLOCK_MS = 15 * 60_000;
 const strikeCounts = new Map(); // "connectionId|model" → { count, windowStart (anchored at first strike) }
 const strikeBlocks = new Map(); // "connectionId|model" → blockedUntil ms
 
+export function getAntigravityStrikeBlockUntil(connectionId, model) {
+  const until = strikeBlocks.get(`${connectionId}|${model}`);
+  return until > Date.now() ? until : null;
+}
+
 /**
  * Re-apply active strike blocks onto a fresh quotas snapshot so the auth
  * pre-filter (which reads this cache) keeps skipping the blocked pair across

@@ -29,6 +29,7 @@ vi.mock("open-sse/services/usage/google.js", () => ({
 vi.mock("@/sse/utils/logger.js", () => ({ debug: vi.fn(), info: vi.fn(), warn: vi.fn() }));
 
 const { getAntigravityQuotaCache, handleAntigravityQuotaError, refreshAntigravityQuota, clearAntigravityStrikes } = await import("@/sse/services/antigravityQuota.js");
+const logger = await import("@/sse/utils/logger.js");
 const { getProviderCredentials, markAccountUnavailable, clearAccountError } = await import("@/sse/services/auth.js");
 
 const MODEL = "claude-opus-4-6-thinking";
@@ -90,6 +91,28 @@ describe("Antigravity quota-aware routing", () => {
         remainingPercentage: 0,
         resetAt: FUTURE_RESET,
       });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("logs cached block classification with masked account only", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-08-26T00:00:00.000Z"));
+    mocks.getProviderConnections.mockResolvedValue([
+      { id: "ag-a-secret", email: "alice@example.com", isActive: true },
+      { id: "ag-b", email: "b@example.com", isActive: true },
+    ]);
+    getAntigravityQuotaCache().set("ag-a-secret", {
+      [MODEL]: { remainingPercentage: 0, resetAt: FUTURE_RESET },
+    });
+    try {
+      await getProviderCredentials("antigravity", null, MODEL);
+      const message = logger.info.mock.calls.map((call) => call[1]).join("\\n");
+      expect(message).toContain("CACHE_BLOCK quota_exhausted");
+      expect(message).toContain("a***@example.com");
+      expect(message).not.toContain("alice@example.com");
+      expect(message).not.toContain("token");
     } finally {
       vi.useRealTimers();
     }

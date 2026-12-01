@@ -3,7 +3,7 @@ import { resolveConnectionProxyConfig, pickProxyPoolId } from "@/lib/network/con
 import { formatRetryAfter, checkFallbackError, isModelLockActive, buildModelLockUpdate, getEarliestModelLockUntil } from "open-sse/services/accountFallback.js";
 import { MAX_RATE_LIMIT_COOLDOWN_MS } from "open-sse/config/errorConfig.js";
 import { resolveProviderId, FREE_PROVIDERS } from "@/shared/constants/providers.js";
-import { getAntigravityQuotaCache, getAntigravityModelQuota } from "./antigravityQuota.js";
+import { getAntigravityQuotaCache, getAntigravityModelQuota, getAntigravityStrikeBlockUntil } from "./antigravityQuota.js";
 import * as log from "../utils/logger.js";
 
 // Mutex to prevent race conditions during account selection
@@ -12,6 +12,12 @@ let selectionMutex = Promise.resolve();
 const FORBIDDEN_BASE_MS = 30 * 60 * 1000;
 const FORBIDDEN_CYCLE_MS = 24 * 60 * 60 * 1000;
 const forbiddenKey = (model) => `antigravity403_${model}`;
+const maskedAccount = (connection) => {
+  const email = connection?.email;
+  if (typeof email !== "string" || email.length > 254 || !/^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9.-]+$/.test(email)) return "unknown";
+  const [local, domain] = email.split("@");
+  return `${local[0]}***@${domain}`;
+};
 
 function forbiddenUntil(connection, model) {
   const until = connection[forbiddenKey(model)]?.until;
@@ -96,7 +102,11 @@ export async function getProviderCredentials(provider, excludeConnectionIds = nu
     const availableConnections = connections.filter(c => {
       if (excludeSet.has(c.id)) return false;
       if (isModelLockActive(c, model)) return false;
-      if (isAntigravity && model && forbiddenUntil(c, model)) return false;
+      const forbiddenUntilValue = isAntigravity && model ? forbiddenUntil(c, model) : null;
+      if (forbiddenUntilValue) {
+        log.debug("AUTH", `${c.id?.slice(0, 8) || "unknown"} | FORBIDDEN_BLOCK upstream_403 ${model} until ${new Date(forbiddenUntilValue).toISOString()}; account ${maskedAccount(c)}`);
+        return false;
+      }
       const enabled = c.providerSpecificData?.enabledModels;
       if (providerId === "codex" && Array.isArray(enabled) && enabled.length && requestedModel && !enabled.includes(requestedModel)) return false;
       // Antigravity: skip if live quota exhausted for this model
@@ -105,7 +115,10 @@ export async function getProviderCredentials(provider, excludeConnectionIds = nu
         const quota = getAntigravityModelQuota(connQuotas, model) || connQuotas?.[model];
         if (quota && quota.remainingPercentage <= 0 && quota.resetAt && new Date(quota.resetAt).getTime() > Date.now()) {
           const account = c.id?.slice(0, 8) || "unknown";
-          log.info("AG_QUOTA", `${account} | CACHE_BLOCK ${model} — skip upstream until ${quota.resetAt}`);
+          const strikeUntil = getAntigravityStrikeBlockUntil(c.id, model);
+          const strikeBound = strikeUntil && new Date(strikeUntil).toISOString() === quota.resetAt;
+          const reason = strikeBound ? "repeated_409_429" : "quota_exhausted";
+          log.info("AG_QUOTA", `${account} | CACHE_BLOCK ${reason} ${model} — skip upstream until ${quota.resetAt}; account ${maskedAccount(c)}`);
           return false;
         }
       }
@@ -272,7 +285,7 @@ export async function markAccountUnavailable(connectionId, status, errorText, pr
     const cooldownMs = Math.min(total + FORBIDDEN_BASE_MS, FORBIDDEN_CYCLE_MS - total);
     const until = now + cooldownMs;
     await updateProviderConnection(connectionId, { [key]: { total: total + cooldownMs, until } });
-    log.warn("AUTH", `${connectionId.slice(0, 8)} | FORBIDDEN_BLOCK ${model} until ${new Date(until).toISOString()}`);
+    log.warn("AUTH", `${connectionId.slice(0, 8)} | FORBIDDEN_BLOCK upstream_403 ${model} until ${new Date(until).toISOString()}; account ${maskedAccount(conn)}`);
     return { shouldFallback: true, cooldownMs };
   }
   const backoffLevel = conn?.backoffLevel || 0;
