@@ -427,7 +427,7 @@ export default function LogsClient({ initialTab = "errors" }) {
                               log.id,
                               setErrorCopiedId
                             )}
-                            className="p-1 rounded text-text-muted hover:text-text-main transition-colors"
+                            className="size-8 rounded-lg text-text-muted hover:text-text-main transition-colors"
                             title="Copy error"
                           >
                             <span className="material-symbols-outlined text-[16px]">
@@ -439,7 +439,7 @@ export default function LogsClient({ initialTab = "errors" }) {
                             <button
                               type="button"
                               onClick={() => toggleErrorExpand(log.id)}
-                              className="p-1 rounded text-text-muted hover:text-text-main transition-colors"
+                              className="size-8 rounded-lg text-text-muted hover:text-text-main transition-colors"
                               title={isExpanded ? "Hide stack" : "View stack"}
                             >
                               <span className="material-symbols-outlined text-[16px]">
@@ -594,7 +594,7 @@ export default function LogsClient({ initialTab = "errors" }) {
                           <button
                             type="button"
                             onClick={() => copyText(item.raw, `line-${item.index}`, setConsoleCopiedId)}
-                            className="p-1 rounded text-text-muted hover:text-text-main transition-colors"
+                            className="size-8 rounded-lg text-text-muted hover:text-text-main transition-colors"
                             title="Copy line"
                           >
                             <span className="material-symbols-outlined text-[16px]">

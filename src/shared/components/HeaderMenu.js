@@ -74,7 +74,7 @@ export default function HeaderMenu({ onLogout }) {
       <div className="relative" ref={menuRef}>
         <button
           onClick={() => setIsOpen((v) => !v)}
-          className="flex items-center justify-center p-2 rounded-[10px] text-text-muted hover:text-text-main hover:bg-surface-2 transition-all"
+          className="flex size-10 shrink-0 items-center justify-center rounded-[10px] text-text-muted hover:text-text-main hover:bg-surface-2 transition-all"
           title="Menu"
         >
           <span className="material-symbols-outlined">apps</span>

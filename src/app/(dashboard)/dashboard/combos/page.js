@@ -751,29 +751,29 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
           <div className="grid grid-cols-3 gap-1 sm:flex">
             <button
               onClick={(e) => { e.stopPropagation(); onCopy(combo.name, `combo-${combo.id}`); }}
-              className="flex flex-col items-center rounded px-2 py-1 text-text-muted transition-colors hover:bg-surface-2 hover:text-primary"
+              className="flex h-8 items-center justify-center gap-1.5 rounded-lg border border-border px-2 text-xs text-text-muted transition-colors hover:bg-surface-2 hover:text-primary"
               title="Copy combo name"
             >
-              <span className="material-symbols-outlined text-[18px]">
+              <span className="material-symbols-outlined text-[16px] leading-none">
                 {copied === `combo-${combo.id}` ? "check" : "content_copy"}
               </span>
-              <span className="text-[10px] leading-tight">Copy</span>
+              <span className="leading-none">Copy</span>
             </button>
             <button
               onClick={onEdit}
-              className="flex flex-col items-center rounded px-2 py-1 text-text-muted transition-colors hover:bg-surface-2 hover:text-primary"
+              className="flex h-8 items-center justify-center gap-1.5 rounded-lg border border-border px-2 text-xs text-text-muted transition-colors hover:bg-surface-2 hover:text-primary"
               title="Edit"
             >
-              <span className="material-symbols-outlined text-[18px]">edit_square</span>
-              <span className="text-[10px] leading-tight">Edit</span>
+              <span className="material-symbols-outlined text-[16px] leading-none">edit_square</span>
+              <span className="leading-none">Edit</span>
             </button>
             <button
               onClick={onDelete}
-              className="flex flex-col items-center rounded px-2 py-1 text-red-500 transition-colors hover:bg-red-500/10"
+              className="flex h-8 items-center justify-center gap-1.5 rounded-lg border border-border px-2 text-xs text-red-500 transition-colors hover:bg-red-500/10"
               title="Delete"
             >
-              <span className="material-symbols-outlined text-[18px]">delete_sweep</span>
-              <span className="text-[10px] leading-tight">Delete</span>
+              <span className="material-symbols-outlined text-[16px] leading-none">delete_sweep</span>
+              <span className="leading-none">Delete</span>
             </button>
           </div>
         </div>

@@ -50,7 +50,7 @@ export default function TopModelsChart({ byModel }) {
           <button
             type="button"
             onClick={() => setViewMode("tokens")}
-            className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
+            className={`h-8 px-2.5 rounded-lg text-xs font-medium transition-colors ${
               viewMode === "tokens"
                 ? "bg-primary text-white shadow-2xs font-semibold"
                 : "text-text-muted hover:text-text-main hover:bg-sidebar"
@@ -61,7 +61,7 @@ export default function TopModelsChart({ byModel }) {
           <button
             type="button"
             onClick={() => setViewMode("requests")}
-            className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
+            className={`h-8 px-2.5 rounded-lg text-xs font-medium transition-colors ${
               viewMode === "requests"
                 ? "bg-primary text-white shadow-2xs font-semibold"
                 : "text-text-muted hover:text-text-main hover:bg-sidebar"

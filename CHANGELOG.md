@@ -1,4 +1,4 @@
-# 2026-12-01 · 11 changes
+# 2026-12-01 · 12 changes
 
 ## Features
 - **Bulk**: full create-parity bulk edit for custom models and API keys
@@ -23,6 +23,7 @@
 - **General**: ignore local push token helper
 - **Providers**: dash-free provider ids with alias fallback
   - registry: rename ids to dash-free form, keep old ids as aliases executors/normalizers/handlers: match new ids restore EGRESS_CONFIG in runtimeConfig rewrite unit tests for new ids; add alias resolution guard
+- **UI**: one control scale for buttons on every menu (40 header / 36 action / 32 chip)
 - **UI**: unify card inset, radius, border and logo tile size on every menu
   - one card inset (16px) via Card component + CSS guard, flush tables opt out every hand-rolled panel moved onto the shared card recipe (border-2 border-text-main, --r-card, --elev-1)
   - provider/CLI/media logo tiles locked to 40px so the same brand reads the same size on every page
