@@ -468,12 +468,12 @@ export default function ProvidersPage() {
     <PageShell className="provider-surface">
       <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[minmax(17rem,0.85fr)_minmax(0,3fr)] lg:items-start">
         <aside className="flex min-w-0 flex-col gap-5">
-      <div className="border-2 border-black bg-surface p-4 shadow-[5px_5px_0_0_rgba(0,0,0,0.9)]">
+      <div className="neo-panel rounded-[var(--r-card)] border-2 border-text-main bg-surface p-4 shadow-[var(--elev-1)]">
         <p className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-primary">UPSTREAMS / 02</p>
         <h1 className="mt-1 text-2xl font-black tracking-tight text-text-main">Providers</h1>
         <p className="mt-2 text-sm leading-relaxed text-text-muted">Manage provider connections, availability and custom endpoints.</p>
       </div>
-      <div className="flex items-center justify-between gap-3 border-2 border-black bg-surface p-3 shadow-[4px_4px_0_0_rgba(0,0,0,0.9)]">
+      <div className="flex items-center justify-between gap-3 neo-panel rounded-[var(--r-card)] border-2 border-text-main bg-surface p-4 shadow-[var(--elev-1)]">
         <span className="text-xs font-bold uppercase tracking-wide">Connection status</span>
         <select
           value={statusFilter}
@@ -501,7 +501,7 @@ export default function ProvidersPage() {
       )}
 
       {/* Custom Providers (OpenAI/Anthropic/MoonshotAI Compatible) - dynamic */}
-      <div className="flex flex-col gap-4 border-2 border-black bg-surface p-4 shadow-[5px_5px_0_0_rgba(0,0,0,0.9)]">
+      <div className="flex flex-col gap-4 neo-panel rounded-[var(--r-card)] border-2 border-text-main bg-surface p-4 shadow-[var(--elev-1)]">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between lg:items-stretch lg:flex-col">
           <h2 className="min-w-0 break-words text-lg sm:text-xl font-semibold leading-tight">
             Custom Providers (OpenAI/<wbr />Anthropic/<wbr />MoonshotAI)

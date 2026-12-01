@@ -271,3 +271,23 @@
 html.neobrutalism .chrome-focus:focus-visible {
   outline-offset: 3px;
 }
+
+/* ============================================================
+   Mark parity — one tile size for every provider / CLI / media logo
+   ============================================================
+   Marks were drawn at 28/32/36/40/44px depending on the menu, so the same
+   brand looked bigger on Providers than on CLI Tools. One 40px stage, same
+   in every theme; utility `size-*` classes (lower specificity) defer to it. */
+html .provider-logo-frame {
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: 0 0 auto;
+}
+
+/* One inset, everywhere: any card that overrides padding by hand still lands
+   on 16px. `none` cards (full-bleed tables) opt out via data-neo-flush. */
+html [data-neo-card="true"]:not([data-neo-flush]) {
+  padding: 16px;
+}

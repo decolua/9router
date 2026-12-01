@@ -6,12 +6,16 @@ import { cn } from "@/shared/utils/cn";
 // (src/shared/styles/chrome.css): 1 = resting surface, 2 = raised, 3 = floating
 // overlay. A Card only ever sits at 1, or at 2 when it is genuinely raised
 // (`elev`) -- never a hand-picked shadow per page.
+// One inset for every card: 16px. Menu-to-menu the panels used to land on
+// 12/16/20/24px, which made stacked columns look misaligned even when the
+// grids were correct. `none` stays for cards that host a full-bleed table.
+const CARD_PAD = "p-4";
 const PADDINGS = {
   none: "",
-  xs: "p-3",
-  sm: "p-4",
-  md: "p-6",
-  lg: "p-8",
+  xs: CARD_PAD,
+  sm: CARD_PAD,
+  md: CARD_PAD,
+  lg: CARD_PAD,
 };
 
 export default function Card({
@@ -29,6 +33,7 @@ export default function Card({
   return (
     <div
       data-neo-card="true"
+      data-neo-flush={padding === "none" ? "true" : undefined}
       className={cn(
         "neo-panel flex min-w-0 flex-col bg-surface border-2 border-text-main",
         "rounded-[var(--r-card)]",

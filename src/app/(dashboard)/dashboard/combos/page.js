@@ -376,7 +376,7 @@ export default function CombosPage() {
     <div className="flex min-w-0 flex-col gap-5 px-1 sm:px-0 lg:grid lg:grid-cols-[minmax(17rem,0.85fr)_minmax(0,2fr)] lg:items-start">
       {/* Header */}
       <div className="contents">
-        <div className="min-w-0 border-2 border-black bg-surface p-4 shadow-[5px_5px_0_0_rgba(0,0,0,0.9)] sm:p-5 lg:col-start-1 lg:row-start-1">
+        <div className="min-w-0 neo-panel rounded-[var(--r-card)] border-2 border-text-main bg-surface p-4 shadow-[var(--elev-1)] lg:col-start-1 lg:row-start-1">
           <p className="mb-2 font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-primary">COMBO ROUTING / 01</p>
           <h1 className="text-2xl font-black tracking-tight text-text-main">Model Combos</h1>
           <p className="mt-2 text-sm leading-relaxed text-text-muted">
@@ -393,7 +393,7 @@ export default function CombosPage() {
             {" "}Note: Cursor IDE itself often blocks built-in Composer / Grok from Override OpenAI Base URL (&quot;model does not support custom API&quot;); add them via Cursor&apos;s <span className="font-medium text-text-main">Add Custom Model</span> using the combo name, or pick a model Cursor allows through the custom endpoint.
           </p>
         </div>
-        <div className="flex w-full flex-col gap-2 border-2 border-black bg-surface p-3 shadow-[5px_5px_0_0_rgba(0,0,0,0.9)] sm:w-auto sm:items-stretch lg:col-start-2 lg:row-start-1">
+        <div className="flex w-full flex-col gap-2 neo-panel rounded-[var(--r-card)] border-2 border-text-main bg-surface p-4 shadow-[var(--elev-1)] sm:w-auto sm:items-stretch lg:col-start-2 lg:row-start-1">
           <div className="relative w-full sm:w-64">
             <span className="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-text-muted">
               manage_search
@@ -552,7 +552,7 @@ export default function CombosPage() {
       )}
 
       {/* Capacity Adapter */}
-      <div className="flex min-w-0 flex-col gap-3 border-2 border-black bg-surface p-3 shadow-[5px_5px_0_0_rgba(0,0,0,0.9)] lg:col-start-1 lg:row-start-2">
+      <div className="flex min-w-0 flex-col gap-3 neo-panel rounded-[var(--r-card)] border-2 border-text-main bg-surface p-4 shadow-[var(--elev-1)] lg:col-start-1 lg:row-start-2">
         <h2 className="font-mono text-sm font-black uppercase tracking-wide">Capacity Adapter</h2>
       <CapacityAdapterSection
         capacityAdapter={capacityAdapter}

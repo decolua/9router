@@ -316,7 +316,7 @@ function ModelStudioContent({ antiProbe = true }) {
 
   return (
     <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(260px,0.38fr)] lg:items-start">
-      <div className="order-1 flex min-w-0 flex-col gap-3 rounded-2xl border-2 border-border bg-surface p-4 shadow-[4px_4px_0_var(--color-border)] sm:flex-row sm:items-center sm:justify-between lg:col-start-2 lg:row-start-1 lg:flex-col lg:items-stretch">
+      <div className="order-1 flex min-w-0 flex-col gap-3 neo-panel rounded-[var(--r-card)] border-2 border-text-main bg-surface p-4 shadow-[var(--elev-1)] sm:flex-row sm:items-center sm:justify-between lg:col-start-2 lg:row-start-1 lg:flex-col lg:items-stretch">
         <div className="flex items-center gap-2 min-w-0">
           <span className="material-symbols-outlined flex size-9 shrink-0 items-center justify-center rounded-lg border-2 border-border bg-primary/10 text-[19px] text-primary">
             schema
@@ -366,7 +366,7 @@ function ModelStudioContent({ antiProbe = true }) {
         </div>
       )}
 
-      <div className="order-3 min-w-0 rounded-2xl border-2 border-border bg-surface-2/40 p-3 sm:p-4 lg:col-start-1 lg:row-start-1 lg:row-span-3">
+      <div className="order-3 min-w-0 neo-panel rounded-[var(--r-card)] border-2 border-text-main bg-surface p-4 shadow-[var(--elev-1)] lg:col-start-1 lg:row-start-1 lg:row-span-3">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-2 border-b-2 border-border pb-3">
         <div>
           <h2 className="text-base font-bold text-text-main">Your custom routes</h2>
