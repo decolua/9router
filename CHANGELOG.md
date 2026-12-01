@@ -1,4 +1,4 @@
-# 2026-12-01 · 12 changes
+# 2026-12-01 · 13 changes
 
 ## Features
 - **Bulk**: full create-parity bulk edit for custom models and API keys
@@ -8,6 +8,8 @@
 - **CCode**: send official CCode User-Agent so free keys work outside the app
   - CCode's free tier is gated on the client name, not on the key: api.ccode.si answers 403 plan_required for any request whose User-Agent is not "CCode/<version>". ...
   - Verified: ccode/deepseek-v4.1-flash, glm-5.3, glm-5.4-free, kimi-k3.1-pro -> 200 (json + SSE); gpt-6.2-sol still model_not_allowed upstream (plan-gated).
+- **Providers**: cookie format guide inside every web-cookie connect modal
+  - new src/shared/constants/cookieGuide.js: per-provider table (site, cookie names, required vs optional, paste shape, DevTools steps) for all 14 web-cookie providers, merged with COOKIE_CAPTURE so manual and auto-capture ...
 - **Providers**: real Gemini Free/FreePI logos, self-host snippets, drop OVH Cloud
   - snippet now targets the running 9router origin instead of the upstream base URL gemini-free and freepi-search borrow base brand marks (providerIcon aliases) with shipped PNG tiles in /providers/v10 remove the OVH Cloud ...
 - **Snippets**: derive every quick-request URL from this instance's own origin
