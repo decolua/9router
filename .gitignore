@@ -94,6 +94,7 @@ graphify-out/*
 .kiro/
 9router-*
 !public/providers/9router-logo.png
+!public/providers/v11/9router-logo.png
 
 # Local sensitive / temp files
 .engine-token.txt

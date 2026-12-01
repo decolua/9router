@@ -1,8 +1,12 @@
-# 2026-12-01 · 3 changes
+# 2026-12-01 · 4 changes
 
 ## Features
 - **Providers**: real Gemini Free/FreePI logos, self-host snippets, drop OVH Cloud
   - snippet now targets the running 9router origin instead of the upstream base URL gemini-free and freepi-search borrow base brand marks (providerIcon aliases) with shipped PNG tiles in /providers/v10 remove the OVH Clou...
+
+## Fixes
+- **Gitignore**: track public/providers/v11/9router-logo.png
+  - The bare 9router-* pattern swallowed the v11 logo directory the app loads from Sidebar, login, landing and WelcomeModal, so the image 404'd on any deploy built from git (Railway). Whitelist the v11 asset alongside v7.
 
 ## Internal
 - **General**: ignore local push token helper
