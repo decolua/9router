@@ -427,6 +427,11 @@
     "limits": "Source qualification remains offline, dummy-only, with no new dependencies. A14-E2E authorizes Manager continuation through PR19 review/merge/release/build and zbs0 llm-gateway 9Router deployment only under the effective C1/rollout/A12 gates. This inventory is not execution proof or a waiver: exact revision, image provenance, Compose/mount/health, backup/rollback rehearsal, downtime/observation and direct/LiteLLM smoke gates remain mandatory. No deploy, live OAuth/data or Result acceptance is claimed here."
   },
   "retired_customizations": {
+    "session_account_affinity": {
+      "classification": "retire",
+      "decision": "v0.5.123-azox.5: remove AZOX durable account ownership and the session_affinity_unavailable gateway 409 so combo fallback can run for continuations.",
+      "preserved": "Portal credential sync, normal account selection and smart combo stickiness. Legacy ownership records are ignored, not deleted. Upstream may reject ciphertext after a route change."
+    },
     "combo_import_export": {
       "classification": "retire",
       "decision": "A12-904-RETIRE-CONTRIBUTOR-EXPORT-IMPORT: authenticated principal retires Contributor and combo export/import; supersedes historical AZO-938 carry.",
