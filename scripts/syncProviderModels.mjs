@@ -38,6 +38,18 @@ const ALIASES = {
   hunyuan: "tencent",
   doubao: "volcengine",
   "cloudflare-ai": "cloudflare-workers-ai",
+  // Web-cookie providers expose the same frontier models as the vendor's own
+  // site, so they track the vendor catalog instead of the (id-based) lookup.
+  // Providers whose ids are a private dialect are intentionally absent:
+  // perplexity-web (pplx-*), notion-web, yuanbao-web, muse-web, uc-web, arena-ai.
+  "chatgpt-web": "openai",
+  "claude-web": "anthropic",
+  "gemini-web": "google",
+  "grok-web": "xai",
+  "kimi-web": "moonshotai",
+  "deepseek-web": "deepseek",
+  "zai-web": "zai",
+  "copilot-web": "github-copilot",
 };
 
 // Display-only ids that models.dev publishes differently.
@@ -106,12 +118,19 @@ function insertModels(source, additions) {
 const args = process.argv.slice(2);
 const write = args.includes("--write");
 const jsonOut = args.includes("--json") ? args[args.indexOf("--json") + 1] : null;
+const onlyArg = args.includes("--providers") ? args[args.indexOf("--providers") + 1] : null;
+const only = onlyArg ? new Set(onlyArg.split(",").map((s) => s.trim())) : null;
+// Web-cookie sites do not expose dated snapshots (`gpt-4o-2024-08-06`) or
+// internal A/B aliases (`*-healthcare`, `gpt-daybreak-*`); adding them would
+// clutter pickers with ids the site UI never shows.
+const WEB_NOISE = /-\d{4}-\d{2}-\d{2}$|-\d{8}$|-\d{4}(?:-|$)|-healthcare$|^gpt-daybreak-|-latest$/;
 
 const catalog = await loadCatalog();
 const report = [];
 
 for (const id of registryIds()) {
   if (SKIP_IDS.has(id)) continue;
+  if (only && !only.has(id)) continue;
   const key = ALIASES[id] || id;
   const entry = catalog[key];
   if (!entry || !entry.models) continue;
@@ -120,7 +139,8 @@ for (const id of registryIds()) {
   const have = declaredModels(source);
   const missing = Object.entries(entry.models)
     .map(([modelId, model]) => ({ id: modelId, name: model?.name || titleize(modelId) }))
-    .filter((model) => !have.has(model.id) && !NON_CHAT.test(model.id));
+    .filter((model) => !have.has(model.id) && !NON_CHAT.test(model.id))
+    .filter((model) => !(/-web$/.test(id) && WEB_NOISE.test(model.id)));
   if (!missing.length) continue;
   report.push({ provider: id, catalogKey: key, missing });
   if (write) {

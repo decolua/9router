@@ -25,6 +25,12 @@ export default {
   models: [
     { id: "k3", name: "Kimi K3" },
     { id: "k2d6", name: "Kimi K2.6" },
+    { id: "kimi-k2.7-code", name: "Kimi K2.7 Code" },
+    { id: "kimi-k3.1-pro", name: "Kimi K3.1 Pro" },
+    { id: "kimi-k2.7-code-highspeed", name: "Kimi K2.7 Code HighSpeed" },
+    { id: "kimi-k3", name: "Kimi K3" },
+    { id: "kimi-k3.1-pro-highspeed", name: "Kimi K3.1 Pro Highspeed" },
+    { id: "kimi-k2.6", name: "Kimi K2.6" },
   ],
   passthroughModels: true,
 };

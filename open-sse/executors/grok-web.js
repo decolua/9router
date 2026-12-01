@@ -29,6 +29,14 @@ const MODEL_MAP = {
   "grok-4.2": { grokModel: "grok-4-1-thinking-1129", modelMode: "MODEL_MODE_GROK_420", isThinking: false },
   "grok-4.20": { grokModel: "grok-4-1-thinking-1129", modelMode: "MODEL_MODE_GROK_420", isThinking: false },
   "grok-4.20-beta": { grokModel: "grok-4-1-thinking-1129", modelMode: "MODEL_MODE_GROK_420", isThinking: false },
+  // 4.3+ ship on the 4.20 rollout; the account's server-side mode string is the
+  // only supported knob, so these alias to it instead of falling back to 4.1.
+  "grok-4.3": { grokModel: "grok-4-1-thinking-1129", modelMode: "MODEL_MODE_GROK_420", isThinking: false },
+  "grok-4.5": { grokModel: "grok-4-1-thinking-1129", modelMode: "MODEL_MODE_GROK_420", isThinking: false },
+  "grok-4.5-thinking": { grokModel: "grok-4-1-thinking-1129", modelMode: "MODEL_MODE_GROK_420", isThinking: true },
+  "grok-4.6": { grokModel: "grok-4-1-thinking-1129", modelMode: "MODEL_MODE_GROK_420", isThinking: false },
+  "grok-4.7": { grokModel: "grok-4-1-thinking-1129", modelMode: "MODEL_MODE_GROK_420", isThinking: false },
+  "grok-4.7-thinking": { grokModel: "grok-4-1-thinking-1129", modelMode: "MODEL_MODE_GROK_420", isThinking: true },
 };
 
 // Grok Imagine free tier renders 480p; 720p exists on paid quota keys but the
