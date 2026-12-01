@@ -1,4 +1,4 @@
-# 2026-12-01 · 6 changes
+# 2026-12-01 · 7 changes
 
 ## Features
 - **Bulk**: full create-parity bulk edit for custom models and API keys
@@ -8,6 +8,7 @@
 - **Snippets**: derive every quick-request URL from this instance's own origin
 
 ## Fixes
+- **Chat**: serve bare alias when a pinned provider prefix has no credentials
 - **Gitignore**: track public/providers/v11/9router-logo.png
   - The bare 9router-* pattern swallowed the v11 logo directory the app loads from Sidebar, login, landing and WelcomeModal, so the image 404'd on any deploy built from git (Railway). Whitelist the v11 asset alongside v7.
 

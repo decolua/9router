@@ -483,6 +483,17 @@ async function handleSingleModelChat(body, modelStr, clientRawRequest = null, re
       }
       if (excludeConnectionIds.size === 0) {
         log.warn("AUTH", `No active credentials for provider: ${provider}`);
+        // A caller may still pin an old prefixed id ("ccode/foo") after that
+        // provider was retired. When the bare name resolves (alias/combo), serve
+        // it instead of a 404 that looks like a routing bug. One hop only.
+        const bareName = modelStr.includes("/") ? modelStr.slice(modelStr.indexOf("/") + 1) : "";
+        if (bareName && bareName !== modelStr && !requestedModel) {
+          const fallbackModels = await getComboModels(bareName);
+          if (fallbackModels && fallbackModels.length) {
+            log.warn("CHAT", `No credentials for ${modelStr}; serving ${bareName} instead`);
+            return handleSingleModelChat(body, bareName, clientRawRequest, request, apiKey);
+          }
+        }
         return errorResponse(HTTP_STATUS.NOT_FOUND, `No credentials are serving ${calledModel} right now`, null, hideErr);
       }
       log.warn("CHAT", "No more accounts available", { provider });
