@@ -239,7 +239,12 @@ export class DefaultExecutor extends BaseExecutor {
       || (this.provider?.startsWith?.("anthropic-compatible-") && isClaudeModel))) {
       headers["Anthropic-Beta"] = mergeAnthropicBeta(selectAnthropicBeta(model, body), clientBeta);
     } else if (this.provider === "anthropic" && clientBeta) {
-      headers["Anthropic-Beta"] = mergeAnthropicBeta(headers["Anthropic-Beta"], clientBeta);
+      // claude-code-20250219 bills the request as Claude Code usage, which an
+      // API key's promotional credits do not cover ("credit balance is too low").
+      headers["Anthropic-Beta"] = mergeAnthropicBeta(headers["Anthropic-Beta"], clientBeta)
+        .split(",")
+        .filter((f) => f !== "claude-code-20250219")
+        .join(",");
     }
 
     // Claude OAuth: align x-claude-code-session-id with metadata.user_id.session_id if missing
