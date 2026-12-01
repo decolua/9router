@@ -1,4 +1,4 @@
-# 2026-12-01 · 16 changes
+# 2026-12-01 · 17 changes
 
 ## Features
 - **Bulk**: full create-parity bulk edit for custom models and API keys
@@ -17,6 +17,7 @@
 
 ## Fixes
 - **Branding**: MiMoCode Free uses the Xiaomi Tokenplan mark
+- **Branding**: Poolside and Hugging Face use official brand marks
 - **Changelog**: clip detail bullets at a sentence boundary
   - Details were cut at a fixed 217 chars, so a body paragraph ended mid-word ("so nothing was unre..."). Clip at the last sentence, else the last word, and label the ccode scope as CCode instead of Ccode.
 - **Chat**: serve bare alias when a pinned provider prefix has no credentials
