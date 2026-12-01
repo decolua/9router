@@ -10,6 +10,32 @@ See [UPGRADE.md](UPGRADE.md) for how the fork is carried forward.
 
 ### Features
 
+#### `GET /v1/quota`: what is left on every account, for an API key
+
+The usage numbers were only reachable as `/api/usage/<connectionId>`, one account at
+a time, behind a dashboard login. `GET /v1/quota` returns them for all active accounts.
+
+Needs an API key, sent as `Authorization: Bearer <key>` or `x-api-key: <key>` and
+checked in the route itself, so a loopback caller or a CLI token without a key is
+refused too. The key is not read from the query string (URLs end up in logs).
+Query: `provider=<id>`, `connection=<id>`.
+
+    { "generatedAt": "...", "accounts": [{
+        "id": "...", "provider": "codex", "name": "m***@x.com", "plan": "pro",
+        "fetchedAt": "...",
+        "quotas": { "session": { "window": "fiveHour", "usedPercent": 40,
+          "remainingPercent": 60, "used": 40, "total": 100, "remaining": 60,
+          "unlimited": false, "resetAt": "2026-11-30T05:00:00.000Z" }, "weekly": {…} } }] }
+
+Each account is read from its provider at most once every 10 minutes, however often
+this is called, and there is no parameter to force it (`fetchedAt` says how old the
+figures are). It is read when a request finds the answer older than that, not in the
+background, so with nobody calling it nothing is read. Concurrent requests share one
+call and accounts are read four at a time. A read that fails is retried after a minute;
+until it succeeds the last good figures are served, marked `"stale": true` with the
+`error`. The cache is per process. E-mail addresses in account names are masked, since
+the caller holds an API key and not a dashboard login.
+
 #### Claude Code CLI 2.1.330, and a Jenkins job
 
 The image's `CLAUDE_CODE_VERSION` moves from 2.1.281 to 2.1.330 (npm `latest`; the
@@ -370,6 +396,19 @@ table for this task — so their correctness is static (props, exports and
 route shapes read by eye), not observed.
 
 ### Removed
+
+#### The quota-reset webhook notifier
+
+Removed again (it was added in 4978f79b): the `[QuotaReset]` scheduler, its settings
+route, the notification card on the quota page and its saved state. It could not be
+trusted to fire: a reset was only recognised after the remembered `resetAt` had passed,
+so spending a Codex reset credit or a Claude reset grant mid-window produced no event, and
+a failed usage read was silent. `GET /v1/quota` replaces it for anything that wants to
+watch the numbers.
+
+Not touched: the `quotaResetNotify` setting and the `quotaResetState` rows may still be
+in a database. Nothing reads them; the setting (webhook URLs, bot tokens) stays filtered
+out of `/api/settings`. Delete them from the database if they should not stay.
 
 #### The ChatGPT Web provider, and its bridge container
 

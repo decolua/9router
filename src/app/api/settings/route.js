@@ -13,8 +13,9 @@ const SETTINGS_RESPONSE_HEADERS = {
 };
 
 // Secrets must never be mass-assigned from request body (CWE-915)
-// quotaResetNotify holds webhook URLs / bot tokens: it is read and written only
-// through /api/settings/quota-reset-notify, which validates and masks it.
+// quotaResetNotify: left in the database by the removed quota-reset webhook feature
+// and holds webhook URLs / bot tokens. Nothing reads it any more; it is kept out of
+// every response and cannot be written from here.
 const PROTECTED_SETTING_KEYS = ["password", "mitmSudoEncrypted", "quotaResetNotify"];
 
 export async function GET() {
