@@ -1,4 +1,8 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
+import path from "path";
+
+const IS_WIN = process.platform === "win32";
+const PYTHON_EXE = IS_WIN ? "python.exe" : "python3";
 
 const mocks = vi.hoisted(() => ({
   execSync: vi.fn(() => { throw new Error("not found"); }),
@@ -37,11 +41,54 @@ describe("headroom detect", () => {
     });
   });
 
+  it("matches pip distribution names regardless of separator spelling", () => {
+    mocks.execFileSync.mockImplementation((py, args) => {
+      if (args.join(" ") === "-m pip list --format=json --disable-pip-version-check") {
+        return Buffer.from(JSON.stringify([
+          { name: "headroom-ai", version: "0.45.0" },
+          { name: "tree_sitter", version: "0.26.1" },
+          { name: "tree-sitter-language-pack", version: "0.13.0" },
+          { name: "huggingface_hub", version: "1.5.0" },
+        ]));
+      }
+      throw new Error("unexpected execFileSync");
+    });
+
+    const result = getInstalledHeadroomExtras("python3");
+
+    expect(result).toEqual({
+      installed: true,
+      version: "0.45.0",
+      extras: { code: true, ml: true },
+    });
+  });
+
+  it("finds the interpreter one level above a Scripts bin dir", () => {
+    const binDir = path.join("/opt/hr", "bin");
+    const binHeadroom = path.join(binDir, IS_WIN ? "headroom.exe" : "headroom");
+    const parentPython = path.join(binDir, "..", PYTHON_EXE);
+
+    mocks.execSync.mockImplementation((cmd) => {
+      if (String(cmd).includes("where") || String(cmd).includes("which")) return Buffer.from(`${binHeadroom}\n`);
+      if (String(cmd).includes("--version")) return Buffer.from("Python 3.13.0\n");
+      throw new Error("unexpected execSync");
+    });
+    mocks.execFileSync.mockImplementation((py, args) => {
+      if (py === parentPython && args.join(" ") === "-m pip show headroom-ai") {
+        return Buffer.from("Name: headroom-ai\nVersion: 0.45.0\n");
+      }
+      throw new Error(`not installed in ${py}`);
+    });
+
+    expect(findPython310()).toBe(parentPython);
+  });
+
   it("prefers the interpreter that actually has headroom-ai installed", () => {
     // headroom binary lives in a bin dir; the python next to it has headroom-ai.
-    const binPython = "/opt/hr/bin/python3";
+    const binPython = path.join("/opt/hr/bin", PYTHON_EXE);
+    const binHeadroom = path.join("/opt/hr/bin", IS_WIN ? "headroom.exe" : "headroom");
     mocks.execSync.mockImplementation((cmd) => {
-      if (String(cmd).includes("where") || String(cmd).includes("which")) return Buffer.from("/opt/hr/bin/headroom\n");
+      if (String(cmd).includes("where") || String(cmd).includes("which")) return Buffer.from(`${binHeadroom}\n`);
       if (String(cmd).includes("--version")) return Buffer.from("Python 3.13.0\n");
       throw new Error("unexpected execSync");
     });
