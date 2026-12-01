@@ -2,7 +2,10 @@
 // Alias related brands; session-cache 404s so one miss never spams again.
 
 const ICON_ALIASES = {
-  mimocode: "mimo",
+  // MiMoCode Free wears the Xiaomi Tokenplan mark, same as xiaomi-tokenplan
+  mimocode: "xiaomi-tokenplan",
+  "mimocode-free": "xiaomi-tokenplan",
+  "mimo-auto": "xiaomi-tokenplan",
   "gweb": "gemini",
   "dsw": "deepseek",
   "ocz": "opencode",
