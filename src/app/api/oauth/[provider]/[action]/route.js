@@ -118,7 +118,7 @@ export async function GET(request, { params }) {
       // quick.aws.com/sn discovery page (nonce + callback port embedded);
       // the local proxy handles both hops. redirect_uri is the proxy
       // callback URL returned by start-proxy.
-      if (provider === "aws-quick") {
+      if (provider === "aq") {
         const state = searchParams.get("state") || crypto.randomUUID();
         const stage = searchParams.get("stage") || "prod";
         // (Re)start the loopback listener: a retry after the 10-minute idle
@@ -150,7 +150,7 @@ export async function GET(request, { params }) {
       }
 
       // Xiaomi Desktop: custom ECDH flow — generate keypair, start proxy, return authorize URL
-      if (provider === "xiaomi-mimo") {
+      if (provider === "mimo") {
         const { generateKeyPair, buildAuthorizeUrl, getKeyName } = await import("@/lib/oauth/providers/xiaomi-mimo");
         const { publicKey, privateKeyDer } = generateKeyPair();
         const state = searchParams.get("state") || crypto.randomUUID();
@@ -228,11 +228,11 @@ export async function GET(request, { params }) {
         const result = await startZedProxy(searchParams.get("native_app_port") || ZED_HOSTED_CONFIG.defaultNativeAppPort);
         return NextResponse.json(result);
       }
-      if (provider === "xiaomi-mimo") {
+      if (provider === "mimo") {
         const result = await startXiaomiMimoProxy();
         return NextResponse.json(result);
       }
-      if (provider === "aws-quick") {
+      if (provider === "aq") {
         const result = await startAwsQuickProxy();
         return NextResponse.json(result);
       }
@@ -249,7 +249,7 @@ export async function GET(request, { params }) {
         return NextResponse.json({ ...result, serverSide });
       }
       if (!["codex", "xai"].includes(provider)) {
-        return NextResponse.json({ error: "Proxy only supported for codex/xai/trae/windsurf/zed/xiaomi-mimo/aws-quick" }, { status: 400 });
+        return NextResponse.json({ error: "Proxy only supported for codex/xai/trae/windsurf/zed/mimo/aq" }, { status: 400 });
       }
       const appPort = searchParams.get("app_port");
       if (!appPort) {
@@ -281,15 +281,15 @@ export async function GET(request, { params }) {
       else if (provider === "zed") session = getZedSessionStatus(state);
       else if (provider === "xai") session = getXaiSessionStatus(state);
       else if (provider === "codex") session = getCodexSessionStatus(state);
-      else if (provider === "xiaomi-mimo") session = getXiaomiMimoSessionStatus(state);
-      else if (provider === "aws-quick") session = getAwsQuickSessionStatus(state);
+      else if (provider === "mimo") session = getXiaomiMimoSessionStatus(state);
+      else if (provider === "aq") session = getAwsQuickSessionStatus(state);
       else if (provider === "jetbrains") session = getJetbrainsSessionStatus(state);
-      else return NextResponse.json({ error: "Poll only supported for codex/xai/trae/windsurf/zed/xiaomi-mimo/aws-quick/jetbrains" }, { status: 400 });
+      else return NextResponse.json({ error: "Poll only supported for codex/xai/trae/windsurf/zed/mimo/aq/jetbrains" }, { status: 400 });
       if (!session) return NextResponse.json({ status: "unknown" });
       if (session.status === "done" || session.status === "error") {
         const payload = { ...session };
-        if (provider === "aws-quick") {
-          // Like xiaomi-mimo this does not complete server-side: a done session
+        if (provider === "aq") {
+          // Like mimo this does not complete server-side: a done session
           // must survive until the client POSTs /exchange — that call clears it.
           // A failed one is cleared here instead.
           if (session.status === "error") {
@@ -298,7 +298,7 @@ export async function GET(request, { params }) {
           }
           return NextResponse.json(payload);
         }
-        if (provider === "xiaomi-mimo") {
+        if (provider === "mimo") {
           // Unlike the others this does not auto-exchange server-side, so a
           // finished session must survive until the client POSTs /exchange —
           // that call clears it. A failed one is cleared here instead.
@@ -325,10 +325,10 @@ export async function GET(request, { params }) {
       else if (provider === "zed") stopZedProxy();
       else if (provider === "xai") stopXaiProxy();
       else if (provider === "codex") stopCodexProxy();
-      else if (provider === "xiaomi-mimo") stopXiaomiMimoProxy();
-      else if (provider === "aws-quick") stopAwsQuickProxy();
+      else if (provider === "mimo") stopXiaomiMimoProxy();
+      else if (provider === "aq") stopAwsQuickProxy();
       else if (provider === "jetbrains") stopJetbrainsProxy();
-      else return NextResponse.json({ error: "Proxy only supported for codex/xai/trae/windsurf/zed/xiaomi-mimo/aws-quick/jetbrains" }, { status: 400 });
+      else return NextResponse.json({ error: "Proxy only supported for codex/xai/trae/windsurf/zed/mimo/aq/jetbrains" }, { status: 400 });
       return NextResponse.json({ success: true });
     }
 
@@ -360,7 +360,7 @@ export async function GET(request, { params }) {
         : undefined;
       
       // Providers that don't use PKCE for device code (Grok CLI HAR: plain device_code, no challenge).
-      // NOTE: minimax-code / minimax-code-global require PKCE S256 challenge, so they are
+      // NOTE: mm / mmg require PKCE S256 challenge, so they are
       // deliberately omitted here to pass authData.codeChallenge.
       const noPkceDeviceProviders = [
         "github",
@@ -368,11 +368,11 @@ export async function GET(request, { params }) {
         "kimi",
         "kimi-coding",
         "kilocode",
-        "codebuddy-cn",
-        "codebuddy-intl",
+        "cbcn",
+        "cbai",
         "qoder",
-        "qoder-cn",
-        "grok-cli",
+        "qdcn",
+        "gcli",
         "muse",
         "glm",
         "zcode",
@@ -396,9 +396,9 @@ export async function GET(request, { params }) {
     }
 
     if (action === "lease-status") {
-      const MCODE_LEASE_PROVIDERS = ["minimax-code", "minimax-code-global"];
+      const MCODE_LEASE_PROVIDERS = ["mm", "mmg"];
       if (!MCODE_LEASE_PROVIDERS.includes(provider)) {
-        return NextResponse.json({ error: "lease-status only supported for minimax-code/minimax-code-global" }, { status: 400 });
+        return NextResponse.json({ error: "lease-status only supported for mm/mmg" }, { status: 400 });
       }
       const override = searchParams.get("data_dir");
       const dataDir = override ? String(override).trim() : resolveMcodeDataDir(null);
@@ -431,9 +431,9 @@ export async function POST(request, { params }) {
     }
 
     if (action === "lease-connect") {
-      const MCODE_LEASE_PROVIDERS = ["minimax-code", "minimax-code-global"];
+      const MCODE_LEASE_PROVIDERS = ["mm", "mmg"];
       if (!MCODE_LEASE_PROVIDERS.includes(provider)) {
-        return NextResponse.json({ error: "lease-connect only supported for minimax-code/minimax-code-global" }, { status: 400 });
+        return NextResponse.json({ error: "lease-connect only supported for mm/mmg" }, { status: 400 });
       }
       const dataDir = body?.dataDir ? String(body.dataDir).trim() : resolveMcodeDataDir(null);
       try {
@@ -451,7 +451,7 @@ export async function POST(request, { params }) {
       const connection = await createProviderConnection({
         provider,
         authType: "mcode-lease",
-        name: provider === "minimax-code-global" ? "MiniMax Desktop (Lease, Global)" : "MiniMax Desktop (Lease)",
+        name: provider === "mmg" ? "MiniMax Desktop (Lease, Global)" : "MiniMax Desktop (Lease)",
         providerSpecificData: { mcodeDataDir: dataDir },
         testStatus: "active",
       });
@@ -468,8 +468,8 @@ export async function POST(request, { params }) {
       if (provider === "trae") ok = registerTraeSession({ state });
       else if (provider === "windsurf") ok = registerWindsurfSession({ state });
       else if (provider === "zed") ok = registerZedSession({ state, codeVerifier: body?.codeVerifier, systemId: body?.systemId });
-      else if (provider === "aws-quick") ok = !!getAwsQuickSessionStatus(state); // session registered at /authorize
-      else return NextResponse.json({ error: "register-session only supported for trae/windsurf/zed/aws-quick" }, { status: 400 });
+      else if (provider === "aq") ok = !!getAwsQuickSessionStatus(state); // session registered at /authorize
+      else return NextResponse.json({ error: "register-session only supported for trae/windsurf/zed/aq" }, { status: 400 });
       return NextResponse.json({ success: ok });
     }
 
@@ -477,8 +477,8 @@ export async function POST(request, { params }) {
       // Amazon Quick paste-back fallback: accepts the browser's final address —
       // either the /callback?... hop-1 URL (saves discovery, retry required) or
       // the /?code&state final URL (completes the exchange).
-      if (provider !== "aws-quick") {
-        return NextResponse.json({ error: "Paste-back only supported for aws-quick" }, { status: 400 });
+      if (provider !== "aq") {
+        return NextResponse.json({ error: "Paste-back only supported for aq" }, { status: 400 });
       }
       const url = String(body?.url || "").trim();
       if (!url) {
@@ -489,15 +489,15 @@ export async function POST(request, { params }) {
         // Diagnosable without leaking the code/state: host + path + which params.
         try {
           const u = new URL(url);
-          console.log(`[aws-quick oauth] paste ok (${result.status}) host=${u.host} path=${u.pathname} params=${[...u.searchParams.keys()].join(",")}`);
+          console.log(`[aq oauth] paste ok (${result.status}) host=${u.host} path=${u.pathname} params=${[...u.searchParams.keys()].join(",")}`);
         } catch {}
         return NextResponse.json(result);
       } catch (err) {
         try {
           const u = new URL(url);
-          console.log(`[aws-quick oauth] paste failed host=${u.host} path=${u.pathname} params=${[...u.searchParams.keys()].join(",")} : ${err.message}`);
+          console.log(`[aq oauth] paste failed host=${u.host} path=${u.pathname} params=${[...u.searchParams.keys()].join(",")} : ${err.message}`);
         } catch {
-          console.log(`[aws-quick oauth] paste failed (unparseable url) : ${err.message}`);
+          console.log(`[aq oauth] paste failed (unparseable url) : ${err.message}`);
         }
         return NextResponse.json({ error: err.message }, { status: 400 });
       }
@@ -508,7 +508,7 @@ export async function POST(request, { params }) {
 
       // Xiaomi MiMo: no token exchange needed — the callback already decrypted the sk.
       // Just read the session result and create the connection.
-      if (provider === "xiaomi-mimo") {
+      if (provider === "mimo") {
         if (!state) {
           return NextResponse.json({ error: "Missing state" }, { status: 400 });
         }
@@ -533,7 +533,7 @@ export async function POST(request, { params }) {
 
         try {
           const connection = await createProviderConnection({
-            provider: "xiaomi-mimo",
+            provider: "mimo",
             authType: "oauth",
             accessToken,
             refreshToken: null,
@@ -570,7 +570,7 @@ export async function POST(request, { params }) {
 
       // Amazon Quick: the proxy (or the paste-back flow) already completed the
       // two-hop exchange — read the settled session result and create the connection.
-      if (provider === "aws-quick") {
+      if (provider === "aq") {
         if (!state) {
           return NextResponse.json({ error: "Missing state" }, { status: 400 });
         }
@@ -592,7 +592,7 @@ export async function POST(request, { params }) {
             clientSecret: result.clientSecret,
           });
           const connection = await createProviderConnection({
-            provider: "aws-quick",
+            provider: "aq",
             authType: "oauth",
             ...tokenData,
             // Contract with the gateway executor: expiresAt is epoch ms.
@@ -737,14 +737,14 @@ export async function POST(request, { params }) {
       }
 
       // Providers that don't use PKCE for device code
-      // NOTE: minimax-code / minimax-code-global are deliberately NOT here. Their
+      // NOTE: mm / mmg are deliberately NOT here. Their
       // /device-code leg sends a PKCE S256 challenge (see noPkceDeviceProviders
       // above), so the granted device code is bound to that challenge. Dropping
       // the verifier on /poll made the exchange fail with "this device code can
       // no longer be exchanged" AFTER a successful browser login — the OAuth
       // device code is single-use, so the failed attempt burned it. They now
       // fall through to the PKCE branch below, which forwards codeVerifier.
-      const noPkceProviders = ["github", "kimi", "kimi-coding", "kilocode", "codebuddy-cn", "codebuddy-intl", "glm", "zcode", "grok-cli", "muse", "nous", "freepi"];
+      const noPkceProviders = ["github", "kimi", "kimi-coding", "kilocode", "cbcn", "cbai", "glm", "zcode", "gcli", "muse", "nous", "freepi"];
       let result;
       if (noPkceProviders.includes(provider)) {
         // kimi needs extraData._kimiDeviceId for stable X-Msh-Device-Id (CLIProxyAPI parity)
@@ -752,7 +752,7 @@ export async function POST(request, { params }) {
       } else if (provider === "kiro") {
         // Kiro needs extraData (clientId, clientSecret) from device code response
         result = await pollForToken(provider, deviceCode, null, extraData);
-      } else if (provider === "qoder" || provider === "qoder-cn") {
+      } else if (provider === "qoder" || provider === "qdcn") {
         // Qoder needs both the PKCE verifier (codeVerifier) and the machineId
         // captured at device-code time (extraData._qoderMachineId) so
         // mapTokens can persist it for COSY signing.

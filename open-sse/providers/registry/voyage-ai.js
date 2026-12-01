@@ -1,8 +1,9 @@
 export default {
-  id: "voyage-ai",
-  priority: 40,
-  alias: "voyage-ai",
+  id: "voyage",
+  alias: "voyage",
+  aliases: ["voyage", "voyage-ai"],
   uiAlias: "voyage",
+  priority: 40,
   display: {
     name: "Voyage AI",
     icon: "data_array",

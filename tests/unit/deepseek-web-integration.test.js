@@ -2,9 +2,9 @@ import { describe, it, expect } from "vitest";
 import deepseekRegistry from "../../open-sse/providers/registry/deepseek-web.js";
 import { DeepSeekWebExecutor, resolveModelOptions } from "../../open-sse/executors/deepseek-web.js";
 
-describe("deepseek-web provider integration", () => {
+describe("dsw provider integration", () => {
   it("exports valid registry metadata for webCookie category", () => {
-    expect(deepseekRegistry.id).toBe("deepseek-web");
+    expect(deepseekRegistry.id).toBe("dsw");
     expect(deepseekRegistry.category).toBe("webCookie");
     expect(deepseekRegistry.transport?.authType).toBe("cookie");
     expect(deepseekRegistry.models.length).toBeGreaterThan(0);

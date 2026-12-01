@@ -43,7 +43,7 @@ describe("Xiaomi MiMo TTS", () => {
     mockMiMoAudioResponse();
 
     const result = await handleTtsCore({
-      provider: "xiaomi-mimo",
+      provider: "mimo",
       model: "mimo-v2.5-tts/冰糖",
       input: "Hello from MiMo",
       credentials: { apiKey: "test-key" },
@@ -71,7 +71,7 @@ describe("Xiaomi MiMo TTS", () => {
     mockMiMoAudioResponse();
 
     await handleTtsCore({
-      provider: "xiaomi-mimo",
+      provider: "mimo",
       model: "mimo-v2.5-tts",
       input: "Hello from MiMo",
       credentials: { apiKey: "test-key" },
@@ -87,7 +87,7 @@ describe("Xiaomi MiMo TTS", () => {
     mockMiMoAudioResponse();
 
     await handleTtsCore({
-      provider: "xiaomi-mimo",
+      provider: "mimo",
       model: "mimo-v2.5-tts/Chloe",
       input: "Hello from MiMo",
       style: "a calm, warm female voice speaking slowly",
@@ -103,9 +103,9 @@ describe("Xiaomi MiMo TTS", () => {
   it("exposes MiMo TTS models + preset voices in the TTS catalog", () => {
     const entries = buildTtsProviderModels();
 
-    expect(entries["xiaomi-mimo-tts-models"].map((model) => model.id)).toEqual(["mimo-v2.5-tts"]);
+    expect(entries["mimo-tts-models"].map((model) => model.id)).toEqual(["mimo-v2.5-tts"]);
 
-    const voices = getTtsVoicesForModel("xiaomi-mimo", "mimo-v2.5-tts");
+    const voices = getTtsVoicesForModel("mimo", "mimo-v2.5-tts");
     expect(voices.map((v) => v.id)).toEqual([
       "mimo_default", "冰糖", "茉莉", "苏打", "白桦", "Mia", "Chloe", "Milo", "Dean",
     ]);
@@ -114,14 +114,14 @@ describe("Xiaomi MiMo TTS", () => {
     // Voices are language-independent and gender-neutral (no language/gender labels in the UI)
     expect(voices[0]).not.toHaveProperty("language");
     expect(voices[0]).not.toHaveProperty("gender");
-    expect(getTtsVoicesForModel("xiaomi-mimo", "mimo-v2.5-tts-voiceclone")).toBeNull();
+    expect(getTtsVoicesForModel("mimo", "mimo-v2.5-tts-voiceclone")).toBeNull();
   });
 
   it("threads the language hint into a role:user instruction", async () => {
     mockMiMoAudioResponse();
 
     await handleTtsCore({
-      provider: "xiaomi-mimo",
+      provider: "mimo",
       model: "mimo-v2.5-tts/冰糖",
       input: "Hello from MiMo",
       language: "English",
@@ -135,16 +135,16 @@ describe("Xiaomi MiMo TTS", () => {
   });
 
   it("wires the provider into media-providers TTS (serviceKind, adapter, UI config)", () => {
-    expect(AI_PROVIDERS["xiaomi-mimo"].serviceKinds).toContain("tts");
-    expect(AI_PROVIDERS["xiaomi-mimo"].ttsConfig.baseUrl).toBe("https://api.xiaomimimo.com/v1/chat/completions");
-    expect(getTtsAdapter("xiaomi-mimo")).toBeTruthy();
+    expect(AI_PROVIDERS["mimo"].serviceKinds).toContain("tts");
+    expect(AI_PROVIDERS["mimo"].ttsConfig.baseUrl).toBe("https://api.xiaomimimo.com/v1/chat/completions");
+    expect(getTtsAdapter("mimo")).toBeTruthy();
 
-    const ttsModels = PROVIDER_MODELS["xiaomi-mimo"].filter((m) => (m.kind || m.type) === "tts").map((m) => m.id);
+    const ttsModels = PROVIDER_MODELS["mimo"].filter((m) => (m.kind || m.type) === "tts").map((m) => m.id);
     expect(ttsModels).toEqual(["mimo-v2.5-tts"]);
 
-    expect(TTS_PROVIDER_CONFIG["xiaomi-mimo"].hasStyleInput).toBe(true);
-    expect(TTS_PROVIDER_CONFIG["xiaomi-mimo"].hasLanguageHint).toBe(true);
-    expect(TTS_PROVIDER_CONFIG["xiaomi-mimo"].languageOptions).toEqual(["Chinese", "English"]);
-    expect(TTS_PROVIDER_CONFIG["xiaomi-mimo"].hasVoiceIdInput).toBe(false);
+    expect(TTS_PROVIDER_CONFIG["mimo"].hasStyleInput).toBe(true);
+    expect(TTS_PROVIDER_CONFIG["mimo"].hasLanguageHint).toBe(true);
+    expect(TTS_PROVIDER_CONFIG["mimo"].languageOptions).toEqual(["Chinese", "English"]);
+    expect(TTS_PROVIDER_CONFIG["mimo"].hasVoiceIdInput).toBe(false);
   });
 });

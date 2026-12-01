@@ -139,7 +139,7 @@ function vertexRefreshHandler(c, log) {
 }
 
 const REFRESH_HANDLERS = {
-  "gemini-cli": (c, log) => refreshGoogleToken(c.refreshToken, PROVIDERS["gemini-cli"].clientId, PROVIDERS["gemini-cli"].clientSecret, log),
+  "gc": (c, log) => refreshGoogleToken(c.refreshToken, PROVIDERS["gc"].clientId, PROVIDERS["gc"].clientSecret, log),
   antigravity: (c, log) => refreshGoogleToken(c.refreshToken, PROVIDERS.antigravity.clientId, PROVIDERS.antigravity.clientSecret, log),
   claude: (c, log) => refreshClaudeOAuthToken(c.refreshToken, log),
   codex: (c, log) => refreshCodexToken(c.refreshToken, log),
@@ -148,10 +148,10 @@ const REFRESH_HANDLERS = {
   kiro: (c, log) => refreshKiroToken(c.refreshToken, c.providerSpecificData, log),
   xai: (c, log) => refreshXaiToken(c.refreshToken, log),
   // Grok CLI shares xAI OAuth client + token endpoint (device-code tokens refresh the same way)
-  "grok-cli": (c, log) => refreshXaiToken(c.refreshToken, log),
+  "gcli": (c, log) => refreshXaiToken(c.refreshToken, log),
   gcli: (c, log) => refreshXaiToken(c.refreshToken, log),
-  "codebuddy-cn": (c, log) => refreshCodebuddyToken(c.refreshToken, log),
-  "codebuddy-intl": (c, log) => refreshCodebuddyIntlToken(c.refreshToken, log),
+  "cbcn": (c, log) => refreshCodebuddyToken(c.refreshToken, log),
+  "cbai": (c, log) => refreshCodebuddyIntlToken(c.refreshToken, log),
   trae: (c, log) => refreshTraeToken(c.refreshToken, c, log),
   cline: (c, log) => refreshClineToken(c.refreshToken, log),
   // ClinePass shares Cline's WorkOS auth endpoints, so the same refresh works.
@@ -162,9 +162,9 @@ const REFRESH_HANDLERS = {
   kimi: (c, log) => refreshKimiToken(c.refreshToken, c, log),
   "kimi-coding": (c, log) => refreshKimiToken(c.refreshToken, c, log),
   // MiniMax Code — single-use refresh tokens; the handler dedupes by token
-  // value and classifies invalid_grant (docs/minimax-code-proxy-plan.md §2.3)
-  "minimax-code": (c, log) => refreshMiniMaxCodeToken("minimax-code", c.refreshToken, log),
-  "minimax-code-global": (c, log) => refreshMiniMaxCodeToken("minimax-code-global", c.refreshToken, log),
+  // value and classifies invalid_grant (docs/mm-proxy-plan.md §2.3)
+  "mm": (c, log) => refreshMiniMaxCodeToken("mm", c.refreshToken, log),
+  "mmg": (c, log) => refreshMiniMaxCodeToken("mmg", c.refreshToken, log),
   nous: (c, log) => refreshNousToken(c.refreshToken, log),
   // glm/zcode/jetbrains (and its aliases) refresh through the generic
   // registry-driven flow: their tokenUrl/clientId live in config/providers.js.
@@ -172,13 +172,13 @@ const REFRESH_HANDLERS = {
   zcode: (c, log) => refreshAccessToken("zcode", c.refreshToken, c, log),
   // Amazon Quick: AWS SSO OIDC with camelCase JSON body; RT rotates on every
   // refresh (returned merged — chatCore persists it via onCredentialsRefreshed).
-  "aws-quick": (c, log) => refreshAwsQuickToken(c.refreshToken, c.providerSpecificData, log),
+  "aq": (c, log) => refreshAwsQuickToken(c.refreshToken, c.providerSpecificData, log),
   jetbrains: (c, log) => refreshAccessToken("jetbrains", c.refreshToken, c, log),
   jb: (c, log) => refreshAccessToken("jb", c.refreshToken, c, log),
   grazie: (c, log) => refreshAccessToken("grazie", c.refreshToken, c, log),
   junie: (c, log) => refreshAccessToken("junie", c.refreshToken, c, log),
   vertex: vertexRefreshHandler,
-  "vertex-partner": vertexRefreshHandler
+  "vxp": vertexRefreshHandler
 };
 
 export async function getAccessToken(provider, credentials, log) {
@@ -233,14 +233,14 @@ export function formatProviderCredentials(provider, credentials, log) {
     case "openai":
     case "openrouter":
     case "xai":
-    case "grok-cli":
+    case "gcli":
       return {
         apiKey: credentials.apiKey,
         accessToken: credentials.accessToken
       };
 
     case "antigravity":
-    case "gemini-cli":
+    case "gc":
       return {
         accessToken: credentials.accessToken,
         refreshToken: credentials.refreshToken,

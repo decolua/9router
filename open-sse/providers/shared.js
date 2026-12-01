@@ -106,7 +106,7 @@ export const ANTIGRAVITY_OAUTH_CLIENT = {
   clientSecret: process.env.ANTIGRAVITY_OAUTH_CLIENT_SECRET || _un([71, 79, 67, 83, 80, 88, 45, 75, 53, 56, 70, 87, 82, 52, 56, 54, 76, 100, 76, 74, 49, 109, 76, 66, 56, 115, 88, 67, 52, 122, 54, 113, 68, 65, 102])
 };
 
-// Gemini (Google) OAuth client credentials (public CLI client — shared by gemini, gemini-cli, src/lib/oauth)
+// Gemini (Google) OAuth client credentials (public CLI client — shared by gemini, gc, src/lib/oauth)
 export const GOOGLE_OAUTH_CLIENT = {
   clientId: process.env.GOOGLE_OAUTH_CLIENT_ID || _un([54, 56, 49, 50, 53, 53, 56, 48, 57, 51, 57, 53, 45, 111, 111, 56, 102, 116, 50, 111, 112, 114, 100, 114, 110, 112, 57, 101, 51, 97, 113, 102, 54, 97, 118, 51, 104, 109, 100, 105, 98, 49, 51, 53, 106, 46, 97, 112, 112, 115, 46, 103, 111, 111, 103, 108, 101, 117, 115, 101, 114, 99, 111, 110, 116, 101, 110, 116, 46, 99, 111, 109]),
   clientSecret: process.env.GOOGLE_OAUTH_CLIENT_SECRET || _un([71, 79, 67, 83, 80, 88, 45, 52, 117, 72, 103, 77, 80, 109, 45, 49, 111, 55, 83, 107, 45, 103, 101, 86, 54, 67, 117, 53, 99, 108, 88, 70, 115, 120, 108])

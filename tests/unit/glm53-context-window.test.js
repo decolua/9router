@@ -29,7 +29,7 @@ describe("GLM 5.2/5.3 are 1M (#4544)", () => {
   });
 
   it("resolves the same way for every provider, not just zai", () => {
-    for (const p of ["zai", "glm-cn"]) {
+    for (const p of ["zai", "glmcn"]) {
       expect(caps("glm-5.3", p).contextWindow, p).toBe(1000000);
     }
   });

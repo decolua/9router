@@ -10,7 +10,7 @@
 //
 // Observed exactly that with a placeholder connection (2026-08-04):
 //
-//   [selfhosted-embedding/embedding] [401]: Incorrect API key provided: abc.
+//   [selfhostedembedding/embedding] [401]: Incorrect API key provided: abc.
 //   You can find your API key at https://platform.openai.com/account/api-keys.
 //
 // The key "abc" was typed as a throwaway for a LOCAL server and left the network.

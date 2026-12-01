@@ -1,9 +1,9 @@
 export default {
-  id: "notion-web",
-  priority: 150,
-  alias: "notion-web",
-  aliases: ["notion-cookie"],
+  id: "notionw",
+  alias: "notionw",
+  aliases: ["notionw", "notion-web", "notion-cookie"],
   uiAlias: "notionw",
+  priority: 150,
   display: {
     name: "Notion AI Web",
     icon: "bolt",

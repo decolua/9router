@@ -1,5 +1,5 @@
 /**
- * Unit tests for perplexity-web executor
+ * Unit tests for pw executor
  *
  * Covers:
  *  - Message parsing (system/user/assistant/developer, multi-part content)

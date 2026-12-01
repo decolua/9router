@@ -22,12 +22,12 @@ function jsonResponse(body, status = 200) {
 
 describe("OpenCode Go registry usage flags", () => {
   it("is listed for the API key quota dashboard", () => {
-    expect(USAGE_SUPPORTED_PROVIDERS).toContain("opencode-go");
-    expect(USAGE_APIKEY_PROVIDERS).toContain("opencode-go");
+    expect(USAGE_SUPPORTED_PROVIDERS).toContain("ocg");
+    expect(USAGE_APIKEY_PROVIDERS).toContain("ocg");
   });
 });
 
-describe("getUsageForProvider(opencode-go)", () => {
+describe("getUsageForProvider(ocg)", () => {
   beforeEach(() => vi.clearAllMocks());
 
   it("fetches and normalizes subscription usage", async () => {
@@ -42,7 +42,7 @@ describe("getUsageForProvider(opencode-go)", () => {
     );
 
     const usage = await getUsageForProvider({
-      provider: "opencode-go",
+      provider: "ocg",
       apiKey: "sk-go-test",
     });
 
@@ -72,13 +72,13 @@ describe("getUsageForProvider(opencode-go)", () => {
   });
 
   it("reports missing and rejected credentials", async () => {
-    const missing = await getUsageForProvider({ provider: "opencode-go" });
+    const missing = await getUsageForProvider({ provider: "ocg" });
     expect(missing.message).toMatch(/api key/i);
     expect(proxyAwareFetch).not.toHaveBeenCalled();
 
     proxyAwareFetch.mockResolvedValueOnce(jsonResponse({ error: "unauthorized" }, 401));
     const rejected = await getUsageForProvider({
-      provider: "opencode-go",
+      provider: "ocg",
       apiKey: "bad",
     });
     expect(rejected.message).toMatch(/authentication failed/i);
@@ -90,7 +90,7 @@ describe("getUsageForProvider(opencode-go)", () => {
     );
 
     const usage = await getUsageForProvider({
-      provider: "opencode-go",
+      provider: "ocg",
       apiKey: "sk-without-go",
     });
 
@@ -103,7 +103,7 @@ describe("getUsageForProvider(opencode-go)", () => {
     );
 
     const usage = await getUsageForProvider({
-      provider: "opencode-go",
+      provider: "ocg",
       apiKey: "sk-go-test",
     });
 
@@ -114,14 +114,14 @@ describe("getUsageForProvider(opencode-go)", () => {
   it("reports upstream and network failures", async () => {
     proxyAwareFetch.mockResolvedValueOnce(jsonResponse({ error: "unavailable" }, 500));
     const upstream = await getUsageForProvider({
-      provider: "opencode-go",
+      provider: "ocg",
       apiKey: "sk-go-test",
     });
     expect(upstream.message).toContain("500");
 
     proxyAwareFetch.mockRejectedValueOnce(new Error("socket closed"));
     const network = await getUsageForProvider({
-      provider: "opencode-go",
+      provider: "ocg",
       apiKey: "sk-go-test",
     });
     expect(network.message).toContain("socket closed");

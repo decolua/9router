@@ -3,7 +3,7 @@ import { resolveOllamaLocalHost } from "../config/providers.js";
 
 export class OllamaLocalExecutor extends DefaultExecutor {
   constructor() {
-    super("ollama-local");
+    super("ollamalocal");
   }
 
   buildUrl(model, stream, urlIndex = 0, credentials = null) {

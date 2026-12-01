@@ -8,8 +8,8 @@ import { getThinkingLevels } from "../../open-sse/providers/thinkingLevels.js";
 //   400 [unknown_parameter] invalid request body: json: unknown field "thinking"
 // for the zai `thinking` object the *glm-5.3* pattern advertised, while
 // reasoning_effort was accepted (probed live on /inference/v1 and /zen/v1; the
-// paid glm-5.3-flash already carries the same fix via opencode-go).
-const LANES = ["opencode", "opencode-zen"];
+// paid glm-5.3-flash already carries the same fix via ocg).
+const LANES = ["opencode", "ocz"];
 
 describe("OpenCode free GLM-5.3-Flash travels as OpenAI reasoning_effort", () => {
   it.each(LANES)("%s sends reasoning_effort and never a zai thinking object", (provider) => {
@@ -27,8 +27,8 @@ describe("OpenCode free GLM-5.3-Flash travels as OpenAI reasoning_effort", () =>
   });
 
   it("does not regress the zai-served GLM-5.3-Flash lines", () => {
-    // glm / glm-cn / codebuddy-cn speak the native z.ai shapes: glm-5.3-flash
-    // keeps the binary thinking switch (codebuddy-cn uses reasoning_effort).
+    // glm / glmcn / cbcn speak the native z.ai shapes: glm-5.3-flash
+    // keeps the binary thinking switch (cbcn uses reasoning_effort).
     expect(getCapabilitiesForModel("glm", "glm-5.3-flash").thinkingFormat).toBe("zai");
     const body = { reasoning_effort: "high" };
     applyThinking("openai", "glm-5.3-flash", body, "glm");

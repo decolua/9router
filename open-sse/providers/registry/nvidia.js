@@ -43,7 +43,7 @@ export default {
     { id: "google/google-paligemma", name: "paligemma" },
     { id: "google/gemma-3-12b-it", name: "Gemma 3 12B IT" },
     { id: "poolside/laguna-xs-2.1", name: "Laguna XS 2.1" },
-    { id: "black-forest-labs/flux.1-dev", name: "FLUX.1-dev" },
+    { id: "bfl/flux.1-dev", name: "FLUX.1-dev" },
     { id: "meta/muse-glimmer-30b", name: "Muse Glimmer 30B" },
     { id: "meta/llama-3.2-90b-vision-instruct", name: "Llama-3.2-90B-Vision-Instruct" },
     { id: "meta/llama-3.2-11b-vision-instruct", name: "Llama 3.2 11b Vision Instruct" },

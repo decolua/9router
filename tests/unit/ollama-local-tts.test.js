@@ -30,7 +30,7 @@ describe("Ollama Local TTS", () => {
     mockOllamaAudioResponse();
 
     const result = await handleTtsCore({
-      provider: "ollama-local",
+      provider: "ollamalocal",
       model: "phonon/Zoey",
       input: "Hello from Ollama Phonon",
       credentials: null,
@@ -57,7 +57,7 @@ describe("Ollama Local TTS", () => {
     mockOllamaAudioResponse();
 
     await handleTtsCore({
-      provider: "ollama-local",
+      provider: "ollamalocal",
       model: "phonon",
       input: "Testing default voice",
       responseFormat: "mp3",
@@ -73,7 +73,7 @@ describe("Ollama Local TTS", () => {
     mockOllamaAudioResponse();
 
     await handleTtsCore({
-      provider: "ollama-local",
+      provider: "ollamalocal",
       model: "Zoey",
       input: "Testing standalone voice",
       responseFormat: "wav",
@@ -89,7 +89,7 @@ describe("Ollama Local TTS", () => {
     mockOllamaAudioResponse();
 
     await handleTtsCore({
-      provider: "ollama-local",
+      provider: "ollamalocal",
       model: "phonon/Easton",
       input: "Remote Ollama instance",
       credentials: {
@@ -114,7 +114,7 @@ describe("Ollama Local TTS", () => {
     global.fetch.mockRejectedValueOnce(error);
 
     const result = await handleTtsCore({
-      provider: "ollama-local",
+      provider: "ollamalocal",
       model: "phonon",
       input: "Should fail gracefully",
     });
@@ -127,7 +127,7 @@ describe("Ollama Local TTS", () => {
   it("exposes Phonon TTS models + preset voices in the TTS catalog", () => {
     const entries = buildTtsProviderModels();
 
-    const modelIds = entries["ollama-local-tts-models"].map((model) => model.id);
+    const modelIds = entries["ollamalocal-tts-models"].map((model) => model.id);
     expect(modelIds).toContain("phonon:latest");
     expect(modelIds).toContain("phonon");
     expect(modelIds).toContain("phonon:multilingual");
@@ -144,7 +144,7 @@ describe("Ollama Local TTS", () => {
     expect(modelIds).toContain("phonon:pt");
     expect(modelIds).toContain("phonon:40m-pt");
 
-    const englishVoices = getTtsVoicesForModel("ollama-local", "phonon:40m-en");
+    const englishVoices = getTtsVoicesForModel("ollamalocal", "phonon:40m-en");
     expect(englishVoices.length).toBe(38);
     expect(englishVoices.map((v) => v.id)).toContain("default");
     expect(englishVoices.map((v) => v.id)).toContain("Zoey");
@@ -152,25 +152,25 @@ describe("Ollama Local TTS", () => {
     expect(englishVoices.map((v) => v.id)).toContain("Freya");
     expect(englishVoices.map((v) => v.id)).toContain("Azgorath");
 
-    const deVoices = getTtsVoicesForModel("ollama-local", "phonon:de");
+    const deVoices = getTtsVoicesForModel("ollamalocal", "phonon:de");
     expect(deVoices.map((v) => v.id)).toEqual(["default"]);
   });
 
-  it("wires ollama-local into media-providers TTS (serviceKind, adapter, UI config)", () => {
-    expect(AI_PROVIDERS["ollama-local"].serviceKinds).toContain("tts");
-    expect(AI_PROVIDERS["ollama-local"].ttsConfig.baseUrl).toBe("http://localhost:11434/v1/audio/speech");
-    expect(getTtsAdapter("ollama-local")).toBeTruthy();
+  it("wires ollamalocal into media-providers TTS (serviceKind, adapter, UI config)", () => {
+    expect(AI_PROVIDERS["ollamalocal"].serviceKinds).toContain("tts");
+    expect(AI_PROVIDERS["ollamalocal"].ttsConfig.baseUrl).toBe("http://localhost:11434/v1/audio/speech");
+    expect(getTtsAdapter("ollamalocal")).toBeTruthy();
 
     const ttsProviders = getProvidersByKind("tts");
-    const ollamaEntry = ttsProviders.find((p) => p.id === "ollama-local");
+    const ollamaEntry = ttsProviders.find((p) => p.id === "ollamalocal");
     expect(ollamaEntry).toBeTruthy();
 
-    expect(TTS_PROVIDER_CONFIG["ollama-local"].hasModelSelector).toBe(true);
-    expect(TTS_PROVIDER_CONFIG["ollama-local"].hasVoiceIdInput).toBe(true);
-    expect(TTS_PROVIDER_CONFIG["ollama-local"].defaultVoiceId).toBe("default");
-    expect(TTS_PROVIDER_CONFIG["ollama-local"].voicesPerModel).toBe(true);
-    expect(TTS_PROVIDER_CONFIG["ollama-local"].defaultFormat).toBe("wav");
-    expect(TTS_PROVIDER_CONFIG["ollama-local"].formatOptions).toEqual([
+    expect(TTS_PROVIDER_CONFIG["ollamalocal"].hasModelSelector).toBe(true);
+    expect(TTS_PROVIDER_CONFIG["ollamalocal"].hasVoiceIdInput).toBe(true);
+    expect(TTS_PROVIDER_CONFIG["ollamalocal"].defaultVoiceId).toBe("default");
+    expect(TTS_PROVIDER_CONFIG["ollamalocal"].voicesPerModel).toBe(true);
+    expect(TTS_PROVIDER_CONFIG["ollamalocal"].defaultFormat).toBe("wav");
+    expect(TTS_PROVIDER_CONFIG["ollamalocal"].formatOptions).toEqual([
       { value: "wav", label: "WAV (Binary)" },
       { value: "pcm", label: "PCM (Raw)" },
     ]);

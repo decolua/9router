@@ -18,7 +18,7 @@ const ADAPTERS = {
   minimax: createOpenAIAdapter("minimax"),
   openrouter: createOpenAIAdapter("openrouter"),
   recraft: createOpenAIAdapter("recraft"),
-  "vercel-ai-gateway": createOpenAIAdapter("vercel-ai-gateway"),
+  "vercel": createOpenAIAdapter("vercel"),
   xai: createOpenAIAdapter("xai"),
   gemini,
   codex,
@@ -27,11 +27,11 @@ const ADAPTERS = {
   huggingface,
   nanobanana,
   antigravity,
-  "fal-ai": falAi,
-  "stability-ai": stabilityAi,
-  "black-forest-labs": blackForestLabs,
+  "fal": falAi,
+  "stability": stabilityAi,
+  "bfl": blackForestLabs,
   runwayml,
-  "cloudflare-ai": cloudflareAi,
+  "cf": cloudflareAi,
 };
 
 export function getImageAdapter(provider) {

@@ -1,13 +1,13 @@
 // Request-contract guards for the Gemini Web executor.
 //
-// gemini-web is not an API client. It launches Playwright, types ONE flat
+// gweb is not an API client. It launches Playwright, types ONE flat
 // prompt string into the gemini.google.com `.ql-editor` contenteditable,
 // presses Enter, and captures the first `StreamGenerate` response off the page.
 // There is no JSON request body on the wire, which makes two OpenAI controls
 // structurally impossible to honor:
 //
 //   • `reasoning_effort` — no field exists to carry a thinking budget.
-//   • forced `tool_choice` — the tools support gemini-web does have is the
+//   • forced `tool_choice` — the tools support gweb does have is the
 //     prompt-emulation shim: it ASKS the model, in prose, to answer with
 //     `<tool>{...}</tool>` and parses whatever comes back. That is best-effort
 //     by construction. "required" / "any" / a named function is a GUARANTEE,
@@ -39,7 +39,7 @@ function normalizeString(value) {
  * ("required"), the Anthropic-flavored ones the translators also emit ("any"),
  * and the object forms that name a function or force any tool. "auto" / "none"
  * and every unrecognized shape are treated as non-forcing — this guard only
- * blocks contracts it is certain gemini-web cannot keep.
+ * blocks contracts it is certain gweb cannot keep.
  */
 export function isForcingToolChoice(toolChoice) {
   const asString = normalizeString(toolChoice);
@@ -61,7 +61,7 @@ export function requestsThinkingBudget(reasoningEffort) {
 }
 
 /**
- * Inspect an OpenAI-shaped request body for controls gemini-web cannot honor.
+ * Inspect an OpenAI-shaped request body for controls gweb cannot honor.
  * Returns the first violation found, or `null` when the request is servable.
  */
 export function checkGeminiWebUnsupportedControls(body) {
@@ -71,7 +71,7 @@ export function checkGeminiWebUnsupportedControls(body) {
     return {
       param: "reasoning_effort",
       message:
-        'Model provider "gemini-web" does not support "reasoning_effort". It drives the ' +
+        'Model provider "gweb" does not support "reasoning_effort". It drives the ' +
         "gemini.google.com web UI through a typed prompt and has no thinking-budget control " +
         'to set, so any effort above "minimal" would be silently ignored. Remove ' +
         '"reasoning_effort" (or send "none"/"minimal") or route to a reasoning-capable model.',
@@ -82,7 +82,7 @@ export function checkGeminiWebUnsupportedControls(body) {
     return {
       param: "tool_choice",
       message:
-        'Model provider "gemini-web" cannot guarantee a forced tool call. Its tool support is ' +
+        'Model provider "gweb" cannot guarantee a forced tool call. Its tool support is ' +
         "prompt-emulated — the model is asked to emit a tool block and may answer with prose " +
         'instead — so "tool_choice" values that require one ("required", "any", or a named ' +
         'function) cannot be honored. Use "auto" to keep best-effort tool calling, or route to ' +

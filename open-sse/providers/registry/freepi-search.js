@@ -1,8 +1,8 @@
 // FreePi Web Search — keyless MCP web_search endpoint (api.freepi.ai/mcp/web).
 export default {
-  id: "freepi-search",
+  id: "fpsearch",
   alias: "fpsearch",
-  aliases: ["freepi-search", "fp-search"],
+  aliases: ["fpsearch", "freepi-search", "fp-search"],
   uiAlias: "fpsearch",
   display: {
     name: "FreePI Search",

@@ -1,6 +1,6 @@
 // Quick thread reuse.
 //
-// Ported from magpie-aws-quick lib/sessions.mjs (MIT). OpenAI clients resend
+// Ported from magpie-aq lib/sessions.mjs (MIT). OpenAI clients resend
 // the whole history every request, while the Quick bidi socket keeps
 // server-side history per thread_id. We recognise a request as the
 // continuation of a thread we answered by hashing its message chain:

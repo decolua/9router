@@ -29,7 +29,7 @@ export class BedrockExecutor extends BaseExecutor {
   constructor(providerId = "bedrock") {
     super(providerId, PROVIDERS[providerId] || {});
     // One executor serves both Bedrock entries, the way VertexExecutor serves vertex and
-    // vertex-partner. The registry transport format decides the wire shape: "claude" for the
+    // vxp. The registry transport format decides the wire shape: "claude" for the
     // Anthropic models, "openai" for xAI's Grok, which speaks Chat Completions on Bedrock.
     this.wireFormat = this.config?.format || FORMATS.OPENAI;
     this.isClaudeWire = this.wireFormat === FORMATS.CLAUDE;

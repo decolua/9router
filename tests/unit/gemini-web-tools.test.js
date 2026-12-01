@@ -21,7 +21,7 @@ import {
   parseToolCallReply,
 } from "../../open-sse/executors/webCookieToolBridge.js";
 
-describe("gemini-web registry and models", () => {
+describe("gweb registry and models", () => {
   it("lists only current Gemini Web models supported by the executor", () => {
     const expectedModelIds = [
       "gemini-3.5-flash-lite",
@@ -53,7 +53,7 @@ describe("gemini-web registry and models", () => {
   });
 });
 
-describe("gemini-web model table", () => {
+describe("gweb model table", () => {
   it("defaults to 3.8 Flash", () => {
     expect(resolveGeminiWebModel("").id).toBe("gemini-3.8-flash");
   });
@@ -143,9 +143,9 @@ describe("gemini-web model table", () => {
     expect(resolveGeminiWebModel("gemini-3.8-flash:thinking").thinking).toBe(true);
   });
 
-  it("strips provider prefix like gemini-web/ and gweb/", () => {
-    expect(resolveGeminiWebModel("gemini-web/gemini-3.8-flash").id).toBe("gemini-3.8-flash");
-    expect(resolveGeminiWebModel("gemini-web/gemini-3.8-flash").hexID).toBe(HEX.flash);
+  it("strips provider prefix like gweb/ and gweb/", () => {
+    expect(resolveGeminiWebModel("gweb/gemini-3.8-flash").id).toBe("gemini-3.8-flash");
+    expect(resolveGeminiWebModel("gweb/gemini-3.8-flash").hexID).toBe(HEX.flash);
 
     expect(resolveGeminiWebModel("gweb/pro").id).toBe("gemini-3.1-pro");
     expect(resolveGeminiWebModel("gweb/pro").hexID).toBe(HEX.pro);
@@ -193,7 +193,7 @@ describe("gemini-web model table", () => {
   });
 });
 
-describe("gemini-web model header", () => {
+describe("gweb model header", () => {
   it("carries hex, mode, thinking and uuid", () => {
     const h = buildModelHeader("fbb127bbb056c959", 1, 2, "u-1");
     expect(h).toContain('fbb127bbb056c959');
@@ -206,7 +206,7 @@ describe("gemini-web model header", () => {
   });
 });
 
-describe("gemini-web inner payload", () => {
+describe("gweb inner payload", () => {
   it("has the browser's slot count", () => {
     expect(JSON.parse(buildInnerPayload("x", {})).length).toBe(97);
   });
@@ -228,7 +228,7 @@ describe("gemini-web inner payload", () => {
   });
 });
 
-describe("gemini-web SAPISID hash", () => {
+describe("gweb SAPISID hash", () => {
   it("matches the SAPISIDHASH <ts>_<sha1> shape", () => {
     expect(makeSapisidHash(1700000000, "abc")).toMatch(
       /^SAPISIDHASH 1700000000_[0-9a-f]{40}$/
@@ -347,7 +347,7 @@ describe("web-cookie tool bridge", () => {
   });
 });
 
-describe("gemini-web prompt construction", () => {
+describe("gweb prompt construction", () => {
   it("extracts text from structured message content arrays without throwing 400", () => {
     const messages = [
       { role: "system", content: [{ type: "text", text: "You are helpful." }] },
@@ -359,7 +359,7 @@ describe("gemini-web prompt construction", () => {
   });
 });
 
-describe("gemini-web executor input validation", () => {
+describe("gweb executor input validation", () => {
   const executor = new GeminiWebExecutor();
 
   it("returns 401 when cookies are missing", async () => {
@@ -394,7 +394,7 @@ describe("gemini-web executor input validation", () => {
   });
 });
 
-describe("gemini-web response parsing", () => {
+describe("gweb response parsing", () => {
   it("strips code execution artifacts", () => {
     expect(cleanGeminiText("```python?code_reference&code_event_index=1\nprint(1)\n```\nhello")).toBe(
       "hello"

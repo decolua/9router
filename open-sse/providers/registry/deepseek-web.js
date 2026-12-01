@@ -1,12 +1,9 @@
 export default {
-  id: "deepseek-web",
-  priority: 140,
-  alias: "deepseek-web",
-  aliases: [
-    "dsw",
-    "deepseek-cookie",
-  ],
+  id: "dsw",
+  alias: "dsw",
+  aliases: ["dsw", "deepseek-web", "deepseek-cookie"],
   uiAlias: "dsw",
+  priority: 140,
   display: {
     name: "DeepSeek Web",
     icon: "bolt",

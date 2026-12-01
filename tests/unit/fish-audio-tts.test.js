@@ -17,19 +17,19 @@ function okResponse() {
 }
 
 describe("Fish Audio TTS provider", () => {
-  const entry = REGISTRY.find((e) => e.id === "fish-audio");
+  const entry = REGISTRY.find((e) => e.id === "fish");
 
   it("is registered as a TTS-only apikey provider", () => {
     expect(entry).toBeDefined();
     expect(entry.category).toBe("apikey");
     expect(entry.serviceKinds).toEqual(["tts"]);
-    expect(PROVIDER_MEDIA["fish-audio"]?.ttsConfig?.baseUrl).toBe("https://api.fish.audio/v1/tts");
+    expect(PROVIDER_MEDIA["fish"]?.ttsConfig?.baseUrl).toBe("https://api.fish.audio/v1/tts");
   });
 
   it("is visible to the generic dispatcher, which reads AI_PROVIDERS", () => {
     // synthesizeViaConfig() looks the provider up here, not in PROVIDER_MEDIA.
-    expect(AI_PROVIDERS["fish-audio"]?.ttsConfig?.format).toBe("fish-audio");
-    expect(typeof FORMAT_HANDLERS["fish-audio"]).toBe("function");
+    expect(AI_PROVIDERS["fish"]?.ttsConfig?.format).toBe("fish");
+    expect(typeof FORMAT_HANDLERS["fish"]).toBe("function");
   });
 
   it("exposes the documented models", () => {
@@ -46,7 +46,7 @@ describe("Fish Audio TTS provider", () => {
 });
 
 describe("Fish Audio TTS request shape", () => {
-  const handler = FORMAT_HANDLERS["fish-audio"];
+  const handler = FORMAT_HANDLERS["fish"];
   let fetchMock;
 
   beforeEach(() => {

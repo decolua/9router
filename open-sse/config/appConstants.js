@@ -11,9 +11,9 @@ export const NOUS_ATTRIBUTION = {
   tags: ["product=9router", "client=9router", "user=9router"],
 };
 
-// === Gemini CLI === derive từ registry gemini-cli.transport
-export const GEMINI_CLI_VERSION = PROVIDERS["gemini-cli"]?.cliVersion;
-export const GEMINI_CLI_API_CLIENT = PROVIDERS["gemini-cli"]?.apiClient;
+// === Gemini CLI === derive từ registry gc.transport
+export const GEMINI_CLI_VERSION = PROVIDERS["gc"]?.cliVersion;
+export const GEMINI_CLI_API_CLIENT = PROVIDERS["gc"]?.apiClient;
 
 // === Codex CLI === derive từ registry codex.transport
 export const CODEX_CLI_VERSION = PROVIDERS["codex"]?.cliVersion;
@@ -147,7 +147,7 @@ export const ANTIGRAVITY_HEADERS = {
 
 // Cloud Code Assist API endpoints differ by client ecosystem.
 export const CLOUD_CODE_API = {
-  "gemini-cli": {
+  "gc": {
     loadCodeAssist: "https://cloudcode-pa.googleapis.com/v1internal:loadCodeAssist",
     onboardUser: "https://cloudcode-pa.googleapis.com/v1internal:onboardUser",
   },

@@ -318,13 +318,13 @@ async function resolveImageBytes(ref, signal, log) {
 
 export class UcWebExecutor extends BaseExecutor {
   constructor() {
-    super("uc-web", { id: "uc-web", baseUrl: "https://internal.chatuncensored.ai" });
+    super("uc", { id: "uc", baseUrl: "https://internal.chatuncensored.ai" });
   }
 
   async execute() {
     return {
       response: new Response(JSON.stringify({
-        error: { message: "uc-web is a media provider — use /v1/images/generations or /v1/videos/generations", type: "invalid_request" },
+        error: { message: "uc is a media provider — use /v1/images/generations or /v1/videos/generations", type: "invalid_request" },
       }), { status: 400, headers: { "Content-Type": "application/json" } }),
       url: UC_IMAGE_URL, headers: {}, transformedBody: {},
     };
@@ -336,7 +336,7 @@ export class UcWebExecutor extends BaseExecutor {
    * is uploaded first and passed as `media_blob_name`.
    */
   async generateMedia({ prompt, kind = "image", size, model, duration, resolution, images, credentials, signal, log }) {
-    if (kind !== "image" && kind !== "video") throw new Error("uc-web supports image and video generation only");
+    if (kind !== "image" && kind !== "video") throw new Error("uc supports image and video generation only");
     if (!prompt?.trim()) throw new Error("prompt is required");
 
     const cookieHeader = String(credentials?.apiKey || "");

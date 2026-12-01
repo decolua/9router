@@ -14,7 +14,7 @@ export default {
   buildBody: () => ({}),
 
   async executeViaExecutor(model, body, credentials, log) {
-    const executor = getExecutor("muse-web");
+    const executor = getExecutor("mu");
     if (!executor) throw new Error("Muse Web executor not found");
 
     const media = await executor.generateMedia({

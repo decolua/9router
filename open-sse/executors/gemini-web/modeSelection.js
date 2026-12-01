@@ -133,7 +133,7 @@ const REASON_DETAIL = {
 export function describeModeSelectionFailure(controlLabel, reason) {
   const detail = (reason && REASON_DETAIL[reason]) || "the switch could not be verified";
   return (
-    `Model provider "gemini-web" could not verify that "${controlLabel}" is actually active in ` +
+    `Model provider "gweb" could not verify that "${controlLabel}" is actually active in ` +
     `the Gemini web UI (${detail}). Rather than silently answering under a model/mode label that ` +
     'may not be accurate, the request was rejected with "unsupported_control_for_provider".'
   );

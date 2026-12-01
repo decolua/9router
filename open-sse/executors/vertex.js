@@ -53,7 +53,7 @@ async function resolveProjectId(apiKey) {
  * VertexExecutor - Google Cloud Vertex AI
  *
  * "vertex"         → Gemini models via regional/global Vertex endpoint
- * "vertex-partner" → Partner models (Llama, Mistral, GLM, DeepSeek, Qwen)
+ * "vxp" → Partner models (Llama, Mistral, GLM, DeepSeek, Qwen)
  *                    via global OpenAI-compatible endpoint
  *
  * Auth: SA JSON (stored as apiKey) → JWT assertion → Bearer token (via jose)
@@ -74,7 +74,7 @@ export class VertexExecutor extends BaseExecutor {
       adcJson?.quota_project_id ||
       credentials?.providerSpecificData?.projectId;
 
-    if (this.provider === "vertex-partner") {
+    if (this.provider === "vxp") {
       // Partner models require project_id in path regardless of auth method
       if (!projectId) throw new Error("Vertex partner models require a project_id. Add it in providerSpecificData or use Service Account JSON.");
       const url = `https://aiplatform.googleapis.com/v1/projects/${projectId}/locations/global/endpoints/openapi/chat/completions`;
@@ -159,8 +159,8 @@ export class VertexExecutor extends BaseExecutor {
       credentials.accessToken = result.accessToken;
     }
 
-    // vertex-partner with raw key: auto-resolve project_id if not provided
-    if (this.provider === "vertex-partner" && !saJson && !adcJson && !credentials?.providerSpecificData?.projectId) {
+    // vxp with raw key: auto-resolve project_id if not provided
+    if (this.provider === "vxp" && !saJson && !adcJson && !credentials?.providerSpecificData?.projectId) {
       const projectId = await resolveProjectId(credentials.apiKey);
       if (!projectId) throw new Error("Vertex: could not resolve project_id from API key. Please add it manually in provider settings.");
       log?.debug?.("VERTEX", `Resolved project_id: ${projectId}`);

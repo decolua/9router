@@ -25,7 +25,7 @@ describe("Jina Reader fetch", () => {
     const result = await handleFetchCore({
       url: "https://example.com/article",
       format: "markdown",
-      provider: "jina-reader",
+      provider: "jinareader",
       providerConfig: { timeoutMs: 30000 },
       credentials: { apiKey: "jina-test-key" },
     });
@@ -52,7 +52,7 @@ describe("Jina Reader fetch", () => {
 
     const result = await handleFetchCore({
       url: "https://example.com/article",
-      provider: "jina-reader",
+      provider: "jinareader",
       providerConfig: { timeoutMs: 30000 },
       credentials: { apiKey: "jina-test-key" },
     });

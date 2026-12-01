@@ -1,4 +1,4 @@
-// Web Fetch handler - dispatches to firecrawl, jina-reader, tavily, exa, ollama, tinyfish
+// Web Fetch handler - dispatches to firecrawl, jinareader, tavily, exa, ollama, tinyfish
 // Returns normalized shape across all providers
 
 const DEFAULT_TIMEOUT_MS = 15000;
@@ -108,7 +108,7 @@ export async function handleFetchCore({ url, format, maxCharacters, provider, pr
     if (provider === "firecrawl") {
       return await runFirecrawl({ url, fmt, timeoutMs, apiKey, maxCharacters, costPerQuery, startedAt });
     }
-    if (provider === "jina-reader") {
+    if (provider === "jinareader") {
       return await runJina({ url, fmt, timeoutMs, apiKey, maxCharacters, costPerQuery, startedAt });
     }
     if (provider === "tavily") {
@@ -220,7 +220,7 @@ async function runJina({ url, fmt, timeoutMs, apiKey, maxCharacters, costPerQuer
   return {
     success: true,
     data: buildData({
-      provider: "jina-reader", url, title: parseJinaTitle(body), format: fmt, text,
+      provider: "jinareader", url, title: parseJinaTitle(body), format: fmt, text,
       costUsd: costPerQuery, responseMs: Date.now() - startedAt, upstreamMs
     })
   };

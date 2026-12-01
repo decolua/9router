@@ -11,7 +11,7 @@ import {
 import { FILTERS } from "../../src/app/api/providers/suggested-models/filters.js";
 import { parseQuotaData } from "../../src/app/(dashboard)/dashboard/usage/components/ProviderLimits/utils.js";
 
-describe("minimax-code signed account API", () => {
+describe("mm signed account API", () => {
   it("builds deterministic GET signing with mcode query params", () => {
     const NOW = 1728200000000;
     const { url, init } = signedAccountRequest(
@@ -40,7 +40,7 @@ describe("minimax-code signed account API", () => {
   });
 });
 
-describe("minimax-code membership parsing", () => {
+describe("mm membership parsing", () => {
   it("reads plan tier, group id and credit balance", () => {
     const m = parseMembership({
       data: {
@@ -59,7 +59,7 @@ describe("minimax-code membership parsing", () => {
   });
 });
 
-describe("minimax-code plan window parsing", () => {
+describe("mm plan window parsing", () => {
   const HOUR = 3600_000;
   it("maps interval + weekly rows to percent windows with resetsAt", () => {
     const now = Date.now();
@@ -103,7 +103,7 @@ describe("minimax-code plan window parsing", () => {
   });
 });
 
-describe("minimax-code usage handler", () => {
+describe("mm usage handler", () => {
   const originalFetch = globalThis.fetch;
   afterEach(() => { globalThis.fetch = originalFetch; vi.restoreAllMocks(); });
 
@@ -140,7 +140,7 @@ describe("minimax-code usage handler", () => {
     });
 
     const out = await getMiniMaxCodeUsage({
-      provider: "minimax-code",
+      provider: "mm",
       accessToken: "tok",
       providerSpecificData: { realUserID: "123" },
     });
@@ -156,7 +156,7 @@ describe("minimax-code usage handler", () => {
   it("reports a refused sign-in as an auth-expired message (route retries once)", async () => {
     globalThis.fetch = vi.fn(async () => new Response("denied", { status: 401 }));
     const out = await getMiniMaxCodeUsage({
-      provider: "minimax-code",
+      provider: "mm",
       accessToken: "dead",
       providerSpecificData: { realUserID: "123" },
     });
@@ -164,9 +164,9 @@ describe("minimax-code usage handler", () => {
   });
 });
 
-describe("minimax-code suggested-models filter", () => {
+describe("mm suggested-models filter", () => {
   it("parses the mavis live catalog shape", () => {
-    const rows = FILTERS["minimax-code"]([{
+    const rows = FILTERS["mm"]([{
       providers: [{
         providerId: "minimax",
         config: {
@@ -186,14 +186,14 @@ describe("minimax-code suggested-models filter", () => {
   });
 
   it("returns nothing for a malformed payload", () => {
-    expect(FILTERS["minimax-code"]([{ providers: [] }])).toEqual([]);
-    expect(FILTERS["minimax-code"]([])).toEqual([]);
+    expect(FILTERS["mm"]([{ providers: [] }])).toEqual([]);
+    expect(FILTERS["mm"]([])).toEqual([]);
   });
 });
 
 describe("dashboard parseQuotaData minimax case", () => {
   it("passes balance and window rows through", () => {
-    const rows = parseQuotaData("minimax-code", {
+    const rows = parseQuotaData("mm", {
       quotas: {
         Credits: { used: 0, total: 1234.5, isCreditBalance: true, currency: "credits" },
         "General · 5 hours": { used: 50, total: 100, remaining: 50, remainingPercentage: 50, resetAt: "2026-10-06T20:00:00Z" },

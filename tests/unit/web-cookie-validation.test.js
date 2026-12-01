@@ -1,5 +1,5 @@
 /**
- * Unit tests for grok-web & perplexity-web cookie validation logic
+ * Unit tests for gw & pw cookie validation logic
  *
  * Covers:
  *  - Cookie prefix stripping (sso=, __Secure-next-auth.session-token=)
@@ -66,7 +66,7 @@ async function validatePerplexityWeb(apiKey) {
   return { valid: true, error: null };
 }
 
-describe("grok-web validation", () => {
+describe("gw validation", () => {
   beforeEach(() => vi.clearAllMocks());
   afterEach(() => { global.fetch = originalFetch; });
 
@@ -139,7 +139,7 @@ describe("grok-web validation", () => {
   });
 });
 
-describe("perplexity-web validation", () => {
+describe("pw validation", () => {
   beforeEach(() => vi.clearAllMocks());
   afterEach(() => { global.fetch = originalFetch; });
 

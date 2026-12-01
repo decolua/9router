@@ -58,10 +58,10 @@ function buildHeaders(accessToken, providerSpecificData = {}) {
     Authorization: `Bearer ${accessToken}`,
     Accept: "application/json",
     "User-Agent": GROK_CLI_USER_AGENT,
-    "x-xai-token-auth": "xai-grok-cli",
-    "x-grok-client-version": GROK_CLI_VERSION,
-    "x-grok-client-identifier": GROK_CLI_CLIENT_IDENTIFIER,
-    "x-grok-client-mode": "headless",
+    "x-xai-token-auth": "xai-gcli",
+    "x-gclient-version": GROK_CLI_VERSION,
+    "x-gclient-identifier": GROK_CLI_CLIENT_IDENTIFIER,
+    "x-gclient-mode": "headless",
   };
   const email = providerSpecificData?.email;
   const userId = providerSpecificData?.userId || providerSpecificData?.principalId;
@@ -93,7 +93,7 @@ export async function resolveGrokCliModels(credentials, options = {}) {
     let response = await request(accessToken);
     if ((response.status === 401 || response.status === 403) && credentials?.refreshToken) {
       const refreshed = await refreshProviderCredentials(
-        "grok-cli",
+        "gcli",
         credentials,
         log,
         proxyOptions,

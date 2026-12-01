@@ -72,14 +72,14 @@ describe("normalizeClaudePassthrough — blank thinking blocks", () => {
 // The translated path (CC → non-native provider over the Claude transport):
 // prepareClaudeRequest's deepSeekServed branch keeps thinking unconditionally, so
 // a blank block rode through to the upstream and 400'd the request.
-describe("prepareClaudeRequest — blank thinking blocks (deepSeekServed via opencode-go)", () => {
+describe("prepareClaudeRequest — blank thinking blocks (deepSeekServed via ocg)", () => {
   // prepareClaudeRequest also stamps cache_control on the last non-thinking block
   // of the final assistant, so assert on block kinds + thinking text, not deep equality.
   it("drops a blank thinking block but keeps its sibling text block", () => {
     const out = prepareClaudeRequest(claudeRequest([
       { role: "user", content: "hi" },
       assistant([thinking("   "), { type: "text", text: "kept" }]),
-    ]), "opencode-go");
+    ]), "ocg");
 
     const asst = out.messages.find(m => m.role === "assistant");
     expect(asst.content.map(b => b.type)).toEqual(["text"]);
@@ -91,7 +91,7 @@ describe("prepareClaudeRequest — blank thinking blocks (deepSeekServed via ope
     const out = prepareClaudeRequest(claudeRequest([
       { role: "user", content: "hi" },
       assistant([block, { type: "text", text: "kept" }]),
-    ]), "opencode-go");
+    ]), "ocg");
 
     const asst = out.messages.find(m => m.role === "assistant");
     expect(asst.content.some(b => b.type === "thinking" && b.thinking === "considered it")).toBe(true);

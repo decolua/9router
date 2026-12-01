@@ -68,7 +68,7 @@ export async function POST(request) {
       return NextResponse.json({ error: "Invalid URL format" }, { status: 400 });
     }
 
-    // SSRF guard for remote callers; local host keeps self-hosted nodes (e.g. ollama-local)
+    // SSRF guard for remote callers; local host keeps self-hosted nodes (e.g. ollamalocal)
     if (!isLocalRequest(request)) {
       try {
         assertPublicUrl(baseUrl);

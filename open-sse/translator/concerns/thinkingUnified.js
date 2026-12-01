@@ -15,7 +15,7 @@ const FORMAT_TO_NATIVE = {
   codex: "openai",
   claude: "claude-budget",
   gemini: "gemini-budget",
-  "gemini-cli": "gemini-budget",
+  "gc": "gemini-budget",
   vertex: "gemini-budget",
   antigravity: "gemini-budget",
   kiro: "kiro",
@@ -228,7 +228,7 @@ function geminiLevelOutputFloor(level) {
   return GEMINI_LEVEL_OUTPUT_FLOOR[level] || GEMINI_LEVEL_OUTPUT_FLOOR.high;
 }
 
-// Gemini nests thinkingConfig under generationConfig. gemini-cli / antigravity wrap
+// Gemini nests thinkingConfig under generationConfig. gc / antigravity wrap
 // the whole request in a { request: { generationConfig } } envelope - target the
 // envelope's generationConfig when present, else the top-level one.
 function getGeminiGenerationConfig(body) {
@@ -388,7 +388,7 @@ function applyFormat(fmt, body, cfg, caps, supportedLevels, display, model = "")
       if (none && canDisable) { body.thinking = { type: "disabled" }; break; }
       body.thinking = { type: "enabled" };
       // DeepSeek: low/medium→high, xhigh/max→max. Some backends (mimo v2.5-pro/v2.6
-      // on opencode-go, probed live) 400 on "max" - clamp to high when the declared
+      // on ocg, probed live) 400 on "max" - clamp to high when the declared
       // levels exclude it.
       const level = toLevel(eff);
       const want = level === "xhigh" || level === "max" ? "max" : "high";

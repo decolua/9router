@@ -31,7 +31,7 @@ describe("Gemini CLI usage project id resolution", () => {
     }));
 
     const usage = await getUsageForProvider({
-      provider: "gemini-cli",
+      provider: "gc",
       accessToken: "token",
       projectId: "cloud-code-project",
     });
@@ -60,7 +60,7 @@ describe("Gemini CLI usage project id resolution", () => {
       .mockResolvedValueOnce(jsonResponse({ buckets: [] }));
 
     await getUsageForProvider({
-      provider: "gemini-cli",
+      provider: "gc",
       accessToken: "token",
     });
 
@@ -77,7 +77,7 @@ describe("Gemini CLI usage project id resolution", () => {
     proxyAwareFetch.mockResolvedValueOnce(jsonResponse({}));
 
     const usage = await getUsageForProvider({
-      provider: "gemini-cli",
+      provider: "gc",
       accessToken: "token",
     });
 

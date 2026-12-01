@@ -52,7 +52,7 @@ function pcmToWavBlob(pcmArrayBuffer, sampleRate = 24000, numChannels = 1) {
 
 export function TtsExampleCard({ providerId }) {
   const providerAlias = getProviderAlias(providerId);
-  const config = TTS_PROVIDER_CONFIG[providerId] || TTS_PROVIDER_CONFIG["edge-tts"];
+  const config = TTS_PROVIDER_CONFIG[providerId] || TTS_PROVIDER_CONFIG["edgetts"];
   const formatOptions = config.formatOptions || [
     { value: "mp3", label: "MP3 (Binary)" },
     { value: "json", label: "JSON (Base64)" },
@@ -162,7 +162,7 @@ export function TtsExampleCard({ providerId }) {
         }
       }
     }
-    // api-language (edge-tts, local-device, elevenlabs): NO default load, wait for user to pick language
+    // api-language (edgetts, localdevice, elevenlabs): NO default load, wait for user to pick language
     // config (nvidia, hyperbolic, deepgram, huggingface, cartesia, playht, coqui, tortoise, inworld, qwen):
     // use ttsConfig.models for model selector; voice is empty by default (backend uses provider default)
   }, [providerId]);
@@ -201,10 +201,10 @@ export function TtsExampleCard({ providerId }) {
         setByLang(byLangMap);
         setLanguages(Object.values(byLangMap).sort((a, b) => a.name.localeCompare(b.name)));
       } else {
-        // Use provider-specific apiEndpoint if available, else default to edge-tts voices API
+        // Use provider-specific apiEndpoint if available, else default to edgetts voices API
         const url = config.apiEndpoint
           ? config.apiEndpoint
-          : `/api/media-providers/tts/voices?provider=${providerId === "local-device" ? "local-device" : "edge-tts"}`;
+          : `/api/media-providers/tts/voices?provider=${providerId === "localdevice" ? "localdevice": "edgetts"}`;
         const r = await fetch(url);
         const d = await r.json();
         if (d.error) { setModalError(d.error); return; }
@@ -243,12 +243,12 @@ export function TtsExampleCard({ providerId }) {
   // For ElevenLabs/config-driven: prefer manual voiceId (if any), else fall back to selectedVoice
   const activeVoiceId = config.hasVoiceIdInput ? (voiceId || selectedVoice) : selectedVoice;
   const modelFull = (() => {
-    if (providerId === "selfhosted-tts") {
+    if (providerId === "selfhostedtts") {
       const model = selectedModel.trim();
       const voice = activeVoiceId.trim();
       return model ? `${providerAlias}/${model}${voice ? `/${voice}` : ""}` : "";
     }
-    if (providerId === "ollama-local") {
+    if (providerId === "ollamalocal") {
       const model = (selectedModel || "phonon:multilingual").trim();
       const voice = activeVoiceId.trim();
       return `${providerAlias}/${model}${voice && voice !== "default" ? `/${voice}` : ""}`;
@@ -269,7 +269,7 @@ export function TtsExampleCard({ providerId }) {
     return b;
   })();
 
-  const outputExt = responseFormat === "pcm" ? "pcm" : (responseFormat === "wav" || providerId === "ollama-local") ? "wav" : "mp3";
+  const outputExt = responseFormat === "pcm" ? "pcm" : (responseFormat === "wav" || providerId === "ollamalocal") ? "wav" : "mp3";
   const curlSnippet = `curl -X POST ${endpoint}/v1/audio/speech${responseFormat === "json" ? "?response_format=json" : ""} \\
   -H "Content-Type: application/json" \\
   -H "Authorization: Bearer ${apiKey || "YOUR_KEY"}" \\
@@ -364,7 +364,7 @@ export function TtsExampleCard({ providerId }) {
             </span>
           </Row>
 
-          {providerId === "selfhosted-tts" && (
+          {providerId === "selfhostedtts" && (
             <Row label="Model">
               <input
                 value={selectedModel}
@@ -374,7 +374,7 @@ export function TtsExampleCard({ providerId }) {
               />
             </Row>
           )}
-          {providerId !== "selfhosted-tts" && config.hasModelSelector && (config.modelKey || getModelsByProviderId(providerId).some(m => getModelKind(m) === "tts")) && (            <Row label="Model">
+          {providerId !== "selfhostedtts" && config.hasModelSelector && (config.modelKey || getModelsByProviderId(providerId).some(m => getModelKind(m) === "tts")) && (            <Row label="Model">
               <select
                 value={selectedModel}
                 onChange={(e) => setSelectedModel(e.target.value)}
@@ -408,7 +408,7 @@ export function TtsExampleCard({ providerId }) {
             </Row>
           )}
 
-          {/* Language row + Browse button (edge-tts, local-device, elevenlabs) */}
+          {/* Language row + Browse button (edgetts, localdevice, elevenlabs) */}
           {config.hasBrowseButton && (
             <Row label="Language">
               <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
@@ -431,7 +431,7 @@ export function TtsExampleCard({ providerId }) {
             </Row>
           )}
 
-          {/* Voice chips - shown after language picked (edge-tts, local-device) or always (OpenAI/ElevenLabs/MiMo) */}
+          {/* Voice chips - shown after language picked (edgetts, localdevice) or always (OpenAI/ElevenLabs/MiMo) */}
           {countryVoices.length > 0 && (
             <Row label="Voice">
               <div className="flex flex-wrap gap-1.5">
@@ -475,7 +475,7 @@ export function TtsExampleCard({ providerId }) {
                       setVoiceId(e.target.value);
                       setSelectedVoice(e.target.value);
                     }}
-                    placeholder={providerId === "selfhosted-tts" || providerId === "ollama-local" ? "e.g. Zoey, Easton, Freya, or default" : "e.g. CwhRBWXzGAHq8TQ4Fs17"}
+                    placeholder={providerId === "selfhostedtts" || providerId === "ollamalocal" ? "e.g. Zoey, Easton, Freya, or default" : "e.g. CwhRBWXzGAHq8TQ4Fs17"}
                     className="w-full px-3 py-1.5 pr-7 text-sm border border-border rounded-lg bg-background focus:outline-none focus:border-primary font-mono"
                   />
                   {voiceId && (
@@ -606,7 +606,7 @@ export function TtsExampleCard({ providerId }) {
                 </span>
                 <a
                   href={downloadUrl || audioUrl}
-                  download={`speech.${responseFormat === "pcm" ? "pcm" : (responseFormat === "wav" || providerId === "ollama-local") ? "wav" : "mp3"}`}
+                  download={`speech.${responseFormat === "pcm" ? "pcm" : (responseFormat === "wav" || providerId === "ollamalocal") ? "wav" : "mp3"}`}
                   className="inline-flex items-center gap-1 text-xs text-text-muted hover:text-primary transition-colors"
                 >
                   <span className="material-symbols-outlined text-[14px]">file_download</span>

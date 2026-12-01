@@ -1,7 +1,7 @@
 // useModelCaps.resolveCaps — the local fallback path (when /api/models has no
 // entry for the key) must map the seat's UI alias to the provider id before
 // calling getCapabilitiesForModel. The tables are keyed by provider id
-// (opencode-go, commandcode, …); a raw alias like `ocg` misses the
+// (ocg, commandcode, …); a raw alias like `ocg` misses the
 // provider-scoped entries and falls to the generic patterns, under-reporting
 // (any *claude*haiku* id reads 200k regardless of the 1M provider entry).
 //
@@ -11,7 +11,7 @@ import { describe, it, expect } from "vitest";
 import { resolveCaps } from "@/shared/hooks/useModelCaps.js";
 
 describe("useModelCaps resolveCaps — alias → provider id in the fallback", () => {
-  it("ocg/claude-haiku-5-5 resolves through opencode-go, not the haiku pattern", () => {
+  it("ocg/claude-haiku-5-5 resolves through ocg, not the haiku pattern", () => {
     const caps = resolveCaps({}, {}, "ocg/claude-haiku-5-5");
     expect(caps.contextWindow).toBe(1000000);
     expect(caps.maxOutput).toBe(128000);

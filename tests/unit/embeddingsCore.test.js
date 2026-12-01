@@ -222,11 +222,11 @@ describe("buildEmbeddingsUrl", () => {
     expect(url).toBe("https://openrouter.ai/api/v1/embeddings");
   });
 
-  it("vercel-ai-gateway → https://ai-gateway.vercel.sh/v1/embeddings", async () => {
+  it("vercel → https://ai-gateway.vercel.sh/v1/embeddings", async () => {
     vi.mocked(fetch).mockResolvedValueOnce(makeProviderResponse(VALID_EMBEDDING_RESPONSE));
 
     await handleEmbeddingsCore(makeOptions({
-      modelInfo: { provider: "vercel-ai-gateway", model: "openai/text-embedding-3-small" },
+      modelInfo: { provider: "vercel", model: "openai/text-embedding-3-small" },
       credentials: { apiKey: "vag-test-key" },
     }));
 
@@ -267,11 +267,11 @@ describe("buildEmbeddingsUrl", () => {
     expect(url).toBe("https://myhost.ai/v1/embeddings");
   });
 
-  it("ollama-local default host → http://localhost:11434/v1/embeddings", async () => {
+  it("ollamalocal default host → http://localhost:11434/v1/embeddings", async () => {
     vi.mocked(fetch).mockResolvedValueOnce(makeProviderResponse(VALID_EMBEDDING_RESPONSE));
 
     await handleEmbeddingsCore(makeOptions({
-      modelInfo: { provider: "ollama-local", model: "nomic-embed-text" },
+      modelInfo: { provider: "ollamalocal", model: "nomic-embed-text" },
       credentials: {},
     }));
 
@@ -284,11 +284,11 @@ describe("buildEmbeddingsUrl", () => {
     );
   });
 
-  it("ollama-local custom host → respects baseUrl from providerSpecificData", async () => {
+  it("ollamalocal custom host → respects baseUrl from providerSpecificData", async () => {
     vi.mocked(fetch).mockResolvedValueOnce(makeProviderResponse(VALID_EMBEDDING_RESPONSE));
 
     await handleEmbeddingsCore(makeOptions({
-      modelInfo: { provider: "ollama-local", model: "bge-m3" },
+      modelInfo: { provider: "ollamalocal", model: "bge-m3" },
       credentials: { providerSpecificData: { baseUrl: "http://192.168.1.100:11434" } },
     }));
 
@@ -298,11 +298,11 @@ describe("buildEmbeddingsUrl", () => {
     );
   });
 
-  it("ollama-local custom host with trailing slashes → strips trailing slashes cleanly", async () => {
+  it("ollamalocal custom host with trailing slashes → strips trailing slashes cleanly", async () => {
     vi.mocked(fetch).mockResolvedValueOnce(makeProviderResponse(VALID_EMBEDDING_RESPONSE));
 
     await handleEmbeddingsCore(makeOptions({
-      modelInfo: { provider: "ollama-local", model: "bge-m3" },
+      modelInfo: { provider: "ollamalocal", model: "bge-m3" },
       credentials: { providerSpecificData: { baseUrl: "http://192.168.1.100:11434///" } },
     }));
 
@@ -312,11 +312,11 @@ describe("buildEmbeddingsUrl", () => {
     );
   });
 
-  it("ollama-local custom host with /v1 or /v1/embeddings suffix → normalizes without duplication", async () => {
+  it("ollamalocal custom host with /v1 or /v1/embeddings suffix → normalizes without duplication", async () => {
     vi.mocked(fetch).mockResolvedValueOnce(makeProviderResponse(VALID_EMBEDDING_RESPONSE));
 
     await handleEmbeddingsCore(makeOptions({
-      modelInfo: { provider: "ollama-local", model: "qwen3-embedding" },
+      modelInfo: { provider: "ollamalocal", model: "qwen3-embedding" },
       credentials: { providerSpecificData: { baseUrl: "http://192.168.1.100:11434/v1" } },
     }));
 
@@ -328,7 +328,7 @@ describe("buildEmbeddingsUrl", () => {
     vi.mocked(fetch).mockResolvedValueOnce(makeProviderResponse(VALID_EMBEDDING_RESPONSE));
 
     await handleEmbeddingsCore(makeOptions({
-      modelInfo: { provider: "ollama-local", model: "qwen3-embedding" },
+      modelInfo: { provider: "ollamalocal", model: "qwen3-embedding" },
       credentials: { providerSpecificData: { baseUrl: "http://192.168.1.100:11434/v1/embeddings" } },
     }));
 
@@ -350,9 +350,9 @@ describe("buildEmbeddingsUrl", () => {
     expect(url).toBe("https://api.openai.com/v1/embeddings");
   });
 
-  it("unsupported provider (e.g. gemini-cli) → 400 error, no fetch called", async () => {
+  it("unsupported provider (e.g. gc) → 400 error, no fetch called", async () => {
     const result = await handleEmbeddingsCore(makeOptions({
-      modelInfo: { provider: "gemini-cli", model: "gemini-embedding" },
+      modelInfo: { provider: "gc", model: "gemini-embedding" },
       credentials: { apiKey: "token" },
     }));
 
@@ -455,11 +455,11 @@ describe("buildEmbeddingsHeaders", () => {
     expect(init.headers["X-Title"]).toBeUndefined();
   });
 
-  it("ollama-local → Content-Type only by default, Authorization when apiKey is present", async () => {
+  it("ollamalocal → Content-Type only by default, Authorization when apiKey is present", async () => {
     vi.mocked(fetch).mockResolvedValueOnce(makeProviderResponse(VALID_EMBEDDING_RESPONSE));
 
     await handleEmbeddingsCore(makeOptions({
-      modelInfo: { provider: "ollama-local", model: "nomic-embed-text" },
+      modelInfo: { provider: "ollamalocal", model: "nomic-embed-text" },
       credentials: {},
     }));
 
@@ -470,7 +470,7 @@ describe("buildEmbeddingsHeaders", () => {
     vi.mocked(fetch).mockResolvedValueOnce(makeProviderResponse(VALID_EMBEDDING_RESPONSE));
 
     await handleEmbeddingsCore(makeOptions({
-      modelInfo: { provider: "ollama-local", model: "nomic-embed-text" },
+      modelInfo: { provider: "ollamalocal", model: "nomic-embed-text" },
       credentials: { apiKey: "ollama-proxy-secret" },
     }));
 

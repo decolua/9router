@@ -71,7 +71,7 @@ describe("MiniMax usage", () => {
     );
 
     const usage = await getUsageForProvider({
-      provider: "minimax-cn",
+      provider: "minimaxcn",
       apiKey: "test-key",
     });
 
@@ -157,7 +157,7 @@ describe("MiniMax usage", () => {
     );
 
     const usage = await getUsageForProvider({
-      provider: "minimax-cn",
+      provider: "minimaxcn",
       apiKey: "test-key",
     });
 
@@ -192,7 +192,7 @@ describe("MiniMax usage", () => {
     );
 
     const usage = await getUsageForProvider({
-      provider: "minimax-cn",
+      provider: "minimaxcn",
       apiKey: "test-key",
     });
 

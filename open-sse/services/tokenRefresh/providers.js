@@ -514,8 +514,8 @@ export async function refreshCopilotToken(githubAccessToken, log) {
 // matching the official CodeBuddy CLI. Response: { code: 0, data: <token> }.
 export async function refreshCodebuddyToken(refreshToken, log) {
   if (!refreshToken) return null;
-  return dedupRefresh("codebuddy-cn", refreshToken, async () => {
-    const oauth = PROVIDER_OAUTH["codebuddy-cn"] || {};
+  return dedupRefresh("cbcn", refreshToken, async () => {
+    const oauth = PROVIDER_OAUTH["cbcn"] || {};
     const response = await fetch(oauth.refreshUrl, {
       method: "POST",
       headers: {
@@ -565,8 +565,8 @@ export async function refreshCodebuddyToken(refreshToken, log) {
 
 export async function refreshCodebuddyIntlToken(refreshToken, log) {
   if (!refreshToken) return null;
-  return dedupRefresh("codebuddy-intl", refreshToken, async () => {
-    const oauth = PROVIDER_OAUTH["codebuddy-intl"] || {};
+  return dedupRefresh("cbai", refreshToken, async () => {
+    const oauth = PROVIDER_OAUTH["cbai"] || {};
     const response = await fetch(oauth.refreshUrl, {
       method: "POST",
       headers: {
@@ -715,8 +715,8 @@ export async function refreshWindsurfToken(credentials, log) {
 // An invalid_grant is the ONLY answer that means the sign-in is gone; anything
 // else (5xx, timeout) returns null and the current access token stays usable.
 const MINIMAX_CODE_SITES = {
-  "minimax-code": "https://account.minimax.cn/oauth2/token",
-  "minimax-code-global": "https://account.minimax.io/oauth2/token",
+  "mm": "https://account.minimax.cn/oauth2/token",
+  "mmg": "https://account.minimax.io/oauth2/token",
 };
 
 export async function refreshMiniMaxCodeToken(provider, refreshToken, log) {

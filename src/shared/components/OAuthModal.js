@@ -287,15 +287,15 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
         "kimi",
         "kimi-coding",
         "kilocode",
-        "codebuddy-cn",
-        "codebuddy-intl",
+        "cbcn",
+        "cbai",
         "qoder",
-        "qoder-cn",
-        "grok-cli",
+        "qdcn",
+        "gcli",
         "muse",
         "glm",
-        "minimax-code",
-        "minimax-code-global",
+        "mm",
+        "mmg",
         "nous",
         "zcode",
         "freepi",
@@ -346,7 +346,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
               _authMethod: data._authMethod,
               _startUrl: data._startUrl,
             }
-          : (provider === "qoder" || provider === "qoder-cn")
+          : (provider === "qoder" || provider === "qdcn")
           ? {
               _qoderNonce: data._qoderNonce,
               _qoderMachineId: data._qoderMachineId,
@@ -356,7 +356,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
           ? { _kimiDeviceId: data._kimiDeviceId }
           : provider === "glm"
           ? { _zcodePollToken: data._zcodePollToken }
-          : (provider === "minimax-code" || provider === "minimax-code-global")
+          : (provider === "mm" || provider === "mmg")
           ? { _minimaxPollByUser: data._minimaxPollByUser }
           : null;
         startPolling(
@@ -382,7 +382,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
         redirectUri = "http://localhost:1455/auth/callback";
       } else if (provider === "xai") {
         redirectUri = "http://127.0.0.1:56121/callback";
- } else if (provider === "antigravity" || provider === "gemini-cli") {
+ } else if (provider === "antigravity" || provider === "gc") {
  // Google Client ID is registered only with localhost redirect_uri
  redirectUri = `http://localhost:${appPort}/callback`;
       } else {
@@ -475,7 +475,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
         if (!popupRef.current) {
           setStep("input");
         }
-      } else if (!isLocalhost && (provider === "antigravity" || provider === "gemini-cli")) {
+      } else if (!isLocalhost && (provider === "antigravity" || provider === "gc")) {
         // Remote host with Google OAuth (Antigravity/Gemini): show manual copy-paste instructions
         setStep("input");
         window.open(data.authUrl, "_blank");

@@ -105,7 +105,7 @@ rl.on("line", (line) => {
 `.trimStart();
 
 function ensureClientToolsScript() {
-  const scriptPath = path.join(os.tmpdir(), "9router-devin-client-tools.mjs");
+  const scriptPath = path.join(os.tmpdir(), "9router-dvent-tools.mjs");
   // Always rewrite so script upgrades land without a process restart.
   fs.writeFileSync(scriptPath, CLIENT_TOOLS_MCP_SCRIPT);
   return scriptPath;
@@ -304,7 +304,7 @@ function buildPromptText(messages) {
 
 export class DevinCliExecutor extends BaseExecutor {
   constructor() {
-    super("devin-cli", { id: "devin-cli", baseUrl: "devin://acp/stdio" });
+    super("dv", { id: "dv", baseUrl: "devin://acp/stdio" });
   }
 
   buildUrl() {

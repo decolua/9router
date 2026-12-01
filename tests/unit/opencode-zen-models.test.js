@@ -3,7 +3,7 @@ import { PROVIDER_MODELS, getModelSupportedFormats } from "../../open-sse/config
 import { PROVIDERS } from "../../open-sse/config/providers.js";
 import { resolveTransport } from "../../open-sse/services/provider.js";
 
-// Chat-only models (no /messages, no /responses support on opencode-zen)
+// Chat-only models (no /messages, no /responses support on ocz)
 const CHAT_ONLY = ["deepseek-v4-pro", "deepseek-v4-flash", "deepseek-v4-flash-vision-exp",
   "glm-5.3-flash", "glm-5.3", "glm-5.2", "glm-5.1", "glm-5",
   "minimax-m3", "minimax-m2.7", "minimax-m2.5",
@@ -70,18 +70,18 @@ describe("OpenCode Zen per-model supportedFormats", () => {
 
 describe("OpenCode Zen multi-endpoint transports", () => {
   it("declares openai / claude / openai-responses transports", () => {
-    const formats = (PROVIDERS["opencode-zen"].transports || []).map((t) => t.format);
+    const formats = (PROVIDERS["ocz"].transports || []).map((t) => t.format);
     expect(formats).toEqual(["openai", "claude", "openai-responses"]);
   });
 
   it("resolveTransport picks the endpoint matching the client sourceFormat", () => {
-    expect(resolveTransport("opencode-zen", "claude").baseUrl).toBe("https://opencode.ai/zen/v1/messages");
-    expect(resolveTransport("opencode-zen", "openai-responses").baseUrl).toBe("https://opencode.ai/zen/v1/responses");
-    expect(resolveTransport("opencode-zen", "openai").baseUrl).toBe("https://opencode.ai/zen/v1/chat/completions");
+    expect(resolveTransport("ocz", "claude").baseUrl).toBe("https://opencode.ai/zen/v1/messages");
+    expect(resolveTransport("ocz", "openai-responses").baseUrl).toBe("https://opencode.ai/zen/v1/responses");
+    expect(resolveTransport("ocz", "openai").baseUrl).toBe("https://opencode.ai/zen/v1/chat/completions");
   });
 
   it("uses x-api-key + anthropicVersion on the claude transport", () => {
-    const t = resolveTransport("opencode-zen", "claude");
+    const t = resolveTransport("ocz", "claude");
     expect(t.auth.header).toBe("x-api-key");
     expect(t.auth.anthropicVersion).toBe(true);
   });
@@ -90,34 +90,34 @@ describe("OpenCode Zen multi-endpoint transports", () => {
 describe("OpenCode Zen per-model transport guard (chatCore logic)", () => {
   it("routes MiniMax/Qwen + claude-format client to /messages", () => {
     for (const m of CLAUDE_CAPABLE) {
-      expect(pickTransport("opencode-zen", "claude", "ocz", m)?.baseUrl).toBe("https://opencode.ai/zen/v1/messages");
+      expect(pickTransport("ocz", "claude", "ocz", m)?.baseUrl).toBe("https://opencode.ai/zen/v1/messages");
     }
   });
 
   it("does NOT route chat-only models to /messages on a claude-format request", () => {
     for (const m of CHAT_ONLY) {
-      expect(pickTransport("opencode-zen", "claude", "ocz", m)).toBeNull();
+      expect(pickTransport("ocz", "claude", "ocz", m)).toBeNull();
     }
   });
 
   it("routes DeepSeek + responses-format client to /responses", () => {
     for (const m of RESPONSES_CAPABLE) {
-      expect(pickTransport("opencode-zen", "openai-responses", "ocz", m)?.baseUrl).toBe("https://opencode.ai/zen/v1/responses");
+      expect(pickTransport("ocz", "openai-responses", "ocz", m)?.baseUrl).toBe("https://opencode.ai/zen/v1/responses");
     }
   });
 
   it("routes Muse Spark (responses-only) to /responses, never to /messages", () => {
     for (const m of ["muse-spark-1.2", "muse-spark-1.3", "muse-spark-1.2-contributor-free", "muse-spark-1.3-contributor-free", "grok-4.6", "gpt-5.6-luna"]) {
       expect(getModelSupportedFormats("ocz", m)).toEqual(["openai-responses"]);
-      expect(pickTransport("opencode-zen", "openai-responses", "ocz", m)?.baseUrl).toBe("https://opencode.ai/zen/v1/responses");
-      expect(pickTransport("opencode-zen", "claude", "ocz", m)).toBeNull();
-      expect(pickTransport("opencode-zen", "openai", "ocz", m)).toBeNull();
+      expect(pickTransport("ocz", "openai-responses", "ocz", m)?.baseUrl).toBe("https://opencode.ai/zen/v1/responses");
+      expect(pickTransport("ocz", "claude", "ocz", m)).toBeNull();
+      expect(pickTransport("ocz", "openai", "ocz", m)).toBeNull();
     }
   });
 
   it("does NOT route MiniMax (no responses support) to /responses", () => {
     for (const m of CLAUDE_CAPABLE) {
-      expect(pickTransport("opencode-zen", "openai-responses", "ocz", m)).toBeNull();
+      expect(pickTransport("ocz", "openai-responses", "ocz", m)).toBeNull();
     }
   });
 });

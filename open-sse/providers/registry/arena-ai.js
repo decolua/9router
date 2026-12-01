@@ -1,9 +1,9 @@
 export default {
-  id: "arena-ai",
-  priority: 145,
-  alias: "arena-ai",
-  aliases: ["arena", "lmsys", "arena-web"],
+  id: "arena",
+  alias: "arena",
+  aliases: ["arena", "arena-ai", "lmsys", "arena-web"],
   uiAlias: "arena",
+  priority: 145,
   display: {
     name: "Arena AI",
     icon: "bolt",
@@ -19,7 +19,7 @@ export default {
   authHint: "Paste your user token or session token (evaluation_session) from arena.ai",
   transport: {
     baseUrl: "https://arena.ai/nextjs-api",
-    format: "arena-ai",
+    format: "arena",
     authType: "cookie",
   },
   models: [

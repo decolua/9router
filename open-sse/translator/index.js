@@ -77,7 +77,7 @@ export function translateRequest(sourceFormat, targetFormat, model, body, stream
 
   // Capture session id from the original body (envelope still intact, e.g. antigravity request.sessionId)
   const clientSessionId = captureSessionId(result, credentials, connectionId, targetFormat);
-  // Expose to downstream translators (gemini-cli/antigravity envelopes) that run after envelope is stripped
+  // Expose to downstream translators (gc/antigravity envelopes) that run after envelope is stripped
   if (credentials) credentials._clientSessionId = clientSessionId;
 
   // If same format, skip translation steps

@@ -6,11 +6,11 @@ describe("getCapabilitiesForModel", () => {
   it("reports DeepSeek V4.1-Flash ids as vision-capable without dropping their thinking/context", () => {
     const v41 = { vision: true, reasoning: true, thinkingFormat: "deepseek", contextWindow: 1000000, maxOutput: 384000 };
     expect(getCapabilitiesForModel(undefined, "deepseek-v4.1-flash")).toMatchObject(v41);
-    expect(getCapabilitiesForModel("opencode-go", "deepseek-v4.1-flash")).toMatchObject(v41);
+    expect(getCapabilitiesForModel("ocg", "deepseek-v4.1-flash")).toMatchObject(v41);
     expect(getCapabilitiesForModel("openrouter", "deepseek/deepseek-v4.1-flash")).toMatchObject(v41);
     // "deepseek-flash" is the GA id for V4.1-Flash on the DeepSeek API; the pattern it
     // used to fall through to gives it 128K/64K, which the exact entry keeps.
-    expect(getCapabilitiesForModel("opencode-go", "deepseek-flash")).toMatchObject({
+    expect(getCapabilitiesForModel("ocg", "deepseek-flash")).toMatchObject({
       vision: true,
       reasoning: true,
       thinkingFormat: "deepseek",
@@ -18,7 +18,7 @@ describe("getCapabilitiesForModel", () => {
       maxOutput: 64000,
     });
     // the superseded text-only Flash id stays text-only
-    expect(getCapabilitiesForModel("opencode-go", "deepseek-v4-flash").vision).toBe(false);
+    expect(getCapabilitiesForModel("ocg", "deepseek-v4-flash").vision).toBe(false);
   });
   const claudeSonnet5Expected = {
     contextWindow: 1000000,
@@ -228,17 +228,17 @@ describe("getCapabilitiesForModel - DeepSeek V4 text-only", () => {
   });
 });
 
-describe("getCapabilitiesForModel - codebuddy-cn provider overrides", () => {
-  it("deepseek-v4-pro via codebuddy-cn uses openai thinking format", () => {
-    const caps = getCapabilitiesForModel("codebuddy-cn", "deepseek-v4-pro");
+describe("getCapabilitiesForModel - cbcn provider overrides", () => {
+  it("deepseek-v4-pro via cbcn uses openai thinking format", () => {
+    const caps = getCapabilitiesForModel("cbcn", "deepseek-v4-pro");
     expect(caps.vision).toBe(true);
     expect(caps.reasoning).toBe(true);
     expect(caps.thinkingFormat).toBe("openai");
     expect(caps.thinkingCanDisable).toBe(true);
   });
 
-  it("minimax-m3 via codebuddy-cn has vision (provider override)", () => {
-    const caps = getCapabilitiesForModel("codebuddy-cn", "minimax-m3");
+  it("minimax-m3 via cbcn has vision (provider override)", () => {
+    const caps = getCapabilitiesForModel("cbcn", "minimax-m3");
     expect(caps.vision).toBe(true);
     expect(caps.thinkingFormat).toBe("openai");
     expect(caps.thinkingCanDisable).toBe(false);
@@ -250,10 +250,10 @@ describe("getCapabilitiesForModel - codebuddy-cn provider overrides", () => {
     expect(caps.thinkingFormat).toBe("deepseek");
   });
 
-  it("opencode-go claude-haiku-5-5 uses adaptive thinking, other haiku ids stay budget", () => {
+  it("ocg claude-haiku-5-5 uses adaptive thinking, other haiku ids stay budget", () => {
     // OpenCode Go rejects `thinking.type.enabled` for this model (400) and asks for
     // thinking.type.adaptive + output_config.effort, which claude-adaptive emits.
-    const haiku55 = getCapabilitiesForModel("opencode-go", "claude-haiku-5-5");
+    const haiku55 = getCapabilitiesForModel("ocg", "claude-haiku-5-5");
     expect(haiku55.thinkingFormat).toBe("claude-adaptive");
     expect(haiku55.reasoning).toBe(true);
     expect(haiku55.vision).toBe(true);
@@ -269,7 +269,7 @@ describe("getCapabilitiesForModel - codebuddy-cn provider overrides", () => {
     // governs every other provider, including the bare/anthropic lookup.
     expect(getCapabilitiesForModel(undefined, "claude-haiku-5-5").thinkingFormat).toBe("claude-budget");
     expect(getCapabilitiesForModel("claude", "claude-haiku-5-5").thinkingFormat).toBe("claude-budget");
-    expect(getCapabilitiesForModel("opencode-go", "claude-haiku-4-5-20251001").thinkingFormat).toBe("claude-budget");
+    expect(getCapabilitiesForModel("ocg", "claude-haiku-4-5-20251001").thinkingFormat).toBe("claude-budget");
   });
 
   it("commandcode claude-haiku-5-5 is pinned to the catalog limits, not the fallback", () => {
@@ -302,7 +302,7 @@ describe("OpenCode Free ids newer than the capability tables", () => {
       contextWindow: 1048576,
       maxOutput: 524288,
     });
-    expect(getCapabilitiesForModel("opencode-go", "space-bunny")).toMatchObject({
+    expect(getCapabilitiesForModel("ocg", "space-bunny")).toMatchObject({
       reasoning: true,
       contextWindow: 1048576,
       maxOutput: 524288,

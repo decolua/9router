@@ -14,16 +14,16 @@ import { parseModelVoice } from "./_base.js";
 
 // Special providers with custom synthesize() logic
 const SPECIAL_ADAPTERS = {
-  "google-tts": googleTts,
-  "edge-tts": edgeTts,
-  "local-device": localDevice,
+  "googletts": googleTts,
+  "edgetts": edgeTts,
+  "localdevice": localDevice,
   elevenlabs,
   openai,
   openrouter,
   gemini,
-  "xiaomi-mimo": xiaomiMimo,
-  "selfhosted-tts": selfhostedTts,
-  "ollama-local": ollamaLocal,
+  "mimo": xiaomiMimo,
+  "selfhostedtts": selfhostedTts,
+  "ollamalocal": ollamaLocal,
 };
 
 export function getTtsAdapter(provider) {
@@ -48,8 +48,8 @@ export async function synthesizeViaConfig(provider, text, model, credentials) {
 
 // Voice fetchers (used by /api/media-providers/tts/voices route)
 export const VOICE_FETCHERS = {
-  "edge-tts": fetchEdgeTtsVoices,
-  "local-device": fetchLocalDeviceVoices,
+  "edgetts": fetchEdgeTtsVoices,
+  "localdevice": fetchLocalDeviceVoices,
   elevenlabs: fetchElevenLabsVoices,
   gemini: fetchGeminiVoices,
 };

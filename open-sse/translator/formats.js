@@ -5,7 +5,7 @@ export const FORMATS = {
   OPENAI_RESPONSE: "openai-response",
   CLAUDE: "claude",
   GEMINI: "gemini",
-  GEMINI_CLI: "gemini-cli",
+  GEMINI_CLI: "gc",
   VERTEX: "vertex",
   CODEX: "codex",
   ANTIGRAVITY: "antigravity",

@@ -1,14 +1,14 @@
 // Amazon Quick (AWS) executor — native provider over the Quick bidi chat
 // WebSocket.
 //
-// Ported from magpie-aws-quick lib/handler.mjs (MIT; wire spec: that repo's
+// Ported from magpie-aq lib/handler.mjs (MIT; wire spec: that repo's
 // PROTOCOL.md). Quick has no OpenAI-shaped HTTP API: the desktop client talks
 // to a bidi WebSocket (session_connect → user_message → text_delta/
 // thinking_delta/… → message_complete). This executor renders the OpenAI
 // message list into Quick's text protocol, runs the turn on a cached
 // server-side thread, and re-emits it as chat.completion / chat.completion.chunk.
 //
-// Like gemini-web/cursor, execute() is a FULL override — BaseExecutor's HTTP
+// Like gweb/cursor, execute() is a FULL override — BaseExecutor's HTTP
 // fetch/retry loop never runs. It still returns { response, url, headers,
 // transformedBody, responseFormat }, and error paths return JSON Responses with
 // real HTTP statuses so chatCore's 401/403 refresh-retry still fires.
@@ -152,7 +152,7 @@ const newCallId = () => `call_${crypto.randomUUID().replace(/-/g, "").slice(0, 2
 function socketKeyFor(credentials) {
   const psd = credentials?.providerSpecificData || {};
   const id = credentials?.connectionId || credentials?.id || String(credentials?.refreshToken || "").slice(-24) || "anon";
-  return `aws-quick:${id}:${psd.wsHost || ""}`;
+  return `aq:${id}:${psd.wsHost || ""}`;
 }
 
 /** Latest session snapshot for the socket handshake, from live credentials. */
@@ -211,7 +211,7 @@ async function* runTurn({ credentials, socket, body, options, signal }) {
 
   // Tool specs are part of thread identity: changing them must not resume a
   // thread whose history lacks the convention.
-  const identity = options?.identity || "aws-quick";
+  const identity = options?.identity || "aq";
   const scope = sessionScope(identity, `${mode}|${effort ?? ""}`, systemText, tools.map((t) => t.name));
   const hashes = chainHashes(scope, convo);
   const cont = sharedFindContinuation(hashes, convo, identity);
@@ -497,7 +497,7 @@ export class AwsQuickExecutor extends BaseExecutor {
   constructor() {
     // No HTTP upstream: the executor owns the whole request via the WS. The
     // registry's transport only carries format:"openai" for request translation.
-    super("aws-quick", { baseUrl: "" });
+    super("aq", { baseUrl: "" });
   }
 
   /**
@@ -509,7 +509,7 @@ export class AwsQuickExecutor extends BaseExecutor {
     if (!Array.isArray(bodyObj.messages) || !bodyObj.messages.length) {
       return {
         response: errorResponse(400, "messages is required", "invalid_request_error"),
-        url: "wss://aws-quick",
+        url: "wss://aq",
         headers: {},
         transformedBody: body,
         responseFormat: FORMATS.OPENAI,
@@ -519,7 +519,7 @@ export class AwsQuickExecutor extends BaseExecutor {
     const psd = credentials?.providerSpecificData || {};
     const fail = (status, message, type) => ({
       response: errorResponse(status, message, type),
-      url: "wss://aws-quick",
+      url: "wss://aq",
       headers: {},
       transformedBody: body,
       responseFormat: FORMATS.OPENAI,
@@ -546,7 +546,7 @@ export class AwsQuickExecutor extends BaseExecutor {
       if (!credentials?.accessToken) {
         return fail(401, `Amazon Quick token refresh failed: ${e.message}`, "authentication_error");
       }
-      log?.warn?.("TOKEN_REFRESH", `aws-quick pre-flight refresh failed, using existing token: ${e.message}`);
+      log?.warn?.("TOKEN_REFRESH", `aq pre-flight refresh failed, using existing token: ${e.message}`);
     }
     if (!creds?.accessToken) {
       return fail(401, "Amazon Quick connection has no access token — reconnect the provider", "authentication_error");
@@ -572,7 +572,7 @@ export class AwsQuickExecutor extends BaseExecutor {
       credentials: creds,
       socket,
       body: { ...bodyObj, model: requestedModel },
-      options: { identity: creds.connectionId || creds.id || "aws-quick" },
+      options: { identity: creds.connectionId || creds.id || "aq" },
       signal,
     });
 
@@ -681,7 +681,7 @@ export class AwsQuickExecutor extends BaseExecutor {
           }),
           { status: 200, headers: { "Content-Type": "application/json" } }
         ),
-        url: "wss://aws-quick",
+        url: "wss://aq",
         headers: {},
         transformedBody: body,
         responseFormat: FORMATS.OPENAI,
@@ -844,7 +844,7 @@ export class AwsQuickExecutor extends BaseExecutor {
     }, { highWaterMark: queueHwmBytes, size: (chunk) => chunk?.byteLength ?? 0 });
     return {
       response: new Response(readable, { status: 200, headers: { ...SSE_HEADERS } }),
-      url: "wss://aws-quick",
+      url: "wss://aq",
       headers: {},
       transformedBody: body,
       responseFormat: FORMATS.OPENAI,
@@ -862,7 +862,7 @@ export class AwsQuickExecutor extends BaseExecutor {
       if (!result?.accessToken) return null;
       return result;
     } catch (error) {
-      log?.error?.("TOKEN_REFRESH", `aws-quick refresh error: ${error.message}`);
+      log?.error?.("TOKEN_REFRESH", `aq refresh error: ${error.message}`);
       return null;
     }
   }

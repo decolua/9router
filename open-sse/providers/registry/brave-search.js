@@ -1,6 +1,8 @@
 export default {
-  id: "brave-search",
+  id: "brave",
   alias: "brave",
+  aliases: ["brave", "brave-search"],
+  uiAlias: "brave",
   display: {
     name: "Brave Search",
     icon: "travel_explore",

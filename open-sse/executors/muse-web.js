@@ -26,9 +26,9 @@ import {
   MuseWebUpstreamError,
   MuseWebQuotaError,
   MuseWebTimeoutError,
-} from "./muse-web/session.js";
-import { flattenMessages } from "./muse-web/prompt.js";
-import * as dom from "./muse-web/dom.js";
+} from "./muse-web/session";
+import { flattenMessages } from "./muse-web/prompt";
+import * as dom from "./muse-web/dom";
 import {
   buildWebToolPrompt,
   emitToolCallChunks,
@@ -426,7 +426,7 @@ async function downloadMedia(page, att, kind) {
 
 export class MuseWebExecutor extends BaseExecutor {
   constructor() {
-    super("muse-web", { id: "muse-web", baseUrl: "https://muse.ai" });
+    super("mu", { id: "mu", baseUrl: "https://muse.ai" });
   }
 
   /**
@@ -459,7 +459,7 @@ export class MuseWebExecutor extends BaseExecutor {
       `session renewed (status=${session.meta.session_status ?? "?"}, vm=${session.meta.vm_state ?? "?"})`
     );
 
-    const key = `muse-web:${createHash("sha256").update(rawCookie).digest("hex").slice(0, 16)}`;
+    const key = `mu:${createHash("sha256").update(rawCookie).digest("hex").slice(0, 16)}`;
     const executablePath = resolveSystemChromeExecutable();
     let pooled = await acquireBrowserContext(key, {
       cookieDomain: ".muse.ai",
@@ -577,7 +577,7 @@ export class MuseWebExecutor extends BaseExecutor {
               } catch (error) {
                 controller.enqueue(
                   encoder.encode(
-                    `data: ${JSON.stringify({ error: { message: error.message || "muse-web stream failed" } })}\n\n`
+                    `data: ${JSON.stringify({ error: { message: error.message || "mu stream failed" } })}\n\n`
                   )
                 );
                 controller.enqueue(encoder.encode(SSE_DONE));
@@ -693,7 +693,7 @@ export class MuseWebExecutor extends BaseExecutor {
 
   /**
    * Generate image (or video) media. Media always starts a fresh thread.
-   * Used by the /v1/images/generations adapter (handlers/imageProviders/muse-web.js).
+   * Used by the /v1/images/generations adapter (handlers/imageProviders/mu.js).
    *
    * @returns {Promise<Array<{ b64: string, mime: string, width?: number, height?: number }>>}
    */

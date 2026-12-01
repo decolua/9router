@@ -1,4 +1,4 @@
-// aws-quick credential freshness + persistence.
+// aq credential freshness + persistence.
 //
 // The Quick WS handshake bakes the id_token into the connection URL, and the
 // qbs-event usage probe carries it as a Bearer — a mid-stream refresh cannot
@@ -77,7 +77,7 @@ async function persistRefreshed(connectionId, refreshed, currentCredentials) {
   } catch (e) {
     // The executor's 401 path re-persists via chatCore onCredentialsRefreshed,
     // so a failed pre-flight persist is not fatal.
-    console.error(`[aws-quick] failed to persist refreshed credentials: ${e.message}`);
+    console.error(`[aq] failed to persist refreshed credentials: ${e.message}`);
   }
 }
 
@@ -120,7 +120,7 @@ export async function ensureFreshAwsQuickCredentials(credentials, log) {
       if (refreshed.expiresIn) merged.expiresAt = Date.now() + refreshed.expiresIn * 1000;
       merged.lastRefreshAt = new Date().toISOString();
       await persistRefreshed(credentials.connectionId || credentials.id, refreshed, credentials);
-      log?.info?.("TOKEN_REFRESH", "aws-quick credentials refreshed");
+      log?.info?.("TOKEN_REFRESH", "aq credentials refreshed");
       return { credentials: merged, refreshed: true, error: null };
     } catch (e) {
       return { credentials, refreshed: false, error: e };

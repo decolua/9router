@@ -18,7 +18,7 @@ describe("stripUnsupportedParams", () => {
       ],
     };
 
-    expect(() => stripUnsupportedParams("cloudflare-ai", "@cf/meta/llama-3.1-8b-instruct", body)).not.toThrow();
+    expect(() => stripUnsupportedParams("cf", "@cf/meta/llama-3.1-8b-instruct", body)).not.toThrow();
     expect(body.messages[0].content).toBe("hello world");
   });
 
@@ -37,7 +37,7 @@ describe("stripUnsupportedParams", () => {
       max_output_tokens: 131072,
     };
 
-    stripUnsupportedParams("volcengine-ark", "GLM-5.2", body);
+    stripUnsupportedParams("ark", "GLM-5.2", body);
 
     expect(body).toEqual({
       max_tokens: 128000,
@@ -49,7 +49,7 @@ describe("stripUnsupportedParams", () => {
   it("keeps VolcEngine Ark GLM max tokens when already under the ceiling", () => {
     const body = { max_tokens: 64000 };
 
-    stripUnsupportedParams("volcengine-ark", "GLM-5.2", body);
+    stripUnsupportedParams("ark", "GLM-5.2", body);
 
     expect(body.max_tokens).toBe(64000);
   });
@@ -130,7 +130,7 @@ describe("stripUnsupportedParams", () => {
     for (const model of ["deepseek-v4.1-flash", "deepseek-flash", "deepseek-v4-flash", "deepseek-v4-flash-vision-exp", "deepseek-v4-pro"]) {
       for (const response_format of formats) {
         const body = { messages: [{ role: "user", content: "hi" }], response_format };
-        stripUnsupportedParams("opencode-go", model, body);
+        stripUnsupportedParams("ocg", model, body);
         expect(body.response_format).toBeUndefined();
         expect(body.messages).toEqual([{ role: "user", content: "hi" }]);
       }
@@ -142,7 +142,7 @@ describe("stripUnsupportedParams", () => {
 
     for (const model of ["glm-5.3-flash", "glm-5.3", "kimi-k3", "mimo-v2.6-flash", "minimax-m3", "qwen3.8-flash", "grok-4.7", "muse-spark-1.3-contributor"]) {
       const body = { messages: [{ role: "user", content: "hi" }], response_format };
-      stripUnsupportedParams("opencode-go", model, body);
+      stripUnsupportedParams("ocg", model, body);
       expect(body.response_format).toBe(response_format);
     }
   });
@@ -152,7 +152,7 @@ describe("stripUnsupportedParams", () => {
 
     for (const [provider, model] of [
       ["deepseek", "deepseek-reasoner"],
-      ["opencode-zen", "deepseek-v4.1-flash"],
+      ["ocz", "deepseek-v4.1-flash"],
       ["openrouter", "deepseek/deepseek-v3.2"],
     ]) {
       const body = { messages: [{ role: "user", content: "hi" }], response_format };

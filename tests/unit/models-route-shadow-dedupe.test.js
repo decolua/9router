@@ -1,7 +1,7 @@
 // A custom-model row created before a model existed in the registry (dashboard
 // "add custom model") stores thin caps — {vision, reasoning}, no contextWindow —
 // under the UI alias (`ocg|claude-haiku-5-5|llm`). Once the registry gains the
-// model, /api/models lists the real entry (fullModel opencode-go/…) AND the
+// model, /api/models lists the real entry (fullModel ocg/…) AND the
 // custom shadow (fullModel ocg/…), both with routedModel ocg/claude-haiku-5-5.
 // The client's useModelCaps builds byFull[routedModel] last-write-wins, so the
 // shadow (resolved via the alias `ocg`, which misses the provider-scoped 1M
@@ -31,7 +31,7 @@ function jsonRes(obj) {
 }
 
 // The registry list comes from AI_MODELS (static import) — real registry, so
-// opencode-go/claude-haiku-5-5 is listed and any ocg/ custom shadow collides.
+// ocg/claude-haiku-5-5 is listed and any ocg/ custom shadow collides.
 async function fetchModels() {
   const res = await GET();
   const body = await res.json();
@@ -49,10 +49,10 @@ describe("/api/models — custom-model shadow dedupe", () => {
     ]);
 
     const models = await fetchModels();
-    const routed = models.filter((m) => m.routedModel === "ocg/claude-haiku-5-5" || m.fullModel === "opencode-go/claude-haiku-5-5");
+    const routed = models.filter((m) => m.routedModel === "ocg/claude-haiku-5-5" || m.fullModel === "ocg/claude-haiku-5-5");
 
     expect(routed).toHaveLength(1);
-    expect(routed[0].fullModel).toBe("opencode-go/claude-haiku-5-5");
+    expect(routed[0].fullModel).toBe("ocg/claude-haiku-5-5");
     expect(routed[0].caps.contextWindow).toBe(1000000);
     expect(routed[0].caps.maxOutput).toBe(128000);
   });

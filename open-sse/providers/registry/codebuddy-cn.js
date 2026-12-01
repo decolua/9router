@@ -1,9 +1,10 @@
 export default {
-  id: "codebuddy-cn",
+  id: "cbcn",
+  alias: "cbcn",
+  aliases: ["cbcn", "codebuddy-cn"],
+  uiAlias: "cbcn",
   // Short model prefix (cbcn/glm-5.2). "cbcn" = CodeBuddy CN; reserve "cbai"
   // for a future codebuddy-ai (intl) provider. The full id still resolves.
-  alias: "cbcn",
-  uiAlias: "cbcn",
   hidden: false,
   priority: 90,
   display: {
@@ -42,7 +43,7 @@ export default {
       hooks: ["codebuddyHeaders"],
     },
     // Quota endpoint differs from the chat gateway: POST returns nested Tencent
-    // billing payload (data.Response.Data.Accounts[]). See services/usage/codebuddy-cn.js.
+    // billing payload (data.Response.Data.Accounts[]). See services/usage/cbcn.js.
     usage: {
       url: "https://copilot.tencent.com/v2/billing/meter/get-user-resource",
     },

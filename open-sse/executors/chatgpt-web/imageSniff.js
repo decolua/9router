@@ -1,5 +1,5 @@
 // Compact image format + dimension sniffing (PNG / JPEG / GIF / WebP) for
-// chatgpt-web attachment validation.
+// cg attachment validation.
 
 export const MAX_IMAGE_DECODE_EDGE = 11264;
 export const MAX_IMAGE_PIXELS = 40 * 1000 * 1000;

@@ -2,7 +2,7 @@
 import { nowSec, sizeToAspectRatio } from "./_base.js";
 import { PROVIDER_MEDIA } from "../../providers/index.js";
 
-const BASE_URL = PROVIDER_MEDIA["stability-ai"]?.imageConfig?.baseUrl;
+const BASE_URL = PROVIDER_MEDIA["stability"]?.imageConfig?.baseUrl;
 
 // Map model id → endpoint segment
 function modelToEndpoint(model) {

@@ -1,8 +1,8 @@
 // Auth-lease client for the MiniMax Code desktop broker, plus the in-process
-// lease cache. Adapted from MiniMax-AI/minimax-code, packages/oauth-lease-protocol
+// lease cache. Adapted from MiniMax-AI/mm, packages/oauth-lease-protocol
 // (src/contracts.ts, src/codec.ts, src/endpoints.ts), Copyright (c) 2026
 // MiniMax Code, MIT License — ported to plain JavaScript, client-side subset.
-// See also NOTICE in syxscott/minimax-code2api.
+// See also NOTICE in syxscott/mm2api.
 //
 // Wire protocol: each request/response is a JSON payload prefixed with a 4-byte
 // big-endian length, carried over a local named pipe (Windows) or a unix domain

@@ -1,5 +1,5 @@
 /**
- * Regression: the xiaomi-mimo OAuth session store must not retain sessions
+ * Regression: the mimo OAuth session store must not retain sessions
  * once the callback listener is down.
  *
  * Each /authorize registers a session holding an X25519 private key, keyed by a
@@ -17,7 +17,7 @@ import {
 
 const KEY = Buffer.from("x25519-private-key-material");
 
-describe("xiaomi-mimo OAuth session store", () => {
+describe("mimo OAuth session store", () => {
   it("drops pending sessions when the proxy stops", () => {
     registerXiaomiMimoSession({ state: "s1", privateKeyDer: KEY });
     expect(getXiaomiMimoSessionStatus("s1")).not.toBeNull();

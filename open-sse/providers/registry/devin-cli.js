@@ -1,7 +1,7 @@
 export default {
-  id: "devin-cli",
+  id: "dv",
   alias: "dv",
-  aliases: ["devin"],
+  aliases: ["dv", "devin", "devin-cli"],
   uiAlias: "dv",
   hidden: true,
   display: {
@@ -12,7 +12,7 @@ export default {
     website: "https://devin.ai",
     notice: {
       signupUrl: "https://cli.devin.ai",
-      text: "Install: `curl -fsSL https://cli.devin.ai/install.sh | bash` (macOS: `brew install --cask devin-cli`, Windows PowerShell: `irm https://static.devin.ai/cli/setup.ps1 | iex`). Then run `devin auth login`. No API key needed.",
+      text: "Install: `curl -fsSL https://cli.devin.ai/install.sh | bash` (macOS: `brew install --cask dv`, Windows PowerShell: `irm https://static.devin.ai/cli/setup.ps1 | iex`). Then run `devin auth login`. No API key needed.",
     },
   },
   category: "free",

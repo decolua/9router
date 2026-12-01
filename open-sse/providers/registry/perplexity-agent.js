@@ -1,12 +1,9 @@
 export default {
-  id: "perplexity-agent",
-  priority: 181,
-  alias: "perplexity-agent",
-  aliases: [
-    "pplx-agent",
-    "pplx-responses",
-  ],
+  id: "pa",
+  alias: "pa",
+  aliases: ["pa", "perplexity-agent", "pplx-agent", "pplx-responses"],
   uiAlias: "pa",
+  priority: 181,
   display: {
     name: "Perplexity Agent",
     icon: "travel_explore",

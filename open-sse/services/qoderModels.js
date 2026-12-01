@@ -148,7 +148,7 @@ async function resolvePatCredential(pat, proxyOptions = null, signal = null, reg
  *   - PAT (pt-...) connections → exchanged to a job token (jt-...) + userId
  *   - everything else → passed through unchanged
  *
- * Region defaults to the one implied by credentials.provider (qoder-cn → cn).
+ * Region defaults to the one implied by credentials.provider (qdcn → cn).
  */
 export async function resolveQoderCredentials(credentials, proxyOptions = null, signal = null, region) {
   const raw = credentials?.apiKey || credentials?.accessToken;
@@ -312,7 +312,7 @@ export async function resolveQoderModels(credentials, options = {}) {
   // Stamp the provider so cacheKey/catalog derive the region even when the
   // caller's credentials object didn't carry a provider id (e.g. /v1/models).
   if (resolved && !resolved.provider) {
-    resolved.provider = region === "cn" ? "qoder-cn" : "qoder";
+    resolved.provider = region === "cn" ? "qdcn": "qoder";
   }
 
   const key = cacheKey(resolved);

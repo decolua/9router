@@ -1,6 +1,8 @@
 export default {
-  id: "google-pse",
+  id: "gpse",
   alias: "gpse",
+  aliases: ["gpse", "google-pse"],
+  uiAlias: "gpse",
   display: {
     name: "Google PSE",
     icon: "search",

@@ -5,7 +5,7 @@ import { resolveXiaomiTokenplanBaseUrl } from "../config/providers.js";
 
 export class XiaomiTokenplanExecutor extends DefaultExecutor {
   constructor() {
-    super("xiaomi-tokenplan");
+    super("xmtp");
   }
 
   // Token Plan keys are region-specific. Route per sourceFormat-matched transport:

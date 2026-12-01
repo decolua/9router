@@ -1,6 +1,8 @@
 export default {
-  id: "jina-reader",
-  alias: "jina-reader",
+  id: "jinareader",
+  alias: "jinareader",
+  aliases: ["jinareader", "jina-reader"],
+  uiAlias: "jinareader",
   display: {
     name: "Jina Reader",
     icon: "menu_book",

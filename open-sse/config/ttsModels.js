@@ -137,7 +137,7 @@ export const TTS_MODELS_CONFIG = {
     ],
     // voices come from API, not hardcoded
   },
-  "edge-tts": {
+  "edgetts": {
     defaults: [
       { id: "en-US-AriaNeural",    name: "Aria (en-US)",    type: "tts" },
       { id: "en-US-GuyNeural",     name: "Guy (en-US)",     type: "tts" },
@@ -152,12 +152,12 @@ export const TTS_MODELS_CONFIG = {
       { id: "ko-KR-SunHiNeural",   name: "SunHi (ko-KR)",   type: "tts" },
     ],
   },
-  "local-device": {
+  "localdevice": {
     defaults: [
       { id: "default", name: "System Default Voice", type: "tts" },
     ],
   },
-  "google-tts": {
+  "googletts": {
     defaults: GOOGLE_TTS_LANGUAGES,
   },
   gemini: {
@@ -177,7 +177,7 @@ export const TTS_MODELS_CONFIG = {
     },
     allVoices: GEMINI_VOICES,
   },
-  "xiaomi-mimo": {
+  "mimo": {
     models: [
       { id: "mimo-v2.5-tts", name: "MiMo V2.5 TTS", type: "tts" },
     ],
@@ -185,7 +185,7 @@ export const TTS_MODELS_CONFIG = {
       "mimo-v2.5-tts": MIMO_VOICES,
     },
   },
-  "ollama-local": {
+  "ollamalocal": {
     models: [
       { id: "phonon:latest",           name: "Phonon (Latest)",         type: "tts" },
       { id: "phonon",                  name: "Phonon",                  type: "tts" },

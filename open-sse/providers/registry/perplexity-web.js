@@ -1,11 +1,9 @@
 export default {
-  id: "perplexity-web",
-  priority: 220,
-  alias: "perplexity-web",
-  aliases: [
-    "pw",
-  ],
+  id: "pw",
+  alias: "pw",
+  aliases: ["pw", "perplexity-web"],
   uiAlias: "pw",
+  priority: 220,
   display: {
     name: "Perplexity Web (Pro/Max)",
     icon: "search",
@@ -27,7 +25,7 @@ export default {
   authHint: "Paste your __Secure-next-auth.session-token cookie value from perplexity.ai",
   transport: {
     baseUrl: "https://www.perplexity.ai/rest/sse/perplexity_ask",
-    format: "perplexity-web",
+    format: "pw",
     authType: "cookie",
   },
   models: [

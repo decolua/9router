@@ -110,7 +110,7 @@ function createNoOpLogger() {
 /**
  * Create a new log session and return logger functions
  * @param {string} sourceFormat - Source format from client (claude, openai, etc.)
- * @param {string} targetFormat - Target format to provider (antigravity, gemini-cli, etc.)
+ * @param {string} targetFormat - Target format to provider (antigravity, gc, etc.)
  * @param {string} model - Model name
  * @returns {Promise<object>} Promise that resolves to logger object with methods to log each stage
  */

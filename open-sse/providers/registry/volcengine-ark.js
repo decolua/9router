@@ -1,11 +1,9 @@
 export default {
-  id: "volcengine-ark",
-  priority: 270,
-  alias: "volcengine-ark",
-  aliases: [
-    "ark",
-  ],
+  id: "ark",
+  alias: "ark",
+  aliases: ["ark", "volcengine-ark"],
   uiAlias: "ark",
+  priority: 270,
   display: {
     name: "Volcengine Ark",
     icon: "cloud",

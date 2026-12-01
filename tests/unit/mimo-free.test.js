@@ -229,7 +229,7 @@ describe("MiMo free channel registration", () => {
     expect(getExecutor("mimocode")).toBeInstanceOf(MimoFreeExecutor);
     expect(getExecutor("mimocode-free")).toBeInstanceOf(MimoFreeExecutor);
     expect(getExecutor("mmf")).toBeInstanceOf(MimoFreeExecutor);
-    expect(getExecutor("mimo-free")).toBeInstanceOf(MimoFreeExecutor);
+    expect(getExecutor("mmfree")).toBeInstanceOf(MimoFreeExecutor);
   });
 
   it("registers mimocode as a no-auth provider in open-sse config", () => {

@@ -280,7 +280,7 @@ function normalizedModel(value) {
   return value
     .trim()
     .toLowerCase()
-    .replace(/^chatgpt-web\//, "")
+    .replace(/^cg\//, "")
     .replace(/^cgpt-web\//, "")
     .replace(/\./g, "-");
 }
@@ -407,7 +407,7 @@ export async function createDefaultSession(input) {
     .update("\0")
     .update(JSON.stringify(input.storageState))
     .digest("hex");
-  const pooled = await acquireBrowserContext(`chatgpt-web-cleanroom:${digest}`, {
+  const pooled = await acquireBrowserContext(`cg-cleanroom:${digest}`, {
     cookieDomain: "chatgpt.com",
     storageState: input.storageState,
     userAgent: input.userAgent,

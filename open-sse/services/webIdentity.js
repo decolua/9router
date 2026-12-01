@@ -74,7 +74,7 @@ function geminiHttpsGet(url, headers) {
 }
 
 const PROBES = {
-  async "deepseek-web"(credential) {
+  async "dsw"(credential) {
     let token = String(credential || "").trim();
     try {
       const parsed = JSON.parse(token);
@@ -106,7 +106,7 @@ const PROBES = {
     return OK(biz.email || "");
   },
 
-  async "chatgpt-web"(credential) {
+  async "cg"(credential) {
     const cookie = normalizeSessionCookieHeader(credential, "__Secure-next-auth.session-token");
     if (!cookie) return REJECTED("Missing session cookie");
     const res = await request("https://chatgpt.com/api/auth/session", {
@@ -122,7 +122,7 @@ const PROBES = {
     return OK(email);
   },
 
-  async "grok-web"(credential) {
+  async "gw"(credential) {
     const cookie = [extractCookieValue(credential, "sso") ? `sso=${extractCookieValue(credential, "sso")}` : ""]
       .filter(Boolean).join("; ");
     if (!cookie) return REJECTED("Missing sso cookie");
@@ -144,7 +144,7 @@ const PROBES = {
   },
 
 
-  async "gemini-web"(credential) {
+  async "gweb"(credential) {
     const cookie = normalizeGeminiValidationCookie(String(credential || ""));
     if (!cookie) return REJECTED("Missing __Secure-1PSID cookie");
     const res = await geminiHttpsGet("/app", { Cookie: cookie, Accept: "text/html,application/xhtml+xml" });
@@ -156,7 +156,7 @@ const PROBES = {
     return OK("");
   },
 
-  async "muse-web"(credential) {
+  async "mu"(credential) {
     try {
       credential = normalizeCookieHeaderInput(credential);
     } catch (error) {
@@ -175,7 +175,7 @@ const PROBES = {
 
   // The identity lives inside the Supabase SSR auth cookie — no network needed.
 
-  async "uc-web"(credential) {
+  async "uc"(credential) {
     const jar = cookieJar(credential);
     const client = jar.get("__client");
     if (!client) return REJECTED("Missing __client cookie");

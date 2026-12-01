@@ -1,9 +1,11 @@
 // Model Studio Intl - standard DashScope API keys (sk-...), NOT Coding Plan keys.
-// Sibling of alicode-intl (Coding Plan). Two key types use two different hosts.
+// Sibling of alicodeintl (Coding Plan). Two key types use two different hosts.
 export default {
-  id: "alims-intl",
+  id: "alimsintl",
+  alias: "alimsintl",
+  aliases: ["alimsintl", "alims-intl"],
+  uiAlias: "alimsintl",
   priority: 11,
-  alias: "alims-intl",
   display: {
     name: "Alibaba Studio",
     icon: "cloud",

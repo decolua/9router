@@ -51,7 +51,7 @@ describe("model test route kind routing", () => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: "hf/black-forest-labs/FLUX.1-schnell",
+        model: "hf/bfl/FLUX.1-schnell",
         kind: "image",
       }),
     });
@@ -65,7 +65,7 @@ describe("model test route kind routing", () => {
       expect.objectContaining({
         method: "POST",
         body: JSON.stringify({
-          model: "hf/black-forest-labs/FLUX.1-schnell",
+          model: "hf/bfl/FLUX.1-schnell",
           prompt: "test",
         }),
       })

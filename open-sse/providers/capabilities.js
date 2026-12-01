@@ -151,9 +151,9 @@ export const MODEL_CAPABILITIES = {
   //   400 [unknown_parameter] invalid request body: json: unknown field "thinking"
   // while reasoning_effort is accepted (none/minimal/low/medium/high/xhigh/max → 200).
   // Probed live 2026-10-18 on both lanes exposing the id: /inference/v1 (provider
-  // "opencode") and /zen/v1 (provider "opencode-zen"). Mirrors the
-  // PROVIDER_CAPABILITIES["opencode-go"] override for the paid glm-5.3-flash id;
-  // the zai shape stays correct for z.ai's own lines (glm / glm-cn). codebuddy-cn
+  // "opencode") and /zen/v1 (provider "ocz"). Mirrors the
+  // PROVIDER_CAPABILITIES["ocg"] override for the paid glm-5.3-flash id;
+  // the zai shape stays correct for z.ai's own lines (glm / glmcn). cbcn
   // is unaffected — it already resolves glm-5.3-flash to the openai shape.
   // Known gap, shared with the paid sibling: an intent that carries no level
   // (Claude adaptive thinking, reasoning_effort "auto") still emits literal
@@ -164,7 +164,7 @@ export const MODEL_CAPABILITIES = {
   "deepseek-v4-flash-vision-exp": { vision: true, reasoning: true, thinkingFormat: "deepseek", contextWindow: 1000000, maxOutput: 384000 },
 
   // DeepSeek V4.1-Flash is natively multimodal — models.dev lists
-  // opencode-go/deepseek-v4.1-flash with modalities.input ["text","image"] — and upstream
+  // ocg/deepseek-v4.1-flash with modalities.input ["text","image"] — and upstream
   // the retired v4-flash / vision-exp ids route to it, so the live V4.1 ids carry the
   // same image capability as the exp id above. "deepseek-flash" is the GA id on the
   // DeepSeek API; it previously fell through to the generic *deepseek* pattern, whose
@@ -241,7 +241,7 @@ export const PROVIDER_CAPABILITIES = {
   // glm-5.3-flash on OpenCode Go is served by a backend that rejects the z.ai
   // `thinking` object (400: unknown field "thinking") and wants reasoning_effort.
   // Overrides the global entry, whose z.ai shape is correct for z.ai itself.
-  "opencode-go": {
+  "ocg": {
     "glm-5.3-flash": { vision: true, videoInput: true, pdf: true, reasoning: true, thinkingFormat: "openai", thinkingCanDisable: false, contextWindow: 1000000, maxOutput: 131072 },
     // OpenCode Go's claude-haiku-5-5 rejects `thinking.type.enabled` — the shape the
     // global *claude*haiku* → claude-budget pattern sends — with 400: `"thinking.type.enabled"
@@ -317,7 +317,7 @@ export const PROVIDER_CAPABILITIES = {
     "gpt-5.6-terra-thinking-agentic": KIRO_GPT_5_6_CAPABILITIES,
     "gpt-5.6-luna-thinking-agentic": KIRO_GPT_5_6_CAPABILITIES,
   },
-  "devin-cli": {
+  "dv": {
     "gpt-5.4-high": DEVIN_CLI_GPT_CAPS,
     "gpt-5.4-medium": DEVIN_CLI_GPT_CAPS,
     "gpt-5.4-low": DEVIN_CLI_GPT_CAPS,
@@ -330,9 +330,9 @@ export const PROVIDER_CAPABILITIES = {
   // config (contextWindow=maxInputTokens, maxOutput=maxOutputTokens, vision=
   // supportsImages). Every model reasons via OpenAI-style reasoning_effort
   // (see registry thinkingFormat). For thinkingCanDisable use the server's
-  // reasoning.canDisableThinking flag — see the note in the codebuddy-cn block
+  // reasoning.canDisableThinking flag — see the note in the cbcn block
   // below; it is NOT the inverse of onlyReasoning.
-  "codebuddy-cn": {
+  "cbcn": {
     "glm-5.2":            { vision: true, reasoning: true, thinkingFormat: "openai", thinkingCanDisable: true, contextWindow: 1000000, maxOutput: 131072 },
     "glm-5.1":            { vision: true, reasoning: true, thinkingFormat: "openai", thinkingCanDisable: false, contextWindow: 200000, maxOutput: 48000 },
     "glm-5.0":            { reasoning: true, thinkingFormat: "openai", contextWindow: 200000, maxOutput: 48000 },
@@ -390,7 +390,7 @@ export const PROVIDER_CAPABILITIES = {
   // is adaptive effort via output_config (claude-adaptive). Limits from
   // magpie's minimax plugin static catalog (live probes pending). M2.7 pair
   // always thinks and takes no effort knob in MiniMax Code itself.
-  "minimax-code": {
+  "mm": {
     "MiniMax-M3.1-Flash-Preview": { vision: true, reasoning: true, thinkingFormat: "claude-adaptive", thinkingCanDisable: false, contextWindow: 512000, maxOutput: 128000 },
     "MiniMax-M3":                 { vision: true, reasoning: true, thinkingFormat: "claude-adaptive", contextWindow: 512000, maxOutput: 128000 },
     "MiniMax-M2.7":               { reasoning: true, thinkingFormat: "claude-adaptive", thinkingCanDisable: false, contextWindow: 200000, maxOutput: 128000 },
@@ -411,10 +411,10 @@ export const PROVIDER_CAPABILITIES = {
 
 // Qoder CN serves the identical model catalog from the CN gateway, so it shares
 // the intl Qoder capability table verbatim (vision/reasoning/contextWindow).
-PROVIDER_CAPABILITIES["qoder-cn"] = PROVIDER_CAPABILITIES["qoder"];
+PROVIDER_CAPABILITIES["qdcn"] = PROVIDER_CAPABILITIES["qoder"];
 PROVIDER_CAPABILITIES.cx = PROVIDER_CAPABILITIES.codex;
-PROVIDER_CAPABILITIES.dv = PROVIDER_CAPABILITIES["devin-cli"];
-PROVIDER_CAPABILITIES.devin = PROVIDER_CAPABILITIES["devin-cli"];
+PROVIDER_CAPABILITIES.dv = PROVIDER_CAPABILITIES["dv"];
+PROVIDER_CAPABILITIES.devin = PROVIDER_CAPABILITIES["dv"];
 PROVIDER_CAPABILITIES["zcode"] = {
   "GLM-5.3-Flash": { vision: true, videoInput: true, pdf: true, reasoning: true, thinkingFormat: "zai-anthropic", thinkingCanDisable: false, contextWindow: 1000000, maxOutput: 128000 },
   "GLM-5.3":       { reasoning: true, thinkingFormat: "zai-anthropic", thinkingCanDisable: false, contextWindow: 1000000, maxOutput: 128000 },
@@ -423,7 +423,7 @@ PROVIDER_CAPABILITIES["zcode"] = {
 };
 PROVIDER_CAPABILITIES.zc = PROVIDER_CAPABILITIES["zcode"];
 // The global mcode site serves the same catalog — share the capability table.
-PROVIDER_CAPABILITIES["minimax-code-global"] = PROVIDER_CAPABILITIES["minimax-code"];
+PROVIDER_CAPABILITIES["mmg"] = PROVIDER_CAPABILITIES["mm"];
 
 /**
  * Pattern fallback — glob (* = wildcard), matched case-insensitively and

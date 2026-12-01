@@ -1,12 +1,13 @@
 // Xiaomi ended the free MiMo channel ("MiMo free API service has ended").
 // Hidden until/unless a replacement (OAuth MiMo Platform) is wired.
 export default {
-  id: "mimo-free",
+  id: "mmfree",
   hidden: true,
   priority: 50,
   hasFree: true,
-  alias: "mmf",
-  uiAlias: "mmf",
+  alias: "mmfree",
+  aliases: ["mimo-free"],
+  uiAlias: "mmfree",
   display: {
     name: "MiMo Code Free",
     icon: "smart_toy",

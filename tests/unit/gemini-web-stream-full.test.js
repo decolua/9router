@@ -28,7 +28,7 @@ function streamOf(chunks) {
   });
 }
 
-describe("gemini-web stream reader", () => {
+describe("gweb stream reader", () => {
   it("keeps reading past a parseable mid-stream frame so the reply is complete", async () => {
     const raw = await readGeminiStream({
       body: streamOf([

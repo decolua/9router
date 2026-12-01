@@ -23,7 +23,7 @@ export async function listTtsVoices(provider, langFilter = null, apiKey = null) 
   const useElevenShape = provider === "elevenlabs" || provider === "gemini";
   let voices;
 
-  if (provider === "local-device") {
+  if (provider === "localdevice") {
     voices = raw.map((v) => ({
       id:      v.id,
       name:    v.name,
@@ -47,7 +47,7 @@ export async function listTtsVoices(provider, langFilter = null, apiKey = null) 
       category: v.category,
     }));
   } else {
-    // edge-tts (default)
+    // edgetts (default)
     voices = raw.map((v) => {
       const [lang, country] = v.Locale.split("-");
       return {

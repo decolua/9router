@@ -85,7 +85,7 @@ describe("GOLDEN request: OpenAI → Gemini", () => {
       body,
       true,
       { accessToken: "t", projectId: "p" },
-      "gemini-cli"
+      "gc"
     );
 
     expect(out.request.toolConfig).toEqual({ functionCallingConfig: { mode: "VALIDATED" } });

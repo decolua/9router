@@ -120,7 +120,7 @@ describe("chatCore handlers usage recovery", () => {
 
     const res = await handleNonStreamingResponse({
       providerResponse,
-      provider: "gemini-web",
+      provider: "gweb",
       model: "gemini-3.8-flash",
       sourceFormat: FORMATS.OPENAI,
       targetFormat: FORMATS.OPENAI,
@@ -143,7 +143,7 @@ describe("chatCore handlers usage recovery", () => {
     mocks.saveRequestUsage.mockClear();
 
     const { onStreamComplete } = buildOnStreamComplete({
-      provider: "gemini-web",
+      provider: "gweb",
       model: "gemini-3.8-flash",
       requestStartTime: Date.now(),
       body: { messages: [{ role: "user", content: "Stream me something" }] },

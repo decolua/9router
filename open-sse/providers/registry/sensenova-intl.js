@@ -1,10 +1,12 @@
 // SenseNova international platform (platform.sensenova.ai). Same OpenAI-compatible
 // wire as the China entry (sensenova.js), different host: keys are per-site, and
 // token.sensenova.cn rejects international keys (401 "Forbidden"), so each site is
-// its own provider with its own model catalog — same split as alicode/alicode-intl.
+// its own provider with its own model catalog — same split as alicode/alicodeintl.
 export default {
-  id: "sensenova-intl",
-  alias: "sensenova-intl",
+  id: "sensenovaintl",
+  alias: "sensenovaintl",
+  aliases: ["sensenovaintl", "sensenova-intl"],
+  uiAlias: "sensenovaintl",
   display: {
     name: "SenseNova (Intl)",
     icon: "auto_awesome",

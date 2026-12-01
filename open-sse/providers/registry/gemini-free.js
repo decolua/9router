@@ -2,11 +2,11 @@
 // Upstream is a public relay in front of gemini.google.com's BardFrontendService
 // stream; the direct web endpoint 429s any datacenter IP, so the relay is primary.
 export default {
-  id: "gemini-free",
-  priority: 55,
+  id: "gfree",
   alias: "gfree",
-  aliases: ["gemini-free", "gemini-anon"],
+  aliases: ["gfree", "gemini-free", "gemini-anon"],
   uiAlias: "gfree",
+  priority: 55,
   display: {
     name: "Gemini Free",
     icon: "auto_awesome",

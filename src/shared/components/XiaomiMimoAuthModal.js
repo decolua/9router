@@ -63,7 +63,7 @@ export default function XiaomiMimoAuthModal({ isOpen, onSuccess, onClose }) {
 
     const runDetect = async () => {
       try {
-        const res = await fetch("/api/oauth/xiaomi-mimo/auto-import", {
+        const res = await fetch("/api/oauth/mimo/auto-import", {
           signal: AbortSignal.timeout(5000),
         });
         const data = await res.json();
@@ -78,7 +78,7 @@ export default function XiaomiMimoAuthModal({ isOpen, onSuccess, onClose }) {
             .then((provData) => {
               const foundConn = (provData.connections || []).find(
                 (c) =>
-                  c.provider === "xiaomi-mimo" &&
+                  c.provider === "mimo" &&
                   data.uid &&
                   (c.email === `${data.uid}@xiaomi` ||
                     c.providerSpecificData?.uid === data.uid ||
@@ -105,7 +105,7 @@ export default function XiaomiMimoAuthModal({ isOpen, onSuccess, onClose }) {
     setError(null);
 
     try {
-      const res = await fetch("/api/oauth/xiaomi-mimo/api-key", {
+      const res = await fetch("/api/oauth/mimo/api-key", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -134,7 +134,7 @@ export default function XiaomiMimoAuthModal({ isOpen, onSuccess, onClose }) {
     setShowClusterModal(false);
     setSessRegion(region);
     try {
-      const res = await fetch("/api/oauth/xiaomi-mimo/login/start", {
+      const res = await fetch("/api/oauth/mimo/login/start", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ region }),
@@ -152,7 +152,7 @@ export default function XiaomiMimoAuthModal({ isOpen, onSuccess, onClose }) {
           return;
         }
         try {
-          const sres = await fetch(`/api/oauth/xiaomi-mimo/login/status?state=${data.state}`);
+          const sres = await fetch(`/api/oauth/mimo/login/status?state=${data.state}`);
           const sd = await sres.json();
           if (sd.status === "pending") return;
           stopSessionPoll();
@@ -160,7 +160,7 @@ export default function XiaomiMimoAuthModal({ isOpen, onSuccess, onClose }) {
             setSessError(sd.error || "Your login session expired. Please try again.");
             return;
           }
-          const save = await fetch("/api/oauth/xiaomi-mimo/api-key", {
+          const save = await fetch("/api/oauth/mimo/api-key", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({

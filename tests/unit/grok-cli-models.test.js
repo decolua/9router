@@ -66,7 +66,7 @@ describe("Grok CLI live models", () => {
       }),
     ]);
     expect(refreshProviderCredentials).toHaveBeenCalledWith(
-      "grok-cli",
+      "gcli",
       expect.any(Object),
       expect.anything(),
       proxyOptions,
@@ -75,6 +75,6 @@ describe("Grok CLI live models", () => {
     expect(fetchFn).toHaveBeenCalledTimes(2);
     expect(fetchFn.mock.calls[0][2]).toBe(proxyOptions);
     expect(fetchFn.mock.calls[1][1].headers.Authorization).toBe("Bearer new-token");
-    expect(fetchFn.mock.calls[1][1].headers["x-grok-client-version"]).toBe("0.2.99");
+    expect(fetchFn.mock.calls[1][1].headers["x-gclient-version"]).toBe("0.2.99");
   });
 });

@@ -7,7 +7,7 @@ import { join } from "path";
 import { readDesktopPassToken } from "open-sse/shared/mimoAccount.js";
 
 /**
- * GET /api/oauth/xiaomi-mimo/auto-import
+ * GET /api/oauth/mimo/auto-import
  * Auto-detect Xiaomi MiMo credentials from local auth.json.
  *
  * Sources (in priority order):
@@ -49,7 +49,7 @@ function getCandidatePaths() {
 }
 
 /**
- * GET /api/oauth/xiaomi-mimo/auto-import
+ * GET /api/oauth/mimo/auto-import
  */
 export async function GET() {
   try {
@@ -119,7 +119,7 @@ export async function GET() {
         mimoCUserId = pt.cUserId;
       }
     } catch (e) {
-      console.log("[xiaomi-mimo] passToken read failed (non-fatal):", e.message);
+      console.log("[mimo] passToken read failed (non-fatal):", e.message);
     }
 
     return NextResponse.json({

@@ -144,7 +144,7 @@ export function resolveGrokCliSessionId(credentials, body) {
     body: explicitSessionBody,
     connectionId: credentials?.connectionId || credentials?.id,
     workspaceId: credentials?.providerSpecificData?.workspaceId,
-    scope: "grok-cli",
+    scope: "gcli",
   });
 }
 
@@ -335,11 +335,11 @@ function resolveEffortFromModel(modelId) {
 
 /**
  * Grok CLI Executor - OpenAI Responses API on cli-chat-proxy.grok.com
- * Auth: OAuth device-code access token (xai-grok-cli).
+ * Auth: OAuth device-code access token (xai-gcli).
  */
 export class GrokCliExecutor extends BaseExecutor {
   constructor() {
-    super("grok-cli", PROVIDERS["grok-cli"]);
+    super("gcli", PROVIDERS["gcli"]);
     this._currentSessionId = null;
     this._currentReqId = null;
     this._currentTurnIdx = 1;
@@ -352,11 +352,11 @@ export class GrokCliExecutor extends BaseExecutor {
 
   async refreshCredentials(credentials, log, proxyOptions = null) {
     if (!credentials?.refreshToken) return null;
-    return refreshProviderCredentials("grok-cli", credentials, log, proxyOptions);
+    return refreshProviderCredentials("gcli", credentials, log, proxyOptions);
   }
 
   needsRefresh(credentials) {
-    return shouldRefreshCredentials("grok-cli", credentials);
+    return shouldRefreshCredentials("gcli", credentials);
   }
 
   buildHeaders(credentials, stream = true) {
@@ -368,10 +368,10 @@ export class GrokCliExecutor extends BaseExecutor {
       if (v != null && headers[k] === undefined) headers[k] = v;
     }
 
-    headers["x-grok-client-identifier"] =
-      this.config.clientIdentifier || headers["x-grok-client-identifier"] || GROK_CLI_CLIENT_IDENTIFIER;
-    headers["x-grok-client-version"] =
-      this.config.clientVersion || headers["x-grok-client-version"] || GROK_CLI_VERSION;
+    headers["x-gclient-identifier"] =
+      this.config.clientIdentifier || headers["x-gclient-identifier"] || GROK_CLI_CLIENT_IDENTIFIER;
+    headers["x-gclient-version"] =
+      this.config.clientVersion || headers["x-gclient-version"] || GROK_CLI_VERSION;
 
     const sessionId = this._currentSessionId || credentials?.connectionId || crypto.randomUUID();
     const reqId = this._currentReqId || crypto.randomUUID();
@@ -467,7 +467,7 @@ export class GrokCliExecutor extends BaseExecutor {
     resolvedModel = getModelUpstreamId("gcli", resolvedModel) || resolvedModel;
     // Also try provider id key
     if (resolvedModel === (body.model || model)) {
-      resolvedModel = getModelUpstreamId("grok-cli", resolvedModel) || resolvedModel;
+      resolvedModel = getModelUpstreamId("gcli", resolvedModel) || resolvedModel;
     }
     body.model = resolvedModel;
     this._currentModel = resolvedModel;
@@ -529,7 +529,7 @@ export class GrokCliExecutor extends BaseExecutor {
     // Lazy-resolve stable agent id once per process if connection has none
     if (!this._agentId && !args.credentials?.providerSpecificData?.deviceId) {
       try {
-        const mid = await getConsistentMachineId("grok-cli-agent");
+        const mid = await getConsistentMachineId("gcli-agent");
         // Format as UUID-ish for header aesthetics
         this._agentId = [
           mid.slice(0, 8),

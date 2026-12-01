@@ -10,14 +10,11 @@
 // `id` in each model page's `data-model` blob, not the hyphenated URL slug.
 
 export default {
-  id: "opendesign-go",
-  priority: 118,
-  alias: "opendesign-go",
-  aliases: [
-    "odg",
-    "opendesign",
-  ],
+  id: "odg",
+  alias: "odg",
+  aliases: ["odg", "opendesign-go", "opendesign"],
   uiAlias: "odg",
+  priority: 118,
   display: {
     name: "OpenDesign Go",
     icon: "design_services",

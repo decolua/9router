@@ -1,7 +1,9 @@
 export default {
-  id: "veoaifree-web",
+  id: "veoaifreeweb",
+  alias: "veoaifreeweb",
+  aliases: ["veoaifreeweb", "veo-free", "veoaifree-web"],
+  uiAlias: "veoaifreeweb",
   priority: 160,
-  alias: "veo-free",
   display: {
     name: "Veo AI Free Web",
     icon: "movie",

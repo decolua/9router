@@ -3,7 +3,7 @@ import { CodeBuddyExecutor } from "../../open-sse/executors/codebuddy-cn.js";
 import { CodeBuddyIntlExecutor } from "../../open-sse/executors/codebuddy-intl.js";
 
 describe("CodeBuddy parseError", () => {
-  it("parses code 6004 frequency limit with timestamp into 429 and resetsAtMs on codebuddy-cn", () => {
+  it("parses code 6004 frequency limit with timestamp into 429 and resetsAtMs on cbcn", () => {
     const executor = new CodeBuddyExecutor();
     const bodyText = JSON.stringify({
       code: 6004,
@@ -21,7 +21,7 @@ describe("CodeBuddy parseError", () => {
     expect(parsed.resetsAtMs).toBe(expected);
   });
 
-  it("parses frequency limit text match without code 6004 on codebuddy-intl", () => {
+  it("parses frequency limit text match without code 6004 on cbai", () => {
     const executor = new CodeBuddyIntlExecutor();
     const bodyText = JSON.stringify({
       code: 11000,

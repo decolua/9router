@@ -452,9 +452,9 @@ describe("Bedrock model family guard", () => {
 });
 
 // xAI Grok on Bedrock speaks OpenAI Chat Completions, not the Anthropic Messages format. It gets
-// its own registry entry sharing this executor, the way vertex / vertex-partner do.
+// its own registry entry sharing this executor, the way vertex / vxp do.
 describe("Bedrock xAI entry (OpenAI wire)", () => {
-  const xai = getExecutor("bedrock-xai");
+  const xai = getExecutor("brx");
   const XAI_MODEL = "us.xai.grok-4.6";
   const CREDS = { providerSpecificData: { profile: "sso", region: "us-west-2" } };
 
@@ -467,15 +467,15 @@ describe("Bedrock xAI entry (OpenAI wire)", () => {
 
   it("registers with the openai wire format so no response translation is needed", () => {
     // Grok returns `choices` natively, so the default OpenAI path applies end to end.
-    expect(PROVIDERS["bedrock-xai"]?.format ?? "openai").toBe("openai");
-    expect(hasSpecializedExecutor("bedrock-xai")).toBe(true);
+    expect(PROVIDERS["brx"]?.format ?? "openai").toBe("openai");
+    expect(hasSpecializedExecutor("brx")).toBe(true);
     expect(hasSpecializedExecutor("brx")).toBe(true);
     expect(xai.constructor.name).toBe("BedrockExecutor");
   });
 
   it("routes both the id and the brx alias", async () => {
-    await expect(getModelInfoCore(`bedrock-xai/${XAI_MODEL}`, {})).resolves.toEqual({
-      provider: "bedrock-xai",
+    await expect(getModelInfoCore(`brx/${XAI_MODEL}`, {})).resolves.toEqual({
+      provider: "brx",
       model: XAI_MODEL,
     });
     expect(getProviderModels("brx").length).toBeGreaterThan(0);
@@ -497,7 +497,7 @@ describe("Bedrock xAI entry (OpenAI wire)", () => {
   it("keeps the two entries' model families apart in both directions", () => {
     // Sending an Anthropic id to the OpenAI wire, or vice versa, would fail mid-stream after the
     // upstream call was billed, so each entry rejects the other's family upfront.
-    expect(() => xai.buildUrl(MODEL, true, 0, CREDS)).toThrow(/not supported by the bedrock-xai/);
+    expect(() => xai.buildUrl(MODEL, true, 0, CREDS)).toThrow(/not supported by the brx/);
     expect(() => getExecutor("bedrock").buildUrl(XAI_MODEL, true, 0, CREDS)).toThrow(
       /not supported by the bedrock/,
     );
@@ -541,7 +541,7 @@ describe("Bedrock xAI entry (OpenAI wire)", () => {
 
 // Guard against the mistake that shipped three times: expressing a capability as a provider id.
 // The API-key exemption, the Save guard and the credentials form were each gated on
-// `provider === "bedrock"` at some point, which silently left bedrock-xai unconfigurable.
+// `provider === "bedrock"` at some point, which silently left brx unconfigurable.
 describe("Bedrock dashboard capability flags", () => {
   it("declares the AWS credential form and API-key substitute on EVERY Bedrock entry", async () => {
     const { AI_PROVIDERS } = await import("@/shared/constants/providers");

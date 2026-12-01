@@ -14,19 +14,19 @@ import { getModelUpstreamId } from "../../open-sse/config/providerModels.js";
 import { getModelInfoCore, resolveProviderAlias } from "../../open-sse/services/model.js";
 import { OAUTH_PROVIDERS } from "../../src/shared/constants/providers.js";
 
-describe("grok-cli registry", () => {
+describe("gcli registry", () => {
   it("registers transport + oauth + models", () => {
-    const cfg = PROVIDERS["grok-cli"];
+    const cfg = PROVIDERS["gcli"];
     expect(cfg).toBeTruthy();
     expect(cfg.baseUrl).toBe("https://cli-chat-proxy.grok.com/v1/responses");
     expect(cfg.format).toBe("openai-responses");
     expect(cfg.forceStream).toBe(true);
-    expect(cfg.tokenAuth).toBe("xai-grok-cli");
+    expect(cfg.tokenAuth).toBe("xai-gcli");
 
-    const oauth = PROVIDER_OAUTH["grok-cli"];
+    const oauth = PROVIDER_OAUTH["gcli"];
     expect(oauth.clientId).toBe("b1a00492-073a-47ea-816f-4c329264a828");
     expect(oauth.deviceCodeUrl).toContain("auth.x.ai");
-    expect(oauth.scope).toContain("grok-cli:access");
+    expect(oauth.scope).toContain("gcli:access");
     expect(oauth.scope).toContain("conversations:write");
     expect(oauth.referrer).toBe("grok-build");
 
@@ -34,20 +34,20 @@ describe("grok-cli registry", () => {
   });
 
   it("is listed as oauth provider for dashboard", () => {
-    expect(OAUTH_PROVIDERS["grok-cli"]).toBeTruthy();
-    expect(OAUTH_PROVIDERS["grok-cli"].name).toMatch(/Grok CLI/i);
+    expect(OAUTH_PROVIDERS["gcli"]).toBeTruthy();
+    expect(OAUTH_PROVIDERS["gcli"].name).toMatch(/Grok CLI/i);
   });
 
   it("resolves aliases to provider id", () => {
-    expect(resolveProviderAlias("gcli")).toBe("grok-cli");
-    expect(resolveProviderAlias("gb")).toBe("grok-cli");
-    expect(resolveProviderAlias("grok-build")).toBe("grok-cli");
-    expect(resolveProviderAlias("grok-cli")).toBe("grok-cli");
+    expect(resolveProviderAlias("gcli")).toBe("gcli");
+    expect(resolveProviderAlias("gb")).toBe("gcli");
+    expect(resolveProviderAlias("grok-build")).toBe("gcli");
+    expect(resolveProviderAlias("gcli")).toBe("gcli");
   });
 
   it("routes bare grok-build to the subscription provider", async () => {
     await expect(getModelInfoCore("grok-build", {})).resolves.toEqual({
-      provider: "grok-cli",
+      provider: "gcli",
       model: "grok-build",
     });
   });
@@ -69,8 +69,8 @@ describe("GrokCliExecutor", () => {
   });
 
   it("is registered on executor map (id + aliases)", () => {
-    expect(hasSpecializedExecutor("grok-cli")).toBe(true);
-    expect(getExecutor("grok-cli")).toBeInstanceOf(GrokCliExecutor);
+    expect(hasSpecializedExecutor("gcli")).toBe(true);
+    expect(getExecutor("gcli")).toBeInstanceOf(GrokCliExecutor);
     expect(getExecutor("gcli")).toBeInstanceOf(GrokCliExecutor);
     expect(getExecutor("gb")).toBeInstanceOf(GrokCliExecutor);
   });
@@ -97,8 +97,8 @@ describe("GrokCliExecutor", () => {
     expect(headers.Authorization).toBe("Bearer tok_test");
     expect(headers.Accept).toBe("text/event-stream");
     expect(headers["x-xai-token-auth"]).toBeUndefined();
-    expect(headers["x-grok-client-identifier"]).toBe("grok-shell");
-    expect(headers["x-grok-client-version"]).toBe("0.2.99");
+    expect(headers["x-gclient-identifier"]).toBe("grok-shell");
+    expect(headers["x-gclient-version"]).toBe("0.2.99");
     expect(headers["x-grok-session-id"]).toBe("sess-abc");
     expect(headers["x-grok-conv-id"]).toBe("sess-abc");
     expect(headers["x-grok-req-id"]).toBe("req-xyz");

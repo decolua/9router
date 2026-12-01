@@ -1,9 +1,10 @@
 export default {
-  id: "opencode-v2",
+  id: "oc2",
+  alias: "oc2",
+  aliases: ["oc2", "opencode-v2"],
+  uiAlias: "oc2",
   priority: 39,
   hasFree: true,
-  alias: "oc2",
-  uiAlias: "oc2",
   hidden: true,
   display: {
     name: "OpenCode Free",

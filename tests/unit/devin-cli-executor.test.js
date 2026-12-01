@@ -358,7 +358,7 @@ describe("DevinCliExecutor ACP session/new", () => {
     expect(child.opts.env.DEVIN_PERMISSION_MODE).toBe("bypass");
   });
 
-  it("does not inject WINDSURF_API_KEY - devin-cli uses stored CLI creds (devin auth login)", async () => {
+  it("does not inject WINDSURF_API_KEY - dv uses stored CLI creds (devin auth login)", async () => {
     // Provider is noAuth; devin must fall back to ~/.local/share/devin/credentials.toml.
     // Injecting a bogus WINDSURF_API_KEY makes devin reject stored creds → -32000.
     const { child } = await runExecute({ accessToken: "bogus-token", apiKey: "bogus-key" });
@@ -429,7 +429,7 @@ describe("DevinCliExecutor ACP session/new", () => {
     // XDG_CONFIG_HOME set so devin loads the generated config.
     expect(child.opts.env.XDG_CONFIG_HOME).toBeTruthy();
     // Static MCP bridge script written to disk.
-    const scriptPath = path.join(os.tmpdir(), "9router-devin-client-tools.mjs");
+    const scriptPath = path.join(os.tmpdir(), "9router-dvent-tools.mjs");
     expect(fs.existsSync(scriptPath)).toBe(true);
     expect(fs.readFileSync(scriptPath, "utf8")).toContain("clientTools");
     expect(fs.readFileSync(scriptPath, "utf8")).toContain("DEVIN_MCP_TOOLS");

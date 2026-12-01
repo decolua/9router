@@ -1,7 +1,7 @@
 /**
  * CodeBuddy CN usage handler
  *
- * Scoped to the "codebuddy-cn" provider specifically - a future "codebuddy-intl"
+ * Scoped to the "cbcn" provider specifically - a future "cbai"
  * variant would get its own handler/endpoint, so keep this CN-only.
  *
  * Quota lives behind a Tencent billing endpoint (POST, payload wrapped twice
@@ -23,7 +23,7 @@ import { proxyAwareFetch } from "../../utils/proxyFetch.js";
 import { PROVIDERS } from "../../providers/index.js";
 import { U, parseResetTime } from "./shared.js";
 
-const PROVIDER_ID = "codebuddy-cn";
+const PROVIDER_ID = "cbcn";
 
 // Prefer the *Precise string fields (exact), fall back to the numeric ones.
 function num(precise, plain) {
@@ -142,5 +142,5 @@ export async function getCodeBuddyCnUsage(accessToken, apiKey, providerSpecificD
 }
 
 export async function getCodeBuddyIntlUsage(accessToken, apiKey, providerSpecificData, proxyOptions = null) {
-  return getCodeBuddyUsage("codebuddy-intl", accessToken, apiKey, providerSpecificData, proxyOptions);
+  return getCodeBuddyUsage("cbai", accessToken, apiKey, providerSpecificData, proxyOptions);
 }

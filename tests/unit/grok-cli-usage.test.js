@@ -58,15 +58,15 @@ const USER_PROFILE = {
   subscriptionTier: null,
 };
 
-describe("grok-cli registry usage flag", () => {
+describe("gcli registry usage flag", () => {
   it("exposes transport.usage urls", () => {
-    const cfg = PROVIDERS["grok-cli"];
+    const cfg = PROVIDERS["gcli"];
     expect(cfg.usage?.url).toContain("/v1/billing");
     expect(cfg.usage?.userUrl).toContain("/v1/user");
   });
 
   it("is listed in USAGE_SUPPORTED_PROVIDERS", () => {
-    expect(USAGE_SUPPORTED_PROVIDERS).toContain("grok-cli");
+    expect(USAGE_SUPPORTED_PROVIDERS).toContain("gcli");
   });
 });
 
@@ -235,7 +235,7 @@ const EMPTY_GRPC_WEB_FRAME = Buffer.from([0, 0, 0, 0, 0]);
 const GRPC_CREDITS_URL =
   "https://grok.com/grok_api_v2.GrokBuildBilling/GetGrokCreditsConfig";
 
-describe("getUsageForProvider(grok-cli)", () => {
+describe("getUsageForProvider(gcli)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -246,7 +246,7 @@ describe("getUsageForProvider(grok-cli)", () => {
       .mockResolvedValueOnce(jsonResponse(USER_PROFILE));
 
     const usage = await getUsageForProvider({
-      provider: "grok-cli",
+      provider: "gcli",
       accessToken: "test-token",
       providerSpecificData: {
         email: "user@example.com",
@@ -271,9 +271,9 @@ describe("getUsageForProvider(grok-cli)", () => {
     const billingCall = proxyAwareFetch.mock.calls[0];
     expect(billingCall[0]).toContain("/v1/billing");
     expect(billingCall[1].headers.Authorization).toBe("Bearer test-token");
-    expect(billingCall[1].headers["x-xai-token-auth"]).toBe("xai-grok-cli");
-    expect(billingCall[1].headers["x-grok-client-version"]).toBe("0.2.99");
-    expect(billingCall[1].headers["x-grok-client-identifier"]).toBe("grok-shell");
+    expect(billingCall[1].headers["x-xai-token-auth"]).toBe("xai-gcli");
+    expect(billingCall[1].headers["x-gclient-version"]).toBe("0.2.99");
+    expect(billingCall[1].headers["x-gclient-identifier"]).toBe("grok-shell");
     expect(billingCall[1].headers["x-userid"]).toBe(
       "d84768dd-224d-4052-ba49-0d336fa9160c",
     );
@@ -287,7 +287,7 @@ describe("getUsageForProvider(grok-cli)", () => {
       .mockResolvedValueOnce(jsonResponse(USER_PROFILE));
 
     const usage = await getUsageForProvider({
-      provider: "grok-cli",
+      provider: "gcli",
       accessToken: "expired",
     });
 
@@ -302,7 +302,7 @@ describe("getUsageForProvider(grok-cli)", () => {
       .mockResolvedValueOnce(jsonResponse(USER_PROFILE));
 
     const usage = await getUsageForProvider({
-      provider: "grok-cli",
+      provider: "gcli",
       accessToken: "test-token",
     });
 
@@ -334,7 +334,7 @@ describe("getUsageForProvider(grok-cli)", () => {
       .mockResolvedValueOnce(binaryResponse(buildCreditsResponseBuffer(0.35, resetSeconds, resetNanos)));
 
     const usage = await getUsageForProvider({
-      provider: "grok-cli",
+      provider: "gcli",
       accessToken,
     });
 
@@ -370,7 +370,7 @@ describe("getUsageForProvider(grok-cli)", () => {
       .mockResolvedValueOnce(binaryResponse(Buffer.alloc(0), 500));
 
     const usage = await getUsageForProvider({
-      provider: "grok-cli",
+      provider: "gcli",
       accessToken: "test-token",
     });
 
@@ -391,7 +391,7 @@ describe("getUsageForProvider(grok-cli)", () => {
       .mockRejectedValueOnce(new Error("network down"));
 
     const usage = await getUsageForProvider({
-      provider: "grok-cli",
+      provider: "gcli",
       accessToken: "test-token",
     });
 
@@ -400,9 +400,9 @@ describe("getUsageForProvider(grok-cli)", () => {
   });
 });
 
-describe("parseQuotaData(grok-cli)", () => {
+describe("parseQuotaData(gcli)", () => {
   it("forwards remainingPercentage for dashboard bars", () => {
-    const rows = parseQuotaData("grok-cli", {
+    const rows = parseQuotaData("gcli", {
       plan: "Grok Code",
       quotas: {
         "On-demand": {

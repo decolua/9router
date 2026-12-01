@@ -1,13 +1,11 @@
 import { CLAUDE_API_HEADERS } from "../shared.js";
 
 export default {
-  id: "xiaomi-tokenplan",
-  priority: 300,
-  alias: "xiaomi-tokenplan",
-  aliases: [
-    "xmtp",
-  ],
+  id: "xmtp",
+  alias: "xmtp",
+  aliases: ["xmtp", "xiaomi-tokenplan"],
   uiAlias: "xmtp",
+  priority: 300,
   display: {
     name: "Xiaomi MiMo (Token Plan)",
     icon: "smart_toy",

@@ -1,11 +1,9 @@
 export default {
-  id: "vertex-partner",
-  priority: 260,
-  alias: "vertex-partner",
-  aliases: [
-    "vxp",
-  ],
+  id: "vxp",
+  alias: "vxp",
+  aliases: ["vxp", "vertex-partner"],
   uiAlias: "vxp",
+  priority: 260,
   display: {
     name: "Vertex Partner",
     icon: "cloud",

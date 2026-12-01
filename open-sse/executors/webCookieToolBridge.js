@@ -9,7 +9,7 @@
 // and the model's reply is parsed back into standard `tool_calls`, so the client
 // sees ordinary OpenAI output and its own handlers run unchanged.
 //
-// The prompt shape follows zexadev/gemini-web2api-go (internal/app/messages.go):
+// The prompt shape follows zexadev/gweb2api-go (internal/app/messages.go):
 //   1. a leading "[System instruction]: You have access to tools" block that
 //      carries the schema and the tool_choice rule (none / auto / required /
 //      a forced function name), then
@@ -436,7 +436,7 @@ export function buildWebToolPrompt(messages, body, options = {}) {
     buildToolInstructions(body, style),
     renderToolTranscript(messages || [], style),
     buildToolReminder(style, { mode, forced }),
-  ].filter((part) => part && part.trim());
+  ].flat().filter((part) => typeof part === "string" && part.trim());
   return { prompt: parts.join("\n\n"), toolMode: true };
 }
 

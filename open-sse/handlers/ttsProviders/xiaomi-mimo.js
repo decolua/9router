@@ -10,7 +10,7 @@ const DEFAULT_VOICE = "mimo_default";
 
 export default {
   synthesize(text, model, credentials, responseFormat, { style, language } = {}) {
-    if (!credentials?.apiKey) throw new Error("xiaomi-mimo API key required");
+    if (!credentials?.apiKey) throw new Error("mimo API key required");
     return synthesizeMiMo(text, model, credentials.apiKey, style, language);
   },
 };

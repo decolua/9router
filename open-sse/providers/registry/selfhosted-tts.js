@@ -1,5 +1,5 @@
 // Self-hosted, OpenAI-compatible text-to-speech (Kokoro-FastAPI, openedai-speech,
-// vLLM-served TTS, ...) - the TTS counterpart of selfhosted-stt.
+// vLLM-served TTS, ...) - the TTS counterpart of selfhostedstt.
 //
 // Every other self-hostable TTS provider here (coqui, tortoise) carries a FIXED
 // localhost baseUrl in its registry entry and `authType: "none"`, and the generic
@@ -10,10 +10,12 @@
 // connection a credentials record, which is where providerSpecificData.baseUrl
 // lives. Local servers ignore the key; any non-empty value works.
 export default {
-  id: "selfhosted-tts",
+  id: "selfhostedtts",
+  alias: "selfhostedtts",
+  aliases: ["selfhostedtts", "selfhosted-tts"],
+  uiAlias: "selfhostedtts",
   priority: 50,
   hasFree: true,
-  alias: "selfhosted-tts",
   display: {
     name: "Self-hosted TTS",
     icon: "cloud",

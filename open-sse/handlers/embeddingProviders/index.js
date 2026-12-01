@@ -7,9 +7,9 @@ import selfhostedEmbedding from "./selfhostedEmbedding.js";
 import ollamaLocal from "./ollamaLocal.js";
 
 const OPENAI_COMPAT_PROVIDERS = [
-  "openai", "openrouter", "mistral", "voyage-ai", "fireworks",
-  "together", "nebius", "nvidia", "jina-ai",
-  "vercel-ai-gateway",
+  "openai", "openrouter", "mistral", "voyage", "fireworks",
+  "together", "nebius", "nvidia", "jina",
+  "vercel",
 ];
 
 const ADAPTERS = {
@@ -22,8 +22,8 @@ const ADAPTERS = {
   // to api.openai.com when no baseUrl is set, which under a provider called
   // "Self-hosted Embedding" means silently shipping the input and API key to
   // OpenAI. selfhostedEmbedding refuses instead.
-  "selfhosted-embedding": selfhostedEmbedding,
-  "ollama-local": ollamaLocal,
+  "selfhostedembedding": selfhostedEmbedding,
+  "ollamalocal": ollamaLocal,
 };
 
 export function getEmbeddingAdapter(provider) {

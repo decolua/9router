@@ -1,6 +1,6 @@
 // Amazon Quick (AWS) — native OAuth provider over the Quick bidi chat
 // WebSocket. Protocol reverse-engineered from the desktop app (v1.2.4660);
-// wire spec + pitfalls: magpie-aws-quick PROTOCOL.md.
+// wire spec + pitfalls: magpie-aq PROTOCOL.md.
 //
 // There is no OpenAI-shaped HTTP endpoint upstream: AwsQuickExecutor owns the
 // whole request (WS turn → OpenAI SSE), so transport only carries the format
@@ -14,9 +14,11 @@
 // (verified via turn_usage.context_window).
 
 export default {
-  id: "aws-quick",
-  priority: 10,
+  id: "aq",
   alias: "aq",
+  aliases: ["aq", "aws-quick"],
+  uiAlias: "aq",
+  priority: 10,
   display: {
     name: "Amazon Quick",
     icon: "cloud",

@@ -363,7 +363,7 @@ function dropAdaptiveReasoningEffort(body) {
 
 export class OpenCodeV2Executor extends BaseExecutor {
   constructor() {
-    super("opencode-v2", PROVIDERS["opencode-v2"]);
+    super("oc2", PROVIDERS["oc2"]);
   }
 
   prepareRequestCredentials({ body, credentials, providerSessionId, clientTool } = {}) {

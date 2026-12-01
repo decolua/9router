@@ -1,6 +1,6 @@
 // OpenAI tools ⇄ Quick text convention.
 //
-// Ported from magpie-aws-quick lib/tools.mjs (MIT). Quick's bidi protocol has
+// Ported from magpie-aq lib/tools.mjs (MIT). Quick's bidi protocol has
 // no client-tool channel: its agent runtime owns the tool loop and executes
 // ITS tools server-side (tool_start/tool_arguments/tool_result events;
 // message_complete.tool_calls stays empty). But the underlying model will

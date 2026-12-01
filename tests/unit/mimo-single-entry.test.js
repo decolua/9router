@@ -2,7 +2,7 @@
  * One MiMo free channel, one registry entry.
  *
  * Xiaomi's free MiMo service has one anonymous endpoint, and 9router now
- * serves it as `mimocode`. Two entries pointing at it (`mimo-free`/mmf plus
+ * serves it as `mimocode`. Two entries pointing at it (`mmfree`/mmf plus
  * `mimocode`) published the same mimo-auto model twice and put a near-duplicate
  * label ("MiMo Code Free" beside "MiMoCode Free") in the usage provider
  * dropdown, which reads ids straight out of AI_PROVIDERS.
@@ -26,8 +26,8 @@ describe("mimo free channel has a single registry entry", () => {
     expect(REGISTRY.filter((r) => r.id === "mimocode")).toHaveLength(1);
   });
 
-  it("the retired mimo-free entry is gone from the registry", () => {
-    expect(REGISTRY.filter((r) => r.id === "mimo-free")).toHaveLength(0);
+  it("the retired mmfree entry is gone from the registry", () => {
+    expect(REGISTRY.filter((r) => r.id === "mmfree")).toHaveLength(0);
   });
 
   it("no registry entry publishes mimo-auto under the retired mmf alias", () => {
@@ -51,7 +51,7 @@ describe("mimo free channel has a single registry entry", () => {
 });
 
 describe("retired ids still route to the free channel", () => {
-  for (const id of ["mimocode", "mimocode-free", "mmf", "mimo-free"]) {
+  for (const id of ["mimocode", "mimocode-free", "mmf", "mmfree"]) {
     it(`${id} uses the MiMo free executor`, () => {
       expect(getExecutor(id)).toBeInstanceOf(MimoFreeExecutor);
     });

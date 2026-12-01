@@ -17,14 +17,14 @@ function langName(code) {
 /**
  * GET /api/media-providers/tts/voices
  * Query:
- *   ?provider=edge-tts | local-device | elevenlabs  (default: edge-tts)
+ *   ?provider=edgetts | localdevice | elevenlabs  (default: edgetts)
  *   ?lang=en     (optional filter by lang code)
  *   ?apiKey=xxx  (required for elevenlabs)
  */
 export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url);
-    const provider   = searchParams.get("provider") || "edge-tts";
+    const provider   = searchParams.get("provider") || "edgetts";
     const langFilter = searchParams.get("lang");
     const apiKey     = searchParams.get("apiKey");
 
@@ -38,7 +38,7 @@ export async function GET(request) {
     const useElevenShape = provider === "elevenlabs" || provider === "gemini";
     let voices;
 
-    if (provider === "local-device") {
+    if (provider === "localdevice") {
       voices = raw.map((v) => ({
         id:      v.id,
         name:    v.name,
@@ -62,7 +62,7 @@ export async function GET(request) {
         category: v.category,
       }));
     } else {
-      // edge-tts (default)
+      // edgetts (default)
       voices = raw.map((v) => {
         const [lang, country] = v.Locale.split("-");
         return {

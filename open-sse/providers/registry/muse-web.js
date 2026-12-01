@@ -1,13 +1,11 @@
 export default {
-  id: "muse-web",
+  id: "mu",
+  alias: "mu",
+  aliases: ["mu", "muse-web"],
+  uiAlias: "muse-web",
   priority: 220,
   // Distinct alias: "muse" belongs to the Muse API provider; this cookie/web
   // variant for muse.ai Hatch is addressed by its own id.
-  alias: "muse-web",
-  aliases: [
-    "mu",
-  ],
-  uiAlias: "muse-web",
   display: {
     name: "Muse Web",
     icon: "auto_awesome",

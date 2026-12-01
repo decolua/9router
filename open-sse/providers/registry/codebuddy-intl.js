@@ -1,4 +1,4 @@
-// WorkBuddy AI international (workbuddy.ai) — mirrors codebuddy-cn registry
+// WorkBuddy AI international (workbuddy.ai) — mirrors cbcn registry
 // shape, swapping the Tencent CN domain for the .ai endpoint set. All
 // OAuth/plugin URLs use the /v2/plugin prefix with platform=ide (CN uses
 // platform=CLI).
@@ -12,8 +12,9 @@
 // its side channels (msg-center / conversations); that one does not belong on
 // chat requests.
 export default {
-  id: "codebuddy-intl",
+  id: "cbai",
   alias: "cbai",
+  aliases: ["cbai", "codebuddy-intl"],
   uiAlias: "cbai",
   hidden: false,
   priority: 90,

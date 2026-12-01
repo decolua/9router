@@ -5,7 +5,7 @@ describe("provider custom model rows", () => {
   it("keeps identical model IDs separate per provider", () => {
     const customModels = [
       { providerAlias: "ollama", id: "minimax-m2.5", type: "llm", name: "MiniMax M2.5" },
-      { providerAlias: "opencode-go", id: "minimax-m2.5", type: "llm", name: "MiniMax M2.5" },
+      { providerAlias: "ocg", id: "minimax-m2.5", type: "llm", name: "MiniMax M2.5" },
     ];
 
     expect(getProviderCustomModelRows({ customModels, providerAlias: "ollama" })).toEqual([
@@ -17,11 +17,11 @@ describe("provider custom model rows", () => {
         type: "llm",
       },
     ]);
-    expect(getProviderCustomModelRows({ customModels, providerAlias: "opencode-go" })).toEqual([
+    expect(getProviderCustomModelRows({ customModels, providerAlias: "ocg" })).toEqual([
       {
         id: "minimax-m2.5",
         name: "MiniMax M2.5",
-        fullModel: "opencode-go/minimax-m2.5",
+        fullModel: "ocg/minimax-m2.5",
         source: "custom",
         type: "llm",
       },
@@ -36,7 +36,7 @@ describe("provider custom model rows", () => {
       modelAliases: {
         "custom-a": "ollama/custom-a",
         "legacy-b": "ollama/legacy-b",
-        "other-provider": "opencode-go/legacy-b",
+        "other-provider": "ocg/legacy-b",
       },
       providerAlias: "ollama",
     });

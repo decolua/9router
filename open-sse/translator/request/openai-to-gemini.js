@@ -346,7 +346,7 @@ function wrapInCloudCodeEnvelope(model, geminiCLI, credentials = null, isAntigra
   const envelope = {
     project: projectId,
     model: model,
-    userAgent: isAntigravity ? "antigravity" : "gemini-cli",
+    userAgent: isAntigravity ? "antigravity" : "gc",
     requestId: isAntigravity ? `agent-${generateUUID()}` : generateRequestId(),
     request: {
       sessionId: toNumericSessionId(credentials?._clientSessionId) || (isAntigravity ? deriveSessionId(credentials?.email || credentials?.connectionId) : generateSessionId()),

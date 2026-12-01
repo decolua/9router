@@ -1,9 +1,9 @@
 export default {
-  id: "yuanbao-web",
-  priority: 148,
-  alias: "yuanbao-web",
-  aliases: ["ybw", "tencent-yuanbao"],
+  id: "ybw",
+  alias: "ybw",
+  aliases: ["ybw", "yuanbao-web", "tencent-yuanbao"],
   uiAlias: "ybw",
+  priority: 148,
   display: {
     name: "Tencent Yuanbao Web",
     icon: "bolt",

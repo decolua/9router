@@ -3,7 +3,7 @@
  * Centralized config for TTS provider UI behavior
  */
 export const TTS_PROVIDER_CONFIG = {
-  "google-tts": {
+  "googletts": {
     hasLanguageDropdown: false,
     hasModelSelector: false,
     hasBrowseButton: true,
@@ -36,32 +36,32 @@ export const TTS_PROVIDER_CONFIG = {
     modelKey: "elevenlabs-tts-models",
     apiEndpoint: "/api/media-providers/tts/elevenlabs/voices",
   },
-  "edge-tts": {
+  "edgetts": {
     hasLanguageDropdown: false,
     hasModelSelector: false,
     hasBrowseButton: true,
     voiceSource: "api-language", // from API with language picker
   },
-  "local-device": {
+  "localdevice": {
     hasLanguageDropdown: false,
     hasModelSelector: false,
     hasBrowseButton: true,
     voiceSource: "api-language", // from API with language picker
   },
-  "selfhosted-tts": {
+  "selfhostedtts": {
     hasModelSelector: true,
     hasVoiceIdInput: true,
     hasBrowseButton: false,
     voiceSource: "manual", // model and voice depend on the connected server
   },
-  "ollama-local": {
+  "ollamalocal": {
     hasLanguageDropdown: false,
     hasModelSelector: true,
     hasBrowseButton: false,
     hasVoiceIdInput: true,
     voiceSource: "hardcoded",
-    modelKey: "ollama-local-tts-models",
-    voiceKey: "ollama-local-tts-voices",
+    modelKey: "ollamalocal-tts-models",
+    voiceKey: "ollamalocal-tts-voices",
     voicesPerModel: true,
     defaultVoiceId: "default",
     defaultFormat: "wav",
@@ -139,12 +139,12 @@ export const TTS_PROVIDER_CONFIG = {
     apiEndpoint: "/api/media-providers/tts/minimax/voices",
     defaultVoiceId: "English_expressive_narrator",
   },
-  "minimax-cn": {
+  "minimaxcn": {
     hasModelSelector: true,
     hasBrowseButton: true,
     hasVoiceIdInput: true,
     voiceSource: "api-language",
-    apiEndpoint: "/api/media-providers/tts/minimax/voices?provider=minimax-cn",
+    apiEndpoint: "/api/media-providers/tts/minimax/voices?provider=minimaxcn",
     defaultVoiceId: "English_expressive_narrator",
   },
   "gemini": {
@@ -157,7 +157,7 @@ export const TTS_PROVIDER_CONFIG = {
     voiceKey: "gemini-tts-voices",
     voicesPerModel: true,
   },
-  "xiaomi-mimo": {
+  "mimo": {
     hasLanguageDropdown: false,
     hasModelSelector: true,
     hasBrowseButton: false,
@@ -166,7 +166,7 @@ export const TTS_PROVIDER_CONFIG = {
     hasLanguageHint: true, // language dropdown (Auto-detect default); voices are language-independent
     languageOptions: ["Chinese", "English"],
     voiceSource: "hardcoded",
-    modelKey: "xiaomi-mimo-tts-models",
+    modelKey: "mimo-tts-models",
     voicesPerModel: true,
   },
 };

@@ -70,8 +70,8 @@ const grokCli = {
           Authorization: `Bearer ${tokens.access_token}`,
           Accept: "application/json",
           "User-Agent": "grok-pager/0.2.93 grok-shell/0.2.93 (linux; x86_64)",
-          "x-xai-token-auth": "xai-grok-cli",
-          "x-grok-client-version": "0.2.93",
+          "x-xai-token-auth": "xai-gcli",
+          "x-gclient-version": "0.2.93",
         },
       });
       if (res.ok) return { user: await res.json() };

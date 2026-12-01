@@ -1,4 +1,4 @@
-// veoaifree-web image adapter — delegates to the executor's nano-banana
+// veoaifreeweb image adapter — delegates to the executor's nano-banana
 // generator (no auth, ~6 requests/hour per IP).
 import { nowSec } from "./_base.js";
 import { getExecutor } from "../../executors/index.js";
@@ -13,8 +13,8 @@ export default {
   normalize: (responseBody) => responseBody,
 
   async executeViaExecutor(model, body, credentials, log) {
-    const executor = getExecutor("veoaifree-web");
-    if (!executor) throw new Error("veoaifree-web executor not found");
+    const executor = getExecutor("veoaifreeweb");
+    if (!executor) throw new Error("veoaifreeweb executor not found");
 
     const media = await executor.generateMedia({
       prompt: body.prompt,

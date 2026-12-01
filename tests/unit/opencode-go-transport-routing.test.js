@@ -1,4 +1,4 @@
-// Offline routing matrix for opencode-go models.
+// Offline routing matrix for ocg models.
 //
 // Drives the REAL handleChatCore guard + targetFormat resolution (open-sse/handlers/chatCore.js:86-94)
 // end-to-end; only the executor's HTTP response is mocked. The assertion target is
@@ -109,12 +109,12 @@ async function route(model, sourceFormat) {
   const credentials = { apiKey: "test-key", providerSpecificData: {} };
   const result = await handleChatCore({
     body: {
-      model: `opencode-go/${model}`,
+      model: `ocg/${model}`,
       stream: false,
       max_tokens: 16,
       messages: [{ role: "user", content: "hi" }],
     },
-    modelInfo: { provider: "opencode-go", model },
+    modelInfo: { provider: "ocg", model },
     credentials,
     connectionId: "ocg-route-test",
     sourceFormatOverride: sourceFormat,
@@ -125,7 +125,7 @@ async function route(model, sourceFormat) {
   return { result, runtimeTransport: creds.runtimeTransport ?? null };
 }
 
-describe("opencode-go DeepSeek endpoint matrix (via real handleChatCore)", () => {
+describe("ocg DeepSeek endpoint matrix (via real handleChatCore)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -144,7 +144,7 @@ describe("opencode-go DeepSeek endpoint matrix (via real handleChatCore)", () =>
   }
 });
 
-describe("opencode-go thinking-suffix guard (regression)", () => {
+describe("ocg thinking-suffix guard (regression)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -177,7 +177,7 @@ describe("opencode-go thinking-suffix guard (regression)", () => {
 // claude-haiku-5-5 is /messages-only upstream: /chat/completions answers
 // "ModelProtocolUnsupported". Every client wire must therefore land on /messages —
 // claude directly, openai/responses through the declared targetFormat fallback.
-describe("opencode-go claude-haiku-5-5 is pinned to /messages for every client wire", () => {
+describe("ocg claude-haiku-5-5 is pinned to /messages for every client wire", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });

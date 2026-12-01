@@ -35,7 +35,7 @@ function nativeSession(headers) {
 function translatedSession(sessionId, clientTool) {
   const digest = crypto
     .createHash("sha256")
-    .update(`opencode-go\0${clientTool || "generic"}\0${sessionId}`)
+    .update(`ocg\0${clientTool || "generic"}\0${sessionId}`)
     .digest("hex")
     .slice(0, 32);
   return `ses_${digest}`;
@@ -44,7 +44,7 @@ function translatedSession(sessionId, clientTool) {
 // Responses-only per the provider registry (grok-4.6, gpt-5.6-luna, muse-spark, …),
 // including the family-regex fallback for passthrough ids - never hardcode model ids here.
 function isResponsesModel(model) {
-  return getModelTargetFormat("opencode-go", model) === FORMATS.OPENAI_RESPONSES;
+  return getModelTargetFormat("ocg", model) === FORMATS.OPENAI_RESPONSES;
 }
 
 // Flatten Chat Completions tool declarations into the Responses flat shape and
@@ -112,7 +112,7 @@ function sanitizeResponsesItems(body) {
 
 export class OpenCodeGoExecutor extends DefaultExecutor {
   constructor() {
-    super("opencode-go");
+    super("ocg");
   }
 
   buildUrl(model, stream, urlIndex = 0, credentials = null) {
@@ -128,7 +128,7 @@ export class OpenCodeGoExecutor extends DefaultExecutor {
       headers: sourceCredentials.rawHeaders,
       body,
       connectionId: sourceCredentials.connectionId,
-      scope: "opencode-go",
+      scope: "ocg",
     });
 
     return {

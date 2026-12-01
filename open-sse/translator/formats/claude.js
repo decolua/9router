@@ -191,7 +191,7 @@ function buildThinkingPlaceholder(provider, unsigned = false) {
   // DeepSeek's Anthropic-compatible endpoint requires a thinking block in
   // thinking mode, but it does not need Anthropic's signed-thinking fallback.
   // The same applies to DeepSeek models served through other providers'
-  // Claude transports (opencode-go /messages).
+  // Claude transports (ocg /messages).
   if (provider !== "deepseek" && !unsigned) {
     block.signature = DEFAULT_THINKING_CLAUDE_SIGNATURE;
   }
@@ -617,7 +617,7 @@ export function prepareClaudeRequest(body, provider = null, apiKey = null, conne
     // they get the identical keep/placeholder handling below.
     const deepSeekServed =
       provider === "deepseek" ||
-      (provider === "opencode-go" && isDeepSeekModel(body?.model));
+      (provider === "ocg" && isDeepSeekModel(body?.model));
 
     // Pass 2 (reverse): add cache_control to last assistant + handle thinking for Anthropic
     let lastAssistantProcessed = false;
@@ -645,7 +645,7 @@ export function prepareClaudeRequest(body, provider = null, apiKey = null, conne
 
           // Claude native: preserve valid signatures, drop invalid blocks.
           // anthropic-compatible: replace with default (safe fallback for lenient upstreams).
-          // DeepSeek (official + opencode-go models): keep existing thinking as-is;
+          // DeepSeek (official + ocg models): keep existing thinking as-is;
           // add an unsigned placeholder only if missing.
           // Every branch: a block with no visible thinking text goes — the upstream
           // Messages API rejects it outright (400 "each thinking block must contain

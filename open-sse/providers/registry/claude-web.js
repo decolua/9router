@@ -1,9 +1,9 @@
 export default {
-  id: "claude-web",
-  priority: 144,
-  alias: "claude-web",
-  aliases: ["cw", "claude-cookie"],
+  id: "cw",
+  alias: "cw",
+  aliases: ["cw", "claude-web", "claude-cookie"],
   uiAlias: "cw",
+  priority: 144,
   display: {
     name: "Claude Web",
     icon: "bolt",

@@ -6,7 +6,7 @@ import { classifyOAuthProbeResult } from "../../src/app/api/providers/[id]/test/
 import { PROVIDERS } from "../../open-sse/providers/index.js";
 
 const GROK_CLI_PROBE = {
-  url: PROVIDERS["grok-cli"]?.userUrl || "https://cli-chat-proxy.grok.com/v1/user",
+  url: PROVIDERS["gcli"]?.userUrl || "https://cli-chat-proxy.grok.com/v1/user",
   method: "GET",
   acceptStatuses: [402],
   softFailMessage: {
@@ -14,7 +14,7 @@ const GROK_CLI_PROBE = {
   },
 };
 
-describe("classifyOAuthProbeResult (grok-cli)", () => {
+describe("classifyOAuthProbeResult (gcli)", () => {
   it("treats 200 as hard success", () => {
     const r = classifyOAuthProbeResult({ ok: true, status: 200 }, GROK_CLI_PROBE, "");
     expect(r).toEqual({ valid: true, error: null, soft: false });

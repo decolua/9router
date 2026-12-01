@@ -4,7 +4,7 @@ import { createProviderConnection } from "@/models";
 export const dynamic = "force-dynamic";
 
 /**
- * POST /api/oauth/xiaomi-mimo/api-key
+ * POST /api/oauth/mimo/api-key
  * Import a Xiaomi MiMo API key manually (or from auto-import).
  * The key is validated against the models endpoint, then stored.
  *
@@ -58,14 +58,14 @@ export async function POST(request) {
 
     if (key && !validated) {
       // Soft-fail: store the key but mark as untested
-      console.log("[xiaomi-mimo] key validation failed, storing as untested");
+      console.log("[mimo] key validation failed, storing as untested");
     }
 
     // Dedup: same uid, same key, or same session identity+region
     const { getProviderConnections, updateProviderConnection } = await import("@/models");
     const normRegion = (typeof region === "string" && region) || undefined;
     const existing = (await getProviderConnections()).find(
-      (c) => c.provider === "xiaomi-mimo" && (
+      (c) => c.provider === "mimo" && (
         (uid && c.email === `${uid}@xiaomi`) ||
         (key && c.accessToken === key) ||
         (sessionOnly && mimoUserId &&
@@ -105,7 +105,7 @@ export async function POST(request) {
     }
 
     const connection = await createProviderConnection({
-      provider: "xiaomi-mimo",
+      provider: "mimo",
       // "oauth" is the official authType for imported credential connections
       // ([action]/route.js) - the list card and filters key off it; never
       // invent new values ("session" hid the row from the provider card).

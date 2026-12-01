@@ -33,7 +33,7 @@ import { getScheduleSlotLabels } from "@/shared/services/quotaPingSchedule";
 
 const ONE_BY_ONE_DELAY_MS = 1000;
 
-const MCODE_LEASE_PROVIDERS = new Set(["minimax-code", "minimax-code-global"]);
+const MCODE_LEASE_PROVIDERS = new Set(["mm", "mmg"]);
 
 const AUTO_PING_SETTINGS_KEYS = {
   claude: "claudeAutoPing",
@@ -149,7 +149,7 @@ export default function ProviderDetailPage() {
       }
     }
     // Xiaomi Desktop: auto-import local credentials first, OAuth as fallback
-    if (providerId === "xiaomi-mimo") {
+    if (providerId === "mimo") {
       setShowXiaomiMimoModal(true);
       return;
     }
@@ -216,13 +216,13 @@ export default function ProviderDetailPage() {
   const hasDualAuthModes = !isCompatible && isOAuth && supportsApiKeyAuth;
   const oauthConnectionLabel =
     providerId === "xai" ? "Grok Build OAuth"
-    : providerId === "grok-cli" ? "Grok CLI Device Login"
+    : providerId === "gcli" ? "Grok CLI Device Login"
     : providerId === "kimi" ? "Kimi Coding OAuth"
     : "OAuth";
   const apiKeyConnectionLabel =
     providerId === "xai" ? "xAI API Key"
     : providerId === "kimi" ? "Kimi API Key"
-    : (providerId === "qoder" || providerId === "qoder-cn") ? "PAT"
+    : (providerId === "qoder" || providerId === "qdcn") ? "PAT"
     : "API Key";
   // Resolve suffix "(level)" for a model when a thinking level is picked and the model supports it.
   const resolveThinkingSuffix = (modelId) => {
@@ -821,9 +821,9 @@ export default function ProviderDetailPage() {
           progress: Math.round(((index + 1) / models.length) * 100),
         });
         
-        // Qoder model ID format may be "qoder/auto", "qoder-cn/auto" or "auto",
+        // Qoder model ID format may be "qoder/auto", "qdcn/auto" or "auto",
         // need to remove the provider prefix before storing.
-        const cleanModelId = modelId.replace(/^(qoder-cn|qoder)\//, "");
+        const cleanModelId = modelId.replace(/^(qdcn|qoder)\//, "");
         const alreadyExists = customModels.some(
           (entry) => entry.providerAlias === providerStorageAlias && entry.id === cleanModelId && (entry.kind || entry.type || "llm") === "llm"
         ) || Object.values(modelAliases).includes(`${providerStorageAlias}/${cleanModelId}`);
@@ -1474,8 +1474,8 @@ export default function ProviderDetailPage() {
           Add Model
         </button>
 
-        {/* Import Qoder models button - only show for qoder/qoder-cn provider */}
-        {(providerId === "qoder" || providerId === "qoder-cn") && connections.some((conn) => conn.isActive !== false) && (
+        {/* Import Qoder models button - only show for qoder/qdcn provider */}
+        {(providerId === "qoder" || providerId === "qdcn") && connections.some((conn) => conn.isActive !== false) && (
           <button
             onClick={handleImportQoderModels}
             disabled={importingQoderModels}
@@ -2116,7 +2116,7 @@ export default function ProviderDetailPage() {
                         {translate("Bulk Add")}
                       </Button>
                     )}
-                    {providerId === "grok-cli" && (
+                    {providerId === "gcli" && (
                       <Button size="sm" icon="playlist_add_check" variant="secondary" onClick={() => setShowBulkImportGrokCli(true)}>
                         {translate("Bulk Add")}
                       </Button>
@@ -2193,7 +2193,7 @@ export default function ProviderDetailPage() {
                       {translate("Bulk Add")}
                     </Button>
                   )}
-                  {providerId === "grok-cli" && (
+                  {providerId === "gcli" && (
                     <Button
                       size="sm"
                       icon="playlist_add_check"
@@ -2520,7 +2520,7 @@ export default function ProviderDetailPage() {
         />
       )}
 
-      {providerId === "grok-cli" && (
+      {providerId === "gcli" && (
         <BulkImportGrokCliModal
           isOpen={showBulkImportGrokCli}
           onClose={() => setShowBulkImportGrokCli(false)}

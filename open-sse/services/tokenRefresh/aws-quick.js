@@ -1,6 +1,6 @@
 // Amazon Quick (AWS) token refresh.
 //
-// Ported from magpie-aws-quick lib/oauth.mjs refreshSession() (MIT). AWS's
+// Ported from magpie-aq lib/oauth.mjs refreshSession() (MIT). AWS's
 // OIDC endpoint answers camelCase JSON ({accessToken, refreshToken, expiresIn})
 // — the same dialect Kiro's AWS SSO refresh uses — and ROTATES the refresh
 // token on EVERY refresh, so the rotated value must reach the connection row
@@ -47,11 +47,11 @@ async function resolveTokenEndpoint(issuerUrl, region, log) {
  */
 export async function refreshAwsQuickToken(refreshToken, providerSpecificData, log) {
   if (!refreshToken) return null;
-  return dedupRefresh("aws-quick", refreshToken, async () => {
+  return dedupRefresh("aq", refreshToken, async () => {
     try {
       const psd = providerSpecificData || {};
       if (!psd.clientId || !psd.clientSecret) {
-        log?.warn?.("TOKEN_REFRESH", "aws-quick refresh skipped: providerSpecificData is missing clientId/clientSecret");
+        log?.warn?.("TOKEN_REFRESH", "aq refresh skipped: providerSpecificData is missing clientId/clientSecret");
         return null;
       }
       const endpoint = await resolveTokenEndpoint(psd.issuerUrl, psd.region, log);
@@ -77,7 +77,7 @@ export async function refreshAwsQuickToken(refreshToken, providerSpecificData, l
 
       if (!response.ok) {
         const errorText = await response.text().catch(() => "");
-        log?.error?.("TOKEN_REFRESH", "Failed to refresh aws-quick token", {
+        log?.error?.("TOKEN_REFRESH", "Failed to refresh aq token", {
           status: response.status,
           error: errorText.slice(0, 500),
         });
@@ -90,11 +90,11 @@ export async function refreshAwsQuickToken(refreshToken, providerSpecificData, l
       const idToken = tokens.idToken || tokens.id_token || "";
       const accessToken = idToken || tokens.accessToken || tokens.access_token || "";
       if (!accessToken) {
-        log?.error?.("TOKEN_REFRESH", "aws-quick refresh returned no accessToken/idToken");
+        log?.error?.("TOKEN_REFRESH", "aq refresh returned no accessToken/idToken");
         return null;
       }
 
-      log?.info?.("TOKEN_REFRESH", "Successfully refreshed aws-quick token", {
+      log?.info?.("TOKEN_REFRESH", "Successfully refreshed aq token", {
         hasNewRefreshToken: !!(tokens.refreshToken || tokens.refresh_token),
         expiresIn: tokens.expiresIn ?? tokens.expires_in,
       });
@@ -108,7 +108,7 @@ export async function refreshAwsQuickToken(refreshToken, providerSpecificData, l
         expiresIn: tokens.expiresIn ?? tokens.expires_in,
       };
     } catch (error) {
-      log?.error?.("TOKEN_REFRESH", `Error refreshing aws-quick token: ${error.message}`);
+      log?.error?.("TOKEN_REFRESH", `Error refreshing aq token: ${error.message}`);
       return null;
     }
   }, log);

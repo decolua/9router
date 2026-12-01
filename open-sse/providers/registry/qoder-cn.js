@@ -1,8 +1,9 @@
 export default {
-  id: "qoder-cn",
-  priority: 30,
+  id: "qdcn",
   alias: "qdcn",
+  aliases: ["qdcn", "qoder-cn"],
   uiAlias: "qdcn",
+  priority: 30,
   display: {
     name: "Qoder CN",
     icon: "water_drop",

@@ -1,9 +1,11 @@
 import { CLAUDE_API_HEADERS } from "../shared.js";
 
 export default {
-  id: "minimax-cn",
+  id: "minimaxcn",
+  alias: "minimaxcn",
+  aliases: ["minimaxcn", "minimax-cn"],
+  uiAlias: "minimaxcn",
   priority: 190,
-  alias: "minimax-cn",
   display: {
     name: "Minimax (China)",
     icon: "memory",

@@ -20,17 +20,17 @@
 // profile badge) - do not add it here.
 
 export const COOKIE_CAPTURE = {
-  "gemini-web": {
+  "gweb": {
     label: "Capture from Gemini",
     domains: ["gemini.google.com"],
     cookies: ["__Secure-1PSID", "__Secure-1PSIDTS"],
   },
-  "claude-web": {
+  "cw": {
     label: "Capture from Claude",
     domains: ["claude.ai"],
     cookies: ["sessionKey", "cf_clearance"],
   },
-  "grok-web": {
+  "gw": {
     label: "Capture from Grok",
     domains: ["grok.com"],
     cookies: ["sso"],
@@ -40,7 +40,7 @@ export const COOKIE_CAPTURE = {
     domains: ["poe.com"],
     cookies: ["p-b"],
   },
-  "perplexity-web": {
+  "pw": {
     label: "Capture from Perplexity",
     domains: ["perplexity.ai"],
     cookies: ["__Secure-next-auth.session-token"],
@@ -65,7 +65,7 @@ export const COOKIE_CAPTURE = {
     domains: ["puter.com"],
     cookies: ["puter_auth_token"],
   },
-  "api-airforce": {
+  "af": {
     label: "Capture from API Airforce",
     domains: ["api.airforce"],
     cookies: ["airforce_session"],
@@ -89,7 +89,7 @@ export const COOKIE_CAPTURE = {
     authorization: true,
     mode: "bare",
   },
-  "deepseek-web": {
+  "dsw": {
     label: "Capture from DeepSeek",
     domains: ["chat.deepseek.com"],
     localStorage: ["userToken"],

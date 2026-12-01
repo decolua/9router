@@ -1,6 +1,8 @@
 export default {
-  id: "google-tts",
-  alias: "google-tts",
+  id: "googletts",
+  alias: "googletts",
+  aliases: ["googletts", "google-tts"],
+  uiAlias: "googletts",
   display: {
     name: "Google TTS",
     icon: "record_voice_over",
@@ -15,10 +17,10 @@ export default {
   mediaPriority: 5,
   noAuth: true,
   ttsConfig: {
-    baseUrl: "google-tts",
+    baseUrl: "googletts",
     authType: "none",
     authHeader: "none",
-    format: "google-tts",
+    format: "googletts",
     models: []
   }
 };

@@ -51,10 +51,10 @@ describe("model routing", () => {
       baseUrl: "https://compatible.test/v1",
     });
 
-    await expect(ctx.getModelInfo("cf/@cf/black-forest-labs/flux-2-klein-9b"))
+    await expect(ctx.getModelInfo("cf/@cf/bfl/flux-2-klein-9b"))
       .resolves.toEqual({
-        provider: "cloudflare-ai",
-        model: "@cf/black-forest-labs/flux-2-klein-9b",
+        provider: "cf",
+        model: "@cf/bfl/flux-2-klein-9b",
       });
   });
 

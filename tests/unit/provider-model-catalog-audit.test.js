@@ -7,7 +7,7 @@ const catalogAdditions = [
   { provider: "chutes", id: "Qwen/Qwen3.5-27B-TEE" },
   { provider: "chutes", id: "Qwen/Qwen4-Max" },
   { provider: "chutes", id: "tencent/Hy4" },
-  { provider: "minimax-code-global", id: "MiniMax-M3.1-Flash" },
+  { provider: "mmg", id: "MiniMax-M3.1-Flash" },
   { provider: "recraft", id: "recraftv4", kind: "image" },
   { provider: "recraft", id: "recraftv4_pro", kind: "image" },
   { provider: "recraft", id: "recraftv4_1", kind: "image" },
@@ -20,12 +20,12 @@ const catalogAdditions = [
   { provider: "recraft", id: "recraftv4_styles", kind: "image" },
   { provider: "recraft", id: "recraftv4_styles_pro", kind: "image" },
   { provider: "runwayml", id: "gen4.5", kind: "video" },
-  { provider: "stability-ai", id: "sd3.5-flash", kind: "image" },
-  { provider: "voyage-ai", id: "voyage-3", kind: "embedding" },
-  { provider: "voyage-ai", id: "voyage-3-lite", kind: "embedding" },
-  { provider: "voyage-ai", id: "voyage-large-2-instruct", kind: "embedding" },
-  { provider: "voyage-ai", id: "voyage-large-2", kind: "embedding" },
-  { provider: "voyage-ai", id: "voyage-2", kind: "embedding" },
+  { provider: "stability", id: "sd3.5-flash", kind: "image" },
+  { provider: "voyage", id: "voyage-3", kind: "embedding" },
+  { provider: "voyage", id: "voyage-3-lite", kind: "embedding" },
+  { provider: "voyage", id: "voyage-large-2-instruct", kind: "embedding" },
+  { provider: "voyage", id: "voyage-large-2", kind: "embedding" },
+  { provider: "voyage", id: "voyage-2", kind: "embedding" },
 ];
 
 describe("provider model catalog audit", () => {

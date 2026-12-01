@@ -7,10 +7,10 @@
 
 import { BaseExecutor } from "./base.js";
 import { randomUUID } from "node:crypto";
-import { executeChatGptWebCleanRoom, createDefaultSession, readStorageState, resolveChatGptWebChromeExecutable, buildChatGptWebOpenAiResponse } from "./chatgpt-web/adapter.js";
-import { generateChatGptWebImage } from "./chatgpt-web/imageGen.js";
-import { generateChatGptWebImageHttp, cookieHeader } from "./chatgpt-web/imageGenHttp.js";
-import { runChatGptWebHttpTurn } from "./chatgpt-web/chatHttp.js";
+import { executeChatGptWebCleanRoom, createDefaultSession, readStorageState, resolveChatGptWebChromeExecutable, buildChatGptWebOpenAiResponse } from "./chatgpt-web/adapter";
+import { generateChatGptWebImage } from "./chatgpt-web/imageGen";
+import { generateChatGptWebImageHttp, cookieHeader } from "./chatgpt-web/imageGenHttp";
+import { runChatGptWebHttpTurn } from "./chatgpt-web/chatHttp";
 import { buildToolModeResponse } from "./chatgptWebTools.js";
 import { isMissingBrowserExecutable } from "./browserExecutableCheck.js";
 
@@ -65,7 +65,7 @@ function errorResponse(status, message) {
 
 export class ChatGptWebExecutor extends BaseExecutor {
   constructor() {
-    super("chatgpt-web", { id: "chatgpt-web", baseUrl: CHATGPT_WEB_URL });
+    super("cg", { id: "cg", baseUrl: CHATGPT_WEB_URL });
   }
 
   async testConnection(credentials) {

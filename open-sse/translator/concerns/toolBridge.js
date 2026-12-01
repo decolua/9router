@@ -3,7 +3,7 @@
 //
 // WHY THIS EXISTS
 // Several providers are text-only RAG backends behind a browser session
-// (`tools: false` in capabilities.js: gemini-web, kimi-web). A coding agent
+// (`tools: false` in capabilities.js: gweb, kweb). A coding agent
 // asks for tools, the provider answers in prose, and the client either loops
 // forever or gives up. Two repair layers already exist for PART of this
 // problem (toolCallRescue.js rescues malformed JSON, toolCallFallback.js

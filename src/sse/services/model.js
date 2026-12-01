@@ -47,7 +47,7 @@ export async function getModelInfo(modelStr, studioHops = 0) {
 
   if (!parsed.isAlias) {
     // Provider-node prefixes are user-defined. They must not override built-in
-    // provider ids/aliases such as `cf`, `cloudflare-ai`, `openai`, or `hf`.
+    // provider ids/aliases such as `cf`, `cf`, `openai`, or `hf`.
     if (!isReservedProviderPrefix(parsed.providerAlias)) {
       const openaiNodes = await getProviderNodes({ type: "openai-compatible" });
       const matchedOpenAI = openaiNodes.find((node) => node.prefix === parsed.providerAlias);

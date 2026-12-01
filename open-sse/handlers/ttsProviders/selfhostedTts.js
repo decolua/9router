@@ -25,13 +25,13 @@ export default {
       .replace(/\/v1$/, "");
 
     // The provider prefix is already stripped by getModelInfo, so `model` here is
-    // "kokoro" or "kokoro/af_heart" - NOT "selfhosted-tts/...".
+    // "kokoro" or "kokoro/af_heart" - NOT "selfhostedtts/...".
     //
     // A bare value is the MODEL, not the voice. The OpenAI adapter reads a bare
     // value as a voice, which is right for a service whose model is fixed
     // ("tts-1") and whose voice varies - but wrong here, where the model is the
     // variable part. Treating it as a voice sent voice="kokoro" upstream and
-    // Kokoro answered 400, so `selfhosted-tts/kokoro` - the obvious way to
+    // Kokoro answered 400, so `selfhostedtts/kokoro` - the obvious way to
     // address this provider - was the one form that did not work (verified
     // against a live Kokoro through 9router, 2026-08-03).
     let ttsModel = DEFAULT_MODEL;

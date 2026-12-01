@@ -3,7 +3,7 @@ import { PROVIDER_MODELS, getModelSupportedFormats, getModelTargetFormat } from 
 import { PROVIDERS } from "../../open-sse/config/providers.js";
 import { resolveTransport } from "../../open-sse/services/provider.js";
 
-// Chat-only models (no /messages, no /responses support on opencode-go)
+// Chat-only models (no /messages, no /responses support on ocg)
 const CHAT_ONLY = ["glm-5.3", "glm-5.2", "glm-5.1", "glm-5", "kimi-k2.7-code", "kimi-k2.6", "kimi-k2.5", "kimi-k3", "kimi-k3.1-pro",
   "deepseek-flash", "longcat-2.0", "mimo-v2.6-flash", "mimo-v2.6-pro",
   "mimo-v2.5", "mimo-v2.5-pro", "mimo-v2-pro", "mimo-v2-omni", "hy4-preview", "hy3", "hy3-preview", "omen-alpha"];
@@ -26,7 +26,7 @@ function pickTransport(provider, sourceFormat, alias, model) {
 
 describe("OpenCode Go model catalog", () => {
   it("matches the documented model IDs", () => {
-    const ids = (PROVIDER_MODELS["opencode-go"] || []).map((m) => m.id);
+    const ids = (PROVIDER_MODELS["ocg"] || []).map((m) => m.id);
     expect(ids).toEqual([
       "deepseek-flash",
       "glm-5.3-flash", "glm-5.3", "glm-5.2", "glm-5.1", "glm-5", "kimi-k2.7-code", "kimi-k2.6", "kimi-k2.5", "kimi-k3", "kimi-k3.1-pro",
@@ -44,81 +44,81 @@ describe("OpenCode Go model catalog", () => {
 
 describe("OpenCode Go family fallback (unknown/passthrough ids)", () => {
   it("routes unknown grok/gpt ids to the responses lane", () => {
-    expect(getModelSupportedFormats("opencode-go", "grok-4.8")).toEqual(["openai-responses"]);
-    expect(getModelTargetFormat("opencode-go", "gpt-6-foo")).toBe("openai-responses");
+    expect(getModelSupportedFormats("ocg", "grok-4.8")).toEqual(["openai-responses"]);
+    expect(getModelTargetFormat("ocg", "gpt-6-foo")).toBe("openai-responses");
   });
 
   it("gives unknown chat-family ids the chat-only lane, never /messages", () => {
     for (const m of ["kimi-k4", "glm-6", "mimo-v3", "omen-beta"]) {
-      expect(getModelSupportedFormats("opencode-go", m)).toEqual(["openai"]);
+      expect(getModelSupportedFormats("ocg", m)).toEqual(["openai"]);
     }
   });
 
   it("keeps unknown minimax/qwen ids on the /messages lane too", () => {
     for (const m of ["minimax-m9", "qwen4-max"]) {
-      expect(getModelSupportedFormats("opencode-go", m)).toEqual(["openai", "claude"]);
+      expect(getModelSupportedFormats("ocg", m)).toEqual(["openai", "claude"]);
     }
   });
 
   it("curated entries win over the family regex", () => {
-    expect(getModelSupportedFormats("opencode-go", "deepseek-flash")).toEqual(["openai"]);
-    expect(getModelSupportedFormats("opencode-go", "deepseek-v4-pro")).toEqual(["openai", "claude", "openai-responses"]);
+    expect(getModelSupportedFormats("ocg", "deepseek-flash")).toEqual(["openai"]);
+    expect(getModelSupportedFormats("ocg", "deepseek-v4-pro")).toEqual(["openai", "claude", "openai-responses"]);
   });
 });
 
 describe("OpenCode Go thinking-suffix model lookup", () => {
   it("preserves Responses routing for gpt-5.6-luna thinking variants", () => {
-    expect(getModelSupportedFormats("opencode-go", "gpt-5.6-luna(high)")).toEqual(["openai-responses"]);
-    expect(getModelTargetFormat("opencode-go", "gpt-5.6-luna(high)")).toBe("openai-responses");
+    expect(getModelSupportedFormats("ocg", "gpt-5.6-luna(high)")).toEqual(["openai-responses"]);
+    expect(getModelTargetFormat("ocg", "gpt-5.6-luna(high)")).toBe("openai-responses");
   });
 
   it("preserves Responses routing for grok-4.6 thinking variants", () => {
-    expect(getModelSupportedFormats("opencode-go", "grok-4.6(high)")).toEqual(["openai-responses"]);
-    expect(getModelTargetFormat("opencode-go", "grok-4.6(high)")).toBe("openai-responses");
+    expect(getModelSupportedFormats("ocg", "grok-4.6(high)")).toEqual(["openai-responses"]);
+    expect(getModelTargetFormat("ocg", "grok-4.6(high)")).toBe("openai-responses");
   });
 });
 
 describe("OpenCode Go per-model supportedFormats", () => {
   it("declares [openai, claude] for MiniMax + Qwen models", () => {
     for (const m of CLAUDE_CAPABLE) {
-      expect(getModelSupportedFormats("opencode-go", m)).toEqual(["openai", "claude"]);
+      expect(getModelSupportedFormats("ocg", m)).toEqual(["openai", "claude"]);
     }
   });
 
   it("declares [openai, claude, openai-responses] for DeepSeek models", () => {
     for (const m of RESPONSES_CAPABLE) {
-      expect(getModelSupportedFormats("opencode-go", m)).toEqual(["openai", "claude", "openai-responses"]);
+      expect(getModelSupportedFormats("ocg", m)).toEqual(["openai", "claude", "openai-responses"]);
     }
   });
 
   it("declares [openai] only for chat-only models (GLM/Kimi/MiMo) → guards /messages routing", () => {
     for (const m of CHAT_ONLY) {
-      expect(getModelSupportedFormats("opencode-go", m)).toEqual(["openai"]);
+      expect(getModelSupportedFormats("ocg", m)).toEqual(["openai"]);
     }
   });
 
   it("declares [claude] only for /messages-only models (claude-haiku-5-5)", () => {
     for (const m of CLAUDE_ONLY) {
-      expect(getModelSupportedFormats("opencode-go", m)).toEqual(["claude"]);
-      expect(getModelTargetFormat("opencode-go", m)).toBe("claude");
+      expect(getModelSupportedFormats("ocg", m)).toEqual(["claude"]);
+      expect(getModelTargetFormat("ocg", m)).toBe("claude");
     }
   });
 });
 
 describe("OpenCode Go multi-endpoint transports", () => {
   it("declares openai / claude / openai-responses transports", () => {
-    const formats = (PROVIDERS["opencode-go"].transports || []).map((t) => t.format);
+    const formats = (PROVIDERS["ocg"].transports || []).map((t) => t.format);
     expect(formats).toEqual(["openai", "claude", "openai-responses"]);
   });
 
   it("resolveTransport picks the endpoint matching the client sourceFormat", () => {
-    expect(resolveTransport("opencode-go", "claude").baseUrl).toBe("https://opencode.ai/zen/go/v1/messages");
-    expect(resolveTransport("opencode-go", "openai-responses").baseUrl).toBe("https://opencode.ai/zen/go/v1/responses");
-    expect(resolveTransport("opencode-go", "openai").baseUrl).toBe("https://opencode.ai/zen/go/v1/chat/completions");
+    expect(resolveTransport("ocg", "claude").baseUrl).toBe("https://opencode.ai/zen/go/v1/messages");
+    expect(resolveTransport("ocg", "openai-responses").baseUrl).toBe("https://opencode.ai/zen/go/v1/responses");
+    expect(resolveTransport("ocg", "openai").baseUrl).toBe("https://opencode.ai/zen/go/v1/chat/completions");
   });
 
   it("uses x-api-key + anthropicVersion on the claude transport", () => {
-    const t = resolveTransport("opencode-go", "claude");
+    const t = resolveTransport("ocg", "claude");
     expect(t.auth.header).toBe("x-api-key");
     expect(t.auth.anthropicVersion).toBe(true);
   });
@@ -127,40 +127,40 @@ describe("OpenCode Go multi-endpoint transports", () => {
 describe("OpenCode Go per-model transport guard (chatCore logic)", () => {
   it("routes MiniMax/Qwen + claude-format client to /messages", () => {
     for (const m of CLAUDE_CAPABLE) {
-      expect(pickTransport("opencode-go", "claude", "opencode-go", m)?.baseUrl).toBe("https://opencode.ai/zen/go/v1/messages");
+      expect(pickTransport("ocg", "claude", "ocg", m)?.baseUrl).toBe("https://opencode.ai/zen/go/v1/messages");
     }
   });
 
   it("does NOT route chat-only models to /messages on a claude-format request", () => {
     for (const m of CHAT_ONLY) {
-      expect(pickTransport("opencode-go", "claude", "opencode-go", m)).toBeNull();
+      expect(pickTransport("ocg", "claude", "ocg", m)).toBeNull();
     }
   });
 
   it("pins /messages-only models to /messages for the claude wire", () => {
     for (const m of CLAUDE_ONLY) {
-      expect(pickTransport("opencode-go", "claude", "opencode-go", m)?.baseUrl).toBe("https://opencode.ai/zen/go/v1/messages");
+      expect(pickTransport("ocg", "claude", "ocg", m)?.baseUrl).toBe("https://opencode.ai/zen/go/v1/messages");
     }
   });
 
   it("routes DeepSeek + responses-format client to /responses", () => {
     for (const m of RESPONSES_CAPABLE) {
-      expect(pickTransport("opencode-go", "openai-responses", "opencode-go", m)?.baseUrl).toBe("https://opencode.ai/zen/go/v1/responses");
+      expect(pickTransport("ocg", "openai-responses", "ocg", m)?.baseUrl).toBe("https://opencode.ai/zen/go/v1/responses");
     }
   });
 
   it("routes Muse Spark (responses-only) to /responses, never to /messages", () => {
     for (const m of ["muse-spark-1.2-contributor", "muse-spark-1.3-contributor", "grok-4.7", "grok-4.6", "grok-4.5", "gpt-5.6-luna", "gpt-6-luna"]) {
-      expect(getModelSupportedFormats("opencode-go", m)).toEqual(["openai-responses"]);
-      expect(pickTransport("opencode-go", "openai-responses", "opencode-go", m)?.baseUrl).toBe("https://opencode.ai/zen/go/v1/responses");
-      expect(pickTransport("opencode-go", "claude", "opencode-go", m)).toBeNull();
-      expect(pickTransport("opencode-go", "openai", "opencode-go", m)).toBeNull();
+      expect(getModelSupportedFormats("ocg", m)).toEqual(["openai-responses"]);
+      expect(pickTransport("ocg", "openai-responses", "ocg", m)?.baseUrl).toBe("https://opencode.ai/zen/go/v1/responses");
+      expect(pickTransport("ocg", "claude", "ocg", m)).toBeNull();
+      expect(pickTransport("ocg", "openai", "ocg", m)).toBeNull();
     }
   });
 
   it("does NOT route MiniMax (no responses support) to /responses", () => {
     for (const m of CLAUDE_CAPABLE) {
-      expect(pickTransport("opencode-go", "openai-responses", "opencode-go", m)).toBeNull();
+      expect(pickTransport("ocg", "openai-responses", "ocg", m)).toBeNull();
     }
   });
 });

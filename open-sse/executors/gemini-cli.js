@@ -4,7 +4,7 @@ import { OAUTH_ENDPOINTS, GEMINI_CLI_API_CLIENT, geminiCLIUserAgent } from "../c
 
 export class GeminiCLIExecutor extends BaseExecutor {
   constructor() {
-    super("gemini-cli", PROVIDERS["gemini-cli"]);
+    super("gc", PROVIDERS["gc"]);
   }
 
   buildUrl(model, stream, urlIndex = 0) {

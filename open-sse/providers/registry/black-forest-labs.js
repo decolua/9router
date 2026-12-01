@@ -1,11 +1,9 @@
 export default {
-  id: "black-forest-labs",
-  priority: 50,
-  alias: "black-forest-labs",
-  aliases: [
-    "bfl",
-  ],
+  id: "bfl",
+  alias: "bfl",
+  aliases: ["bfl", "black-forest-labs"],
   uiAlias: "bfl",
+  priority: 50,
   display: {
     name: "Black Forest Labs",
     icon: "image",

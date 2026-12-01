@@ -39,7 +39,7 @@ export async function handleEmbeddingsCore({
 
   const ctx = { input };
   // buildUrl/buildHeaders/buildBody were called bare. An adapter that rejects a
-  // misconfigured connection - selfhosted-embedding throws when no baseUrl is set
+  // misconfigured connection - selfhostedembedding throws when no baseUrl is set
   // rather than silently falling back to api.openai.com - would have escaped this
   // function uncaught, surfacing as a 500 or a request that never settles. A
   // configuration mistake is a 400 with the reason in it.

@@ -360,7 +360,7 @@ export default function ProvidersPage() {
     if (key === "kiro") return ["oauth", "apikey", "api_key"];
     const modes = info?.authModes;
     // Free-tier and API-key providers default to supporting apikey even when the
-    // registry entry omits authModes (e.g. cloudflare-ai, byteplus, ollama,
+    // registry entry omits authModes (e.g. cf, byteplus, ollama,
     // vertex) - otherwise their apikey connections are invisible on the grid card.
     if (!Array.isArray(modes)) {
       return key in FREE_TIER_PROVIDERS || key in APIKEY_PROVIDERS

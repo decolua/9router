@@ -50,26 +50,26 @@ describe("HuggingFace image generation - end to end", () => {
     global.fetch = originalFetch;
   });
 
-  it("posts a text-to-image request to the fal-ai router path", async () => {
-    const result = await generate({ prompt: "a lighthouse at dusk" }, "black-forest-labs/FLUX.1-schnell");
+  it("posts a text-to-image request to the fal router path", async () => {
+    const result = await generate({ prompt: "a lighthouse at dusk" }, "bfl/FLUX.1-schnell");
 
     expect(result.success).toBe(true);
 
     const [url, init] = global.fetch.mock.calls[0];
-    expect(url).toBe("https://router.huggingface.co/fal-ai/fal-ai/flux/schnell");
+    expect(url).toBe("https://router.huggingface.co/fal/fal/flux/schnell");
     expect(init.method).toBe("POST");
     expect(JSON.parse(init.body)).toEqual({ inputs: "a lighthouse at dusk" });
   });
 
   it("authenticates with the connection's API key", async () => {
-    await generate({ prompt: "x" }, "black-forest-labs/FLUX.1-schnell");
+    await generate({ prompt: "x" }, "bfl/FLUX.1-schnell");
 
     const [, init] = global.fetch.mock.calls[0];
     expect(init.headers.Authorization).toBe("Bearer hf_test_token");
   });
 
   it("never touches the dead api-inference host", async () => {
-    await generate({ prompt: "x" }, "black-forest-labs/FLUX.1-schnell");
+    await generate({ prompt: "x" }, "bfl/FLUX.1-schnell");
 
     expect(global.fetch.mock.calls[0][0]).not.toContain("api-inference.huggingface.co");
   });
@@ -83,7 +83,7 @@ describe("HuggingFace image generation - end to end", () => {
     expect(result.success).toBe(true);
 
     const [url, init] = global.fetch.mock.calls[0];
-    expect(url).toBe("https://router.huggingface.co/fal-ai/fal-ai/qwen-image-edit");
+    expect(url).toBe("https://router.huggingface.co/fal/fal/qwen-image-edit");
     // The router takes raw base64 in inputs and the prompt under parameters -
     // the data-URL prefix must be stripped, not forwarded.
     expect(JSON.parse(init.body)).toEqual({
@@ -111,7 +111,7 @@ describe("HuggingFace image generation - end to end", () => {
   });
 
   it("returns the generated image as base64 to the client", async () => {
-    const result = await generate({ prompt: "x" }, "black-forest-labs/FLUX.1-schnell");
+    const result = await generate({ prompt: "x" }, "bfl/FLUX.1-schnell");
 
     const payload = await result.response.json();
     expect(payload.data[0].b64_json).toBe(PNG_1X1.toString("base64"));
@@ -136,7 +136,7 @@ describe("HuggingFace image generation - end to end", () => {
       json: async () => ({ error: "You have depleted your monthly included credits." }),
     });
 
-    const result = await generate({ prompt: "x" }, "black-forest-labs/FLUX.1-schnell");
+    const result = await generate({ prompt: "x" }, "bfl/FLUX.1-schnell");
 
     expect(result.success).toBe(false);
     expect(result.status).toBe(402);

@@ -1,6 +1,6 @@
 import { CODEBUDDY_INTL_CONFIG } from "../constants/oauth.js";
 
-// CodeBuddy International - mirrors codebuddy-cn flow against the .ai domain.
+// CodeBuddy International - mirrors cbcn flow against the .ai domain.
 const codebuddyIntl = {
   config: CODEBUDDY_INTL_CONFIG,
   flowType: "device_code",

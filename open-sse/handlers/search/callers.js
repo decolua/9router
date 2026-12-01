@@ -468,19 +468,19 @@ function buildGlmSearchRequest(config, params) {
 
 const BUILDERS = {
   "serper": buildSerperRequest,
-  "brave-search": buildBraveRequest,
+  "brave": buildBraveRequest,
   "perplexity": buildPerplexityRequest,
   "exa": buildExaRequest,
   "tavily": buildTavilyRequest,
-  "google-pse": buildGooglePseRequest,
+  "gpse": buildGooglePseRequest,
   "linkup": buildLinkupRequest,
   "searchapi": buildSearchApiRequest,
   "youcom": buildYouComRequest,
   "searxng": buildSearxngRequest,
-  "freepi-search": buildFreepiSearchRequest,
+  "fpsearch": buildFreepiSearchRequest,
   "xquik": buildXquikRequest,
   "tinyfish": buildTinyfishRequest,
-  "ollama-search": buildOllamaSearchRequest,
+  "ollamasearch": buildOllamaSearchRequest,
   "glm": buildGlmSearchRequest,
 };
 

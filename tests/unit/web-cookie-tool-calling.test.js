@@ -17,8 +17,8 @@ import {
 } from "../../open-sse/executors/webCookieToolBridge.js";
 
 const providers = [
-  ["deepseek-web", "deepseek-chat"],
-  ["gemini-web", "gemini-3.8-flash"],
+  ["dsw", "deepseek-chat"],
+  ["gweb", "gemini-3.8-flash"],
 ];
 const tools = [
   {

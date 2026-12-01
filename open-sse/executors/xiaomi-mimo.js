@@ -25,7 +25,7 @@ function bareModel(model) {
 
 export class XiaomiMimoExecutor extends DefaultExecutor {
   constructor() {
-    super("xiaomi-mimo");
+    super("mimo");
   }
 
   static isAccountRoute(model, credentials) {
@@ -67,7 +67,7 @@ export class XiaomiMimoExecutor extends DefaultExecutor {
 
   transformRequest(model, body, stream, credentials) {
     // super runs stripUnsupportedParams, which flattens content-part
-    // arrays (see the xiaomi-mimo rule in translator/concerns/paramSupport.js).
+    // arrays (see the mimo rule in translator/concerns/paramSupport.js).
     const out = super.transformRequest(model, body, stream, credentials);
 
     // Account route models: bridge reasoning_effort to official output_config.effort

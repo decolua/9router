@@ -457,7 +457,7 @@ capabilities = [ "thinking", "tool_use" ]`,
   "grok-build": {
     id: "grok-build",
     name: "Grok Build",
-    image: "/providers/v10/grok-cli.png",
+    image: "/providers/v10/gcli.png",
     color: "#1DA1F2",
     description: "xAI Grok Build TUI coding agent",
     configType: "custom",
@@ -481,7 +481,7 @@ capabilities = [ "thinking", "tool_use" ]`,
   devin: {
     id: "devin",
     name: "Devin CLI",
-    image: "/providers/v10/devin-cli.png",
+    image: "/providers/v10/dv.png",
     color: "#6366F1",
     description: "Cognition Devin CLI, a local binary called by the Devin CLI provider via ACP/stdio",
     configType: "guide",
@@ -633,9 +633,9 @@ gemini extensions install https://github.com/manalkaff/opendesign
       },
     ],
   },
-  // HIDDEN: gemini-cli
-  // "gemini-cli": {
-  //   id: "gemini-cli",
+  // HIDDEN: gc
+  // "gc": {
+  //   id: "gc",
   //   name: "Gemini CLI",
   //   icon: "terminal",
   //   color: "#4285F4",

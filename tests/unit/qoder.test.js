@@ -653,7 +653,7 @@ describe("qoderInferenceBase", () => {
     expect(qoderInferenceBase({ accessToken: "dt-abc" })).toContain("api3.qoder.sh");
   });
 
-  it("serves every token kind from the CN gateway for the qoder-cn region", () => {
+  it("serves every token kind from the CN gateway for the qdcn region", () => {
     expect(qoderInferenceBase({ accessToken: "jt-abc" }, "cn")).toContain("gateway.qoder.com.cn");
     expect(qoderInferenceBase({ accessToken: "dt-abc" }, "cn")).toContain("gateway.qoder.com.cn");
   });

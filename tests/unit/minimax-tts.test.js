@@ -81,7 +81,7 @@ describe("MiniMax TTS", () => {
     );
 
     const result = await handleTtsCore({
-      provider: "minimax-cn",
+      provider: "minimaxcn",
       model: "speech-2.8-turbo",
       input: "Hello",
       credentials: { apiKey: "test-key" },

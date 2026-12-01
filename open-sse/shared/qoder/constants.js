@@ -2,7 +2,7 @@
  * Qoder API constants ported from CLIProxyAPIPlus qoder-provider branch.
  *
  * Qoder runs two regional sites with parallel endpoint shapes:
- *   intl (qoder)       CN (qoder-cn)
+ *   intl (qoder)       CN (qdcn)
  *   openapi.qoder.sh   openapi.qoder.com.cn   - device flow + userinfo + quota usage
  *   center.qoder.sh    gateway.qoder.com.cn   - token refresh (best-effort, 403 for device tokens)
  *   api3.qoder.sh      gateway.qoder.com.cn   - inference (chat) + model list, requires COSY signing
@@ -43,9 +43,9 @@ export function qoderRegionBases(region) {
   return QODER_REGION_BASES[region] || QODER_REGION_BASES[QODER_REGION_INTL];
 }
 
-/** Region for a provider id - "cn" for qoder-cn, "intl" otherwise. */
+/** Region for a provider id - "cn" for qdcn, "intl" otherwise. */
 export function qoderRegionOf(providerId) {
-  return providerId === "qoder-cn" ? QODER_REGION_CN : QODER_REGION_INTL;
+  return providerId === "qdcn" ? QODER_REGION_CN : QODER_REGION_INTL;
 }
 
 export const QODER_OPENAPI_BASE = QODER_REGION_BASES[QODER_REGION_INTL].openApi;

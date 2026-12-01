@@ -16,10 +16,12 @@
 // credentials record - which is where providerSpecificData.baseUrl lives. Local
 // servers ignore the key itself; any non-empty value works.
 export default {
-  id: "selfhosted-stt",
+  id: "selfhostedstt",
+  alias: "selfhostedstt",
+  aliases: ["selfhostedstt", "selfhosted-stt"],
+  uiAlias: "selfhostedstt",
   priority: 50,
   hasFree: true,
-  alias: "selfhosted-stt",
   display: {
     name: "Self-hosted STT",
     icon: "cloud",

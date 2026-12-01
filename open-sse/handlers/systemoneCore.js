@@ -4,7 +4,7 @@ import { PROVIDER_MEDIA } from "../providers/index.js";
 import { getModelUpstreamId } from "../config/providerModels.js";
 import { generateSessionId } from "../executors/opencode-zen.js";
 
-const OPENCODE_PROVIDERS = new Set(["opencode", "opencode-zen"]);
+const OPENCODE_PROVIDERS = new Set(["opencode", "ocz"]);
 
 /**
  * Resolve the System One URL. A saved host override is joined with the registry

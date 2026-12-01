@@ -152,7 +152,7 @@ const buildOAuthResolver = ({ refreshFn, fetchFn, parseFn, errorLabel }) => asyn
   return { models: [], warning };
 };
 
-// Qoder shares one resolver across intl (qoder) and CN (qoder-cn); the
+// Qoder shares one resolver across intl (qoder) and CN (qdcn); the
 // credentials carry the connection's provider so qoderModels picks the right
 // region's catalog endpoint, and the ids keep the provider prefix.
 function buildQoderModelsResolver(providerId) {
@@ -299,7 +299,7 @@ const PROVIDER_MODELS_CONFIG = {
     authPrefix: "Bearer ",
     parseResponse: (data) => data.data || []
   },
-  "alicode-intl": {
+  "alicodeintl": {
     url: "https://coding-intl.dashscope.aliyuncs.com/v1/models",
     method: "GET",
     headers: { "Content-Type": "application/json" },
@@ -307,7 +307,7 @@ const PROVIDER_MODELS_CONFIG = {
     authPrefix: "Bearer ",
     parseResponse: (data) => data.data || []
   },
-  "alims-intl": {
+  "alimsintl": {
     url: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/models",
     method: "GET",
     headers: { "Content-Type": "application/json" },
@@ -315,7 +315,7 @@ const PROVIDER_MODELS_CONFIG = {
     authPrefix: "Bearer ",
     parseResponse: (data) => data.data || []
   },
-  "volcengine-ark": createOpenAIModelsConfig("https://ark.cn-beijing.volces.com/api/coding/v3/models"),
+  "ark": createOpenAIModelsConfig("https://ark.cn-beijing.volces.com/api/coding/v3/models"),
   byteplus: createOpenAIModelsConfig("https://ark.ap-southeast.bytepluses.com/api/coding/v3/models"),
 
   // OpenAI-compatible API key providers
@@ -324,7 +324,7 @@ const PROVIDER_MODELS_CONFIG = {
   xai: createOpenAIModelsConfig("https://api.x.ai/v1/models"),
   mistral: createOpenAIModelsConfig("https://api.mistral.ai/v1/models"),
   perplexity: createOpenAIModelsConfig("https://api.perplexity.ai/v1/models"),
-  "perplexity-agent": createOpenAIModelsConfig("https://api.perplexity.ai/v1/models"),
+  "pa": createOpenAIModelsConfig("https://api.perplexity.ai/v1/models"),
   together: createOpenAIModelsConfig("https://api.together.xyz/v1/models"),
   fireworks: createOpenAIModelsConfig("https://api.fireworks.ai/inference/v1/models"),
   cerebras: createOpenAIModelsConfig("https://api.cerebras.ai/v1/models"),
@@ -333,12 +333,12 @@ const PROVIDER_MODELS_CONFIG = {
   siliconflow: createOpenAIModelsConfig("https://api.siliconflow.com/v1/models"),
   hyperbolic: createOpenAIModelsConfig("https://api.hyperbolic.xyz/v1/models"),
   ollama: createOpenAIModelsConfig("https://ollama.com/api/tags"),
-  // ollama-local: url resolved dynamically below via providerSpecificData.baseUrl
+  // ollamalocal: url resolved dynamically below via providerSpecificData.baseUrl
   nanobanana: createOpenAIModelsConfig("https://api.nanobananaapi.ai/v1/models"),
   chutes: createOpenAIModelsConfig("https://llm.chutes.ai/v1/models"),
   nvidia: createOpenAIModelsConfig("https://integrate.api.nvidia.com/v1/models"),
   assemblyai: createOpenAIModelsConfig("https://api.assemblyai.com/v1/models"),
-  "vercel-ai-gateway": createOpenAIModelsConfig("https://ai-gateway.vercel.sh/v1/models"),
+  "vercel": createOpenAIModelsConfig("https://ai-gateway.vercel.sh/v1/models"),
   // OpenAI-compatible aggregators.
   llmtr: {
     url: "https://llmtr.com/v1/models",
@@ -498,8 +498,8 @@ const PROVIDER_MODELS_CONFIG = {
     }
   },
   qoder: buildQoderModelsResolver("qoder"),
-  "qoder-cn": buildQoderModelsResolver("qoder-cn"),
-  "gemini-cli": {
+  "qdcn": buildQoderModelsResolver("qdcn"),
+  "gc": {
     customResolver: buildOAuthResolver({
       refreshFn: (conn) => refreshGoogleToken(conn.refreshToken, GEMINI_CONFIG.clientId, GEMINI_CONFIG.clientSecret),
       fetchFn: (token, conn) => {
@@ -520,7 +520,7 @@ const PROVIDER_MODELS_CONFIG = {
       errorLabel: "Failed to fetch Gemini CLI models"
     })
   },
-  "grok-cli": {
+  "gcli": {
     customResolver: async (connection) => {
       const proxy = await resolveConnectionProxyConfig(connection.providerSpecificData || {});
       const result = await resolveGrokCliModels({
@@ -544,12 +544,12 @@ const PROVIDER_MODELS_CONFIG = {
       });
       if (result.models.length) return result;
       return {
-        models: getStaticProviderModels("grok-cli"),
+        models: getStaticProviderModels("gcli"),
         warning: result.warning || "Grok CLI returned no live models; using static catalog.",
       };
     },
   },
-  "ollama-local": {
+  "ollamalocal": {
     customResolver: async (connection) => {
       const url = `${resolveOllamaLocalHost(connection)}/api/tags`;
       const response = await fetch(url, {
@@ -558,7 +558,7 @@ const PROVIDER_MODELS_CONFIG = {
       });
       if (!response.ok) {
         const errorText = await response.text();
-        console.log("Error fetching models from ollama-local:", errorText);
+        console.log("Error fetching models from ollamalocal:", errorText);
         return { error: `Failed to fetch models: ${response.status}`, status: response.status };
       }
       const data = await response.json();

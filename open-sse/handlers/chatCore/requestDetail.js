@@ -50,7 +50,7 @@ export function extractUsageFromResponse(responseBody) {
     };
   }
 
-  // Gemini format. Antigravity / gemini-cli wrap the payload in { response: {...} }.
+  // Gemini format. Antigravity / gc wrap the payload in { response: {...} }.
   const usageMetadata = responseBody.usageMetadata || responseBody.response?.usageMetadata;
   if (usageMetadata) {
     return {

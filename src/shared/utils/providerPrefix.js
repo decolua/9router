@@ -1,8 +1,7 @@
 import REGISTRY from "../../../open-sse/providers/registry/index.js";
 
 export const LOCAL_PROVIDER_ALIASES = Object.freeze({
-  xmtp: "xiaomi-tokenplan",
-  "xiaomi-tokenplan": "xiaomi-tokenplan",
+  xmtp: "xmtp",
 });
 
 export const RESERVED_PROVIDER_PREFIXES = new Set(

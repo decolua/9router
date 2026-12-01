@@ -116,10 +116,10 @@ describe("applyThinking per provider format", () => {
     expect(out.generationConfig.thinkingConfig.thinkingLevel).toBe("high");
   });
   it("gemini-3 high thinking raises too-small maxOutputTokens", () => {
-    const out = apply("gemini-cli", "gemini-3.1-pro-preview", {
+    const out = apply("gc", "gemini-3.1-pro-preview", {
       request: { generationConfig: { maxOutputTokens: 128 } },
       reasoning_effort: "high",
-    }, "gemini-cli");
+    }, "gc");
     expect(out.request.generationConfig.thinkingConfig).toEqual({ thinkingLevel: "high", includeThoughts: true });
     expect(out.request.generationConfig.maxOutputTokens).toBe(65535);
   });
@@ -129,10 +129,10 @@ describe("applyThinking per provider format", () => {
     expect(out.generationConfig.thinkingConfig.thinkingLevel).toBeUndefined();
   });
   it("gemini-2.5 budget thinking keeps enough room for answer tokens", () => {
-    const out = apply("gemini-cli", "gemini-2.5-pro", {
+    const out = apply("gc", "gemini-2.5-pro", {
       request: { generationConfig: { maxOutputTokens: 1024 } },
       reasoning_effort: "high",
-    }, "gemini-cli");
+    }, "gc");
     expect(out.request.generationConfig.thinkingConfig).toEqual({ thinkingBudget: 24576, includeThoughts: true });
     expect(out.request.generationConfig.maxOutputTokens).toBe(32768);
   });
@@ -149,16 +149,16 @@ describe("applyThinking per provider format", () => {
     ["medium", "high"],
     ["minimal", "low"],
   ])("GLM-5.3 %s → reasoning_effort=%s (low|high|max only, per z.ai docs)", (input, expected) => {
-    const out = apply("openai", "glm-5.3", { reasoning_effort: input }, "glm-cn");
+    const out = apply("openai", "glm-5.3", { reasoning_effort: input }, "glmcn");
     expect(out.thinking).toEqual({ type: "enabled" });
     expect(out.reasoning_effort).toBe(expected);
   });
   it("GLM-5.2 also gets reasoning_effort (supported from 5.2 onward)", () => {
-    const out = apply("openai", "glm-5.2", { reasoning_effort: "low" }, "glm-cn");
+    const out = apply("openai", "glm-5.2", { reasoning_effort: "low" }, "glmcn");
     expect(out.reasoning_effort).toBe("low");
   });
   it("GLM-4.7 (pre-5.2) does not get reasoning_effort - z.ai ignores it", () => {
-    const out = apply("openai", "glm-4.7", { reasoning_effort: "low" }, "glm-cn");
+    const out = apply("openai", "glm-4.7", { reasoning_effort: "low" }, "glmcn");
     expect(out.thinking).toEqual({ type: "enabled" });
     expect(out.reasoning_effort).toBeUndefined();
   });
@@ -246,8 +246,8 @@ describe("applyThinking per provider format", () => {
     expect(out.generationConfig).toBeUndefined();
     expect(out.thinkingConfig).toBeUndefined();
   });
-  it("Gemini model over its native format (antigravity/gemini-cli/vertex) still gets generationConfig", () => {
-    const out = apply("gemini-cli", "gemini-3.5-flash-lite", { reasoning_effort: "medium" }, "gemini-cli");
+  it("Gemini model over its native format (antigravity/gc/vertex) still gets generationConfig", () => {
+    const out = apply("gc", "gemini-3.5-flash-lite", { reasoning_effort: "medium" }, "gc");
     expect(out.generationConfig.thinkingConfig.thinkingLevel).toBe("medium");
   });
   it("commandcode envelope writes params.reasoning_effort, not wrapper fields", () => {

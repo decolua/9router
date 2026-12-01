@@ -1,6 +1,6 @@
 // OpenAI ⇄ Quick message rendering + model/mode mapping.
 //
-// Ported from magpie-aws-quick lib/translate.mjs (MIT). Quick's user_message
+// Ported from magpie-aq lib/translate.mjs (MIT). Quick's user_message
 // carries a single `text` field for the conversation; the client's system
 // prompt goes through the dedicated `user_message.payload.system_prompt` field
 // instead (verified live — the server honors it as a per-turn system override).

@@ -1,9 +1,9 @@
 export default {
-  id: "zai-web",
-  priority: 147,
-  alias: "zai-web",
-  aliases: ["zw", "zhipu-cookie"],
+  id: "zw",
+  alias: "zw",
+  aliases: ["zw", "zai-web", "zhipu-cookie"],
   uiAlias: "zw",
+  priority: 147,
   display: {
     name: "Zhipu Z.ai Web",
     icon: "bolt",

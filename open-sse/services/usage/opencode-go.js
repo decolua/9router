@@ -6,7 +6,7 @@
 import { proxyAwareFetch } from "../../utils/proxyFetch.js";
 import { parseResetTime, toFiniteNumber, U } from "./shared.js";
 
-const USAGE_URL = U("opencode-go").url;
+const USAGE_URL = U("ocg").url;
 const QUOTA_NAMES = {
   rolling: "Rolling",
   weekly: "Weekly",

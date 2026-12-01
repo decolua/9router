@@ -185,5 +185,5 @@ export const FORMAT_HANDLERS = {
   tortoise,
   openai: openaiCompat,
   "minimax-tts": minimaxTts,
-  "fish-audio": fishAudio,
+  "fish": fishAudio,
 };

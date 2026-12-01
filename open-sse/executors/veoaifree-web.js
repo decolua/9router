@@ -157,20 +157,20 @@ async function downloadArtifactWithRetry(context, artifactUrl) {
 
 export class VeoAiFreeWebExecutor extends BaseExecutor {
   constructor() {
-    super("veoaifree-web", { id: "veoaifree-web", baseUrl: BASE_URL });
+    super("veoaifreeweb", { id: "veoaifreeweb", baseUrl: BASE_URL });
   }
 
   async execute() {
     return {
       response: new Response(JSON.stringify({
-        error: { message: "veoaifree-web is a media provider — use /v1/images/generations or /v1/videos/generations", type: "invalid_request" },
+        error: { message: "veoaifreeweb is a media provider — use /v1/images/generations or /v1/videos/generations", type: "invalid_request" },
       }), { status: 400, headers: { "Content-Type": "application/json" } }),
       url: AJAX_URL, headers: {}, transformedBody: {},
     };
   }
 
   async generateMedia({ prompt, kind = "video", size, credentials, signal, log }) {
-    if (kind !== "video" && kind !== "image") throw new Error("veoaifree-web supports image and video generation only");
+    if (kind !== "video" && kind !== "image") throw new Error("veoaifreeweb supports image and video generation only");
     if (!prompt?.trim()) throw new Error("prompt is required");
     const context = buildContext(signal);
     const nonce = await fetchNonce(context);

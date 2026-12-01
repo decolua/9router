@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 
 const MINIMAX_VOICE_ENDPOINTS = {
   minimax: "https://api.minimax.io/v1/get_voice",
-  "minimax-cn": "https://api.minimaxi.com/v1/get_voice",
+  "minimaxcn": "https://api.minimaxi.com/v1/get_voice",
 };
 
 const VOICE_GROUPS = [
@@ -61,13 +61,13 @@ function normalizeMiniMaxVoices(data) {
 }
 
 /**
- * GET /api/media-providers/tts/minimax/voices[?provider=minimax|minimax-cn&voice_type=all]
+ * GET /api/media-providers/tts/minimax/voices[?provider=minimax|minimaxcn&voice_type=all]
  * Returns { languages, byLang } grouped for the shared TTS voice picker.
  */
 export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url);
-    const provider = searchParams.get("provider") === "minimax-cn" ? "minimax-cn" : "minimax";
+    const provider = searchParams.get("provider") === "minimaxcn" ? "minimaxcn" : "minimax";
     const voiceType = searchParams.get("voice_type") || "all";
     const langFilter = searchParams.get("lang");
 

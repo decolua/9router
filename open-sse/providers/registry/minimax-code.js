@@ -4,15 +4,17 @@
 // device flow (PKCE S256, client mcode-public — the same flow `mcode /login`
 // runs, but our own tokens: ~/.minimax is never touched). Protocol
 // reverse-engineered from @magpie-community/opencode-minimax-auth 0.1.1;
-// design + wire spec live in docs/minimax-code-proxy-plan.md.
+// design + wire spec live in docs/mm-proxy-plan.md.
 // MiniMax refresh tokens are single-use — refresh discipline (single-flight,
 // spent-token cache, invalid_grant classification) lives in
 // open-sse/services/tokenRefresh.js refreshMiniMaxCode.
 
 export default {
-  id: "minimax-code",
-  priority: 80,
+  id: "mm",
   alias: "mm",
+  aliases: ["mm", "minimax-code"],
+  uiAlias: "mm",
+  priority: 80,
   display: {
     name: "MiniMax Code",
     icon: "smart_toy",
@@ -24,7 +26,7 @@ export default {
   authModes: ["oauth"],
   hasOAuth: true,
   features: { usage: true },
-  modelsFetcher: { url: "https://agent.minimax.cn/mavis/api/v1/models?region=cn&buildEnv=prod", type: "minimax-code" },
+  modelsFetcher: { url: "https://agent.minimax.cn/mavis/api/v1/models?region=cn&buildEnv=prod", type: "mm" },
   transport: {
     baseUrl: "https://agent.minimax.cn/mavis/api/v1/llm/v1/messages",
     format: "claude",

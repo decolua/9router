@@ -5,7 +5,7 @@ import { decodeXaiIdTokenEmail, extractEmailFromAccessToken } from "@/lib/oauth/
 export const dynamic = "force-dynamic";
 
 /**
- * POST /api/oauth/grok-cli/bulk-import
+ * POST /api/oauth/gcli/bulk-import
  * Bulk import multiple Grok CLI (OAuth/Device) account JSON objects in one call.
  *
  * Body accepts any of:
@@ -90,7 +90,7 @@ export async function POST(request) {
       };
 
       const created = await createProviderConnection({
-        provider: "grok-cli",
+        provider: "gcli",
         authType: "oauth",
         accessToken,
         refreshToken,

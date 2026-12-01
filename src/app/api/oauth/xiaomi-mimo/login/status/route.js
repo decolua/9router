@@ -4,7 +4,7 @@ import { sessionFromRequest, readSessionIdentity, attachSessionCookie } from "@/
 export const dynamic = "force-dynamic";
 
 /**
- * GET /api/oauth/xiaomi-mimo/login/status?state=...
+ * GET /api/oauth/mimo/login/status?state=...
  * Polls the server-side login session (state lives in the httpOnly session
  * cookie - route handlers and the proxy don't share module memory). When a
  * passToken is in the jar, probes /api/user/xiaomi/me once to confirm the

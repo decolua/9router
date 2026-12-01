@@ -1,6 +1,8 @@
 export default {
-  id: "edge-tts",
-  alias: "edge-tts",
+  id: "edgetts",
+  alias: "edgetts",
+  aliases: ["edgetts", "edge-tts"],
+  uiAlias: "edgetts",
   display: {
     name: "Edge TTS",
     icon: "record_voice_over",
@@ -15,10 +17,10 @@ export default {
   mediaPriority: 5,
   noAuth: true,
   ttsConfig: {
-    baseUrl: "edge-tts",
+    baseUrl: "edgetts",
     authType: "none",
     authHeader: "none",
-    format: "edge-tts",
+    format: "edgetts",
     models: []
   }
 };

@@ -2,29 +2,29 @@
 // Alias related brands; session-cache 404s so one miss never spams again.
 
 const ICON_ALIASES = {
-  mimocode: "xiaomi-mimo",
-  "gemini-web": "gemini",
-  "deepseek-web": "deepseek",
-  "opencode-zen": "opencode",
-  "opencode-v2": "opencode",
-  "perplexity-agent": "perplexity",
+  mimocode: "mimo",
+  "gweb": "gemini",
+  "dsw": "deepseek",
+  "ocz": "opencode",
+  "oc2": "opencode",
+  "pa": "perplexity",
   "gitlab-duo": "gitlab",
-  "vercel-ai-gateway": "vercel",
-  "ollama-search": "ollama",
+  "vercel": "vercel",
+  "ollamasearch": "ollama",
   // ChatGPT Web wears the OpenAI mark, shipped locally as chatgpt.png
-  "chatgpt-web": "chatgpt",
+  "cg": "chatgpt",
   // QwenCloud is Alibaba's hosted Qwen endpoint; it wears the Qwen mark
   qwencloud: "qwen",
   // MiniMax Code rides the existing MiniMax brand mark
-  "minimax-code": "minimax",
-  "minimax-code-global": "minimax",
+  "mm": "minimax",
+  "mmg": "minimax",
   zcode: "glm",
 };
 
 const TYPE_PREFIX_ALIASES = {
   "openai-compatible-": "openai",
   "anthropic-compatible-": "anthropic",
-  "custom-embedding-": "selfhosted-embedding",
+  "custom-embedding-": "selfhostedembedding",
 };
 
 // Runtime only - first 404 remembers id for the whole session

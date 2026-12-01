@@ -1,12 +1,14 @@
 // MiniMax Code (mcode), international site — same wire protocol as the China
-// entry (minimax-code.js), different hosts. Sign-ins are per-site: an account
+// entry (mm.js), different hosts. Sign-ins are per-site: an account
 // on agent.minimax.cn says nothing about agent.minimax.io. See
-// docs/minimax-code-proxy-plan.md for the shared protocol notes.
+// docs/mm-proxy-plan.md for the shared protocol notes.
 
 export default {
-  id: "minimax-code-global",
-  priority: 80,
+  id: "mmg",
   alias: "mmg",
+  aliases: ["mmg", "minimax-code-global"],
+  uiAlias: "mmg",
+  priority: 80,
   display: {
     name: "MiniMax Code (Global)",
     icon: "smart_toy",
@@ -18,7 +20,7 @@ export default {
   authModes: ["oauth"],
   hasOAuth: true,
   features: { usage: true },
-  modelsFetcher: { url: "https://agent.minimax.io/mavis/api/v1/models?region=en&buildEnv=prod", type: "minimax-code" },
+  modelsFetcher: { url: "https://agent.minimax.io/mavis/api/v1/models?region=en&buildEnv=prod", type: "mm" },
   transport: {
     baseUrl: "https://agent.minimax.io/mavis/api/v1/llm/v1/messages",
     format: "claude",

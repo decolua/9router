@@ -1,11 +1,9 @@
 export default {
-  id: "chatgpt-web",
-  priority: 220,
-  alias: "chatgpt-web",
-  aliases: [
-    "cg",
-  ],
+  id: "cg",
+  alias: "cg",
+  aliases: ["cg", "chatgpt-web"],
   uiAlias: "chatgpt-web",
+  priority: 220,
   display: {
     name: "ChatGPT Web",
     icon: "auto_awesome",

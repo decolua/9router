@@ -50,7 +50,7 @@ beforeEach(() => {
 
 describe("OpenCode Go x-opencode-session", () => {
   it("uses a dedicated executor with request-local session credentials", () => {
-    const executor = getExecutor("opencode-go");
+    const executor = getExecutor("ocg");
     const { credentials, prepared } = prepare(executor);
 
     expect(executor.constructor.name).toBe("OpenCodeGoExecutor");
@@ -62,7 +62,7 @@ describe("OpenCode Go x-opencode-session", () => {
   });
 
   it("preserves a valid native session header case-insensitively", () => {
-    const executor = getExecutor("opencode-go");
+    const executor = getExecutor("ocg");
     const { prepared } = prepare(executor, {
       credentials: makeCredentials({ rawHeaders: { "X-OpenCode-Session": " native-session-a " } }),
     });
@@ -71,7 +71,7 @@ describe("OpenCode Go x-opencode-session", () => {
   });
 
   it("ignores an oversized native session and uses the translated identity", () => {
-    const executor = getExecutor("opencode-go");
+    const executor = getExecutor("ocg");
     const { prepared } = prepare(executor, {
       credentials: makeCredentials({ rawHeaders: { "x-opencode-session": "x".repeat(257) } }),
     });
@@ -80,7 +80,7 @@ describe("OpenCode Go x-opencode-session", () => {
   });
 
   it("keeps the same translated conversation stable across all transports", () => {
-    const executor = getExecutor("opencode-go");
+    const executor = getExecutor("ocg");
     const values = TRANSPORTS.map((runtimeTransport) => {
       const { prepared } = prepare(executor, {
         credentials: makeCredentials({ runtimeTransport }),
@@ -94,7 +94,7 @@ describe("OpenCode Go x-opencode-session", () => {
   });
 
   it("isolates different conversations", () => {
-    const executor = getExecutor("opencode-go");
+    const executor = getExecutor("ocg");
     const a = prepare(executor, { providerSessionId: "conversation-a" }).prepared._opencodeGoSession;
     const b = prepare(executor, { providerSessionId: "conversation-b" }).prepared._opencodeGoSession;
 
@@ -102,7 +102,7 @@ describe("OpenCode Go x-opencode-session", () => {
   });
 
   it("isolates different downstream agents that reuse the same raw id", () => {
-    const executor = getExecutor("opencode-go");
+    const executor = getExecutor("ocg");
     const claude = prepare(executor, { clientTool: "claude" }).prepared._opencodeGoSession;
     const codex = prepare(executor, { clientTool: "codex" }).prepared._opencodeGoSession;
 
@@ -110,7 +110,7 @@ describe("OpenCode Go x-opencode-session", () => {
   });
 
   it("uses a stable opaque connection fallback when no session is supplied", () => {
-    const executor = getExecutor("opencode-go");
+    const executor = getExecutor("ocg");
     const options = {
       credentials: makeCredentials({ connectionId: "fallback-connection" }),
       providerSessionId: null,
@@ -126,7 +126,7 @@ describe("OpenCode Go x-opencode-session", () => {
   });
 
   it("adds the prepared session to the actual fetch headers", async () => {
-    const executor = getExecutor("opencode-go");
+    const executor = getExecutor("ocg");
     const credentials = makeCredentials();
     const result = await executor.execute({
       model: "glm-5.2",

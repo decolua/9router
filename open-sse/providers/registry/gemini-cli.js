@@ -1,18 +1,19 @@
 import { GOOGLE_OAUTH_CLIENT } from "../shared.js";
 
 export default {
-  id: "gemini-cli",
+  id: "gc",
+  alias: "gc",
+  aliases: ["gc", "gemini-cli"],
+  uiAlias: "gc",
   priority: 20,
   hasFree: true,
-  alias: "gc",
-  uiAlias: "gc",
   display: {
     name: "Gemini CLI",
     icon: "terminal",
     color: "#4285F4",
-    website: "https://github.com/google-gemini/gemini-cli",
+    website: "https://github.com/google-gemini/gc",
     notice: {
-      signupUrl: "https://github.com/google-gemini/gemini-cli",
+      signupUrl: "https://github.com/google-gemini/gc",
     },
     deprecated: true,
     deprecationNotice: "RISK_NOTICE",
@@ -20,7 +21,7 @@ export default {
   category: "free",
   transport: {
     baseUrl: "https://cloudcode-pa.googleapis.com/v1internal",
-    format: "gemini-cli",
+    format: "gc",
     cliVersion: "0.34.0",
     apiClient: "google-genai-sdk/1.41.0 gl-node/v22.19.0",
     usage: {

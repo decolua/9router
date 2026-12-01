@@ -1,6 +1,6 @@
 // Self-hosted, OpenAI-compatible embeddings (llama.cpp / llama-server, vLLM,
 // Infinity, text-embeddings-inference, ...) - the embeddings counterpart of
-// selfhosted-stt and selfhosted-tts.
+// selfhostedstt and selfhostedtts.
 //
 // Routing a self-hosted embeddings server already WORKS today, via a custom
 // provider node: getEmbeddingAdapter() matches `openai-compatible-*` and
@@ -28,10 +28,12 @@
 // providerSpecificData.baseUrl lives there. Local servers ignore the key itself;
 // any non-empty value works.
 export default {
-  id: "selfhosted-embedding",
+  id: "selfhostedembedding",
+  alias: "selfhostedembedding",
+  aliases: ["selfhostedembedding", "selfhosted-embedding"],
+  uiAlias: "selfhostedembedding",
   priority: 50,
   hasFree: true,
-  alias: "selfhosted-embedding",
   display: {
     name: "Self-hosted Embedding",
     icon: "cloud",

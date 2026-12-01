@@ -1,15 +1,15 @@
 // #2591 - Alibaba Intl key types split across two hosts:
-//   - alicode-intl: Coding Plan keys (sk-sp-...) → coding-intl.dashscope.aliyuncs.com
-//   - alims-intl:   standard DashScope API keys (sk-...) → dashscope-intl.aliyuncs.com/compatible-mode
+//   - alicodeintl: Coding Plan keys (sk-sp-...) → coding-intl.dashscope.aliyuncs.com
+//   - alimsintl:   standard DashScope API keys (sk-...) → dashscope-intl.aliyuncs.com/compatible-mode
 // The two key types are NOT interchangeable across hosts. Split into two providers
 // so each key type reaches its own host.
 import { describe, it, expect } from "vitest";
 import alicodeIntl from "../../open-sse/providers/registry/alicode-intl.js";
 import alimsIntl from "../../open-sse/providers/registry/alims-intl.js";
 
-describe("alicode-intl endpoint (Coding Plan keys)", () => {
+describe("alicodeintl endpoint (Coding Plan keys)", () => {
   it("routes to the coding-intl host for Coding Plan keys", () => {
-    expect(alicodeIntl.id).toBe("alicode-intl");
+    expect(alicodeIntl.id).toBe("alicodeintl");
     expect(alicodeIntl.transport.baseUrl).toBe(
       "https://coding-intl.dashscope.aliyuncs.com/v1/chat/completions"
     );
@@ -21,9 +21,9 @@ describe("alicode-intl endpoint (Coding Plan keys)", () => {
   });
 });
 
-describe("alims-intl endpoint (standard DashScope keys)", () => {
+describe("alimsintl endpoint (standard DashScope keys)", () => {
   it("routes to the compatible-mode DashScope endpoint for standard keys", () => {
-    expect(alimsIntl.id).toBe("alims-intl");
+    expect(alimsIntl.id).toBe("alimsintl");
     expect(alimsIntl.transport.baseUrl).toBe(
       "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions"
     );

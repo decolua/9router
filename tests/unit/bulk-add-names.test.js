@@ -61,7 +61,7 @@ describe("planBulkAdd: custom name|apiKey", () => {
   });
 });
 
-describe("planBulkAdd: cloudflare-ai (name|apiKey|accountId)", () => {
+describe("planBulkAdd: cf (name|apiKey|accountId)", () => {
   it("parses 3-part lines into name + apiKey + accountId", () => {
     const out = planBulkAdd(
       ["main|sk-key1|acc123", "main|sk-key2|def789"],

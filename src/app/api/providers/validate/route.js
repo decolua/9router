@@ -39,7 +39,7 @@ async function probeWebProvider(provider, apiKey) {
     case "bearer":              headers["Authorization"] = `Bearer ${apiKey}`; break;
     case "x-api-key":           headers["x-api-key"] = apiKey; break;
     case "x-subscription-token":headers["x-subscription-token"] = apiKey; break;
-    case "key":                 url += `?key=${encodeURIComponent(apiKey)}&q=ping&cx=test`; break; // google-pse
+    case "key":                 url += `?key=${encodeURIComponent(apiKey)}&q=ping&cx=test`; break; // gpse
     case "api_key":             url += `?api_key=${encodeURIComponent(apiKey)}&q=ping&engine=google`; break; // searchapi
   }
 
@@ -103,7 +103,7 @@ export async function POST(request) {
     // that replaces the API key (Bedrock's `profile`), so validating that setup must not 400.
     const apiKeySubstitute = AI_PROVIDERS[provider]?.apiKeyOptionalWith;
     const hasApiKeySubstitute = !!(apiKeySubstitute && providerSpecificData?.[apiKeySubstitute]);
-    if (!provider || (!apiKey && provider !== "ollama-local" && !isNoAuth && !hasApiKeySubstitute)) {
+    if (!provider || (!apiKey && provider !== "ollamalocal" && !isNoAuth && !hasApiKeySubstitute)) {
       return NextResponse.json({ error: "Provider and API key required" }, { status: 400 });
     }
 
@@ -197,7 +197,7 @@ export async function POST(request) {
         });
       }
 
-      if (provider === "cloudflare-ai") {
+      if (provider === "cf") {
         const { providerSpecificData } = body;
         const accountId = providerSpecificData?.accountId;
         if (!accountId) {
@@ -208,7 +208,7 @@ export async function POST(request) {
           method: "POST",
           headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
           body: JSON.stringify({
-            model: getDefaultModel("cloudflare-ai"),
+            model: getDefaultModel("cf"),
             messages: [{ role: "user", content: "test" }],
             max_tokens: 1,
           }),
@@ -250,7 +250,7 @@ export async function POST(request) {
       }
 
       // AWS-signed providers (Bedrock) have no bearer key for the generic probes below, which
-      // would reject bedrock outright and send bedrock-xai to a literal "{region}" host.
+      // would reject bedrock outright and send brx to a literal "{region}" host.
       if (AI_PROVIDERS[provider]?.credentialForm === "aws") {
         return NextResponse.json(await probeBedrockCredentials({ apiKey, providerSpecificData }, fetch));
       }
@@ -281,7 +281,7 @@ export async function POST(request) {
           isValid = openaiRes.ok;
           break;
 
-        case "vercel-ai-gateway":
+        case "vercel":
           const vercelAiGatewayRes = await fetch("https://ai-gateway.vercel.sh/v1/models", {
             headers: { "Authorization": `Bearer ${apiKey}` },
           });
@@ -331,17 +331,17 @@ export async function POST(request) {
           break;
         }
         case "glm":
-        case "glm-cn":
+        case "glmcn":
         case "kimi":
         case "minimax":
-        case "minimax-cn":
-        case "alicode-intl":
-        case "alims-intl":
+        case "minimaxcn":
+        case "alicodeintl":
+        case "alimsintl":
         case "alicode":
         case "agentrouter": {
           // Use baseUrl from PROVIDERS (DRY); separate openai-format vs claude-format flow
           const cfg = PROVIDERS[provider];
-          const isOpenAiFormat = provider === "glm-cn" || provider === "alicode" || provider === "alicode-intl" || provider === "alims-intl";
+          const isOpenAiFormat = provider === "glmcn" || provider === "alicode" || provider === "alicodeintl" || provider === "alimsintl";
 
           if (isOpenAiFormat) {
             const testModel = getDefaultModel(provider);
@@ -368,7 +368,7 @@ export async function POST(request) {
           }
           break;
         }
-        case "volcengine-ark":
+        case "ark":
         case "byteplus": {
           const res = await fetch(PROVIDERS[provider]?.baseUrl, {
             method: "POST",
@@ -419,21 +419,21 @@ export async function POST(request) {
         case "siliconflow":
         case "hyperbolic":
         case "ollama":
-        case "ollama-local":
+        case "ollamalocal":
         case "assemblyai":
         case "nanobanana":
         case "chutes":
         case "runcrate":
-        case "xiaomi-mimo":
-        case "xiaomi-tokenplan":
+        case "mimo":
+        case "xmtp":
         case "nvidia": {
           const endpoints = {
             ...Object.fromEntries(
               Object.entries(PROVIDERS).filter(([, t]) => t.validateUrl).map(([id, t]) => [id, t.validateUrl])
             ),
             // dynamic URLs (depend on providerSpecificData) - kept inline
-            "ollama-local": `${resolveOllamaLocalHost({ providerSpecificData })}/api/tags`,
-            "xiaomi-tokenplan": `${resolveXiaomiTokenplanBaseUrl({ providerSpecificData })}/models`,
+            "ollamalocal": `${resolveOllamaLocalHost({ providerSpecificData })}/api/tags`,
+            "xmtp": `${resolveXiaomiTokenplanBaseUrl({ providerSpecificData })}/models`,
           };
           const headers = {};
           if (apiKey) headers["Authorization"] = `Bearer ${apiKey}`;
@@ -441,7 +441,7 @@ export async function POST(request) {
           // xai returns 400 for bad key, 403 for valid-but-no-credit. Other providers use 401.
           if (provider === "xai") {
             isValid = res.status === 200 || res.status === 403;
-          } else if (provider === "xiaomi-tokenplan") {
+          } else if (provider === "xmtp") {
             // /models returns 403 for valid keys lacking list permission; only 401 means invalid
             isValid = res.status !== 401;
           } else {
@@ -450,12 +450,12 @@ export async function POST(request) {
           break;
         }
 
-        case "opencode-go": {
+        case "ocg": {
           const res = await fetch("https://opencode.ai/zen/go/v1/chat/completions", {
             method: "POST",
             headers: { "Content-Type": "application/json", "Authorization": `Bearer ${apiKey}` },
             body: JSON.stringify({
-              model: getDefaultModel("opencode-go"),
+              model: getDefaultModel("ocg"),
               messages: [{ role: "user", content: "ping" }],
               max_tokens: 1,
               stream: false,
@@ -526,7 +526,7 @@ export async function POST(request) {
           break;
         }
 
-        case "vertex-partner": {
+        case "vxp": {
           const saJson = (() => { try { const p = JSON.parse(apiKey); return p.type === "service_account" ? p : null; } catch { return null; } })();
           if (saJson) {
             isValid = !!(saJson.client_email && saJson.private_key && saJson.project_id);
@@ -540,7 +540,7 @@ export async function POST(request) {
           break;
         }
 
-        case "gemini-web": {
+        case "gweb": {
           // The credential is a browser session, not a bearer token, so the
           // generic probe below cannot validate it: a live session is the one
           // whose /app HTML still carries the BardChatUi bootstrap + XSRF token.
@@ -551,7 +551,7 @@ export async function POST(request) {
           break;
         }
 
-        case "deepseek-web": {
+        case "dsw": {
           const raw = String(apiKey || "").trim();
           let token = raw;
           if (raw.startsWith("{")) {
@@ -576,7 +576,7 @@ export async function POST(request) {
         }
 
         case "qoder":
-        case "qoder-cn": {
+        case "qdcn": {
           // PAT (pt-...) needs the job-token exchange before it can sign
           // anything - the generic OpenAI-compat probe below can't validate it.
           try {

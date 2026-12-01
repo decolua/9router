@@ -1,7 +1,7 @@
 // MiniMax Code account usage — credits balance, plan tier, and M Plan rate
 // windows, read the way MiniMax Code itself reads them (its signed account
 // API). Protocol from @magpie-community/opencode-minimax-auth 0.1.1
-// (docs/minimax-code-proxy-plan.md §2 / P2).
+// (docs/mm-proxy-plan.md §2 / P2).
 //
 // Signing (account API only — the chat and coding_plan/remains endpoints are
 // plain Bearer): the request carries mcode query params, a `yy` md5 over
@@ -15,8 +15,8 @@ const SIGN_SECRET = "I*7Cf%WZ#S&%1RlZJ&C2";
 // CN quirk: the chat host is agent.minimax.cn but the account API lives on
 // agent.minimaxi.com (plugin SITES table).
 const SITES = {
-  "minimax-code": { agent: "https://agent.minimaxi.com", platform: "https://www.minimaxi.com", lang: "zh" },
-  "minimax-code-global": { agent: "https://agent.minimax.io", platform: "https://platform.minimax.io", lang: "en" },
+  "mm": { agent: "https://agent.minimaxi.com", platform: "https://www.minimaxi.com", lang: "zh" },
+  "mmg": { agent: "https://agent.minimax.io", platform: "https://platform.minimax.io", lang: "en" },
 };
 
 const md5 = (s) => createHash("md5").update(s).digest("hex");

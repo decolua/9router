@@ -1,7 +1,7 @@
 // MiniMax Code lease auth mode — named-pipe broker protocol (frame codec,
 // endpoint resolution), the in-process lease cache, and the executor wiring
 // that borrows desktop tokens for authType "mcode-lease" connections.
-// Protocol ported from MiniMax-AI/minimax-code packages/oauth-lease-protocol (MIT).
+// Protocol ported from MiniMax-AI/mm packages/oauth-lease-protocol (MIT).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createHash } from "node:crypto";
 import path from "node:path";
@@ -179,7 +179,7 @@ describe("mcode data dir + mode helpers", () => {
   });
 });
 
-describe("minimax-code executor lease wiring", () => {
+describe("mm executor lease wiring", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     StubBase.lastArgs = null;
@@ -187,7 +187,7 @@ describe("minimax-code executor lease wiring", () => {
 
   it("borrows a leased token for lease connections before calling upstream", async () => {
     getLeaseTokenMock.mockResolvedValue({ accessToken: "leased-1", expiresAtMs: Date.now() + 300000, generation: 3 });
-    const ex = new MinimaxCodeExecutor("minimax-code");
+    const ex = new MinimaxCodeExecutor("mm");
 
     await ex.execute({ model: "MiniMax-M3", body: {}, credentials: { authType: "mcode-lease" } });
 
@@ -199,7 +199,7 @@ describe("minimax-code executor lease wiring", () => {
   });
 
   it("leaves stored-token (oauth) credentials untouched", async () => {
-    const ex = new MinimaxCodeExecutor("minimax-code");
+    const ex = new MinimaxCodeExecutor("mm");
     const creds = { authType: "oauth", accessToken: "stored-1", refreshToken: "r1" };
 
     await ex.execute({ model: "MiniMax-M3", body: {}, credentials: creds });
@@ -210,7 +210,7 @@ describe("minimax-code executor lease wiring", () => {
 
   it("refreshes a lease connection by invalidating and re-leasing (no refresh token)", async () => {
     getLeaseTokenMock.mockResolvedValue({ accessToken: "leased-2", expiresAtMs: Date.now() + 300000, generation: 4 });
-    const ex = new MinimaxCodeExecutor("minimax-code");
+    const ex = new MinimaxCodeExecutor("mm");
 
     const out = await ex.refreshCredentials({ authType: "mcode-lease" });
 
@@ -221,7 +221,7 @@ describe("minimax-code executor lease wiring", () => {
 
   it("returns null (fail over) when the desktop broker is unreachable", async () => {
     getLeaseTokenMock.mockRejectedValue(new AuthLeaseError("BROKER_UNAVAILABLE"));
-    const ex = new MinimaxCodeExecutor("minimax-code");
+    const ex = new MinimaxCodeExecutor("mm");
 
     const out = await ex.refreshCredentials({ authType: "mcode-lease" });
 
@@ -230,12 +230,12 @@ describe("minimax-code executor lease wiring", () => {
 
   it("keeps the single-use refresh-token handler for oauth connections", async () => {
     refreshMiniMaxMock.mockResolvedValue({ accessToken: "a", refreshToken: "r2" });
-    const ex = new MinimaxCodeExecutor("minimax-code");
+    const ex = new MinimaxCodeExecutor("mm");
 
     const out = await ex.refreshCredentials({ authType: "oauth", refreshToken: "r1" });
 
     expect(out).toEqual({ accessToken: "a", refreshToken: "r2" });
-    expect(refreshMiniMaxMock).toHaveBeenCalledWith("minimax-code", "r1", undefined);
+    expect(refreshMiniMaxMock).toHaveBeenCalledWith("mm", "r1", undefined);
     expect(getLeaseTokenMock).not.toHaveBeenCalled();
   });
 });

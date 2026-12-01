@@ -1,4 +1,4 @@
-import { AI_PROVIDERS } from "../shared/constants/providers.js";
+import { AI_PROVIDERS, resolveProviderId } from "../shared/constants/providers.js";
 
 /**
  * Detect xAI Grok models by id pattern (grok-*, Grok_*, etc).
@@ -18,6 +18,10 @@ export function normalizeProviderId(provider) {
   const slug = trimmed.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   if (AI_PROVIDERS[slug]) return slug;
 
+  // legacy ids (pre dash-free rename) resolve through the alias table
+  const resolved = resolveProviderId(trimmed);
+  if (resolved && AI_PROVIDERS[resolved]) return resolved;
+
   const providerByName = Object.values(AI_PROVIDERS).find(
     (entry) => entry.name?.toLowerCase() === trimmed.toLowerCase()
   );
@@ -29,7 +33,7 @@ export function normalizeProviderSpecificData(provider, body = {}, providerSpeci
     ? { ...providerSpecificData }
     : {};
 
-  if (provider === "ollama-local") {
+  if (provider === "ollamalocal") {
     const baseUrl = (
       next.baseUrl ||
       body.baseUrl ||

@@ -277,7 +277,7 @@ describe("handleImageGenerationCore", () => {
 
     const result = await handleImageGenerationCore({
       body: { prompt: "A watercolor castle", n: 1, size: "1024x1024" },
-      modelInfo: { provider: "vercel-ai-gateway", model: "openai/gpt-image-1" },
+      modelInfo: { provider: "vercel", model: "openai/gpt-image-1" },
       credentials: { apiKey: "vag-test-key" },
       log: null,
     });
@@ -307,7 +307,7 @@ describe("handleImageGenerationCore", () => {
 
     const result = await handleImageGenerationCore({
       body: { prompt: "A tree" },
-      modelInfo: { provider: "huggingface", model: "black-forest-labs/FLUX.1-schnell" },
+      modelInfo: { provider: "huggingface", model: "bfl/FLUX.1-schnell" },
       credentials: { apiKey: "test-key" },
       log: null,
     });
@@ -435,7 +435,7 @@ describe("handleImageGenerationCore", () => {
 
     const result = await handleImageGenerationCore({
       body: { prompt: "A lighthouse", size: "1024x1536" },
-      modelInfo: { provider: "cloudflare-ai", model: "@cf/leonardo/lucid-origin" },
+      modelInfo: { provider: "cf", model: "@cf/leonardo/lucid-origin" },
       credentials: {
         apiKey: "cf-token",
         providerSpecificData: { accountId: "cf-account" },
@@ -478,7 +478,7 @@ describe("handleImageGenerationCore", () => {
 
     const result = await handleImageGenerationCore({
       body: { prompt: "A mountain lake", size: "1792x1024", steps: 4 },
-      modelInfo: { provider: "cloudflare-ai", model: "@cf/black-forest-labs/flux-2-klein-9b" },
+      modelInfo: { provider: "cf", model: "@cf/bfl/flux-2-klein-9b" },
       credentials: {
         apiKey: "cf-token",
         providerSpecificData: { accountId: "cf-account" },
@@ -515,7 +515,7 @@ describe("handleImageGenerationCore", () => {
         mask_image: "https://example.com/mask.png",
         size: "512x512",
       },
-      modelInfo: { provider: "cloudflare-ai", model: "@cf/runwayml/stable-diffusion-v1-5-inpainting" },
+      modelInfo: { provider: "cf", model: "@cf/runwayml/stable-diffusion-v1-5-inpainting" },
       credentials: {
         apiKey: "cf-token",
         providerSpecificData: { accountId: "cf-account" },

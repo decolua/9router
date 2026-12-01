@@ -1,7 +1,7 @@
 // Gemini Web (cookie) executor.
 //
 // Model selection, wire format and the tool-calling bridge follow
-// zexadev/gemini-web2api-go, which reverse-engineers the same browser endpoint
+// zexadev/gweb2api-go, which reverse-engineers the same browser endpoint
 // we do. Three things matter and all three were wrong or missing before:
 //
 // 1. MODEL SELECTION. The server ignores inner[] mode slots when no model
@@ -167,7 +167,7 @@ export function resolveGeminiWebModel(model) {
   const rawId = String(model ?? "").trim();
   if (!rawId) return { ...GEMINI_WEB_MODELS[DEFAULT_MODEL], id: DEFAULT_MODEL, thinking: false };
 
-  // Strip provider prefix if present ("gemini-web/gemini-3.8-flash", "gweb/pro", etc.)
+  // Strip provider prefix if present ("gweb/gemini-3.8-flash", "gweb/pro", etc.)
   let id = rawId.includes("/") ? rawId.slice(rawId.lastIndexOf("/") + 1).trim() : rawId;
   if (!id) id = DEFAULT_MODEL;
 
@@ -651,7 +651,7 @@ export async function readGeminiStream(res, externalSignal) {
 
 export class GeminiWebExecutor extends BaseExecutor {
   constructor() {
-    super("gemini-web", { baseUrl: GEMINI_URL });
+    super("gweb", { baseUrl: GEMINI_URL });
   }
 
   async testConnection(credentials) {

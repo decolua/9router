@@ -13,8 +13,8 @@ export default {
   normalize: (responseBody) => responseBody,
 
   async executeViaExecutor(model, body, credentials, log) {
-    const executor = getExecutor("uc-web");
-    if (!executor) throw new Error("uc-web executor not found");
+    const executor = getExecutor("uc");
+    if (!executor) throw new Error("uc executor not found");
 
     const media = await executor.generateMedia({
       prompt: body.prompt,

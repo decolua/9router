@@ -108,7 +108,7 @@ function stripResponses(body, caps) {
   });
 }
 
-// Gemini / gemini-cli contents[].parts[] (inlineData / fileData by mime).
+// Gemini / gc contents[].parts[] (inlineData / fileData by mime).
 function stripGeminiParts(contents, caps) {
   if (!Array.isArray(contents)) return;
   const last = contents.length - 1;

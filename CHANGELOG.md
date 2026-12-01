@@ -1,3 +1,11 @@
+# 2026-12-01 · 1 change
+
+## Internal
+- **Providers**: dash-free provider ids with alias fallback
+  - registry: rename ids to dash-free form, keep old ids as aliases executors/normalizers/handlers: match new ids restore EGRESS_CONFIG in runtimeConfig rewrite unit tests for new ids; add alias resolution guard
+
+---
+
 # 2026-11-30 · 6 changes
 
 ## Features

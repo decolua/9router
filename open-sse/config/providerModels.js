@@ -7,7 +7,7 @@ import { FORMATS } from "../translator/formats.js";
 export { PROVIDER_MODELS };
 
 // OpenCode providers sharing the endpoint-family fallback for unknown model ids
-const isOpenCodeAlias = (aliasOrId) => !aliasOrId || ["oc", "opencode", "ocg", "opencode-go", "ocz", "opencode-zen"].includes(aliasOrId);
+const isOpenCodeAlias = (aliasOrId) => !aliasOrId || ["oc", "opencode", "ocg", "ocg", "ocz", "ocz"].includes(aliasOrId);
 
 
 // Helper functions
@@ -138,7 +138,7 @@ export function getModelQuotaFamily(aliasOrId, modelId) {
 }
 
 // OAuth short aliases — derived from registry `alias` (single source). everything else: alias = id.
-// vertex/vertex-partner keep alias=id (kept via the `|| id` fallback in consumers).
+// vertex/vxp keep alias=id (kept via the `|| id` fallback in consumers).
 export const OAUTH_ALIASES = Object.fromEntries(
   REGISTRY.filter(r => r.alias && r.alias !== r.id).map(r => [r.id, r.alias])
 );

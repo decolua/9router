@@ -1,7 +1,9 @@
 export default {
-  id: "alicode-intl",
+  id: "alicodeintl",
+  alias: "alicodeintl",
+  aliases: ["alicodeintl", "alicode-intl"],
+  uiAlias: "alicodeintl",
   priority: 10,
-  alias: "alicode-intl",
   display: {
     name: "Alibaba Coding",
     icon: "cloud",

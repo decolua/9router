@@ -63,7 +63,7 @@ describe("Vertex API-key locations", () => {
   });
 
   it("preserves the partner endpoint", () => {
-    expect(new VertexExecutor("vertex-partner").buildUrl("partner-model", false, 0, {
+    expect(new VertexExecutor("vxp").buildUrl("partner-model", false, 0, {
       apiKey: "test-key", providerSpecificData: { projectId: "test-project", location: "eu" },
     })).toBe("https://aiplatform.googleapis.com/v1/projects/test-project/locations/global/endpoints/openapi/chat/completions?key=test-key");
   });

@@ -1,7 +1,9 @@
 export default {
-  id: "uc-web",
-  priority: 180,
+  id: "uc",
   alias: "uc",
+  aliases: ["uc", "uc-web"],
+  uiAlias: "uc",
+  priority: 180,
   display: {
     name: "UC Web",
     icon: "explicit",

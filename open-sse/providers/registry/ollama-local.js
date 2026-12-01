@@ -1,8 +1,10 @@
 export default {
-  id: "ollama-local",
+  id: "ollamalocal",
+  alias: "ollamalocal",
+  aliases: ["ollamalocal", "ollama-local"],
+  uiAlias: "ollamalocal",
   priority: 50,
   hasFree: true,
-  alias: "ollama-local",
   display: {
     name: "Ollama Local",
     icon: "cloud",

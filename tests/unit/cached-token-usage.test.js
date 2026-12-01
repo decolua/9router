@@ -53,7 +53,7 @@ describe("canonicalizeUsage", () => {
     // buildUsage() only emits cache reads under prompt_tokens_details. The
     // Responses translator overwrites state.usage with that shape on
     // response.completed, so a top-level-only read silently drops the cache
-    // count for every Responses provider (codex, grok-cli, ...).
+    // count for every Responses provider (codex, gcli, ...).
     const out = canonicalizeUsage(
       buildUsage({ promptTokens: 330, completionTokens: 50, totalTokens: 380, cachedTokens: 200 })
     );

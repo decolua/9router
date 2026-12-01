@@ -1194,7 +1194,7 @@ export function startXiaomiMimoProxy() {
             } catch {}
 
             await createProviderConnection({
-              provider: "xiaomi-mimo",
+              provider: "mimo",
               authType: "oauth",
               accessToken: result.sk,
               refreshToken: null,
@@ -1211,15 +1211,15 @@ export function startXiaomiMimoProxy() {
               },
             });
           } catch (saveErr) {
-            console.error("[xiaomi-mimo oauth] auto create connection failed:", saveErr.message);
+            console.error("[mimo oauth] auto create connection failed:", saveErr.message);
           }
         }
 
         res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
         res.end(renderXiaomiMimoResultPage(true, "Xiaomi account linked. You can close this tab."));
-        console.log("[xiaomi-mimo oauth] callback decrypted, uid:", result.uid);
+        console.log("[mimo oauth] callback decrypted, uid:", result.uid);
       } catch (err) {
-        console.error("[xiaomi-mimo oauth] decrypt failed:", err.message);
+        console.error("[mimo oauth] decrypt failed:", err.message);
         for (const [, session] of pendingSessions) {
           session.status = "error";
           session.error = err.message;
@@ -1230,7 +1230,7 @@ export function startXiaomiMimoProxy() {
     });
 
     server.on("error", (err) => {
-      console.log("[xiaomi-mimo oauth] listen error:", err.message);
+      console.log("[mimo oauth] listen error:", err.message);
       resolve({ success: false, reason: err.message });
     });
 
@@ -1238,10 +1238,10 @@ export function startXiaomiMimoProxy() {
       xiaomiMimoProxyServer = server;
       xiaomiMimoProxyPort = server.address().port;
       xiaomiMimoProxyTimeout = setTimeout(() => {
-        console.log("[xiaomi-mimo oauth] timeout, stopping");
+        console.log("[mimo oauth] timeout, stopping");
         stopXiaomiMimoProxy();
       }, 300000);
-      console.log(`[xiaomi-mimo oauth] listening on port ${xiaomiMimoProxyPort}`);
+      console.log(`[mimo oauth] listening on port ${xiaomiMimoProxyPort}`);
       resolve({
         success: true,
         port: xiaomiMimoProxyPort,
@@ -1252,7 +1252,7 @@ export function startXiaomiMimoProxy() {
 }
 
 export function stopXiaomiMimoProxy() {
-  console.log(`[xiaomi-mimo oauth] stopping (port ${xiaomiMimoProxyPort || "-"})`);
+  console.log(`[mimo oauth] stopping (port ${xiaomiMimoProxyPort || "-"})`);
   if (xiaomiMimoProxyTimeout) { clearTimeout(xiaomiMimoProxyTimeout); xiaomiMimoProxyTimeout = null; }
   if (xiaomiMimoProxyServer) { xiaomiMimoProxyServer.close(); xiaomiMimoProxyServer = null; }
   xiaomiMimoProxyPort = null;
@@ -1263,7 +1263,7 @@ export function stopXiaomiMimoProxy() {
 }
 
 // ───────────────────────────────────────────────────────────────────────────
-// Amazon Quick (aws-quick) two-hop loopback proxy. Singleton server, dynamic
+// Amazon Quick (aq) two-hop loopback proxy. Singleton server, dynamic
 // port (AWS OIDC public clients accept any loopback URI with an empty path).
 //   Hop 1: GET /callback?nonce&issuerUrl&tenantUrl&idcRegion…  → validate
 //          nonce → dynamic OIDC client registration → 302 authorize (PKCE)
@@ -1439,7 +1439,7 @@ export async function resolveAwsQuickAuthorizeUrl({ state, redirectUri, stage, a
     return {
       state,
       // authUrl mirrors authorizeUrl: the shared proxy-flow modal opens
-      // authData.authUrl, the aws-quick paste-retry path reads authorizeUrl.
+      // authData.authUrl, the aq paste-retry path reads authorizeUrl.
       authUrl: authorizeUrl,
       authorizeUrl,
       redirectUri: session.redirectUri,
@@ -1548,7 +1548,7 @@ export async function pasteAwsQuickUrl(pasted) {
 }
 
 /**
- * Start the aws-quick loopback proxy (dynamic port). Both hops are handled
+ * Start the aq loopback proxy (dynamic port). Both hops are handled
  * in-server; the session is settled (not persisted) for /exchange to consume.
  */
 export function startAwsQuickProxy() {
@@ -1556,7 +1556,7 @@ export function startAwsQuickProxy() {
     if (awsQuickRuntime.server) {
       // Reuse the live listener, but renew its idle timeout (zed pattern).
       if (awsQuickRuntime.timeout) clearTimeout(awsQuickRuntime.timeout);
-      awsQuickRuntime.timeout = setTimeout(() => { console.log("[aws-quick oauth] timeout, stopping"); stopAwsQuickProxy(); }, AWS_QUICK_CONFIG.oauthTimeoutMs);
+      awsQuickRuntime.timeout = setTimeout(() => { console.log("[aq oauth] timeout, stopping"); stopAwsQuickProxy(); }, AWS_QUICK_CONFIG.oauthTimeoutMs);
       resolve({ success: true, port: awsQuickRuntime.port, callbackUrl: `http://127.0.0.1:${awsQuickRuntime.port}` });
       return;
     }
@@ -1615,11 +1615,11 @@ export function startAwsQuickProxy() {
           res.end();
           // Non-reversible short tag: the state must never land in logs verbatim.
           const stateTag = crypto.createHash("sha256").update(String(session.state)).digest("hex").slice(0, 8);
-          console.log(`[aws-quick oauth] hop-1 discovery ok, redirecting to authorize (state ${stateTag}…)`);
+          console.log(`[aq oauth] hop-1 discovery ok, redirecting to authorize (state ${stateTag}…)`);
         } catch (err) {
           session.status = "error";
           session.error = err.message;
-          console.log("[aws-quick oauth] hop-1 failed:", err.message);
+          console.log("[aq oauth] hop-1 failed:", err.message);
           res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
           res.end(renderCodexResultPage(false, err.message));
           // Keep this attempt's error readable by the poller after the listener goes.
@@ -1653,7 +1653,7 @@ export function startAwsQuickProxy() {
           const { tokens, userInfo } = await completeAwsQuickOidcExchange({ query: q, session });
           settleAwsQuickSession(session, { tokens, userInfo });
           const who = userInfo.email || userInfo.display_name || userInfo.user_name || "";
-          console.log(`[aws-quick oauth] hop-2 exchange ok${who ? ` (${who})` : ""}`);
+          console.log(`[aq oauth] hop-2 exchange ok${who ? ` (${who})` : ""}`);
           res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
           res.end(renderCodexResultPage(true, who ? `Signed in as ${who}. You can close this window.` : "You can close this window."));
           stopAwsQuickProxy();
@@ -1670,7 +1670,7 @@ export function startAwsQuickProxy() {
             session.status = "error";
             session.error = err.message;
           }
-          console.log("[aws-quick oauth] hop-2 failed:", err.message);
+          console.log("[aq oauth] hop-2 failed:", err.message);
           res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
           res.end(renderCodexResultPage(false, err.message));
           // Keep this attempt's error readable by the poller after the listener goes.
@@ -1684,7 +1684,7 @@ export function startAwsQuickProxy() {
     });
 
     server.on("error", (err) => {
-      console.log("[aws-quick oauth] listen error:", err.message);
+      console.log("[aq oauth] listen error:", err.message);
       resolve({ success: false, reason: err.message });
     });
 
@@ -1692,10 +1692,10 @@ export function startAwsQuickProxy() {
       awsQuickRuntime.server = server;
       awsQuickRuntime.port = server.address().port;
       awsQuickRuntime.timeout = setTimeout(() => {
-        console.log("[aws-quick oauth] timeout, stopping");
+        console.log("[aq oauth] timeout, stopping");
         stopAwsQuickProxy();
       }, AWS_QUICK_CONFIG.oauthTimeoutMs);
-      console.log(`[aws-quick oauth] listening on port ${awsQuickRuntime.port}`);
+      console.log(`[aq oauth] listening on port ${awsQuickRuntime.port}`);
       resolve({
         success: true,
         port: awsQuickRuntime.port,
@@ -1721,10 +1721,10 @@ export function stopAwsQuickProxy(keepState = null) {
     if (keepState) awsQuickRuntime.sessions.delete(keepState);
     if (awsQuickRuntime.timeout) clearTimeout(awsQuickRuntime.timeout);
     awsQuickRuntime.timeout = setTimeout(() => stopAwsQuickProxy(), AWS_QUICK_CONFIG.oauthTimeoutMs);
-    console.log(`[aws-quick oauth] keeping listener (port ${awsQuickRuntime.port}) — another login is pending`);
+    console.log(`[aq oauth] keeping listener (port ${awsQuickRuntime.port}) — another login is pending`);
     return;
   }
-  console.log(`[aws-quick oauth] stopping (port ${awsQuickRuntime.port || "-"})`);
+  console.log(`[aq oauth] stopping (port ${awsQuickRuntime.port || "-"})`);
   if (awsQuickRuntime.timeout) { clearTimeout(awsQuickRuntime.timeout); awsQuickRuntime.timeout = null; }
   if (awsQuickRuntime.server) { awsQuickRuntime.server.close(); awsQuickRuntime.server = null; }
   awsQuickRuntime.port = null;

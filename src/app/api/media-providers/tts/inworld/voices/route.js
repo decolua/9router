@@ -7,7 +7,7 @@ const langNames = new Intl.DisplayNames(["en"], { type: "language" });
 
 /**
  * GET /api/media-providers/tts/inworld/voices[?lang=en]
- * Returns { languages, byLang } grouped by language code (same shape as edge-tts/elevenlabs)
+ * Returns { languages, byLang } grouped by language code (same shape as edgetts/elevenlabs)
  */
 export async function GET(request) {
   try {

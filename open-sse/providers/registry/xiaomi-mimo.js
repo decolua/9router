@@ -5,17 +5,13 @@ import { CLAUDE_API_HEADERS } from "../shared.js";
 //   - Desktop account/OAuth → same cloud host, plus the dual-route v2.6 models
 //     served by the account-service route (mimo-server-<cluster>.xiaomimimo.com),
 //     authorized by a Xiaomi account session cookie, not the key.
-// Endpoint is picked per model in the executor, same as opencode-go's /responses split.
+// Endpoint is picked per model in the executor, same as ocg's /responses split.
 export default {
-  id: "xiaomi-mimo",
-  priority: 290,
-  alias: "xiaomi-mimo",
-  aliases: [
-    "mimo",
-    "mimo-desktop",
-    "xmd",
-  ],
+  id: "mimo",
+  alias: "mimo",
+  aliases: ["mimo", "xiaomi-mimo", "mimo-desktop", "xmd"],
   uiAlias: "mimo",
+  priority: 290,
   display: {
     name: "Xiaomi MiMo",
     icon: "smart_toy",
@@ -75,7 +71,7 @@ export default {
     baseUrl: "https://api.xiaomimimo.com/v1/chat/completions",
     authType: "apikey",
     authHeader: "bearer",
-    format: "xiaomi-mimo-tts",
+    format: "mimo-tts",
   },
   features: {
     usage: true,

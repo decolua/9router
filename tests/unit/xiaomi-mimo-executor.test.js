@@ -8,14 +8,14 @@ const { bareModel, COOKIE_KEY } = __test__;
 const OPENAI_T = { runtimeTransport: { format: "openai", baseUrl: "https://api.xiaomimimo.com/v1/chat/completions" } };
 const CLAUDE_T = { runtimeTransport: { format: "claude", baseUrl: "https://api.xiaomimimo.com/anthropic/v1/messages" } };
 
-describe("xiaomi-mimo executor", () => {
+describe("mimo executor", () => {
   let ex;
   beforeEach(() => {
     ex = new XiaomiMimoExecutor();
   });
 
-  it("is registered for xiaomi-mimo", () => {
-    expect(getExecutor("xiaomi-mimo")).toBeInstanceOf(XiaomiMimoExecutor);
+  it("is registered for mimo", () => {
+    expect(getExecutor("mimo")).toBeInstanceOf(XiaomiMimoExecutor);
   });
 
   it("keeps the sourceFormat-matched endpoint for cloud models", () => {

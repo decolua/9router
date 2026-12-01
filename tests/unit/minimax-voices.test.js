@@ -60,7 +60,7 @@ describe("MiniMax voices API", () => {
     });
   });
 
-  it("fetches China MiniMax voices when provider=minimax-cn", async () => {
+  it("fetches China MiniMax voices when provider=minimaxcn", async () => {
     getProviderConnections.mockResolvedValueOnce([{ apiKey: "test-key" }]);
     global.fetch.mockResolvedValueOnce(
       new Response(
@@ -72,11 +72,11 @@ describe("MiniMax voices API", () => {
       )
     );
 
-    const response = await GET(new Request("http://localhost/api/media-providers/tts/minimax/voices?provider=minimax-cn"));
+    const response = await GET(new Request("http://localhost/api/media-providers/tts/minimax/voices?provider=minimaxcn"));
     const body = await response.json();
 
     expect(response.status).toBe(200);
-    expect(getProviderConnections).toHaveBeenCalledWith({ provider: "minimax-cn", isActive: true });
+    expect(getProviderConnections).toHaveBeenCalledWith({ provider: "minimaxcn", isActive: true });
     expect(global.fetch.mock.calls[0][0]).toBe("https://api.minimaxi.com/v1/get_voice");
     expect(body.byLang["Chinese (Mandarin)"].voices[0].id).toBe("Chinese (Mandarin)_female_beijing");
   });

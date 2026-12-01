@@ -69,9 +69,9 @@ const SAMPLE_GLM_TOKENS_USAGE = {
 describe("glm registry usage flags", () => {
   it("is listed for apikey quota dashboard", () => {
     expect(USAGE_SUPPORTED_PROVIDERS).toContain("glm");
-    expect(USAGE_SUPPORTED_PROVIDERS).toContain("glm-cn");
+    expect(USAGE_SUPPORTED_PROVIDERS).toContain("glmcn");
     expect(USAGE_APIKEY_PROVIDERS).toContain("glm");
-    expect(USAGE_APIKEY_PROVIDERS).toContain("glm-cn");
+    expect(USAGE_APIKEY_PROVIDERS).toContain("glmcn");
   });
 });
 
@@ -112,8 +112,8 @@ describe("getGlmUsage and getUsageForProvider(glm)", () => {
     proxyAwareFetch.mockResolvedValueOnce(jsonResponse(SAMPLE_GLM_TOKENS_USAGE));
 
     const usage = await getUsageForProvider({
-      provider: "glm-cn",
-      apiKey: "glm-cn-key",
+      provider: "glmcn",
+      apiKey: "glmcn-key",
     });
 
     expect(usage.message).toBeUndefined();

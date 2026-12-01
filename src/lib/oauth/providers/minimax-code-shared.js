@@ -1,10 +1,10 @@
 // MiniMax Code (mcode) OAuth device flow — shared factory for the two site
-// providers (minimax-code = China, minimax-code-global = international).
+// providers (mm = China, mmg = international).
 //
 // The flow is MiniMax Code's own sign-in (client mcode-public, PKCE S256),
 // but with our own tokens: ~/.minimax is never read or written, so a sign-in
 // here does not sign the CLI out and accounts can coexist. Wire shape per
-// @magpie-community/opencode-minimax-auth 0.1.1 (docs/minimax-code-proxy-plan.md):
+// @magpie-community/opencode-minimax-auth 0.1.1 (docs/mm-proxy-plan.md):
 //
 //   1) POST {account}/oauth2/device/code
 //        client_id, scope, audience, code_challenge, code_challenge_method=S256

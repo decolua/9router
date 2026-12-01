@@ -12,20 +12,20 @@ const BULK_PLACEHOLDER = `name1|sk-key1\nname2|sk-key2\nsk-key-only-auto-named`;
 
 export default function AddApiKeyModal({ isOpen, provider, providerName, isCompatible, isAnthropic, authType, authHint, website, proxyPools, error, existingNames, onSave, onBulkDone, onClose }) {
   const NONE_PROXY_POOL_VALUE = "__none__";
-  const isOllamaLocal = provider === "ollama-local";
+  const isOllamaLocal = provider === "ollamalocal";
   const isCookie = authType === "cookie";
   const isXaiApiKey = provider === "xai" && !isCookie;
   const credentialLabel = isCookie
-    ? (provider === "gemini-web" ? "Session" : provider === "deepseek-web" ? "User Token" : "Cookie Value")
-    : provider === "qoder" || provider === "qoder-cn" ? "Personal Access Token (PAT)" : "API Key";
+    ? (provider === "gweb" ? "Session" : provider === "dsw" ? "User Token" : "Cookie Value")
+    : provider === "qoder" || provider === "qdcn" ? "Personal Access Token (PAT)" : "API Key";
   const credentialPlaceholder = isCookie
-    ? (provider === "gemini-web" ? "__Secure-1PSID value" : provider === "deepseek-web" ? "Paste 'userToken' from chat.deepseek.com Local Storage" : "eyJhbGciOi...")
-    : (isXaiApiKey ? "xai-..." : provider === "qoder" || provider === "qoder-cn" ? "pt-..." : "");
+    ? (provider === "gweb" ? "__Secure-1PSID value" : provider === "dsw" ? "Paste 'userToken' from chat.deepseek.com Local Storage" : "eyJhbGciOi...")
+    : (isXaiApiKey ? "xai-..." : provider === "qoder" || provider === "qdcn" ? "pt-..." : "");
 
-  const isGeminiWeb = provider === "gemini-web";
+  const isGeminiWeb = provider === "gweb";
   const isAzure = provider === "azure";
-  const isCloudflareAi = provider === "cloudflare-ai";
-  // Capability, not identity: gating this on `provider === "bedrock"` left bedrock-xai with no
+  const isCloudflareAi = provider === "cf";
+  // Capability, not identity: gating this on `provider === "bedrock"` left brx with no
   // way to enter a profile at all, which is the same mistake as hardcoding the API-key exemption.
   const usesAwsCredentialForm =
     AI_PROVIDERS?.[provider]?.credentialForm === "aws";
@@ -66,7 +66,7 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
   const [saving, setSaving] = useState(false);
   const bulkPlaceholder = isCloudflareAi
     ? `name1|sk-key1|acc123456\nname2|sk-key2|def789012\nsk-key-only-auto-named`
-    : provider === "qoder" || provider === "qoder-cn"
+    : provider === "qoder" || provider === "qdcn"
       ? `name1|pt-xxxxx\nname2|pt-yyyyy\npt-only-auto-named`
       : BULK_PLACEHOLDER;
 
@@ -300,7 +300,7 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
             <p className="text-xs text-text-muted">
               {isCloudflareAi
                 ? <>One key per line. Format: <code>name|apiKey|accountId</code> or just <code>apiKey</code> (auto-named by index).</>
-                : provider === "qoder" || provider === "qoder-cn"
+                : provider === "qoder" || provider === "qdcn"
                   ? <>One PAT per line. Format: <code>name|pt-...</code> or just <code>pt-...</code> (auto-named by index).</>
                   : <>One key per line. Format: <code>name|apiKey</code> or just <code>apiKey</code> (auto-named by index).</>
               }

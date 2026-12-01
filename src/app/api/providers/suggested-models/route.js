@@ -94,7 +94,7 @@ async function serveSuggestedModels(request) {
     }
     const json = await res.json();
     const raw = json.data ?? json.models ?? json;
-    // Object-shaped catalogs (minimax-code's {providers:[…]}) ride in as a
+    // Object-shaped catalogs (mm's {providers:[…]}) ride in as a
     // single-element array so every filter keeps an array input contract.
     const data = filter(Array.isArray(raw) ? raw : typeof raw === "object" && raw !== null ? [raw] : []);
     if (data.length === 0) {

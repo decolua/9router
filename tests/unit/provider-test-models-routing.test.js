@@ -72,7 +72,7 @@ describe("provider test-models route kind routing", () => {
     const body = await res.json();
 
     expect(body.provider).toBe("huggingface");
-    expect(body.results.some((r) => r.modelId === "black-forest-labs/FLUX.1-schnell" && r.ok)).toBe(true);
+    expect(body.results.some((r) => r.modelId === "bfl/FLUX.1-schnell" && r.ok)).toBe(true);
     expect(global.fetch).toHaveBeenCalledWith(
       expect.stringContaining("/api/v1/images/generations"),
       expect.objectContaining({

@@ -1,9 +1,9 @@
 export default {
-  id: "copilot-web",
-  priority: 146,
-  alias: "copilot-web",
-  aliases: ["cpw", "copilot-cookie"],
+  id: "cpw",
+  alias: "cpw",
+  aliases: ["cpw", "copilot-web", "copilot-cookie"],
   uiAlias: "cpw",
+  priority: 146,
   display: {
     name: "Copilot Web",
     icon: "bolt",

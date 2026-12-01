@@ -18,7 +18,7 @@ import { aggregateComboCapabilities, getCapabilitiesForModel } from "../../open-
 const GLM53_FED = { vision: true, search: false, reasoning: true, contextWindow: 1_000_000, maxOutput: 131_072 };
 
 describe("aggregateComboCapabilities: resolveCaps override", () => {
-  const models = ["glm-cn/glm-5.3", "deepseek-v4.1-flash"];
+  const models = ["glmcn/glm-5.3", "deepseek-v4.1-flash"];
 
   it("uses the widest pattern window without a resolver", () => {
     const caps = aggregateComboCapabilities(models);
@@ -30,14 +30,14 @@ describe("aggregateComboCapabilities: resolveCaps override", () => {
   });
 
   it("uses the fed limits when a resolver supplies them", () => {
-    const resolver = (fullId) => (fullId === "glm-cn/glm-5.3" ? GLM53_FED : null);
+    const resolver = (fullId) => (fullId === "glmcn/glm-5.3" ? GLM53_FED : null);
     const caps = aggregateComboCapabilities(models, null, resolver);
     expect(caps.contextWindow).toBe(1_000_000);
   });
 
   it("keeps the fields the override does not carry", () => {
     const plain = aggregateComboCapabilities(models);
-    const fed = aggregateComboCapabilities(models, null, (id) => (id === "glm-cn/glm-5.3" ? GLM53_FED : null));
+    const fed = aggregateComboCapabilities(models, null, (id) => (id === "glmcn/glm-5.3" ? GLM53_FED : null));
     // The override carries no tools/pdf/thinking fields, so those must be unchanged.
     for (const field of ["tools", "pdf", "audioInput", "videoInput", "imageOutput", "audioOutput", "thinkingFormat"]) {
       expect(fed[field]).toEqual(plain[field]);
@@ -51,14 +51,14 @@ describe("aggregateComboCapabilities: resolveCaps override", () => {
     const oneSmaller = aggregateComboCapabilities(
       models,
       null,
-      (id) => (id === "glm-cn/glm-5.3" ? { ...GLM53_FED, contextWindow: 64_000 } : null)
+      (id) => (id === "glmcn/glm-5.3" ? { ...GLM53_FED, contextWindow: 64_000 } : null)
     );
     expect(oneSmaller.contextWindow).toBe(1_000_000);
 
     const bothSmaller = aggregateComboCapabilities(
       models,
       null,
-      (id) => ({ contextWindow: id === "glm-cn/glm-5.3" ? 64_000 : 96_000 })
+      (id) => ({ contextWindow: id === "glmcn/glm-5.3" ? 64_000 : 96_000 })
     );
     expect(bothSmaller.contextWindow).toBe(96_000);
     expect(oneSmaller.maxOutput).toBe(384_000); // max across members, from deepseek
@@ -66,11 +66,11 @@ describe("aggregateComboCapabilities: resolveCaps override", () => {
 
   it("passes the resolver into nested combos", () => {
     const lookup = {
-      zap: ["deepseek-v4.1-flash", "glm-cn/glm-5.3-flash"],
+      zap: ["deepseek-v4.1-flash", "glmcn/glm-5.3-flash"],
       "deepseek-v4.1-flash": ["cmc/deepseek/deepseek-v4.1-flash", "ocg/deepseek-v4.1-flash"],
     };
     const seen = [];
-    const resolver = (fullId) => { seen.push(fullId); return fullId === "glm-cn/glm-5.3-flash" ? { contextWindow: 1_000_000 } : null; };
+    const resolver = (fullId) => { seen.push(fullId); return fullId === "glmcn/glm-5.3-flash" ? { contextWindow: 1_000_000 } : null; };
     aggregateComboCapabilities(lookup.zap, lookup, resolver);
     // The nested combo's own members were resolved with the same resolver.
     expect(seen).toContain("cmc/deepseek/deepseek-v4.1-flash");
@@ -92,7 +92,7 @@ describe("aggregateComboCapabilities: resolveCaps override", () => {
     const seatCaps = (fullId) => {
       const slash = fullId.indexOf("/");
       if (slash <= 0) return null;
-      const providerId = { ocg: "opencode-go", cmc: "commandcode" }[fullId.slice(0, slash)] || fullId.slice(0, slash);
+      const providerId = { ocg: "ocg", cmc: "commandcode" }[fullId.slice(0, slash)] || fullId.slice(0, slash);
       return getCapabilitiesForModel(providerId, fullId.slice(slash + 1));
     };
     expect(aggregateComboCapabilities(seats).contextWindow).toBe(1_000_000);

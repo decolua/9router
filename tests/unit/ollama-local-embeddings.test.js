@@ -28,7 +28,7 @@ function makeProviderResponse(body, status = 200) {
 function makeOptions(overrides = {}) {
   return {
     body: { model: "nomic-embed-text", input: "Hello world" },
-    modelInfo: { provider: "ollama-local", model: "nomic-embed-text" },
+    modelInfo: { provider: "ollamalocal", model: "nomic-embed-text" },
     credentials: {},
     ...overrides,
   };
@@ -43,8 +43,8 @@ describe("Ollama Local Embeddings Integration", () => {
     vi.unstubAllGlobals();
   });
 
-  it("wires ollama-local into media-providers embedding (serviceKind, adapter, config, models)", () => {
-    const provider = AI_PROVIDERS["ollama-local"];
+  it("wires ollamalocal into media-providers embedding (serviceKind, adapter, config, models)", () => {
+    const provider = AI_PROVIDERS["ollamalocal"];
     expect(provider).toBeDefined();
     expect(provider.serviceKinds).toContain("embedding");
     expect(provider.serviceKinds).toContain("llm");
@@ -54,16 +54,16 @@ describe("Ollama Local Embeddings Integration", () => {
     expect(provider.embeddingConfig.baseUrl).toBe("http://localhost:11434/v1/embeddings");
     expect(provider.embeddingConfig.path).toBe("/v1/embeddings");
 
-    const adapter = getEmbeddingAdapter("ollama-local");
+    const adapter = getEmbeddingAdapter("ollamalocal");
     expect(adapter).toBeTruthy();
     expect(typeof adapter.buildUrl).toBe("function");
     expect(typeof adapter.buildHeaders).toBe("function");
     expect(typeof adapter.buildBody).toBe("function");
 
     const embeddingProviders = getProvidersByKind("embedding");
-    expect(embeddingProviders.some((p) => p.id === "ollama-local")).toBe(true);
+    expect(embeddingProviders.some((p) => p.id === "ollamalocal")).toBe(true);
 
-    const embeddingModels = (PROVIDER_MODELS["ollama-local"] || ollamaLocalRegistry.models).filter(
+    const embeddingModels = (PROVIDER_MODELS["ollamalocal"] || ollamaLocalRegistry.models).filter(
       (m) => m.kind === "embedding"
     );
     expect(embeddingModels.length).toBeGreaterThanOrEqual(14);
@@ -103,7 +103,7 @@ describe("Ollama Local Embeddings Integration", () => {
   });
 
   it("normalizes custom host URLs cleanly (handles trailing slashes, /v1, and /v1/embeddings)", async () => {
-    const adapter = getEmbeddingAdapter("ollama-local");
+    const adapter = getEmbeddingAdapter("ollamalocal");
 
     expect(adapter.buildUrl("nomic-embed-text", {})).toBe("http://localhost:11434/v1/embeddings");
     expect(adapter.buildUrl("nomic-embed-text", { providerSpecificData: { baseUrl: "http://192.168.1.100:11434" } })).toBe("http://192.168.1.100:11434/v1/embeddings");
@@ -113,7 +113,7 @@ describe("Ollama Local Embeddings Integration", () => {
   });
 
   it("attaches Authorization header when apiKey is supplied for authenticated proxies", async () => {
-    const adapter = getEmbeddingAdapter("ollama-local");
+    const adapter = getEmbeddingAdapter("ollamalocal");
 
     expect(adapter.buildHeaders({})).toEqual({ "Content-Type": "application/json" });
     expect(adapter.buildHeaders({ apiKey: "ollama-secret" })).toEqual({

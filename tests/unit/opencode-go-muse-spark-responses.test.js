@@ -11,7 +11,7 @@ import "../translator/registerAll.js";
 import { translateRequest } from "../../open-sse/translator/index.js";
 
 const MODEL = "muse-spark-1.3-contributor";
-const PROVIDER = "opencode-go";
+const PROVIDER = "ocg";
 
 // Mirror of chatCore's per-model transport guard
 function pickTransport(provider, sourceFormat, alias, model) {
@@ -22,18 +22,18 @@ function pickTransport(provider, sourceFormat, alias, model) {
 
 describe("ocg/muse-spark-1.3-contributor catalog", () => {
   it("is registered responses-only", () => {
-    const entry = (PROVIDER_MODELS["opencode-go"] || []).find((m) => m.id === MODEL);
+    const entry = (PROVIDER_MODELS["ocg"] || []).find((m) => m.id === MODEL);
     expect(entry).toBeDefined();
     expect(entry.targetFormat).toBe("openai-responses");
-    expect(getModelSupportedFormats("opencode-go", MODEL)).toEqual(["openai-responses"]);
+    expect(getModelSupportedFormats("ocg", MODEL)).toEqual(["openai-responses"]);
     expect(getModelTargetFormat("ocg", MODEL)).toBe(FORMATS.OPENAI_RESPONSES);
-    expect(getModelTargetFormat("opencode-go", MODEL)).toBe(FORMATS.OPENAI_RESPONSES);
+    expect(getModelTargetFormat("ocg", MODEL)).toBe(FORMATS.OPENAI_RESPONSES);
   });
 
   it("never takes the sourceFormat-matched transport (always translates)", () => {
-    expect(pickTransport(PROVIDER, "openai", "opencode-go", MODEL)).toBeNull();
-    expect(pickTransport(PROVIDER, "claude", "opencode-go", MODEL)).toBeNull();
-    expect(pickTransport(PROVIDER, "openai-responses", "opencode-go", MODEL)?.baseUrl)
+    expect(pickTransport(PROVIDER, "openai", "ocg", MODEL)).toBeNull();
+    expect(pickTransport(PROVIDER, "claude", "ocg", MODEL)).toBeNull();
+    expect(pickTransport(PROVIDER, "openai-responses", "ocg", MODEL)?.baseUrl)
       .toBe("https://opencode.ai/zen/go/v1/responses");
   });
 
@@ -64,8 +64,8 @@ describe("OpenCodeGoExecutor routing + sanitization", () => {
     })).toBe("https://opencode.ai/zen/go/v1/responses");
   });
 
-  it("is wired for opencode-go and routes muse-spark to /responses", () => {
-    expect(getExecutor("opencode-go")).toBeInstanceOf(OpenCodeGoExecutor);
+  it("is wired for ocg and routes muse-spark to /responses", () => {
+    expect(getExecutor("ocg")).toBeInstanceOf(OpenCodeGoExecutor);
     const ex = new OpenCodeGoExecutor();
     expect(ex.buildUrl(MODEL)).toBe("https://opencode.ai/zen/go/v1/responses");
     // Even a stale runtimeTransport must not drag muse-spark onto chat/messages

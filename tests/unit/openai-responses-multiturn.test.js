@@ -129,7 +129,7 @@ describe("openai ↔ responses multi-turn reasoning", () => {
       structuredClone(body),
       true,
       {},
-      "grok-cli"
+      "gcli"
     );
     expect(out.input.some((i) => i.type === "reasoning" && i.encrypted_content === "blob_via_registry")).toBe(
       true

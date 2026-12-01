@@ -121,10 +121,10 @@ export async function PUT(request, { params }) {
     if (defaultModel !== undefined) updateData.defaultModel = defaultModel;
     if (isActive !== undefined) updateData.isActive = isActive;
     if (apiKey && existing.authType === "apikey") updateData.apiKey = apiKey;
-    // gemini-web is the only cookie-auth provider and its stored secret is a browser cookie.
+    // gweb is the only cookie-auth provider and its stored secret is a browser cookie.
     // An edit that carries just __Secure-1PSIDTS must refresh the timestamp, not replace the
     // whole cookie, or the connection is saved without the part that authenticates.
-    if (existing.provider === "gemini-web" && apiKey) {
+    if (existing.provider === "gweb" && apiKey) {
       updateData.apiKey = resolveGeminiCookieUpdate(existing.apiKey, normalizeGeminiCookie(apiKey));
     }
     if (testStatus !== undefined) updateData.testStatus = testStatus;

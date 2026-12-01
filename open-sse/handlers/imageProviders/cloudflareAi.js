@@ -1,12 +1,12 @@
 import { nowSec, urlToBase64 } from "./_base.js";
 import { PROVIDER_MEDIA } from "../../providers/index.js";
 
-const BASE_URL = PROVIDER_MEDIA["cloudflare-ai"]?.imageConfig?.baseUrl;
+const BASE_URL = PROVIDER_MEDIA["cf"]?.imageConfig?.baseUrl;
 
 const MULTIPART_MODELS = new Set([
-  "@cf/black-forest-labs/flux-2-dev",
-  "@cf/black-forest-labs/flux-2-klein-4b",
-  "@cf/black-forest-labs/flux-2-klein-9b",
+  "@cf/bfl/flux-2-dev",
+  "@cf/bfl/flux-2-klein-4b",
+  "@cf/bfl/flux-2-klein-9b",
 ]);
 
 const OPTIONAL_FIELDS = [
@@ -140,7 +140,7 @@ function normalizeCloudflareResponse(responseBody) {
 export default {
   buildUrl: (model, creds) => {
     const accountId = creds?.providerSpecificData?.accountId;
-    if (!accountId) throw new Error("cloudflare-ai requires accountId in providerSpecificData");
+    if (!accountId) throw new Error("cf requires accountId in providerSpecificData");
     return `${BASE_URL}/${accountId}/ai/run/${model}`;
   },
 

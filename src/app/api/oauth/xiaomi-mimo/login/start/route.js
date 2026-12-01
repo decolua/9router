@@ -5,7 +5,7 @@ import { beginSession, encodeSessionCookie, rewriteMimoBases, absorbSetCookies a
 export const dynamic = "force-dynamic";
 
 /**
- * POST /api/oauth/xiaomi-mimo/login/start
+ * POST /api/oauth/mimo/login/start
  * Body: { region: "cn" | "sgp" | "ams" | "ru" | "in" }
  *
  * Walks the first two hops of the Desktop login surface server-side

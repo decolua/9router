@@ -61,7 +61,7 @@ function errorResponse(status, message) {
 
 export class ArenaAIExecutor extends BaseExecutor {
   constructor() {
-    super("arena-ai", { baseUrl: ARENA_BASE_URL });
+    super("arena", { baseUrl: ARENA_BASE_URL });
   }
 
   async execute({ model, body, stream, credentials, signal, log, proxyOptions = null }) {
@@ -78,7 +78,7 @@ export class ArenaAIExecutor extends BaseExecutor {
       };
     }
 
-    const modelName = String(model || "").replace(/^(arena-ai\/|arena\/)/, "").toLowerCase();
+    const modelName = String(model || "").replace(/^(arena\/|arena\/)/, "").toLowerCase();
     const targetModelAId = ARENA_MODEL_MAP[modelName] || ARENA_MODEL_MAP[model] || model;
 
     // Convert OpenAI messages to text prompt

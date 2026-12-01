@@ -1,6 +1,8 @@
 export default {
-  id: "aws-polly",
+  id: "polly",
   alias: "polly",
+  aliases: ["polly", "aws-polly"],
+  uiAlias: "polly",
   display: {
     name: "AWS Polly",
     icon: "record_voice_over",
@@ -21,7 +23,7 @@ export default {
     baseUrl: "https://polly.{region}.amazonaws.com/v1/speech",
     authType: "apikey",
     authHeader: "aws-sigv4",
-    format: "aws-polly",
+    format: "polly",
     models: [
       {
         id: "standard",

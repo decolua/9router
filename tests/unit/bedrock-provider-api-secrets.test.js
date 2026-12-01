@@ -68,7 +68,7 @@ describe("Bedrock connection API secrets", () => {
     else process.env.DATA_DIR = originalDataDir;
   });
 
-  it.each(["bedrock", "bedrock-xai"])(
+  it.each(["bedrock", "brx"])(
     "does not return a %s session token from create, list, detail, or update",
     async (provider) => {
       const created = await createAwsConnection(provider);

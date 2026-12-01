@@ -1,6 +1,6 @@
 // Amazon Quick (AWS) usage handler.
 //
-// Ported from magpie-aws-quick lib/usage.mjs (MIT). Quick meters agent time in
+// Ported from magpie-aq lib/usage.mjs (MIT). Quick meters agent time in
 // minutes per entitlement unit; the tenant data plane answers
 // `getAvailableEntitlementUnits` over the same qbs-event route the desktop
 // app's cloud calls use:
@@ -142,7 +142,7 @@ export function quotaFromEntitlements(resp, { now } = {}) {
 }
 
 /**
- * Usage for one aws-quick connection. accessToken is the id_token;
+ * Usage for one aq connection. accessToken is the id_token;
  * providerSpecificData carries {tenantUrl, wsHost, awsAccountId, actorArn, …}.
  */
 export async function getAwsQuickUsage(accessToken, providerSpecificData, proxyOptions = null) {

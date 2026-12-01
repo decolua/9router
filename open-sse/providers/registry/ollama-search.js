@@ -1,6 +1,8 @@
 export default {
-  id: "ollama-search",
-  alias: "ollama-search",
+  id: "ollamasearch",
+  alias: "ollamasearch",
+  aliases: ["ollamasearch", "ollama-search"],
+  uiAlias: "ollamasearch",
   display: {
     name: "Ollama Search",
     icon: "cloud",

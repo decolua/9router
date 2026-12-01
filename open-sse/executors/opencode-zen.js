@@ -237,7 +237,7 @@ function sanitizeResponsesItems(body) {
 
 export class OpenCodeZenExecutor extends DefaultExecutor {
   constructor() {
-    super("opencode-zen");
+    super("ocz");
   }
 
   buildUrl(model, stream, urlIndex = 0, credentials = null) {
@@ -253,7 +253,7 @@ export class OpenCodeZenExecutor extends DefaultExecutor {
       headers: sourceCredentials.rawHeaders,
       body,
       connectionId: sourceCredentials.connectionId,
-      scope: "opencode-zen",
+      scope: "ocz",
     });
 
     return {

@@ -174,7 +174,7 @@ async function handleSingleProviderSearch(body, providerInput, request, apiKey, 
   let lastStatus = null;
 
   // Credential fallback: some search providers reuse the API key of a related
-  // chat provider (e.g. ollama-search reuses the `ollama` chat key, zai-search
+  // chat provider (e.g. ollamasearch reuses the `ollama` chat key, zai-search
   // reuses the `glm` chat key). When the search provider has no own connection,
   // fall back to the linked provider's credentials.
   const fallbackProviderId = resolvedProvider.credentialFallback;

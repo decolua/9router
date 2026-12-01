@@ -127,7 +127,7 @@ export class GeminiCLIService {
   async saveTokens(tokens, userInfo, projectId) {
     const { server, token, userId } = getServerCredentials();
 
-    const response = await fetch(`${server}/api/cli/providers/gemini-cli`, {
+    const response = await fetch(`${server}/api/cli/providers/gc`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

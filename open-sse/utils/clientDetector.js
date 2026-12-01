@@ -6,14 +6,14 @@
 // Map of CLI tool identifiers to provider IDs they are "native" to
 const NATIVE_PAIRS = {
   "claude": ["claude", "anthropic"],
-  "gemini-cli": ["gemini-cli"],
+  "gc": ["gc"],
   "antigravity": ["antigravity"],
   "codex": ["codex"],
 };
 
 /**
  * Detect which CLI tool is making the request.
- * Returns one of: "claude" | "gemini-cli" | "antigravity" | "codex" | null
+ * Returns one of: "claude" | "gc" | "antigravity" | "codex" | null
  * @param {object} headers - Lowercase header key/value object
  * @param {object} body    - Parsed request body
  */
@@ -36,7 +36,7 @@ export function detectClientTool(headers = {}, body = {}) {
   if (ua.includes("claude-cli") || ua.includes("claude-code") || xApp === "cli") return "claude";
 
   // Gemini CLI
-  if (ua.includes("gemini-cli")) return "gemini-cli";
+  if (ua.includes("gc")) return "gc";
 
   // Codex CLI/Desktop - codex-tui is the current Rust CLI, codex-cli/codex_cli_rs legacy;
   // Codex Desktop identifies via UA "Codex Desktop" or originator "codex_work_desktop"
@@ -52,7 +52,7 @@ export function detectClientTool(headers = {}, body = {}) {
 /**
  * Check if this CLI tool + provider pair should be passed through losslessly.
  * @param {string|null} clientTool - Result of detectClientTool()
- * @param {string} provider        - Provider ID (e.g. "claude", "gemini-cli")
+ * @param {string} provider        - Provider ID (e.g. "claude", "gc")
  */
 export function isNativePassthrough(clientTool, provider) {
   if (!clientTool) return false;

@@ -8,20 +8,20 @@
 /** @typedef {{ type: "cookie" | "localStorage", name: string }} TokenSource */
 
 export const WEB_LOGIN_CONFIGS = {
-  "grok-web": {
+  "gw": {
     loginUrl: "https://grok.com/",
     cookieDomain: ".grok.com",
     // sso appears on login; sso-rw follows. cf_clearance/__cf_bm ride along
     // when Cloudflare challenges the fresh profile — capture them all.
     tokenSources: [{ type: "cookie", name: "sso" }],
   },
-  "chatgpt-web": {
+  "cg": {
     loginUrl: "https://chatgpt.com/",
     cookieDomain: ".chatgpt.com",
     // NextAuth splits large session tokens into `.0`, `.1`, … chunks.
     tokenSources: [{ type: "cookie", name: "__Secure-next-auth.session-token" }],
   },
-  "gemini-web": {
+  "gweb": {
     loginUrl: "https://gemini.google.com/",
     cookieDomain: ".google.com",
     // PSID alone identifies the session; PSIDTS rotates and is often absent.
@@ -30,7 +30,7 @@ export const WEB_LOGIN_CONFIGS = {
       { type: "cookie", name: "__Secure-1PSIDTS", optional: true },
     ],
   },
-  "muse-web": {
+  "mu": {
     loginUrl: "https://muse.ai/",
     cookieDomain: ".muse.ai",
     // hatch_sess identifies the login; the rest rotate and only enrich the jar.
@@ -41,9 +41,9 @@ export const WEB_LOGIN_CONFIGS = {
       { type: "cookie", name: "hatch_native_auth_device", optional: true },
     ],
   },
-  // deepseek-web stores its credential in localStorage, not a cookie.
+  // dsw stores its credential in localStorage, not a cookie.
   // Stored as JSON {"value":"<base64-token>","__version":"0"} or raw token.
-  "deepseek-web": {
+  "dsw": {
     loginUrl: "https://chat.deepseek.com/sign_in",
     cookieDomain: ".deepseek.com",
     tokenSources: [{ type: "localStorage", name: "userToken" }],
@@ -60,7 +60,7 @@ export const WEB_LOGIN_CONFIGS = {
       }
     },
   },
-  "uc-web": {
+  "uc": {
     loginUrl: "https://uncensored.com/",
     cookieDomain: ".uncensored.com",
     // Clerk hands every anonymous visitor a `__client` cookie, so its presence

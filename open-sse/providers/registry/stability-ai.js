@@ -1,11 +1,9 @@
 export default {
-  id: "stability-ai",
-  priority: 60,
-  alias: "stability-ai",
-  aliases: [
-    "stability",
-  ],
+  id: "stability",
+  alias: "stability",
+  aliases: ["stability", "stability-ai"],
   uiAlias: "stability",
+  priority: 60,
   display: {
     name: "Stability AI",
     icon: "image",

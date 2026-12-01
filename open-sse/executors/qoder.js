@@ -599,7 +599,7 @@ async function wrapQoderSSE(response, model, log = null) {
 export class QoderExecutor extends BaseExecutor {
   constructor(provider = "qoder") {
     super(provider, PROVIDERS[provider]);
-    this.region = provider === "qoder-cn" ? "cn" : "intl";
+    this.region = provider === "qdcn" ? "cn" : "intl";
   }
 
   buildUrl(credentials) {

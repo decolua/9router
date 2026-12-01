@@ -1,6 +1,6 @@
 // Amazon Quick bidirectional chat WebSocket client (social/AIDP transport).
 //
-// Ported from magpie-aws-quick lib/quickws.mjs (MIT) — wire protocol reverse-
+// Ported from magpie-aq lib/quickws.mjs (MIT) — wire protocol reverse-
 // engineered from the desktop renderer, v1.2.4660:
 //   URL: wss://<ws_host>/streaming/quickwork-chat-bidirectional-stream
 //        ?surfaceType=<surface>&token=<id_token>&outpostId=<id>
@@ -196,7 +196,7 @@ export class QuickSocket {
       `&workingSessionId=${encodeURIComponent(crypto.randomUUID())}` +
       (channel ? `&channel=${encodeURIComponent(channel)}` : "") +
       (this.extra.agentRuntimeArnOverride ? `&agentRuntimeArnOverride=${encodeURIComponent(this.extra.agentRuntimeArnOverride)}` : "");
-    this.log(`[aws-quick][ws] connecting wss://${sess.ws_host}/…`);
+    this.log(`[aq][ws] connecting wss://${sess.ws_host}/…`);
     const WS = await resolveWebSocketImpl();
     const ws = new WS(url);
     ws.binaryType = "arraybuffer";
@@ -277,7 +277,7 @@ export class QuickSocket {
       throw e;
     }
     this._startPing();
-    this.log("[aws-quick][ws] open");
+    this.log("[aq][ws] open");
   }
 
   _startPing() {
@@ -326,7 +326,7 @@ export class QuickSocket {
       for (const m of messages) this._onEsMessage(m);
       if (desync) this._desync();
     } catch (e) {
-      this.log?.(`[aws-quick][ws] frame decode error: ${e.message}`);
+      this.log?.(`[aq][ws] frame decode error: ${e.message}`);
     }
   }
 
@@ -353,7 +353,7 @@ export class QuickSocket {
     if (mt === "error" || mt === "exception") {
       const code = m.headers[":error-code"] || m.headers[":exception-type"] || "error";
       const msg = m.headers[":error-message"] || td.decode(m.payload).slice(0, 300);
-      this.log?.(`[aws-quick][ws] error frame ${code}: ${msg}`);
+      this.log?.(`[aq][ws] error frame ${code}: ${msg}`);
       this._dispatch({ type: "error", code: String(code), message: String(msg).slice(0, 500) });
       return;
     }
@@ -468,7 +468,7 @@ export class QuickSocket {
         if (failed) throw failed;
         // Park until an event arrives, the client aborts, or the turn falls
         // silent. Without the idle bound a stalled upstream holds the per-socket
-        // mutex forever (aws-quick.js's finally never runs). The waiter's
+        // mutex forever (aq.js's finally never runs). The waiter's
         // push/fail still wake us through `notify`; the timer re-arms on every
         // park, i.e. after each consumed event.
         await new Promise((resolve, reject) => {

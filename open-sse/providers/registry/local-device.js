@@ -1,6 +1,8 @@
 export default {
-  id: "local-device",
-  alias: "local-device",
+  id: "localdevice",
+  alias: "localdevice",
+  aliases: ["localdevice", "local-device"],
+  uiAlias: "localdevice",
   display: {
     name: "Local Device",
     icon: "speaker",
@@ -15,10 +17,10 @@ export default {
   mediaPriority: 5,
   noAuth: true,
   ttsConfig: {
-    baseUrl: "local-device",
+    baseUrl: "localdevice",
     authType: "none",
     authHeader: "none",
-    format: "local-device",
+    format: "localdevice",
     models: []
   }
 };

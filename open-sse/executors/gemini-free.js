@@ -188,7 +188,7 @@ function sseStream(upstream, model, signal) {
 
 export class GeminiFreeExecutor extends BaseExecutor {
   constructor() {
-    super("gemini-free", { baseUrl: HYBRID_URL, noAuth: true });
+    super("gfree", { baseUrl: HYBRID_URL, noAuth: true });
     this.cookieExecutor = new GeminiWebExecutor();
   }
 

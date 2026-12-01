@@ -1,7 +1,7 @@
 export default {
-  id: "bedrock-xai",
+  id: "brx",
   alias: "brx",
-  aliases: ["bedrock-grok"],
+  aliases: ["brx", "bedrock-grok", "bedrock-xai"],
   uiAlias: "brx",
   category: "apikey",
   authType: "apikey",

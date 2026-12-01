@@ -44,7 +44,7 @@ export async function getGeminiUsage(accessToken, providerSpecificData, proxyOpt
     }
 
     const response = await fetchWithTimeout(
-      U("gemini-cli").quotaUrl,
+      U("gc").quotaUrl,
       {
         method: "POST",
         headers: {
@@ -95,7 +95,7 @@ export async function getGeminiUsage(accessToken, providerSpecificData, proxyOpt
 async function getGeminiSubscriptionInfo(accessToken, proxyOptions = null) {
   try {
     const response = await fetchWithTimeout(
-      U("gemini-cli").loadCodeAssistUrl,
+      U("gc").loadCodeAssistUrl,
       {
         method: "POST",
         headers: {

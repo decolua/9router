@@ -220,7 +220,7 @@ export function buildModelGroups({
           if (supports) combined = [{ id: providerId, name: providerInfo.name, value: alias }];
         }
       } else {
-        // LLM/null kind: merge hardcoded models (e.g. mimo-free → mimo-auto) with user-added models.
+        // LLM/null kind: merge hardcoded models (e.g. mmfree → mimo-auto) with user-added models.
         // A passthrough provider can still have a live per-account catalog (commandcode), which
         // replaces the static list the same way it does for the non-passthrough branch below.
         const liveProviderModels = asArray(live[providerId]);

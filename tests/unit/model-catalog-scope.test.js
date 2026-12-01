@@ -22,7 +22,7 @@ const upstream = {
 // the tables resolve on their own.
 const entries = [
   { provider: "glm", model: "glm-4.6v", current: { contextWindow: 200000, maxOutput: 128000 } },
-  { provider: "glm-cn", model: "glm-5-canary", current: { contextWindow: 200000, maxOutput: 128000 } },
+  { provider: "glmcn", model: "glm-5-canary", current: { contextWindow: 200000, maxOutput: 128000 } },
   { provider: "zhipu", model: "glm-5-canary", current: { contextWindow: 200000, maxOutput: 128000 } },
   { provider: "kimi", model: "kimi-k3", current: { contextWindow: 128000, maxOutput: 32000 } },
 ];
@@ -62,18 +62,18 @@ describe("model catalog", () => {
 
   it("files an upstream provider under every local id that aliases it", () => {
     const { models } = build(upstream, entries);
-    // glm-cn and zhipu are both zhipuai upstream; neither may be dropped
-    expect(models["glm-cn:glm-5-canary"]).toEqual({ vision: true, pdf: true });
+    // glmcn and zhipu are both zhipuai upstream; neither may be dropped
+    expect(models["glmcn:glm-5-canary"]).toEqual({ vision: true, pdf: true });
     expect(models["zhipu:glm-5-canary"]).toEqual({ vision: true, pdf: true });
     expect(models["zhipuai:glm-5-canary"]).toEqual({ vision: true, pdf: true });
-    expect(getCatalogModalities("glm-cn", "glm-5-canary")).toEqual({ vision: true, pdf: true });
+    expect(getCatalogModalities("glmcn", "glm-5-canary")).toEqual({ vision: true, pdf: true });
     expect(getCatalogModalities("zhipu", "glm-5-canary")).toEqual({ vision: true, pdf: true });
   });
 
   it("does not hand a router mode another vendor's modalities", () => {
     // kilo's "efficient" is a real model; another gateway's "efficient" is a mode
     expect(getCatalogModalities("kilo", "kilo-auto/efficient")).toEqual({ vision: true });
-    expect(getCatalogModalities("kilo-gateway", "kilo-auto/efficient")).toBeNull();
+    expect(getCatalogModalities("kgw", "kilo-auto/efficient")).toBeNull();
     expect(getCatalogModalities("qoder", "efficient")).toBeNull();
   });
 

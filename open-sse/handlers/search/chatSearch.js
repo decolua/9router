@@ -368,8 +368,8 @@ const CHAT_SEARCH_CONFIG = {
     }
   },
 
-  "perplexity-agent": {
-    endpoint: () => searchEndpoint("perplexity-agent"),
+  "pa": {
+    endpoint: () => searchEndpoint("pa"),
     buildBody: (query, model) => ({
       model,
       input: query,

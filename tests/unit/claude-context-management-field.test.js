@@ -26,8 +26,8 @@ const body = () => ({
 });
 
 describe("prepareClaudeRequest — context_management field scoping", () => {
-  it("strips context_management for a non-Anthropic provider (opencode-go)", () => {
-    const out = prepareClaudeRequest(body(), "opencode-go");
+  it("strips context_management for a non-Anthropic provider (ocg)", () => {
+    const out = prepareClaudeRequest(body(), "ocg");
     expect(out.context_management).toBeUndefined();
     expect(out.messages).toHaveLength(3);
   });

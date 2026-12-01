@@ -8,7 +8,7 @@ const langNames = new Intl.DisplayNames(["en"], { type: "language" });
 
 /**
  * GET /api/media-providers/tts/elevenlabs/voices[?lang=en]
- * Returns { languages, byLang } grouped by language - same format as edge-tts
+ * Returns { languages, byLang } grouped by language - same format as edgetts
  * Uses direct DB read (no mutex) to avoid blocking on concurrent TTS requests
  */
 export async function GET(request) {

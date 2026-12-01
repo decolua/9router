@@ -21,7 +21,7 @@ export default {
       "Anthropic-Beta": "claude-code-20250219,interleaved-thinking-2025-05-14",
     },
   },
-  models: [,
+  models: [
     { id: "claude-fable-5-1", name: "Claude Fable 5.1" },
     { id: "claude-sonnet-4-5-20250929", name: "Claude Sonnet 4.5" },
     { id: "claude-haiku-5-5", name: "Claude Haiku 5.5" },

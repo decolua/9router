@@ -1,11 +1,9 @@
 export default {
-  id: "vercel-ai-gateway",
-  priority: 160,
-  alias: "vercel-ai-gateway",
-  aliases: [
-    "vercel",
-  ],
+  id: "vercel",
+  alias: "vercel",
+  aliases: ["vercel", "vercel-ai-gateway"],
   uiAlias: "vercel",
+  priority: 160,
   display: {
     name: "Vercel AI Gateway",
     icon: "deployed_code",

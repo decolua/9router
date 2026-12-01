@@ -1,6 +1,6 @@
 // MiniMax Code (mcode) provider — registry wiring, thinking mapping, OAuth
 // device flow module, refresh discipline, and quota-error normalization.
-// Protocol reference: docs/minimax-code-proxy-plan.md (reverse-engineered from
+// Protocol reference: docs/mm-proxy-plan.md (reverse-engineered from
 // @magpie-community/opencode-minimax-auth 0.1.1).
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -30,9 +30,9 @@ const { getExecutor } = await import("../../open-sse/executors/index.js");
 // only in place to intercept the executor's import).
 const { refreshMiniMaxCodeToken } = await vi.importActual("../../open-sse/services/tokenRefresh.js");
 
-describe("minimax-code registry wiring", () => {
+describe("mm registry wiring", () => {
   it("declares claude transport with adaptive thinking and combined bearer auth", () => {
-    const t = PROVIDERS["minimax-code"];
+    const t = PROVIDERS["mm"];
     expect(t.format).toBe("claude");
     expect(t.thinkingFormat).toBe("claude-adaptive");
     expect(t.baseUrl).toBe("https://agent.minimax.cn/mavis/api/v1/llm/v1/messages");
@@ -45,58 +45,58 @@ describe("minimax-code registry wiring", () => {
   });
 
   it("global site points at agent.minimax.io with its own alias", () => {
-    const t = PROVIDERS["minimax-code-global"];
+    const t = PROVIDERS["mmg"];
     expect(t.baseUrl).toBe("https://agent.minimax.io/mavis/api/v1/llm/v1/messages");
     expect(t.thinkingFormat).toBe("claude-adaptive");
-    expect(PROVIDER_OAUTH["minimax-code"].tokenUrl).toBe("https://account.minimax.cn/oauth2/token");
-    expect(PROVIDER_OAUTH["minimax-code-global"].tokenUrl).toBe("https://account.minimax.io/oauth2/token");
-    expect(PROVIDER_OAUTH["minimax-code"].refreshLeadMs).toBe(10 * 60 * 1000);
+    expect(PROVIDER_OAUTH["mm"].tokenUrl).toBe("https://account.minimax.cn/oauth2/token");
+    expect(PROVIDER_OAUTH["mmg"].tokenUrl).toBe("https://account.minimax.io/oauth2/token");
+    expect(PROVIDER_OAUTH["mm"].refreshLeadMs).toBe(10 * 60 * 1000);
   });
 });
 
-describe("minimax-code capabilities + thinking levels", () => {
+describe("mm capabilities + thinking levels", () => {
   it("M3.1-Flash-Preview is forced-adaptive with the five efforts and vision", () => {
-    const caps = getCapabilitiesForModel("minimax-code", "MiniMax-M3.1-Flash-Preview");
+    const caps = getCapabilitiesForModel("mm", "MiniMax-M3.1-Flash-Preview");
     expect(caps.reasoning).toBe(true);
     expect(caps.thinkingFormat).toBe("claude-adaptive");
     expect(caps.thinkingCanDisable).toBe(false);
     expect(caps.vision).toBe(true);
-    expect(getThinkingLevels("minimax-code", "MiniMax-M3.1-Flash-Preview")).toEqual([
+    expect(getThinkingLevels("mm", "MiniMax-M3.1-Flash-Preview")).toEqual([
       "low", "medium", "high", "xhigh", "max",
     ]);
   });
 
   it("M3 is switchable (none allowed), M2.7 pair cannot disable", () => {
-    expect(getThinkingLevels("minimax-code", "MiniMax-M3")).toEqual(["none", "high"]);
-    expect(getCapabilitiesForModel("minimax-code", "MiniMax-M2.7").thinkingCanDisable).toBe(false);
-    expect(getThinkingLevels("minimax-code", "MiniMax-M2.7")).not.toContain("none");
+    expect(getThinkingLevels("mm", "MiniMax-M3")).toEqual(["none", "high"]);
+    expect(getCapabilitiesForModel("mm", "MiniMax-M2.7").thinkingCanDisable).toBe(false);
+    expect(getThinkingLevels("mm", "MiniMax-M2.7")).not.toContain("none");
   });
 
   it("global provider shares the capability table", () => {
-    expect(getCapabilitiesForModel("minimax-code-global", "MiniMax-M3.1-Flash-Preview").thinkingFormat).toBe("claude-adaptive");
+    expect(getCapabilitiesForModel("mmg", "MiniMax-M3.1-Flash-Preview").thinkingFormat).toBe("claude-adaptive");
   });
 });
 
-describe("minimax-code thinking → wire body (claude-adaptive)", () => {
+describe("mm thinking → wire body (claude-adaptive)", () => {
   it("maps an effort level to the permanent-adaptive wire shape (effort only)", () => {
     // M3.1 cannot disable thinking (like Fable 5.1): the claude-adaptive branch
     // drops the thinking object and sends output_config.effort alone — the
     // same shape MiniMax Code's own client puts on the wire.
     const body = { model: "MiniMax-M3.1-Flash-Preview", messages: [] };
-    applyThinking("claude", "MiniMax-M3.1-Flash-Preview(xhigh)", body, "minimax-code");
+    applyThinking("claude", "MiniMax-M3.1-Flash-Preview(xhigh)", body, "mm");
     expect(body.thinking).toBeUndefined();
     expect(body.output_config.effort).toBe("xhigh");
   });
 
   it("keeps an advertised level verbatim (xhigh is in M3.1's efforts)", () => {
     const body = { model: "MiniMax-M3.1-Flash-Preview", messages: [] };
-    applyThinking("claude", "MiniMax-M3.1-Flash-Preview(xhigh)", body, "minimax-code");
+    applyThinking("claude", "MiniMax-M3.1-Flash-Preview(xhigh)", body, "mm");
     expect(body.output_config.effort).toBe("xhigh");
   });
 
   it("maps none on a switchable model to disabled thinking without effort", () => {
     const body = { model: "MiniMax-M3", messages: [] };
-    applyThinking("claude", "MiniMax-M3(none)", body, "minimax-code");
+    applyThinking("claude", "MiniMax-M3(none)", body, "mm");
     expect(body.thinking).toEqual({ type: "disabled" });
     expect(body.output_config).toBeUndefined();
   });
@@ -104,13 +104,13 @@ describe("minimax-code thinking → wire body (claude-adaptive)", () => {
   it("a switchable model's effort keeps the adaptive switch on the wire", () => {
     // canDisable → thinking {type:"adaptive"} rides along with effort
     const body = { model: "MiniMax-M3", messages: [] };
-    applyThinking("claude", "MiniMax-M3(high)", body, "minimax-code");
+    applyThinking("claude", "MiniMax-M3(high)", body, "mm");
     expect(body.thinking).toEqual({ type: "adaptive" });
     expect(body.output_config.effort).toBe("high");
   });
 });
 
-describe("minimax-code OAuth device flow module", () => {
+describe("mm OAuth device flow module", () => {
   const provider = createMinimaxCodeProvider({ account: "https://account.minimax.cn" });
   const originalFetch = globalThis.fetch;
 
@@ -191,16 +191,16 @@ describe("minimax-code OAuth device flow module", () => {
   });
 });
 
-describe("minimax-code refresh handler", () => {
+describe("mm refresh handler", () => {
   const originalFetch = globalThis.fetch;
 
   afterEach(() => { globalThis.fetch = originalFetch; vi.restoreAllMocks(); });
 
   it("routes both providers through the single-use-token handler", async () => {
-    const ex = getExecutor("minimax-code-global");
+    const ex = getExecutor("mmg");
     refreshMiniMaxMock.mockResolvedValue({ accessToken: "a2", refreshToken: "r2", expiresIn: 3600 });
     const out = await ex.refreshCredentials({ refreshToken: "r1" });
-    expect(refreshMiniMaxMock).toHaveBeenCalledWith("minimax-code-global", "r1", undefined);
+    expect(refreshMiniMaxMock).toHaveBeenCalledWith("mmg", "r1", undefined);
     expect(out.accessToken).toBe("a2");
   });
 
@@ -210,7 +210,7 @@ describe("minimax-code refresh handler", () => {
       calls.push({ url: String(url), body: new URLSearchParams(init.body) });
       return new Response(JSON.stringify({ access_token: "a2", refresh_token: "r2", expires_in: 3600 }), { status: 200 });
     });
-    const out = await refreshMiniMaxCodeToken("minimax-code", "r1");
+    const out = await refreshMiniMaxCodeToken("mm", "r1");
     expect(calls[0].url).toBe("https://account.minimax.cn/oauth2/token");
     expect(calls[0].body.get("grant_type")).toBe("refresh_token");
     expect(calls[0].body.get("client_id")).toBe("mcode-public");
@@ -221,13 +221,13 @@ describe("minimax-code refresh handler", () => {
 
   it("returns invalid_grant (the one sign-out answer) on 400 reuse", async () => {
     globalThis.fetch = vi.fn(async () => new Response(JSON.stringify({ error: "invalid_grant" }), { status: 400 }));
-    const out = await refreshMiniMaxCodeToken("minimax-code", "spent");
+    const out = await refreshMiniMaxCodeToken("mm", "spent");
     expect(out).toEqual({ error: "invalid_grant" });
   });
 
   it("returns null on transient failures (sign-in stays)", async () => {
     globalThis.fetch = vi.fn(async () => new Response("boom", { status: 502 }));
-    expect(await refreshMiniMaxCodeToken("minimax-code", "r-transient")).toBeNull();
+    expect(await refreshMiniMaxCodeToken("mm", "r-transient")).toBeNull();
   });
 
   it("dedupes concurrent refreshes of the same refresh token", async () => {
@@ -238,8 +238,8 @@ describe("minimax-code refresh handler", () => {
       return new Response(JSON.stringify({ access_token: "a2", refresh_token: "r2", expires_in: 3600 }), { status: 200 });
     });
     const [a, b] = await Promise.all([
-      refreshMiniMaxCodeToken("minimax-code", "shared"),
-      refreshMiniMaxCodeToken("minimax-code", "shared"),
+      refreshMiniMaxCodeToken("mm", "shared"),
+      refreshMiniMaxCodeToken("mm", "shared"),
     ]);
     expect(hits).toBe(1);
     expect(a).toEqual(b);
@@ -251,12 +251,12 @@ describe("minimax-code refresh handler", () => {
       calls.push(String(url));
       return new Response(JSON.stringify({ access_token: "a", refresh_token: "r", expires_in: 60 }), { status: 200 });
     });
-    await refreshMiniMaxCodeToken("minimax-code-global", "r9");
+    await refreshMiniMaxCodeToken("mmg", "r9");
     expect(calls[0]).toBe("https://account.minimax.io/oauth2/token");
   });
 });
 
-describe("minimax-code executor quota normalization", () => {
+describe("mm executor quota normalization", () => {
   const jsonResponse = (status, body) => new Response(typeof body === "string" ? body : JSON.stringify(body), {
     status,
     headers: { "content-type": "application/json" },
@@ -299,9 +299,9 @@ describe("minimax-code executor quota normalization", () => {
   });
 
   it("executor delegates refresh to the deduped handler by provider id", () => {
-    const ex = getExecutor("minimax-code");
+    const ex = getExecutor("mm");
     expect(ex.constructor.name).toBe("MinimaxCodeExecutor");
-    expect(ex.provider).toBe("minimax-code");
-    expect(getExecutor("minimax-code")).toBe(ex); // shared instance per provider
+    expect(ex.provider).toBe("mm");
+    expect(getExecutor("mm")).toBe(ex); // shared instance per provider
   });
 });

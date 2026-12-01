@@ -2,13 +2,13 @@ import { AI_PROVIDERS } from "@/shared/constants/providers";
 
 export const dynamic = "force-dynamic";
 
-// Provider → internal voices API. Edge/local-device share the generic endpoint.
+// Provider → internal voices API. Edge/localdevice share the generic endpoint.
 const PROVIDER_API = {
   elevenlabs: (origin) => `${origin}/api/media-providers/tts/elevenlabs/voices`,
   deepgram: (origin) => `${origin}/api/media-providers/tts/deepgram/voices`,
   inworld: (origin) => `${origin}/api/media-providers/tts/inworld/voices`,
-  "edge-tts": (origin) => `${origin}/api/media-providers/tts/voices?provider=edge-tts`,
-  "local-device": (origin) => `${origin}/api/media-providers/tts/voices?provider=local-device`,
+  "edgetts": (origin) => `${origin}/api/media-providers/tts/voices?provider=edgetts`,
+  "localdevice": (origin) => `${origin}/api/media-providers/tts/voices?provider=localdevice`,
 };
 
 export async function OPTIONS() {
@@ -48,7 +48,7 @@ export async function GET(request) {
       ? (data.voices || [])
       : Object.values(data.byLang || {}).flatMap((l) => l.voices || []);
 
-    // Use provider alias for /v1/audio/speech model param (matches skill convention e.g. el/, dg/, edge-tts/)
+    // Use provider alias for /v1/audio/speech model param (matches skill convention e.g. el/, dg/, edgetts/)
     const alias = AI_PROVIDERS[provider]?.alias || provider;
     const data_out = rawVoices.map((v) => ({
       id: v.id,

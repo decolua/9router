@@ -4,10 +4,10 @@ import REGISTRY from "../providers/registry/index.js";
 // Media-only providers without a registry transport entry keep explicit aliases here.
 const MEDIA_ONLY_ALIASES = {
   el: "elevenlabs",
-  jina: "jina-ai",
-  "jina-ai": "jina-ai",
-  polly: "aws-polly",
-  "aws-polly": "aws-polly",
+  jina: "jina",
+  "jina": "jina",
+  polly: "polly",
+  "polly": "polly",
 };
 
 const ALIAS_TO_PROVIDER_ID = { ...MEDIA_ONLY_ALIASES };

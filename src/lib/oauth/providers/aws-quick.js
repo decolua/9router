@@ -3,7 +3,7 @@ import { assertValidAwsRegion } from "../constants/oauth.js";
 
 // ───────────────────────────────────────────────────────────────────────────
 // Amazon Quick (AWS Quick Work) — native browser OAuth, two loopback hops.
-// Ported from the magpie-aws-quick reference implementation (lib/oauth.mjs):
+// Ported from the magpie-aq reference implementation (lib/oauth.mjs):
 //
 //   https://quick.aws.com/sn?qwSurface=desktop:<nonce>:<port>:<appVersion>
 //     → browser login (Amazon resolves the account/tenant)

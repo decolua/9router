@@ -25,7 +25,7 @@ const LIMIT_TOLERANCE = 0.1;
 // the local pattern table resolves; names that already match need no entry.
 export const PROVIDER_ALIASES = {
   "glm": "zai",
-  "glm-cn": "zhipuai",
+  "glmcn": "zhipuai",
   "claude": "anthropic",
   "gemini": "google",
   "kimi": "moonshotai",
@@ -35,7 +35,7 @@ export const PROVIDER_ALIASES = {
   "zhipu": "zhipuai",
   "hunyuan": "tencent",
   "doubao": "volcengine",
-  "cloudflare-ai": "cloudflare-workers-ai",
+  "cf": "cloudflare-workers-ai",
 };
 
 let state = { running: false, lastSync: null, lastError: null, lastResult: null, etag: null, fileVersion: null };
@@ -80,7 +80,7 @@ export function build(catalog, entries) {
   // Upstream provider id -> the local ids it belongs to, taken from the registry
   // snapshot so a gateway listed upstream under another name is still filed
   // under the name requests arrive with. One upstream name can back more than one
-  // local id (glm-cn and zhipu are both zhipuai) and each has to resolve; the
+  // local id (glmcn and zhipu are both zhipuai) and each has to resolve; the
   // snapshot only covers the built-in registry, so an upstream provider it does
   // not mention keeps its own name.
   const localIds = new Map();

@@ -231,7 +231,7 @@ async function exchangeRefreshToken(refreshToken, proxyOptions = null) {
 
 export class KimiWebExecutor extends BaseExecutor {
   constructor() {
-    super("kimi-web", { baseUrl: BASE_URL });
+    super("kweb", { baseUrl: BASE_URL });
   }
 
   buildKimiHeaders(accessToken) {

@@ -461,7 +461,7 @@ export default function ModelSelectModal({
     sortedProviderIds.forEach((providerId) => {
       const alias = getProviderAlias(providerId);
       // Web-cookie providers live in their own registry bucket; without it the
-      // heading fell back to the storage alias ("gemini-web") and their real
+      // heading fell back to the storage alias ("gweb") and their real
       // model list never reached the picker.
       const registryInfo = allProviders[providerId] || WEB_COOKIE_PROVIDERS[providerId];
       // An unregistered compatible node used to head its group with the raw id.

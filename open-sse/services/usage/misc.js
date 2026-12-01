@@ -10,7 +10,7 @@ export { getGlmUsage } from "./glm.js";
 
 // Vercel AI Gateway credits endpoint
 // Returns { balance: "95.50", total_used: "4.50" } (USD as decimal strings).
-const VERCEL_AI_GATEWAY_CREDITS_URL = U("vercel-ai-gateway").url;
+const VERCEL_AI_GATEWAY_CREDITS_URL = U("vercel").url;
 
 /**
  * iFlow Usage

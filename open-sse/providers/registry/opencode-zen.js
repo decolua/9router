@@ -1,11 +1,9 @@
 export default {
-  id: "opencode-zen",
-  priority: 205,
+  id: "ocz",
   alias: "ocz",
-  aliases: [
-    "opencode-zen",
-  ],
+  aliases: ["ocz", "opencode-zen"],
   uiAlias: "ocz",
+  priority: 205,
   display: {
     name: "OpenCode Zen",
     icon: "terminal",
@@ -26,7 +24,7 @@ export default {
     },
   },
   // Multi-endpoint: pick the transport matching the client sourceFormat to skip
-  // translation. Mirrors opencode-go, pointed at /zen/v1 (see https://opencode.ai/docs/zen/).
+  // translation. Mirrors ocg, pointed at /zen/v1 (see https://opencode.ai/docs/zen/).
   transports: [
     { format: "openai", baseUrl: "https://opencode.ai/zen/v1/chat/completions", auth: { combined: true, header: "Authorization", scheme: "bearer" } },
     { format: "claude", baseUrl: "https://opencode.ai/zen/v1/messages", auth: { combined: true, header: "x-api-key", scheme: "raw", anthropicVersion: true } },

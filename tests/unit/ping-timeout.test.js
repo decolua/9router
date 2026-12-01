@@ -7,7 +7,7 @@ describe("model probe budget", () => {
   });
 
   it("keeps REST providers out of the slow set", () => {
-    for (const provider of ["openai", "anthropic", "gemini", "opencode-zen"]) {
+    for (const provider of ["openai", "anthropic", "gemini", "ocz"]) {
       expect(WEB_COOKIE_PROVIDERS.has(provider)).toBe(false);
     }
   });
@@ -17,7 +17,7 @@ describe("model probe budget", () => {
   });
 
   it("gives slow-fallback free-tier probes 120s so rotation can finish", () => {
-    for (const provider of ["opencode", "opencode-go", "opencode-zen"]) {
+    for (const provider of ["opencode", "ocg", "ocz"]) {
       expect(SLOW_FALLBACK_PROVIDERS.has(provider)).toBe(true);
       expect(probeTimeoutMs(`${provider}/some-model`)).toBe(SLOW_FALLBACK_PROBE_TIMEOUT_MS);
     }

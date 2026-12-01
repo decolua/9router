@@ -55,7 +55,7 @@ export async function handleTtsCore({ provider, model, input, credentials, respo
   }
 
   try {
-    // Special-case adapters (google-tts, edge-tts, local-device, elevenlabs, openai, openrouter, gemini, xiaomi-mimo)
+    // Special-case adapters (googletts, edgetts, localdevice, elevenlabs, openai, openrouter, gemini, mimo)
     const adapter = getTtsAdapter(provider);
     if (adapter) {
       const result = await adapter.synthesize(input.trim(), model, credentials, responseFormat, { language, style, options });

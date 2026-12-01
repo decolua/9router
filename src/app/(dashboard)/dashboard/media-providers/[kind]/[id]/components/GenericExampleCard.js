@@ -17,7 +17,7 @@ function getImageEditDefaults(providerId, modelId) {
   if (providerId === "huggingface") {
     return { image: HUGGINGFACE_TEST_IMAGE_URL };
   }
-  if (providerId !== "cloudflare-ai") return {};
+  if (providerId !== "cf") return {};
   if (modelId === "@cf/runwayml/stable-diffusion-v1-5-img2img") {
     return { image: CLOUDFLARE_TEST_IMAGE_URL };
   }

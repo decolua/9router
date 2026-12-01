@@ -17,7 +17,7 @@ import {
 import { bridgeOpenAIChatResponse } from "open-sse/handlers/chatCore/nonStreamingHandler.js";
 import { FORMATS } from "open-sse/translator/formats.js";
 
-const WEB_MODEL = "gemini-web/gemini-3.8-flash";
+const WEB_MODEL = "gweb/gemini-3.8-flash";
 const NATIVE_MODEL = "openai/gpt-4o";
 
 const TOOLS = [
@@ -123,7 +123,7 @@ describe("tool calling bridge — dispatch", () => {
     enable({ openaiToolBridge: { enabled: true, models: [WEB_MODEL] } });
     const body = chatBody({ tools: TOOLS });
 
-    const result = await applyCustomPlugins(body, "gemini-web", "gemini-3.8-flash", FORMATS.OPENAI, WEB_MODEL);
+    const result = await applyCustomPlugins(body, "gweb", "gemini-3.8-flash", FORMATS.OPENAI, WEB_MODEL);
 
     expect(result.isToolBridgeActive).toBe(true);
     expect(result.isToolBridgeRewritten).toBe(true);
@@ -144,19 +144,19 @@ describe("tool calling bridge — dispatch", () => {
   it("does nothing while the plugin is off or aimed at another model", async () => {
     enable({ openaiToolBridge: { enabled: false, models: [WEB_MODEL] } });
     const off = chatBody({ tools: TOOLS });
-    const offResult = await applyCustomPlugins(off, "gemini-web", "gemini-3.8-flash", FORMATS.OPENAI, WEB_MODEL);
+    const offResult = await applyCustomPlugins(off, "gweb", "gemini-3.8-flash", FORMATS.OPENAI, WEB_MODEL);
     expect(offResult.isToolBridgeActive).toBe(false);
     expect(off.tools).toHaveLength(1);
 
     enable({ openaiToolBridge: { enabled: true, models: ["openai/gpt-4o"] } });
     const other = chatBody({ tools: TOOLS });
-    const otherResult = await applyCustomPlugins(other, "gemini-web", "gemini-3.8-flash", FORMATS.OPENAI, WEB_MODEL);
+    const otherResult = await applyCustomPlugins(other, "gweb", "gemini-3.8-flash", FORMATS.OPENAI, WEB_MODEL);
     expect(otherResult.isToolBridgeActive).toBe(false);
     expect(other.tools).toHaveLength(1);
   });
 
   it("knows which providers are browser sessions", async () => {
-    expect(await isWebSessionProvider("gemini-web")).toBe(true);
+    expect(await isWebSessionProvider("gweb")).toBe(true);
     expect(await isWebSessionProvider("gweb")).toBe(true);
     expect(await isWebSessionProvider("openai")).toBe(false);
   });

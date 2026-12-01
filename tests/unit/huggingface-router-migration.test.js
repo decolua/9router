@@ -25,7 +25,7 @@ const LIVE_ROUTER = "router.huggingface.co";
 // Providers the router actually forwards to. replicate/wavespeed/deepinfra appear
 // in the Hub's inferenceProviderMapping but reject every router request with
 // "Model not supported by provider <name>", so they must not be used here.
-const ROUTABLE_PROVIDERS = new Set(["fal-ai", "hf-inference", "nscale", "together", "novita", "hyperbolic"]);
+const ROUTABLE_PROVIDERS = new Set(["fal", "hf-inference", "nscale", "together", "novita", "hyperbolic"]);
 
 const imageConfig = huggingface.imageConfig;
 const modelMap = imageConfig.modelMap || {};
@@ -73,20 +73,20 @@ describe("HuggingFace STT dispatch", () => {
 });
 
 describe("HuggingFace image URL builder", () => {
-  it("routes FLUX.1-schnell through its fal-ai provider id", () => {
-    expect(imageAdapter.buildUrl("black-forest-labs/FLUX.1-schnell")).toBe(
-      "https://router.huggingface.co/fal-ai/fal-ai/flux/schnell"
+  it("routes FLUX.1-schnell through its fal provider id", () => {
+    expect(imageAdapter.buildUrl("bfl/FLUX.1-schnell")).toBe(
+      "https://router.huggingface.co/fal/fal/flux/schnell"
     );
   });
 
-  it("routes SDXL through its fal-ai provider id", () => {
+  it("routes SDXL through its fal provider id", () => {
     expect(imageAdapter.buildUrl("stabilityai/stable-diffusion-xl-base-1.0")).toBe(
-      "https://router.huggingface.co/fal-ai/fal-ai/fast-sdxl"
+      "https://router.huggingface.co/fal/fal/fast-sdxl"
     );
   });
 
   it("never leaks the dead host into a built URL", () => {
-    expect(imageAdapter.buildUrl("black-forest-labs/FLUX.1-schnell")).not.toContain(DEAD_HOST);
+    expect(imageAdapter.buildUrl("bfl/FLUX.1-schnell")).not.toContain(DEAD_HOST);
   });
 
   it("throws a descriptive error for a model with no provider mapping", () => {
@@ -103,14 +103,14 @@ describe("HuggingFace image URL builder", () => {
     const creds = { providerSpecificData: { baseUrl: "https://tgi.internal" } };
 
     // The custom endpoint knows its own model ids - the Hub id passes through verbatim.
-    expect(imageAdapter.buildUrl("black-forest-labs/FLUX.1-schnell", creds)).toBe(
-      "https://tgi.internal/black-forest-labs/FLUX.1-schnell"
+    expect(imageAdapter.buildUrl("bfl/FLUX.1-schnell", creds)).toBe(
+      "https://tgi.internal/bfl/FLUX.1-schnell"
     );
   });
 
   it("ignores a blank custom endpoint", () => {
-    expect(imageAdapter.buildUrl("black-forest-labs/FLUX.1-schnell", { providerSpecificData: { baseUrl: "  " } })).toBe(
-      "https://router.huggingface.co/fal-ai/fal-ai/flux/schnell"
+    expect(imageAdapter.buildUrl("bfl/FLUX.1-schnell", { providerSpecificData: { baseUrl: "  " } })).toBe(
+      "https://router.huggingface.co/fal/fal/flux/schnell"
     );
   });
 
@@ -157,15 +157,15 @@ describe("HuggingFace registry model table", () => {
 
   it("exposes the FLUX family image models", () => {
     for (const id of [
-      "black-forest-labs/FLUX.1-schnell",
-      "black-forest-labs/FLUX.1-dev",
-      "black-forest-labs/FLUX.1-Krea-dev",
-      "black-forest-labs/FLUX.1-Kontext-dev",
-      "black-forest-labs/FLUX.2-dev",
-      "black-forest-labs/FLUX.2-klein-9B",
-      "black-forest-labs/FLUX.2-klein-4B",
-      "black-forest-labs/FLUX.2-klein-base-9B",
-      "black-forest-labs/FLUX.2-klein-base-4B",
+      "bfl/FLUX.1-schnell",
+      "bfl/FLUX.1-dev",
+      "bfl/FLUX.1-Krea-dev",
+      "bfl/FLUX.1-Kontext-dev",
+      "bfl/FLUX.2-dev",
+      "bfl/FLUX.2-klein-9B",
+      "bfl/FLUX.2-klein-4B",
+      "bfl/FLUX.2-klein-base-9B",
+      "bfl/FLUX.2-klein-base-4B",
     ]) {
       expect(modelsById[id]?.kind, `${id} should be registered as an image model`).toBe("image");
     }
@@ -231,12 +231,12 @@ describe("HuggingFace registry model table", () => {
 // https://huggingface.co/docs/inference-providers/tasks/image-to-image
 describe("HuggingFace image-to-image models", () => {
   const IMAGE_TO_IMAGE = [
-    "black-forest-labs/FLUX.2-dev",
-    "black-forest-labs/FLUX.1-Kontext-dev",
-    "black-forest-labs/FLUX.2-klein-9B",
-    "black-forest-labs/FLUX.2-klein-4B",
-    "black-forest-labs/FLUX.2-klein-base-9B",
-    "black-forest-labs/FLUX.2-klein-base-4B",
+    "bfl/FLUX.2-dev",
+    "bfl/FLUX.1-Kontext-dev",
+    "bfl/FLUX.2-klein-9B",
+    "bfl/FLUX.2-klein-4B",
+    "bfl/FLUX.2-klein-base-9B",
+    "bfl/FLUX.2-klein-base-4B",
     "Qwen/Qwen-Image-Edit",
     "Qwen/Qwen-Image-Edit-2509",
     "Qwen/Qwen-Image-Edit-2511",
@@ -266,7 +266,7 @@ describe("HuggingFace image-to-image models", () => {
   });
 
   it("accepts a source image given as a bare base64 payload", async () => {
-    const body = await imageAdapter.buildBody("black-forest-labs/FLUX.2-dev", {
+    const body = await imageAdapter.buildBody("bfl/FLUX.2-dev", {
       prompt: "winter",
       image: "AAAA",
     });
@@ -285,12 +285,12 @@ describe("HuggingFace image-to-image models", () => {
 
   it("throws a descriptive error when an image-to-image model gets no source image", async () => {
     await expect(
-      imageAdapter.buildBody("black-forest-labs/FLUX.1-Kontext-dev", { prompt: "winter" })
+      imageAdapter.buildBody("bfl/FLUX.1-Kontext-dev", { prompt: "winter" })
     ).rejects.toThrow(/requires a source image/i);
   });
 
   it("keeps the text-to-image shape prompt-only", async () => {
-    const body = await imageAdapter.buildBody("black-forest-labs/FLUX.1-schnell", {
+    const body = await imageAdapter.buildBody("bfl/FLUX.1-schnell", {
       prompt: "a lighthouse",
       image: "data:image/png;base64,AAAA",
     });
@@ -308,7 +308,7 @@ describe("HuggingFace image-to-image models", () => {
 // then sends the value as `image`. Without the flag the edit models are unusable
 // from the UI even though the adapter supports them.
 describe("HuggingFace edit models reach the dashboard", () => {
-  const IMAGE_TO_IMAGE = ["black-forest-labs/FLUX.2-dev", "Qwen/Qwen-Image-Edit"];
+  const IMAGE_TO_IMAGE = ["bfl/FLUX.2-dev", "Qwen/Qwen-Image-Edit"];
 
   it("declares the edit capability on image-to-image models", () => {
     const modelsById = Object.fromEntries(huggingface.models.map((m) => [m.id, m]));
@@ -321,7 +321,7 @@ describe("HuggingFace edit models reach the dashboard", () => {
   it("keeps the capability on text-to-image models that do not take a source image", () => {
     const modelsById = Object.fromEntries(huggingface.models.map((m) => [m.id, m]));
 
-    expect(modelsById["black-forest-labs/FLUX.1-schnell"]?.capabilities || []).not.toContain("edit");
+    expect(modelsById["bfl/FLUX.1-schnell"]?.capabilities || []).not.toContain("edit");
   });
 });
 

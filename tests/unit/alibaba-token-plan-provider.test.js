@@ -4,30 +4,30 @@ import REGISTRY from "../../open-sse/providers/registry/index.js";
 import { PROVIDERS, PROVIDER_MODELS } from "../../open-sse/providers/index.js";
 
 describe("Alibaba Token Plan provider", () => {
-  const entry = REGISTRY.find((e) => e.id === "alitp-intl");
+  const entry = REGISTRY.find((e) => e.id === "alitpintl");
 
   it("is registered as an OpenAI-compatible apikey provider", () => {
     expect(entry).toBeDefined();
     expect(entry.category).toBe("apikey");
-    expect(PROVIDERS["alitp-intl"]).toBeDefined();
-    expect(PROVIDERS["alitp-intl"].format).toBe("openai");
+    expect(PROVIDERS["alitpintl"]).toBeDefined();
+    expect(PROVIDERS["alitpintl"].format).toBe("openai");
   });
 
   it("targets the Singapore Token Plan host in compatible mode", () => {
     // eu-central-1 answers IllegalEndpoint; the plan is Singapore-only.
-    expect(PROVIDERS["alitp-intl"].baseUrl).toBe(
+    expect(PROVIDERS["alitpintl"].baseUrl).toBe(
       "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1/chat/completions",
     );
   });
 
   it("does not collide with the other three Alibaba key types", () => {
-    const hosts = ["alicode", "alicode-intl", "alims-intl", "alitp-intl"]
+    const hosts = ["alicode", "alicodeintl", "alimsintl", "alitpintl"]
       .map((id) => new URL(PROVIDERS[id].baseUrl).host);
     expect(new Set(hosts).size).toBe(hosts.length);
   });
 
   it("exposes the models the plan actually serves", () => {
-    const ids = (PROVIDER_MODELS["alitp-intl"] || []).map((m) => m.id);
+    const ids = (PROVIDER_MODELS["alitpintl"] || []).map((m) => m.id);
     expect(ids).toEqual(expect.arrayContaining([
       "qwen3.8-max-preview",
       "qwen3.7-max",

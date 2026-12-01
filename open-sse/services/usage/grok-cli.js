@@ -31,7 +31,7 @@ import {
 } from "../../config/grokCli.js";
 import { decodeGrokCreditsFrame } from "./grokCliQuotaFrame.js";
 
-const USAGE = U("grok-cli");
+const USAGE = U("gcli");
 const BILLING_URL = USAGE.url || "https://cli-chat-proxy.grok.com/v1/billing?format=credits";
 const USER_URL = USAGE.userUrl || "https://cli-chat-proxy.grok.com/v1/user?include=subscription";
 
@@ -57,10 +57,10 @@ function buildGrokCliHeaders(accessToken, providerSpecificData = {}) {
     Authorization: `Bearer ${accessToken}`,
     Accept: "application/json",
     "User-Agent": GROK_CLI_USER_AGENT,
-    "x-xai-token-auth": "xai-grok-cli",
-    "x-grok-client-identifier": GROK_CLI_CLIENT_IDENTIFIER,
-    "x-grok-client-version": GROK_CLI_VERSION,
-    "x-grok-client-mode": "headless",
+    "x-xai-token-auth": "xai-gcli",
+    "x-gclient-identifier": GROK_CLI_CLIENT_IDENTIFIER,
+    "x-gclient-version": GROK_CLI_VERSION,
+    "x-gclient-mode": "headless",
   };
   const email = psd.email;
   const userId = psd.userId || psd.principalId;

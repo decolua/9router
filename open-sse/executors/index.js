@@ -48,76 +48,97 @@ import { JetBrainsExecutor } from "./jetbrains.js";
 const executors = {
   antigravity: new AntigravityExecutor(),
   azure: new AzureExecutor(),
-  "gemini-cli": new GeminiCLIExecutor(),
-  "gemini-web": new GeminiWebExecutor(),
-  "gemini-free": new GeminiFreeExecutor(),
-  gfree: new GeminiFreeExecutor(),
-  gweb: new GeminiWebExecutor(),
+  "gc": new GeminiCLIExecutor(),
+  "gemini-cli": new GeminiCLIExecutor(), // legacy alias, no dashes in canonical id
+  "gweb": new GeminiWebExecutor(),
+  "gemini-web": new GeminiWebExecutor(), // legacy alias, no dashes in canonical id
+  "gfree": new GeminiFreeExecutor(),
+  "gemini-free": new GeminiFreeExecutor(), // legacy alias, no dashes in canonical id
   "gemini-cookie": new GeminiWebExecutor(),
   github: new GithubExecutor(),
   iflow: new IFlowExecutor(),
   qoder: new QoderExecutor(),
-  "qoder-cn": new QoderExecutor("qoder-cn"),
+  "qdcn": new QoderExecutor("qdcn"),
+  "qoder-cn": new QoderExecutor("qdcn"), // legacy alias, no dashes in canonical id
   kiro: new KiroExecutor(),
   kimchi: new KimchiExecutor(),
   codex: new CodexExecutor(),
   cursor: new CursorExecutor(),
   cu: new CursorExecutor(), // Alias for cursor
   vertex: new VertexExecutor("vertex"),
-  "vertex-partner": new VertexExecutor("vertex-partner"),
+  "vxp": new VertexExecutor("vxp"),
+  "vertex-partner": new VertexExecutor("vxp"), // legacy alias, no dashes in canonical id
   opencode: new OpenCodeLaneExecutor("opencode"),
   oc: new OpenCodeLaneExecutor("opencode"),
-  "opencode-go": new OpenCodeGoExecutor(),
-  "opencode-zen": new OpenCodeZenExecutor(),
-  "opencode-v2": new OpenCodeLaneExecutor("opencode-v2"),
-  oc2: new OpenCodeLaneExecutor("opencode-v2"),
-  "grok-cli": new GrokCliExecutor(),
-  gcli: new GrokCliExecutor(), // Alias
+  "ocg": new OpenCodeGoExecutor(),
+  "opencode-go": new OpenCodeGoExecutor(), // legacy alias, no dashes in canonical id
+  "ocz": new OpenCodeZenExecutor(),
+  "opencode-zen": new OpenCodeZenExecutor(), // legacy alias, no dashes in canonical id
+  "oc2": new OpenCodeLaneExecutor("oc2"),
+  "opencode-v2": new OpenCodeLaneExecutor("oc2"), // legacy alias, no dashes in canonical id
+  "gcli": new GrokCliExecutor(),
+  "grok-cli": new GrokCliExecutor(), // legacy alias, no dashes in canonical id
   gb: new GrokCliExecutor(), // Alias (Grok Build)
-  "ollama-local": new OllamaLocalExecutor(),
+  "ollamalocal": new OllamaLocalExecutor(),
+  "ollama-local": new OllamaLocalExecutor(), // legacy alias, no dashes in canonical id
   commandcode: new CommandCodeExecutor(),
-  "xiaomi-tokenplan": new XiaomiTokenplanExecutor(),
-  "xiaomi-mimo": new XiaomiMimoExecutor(),
+  "xmtp": new XiaomiTokenplanExecutor(),
+  "xiaomi-tokenplan": new XiaomiTokenplanExecutor(), // legacy alias, no dashes in canonical id
+  "mimo": new XiaomiMimoExecutor(),
+  "xiaomi-mimo": new XiaomiMimoExecutor(), // legacy alias, no dashes in canonical id
   mimocode: new MimoFreeExecutor(), // MiMoCode free channel (anonymous JWT)
   "mimocode-free": new MimoFreeExecutor(), // Alias for mimocode
   mmf: new MimoFreeExecutor(), // Retired id for the same channel
-  "mimo-free": new MimoFreeExecutor(),
-  "codebuddy-cn": new CodeBuddyExecutor(),
-  "codebuddy-intl": new CodeBuddyIntlExecutor(),
+  "mmfree": new MimoFreeExecutor(),
+  "mimo-free": new MimoFreeExecutor(), // legacy alias, no dashes in canonical id
+  "cbcn": new CodeBuddyExecutor(),
+  "codebuddy-cn": new CodeBuddyExecutor(), // legacy alias, no dashes in canonical id
+  "cbai": new CodeBuddyIntlExecutor(),
+  "codebuddy-intl": new CodeBuddyIntlExecutor(), // legacy alias, no dashes in canonical id
   trae: new TraeExecutor(),
   zed: new ZedExecutor(),
   windsurf: new WindsurfExecutor(),
-  "minimax-code": new MinimaxCodeExecutor("minimax-code"),
-  "minimax-code-global": new MinimaxCodeExecutor("minimax-code-global"),
-  "devin-cli": new DevinCliExecutor(),
+  "mm": new MinimaxCodeExecutor("mm"),
+  "minimax-code": new MinimaxCodeExecutor("mm"), // legacy alias, no dashes in canonical id
+  "mmg": new MinimaxCodeExecutor("mmg"),
+  "minimax-code-global": new MinimaxCodeExecutor("mmg"), // legacy alias, no dashes in canonical id
+  "dv": new DevinCliExecutor(),
+  "devin-cli": new DevinCliExecutor(), // legacy alias, no dashes in canonical id
   bedrock: new BedrockExecutor(),
   br: new BedrockExecutor(), // Alias for bedrock
   // Second Bedrock entry for xAI's Grok, which speaks OpenAI Chat Completions rather than the
   // Anthropic Messages format. Same executor, different registry transport format — the pattern
-  // vertex / vertex-partner already uses.
-  "bedrock-xai": new BedrockExecutor("bedrock-xai"),
-  brx: new BedrockExecutor("bedrock-xai"), // Alias for bedrock-xai
-  "deepseek-web": new DeepSeekWebExecutor(),
-  dsw: new DeepSeekWebExecutor(),
+  // vertex / vxp already uses.
+  "brx": new BedrockExecutor("brx"),
+  "bedrock-xai": new BedrockExecutor("brx"), // legacy alias, no dashes in canonical id
+  "dsw": new DeepSeekWebExecutor(),
+  "deepseek-web": new DeepSeekWebExecutor(), // legacy alias, no dashes in canonical id
   "deepseek-cookie": new DeepSeekWebExecutor(),
   zcode: new ZCodeExecutor(),
   zc: new ZCodeExecutor(),
-  "grok-web": new GrokWebExecutor(),
-  "perplexity-web": new PerplexityWebExecutor(),
-  "muse-web": new MuseWebExecutor(),
-  "veoaifree-web": new VeoAiFreeWebExecutor(),
+  "gw": new GrokWebExecutor(),
+  "grok-web": new GrokWebExecutor(), // legacy alias, no dashes in canonical id
+  "pw": new PerplexityWebExecutor(),
+  "perplexity-web": new PerplexityWebExecutor(), // legacy alias, no dashes in canonical id
+  "mu": new MuseWebExecutor(),
+  "muse-web": new MuseWebExecutor(), // legacy alias, no dashes in canonical id
+  "veoaifreeweb": new VeoAiFreeWebExecutor(),
+  "veoaifree-web": new VeoAiFreeWebExecutor(), // legacy alias, no dashes in canonical id
   "veo-free": new VeoAiFreeWebExecutor(), // Alias
-  "uc-web": new UcWebExecutor(),
-  "chatgpt-web": new ChatGptWebExecutor(),
-  "arena-ai": new ArenaAIExecutor(),
-  arena: new ArenaAIExecutor(),
+  "uc": new UcWebExecutor(),
+  "uc-web": new UcWebExecutor(), // legacy alias, no dashes in canonical id
+  "cg": new ChatGptWebExecutor(),
+  "chatgpt-web": new ChatGptWebExecutor(), // legacy alias, no dashes in canonical id
+  "arena": new ArenaAIExecutor(),
+  "arena-ai": new ArenaAIExecutor(), // legacy alias, no dashes in canonical id
   lmsys: new ArenaAIExecutor(),
   "arena-web": new ArenaAIExecutor(),
-  "kimi-web": new KimiWebExecutor(),
-  kweb: new KimiWebExecutor(),
+  "kweb": new KimiWebExecutor(),
+  "kimi-web": new KimiWebExecutor(), // legacy alias, no dashes in canonical id
   "kimi-cookie": new KimiWebExecutor(),
   freepi: new FreePiExecutor(),
-  "aws-quick": new AwsQuickExecutor(),
+  "aq": new AwsQuickExecutor(),
+  "aws-quick": new AwsQuickExecutor(), // legacy alias, no dashes in canonical id
   jetbrains: new JetBrainsExecutor(),
 };
 

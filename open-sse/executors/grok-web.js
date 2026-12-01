@@ -7,7 +7,7 @@ import { GROK_TLS_USER_AGENT, GrokTlsUnavailableError, grokTlsFetch, isCloudflar
 import { buildToolRegistry, buildGrokMessage, mapNativeToolCard, parseClientToolCallMarkup, hasOpenToolCallMarkup } from "./grok-web-tools.js";
 import { buildGrokCookieHeader } from "../utils/webCookieAuth.js";
 
-const GROK_CHAT_API = PROVIDERS["grok-web"].baseUrl;
+const GROK_CHAT_API = PROVIDERS["gw"].baseUrl;
 const IMAGE_TURN_TIMEOUT_MS = 170000;
 
 // Everything routes to grok-4-1-thinking-1129 — the only modelName the
@@ -354,7 +354,7 @@ async function buildNonStreamingResponse(eventStream, model, cid, created, isThi
 
 export class GrokWebExecutor extends BaseExecutor {
   constructor() {
-    super("grok-web", PROVIDERS["grok-web"]);
+    super("gw", PROVIDERS["gw"]);
   }
 
   async execute({ model, body, stream, credentials, signal, log }) {

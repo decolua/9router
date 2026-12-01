@@ -1,12 +1,9 @@
 export default {
-  id: "kimi-web",
-  priority: 142,
-  alias: "kimi-web",
-  aliases: [
-    "kweb",
-    "kimi-cookie",
-  ],
+  id: "kweb",
+  alias: "kweb",
+  aliases: ["kweb", "kimi-web", "kimi-cookie"],
   uiAlias: "kweb",
+  priority: 142,
   display: {
     name: "Kimi Web",
     icon: "bolt",
@@ -22,7 +19,7 @@ export default {
   authHint: "Paste access_token dari www.kimi.ai (Buka www.kimi.ai -> F12 -> Application -> Local Storage -> https://www.kimi.ai -> cari key 'access_token' -> copy nilainya)",
   transport: {
     baseUrl: "https://www.kimi.ai",
-    format: "kimi-web",
+    format: "kweb",
     authType: "cookie",
   },
   models: [

@@ -1,7 +1,9 @@
 export default {
-  id: "glm-cn",
+  id: "glmcn",
+  alias: "glmcn",
+  aliases: ["glmcn", "glm-cn"],
+  uiAlias: "glmcn",
   priority: 130,
-  alias: "glm-cn",
   display: {
     name: "GLM (China)",
     icon: "code",

@@ -121,7 +121,7 @@ vi.mock("@/lib/usageDb.js", () => ({
 function makeOptions(body) {
   return {
     body,
-    modelInfo: { provider: "minimax-cn", model: "MiniMax-M3" },
+    modelInfo: { provider: "minimaxcn", model: "MiniMax-M3" },
     credentials: { apiKey: "test-api-key", providerSpecificData: {} },
     clientRawRequest: {
       endpoint: "/v1/chat/completions",
@@ -155,7 +155,7 @@ describe("MiniMax-M3 multi-transport routing", () => {
       image_url: { url: "data:image/png;base64,AAAB" },
     };
     const body = {
-      model: "minimax-cn/MiniMax-M3",
+      model: "minimaxcn/MiniMax-M3",
       stream: false,
       messages: [{
         role: "user",
@@ -173,7 +173,7 @@ describe("MiniMax-M3 multi-transport routing", () => {
       expect.any(Object),
       false,
       expect.any(Object),
-      "minimax-cn",
+      "minimaxcn",
       expect.any(Object),
       expect.anything(),
       "test-connection",

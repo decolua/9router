@@ -93,7 +93,7 @@ export const FILTERS = {
 
   // Go subscription catalogue - every /models id is selectable; the endpoint lane
   // per model is resolved by the family regex (see open-sse/providers/models/helpers.js)
-  "opencode-go": (models) =>
+  "ocg": (models) =>
     (Array.isArray(models) ? models : [])
       .filter((m) => typeof m?.id === "string")
       .map((m) => ({ id: m.id, name: m.id })),
@@ -107,7 +107,7 @@ export const FILTERS = {
   // MiniMax Code (mcode) live catalog: {providers:[{providerId:"minimax",
   // config:{models:{<id>:{name, limit, modalities, thinking_config}}}}]} —
   // arrives wrapped in a single-element array (see route normalization).
-  "minimax-code": (raw) => {
+  "mm": (raw) => {
     const env = Array.isArray(raw) ? raw[0] : raw;
     const p = (Array.isArray(env?.providers) ? env.providers : []).find((x) => x?.providerId === "minimax");
     const ms = p?.config?.models;

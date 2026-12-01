@@ -1,11 +1,9 @@
 export default {
-  id: "grok-web",
-  priority: 150,
-  alias: "grok-web",
-  aliases: [
-    "gw",
-  ],
+  id: "gw",
+  alias: "gw",
+  aliases: ["gw", "grok-web"],
   uiAlias: "gw",
+  priority: 150,
   display: {
     name: "Grok Web (Subscription)",
     icon: "auto_awesome",
@@ -27,7 +25,7 @@ export default {
   authHint: "Paste your full grok.com Cookie header (sso + cf_clearance — needed for image/video generation)",
   transport: {
     baseUrl: "https://grok.com/rest/app-chat/conversations/new",
-    format: "grok-web",
+    format: "gw",
     authType: "cookie",
   },
   models: [

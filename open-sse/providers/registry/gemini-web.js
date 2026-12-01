@@ -1,12 +1,9 @@
 export default {
-  id: "gemini-web",
-  priority: 141,
-  alias: "gemini-web",
-  aliases: [
-    "gweb",
-    "gemini-cookie",
-  ],
+  id: "gweb",
+  alias: "gweb",
+  aliases: ["gweb", "gemini-web", "gemini-cookie"],
   uiAlias: "gweb",
+  priority: 141,
   display: {
     name: "Gemini Web",
     icon: "bolt",

@@ -115,9 +115,9 @@ describe("injectReasoningContent - MiniMax thinking round-trip", () => {
     expect(assistant.reasoning_content.length).toBeGreaterThan(0);
   });
 
-  it("applies provider-level rule for provider 'minimax-cn' (scope all)", () => {
+  it("applies provider-level rule for provider 'minimaxcn' (scope all)", () => {
     const out = injectReasoningContent({
-      provider: "minimax-cn",
+      provider: "minimaxcn",
       model: "MiniMax-M2.5",
       body: bodyWith([{ role: "assistant", content: "answer" }]),
     });

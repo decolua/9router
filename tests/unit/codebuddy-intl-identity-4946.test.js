@@ -42,7 +42,7 @@ function buildHeaders() {
   return executor.buildHeaders({ accessToken: "test-token" }, true, "url", "model", null);
 }
 
-describe("codebuddy-intl outbound identity (#4946)", () => {
+describe("cbai outbound identity (#4946)", () => {
   describe("registry transport", () => {
     it("talks to the workbuddy.ai chat gateway", () => {
       expect(registry.transport.baseUrl).toBe(
@@ -126,7 +126,7 @@ describe("codebuddy-intl outbound identity (#4946)", () => {
   describe("no stale identity left behind", () => {
     it("does not mention the old IDE identity", () => {
       const registrySrc = readFileSync(
-        resolve(root, "open-sse/providers/registry/codebuddy-intl.js"),
+        resolve(root, "open-sse/providers/registry/cbai.js"),
         "utf8"
       );
       expect(registrySrc).not.toContain("IDE/2.108.1 CodeBuddy/2.108.1");

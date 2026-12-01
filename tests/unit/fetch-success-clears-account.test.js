@@ -67,7 +67,7 @@ describe("web fetch account state", () => {
     mocks.checkAndRefreshToken.mockImplementation(async (_provider, credentials) => credentials);
     mocks.handleFetchCore.mockResolvedValue({
       success: true,
-      data: { provider: "jina-reader", content: { text: "ok" } },
+      data: { provider: "jinareader", content: { text: "ok" } },
     });
   });
 
@@ -76,7 +76,7 @@ describe("web fetch account state", () => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        provider: "jina-reader",
+        provider: "jinareader",
         url: "https://example.com/article",
       }),
     }));
@@ -85,12 +85,12 @@ describe("web fetch account state", () => {
     expect(mocks.clearAccountError).toHaveBeenCalledWith(
       "jina-connection",
       expect.objectContaining({ connectionName: "Jina Test" }),
-      "webfetch:jina-reader",
+      "webfetch:jinareader",
     );
     expect(mocks.getProviderCredentials).toHaveBeenCalledWith(
-      "jina-reader",
+      "jinareader",
       expect.any(Set),
-      "webfetch:jina-reader",
+      "webfetch:jinareader",
     );
     expect(mocks.markAccountUnavailable).not.toHaveBeenCalled();
   });
@@ -107,7 +107,7 @@ describe("web fetch account state", () => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        provider: "jina-reader",
+        provider: "jinareader",
         url: "https://example.com/article",
       }),
     }));
@@ -117,8 +117,8 @@ describe("web fetch account state", () => {
       "jina-connection",
       429,
       "quota exceeded",
-      "jina-reader",
-      "webfetch:jina-reader",
+      "jinareader",
+      "webfetch:jinareader",
     );
   });
 });

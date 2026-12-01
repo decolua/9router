@@ -13,14 +13,14 @@ const STRIP_RULES = [
   // GitHub Copilot Claude (except opus/sonnet 4.6): thinking + reasoning_effort rejected. #713
   { provider: "github", match: (m) => /claude/i.test(m) && !/claude.*(opus|sonnet).*4\.6/i.test(m), drop: ["thinking", "reasoning_effort"] },
   // Cloudflare Workers AI: content must be plain string, rejects OpenAI content-part array (#1926)
-  { provider: "cloudflare-ai", flattenContent: true },
-  { provider: "volcengine-ark", match: /glm-5/i, clampToModelMaxOutput: true },
+  { provider: "cf", flattenContent: true },
+  { provider: "ark", match: /glm-5/i, clampToModelMaxOutput: true },
   // VolcEngine Ark caps the Kimi family at max_tokens <= 32768, but the model's
   // advertised ceiling is far higher (Kimi-K2.7-Code resolves to maxOutput 262144),
   // so clampToModelMaxOutput alone leaves it uncapped and the request 400s with
   // "integer above maximum value, expected <= 32768". Pin an explicit endpoint cap;
   // min() with the model ceiling still applies if a variant's own limit is lower.
-  { provider: "volcengine-ark", match: /kimi/i, maxOutputCap: 32768, clampToModelMaxOutput: true },
+  { provider: "ark", match: /kimi/i, maxOutputCap: 32768, clampToModelMaxOutput: true },
   // Strict OpenAI-compatible validators reject unknown assistant-message fields.
   // Clients that talk to reasoning models (e.g. Hermes) echo the prior turn's
   // reasoning back on every assistant message; Groq answers 400 and Mistral 422
@@ -42,7 +42,7 @@ const STRIP_RULES = [
   // client cannot classify it and keeps re-sending the field. Measured 2026-10-13
   // against /zen/go/v1/chat/completions with one key: 12/12 structured calls 400,
   // 4/4 identical calls without the field 200.
-  { provider: "opencode-go", match: /^deepseek/i, drop: ["response_format"] },
+  { provider: "ocg", match: /^deepseek/i, drop: ["response_format"] },
   // Current OpenAI models (gpt-5.x / gpt-6.x) reject `max_tokens` with HTTP 400
   // ("Use 'max_completion_tokens' instead"). Clients send `max_tokens`, so rename it.
   { provider: "openai", renameParams: { max_tokens: "max_completion_tokens" } },

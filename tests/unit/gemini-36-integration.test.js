@@ -33,11 +33,11 @@ afterEach(() => {
 
 describe("Gemini Cloud Code endpoint isolation", () => {
   it("keeps Gemini CLI on the official cloudcode host", async () => {
-    const connectionId = "gemini-cli-endpoint-test";
+    const connectionId = "gc-endpoint-test";
     const fetchMock = vi.fn(async () => cloudCodeResponse("gemini-project"));
     vi.stubGlobal("fetch", fetchMock);
 
-    await getProjectIdForConnection(connectionId, "token", "gemini-cli");
+    await getProjectIdForConnection(connectionId, "token", "gc");
 
     expect(fetchMock).toHaveBeenCalledWith(
       "https://cloudcode-pa.googleapis.com/v1internal:loadCodeAssist",

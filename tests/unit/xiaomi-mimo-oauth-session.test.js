@@ -1,5 +1,5 @@
 /**
- * Regression: the poll-status/exchange session lifecycle for xiaomi-mimo.
+ * Regression: the poll-status/exchange session lifecycle for mimo.
  *
  * The original PR cleared the session inside poll-status, so the client's
  * following POST /exchange always saw a missing session and returned 400 -
@@ -70,21 +70,21 @@ vi.mock("@/lib/oauth/utils/server", () => {
 const { GET, POST } = await import("../../src/app/api/oauth/[provider]/[action]/route.js");
 
 const get = (action, state) =>
-  GET(new Request(`http://localhost/api/oauth/xiaomi-mimo/${action}?state=${state}`), {
-    params: Promise.resolve({ provider: "xiaomi-mimo", action }),
+  GET(new Request(`http://localhost/api/oauth/mimo/${action}?state=${state}`), {
+    params: Promise.resolve({ provider: "mimo", action }),
   });
 
 const exchange = (state) =>
   POST(
-    new Request("http://localhost/api/oauth/xiaomi-mimo/exchange", {
+    new Request("http://localhost/api/oauth/mimo/exchange", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ state }),
     }),
-    { params: Promise.resolve({ provider: "xiaomi-mimo", action: "exchange" }) },
+    { params: Promise.resolve({ provider: "mimo", action: "exchange" }) },
   );
 
-describe("xiaomi-mimo OAuth session lifecycle", () => {
+describe("mimo OAuth session lifecycle", () => {
   beforeEach(() => {
     sessions.clear();
     stopped.count = 0;
@@ -128,7 +128,7 @@ describe("xiaomi-mimo OAuth session lifecycle", () => {
     await exchange("st3");
 
     const arg = createProviderConnection.mock.calls.at(-1)[0];
-    expect(arg.provider).toBe("xiaomi-mimo");
+    expect(arg.provider).toBe("mimo");
     expect(arg.providerSpecificData.mimoPassToken).toBe("pt-abc");
     expect(arg.providerSpecificData.mimoUserId).toBe("u1");
   });
@@ -140,12 +140,12 @@ describe("xiaomi-mimo OAuth session lifecycle", () => {
 
   it("rejects /exchange without a state", async () => {
     const res = await POST(
-      new Request("http://localhost/api/oauth/xiaomi-mimo/exchange", {
+      new Request("http://localhost/api/oauth/mimo/exchange", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({}),
       }),
-      { params: Promise.resolve({ provider: "xiaomi-mimo", action: "exchange" }) },
+      { params: Promise.resolve({ provider: "mimo", action: "exchange" }) },
     );
     expect(res.status).toBe(400);
   });

@@ -7,7 +7,7 @@ const langNames = new Intl.DisplayNames(["en"], { type: "language" });
 
 /**
  * GET /api/media-providers/tts/deepgram/voices[?lang=en]
- * Returns { languages, byLang } grouped by language code (same shape as edge-tts/elevenlabs/inworld)
+ * Returns { languages, byLang } grouped by language code (same shape as edgetts/elevenlabs/inworld)
  * Each Deepgram voice = one model (canonical_name like "aura-2-thalia-en")
  */
 export async function GET(request) {

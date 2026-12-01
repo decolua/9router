@@ -1,11 +1,9 @@
 export default {
-  id: "opencode-go",
-  priority: 210,
-  alias: "opencode-go",
-  aliases: [
-    "ocg",
-  ],
+  id: "ocg",
+  alias: "ocg",
+  aliases: ["ocg", "opencode-go"],
   uiAlias: "ocg",
+  priority: 210,
   display: {
     name: "OpenCode Go",
     icon: "terminal",
@@ -27,7 +25,7 @@ export default {
   },
   // Multi-endpoint: pick the transport matching the client sourceFormat to skip
   // translation. Guarded per-model by `supportedFormats` (see chatCore) because
-  // opencode-go models differ in endpoint support.
+  // ocg models differ in endpoint support.
   transports: [
     { format: "openai", baseUrl: "https://opencode.ai/zen/go/v1/chat/completions", auth: { combined: true, header: "Authorization", scheme: "bearer" } },
     { format: "claude", baseUrl: "https://opencode.ai/zen/go/v1/messages", auth: { combined: true, header: "x-api-key", scheme: "raw", anthropicVersion: true } },
@@ -88,7 +86,7 @@ export default {
   ],
   // Live catalogue; ids outside this curated list get their endpoint lane from the
   // family regex in providers/models/helpers.js (opencodeFamilyFormats).
-  modelsFetcher: { url: "https://opencode.ai/zen/go/v1/models", type: "opencode-go" },
+  modelsFetcher: { url: "https://opencode.ai/zen/go/v1/models", type: "ocg" },
   passthroughModels: true,
   features: {
     usage: true,

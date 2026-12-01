@@ -178,9 +178,9 @@ describe("hermes config.yaml helpers", () => {
     });
 
     it("preserves the user's other stt settings and never touches stt.local.model", () => {
-      let yaml = upsertStt9Router(OTHER_SETTINGS, "selfhosted-stt/whisper-1", "http://127.0.0.1:8080/v1");
+      let yaml = upsertStt9Router(OTHER_SETTINGS, "selfhostedstt/whisper-1", "http://127.0.0.1:8080/v1");
       const parsed = parseSttBlock(yaml);
-      expect(parsed).toMatchObject({ provider: "openai", model: "selfhosted-stt/whisper-1" });
+      expect(parsed).toMatchObject({ provider: "openai", model: "selfhostedstt/whisper-1" });
       expect(yaml).toContain('language: "id"');
       expect(yaml).toContain("echo_transcripts: false");
       expect(yaml).toContain("model: base"); // stt.local.model untouched

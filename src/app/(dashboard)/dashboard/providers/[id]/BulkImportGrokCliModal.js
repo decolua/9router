@@ -175,7 +175,7 @@ export default function BulkImportGrokCliModal({ isOpen, onClose, onSuccess }) {
       const results = [];
       for (let offset = 0; offset < accounts.length; offset += BULK_BATCH_SIZE) {
         const batch = accounts.slice(offset, offset + BULK_BATCH_SIZE);
-        const res = await fetch("/api/oauth/grok-cli/bulk-import", {
+        const res = await fetch("/api/oauth/gcli/bulk-import", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ accounts: batch }),
