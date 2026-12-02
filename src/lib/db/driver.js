@@ -5,6 +5,17 @@ import { stripNullBytes } from "./helpers/nullBytes.js";
 if (!global._dbAdapter) global._dbAdapter = { instance: null, initPromise: null, logged: false };
 const state = global._dbAdapter;
 
+async function tryCloudflareD1() {
+  try {
+    const { getCloudflareD1Adapter } = await import("./adapters/cloudflareD1Adapter.js");
+    return await getCloudflareD1Adapter();
+  } catch {
+    // Outside a Workers request context (local Node/Bun or build-time prerender),
+    // use the existing local SQLite driver.
+    return null;
+  }
+}
+
 async function tryBunSqlite() {
   // Bun runtime only — built-in, no install needed
   if (!process.versions.bun) return null;
@@ -78,10 +89,28 @@ function withNullByteSafeParams(adapter) {
     run: (sql, params = []) => adapter.run(sql, clean(params)),
     get: (sql, params = []) => adapter.get(sql, clean(params)),
     all: (sql, params = []) => adapter.all(sql, clean(params)),
+    ...(typeof adapter.batch === "function" ? {
+      batch: (operations) => adapter.batch(operations.map((operation) => ({
+        ...operation,
+        params: clean(operation.params || []),
+      }))),
+    } : {}),
   };
 }
 
 async function initAdapter() {
+  const cloudflareAdapter = await tryCloudflareD1();
+  if (cloudflareAdapter) {
+    const adapter = withNullByteSafeParams(cloudflareAdapter);
+    if (!state.logged) {
+      console.log("[DB] Driver: cloudflare-d1");
+      state.logged = true;
+    }
+    // D1 schema is managed by `wrangler d1 migrations apply`, not the
+    // filesystem/SQLite migration runner used by local Node deployments.
+    return adapter;
+  }
+
   ensureDirs();
   // Order per runtime:
   //   Bun:  bun:sqlite → sql.js
