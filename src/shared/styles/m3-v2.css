@@ -89,10 +89,36 @@ html.materialyou .neo-shell { background: var(--v2-fill) !important; padding: 10
 html.materialyou .neo-sidebar {
   width: 15.5rem !important;
   margin: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
+  border-radius: var(--v2-r-rail) !important;
+  background: linear-gradient(180deg, var(--md-primary-container, #eaddff) 0%, #e6dbf9 55%, #eee4fb 100%) !important;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 10px 26px -18px rgb(0 0 0 / 0.28) !important;
   overflow: hidden;
+}
+html.materialyou .neo-sidebar a,
+html.materialyou .neo-sidebar button,
+html.materialyou .neo-sidebar [role="button"] {
+  color: #2a1e42 !important;
+}
+html.materialyou .neo-sidebar a:hover,
+html.materialyou .neo-sidebar button:hover {
+  background: rgb(255 255 255 / 0.55) !important;
+}
+html.materialyou .neo-sidebar [aria-current="page"],
+html.materialyou .neo-sidebar [aria-current="page"] > span:first-child,
+html.materialyou .neo-sidebar [aria-current="page"]::before {
+  color: #4f378b !important;
+  font-weight: 600 !important;
+}
+html.materialyou .neo-sidebar a[aria-current="page"],
+html.materialyou .neo-sidebar button[aria-current="page"] {
+  background: rgb(255 255 255 / 0.9) !important;
+  background-color: rgb(255 255 255 / 0.9) !important;
+  box-shadow: 0 1px 2px rgb(60 40 110 / 0.12) !important;
+}
+html.materialyou .neo-sidebar [aria-current="page"] > span[class*="bg-"],
+html.materialyou .neo-sidebar [aria-current="page"] [class*="inset-0"] {
+  background: rgb(255 255 255 / 0.92) !important;
+  border-radius: 999px !important;
 }
 html.materialyou .neo-sidebar [class*="rounded"] { border-radius: 999px !important; }
 html.materialyou .neo-sidebar nav { padding: 0.75rem 0.75rem !important; gap: 2px !important; }
