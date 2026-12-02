@@ -119,13 +119,15 @@ export async function updateSettings(updates) {
   if (db.driver === "cloudflare-d1") {
     // D1 has no interactive transaction API. Keep the read/write awaited;
     // use a single upsert so each request persists the complete merged object.
-    const row = await db.get(`SELECT data FROM settings WHERE id = 1`);
-    const current = row ? parseJson(row.data, {}) : {};
-    next = { ...current, ...updates };
+    // JSON patch is applied inside SQLite's single upsert statement, avoiding
+    // a read/modify/write race between concurrent dashboard requests.
     await db.run(
-      `INSERT INTO settings(id, data) VALUES(1, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data`,
-      [stringifyJson(next)],
+      `INSERT INTO settings(id, data) VALUES(1, ?)
+       ON CONFLICT(id) DO UPDATE SET data = json_patch(settings.data, excluded.data)`,
+      [stringifyJson(updates)],
     );
+    const row = await db.get(`SELECT data FROM settings WHERE id = 1`);
+    next = row ? parseJson(row.data, {}) : {};
   } else {
     // Preserve the native SQLite transaction for local Node/Bun deployments.
     db.transaction(function () {
