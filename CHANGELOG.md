@@ -1,4 +1,4 @@
-# 2026-12-02 · 9 changes
+# 2026-12-02 · 10 changes
 
 ## Features
 - **Theme**: compact M3 density — tighter spacing, wider rails, denser dashboard shell
@@ -18,6 +18,7 @@
 
 ## Internal
 - **General**: full M3 remake + token fixes (on-tertiary, id-scoped overrides, mobile min-w-0)
+- **Landing**: restore pre-remake look; drop npm links and © 2025 footer line
 - **Neo**: unify every elevation shadow to one token (4px 4px 0 ink)
 
 ---
