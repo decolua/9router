@@ -76,23 +76,80 @@ export async function exportDb() {
 
   const out = {
     settings: await exportSettings(),
-    providerConnections: db.all(`SELECT * FROM providerConnections`).map((r) => ({ ...parseJson(r.data, {}), id: r.id, provider: r.provider, authType: r.authType, name: r.name, email: r.email, priority: r.priority, isActive: r.isActive === 1, createdAt: r.createdAt, updatedAt: r.updatedAt })),
-    providerNodes: db.all(`SELECT * FROM providerNodes`).map((r) => ({ ...parseJson(r.data, {}), id: r.id, type: r.type, name: r.name, createdAt: r.createdAt, updatedAt: r.updatedAt })),
-    proxyPools: db.all(`SELECT * FROM proxyPools`).map((r) => ({ ...parseJson(r.data, {}), id: r.id, isActive: r.isActive === 1, testStatus: r.testStatus, createdAt: r.createdAt, updatedAt: r.updatedAt })),
-    apiKeys: db.all(`SELECT * FROM apiKeys`).map((r) => ({ id: r.id, key: r.key, name: r.name, machineId: r.machineId, isActive: r.isActive === 1, createdAt: r.createdAt, access: keyAccessFromColumns(r.accessRestricted, r.accessAllow) })),
-    combos: db.all(`SELECT * FROM combos`).map((r) => ({ id: r.id, name: r.name, kind: r.kind, models: parseJson(r.models, []), createdAt: r.createdAt, updatedAt: r.updatedAt })),
+    providerConnections: await db.all(`SELECT * FROM providerConnections`).map((r) => ({ ...parseJson(r.data, {}), id: r.id, provider: r.provider, authType: r.authType, name: r.name, email: r.email, priority: r.priority, isActive: r.isActive === 1, createdAt: r.createdAt, updatedAt: r.updatedAt })),
+    providerNodes: await db.all(`SELECT * FROM providerNodes`).map((r) => ({ ...parseJson(r.data, {}), id: r.id, type: r.type, name: r.name, createdAt: r.createdAt, updatedAt: r.updatedAt })),
+    proxyPools: await db.all(`SELECT * FROM proxyPools`).map((r) => ({ ...parseJson(r.data, {}), id: r.id, isActive: r.isActive === 1, testStatus: r.testStatus, createdAt: r.createdAt, updatedAt: r.updatedAt })),
+    apiKeys: await db.all(`SELECT * FROM apiKeys`).map((r) => ({ id: r.id, key: r.key, name: r.name, machineId: r.machineId, isActive: r.isActive === 1, createdAt: r.createdAt, access: keyAccessFromColumns(r.accessRestricted, r.accessAllow) })),
+    combos: await db.all(`SELECT * FROM combos`).map((r) => ({ id: r.id, name: r.name, kind: r.kind, models: parseJson(r.models, []), createdAt: r.createdAt, updatedAt: r.updatedAt })),
     modelAliases: {},
     customModels: [],
     mitmAlias: {},
     pricing: {},
   };
 
-  for (const r of db.all(`SELECT key, value FROM kv WHERE scope = 'modelAliases'`)) out.modelAliases[r.key] = parseJson(r.value);
-  for (const r of db.all(`SELECT key, value FROM kv WHERE scope = 'customModels'`)) out.customModels.push(parseJson(r.value));
-  for (const r of db.all(`SELECT key, value FROM kv WHERE scope = 'mitmAlias'`)) out.mitmAlias[r.key] = parseJson(r.value);
-  for (const r of db.all(`SELECT key, value FROM kv WHERE scope = 'pricing'`)) out.pricing[r.key] = parseJson(r.value);
+  for (const r of await db.all(`SELECT key, value FROM kv WHERE scope = 'modelAliases'`)) out.modelAliases[r.key] = parseJson(r.value);
+  for (const r of await db.all(`SELECT key, value FROM kv WHERE scope = 'customModels'`)) out.customModels.push(parseJson(r.value));
+  for (const r of await db.all(`SELECT key, value FROM kv WHERE scope = 'mitmAlias'`)) out.mitmAlias[r.key] = parseJson(r.value);
+  for (const r of await db.all(`SELECT key, value FROM kv WHERE scope = 'pricing'`)) out.pricing[r.key] = parseJson(r.value);
 
   return out;
+}
+
+async function importDbD1(db, payload) {
+  const operations = [
+    { sql: `DELETE FROM settings` },
+    { sql: `DELETE FROM providerConnections` },
+    { sql: `DELETE FROM providerNodes` },
+    { sql: `DELETE FROM proxyPools` },
+    { sql: `DELETE FROM apiKeys` },
+    { sql: `DELETE FROM combos` },
+    { sql: `DELETE FROM kv WHERE scope IN ('modelAliases', 'customModels', 'mitmAlias', 'pricing')` },
+  ];
+  if (payload.settings) operations.push({
+    sql: `INSERT INTO settings(id, data) VALUES(1, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data`,
+    params: [stringifyJson(payload.settings)],
+  });
+  for (const c of payload.providerConnections || []) {
+    const { id, provider, authType, name, email, priority, isActive, createdAt, updatedAt, ...rest } = c;
+    operations.push({
+      sql: `INSERT OR REPLACE INTO providerConnections(id, provider, authType, name, email, priority, isActive, data, createdAt, updatedAt) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      params: [id, provider, authType || "oauth", name || null, email || null, priority || null, isActive === false ? 0 : 1, stringifyJson(rest), createdAt || new Date().toISOString(), updatedAt || new Date().toISOString()],
+    });
+  }
+  for (const n of payload.providerNodes || []) {
+    const { id, type, name, createdAt, updatedAt, ...rest } = n;
+    operations.push({ sql: `INSERT OR REPLACE INTO providerNodes(id, type, name, data, createdAt, updatedAt) VALUES(?, ?, ?, ?, ?, ?)`, params: [id, type || null, name || null, stringifyJson(rest), createdAt || new Date().toISOString(), updatedAt || new Date().toISOString()] });
+  }
+  for (const p of payload.proxyPools || []) {
+    const { id, isActive, testStatus, createdAt, updatedAt, ...rest } = p;
+    operations.push({ sql: `INSERT OR REPLACE INTO proxyPools(id, isActive, testStatus, data, createdAt, updatedAt) VALUES(?, ?, ?, ?, ?, ?)`, params: [id, isActive === false ? 0 : 1, testStatus || "unknown", stringifyJson(rest), createdAt || new Date().toISOString(), updatedAt || new Date().toISOString()] });
+  }
+  for (const k of payload.apiKeys || []) {
+    let access = KEY_ACCESS_UNRESTRICTED;
+    if (k.access !== undefined) {
+      const checked = validateKeyAccessInput(k.access);
+      if (!checked.ok) throw new Error(`apiKeys ${k.id}: ${checked.error}`);
+      access = checked.value;
+    }
+    const cols = keyAccessToColumns(access);
+    operations.push({ sql: `INSERT OR REPLACE INTO apiKeys(id, key, name, machineId, isActive, createdAt, accessRestricted, accessAllow) VALUES(?, ?, ?, ?, ?, ?, ?, ?)`, params: [k.id, k.key, k.name || null, k.machineId || null, k.isActive === false ? 0 : 1, k.createdAt || new Date().toISOString(), cols.accessRestricted, cols.accessAllow] });
+  }
+  for (const combo of payload.combos || []) {
+    operations.push({ sql: `INSERT OR REPLACE INTO combos(id, name, kind, models, createdAt, updatedAt) VALUES(?, ?, ?, ?, ?, ?)`, params: [combo.id, combo.name, combo.kind || null, stringifyJson(combo.models || []), combo.createdAt || new Date().toISOString(), combo.updatedAt || new Date().toISOString()] });
+  }
+  for (const [alias, model] of Object.entries(payload.modelAliases || {})) operations.push({ sql: `INSERT OR REPLACE INTO kv(scope, key, value) VALUES('modelAliases', ?, ?)`, params: [alias, stringifyJson(model)] });
+  for (const model of payload.customModels || []) {
+    const key = `${model.providerAlias}|${model.id}|${model.type || "llm"}`;
+    operations.push({ sql: `INSERT OR REPLACE INTO kv(scope, key, value) VALUES('customModels', ?, ?)`, params: [key, stringifyJson(model)] });
+  }
+  for (const [tool, mappings] of Object.entries(payload.mitmAlias || {})) operations.push({ sql: `INSERT OR REPLACE INTO kv(scope, key, value) VALUES('mitmAlias', ?, ?)`, params: [tool, stringifyJson(mappings || {})] });
+  for (const [provider, models] of Object.entries(payload.pricing || {})) operations.push({ sql: `INSERT OR REPLACE INTO kv(scope, key, value) VALUES('pricing', ?, ?)`, params: [provider, stringifyJson(models || {})] });
+
+  // Keep each D1 batch bounded; each batch is atomic, but the entire import is not.
+  for (let i = 0; i < operations.length; i += 50) {
+    await db.batch(operations.slice(i, i + 50));
+  }
+  return await exportDb();
 }
 
 export async function importDb(payload) {
@@ -100,6 +157,7 @@ export async function importDb(payload) {
     throw new Error("Invalid database payload");
   }
   const db = await getAdapter();
+  if (db.driver === "cloudflare-d1") return importDbD1(db, payload);
 
   db.transaction(() => {
     // Wipe all tables (keep _meta)
