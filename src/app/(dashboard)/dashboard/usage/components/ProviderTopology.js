@@ -203,7 +203,7 @@ function TopologyEdge({
         <circle
           key={`${id}-p-${i}`}
           r={i % 2 === 0 ? 4 : 2.5}
-          fill={i % 3 === 0 ? "#fde047" : i % 3 === 1 ? "#67e8f9" : "#fff"}
+          fill={i % 3 === 0 ? "var(--md-warning-container)" : i % 3 === 1 ? "#67e8f9" : "#fff"}
           opacity={0.95}
           style={{ filter: "drop-shadow(0 0 4px #22d3ee)" }}
         >

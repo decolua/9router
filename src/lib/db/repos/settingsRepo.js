@@ -39,8 +39,8 @@ const DEFAULT_SETTINGS = {
   // Validation is an exact database lookup, so changing this affects keys
   // generated from now on; keys already issued keep working.
   apiKeyPrefix: "sk-",
-  // Site-wide theme is locked to neobrutalism across the entire UI.
-  theme: "neobrutalism",
+  // Site-wide theme is locked to materialyou across the entire UI.
+  theme: "materialyou",
   tunnelDashboardAccess: true,
   authMode: "password",
   ssoType: "oidc",
@@ -99,7 +99,7 @@ async function readRaw() {
 
 // Merge raw settings with defaults; backward-compat for missing keys
 export function mergeWithDefaults(raw) {
-  const merged = { ...DEFAULT_SETTINGS, ...(raw || {}), theme: "neobrutalism" };
+  const merged = { ...DEFAULT_SETTINGS, ...(raw || {}), theme: "materialyou" };
   for (const [key, defVal] of Object.entries(DEFAULT_SETTINGS)) {
     if (merged[key] === undefined) {
       if (

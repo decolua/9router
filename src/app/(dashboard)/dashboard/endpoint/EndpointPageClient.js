@@ -1328,9 +1328,9 @@ const scopedModelPatterns =
           hero never shares a track with the tiles, so the heading and the
           counters keep the same width at every breakpoint. */}
       <section className="flex min-w-0 flex-col gap-4">
-        <div className="rounded-none border-4 border-black bg-[#c8b9ff] px-6 pb-6 pt-5 shadow-[8px_8px_0_#000]">
+        <div className="rounded-[16px] border border-[var(--md-outline-variant)] bg-[var(--md-primary-container)] px-6 pb-6 pt-5 shadow-[8px_8px_0_var(--neo-ink)]">
           <p className="text-[12px] font-medium uppercase leading-none tracking-[1.5px] text-[#222222]">Traffic desk / 01</p>
-          <h1 className="mt-5 inline-block rounded-none border-4 border-black bg-[#b7f36b] px-3 py-2 text-[28px] font-bold leading-[1.1] text-black shadow-[6px_6px_0_#000]">
+          <h1 className="mt-5 inline-block rounded-[16px] border border-[var(--md-outline-variant)] bg-[var(--md-secondary-container)] px-3 py-2 text-[28px] font-bold leading-[1.1] text-black shadow-[6px_6px_0_var(--neo-ink)]">
             Endpoint &amp; access
           </h1>
           <p className="mt-4 max-w-[600px] text-[16px] font-normal leading-[1.5] text-[#222222]">
@@ -1338,12 +1338,12 @@ const scopedModelPatterns =
           </p>
         </div>
         <div className="grid min-w-0 grid-cols-[1.04fr_1fr] gap-[10px] sm:gap-[14px]">
-          <div className="flex min-h-[141px] min-w-0 flex-col rounded-none border-4 border-black bg-[#fff2c6] px-4 py-5 shadow-[8px_8px_0_#000] sm:px-6">
+          <div className="flex min-h-[141px] min-w-0 flex-col rounded-[16px] border border-[var(--md-outline-variant)] bg-[var(--md-tertiary-container)] px-4 py-5 shadow-[8px_8px_0_var(--neo-ink)] sm:px-6">
             <span className="text-[12px] font-medium uppercase leading-none tracking-[1.5px] text-[#222222]">Access keys</span>
             <strong className="mt-[18px] text-[40px] font-bold leading-none tabular-nums text-black">{keys.length}</strong>
             <span className="mt-5 text-[14px] font-normal leading-none text-[#222222]">issued on this instance</span>
           </div>
-          <div className="flex min-h-[141px] min-w-0 flex-col rounded-none border-4 border-black bg-[#b7f36b] px-4 py-5 shadow-[8px_8px_0_#000] sm:px-6">
+          <div className="flex min-h-[141px] min-w-0 flex-col rounded-[16px] border border-[var(--md-outline-variant)] bg-[var(--md-secondary-container)] px-4 py-5 shadow-[8px_8px_0_var(--neo-ink)] sm:px-6">
             <span className="text-[12px] font-medium uppercase leading-none tracking-[1.5px] text-[#222222]">Request gate</span>
             <strong className="mt-[18px] break-words text-[20px] font-bold uppercase leading-[1.2] text-black sm:text-[22px]">{requireApiKey ? "KEY REQUIRED" : "OPEN MODE"}</strong>
             <span className="mt-5 text-[14px] font-normal leading-none text-[#222222]">{requireApiKey ? "unkeyed requests rejected" : "key checks are optional"}</span>

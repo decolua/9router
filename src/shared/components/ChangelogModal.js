@@ -318,10 +318,10 @@ function renderBody(bodyMd) {
   const name = canonicalCategory(raw);
   const st = categoryStyle(raw);
   return (
-  `<h${level}${attrs} class="cl-cat" data-cat="${escapeHtml(name)}" style="display:flex;align-items:center;gap:8px;margin:18px 0 12px;padding:7px 11px;border:2px solid #191817;border-radius:3px;` +
-  `background:#ffd45c;box-shadow:3px 3px 0 #191817;font-size:inherit;font-weight:inherit;">` +
-  `<span class="material-symbols-outlined" aria-hidden="true" style="font-size:16px;color:#191817;line-height:1;">${st.icon}</span>` +
-  `<span style="font-size:12px;font-weight:850;letter-spacing:.035em;color:#191817;">${escapeHtml(st.question || (st.verb || name).toUpperCase())}</span>` +
+  `<h${level}${attrs} class="cl-cat" data-cat="${escapeHtml(name)}" style="display:flex;align-items:center;gap:8px;margin:18px 0 12px;padding:7px 11px;border:2px solid var(--neo-ink);border-radius:3px;` +
+  `background:var(--md-warning-container);box-shadow:3px 3px 0 var(--neo-ink);font-size:inherit;font-weight:inherit;">` +
+  `<span class="material-symbols-outlined" aria-hidden="true" style="font-size:16px;color:var(--neo-ink);line-height:1;">${st.icon}</span>` +
+  `<span style="font-size:12px;font-weight:850;letter-spacing:.035em;color:var(--neo-ink);">${escapeHtml(st.question || (st.verb || name).toUpperCase())}</span>` +
   `</h${level}>`
   );
   });
@@ -431,8 +431,8 @@ function foldBody(bodyMd) {
 function renderVersionCards(md, accent, sourceId) {
  const sections = splitVersions(md);
  const titles = sections.map((section) => section.title);
- const cardStyle = `margin:0 0 16px;padding:0;border:2px solid ${accent.border};border-radius:3px;background:#fffdf8;box-shadow:5px 5px 0 #191817;box-sizing:border-box;overflow:hidden;`;
- const titleStyle = `margin:0;padding:12px 14px;border-bottom:2px solid #191817;background:${accent.bg};font-size:15px;font-weight:800;color:${accent.color};display:flex;align-items:flex-start;gap:10px;`;
+ const cardStyle = `margin:0 0 16px;padding:0;border:2px solid ${accent.border};border-radius:3px;background:var(--md-surface-container-lowest);box-shadow:5px 5px 0 var(--neo-ink);box-sizing:border-box;overflow:hidden;`;
+ const titleStyle = `margin:0;padding:12px 14px;border-bottom:2px solid var(--neo-ink);background:${accent.bg};font-size:15px;font-weight:800;color:${accent.color};display:flex;align-items:flex-start;gap:10px;`;
  const bodyStyle = "padding:12px 14px 14px;";
  if (!sections.length) {
   const html = md ? marked.parse(md) : "";
@@ -460,7 +460,7 @@ function renderVersionCards(md, accent, sourceId) {
 function buildSection(md, source) {
   const cards = renderVersionCards(md, source.accent, source.id);
   if (!cards) return "";
-  const headStyle = `display:inline-flex;align-items:center;gap:8px;margin:0 0 14px;padding:8px 11px;border:2px solid #191817;border-radius:3px;background:${source.accent.bg};box-shadow:3px 3px 0 #191817;font-size:14px;font-weight:800;color:${source.accent.color};`;
+  const headStyle = `display:inline-flex;align-items:center;gap:8px;margin:0 0 14px;padding:8px 11px;border:2px solid var(--neo-ink);border-radius:3px;background:${source.accent.bg};box-shadow:3px 3px 0 var(--neo-ink);font-size:14px;font-weight:800;color:${source.accent.color};`;
   return `<div style="${headStyle}">
   <span class="material-symbols-outlined" aria-hidden="true" style="font-size:20px;">${source.accent.icon}</span>
   ${escapeHtml(source.heading)}
@@ -567,8 +567,8 @@ export default function ChangelogModal({ isOpen, onClose }) {
                     aria-pressed={shown === source.id}
                     className={`changelog-source-button min-h-11 px-3 py-2 border-2 border-text-main rounded-[3px] text-xs font-bold transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700 ${
                       shown === source.id
-                        ? "bg-[#c8ee68] text-[#191817] shadow-[3px_3px_0_var(--neo-ink)]"
-                        : "bg-surface text-text-main shadow-[2px_2px_0_var(--neo-ink)] hover:bg-[#ffd45c]"
+                        ? "bg-[var(--md-secondary-container)] text-[var(--neo-ink)] shadow-[3px_3px_0_var(--neo-ink)]"
+                        : "bg-surface text-text-main shadow-[2px_2px_0_var(--neo-ink)] hover:bg-[var(--md-warning-container)]"
                     }`}
                   >
                     {source.label}
@@ -580,7 +580,7 @@ export default function ChangelogModal({ isOpen, onClose }) {
               type="button"
               onClick={onClose}
               aria-label="Close changelog"
-              className="changelog-close size-11 inline-flex shrink-0 items-center justify-center border-2 border-text-main rounded-[3px] bg-[#ff7657] text-[#191817] shadow-[3px_3px_0_var(--neo-ink)] cursor-pointer hover:bg-[#ffd45c] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700"
+              className="changelog-close size-11 inline-flex shrink-0 items-center justify-center border-2 border-text-main rounded-[3px] bg-[var(--md-primary)] text-[var(--neo-ink)] shadow-[3px_3px_0_var(--neo-ink)] cursor-pointer hover:bg-[var(--md-warning-container)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700"
             >
               <span className="material-symbols-outlined text-[20px]" aria-hidden="true">cancel</span>
             </button>

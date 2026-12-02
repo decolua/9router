@@ -62,15 +62,15 @@ function ModelChoiceRow({ checked, onClick, title, children }) {
       aria-pressed={checked}
       title={title}
       onClick={onClick}
-      className={`group flex min-h-11 w-full min-w-0 items-center gap-2 border-2 px-3 py-2 text-left text-xs font-semibold transition-[transform,box-shadow,background-color] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#191817] ${
+      className={`group flex min-h-11 w-full min-w-0 items-center gap-2 border-2 px-3 py-2 text-left text-xs font-semibold transition-[transform,box-shadow,background-color] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--neo-ink)] ${
         checked
-          ? "border-[#191817] bg-[#c8ee68] text-[#191817] shadow-[3px_3px_0_#191817]"
-          : "border-[#191817] bg-[#fffdf8] text-[#191817] shadow-[2px_2px_0_#191817] hover:-translate-y-px hover:bg-[#fff1bf] hover:shadow-[3px_3px_0_#191817]"
+          ? "border-[var(--neo-ink)] bg-[var(--md-secondary-container)] text-[var(--neo-ink)] shadow-[3px_3px_0_var(--neo-ink)]"
+          : "border-[var(--neo-ink)] bg-[var(--md-surface-container-lowest)] text-[var(--neo-ink)] shadow-[2px_2px_0_var(--neo-ink)] hover:-translate-y-px hover:bg-[#fff1bf] hover:shadow-[3px_3px_0_var(--neo-ink)]"
       }`}
     >
       <span
         aria-hidden="true"
-        className={`flex size-5 shrink-0 items-center justify-center border-2 border-[#191817] ${checked ? "bg-[#191817] text-[#c8ee68]" : "bg-[#fffdf8] text-transparent"}`}
+        className={`flex size-5 shrink-0 items-center justify-center border-2 border-[var(--neo-ink)] ${checked ? "bg-[var(--neo-ink)] text-[var(--md-secondary-container)]" : "bg-[var(--md-surface-container-lowest)] text-transparent"}`}
       >
         <span className="material-symbols-outlined text-[15px] leading-none">check</span>
       </span>
@@ -960,7 +960,7 @@ export default function ModelSelectModal({
       footer={null}
     >
       {/* Info bar */}
-      <div className="mb-3 flex items-start gap-2 border-2 border-[#191817] bg-[#fff1bf] px-3 py-2.5 text-xs font-medium leading-relaxed text-[#191817] shadow-[3px_3px_0_#191817]">
+      <div className="mb-3 flex items-start gap-2 border-2 border-[var(--neo-ink)] bg-[#fff1bf] px-3 py-2.5 text-xs font-medium leading-relaxed text-[var(--neo-ink)] shadow-[3px_3px_0_var(--neo-ink)]">
         <span className="material-symbols-outlined text-primary shrink-0" style={{ fontSize: "14px" }}>help_outline</span>
         <span>Click a model to add it, click again to remove it, and the change is saved automatically.{showStudioTargets ? " Rows marked combo route into a fallback group; rows marked custom call another named model." : ""}{allowProviderWildcard ? " Click a provider name for wildcard (e.g. provider/*)." : ""} Search supports exclusions (e.g. claude -haiku) and RegEx (/pattern/).</span>
       </div>
@@ -980,7 +980,7 @@ export default function ModelSelectModal({
             }
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="min-h-11 w-full border-2 border-[#191817] bg-[#fffdf8] py-2 pl-9 pr-20 text-sm text-[#191817] placeholder:text-[#514c43] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#191817]"
+            className="min-h-11 w-full border-2 border-[var(--neo-ink)] bg-[var(--md-surface-container-lowest)] py-2 pl-9 pr-20 text-sm text-[var(--neo-ink)] placeholder:text-[var(--md-on-surface-variant)] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--neo-ink)]"
           />
           <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
             {parsedQuery.isRegex && (
@@ -997,7 +997,7 @@ export default function ModelSelectModal({
               <button
                 type="button"
                 onClick={() => setSearchQuery("")}
-                className="flex size-8 items-center justify-center border border-[#191817] bg-[#fffdf8] text-[#191817] hover:bg-[#ff7657] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#191817]"
+                className="flex size-8 items-center justify-center border border-[var(--neo-ink)] bg-[var(--md-surface-container-lowest)] text-[var(--neo-ink)] hover:bg-[var(--md-primary)] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--neo-ink)]"
                 title="Clear search"
               >
                 <span className="material-symbols-outlined text-[14px] leading-none">cancel</span>
@@ -1007,7 +1007,7 @@ export default function ModelSelectModal({
         </div>
 
         {!closeOnSelect && visibleModels.length > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-[#191817]">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-[var(--neo-ink)]">
             <span className="flex flex-wrap items-center gap-2">
               <span>{visibleModels.length} models</span>
               {addedModelValues.length > 0 && (
@@ -1019,7 +1019,7 @@ export default function ModelSelectModal({
                 <button
                   type="button"
                   onClick={handleSelectAllVisible}
-                  className="min-h-11 border-2 border-[#191817] bg-[#c8ee68] px-3 text-[11px] font-bold text-[#191817] shadow-[2px_2px_0_#191817] transition-transform hover:-translate-y-px active:translate-y-px focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#191817]"
+                  className="min-h-11 border-2 border-[var(--neo-ink)] bg-[var(--md-secondary-container)] px-3 text-[11px] font-bold text-[var(--neo-ink)] shadow-[2px_2px_0_var(--neo-ink)] transition-transform hover:-translate-y-px active:translate-y-px focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--neo-ink)]"
                   title="Select all filtered models"
                 >
                   Select All ({visibleUnadded.length})
@@ -1029,7 +1029,7 @@ export default function ModelSelectModal({
                 <button
                   type="button"
                   onClick={handleDeselectAllVisible}
-                  className="min-h-11 border-2 border-[#191817] bg-[#fffdf8] px-3 text-[11px] font-bold text-[#191817] shadow-[2px_2px_0_#191817] transition-transform hover:-translate-y-px active:translate-y-px focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#191817]"
+                  className="min-h-11 border-2 border-[var(--neo-ink)] bg-[var(--md-surface-container-lowest)] px-3 text-[11px] font-bold text-[var(--neo-ink)] shadow-[2px_2px_0_var(--neo-ink)] transition-transform hover:-translate-y-px active:translate-y-px focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--neo-ink)]"
                   title="Deselect all filtered models"
                 >
                   Deselect All ({visibleAdded.length})
@@ -1041,13 +1041,13 @@ export default function ModelSelectModal({
       </div>
 
       {catalogError && (
-        <div role="status" className="mb-3 flex flex-wrap items-center justify-between gap-2 border-2 border-[#191817] bg-[#fff1bf] px-3 py-2 text-xs font-semibold text-[#191817] shadow-[2px_2px_0_#191817]">
+        <div role="status" className="mb-3 flex flex-wrap items-center justify-between gap-2 border-2 border-[var(--neo-ink)] bg-[#fff1bf] px-3 py-2 text-xs font-semibold text-[var(--neo-ink)] shadow-[2px_2px_0_var(--neo-ink)]">
           <span>{catalogError}</span>
           <button
             type="button"
             onClick={fetchConnections}
             disabled={connectionsLoading}
-            className="min-h-11 border-2 border-[#191817] bg-[#fffdf8] px-3 font-bold hover:bg-[#ff7657] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#191817]"
+            className="min-h-11 border-2 border-[var(--neo-ink)] bg-[var(--md-surface-container-lowest)] px-3 font-bold hover:bg-[var(--md-primary)] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--neo-ink)]"
           >
             {connectionsLoading ? "Refreshing…" : "Retry"}
           </button>
@@ -1075,7 +1075,7 @@ export default function ModelSelectModal({
                     onClick={() => handleSelect({ id: combo.name, name: combo.name, value: combo.name })}
                   >
                     <span className="min-w-0 flex-1 break-all">{combo.name}</span>
-                    <span className="border border-[#191817] px-1.5 py-0.5 text-[9px] font-bold">combo</span>
+                    <span className="border border-[var(--neo-ink)] px-1.5 py-0.5 text-[9px] font-bold">combo</span>
                     <ContextTag caps={getComboCaps(combo.name)} />
                     <CapacityBadges caps={getComboCaps(combo.name)} />
                   </ModelChoiceRow>
@@ -1105,7 +1105,7 @@ export default function ModelSelectModal({
                     title={`Calls ${studio.targetLabel || studio.targetModel}`}
                   >
                     <span className="min-w-0 flex-1 break-all">{studio.displayName || studio.callName}</span>
-                    <span className="border border-[#191817] px-1.5 py-0.5 text-[9px] font-bold">custom</span>
+                    <span className="border border-[var(--neo-ink)] px-1.5 py-0.5 text-[9px] font-bold">custom</span>
                     <ModelTierBadge model={studio.callName} />
                     <ContextTag caps={getCaps(studio.callName)} />
                     <CapacityBadges caps={getCaps(studio.callName)} />
@@ -1138,17 +1138,17 @@ export default function ModelSelectModal({
                     type="button"
                     onClick={() => handleSelect({ value: wildcardValue, name: wildcardValue })}
                     title={isWildcardAdded ? `Click to remove wildcard ${wildcardValue}` : `Click to allow all models from ${group.name} (${wildcardValue})`}
-                    className={`inline-flex min-h-11 items-center gap-2 border-2 border-[#191817] px-3 text-xs font-bold text-[#191817] shadow-[2px_2px_0_#191817] transition-transform hover:-translate-y-px focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#191817] ${
+                    className={`inline-flex min-h-11 items-center gap-2 border-2 border-[var(--neo-ink)] px-3 text-xs font-bold text-[var(--neo-ink)] shadow-[2px_2px_0_var(--neo-ink)] transition-transform hover:-translate-y-px focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--neo-ink)] ${
                       isWildcardAdded
-                        ? "bg-[#c8ee68]"
-                        : "bg-[#fffdf8] hover:bg-[#fff1bf]"
+                        ? "bg-[var(--md-secondary-container)]"
+                        : "bg-[var(--md-surface-container-lowest)] hover:bg-[#fff1bf]"
                     }`}
                   >
                     {isWildcardAdded && (
                       <span className="material-symbols-outlined leading-none text-[12px]">done_all</span>
                     )}
                     <span>{group.name}</span>
-                    <span className="border border-[#191817] bg-[#fff1bf] px-1.5 py-0.5 font-mono text-[10px] text-[#191817]">
+                    <span className="border border-[var(--neo-ink)] bg-[#fff1bf] px-1.5 py-0.5 font-mono text-[10px] text-[var(--neo-ink)]">
                       {wildcardValue}
                     </span>
                   </button>
@@ -1175,8 +1175,8 @@ export default function ModelSelectModal({
                   {getServiceKinds(providerId, group.isCustom).map((kind) => (
                     <span
                       key={kind}
-                      className={`border border-[#191817] px-1 py-px text-[9px] font-bold uppercase leading-none ${
-                        kindFilter === kind ? "bg-[#fff1bf]" : "bg-[#fffdf8]"
+                      className={`border border-[var(--neo-ink)] px-1 py-px text-[9px] font-bold uppercase leading-none ${
+                        kindFilter === kind ? "bg-[#fff1bf]" : "bg-[var(--md-surface-container-lowest)]"
                       }`}
                     >
                       {MEDIA_KIND_LABELS[kind] || kind}
@@ -1222,8 +1222,8 @@ export default function ModelSelectModal({
                         </>
                       )}
                     </span>
-                    {model.isCustom && <span className="shrink-0 border border-[#191817] px-1.5 py-0.5 text-[9px] font-bold">custom</span>}
-                    {isPlaceholder && <span className="shrink-0 border border-dashed border-[#191817] px-1.5 py-0.5 text-[9px] font-bold">edit ID</span>}
+                    {model.isCustom && <span className="shrink-0 border border-[var(--neo-ink)] px-1.5 py-0.5 text-[9px] font-bold">custom</span>}
+                    {isPlaceholder && <span className="shrink-0 border border-dashed border-[var(--neo-ink)] px-1.5 py-0.5 text-[9px] font-bold">edit ID</span>}
                   </ModelChoiceRow>
                 );
               })}
@@ -1233,7 +1233,7 @@ export default function ModelSelectModal({
       })}
 
         {Object.keys(filteredGroups).length === 0 && filteredCombos.length === 0 && filteredStudioModels.length === 0 && (
-          <div className="flex min-h-32 flex-col items-center justify-center gap-2 border-2 border-dashed border-[#191817] bg-[#fffdf8] px-4 py-6 text-center text-[#191817]">
+          <div className="flex min-h-32 flex-col items-center justify-center gap-2 border-2 border-dashed border-[var(--neo-ink)] bg-[var(--md-surface-container-lowest)] px-4 py-6 text-center text-[var(--neo-ink)]">
             {connectionsLoading ? (
               <>
                 <Spinner size="sm" decorative />
@@ -1244,7 +1244,7 @@ export default function ModelSelectModal({
                 <span aria-hidden="true" className="material-symbols-outlined text-2xl">{catalogError ? "warning" : "manage_search"}</span>
                 <p className="text-sm font-bold">{searchQuery ? "No models match this search." : "No selectable models are available."}</p>
                 {!searchQuery && !catalogError && (
-                  <p className="max-w-md text-xs leading-relaxed text-[#514c43]">Check that a provider is connected and active, then refresh the list.</p>
+                  <p className="max-w-md text-xs leading-relaxed text-[var(--md-on-surface-variant)]">Check that a provider is connected and active, then refresh the list.</p>
                 )}
               </>
             )}

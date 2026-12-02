@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 
-const THEME_ID = "neobrutalism";
+const THEME_ID = "materialyou";
 export const THEME_IDS = [THEME_ID];
 
 function normalize() {
@@ -36,7 +36,7 @@ const useThemeStore = create((set) => ({
 export function applyTheme(_theme = THEME_ID) {
   if (typeof window === "undefined") return;
   const root = document.documentElement;
-  root.classList.remove("dark", "glass", "brutalist");
+  root.classList.remove("dark", "glass", "brutalist", "neobrutalism");
   root.classList.add(THEME_ID);
 }
 

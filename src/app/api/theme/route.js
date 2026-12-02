@@ -3,13 +3,13 @@ import { cookies } from "next/headers";
 import { updateSettings } from "@/lib/localDb";
 import { getDashboardAuthSession } from "@/lib/auth/dashboardSession";
 
-// The site-wide visual system is locked to neobrutalism. Reading is public on
+// The site-wide visual system is locked to materialyou. Reading is public on
 // purpose: it is a non-sensitive preference shared across the application.
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   return NextResponse.json(
-    { theme: "neobrutalism" },
+    { theme: "materialyou" },
     { headers: { "Cache-Control": "no-store" } }
   );
 }
@@ -32,8 +32,8 @@ export async function POST(request) {
     }
 
     // Neobrutalism is the single locked site-wide design system.
-    await updateSettings({ theme: "neobrutalism" });
-    return NextResponse.json({ theme: "neobrutalism", ok: true });
+    await updateSettings({ theme: "materialyou" });
+    return NextResponse.json({ theme: "materialyou", ok: true });
   } catch (error) {
     console.log("Error setting theme:", error);
     return NextResponse.json({ error: "Failed to set theme" }, { status: 500 });

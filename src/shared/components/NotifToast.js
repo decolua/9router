@@ -94,7 +94,7 @@ export default function NotifToast({ jobs = [], onPick = null }) {
 
   return (
     <div className="space-y-2 p-2 pb-0">
-      <div className="flex items-center gap-1.5 border-2 border-text-main bg-[#ffd45c] px-2 py-1">
+      <div className="flex items-center gap-1.5 border-2 border-text-main bg-[var(--md-warning-container)] px-2 py-1">
         <span className="material-symbols-outlined text-[14px] text-text-main">
           {live.some((t) => t.state !== "done") ? "progress_activity" : "check_circle"}
         </span>
@@ -129,7 +129,7 @@ export default function NotifToast({ jobs = [], onPick = null }) {
             >
               <span
                 aria-hidden="true"
-                className={`w-1.5 shrink-0 ${finished ? "bg-[#c8ee68]" : "bg-[#83d8e8]"}`}
+                className={`w-1.5 shrink-0 ${finished ? "bg-[var(--md-secondary-container)]" : "bg-[var(--md-info-container)]"}`}
               />
               <div className="group flex min-w-0 flex-1 items-start">
                 <button
@@ -144,7 +144,7 @@ export default function NotifToast({ jobs = [], onPick = null }) {
                     </span>
                     <span
                       className={`shrink-0 border border-text-main px-1 font-mono text-[8.5px] font-black uppercase leading-[13px] tracking-[0.06em] ${
-                        finished ? "bg-[#c8ee68] text-text-main" : "bg-[#fff1bf] text-[#39352f]"
+                        finished ? "bg-[var(--md-secondary-container)] text-text-main" : "bg-[#fff1bf] text-[var(--md-on-surface-variant)]"
                       }`}
                     >
                       {finished ? "Done" : task.state}
@@ -154,13 +154,13 @@ export default function NotifToast({ jobs = [], onPick = null }) {
                     {line}
                   </span>
                   <span className="mt-1.5 flex items-center gap-1.5">
-                    <span className="block h-2 flex-1 overflow-hidden border-2 border-text-main bg-[#f7f1e4]">
+                    <span className="block h-2 flex-1 overflow-hidden border-2 border-text-main bg-[var(--md-surface-container-low)]">
                       {pct === null ? (
-                        <span className="progress-indeterminate block h-full w-2/5 bg-[#83d8e8]" />
+                        <span className="progress-indeterminate block h-full w-2/5 bg-[var(--md-info-container)]" />
                       ) : (
                         <span
                           className={`block h-full transition-[width] duration-300 ${
-                            finished ? "bg-[#c8ee68]" : "bg-[#83d8e8]"
+                            finished ? "bg-[var(--md-secondary-container)]" : "bg-[var(--md-info-container)]"
                           }`}
                           style={{ width: `${pct}%` }}
                         />
@@ -179,7 +179,7 @@ export default function NotifToast({ jobs = [], onPick = null }) {
                     onClick={() => dismissTask(task)}
                     title="Remove"
                     aria-label={`Remove ${task.title || "task"}`}
-                    className="flex size-6 items-center justify-center rounded-[2px] text-text-muted transition-colors hover:bg-[#ff7657] hover:text-text-main"
+                    className="flex size-6 items-center justify-center rounded-[2px] text-text-muted transition-colors hover:bg-[var(--md-primary)] hover:text-text-main"
                   >
                     <span className="material-symbols-outlined text-[15px]">cancel</span>
                   </button>

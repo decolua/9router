@@ -8,6 +8,7 @@
 @import "../shared/styles/chrome.css";
 @import "../shared/styles/neobrutalism.css";
 @import "../shared/styles/provider-console.css";
+@import "../shared/styles/material-you.css";
 /* Icon font comes from the material-symbols package; declared here instead of importing
    the package stylesheet because its unlayered .material-symbols-outlined rule would
    outrank every Tailwind text-[..] utility and pin all icons to 24px.

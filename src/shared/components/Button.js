@@ -5,7 +5,7 @@ import { Spinner } from "@/shared/components/Loading";
 
 const variants = {
   primary:
-    "bg-brand-500 hover:bg-brand-400 text-[#13120f] border-brand-500 disabled:bg-surface-3 disabled:border-border-subtle disabled:text-text-muted disabled:shadow-none",
+    "bg-brand-500 hover:bg-brand-400 text-[var(--md-on-primary)] border-brand-500 disabled:bg-surface-3 disabled:border-border-subtle disabled:text-text-muted disabled:shadow-none",
   secondary:
     "bg-surface-2 hover:bg-surface-3 text-text-main border-text-main hover:border-brand-500 disabled:opacity-50",
   outline:
@@ -15,9 +15,9 @@ const variants = {
     "bg-white text-neutral-900 border-neutral-900 hover:bg-neutral-100 disabled:shadow-none",
   ghost: "border-transparent bg-transparent text-text-muted hover:bg-surface-2 hover:text-text-main shadow-none",
   danger:
-    "bg-danger hover:bg-red-600 text-[#13120f] border-text-main disabled:bg-surface-3 disabled:text-text-muted",
+    "bg-danger hover:bg-red-600 text-[var(--md-on-primary)] border-text-main disabled:bg-surface-3 disabled:text-text-muted",
   success:
-    "bg-success hover:bg-green-400 text-[#13120f] border-text-main disabled:bg-surface-3 disabled:text-text-muted",
+    "bg-success hover:bg-green-400 text-[var(--md-on-primary)] border-text-main disabled:bg-surface-3 disabled:text-text-muted",
 };
 
 const sizes = {

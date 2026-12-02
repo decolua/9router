@@ -12,42 +12,42 @@ function AuthBrandPanel() {
   ];
 
   return (
-    <aside className="relative hidden min-h-screen flex-col justify-between overflow-hidden border-r-2 border-[#191817] bg-[#191817] p-8 text-[#fffdf8] lg:flex xl:p-12">
+    <aside className="relative hidden min-h-screen flex-col justify-between overflow-hidden border-r-2 border-[var(--neo-ink)] bg-[var(--neo-ink)] p-8 text-[var(--md-surface-container-lowest)] lg:flex xl:p-12">
       <div className="flex items-center gap-3">
-        <span className="flex size-12 shrink-0 items-center justify-center border-2 border-[#fffdf8] bg-[#ff7657] p-1 shadow-[3px_3px_0_#fffdf8]">
+        <span className="flex size-12 shrink-0 items-center justify-center border-2 border-[var(--md-surface-container-lowest)] bg-[var(--md-primary)] p-1 shadow-[3px_3px_0_var(--md-surface-container-lowest)]">
           <Image src="/providers/v11/9router-logo.png" alt="9Router" width={36} height={36} className="size-full object-contain" priority unoptimized />
         </span>
         <span>
           <span className="block text-lg font-black tracking-tight">9Router</span>
-          <span className="block font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[#c8ee68]">Gateway control plane</span>
+          <span className="block font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--md-secondary-container)]">Gateway control plane</span>
         </span>
       </div>
 
       <div className="relative z-10 max-w-xl py-10">
-        <p className="font-mono text-xs font-black uppercase tracking-[0.14em] text-[#c8ee68]">Instance access</p>
-        <p className="mt-5 max-w-xl text-4xl font-black leading-[0.96] tracking-[-0.05em] text-[#fffdf8] xl:text-6xl">
-          One gate.<br /><span className="text-[#ff7657]">Your routes.</span>
+        <p className="font-mono text-xs font-black uppercase tracking-[0.14em] text-[var(--md-secondary-container)]">Instance access</p>
+        <p className="mt-5 max-w-xl text-4xl font-black leading-[0.96] tracking-[-0.05em] text-[var(--md-surface-container-lowest)] xl:text-6xl">
+          One gate.<br /><span className="text-[var(--md-primary)]">Your routes.</span>
         </p>
-        <p className="mt-5 max-w-lg text-base font-medium leading-relaxed text-[#eee4d2]">
+        <p className="mt-5 max-w-lg text-base font-medium leading-relaxed text-[var(--md-surface-container)]">
           Sign in to manage provider connections, API keys, and the model routes this instance serves.
         </p>
       </div>
 
-      <div className="relative z-10 border-2 border-[#191817] bg-[#eee4d2] p-4 text-[#191817] shadow-[5px_5px_0_#ff7657]">
-        <p className="mb-3 border-b-2 border-[#191817] pb-2 font-mono text-[10px] font-black uppercase tracking-[0.14em]">Access sequence</p>
+      <div className="relative z-10 border-2 border-[var(--neo-ink)] bg-[var(--md-surface-container)] p-4 text-[var(--neo-ink)] shadow-[5px_5px_0_var(--md-primary)]">
+        <p className="mb-3 border-b-2 border-[var(--neo-ink)] pb-2 font-mono text-[10px] font-black uppercase tracking-[0.14em]">Access sequence</p>
         <ol className="grid gap-2 sm:grid-cols-3">
           {checkpoints.map(([number, title, detail]) => (
-            <li key={number} className="min-h-24 border-2 border-[#191817] bg-[#fffdf8] p-3">
+            <li key={number} className="min-h-24 border-2 border-[var(--neo-ink)] bg-[var(--md-surface-container-lowest)] p-3">
               <span className="font-mono text-[10px] font-black">{number}</span>
               <strong className="mt-2 block text-sm font-black leading-tight">{title}</strong>
-              <span className="mt-1 block text-xs leading-snug text-[#514c43]">{detail}</span>
+              <span className="mt-1 block text-xs leading-snug text-[var(--md-on-surface-variant)]">{detail}</span>
             </li>
           ))}
         </ol>
-        <p className="mt-3 text-xs font-semibold leading-relaxed text-[#39352f]">Only sign-in methods enabled for this instance are shown.</p>
+        <p className="mt-3 text-xs font-semibold leading-relaxed text-[var(--md-on-surface-variant)]">Only sign-in methods enabled for this instance are shown.</p>
       </div>
 
-      <div aria-hidden="true" className="absolute -right-10 top-1/3 size-28 rotate-45 border-2 border-[#ff7657]" />
+      <div aria-hidden="true" className="absolute -right-10 top-1/3 size-28 rotate-45 border-2 border-[var(--md-primary)]" />
     </aside>
   );
 }
@@ -55,12 +55,12 @@ function AuthBrandPanel() {
 function AuthMobileBrand() {
   return (
     <div className="mb-8 flex items-center gap-3 lg:hidden">
-      <span className="flex size-11 shrink-0 items-center justify-center border-2 border-[#191817] bg-[#ff7657] p-1 shadow-[3px_3px_0_#191817]">
+      <span className="flex size-11 shrink-0 items-center justify-center border-2 border-[var(--neo-ink)] bg-[var(--md-primary)] p-1 shadow-[3px_3px_0_var(--neo-ink)]">
         <Image src="/providers/v11/9router-logo.png" alt="9Router" width={36} height={36} className="size-full object-contain" priority unoptimized />
       </span>
       <span>
-        <span className="block text-lg font-black tracking-tight text-[#191817]">9Router</span>
-        <span className="block font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#514c43]">Gateway control plane</span>
+        <span className="block text-lg font-black tracking-tight text-[var(--neo-ink)]">9Router</span>
+        <span className="block font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--md-on-surface-variant)]">Gateway control plane</span>
       </span>
     </div>
   );
@@ -250,22 +250,22 @@ export default function LoginPage() {
 
   if (noAccess) {
     return (
-      <div className="min-h-screen grid overflow-hidden bg-[#f7f1e4] lg:grid-cols-[minmax(0,0.86fr)_minmax(0,1.14fr)]">
+      <div className="min-h-screen grid overflow-hidden bg-[var(--md-surface-container-low)] lg:grid-cols-[minmax(0,0.86fr)_minmax(0,1.14fr)]">
         <AuthBrandPanel />
-        <main className="relative z-10 flex min-h-screen items-center justify-center bg-[#f7f1e4] p-5 sm:p-8 xl:p-12">
+        <main className="relative z-10 flex min-h-screen items-center justify-center bg-[var(--md-surface-container-low)] p-5 sm:p-8 xl:p-12">
         <div className="w-full max-w-xl">
           <AuthMobileBrand />
           <header className="mb-6">
             <p className="font-mono text-[11px] font-black uppercase tracking-[0.14em] text-[#a73725]">Access / limited</p>
-            <h1 className="mt-3 text-3xl font-black tracking-tight text-[#191817] sm:text-4xl">This key stops here.</h1>
-            <p className="mt-3 max-w-lg text-sm leading-relaxed text-[#514c43]">The credential is valid, but it does not include permission to open a dashboard page.</p>
+            <h1 className="mt-3 text-3xl font-black tracking-tight text-[var(--neo-ink)] sm:text-4xl">This key stops here.</h1>
+            <p className="mt-3 max-w-lg text-sm leading-relaxed text-[var(--md-on-surface-variant)]">The credential is valid, but it does not include permission to open a dashboard page.</p>
           </header>
-          <Card padding="md" className="border-2 border-[#191817] bg-[#fffdf8] text-[#191817] shadow-[6px_6px_0_#191817] sm:p-8">
+          <Card padding="md" className="border-2 border-[var(--neo-ink)] bg-[var(--md-surface-container-lowest)] text-[var(--neo-ink)] shadow-[6px_6px_0_var(--neo-ink)] sm:p-8">
             <div className="flex flex-col gap-5">
-              <div className="border-2 border-[#191817] bg-[#fff1bf] p-4 text-sm leading-relaxed text-[#191817]">
+              <div className="border-2 border-[var(--neo-ink)] bg-[#fff1bf] p-4 text-sm leading-relaxed text-[var(--neo-ink)]">
                 Ask the instance owner to grant a dashboard permission to this key, or sign out and use an administrator credential.
               </div>
-              <Button type="button" variant="primary" size="lg" className="min-h-12 w-full border-2 border-[#191817] bg-[#ff7657] text-[#191817] shadow-[4px_4px_0_#191817] hover:bg-[#ff8867] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#191817]" loading={loading} onClick={handleSignOut}>
+              <Button type="button" variant="primary" size="lg" className="min-h-12 w-full border-2 border-[var(--neo-ink)] bg-[var(--md-primary)] text-[var(--neo-ink)] shadow-[4px_4px_0_var(--neo-ink)] hover:bg-[#ff8867] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--neo-ink)]" loading={loading} onClick={handleSignOut}>
                 Sign out and switch account
               </Button>
             </div>
@@ -277,15 +277,15 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen grid overflow-hidden bg-[#f7f1e4] lg:grid-cols-[minmax(0,0.86fr)_minmax(0,1.14fr)]">
+    <div className="min-h-screen grid overflow-hidden bg-[var(--md-surface-container-low)] lg:grid-cols-[minmax(0,0.86fr)_minmax(0,1.14fr)]">
       <AuthBrandPanel />
-      <main className="relative z-10 flex min-h-screen items-center justify-center bg-[#f7f1e4] p-5 sm:p-8 xl:p-12">
+      <main className="relative z-10 flex min-h-screen items-center justify-center bg-[var(--md-surface-container-low)] p-5 sm:p-8 xl:p-12">
       <div className="w-full max-w-xl">
         <AuthMobileBrand />
         <header className="mb-6">
           <p className="font-mono text-[11px] font-black uppercase tracking-[0.14em] text-[#a73725]">Credential checkpoint</p>
-          <h1 className="mt-3 text-3xl font-black tracking-tight text-[#191817] sm:text-4xl">{mustChange ? "Set a new password." : "Sign in to this instance."}</h1>
-          <p className="mt-3 max-w-lg text-sm leading-relaxed text-[#514c43]">
+          <h1 className="mt-3 text-3xl font-black tracking-tight text-[var(--neo-ink)] sm:text-4xl">{mustChange ? "Set a new password." : "Sign in to this instance."}</h1>
+          <p className="mt-3 max-w-lg text-sm leading-relaxed text-[var(--md-on-surface-variant)]">
             {mustChange
               ? "Update the instance password before entering the dashboard."
               : samlAvailable
@@ -296,10 +296,10 @@ export default function LoginPage() {
           </p>
         </header>
 
-        <Card padding="md" className="border-2 border-[#191817] bg-[#fffdf8] text-[#191817] shadow-[6px_6px_0_#191817] sm:p-8">
+        <Card padding="md" className="border-2 border-[var(--neo-ink)] bg-[var(--md-surface-container-lowest)] text-[var(--neo-ink)] shadow-[6px_6px_0_var(--neo-ink)] sm:p-8">
           {mustChange ? (
             <form onSubmit={handleSetNewPassword} className="flex flex-col gap-4">
-              <p className="border-2 border-[#191817] bg-[#fff1bf] px-3 py-2 text-sm font-semibold leading-relaxed text-[#191817]">
+              <p className="border-2 border-[var(--neo-ink)] bg-[#fff1bf] px-3 py-2 text-sm font-semibold leading-relaxed text-[var(--neo-ink)]">
                 Set a new password before accessing the dashboard remotely.
               </p>
               <div className="flex flex-col gap-2">
@@ -313,55 +313,55 @@ export default function LoginPage() {
                   required
                   autoFocus
                 />
-                {error && <p role="alert" className="border-2 border-[#191817] bg-[#ffe0e1] px-3 py-2 text-xs font-semibold text-[#8e1621]">{error}</p>}
+                {error && <p role="alert" className="border-2 border-[var(--neo-ink)] bg-[#ffe0e1] px-3 py-2 text-xs font-semibold text-[#8e1621]">{error}</p>}
               </div>
-              <Button type="submit" variant="primary" size="lg" className="min-h-12 w-full border-2 border-[#191817] bg-[#ff7657] text-[#191817] shadow-[4px_4px_0_#191817] hover:bg-[#ff8867] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#191817]" loading={loading} disabled={!newPassword}>
+              <Button type="submit" variant="primary" size="lg" className="min-h-12 w-full border-2 border-[var(--neo-ink)] bg-[var(--md-primary)] text-[var(--neo-ink)] shadow-[4px_4px_0_var(--neo-ink)] hover:bg-[#ff8867] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--neo-ink)]" loading={loading} disabled={!newPassword}>
                 Set password
               </Button>
             </form>
           ) : (
           <div className="flex flex-col gap-4">
             {samlAvailable && (
-              <Button type="button" variant="secondary" size="lg" className="min-h-12 w-full border-2 border-[#191817] text-[#191817] shadow-[3px_3px_0_#191817] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#191817]" onClick={handleSamlLogin}>
+              <Button type="button" variant="secondary" size="lg" className="min-h-12 w-full border-2 border-[var(--neo-ink)] text-[var(--neo-ink)] shadow-[3px_3px_0_var(--neo-ink)] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--neo-ink)]" onClick={handleSamlLogin}>
                 {samlLoginLabel}
               </Button>
             )}
 
             {oidcAvailable && (
-              <Button type="button" variant="secondary" size="lg" className="min-h-12 w-full border-2 border-[#191817] text-[#191817] shadow-[3px_3px_0_#191817] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#191817]" onClick={handleOidcLogin}>
+              <Button type="button" variant="secondary" size="lg" className="min-h-12 w-full border-2 border-[var(--neo-ink)] text-[var(--neo-ink)] shadow-[3px_3px_0_var(--neo-ink)] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--neo-ink)]" onClick={handleOidcLogin}>
                 {oidcLoginLabel}
               </Button>
             )}
 
             {ssoAvailable && passwordAvailable && (
               <div className="flex items-center gap-3 py-1" aria-hidden="true">
-                <span className="h-0 flex-1 border-t-2 border-[#191817]" />
-                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-[#514c43]">Or use a password</span>
-                <span className="h-0 flex-1 border-t-2 border-[#191817]" />
+                <span className="h-0 flex-1 border-t-2 border-[var(--neo-ink)]" />
+                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--md-on-surface-variant)]">Or use a password</span>
+                <span className="h-0 flex-1 border-t-2 border-[var(--neo-ink)]" />
               </div>
             )}
 
             {passwordAvailable ? (
               <form onSubmit={handleLogin} className="flex flex-col gap-4">
                 {isSsoEnabled && !ssoAvailable && (
-                  <p role="status" className="border-2 border-[#191817] bg-[#fff1bf] px-3 py-2 text-xs font-semibold leading-relaxed text-[#191817]">
+                  <p role="status" className="border-2 border-[var(--neo-ink)] bg-[#fff1bf] px-3 py-2 text-xs font-semibold leading-relaxed text-[var(--neo-ink)]">
                     {activeSsoType === "saml" ? "SAML SSO" : "OIDC"} login is enabled, but configuration is incomplete. Password login is still available for recovery.
                   </p>
                 )}
 
                 {authMode === "both" && ssoAvailable && (
-                  <p className="text-xs font-medium leading-relaxed text-[#514c43]">
+                  <p className="text-xs font-medium leading-relaxed text-[var(--md-on-surface-variant)]">
                     Password and {activeSsoType === "saml" ? "SAML SSO" : "OIDC"} login are both enabled.
                   </p>
                 )}
 
                 {/* Login Method Toggle */}
-                <div role="group" aria-label="Sign-in method" className="mb-1 grid grid-cols-2 gap-1 border-2 border-[#191817] bg-[#eee4d2] p-1">
+                <div role="group" aria-label="Sign-in method" className="mb-1 grid grid-cols-2 gap-1 border-2 border-[var(--neo-ink)] bg-[var(--md-surface-container)] p-1">
                   <button
                     type="button"
                     aria-pressed={loginMethod === "password"}
                     onClick={() => { setLoginMethod("password"); setError(""); }}
-                    className={`min-h-11 border-2 border-[#191817] px-3 text-sm font-bold transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#191817] ${loginMethod === "password" ? "bg-[#191817] text-[#fffdf8] shadow-[2px_2px_0_#ff7657]" : "bg-[#fffdf8] text-[#191817] hover:bg-[#fff1bf]"}`}
+                    className={`min-h-11 border-2 border-[var(--neo-ink)] px-3 text-sm font-bold transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--neo-ink)] ${loginMethod === "password" ? "bg-[var(--neo-ink)] text-[var(--md-surface-container-lowest)] shadow-[2px_2px_0_var(--md-primary)]" : "bg-[var(--md-surface-container-lowest)] text-[var(--neo-ink)] hover:bg-[#fff1bf]"}`}
                   >
                     Password
                   </button>
@@ -369,7 +369,7 @@ export default function LoginPage() {
                     type="button"
                     aria-pressed={loginMethod === "apikey"}
                     onClick={() => { setLoginMethod("apikey"); setError(""); }}
-                    className={`min-h-11 border-2 border-[#191817] px-3 text-sm font-bold transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#191817] ${loginMethod === "apikey" ? "bg-[#191817] text-[#fffdf8] shadow-[2px_2px_0_#ff7657]" : "bg-[#fffdf8] text-[#191817] hover:bg-[#fff1bf]"}`}
+                    className={`min-h-11 border-2 border-[var(--neo-ink)] px-3 text-sm font-bold transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--neo-ink)] ${loginMethod === "apikey" ? "bg-[var(--neo-ink)] text-[var(--md-surface-container-lowest)] shadow-[2px_2px_0_var(--md-primary)]" : "bg-[var(--md-surface-container-lowest)] text-[var(--neo-ink)] hover:bg-[#fff1bf]"}`}
                   >
                     API key
                   </button>
@@ -377,7 +377,7 @@ export default function LoginPage() {
 
                 {loginMethod === "password" ? (
                   <div className="flex flex-col gap-2">
-                    <label htmlFor="instance-password" className="text-sm font-bold text-[#191817]">Instance password</label>
+                    <label htmlFor="instance-password" className="text-sm font-bold text-[var(--neo-ink)]">Instance password</label>
                     <Input
                       id="instance-password"
                       type="password"
@@ -387,37 +387,37 @@ export default function LoginPage() {
                       required
                       autoFocus={!oidcAvailable}
                     />
-                    {error && <p role="alert" className="border-2 border-[#191817] bg-[#ffe0e1] px-3 py-2 text-xs font-semibold text-[#8e1621]">{error}</p>}
+                    {error && <p role="alert" className="border-2 border-[var(--neo-ink)] bg-[#ffe0e1] px-3 py-2 text-xs font-semibold text-[#8e1621]">{error}</p>}
                     {retryAfter > 0 && (
-                      <p role="status" className="border-2 border-[#191817] bg-[#fff1bf] px-3 py-2 text-xs font-semibold text-[#191817]">
+                      <p role="status" className="border-2 border-[var(--neo-ink)] bg-[#fff1bf] px-3 py-2 text-xs font-semibold text-[var(--neo-ink)]">
                         Locked. Retry in <span className="font-mono">{retryAfter}s</span>.
                       </p>
                     )}
                     {defaultPassword && (
-                      <div className="border-2 border-[#191817] bg-[#fff1bf] px-3 py-2">
-                        <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#514c43]">Default password</p>
+                      <div className="border-2 border-[var(--neo-ink)] bg-[#fff1bf] px-3 py-2">
+                        <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[var(--md-on-surface-variant)]">Default password</p>
                         <div className="mt-1 flex flex-wrap items-center gap-2">
-                          <code className="border-2 border-[#191817] bg-[#fffdf8] px-2 py-0.5 font-mono text-sm font-bold text-[#191817]">{defaultPassword}</code>
+                          <code className="border-2 border-[var(--neo-ink)] bg-[var(--md-surface-container-lowest)] px-2 py-0.5 font-mono text-sm font-bold text-[var(--neo-ink)]">{defaultPassword}</code>
                           <button
                             type="button"
                             onClick={() => { setPassword(defaultPassword); setLoginMethod("password"); }}
-                            className="border-2 border-[#191817] bg-[#ff7657] px-2 py-0.5 text-[11px] font-black uppercase tracking-wide text-[#191817] shadow-[2px_2px_0_#191817] hover:bg-[#ff8867]"
+                            className="border-2 border-[var(--neo-ink)] bg-[var(--md-primary)] px-2 py-0.5 text-[11px] font-black uppercase tracking-wide text-[var(--neo-ink)] shadow-[2px_2px_0_var(--neo-ink)] hover:bg-[#ff8867]"
                           >
                             Use it
                           </button>
                         </div>
-                        <p className="mt-1 text-[11px] leading-relaxed text-[#514c43]">This instance still uses the factory password. Sign in, then change it in Settings.</p>
+                        <p className="mt-1 text-[11px] leading-relaxed text-[var(--md-on-surface-variant)]">This instance still uses the factory password. Sign in, then change it in Settings.</p>
                       </div>
                     )}
                     {resetHint && (
-                      <p className="border-t-2 border-[#191817] pt-3 text-xs leading-relaxed text-[#514c43]">
-                        Forgot password? Open the <code className="border border-[#191817] bg-[#fff1bf] px-1 font-bold text-[#191817]">9router</code> CLI on the host, then choose <b>Settings</b> and <b>Reset Password to Default</b>.
+                      <p className="border-t-2 border-[var(--neo-ink)] pt-3 text-xs leading-relaxed text-[var(--md-on-surface-variant)]">
+                        Forgot password? Open the <code className="border border-[var(--neo-ink)] bg-[#fff1bf] px-1 font-bold text-[var(--neo-ink)]">9router</code> CLI on the host, then choose <b>Settings</b> and <b>Reset Password to Default</b>.
                       </p>
                     )}
                   </div>
                 ) : (
                   <div className="flex flex-col gap-2">
-                    <label htmlFor="api-access-key" className="text-sm font-bold text-[#191817]">Access key</label>
+                    <label htmlFor="api-access-key" className="text-sm font-bold text-[var(--neo-ink)]">Access key</label>
                     <Input
                       id="api-access-key"
                       type="password"
@@ -427,8 +427,8 @@ export default function LoginPage() {
                       required
                       autoFocus
                     />
-                    {error && <p role="alert" className="border-2 border-[#191817] bg-[#ffe0e1] px-3 py-2 text-xs font-semibold text-[#8e1621]">{error}</p>}
-                    <p className="text-xs leading-relaxed text-[#514c43]">
+                    {error && <p role="alert" className="border-2 border-[var(--neo-ink)] bg-[#ffe0e1] px-3 py-2 text-xs font-semibold text-[#8e1621]">{error}</p>}
+                    <p className="text-xs leading-relaxed text-[var(--md-on-surface-variant)]">
                       This key opens only the dashboard areas its permissions allow.
                     </p>
                   </div>
@@ -438,7 +438,7 @@ export default function LoginPage() {
                   type="submit"
                   variant="primary"
                   size="lg"
-                  className="min-h-12 w-full border-2 border-[#191817] bg-[#ff7657] text-[#191817] shadow-[4px_4px_0_#191817] hover:bg-[#ff8867] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#191817]"
+                  className="min-h-12 w-full border-2 border-[var(--neo-ink)] bg-[var(--md-primary)] text-[var(--neo-ink)] shadow-[4px_4px_0_var(--neo-ink)] hover:bg-[#ff8867] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--neo-ink)]"
                   loading={loading}
                   disabled={retryAfter > 0}
                 >
@@ -446,13 +446,13 @@ export default function LoginPage() {
                 </Button>
 
                 {loginMethod === "password" && (
-                  <p className="mt-2 border-t-2 border-[#191817] pt-3 text-xs leading-relaxed text-[#514c43]">
+                  <p className="mt-2 border-t-2 border-[var(--neo-ink)] pt-3 text-xs leading-relaxed text-[var(--md-on-surface-variant)]">
                     Use the password configured for this instance. If you have lost access, an administrator can reset it on the host.
                   </p>
                 )}
               </form>
             ) : (
-              error && <p role="alert" className="border-2 border-[#191817] bg-[#ffe0e1] px-3 py-2 text-xs font-semibold text-[#8e1621]">{error}</p>
+              error && <p role="alert" className="border-2 border-[var(--neo-ink)] bg-[#ffe0e1] px-3 py-2 text-xs font-semibold text-[#8e1621]">{error}</p>
             )}
           </div>
           )}

@@ -8,8 +8,8 @@ export function ThemeProvider({ children }) {
 
   useEffect(() => {
     // Reassert the single site-wide neobrutalist system after hydration.
-    applyTheme("neobrutalism");
-    setServerTheme("neobrutalism", false);
+    applyTheme("materialyou");
+    setServerTheme("materialyou", false);
   }, [setServerTheme]);
 
   return <>{children}</>;

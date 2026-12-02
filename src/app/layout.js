@@ -25,7 +25,7 @@ export const metadata = {
 };
 
 export const viewport = {
-  themeColor: "#f7f1e4",
+  themeColor: "#f7f2fa",
 };
 
 export default function RootLayout({ children }) {
@@ -35,7 +35,7 @@ export default function RootLayout({ children }) {
         {/* Lock the neobrutalist theme before first paint */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `var r=document.documentElement;r.classList.remove('dark','glass','brutalist');r.classList.add('neobrutalism');`,
+            __html: `var r=document.documentElement;r.classList.remove('dark','glass','brutalist','neobrutalism');r.classList.add('materialyou');`,
           }}
         />
         <script

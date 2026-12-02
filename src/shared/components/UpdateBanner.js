@@ -46,7 +46,7 @@ function readDismissed() {
  */
 function VersionChip({ children }) {
   return (
-    <span className="rounded-[2px] border-2 border-text-main bg-[#fffdf8] px-1.5 py-0.5 font-mono text-[10px] font-black uppercase leading-none tracking-[0.1em] text-text-main">
+    <span className="rounded-[2px] border-2 border-text-main bg-[var(--md-surface-container-lowest)] px-1.5 py-0.5 font-mono text-[10px] font-black uppercase leading-none tracking-[0.1em] text-text-main">
       {children}
     </span>
   );
@@ -194,12 +194,12 @@ export default function UpdateBanner({ pollMs = POLL_MS }) {
           key={pathname}
           className={`w-full mb-4 ${closing ? "pointer-events-none -translate-y-2 opacity-0 transition-all duration-200 ease-in" : "slide-in-top"}`}
         >
-          <div className="overflow-hidden rounded-[3px] border-2 border-text-main bg-[#fffdf8] shadow-[6px_6px_0_var(--neo-ink)]">
+          <div className="overflow-hidden rounded-[3px] border-2 border-text-main bg-[var(--md-surface-container-lowest)] shadow-[6px_6px_0_var(--neo-ink)]">
             {/* Masthead: a printed strip across the top of the block. Accent
                 fill, ink type, and the dismiss sits in its own bordered square
                 so it reads as a control instead of a floating glyph. */}
-            <div className="flex items-center gap-2 border-b-2 border-text-main bg-[#ffd45c] px-3 py-2 sm:px-4">
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-[2px] border-2 border-text-main bg-text-main text-[#ffd45c]">
+            <div className="flex items-center gap-2 border-b-2 border-text-main bg-[var(--md-warning-container)] px-3 py-2 sm:px-4">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-[2px] border-2 border-text-main bg-text-main text-[var(--md-warning-container)]">
                 <span className="material-symbols-outlined text-[16px] leading-none">upgrade</span>
               </span>
               <p className="font-mono text-[10px] font-black uppercase leading-none tracking-[0.18em] text-text-main">
@@ -209,7 +209,7 @@ export default function UpdateBanner({ pollMs = POLL_MS }) {
               <button
                 type="button"
                 onClick={handleDismiss}
-                className="ml-auto flex size-7 shrink-0 items-center justify-center rounded-[2px] border-2 border-text-main bg-[#fffdf8] text-text-main transition-colors hover:bg-text-main hover:text-[#fffdf8]"
+                className="ml-auto flex size-7 shrink-0 items-center justify-center rounded-[2px] border-2 border-text-main bg-[var(--md-surface-container-lowest)] text-text-main transition-colors hover:bg-text-main hover:text-[var(--md-surface-container-lowest)]"
                 title="Close"
                 aria-label="Dismiss update notice"
               >
@@ -218,17 +218,17 @@ export default function UpdateBanner({ pollMs = POLL_MS }) {
             </div>
 
             <div className="px-3 py-3 sm:px-4">
-              <p className="text-[12.5px] font-semibold leading-snug text-[#514c43]">
+              <p className="text-[12.5px] font-semibold leading-snug text-[var(--md-on-surface-variant)]">
                 {summaryFor(info)}
               </p>
 
               {/* Release notes as accent pips: the dashes keep the list inside
                   the same block instead of giving it a box of its own. */}
               {Array.isArray(info.releaseNotes) && info.releaseNotes.length > 0 && (
-                <ul className="mt-2.5 grid gap-x-5 gap-y-1.5 text-[12.5px] leading-snug text-[#514c43] sm:grid-cols-2">
+                <ul className="mt-2.5 grid gap-x-5 gap-y-1.5 text-[12.5px] leading-snug text-[var(--md-on-surface-variant)] sm:grid-cols-2">
                   {info.releaseNotes.slice(0, 4).map((note) => (
                     <li key={note} className="flex gap-2">
-                      <span aria-hidden="true" className="mt-[6px] size-1.5 shrink-0 border border-text-main bg-[#ffd45c]" />
+                      <span aria-hidden="true" className="mt-[6px] size-1.5 shrink-0 border border-text-main bg-[var(--md-warning-container)]" />
                       <span className="min-w-0 break-words">{note}</span>
                     </li>
                   ))}
@@ -237,7 +237,7 @@ export default function UpdateBanner({ pollMs = POLL_MS }) {
 
               {/* Actions. Heights are pinned to the button (h-9) so the GitHub
                   link and the command chip sit on one line instead of stepping. */}
-              <div className="mt-3 flex flex-col gap-2 border-t-2 border-dashed border-[#514c43]/25 pt-3 sm:flex-row sm:items-center">
+              <div className="mt-3 flex flex-col gap-2 border-t-2 border-dashed border-[var(--md-on-surface-variant)]/25 pt-3 sm:flex-row sm:items-center">
                 <Button
                   variant="primary"
                   fullWidth
@@ -250,14 +250,14 @@ export default function UpdateBanner({ pollMs = POLL_MS }) {
                   href={GITHUB_CONFIG.repoUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-[2px] border-2 border-text-main bg-[#fffdf8] px-3 text-sm font-semibold text-text-main transition-colors hover:bg-[#fff1bf]"
+                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-[2px] border-2 border-text-main bg-[var(--md-surface-container-lowest)] px-3 text-sm font-semibold text-text-main transition-colors hover:bg-[#fff1bf]"
                 >
                   <span className="material-symbols-outlined text-[16px]">launch</span>
                   GitHub
                 </a>
                 <code
                   title={installCmd}
-                  className="hidden h-9 min-w-0 flex-1 select-all items-center overflow-hidden whitespace-nowrap rounded-[2px] border-2 border-text-main bg-[#f4f1e8] px-2.5 font-mono text-[11px] font-bold text-[#514c43] sm:flex"
+                  className="hidden h-9 min-w-0 flex-1 select-all items-center overflow-hidden whitespace-nowrap rounded-[2px] border-2 border-text-main bg-[#f4f1e8] px-2.5 font-mono text-[11px] font-bold text-[var(--md-on-surface-variant)] sm:flex"
                 >
                   <span className="truncate">{installCmd}</span>
                 </code>
@@ -294,9 +294,9 @@ export default function UpdateBanner({ pollMs = POLL_MS }) {
               isDisconnected={isDisconnected}
             />
           ) : (
-            <div className="w-full max-w-sm overflow-hidden rounded-[3px] border-2 border-text-main bg-[#fffdf8] shadow-[8px_8px_0_var(--neo-ink)]">
-              <div className="flex items-center gap-2 border-b-2 border-text-main bg-[#ff7657] px-3 py-2">
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-[2px] border-2 border-text-main bg-text-main text-[#ff7657]">
+            <div className="w-full max-w-sm overflow-hidden rounded-[3px] border-2 border-text-main bg-[var(--md-surface-container-lowest)] shadow-[8px_8px_0_var(--neo-ink)]">
+              <div className="flex items-center gap-2 border-b-2 border-text-main bg-[var(--md-primary)] px-3 py-2">
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-[2px] border-2 border-text-main bg-text-main text-[var(--md-primary)]">
                   <span className="material-symbols-outlined text-[16px] leading-none">power_settings_new</span>
                 </span>
                 <p className="font-mono text-[10px] font-black uppercase leading-none tracking-[0.18em] text-text-main">
@@ -305,7 +305,7 @@ export default function UpdateBanner({ pollMs = POLL_MS }) {
               </div>
               <div className="px-4 py-4">
                 <h2 className="text-lg font-black leading-tight text-text-main">Server disconnected</h2>
-                <p className="mt-1.5 text-[12.5px] font-semibold leading-snug text-[#514c43]">
+                <p className="mt-1.5 text-[12.5px] font-semibold leading-snug text-[var(--md-on-surface-variant)]">
                   The proxy process has stopped, so nothing can reach the API until it runs again.
                 </p>
                 <Button

@@ -15,9 +15,9 @@ export const SERENHOPE_SOURCE = {
   label: "Serenhope",
   heading: "Contributed by Serenhope",
   accent: {
-    color: "#191817",
-    border: "#191817",
-    bg: "#c8ee68",
+    color: "var(--neo-ink)",
+    border: "var(--neo-ink)",
+    bg: "var(--md-secondary-container)",
     icon: "workspace_premium",
   },
 };
@@ -27,9 +27,9 @@ export const DECOLUA_SOURCE = {
   label: "Decolua",
   heading: "Official Releases (Decolua)",
   accent: {
-    color: "#191817",
-    border: "#191817",
-    bg: "#83d8e8",
+    color: "var(--neo-ink)",
+    border: "var(--neo-ink)",
+    bg: "var(--md-info-container)",
     icon: "article",
   },
 };

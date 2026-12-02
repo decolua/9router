@@ -10,10 +10,10 @@ const CLI_TOOLS = [
 ];
 
 const PROVIDERS = [
-  { id: "openai", name: "OpenAI", tone: "bg-[#c8ee68]" },
-  { id: "anthropic", name: "Anthropic", tone: "bg-[#ff7657]" },
-  { id: "gemini", name: "Gemini", tone: "bg-[#83d8e8]" },
-  { id: "github", name: "GitHub Copilot", tone: "bg-[#c6b5ff]" },
+  { id: "openai", name: "OpenAI", tone: "bg-[var(--md-secondary-container)]" },
+  { id: "anthropic", name: "Anthropic", tone: "bg-[var(--md-primary)]" },
+  { id: "gemini", name: "Gemini", tone: "bg-[var(--md-info-container)]" },
+  { id: "github", name: "GitHub Copilot", tone: "bg-[var(--md-primary-container)]" },
 ];
 
 export default function FlowAnimation() {
@@ -32,7 +32,7 @@ export default function FlowAnimation() {
         <div className="absolute left-0 top-1/2 z-20 flex -translate-y-1/2 flex-col gap-5">
           {CLI_TOOLS.map((tool, index) => (
             <div key={tool.id} className="flex items-center gap-3">
-              <div className={`flex size-14 items-center justify-center overflow-hidden border-2 border-[#191817] p-2 shadow-[3px_3px_0_#191817] ${index % 2 ? "bg-[#d9f2f4]" : "bg-[#fffdf8]"}`}>
+              <div className={`flex size-14 items-center justify-center overflow-hidden border-2 border-[var(--neo-ink)] p-2 shadow-[3px_3px_0_var(--neo-ink)] ${index % 2 ? "bg-[#d9f2f4]" : "bg-[var(--md-surface-container-lowest)]"}`}>
                 <ProviderIcon
                   src={tool.image}
                   alt={tool.name}
@@ -41,23 +41,23 @@ export default function FlowAnimation() {
                   fallbackText={tool.name.slice(0, 2).toUpperCase()}
                 />
               </div>
-              <span className="border-2 border-[#191817] bg-[#fffdf8] px-2 py-1 text-xs font-bold text-[#191817] shadow-[2px_2px_0_#191817]">{tool.name}</span>
+              <span className="border-2 border-[var(--neo-ink)] bg-[var(--md-surface-container-lowest)] px-2 py-1 text-xs font-bold text-[var(--neo-ink)] shadow-[2px_2px_0_var(--neo-ink)]">{tool.name}</span>
             </div>
           ))}
         </div>
 
         <svg className="pointer-events-none absolute inset-0 z-10 h-full w-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <path d="M 190 55 C 300 70, 300 180, 410 180" fill="none" stroke="#191817" strokeDasharray="7 6" strokeWidth="2" />
-          <path d="M 190 130 C 300 140, 300 180, 410 180" fill="none" stroke="#191817" strokeDasharray="7 6" strokeWidth="2" />
-          <path d="M 190 220 C 300 210, 300 180, 410 180" fill="none" stroke="#191817" strokeDasharray="7 6" strokeWidth="2" />
-          <path d="M 190 300 C 300 280, 300 180, 410 180" fill="none" stroke="#191817" strokeDasharray="7 6" strokeWidth="2" />
-          <path d="M 515 180 C 610 180, 610 55, 740 55" fill="none" stroke={activeFlow === 0 ? "#b83b26" : "#191817"} strokeWidth={activeFlow === 0 ? "4" : "2"} />
-          <path d="M 515 180 C 610 180, 610 130, 740 130" fill="none" stroke={activeFlow === 1 ? "#b83b26" : "#191817"} strokeWidth={activeFlow === 1 ? "4" : "2"} />
-          <path d="M 515 180 C 610 180, 610 230, 740 230" fill="none" stroke={activeFlow === 2 ? "#b83b26" : "#191817"} strokeWidth={activeFlow === 2 ? "4" : "2"} />
-          <path d="M 515 180 C 610 180, 610 300, 740 300" fill="none" stroke={activeFlow === 3 ? "#b83b26" : "#191817"} strokeWidth={activeFlow === 3 ? "4" : "2"} />
+          <path d="M 190 55 C 300 70, 300 180, 410 180" fill="none" stroke="var(--neo-ink)" strokeDasharray="7 6" strokeWidth="2" />
+          <path d="M 190 130 C 300 140, 300 180, 410 180" fill="none" stroke="var(--neo-ink)" strokeDasharray="7 6" strokeWidth="2" />
+          <path d="M 190 220 C 300 210, 300 180, 410 180" fill="none" stroke="var(--neo-ink)" strokeDasharray="7 6" strokeWidth="2" />
+          <path d="M 190 300 C 300 280, 300 180, 410 180" fill="none" stroke="var(--neo-ink)" strokeDasharray="7 6" strokeWidth="2" />
+          <path d="M 515 180 C 610 180, 610 55, 740 55" fill="none" stroke={activeFlow === 0 ? "var(--md-primary)" : "var(--neo-ink)"} strokeWidth={activeFlow === 0 ? "4" : "2"} />
+          <path d="M 515 180 C 610 180, 610 130, 740 130" fill="none" stroke={activeFlow === 1 ? "var(--md-primary)" : "var(--neo-ink)"} strokeWidth={activeFlow === 1 ? "4" : "2"} />
+          <path d="M 515 180 C 610 180, 610 230, 740 230" fill="none" stroke={activeFlow === 2 ? "var(--md-primary)" : "var(--neo-ink)"} strokeWidth={activeFlow === 2 ? "4" : "2"} />
+          <path d="M 515 180 C 610 180, 610 300, 740 300" fill="none" stroke={activeFlow === 3 ? "var(--md-primary)" : "var(--neo-ink)"} strokeWidth={activeFlow === 3 ? "4" : "2"} />
         </svg>
 
-        <div className="relative z-20 flex size-32 flex-col items-center justify-center gap-1 border-2 border-[#191817] bg-[#ffd45c] text-[#191817] shadow-[6px_6px_0_#191817]">
+        <div className="relative z-20 flex size-32 flex-col items-center justify-center gap-1 border-2 border-[var(--neo-ink)] bg-[var(--md-warning-container)] text-[var(--neo-ink)] shadow-[6px_6px_0_var(--neo-ink)]">
           <span className="material-symbols-outlined text-4xl">route</span>
           <span className="text-xs font-black tracking-widest uppercase">9Router</span>
         </div>
@@ -66,7 +66,7 @@ export default function FlowAnimation() {
           {PROVIDERS.map((provider, index) => (
             <div
               key={provider.id}
-              className={`min-w-[140px] border-2 border-[#191817] px-4 py-2 text-center text-xs font-black text-[#191817] shadow-[3px_3px_0_#191817] transition-transform ${provider.tone} ${activeFlow === index ? "-translate-x-1 -translate-y-1 shadow-[5px_5px_0_#191817]" : ""}`}
+              className={`min-w-[140px] border-2 border-[var(--neo-ink)] px-4 py-2 text-center text-xs font-black text-[var(--neo-ink)] shadow-[3px_3px_0_var(--neo-ink)] transition-transform ${provider.tone} ${activeFlow === index ? "-translate-x-1 -translate-y-1 shadow-[5px_5px_0_var(--neo-ink)]" : ""}`}
               title={provider.name}
             >
               {provider.name}
@@ -75,16 +75,16 @@ export default function FlowAnimation() {
         </div>
       </div>
 
-      <div className="mx-auto max-w-md border-2 border-[#191817] bg-[#fff1bf] p-5 shadow-[4px_4px_0_#191817] md:hidden">
-        <p className="mb-4 text-center text-sm font-black uppercase tracking-[0.12em] text-[#191817]">One request, routed where it fits</p>
+      <div className="mx-auto max-w-md border-2 border-[var(--neo-ink)] bg-[#fff1bf] p-5 shadow-[4px_4px_0_var(--neo-ink)] md:hidden">
+        <p className="mb-4 text-center text-sm font-black uppercase tracking-[0.12em] text-[var(--neo-ink)]">One request, routed where it fits</p>
         <div className="flex flex-col items-center gap-2">
-          <div className="w-full border-2 border-[#191817] bg-[#d9f2f4] p-3 text-center text-sm font-bold text-[#191817]">CLI tools &amp; SDKs</div>
-          <span className="material-symbols-outlined text-[#191817]">south</span>
-          <div className="w-full border-2 border-[#191817] bg-[#ffd45c] p-3 text-center text-sm font-black text-[#191817] shadow-[3px_3px_0_#191817]">9Router hub</div>
-          <span className="material-symbols-outlined text-[#191817]">south</span>
+          <div className="w-full border-2 border-[var(--neo-ink)] bg-[#d9f2f4] p-3 text-center text-sm font-bold text-[var(--neo-ink)]">CLI tools &amp; SDKs</div>
+          <span className="material-symbols-outlined text-[var(--neo-ink)]">south</span>
+          <div className="w-full border-2 border-[var(--neo-ink)] bg-[var(--md-warning-container)] p-3 text-center text-sm font-black text-[var(--neo-ink)] shadow-[3px_3px_0_var(--neo-ink)]">9Router hub</div>
+          <span className="material-symbols-outlined text-[var(--neo-ink)]">south</span>
           <div className="grid w-full grid-cols-2 gap-2">
             {PROVIDERS.map((provider) => (
-              <div key={provider.id} className={`border-2 border-[#191817] p-2 text-center text-xs font-bold text-[#191817] ${provider.tone}`}>{provider.name}</div>
+              <div key={provider.id} className={`border-2 border-[var(--neo-ink)] p-2 text-center text-xs font-bold text-[var(--neo-ink)] ${provider.tone}`}>{provider.name}</div>
             ))}
           </div>
         </div>
