@@ -1,4 +1,4 @@
-# 2026-12-02 · 15 changes
+# 2026-12-02 · 16 changes
 
 ## Features
 - **Landing**: fx-free rebuild with a fully new section structure
@@ -14,6 +14,7 @@
 ## Fixes
 - **Landing**: drop the stretched curved CTA plate, closing block back to a normal card
 - **Landing**: restore the big rounded CTA card
+- **Landing**: stop m3-v2 from painting <main> as a floating white sheet
 - **Tunnel**: only arm intentional-kill flag when a cloudflared pid exists
 - **UI**: one canonical search field on every menu (340x40, pill, 13px)
   - search/filter inputs normalised via attribute selectors: 340px flex track, 40px height, 999px radius, 13px type panel radius rules no longer swallow inputs (the 18/24px leak)

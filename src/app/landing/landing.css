@@ -229,3 +229,14 @@ html.materialyou .lp-cta-title {
   letter-spacing: -0.035em !important;
   font-weight: 700 !important;
 }
+
+
+/* the app shell paints <main> as a floating rounded white sheet (m3-v2.css);
+   on the landing the page IS the canvas, so strip that sheet away */
+html.materialyou .lp-root main {
+  background: transparent !important;
+  background-image: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
