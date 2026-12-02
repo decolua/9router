@@ -99,6 +99,16 @@ export async function verifyDashboardPassword(password) {
   const settings = await getSettings();
   const storedHash = settings?.password;
   if (storedHash) return bcrypt.compare(password, storedHash);
-  const initialPassword = process.env.INITIAL_PASSWORD || DEFAULT_PASSWORD;
-  return password === initialPassword;
+  let initialPassword = process.env.INITIAL_PASSWORD || "";
+  if (typeof WebSocketPair !== "undefined" && !initialPassword) {
+    try {
+      const { getCloudflareContext } = await import("@opennextjs/cloudflare");
+      initialPassword = getCloudflareContext()?.env?.INITIAL_PASSWORD || "";
+    } catch {}
+  }
+  if (!initialPassword && typeof WebSocketPair !== "undefined") {
+    console.error("[AUTH] Set INITIAL_PASSWORD as a Cloudflare Worker secret before enabling dashboard login.");
+    return false;
+  }
+  return password === (initialPassword || DEFAULT_PASSWORD);
 }
