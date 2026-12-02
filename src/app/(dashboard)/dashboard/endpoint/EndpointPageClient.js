@@ -1327,23 +1327,49 @@ const scopedModelPatterns =
       {/* Full-width hero, then the two readout tiles on their own row: the
           hero never shares a track with the tiles, so the heading and the
           counters keep the same width at every breakpoint. */}
-      <section className="flex min-w-0 flex-col gap-4">
-        <div className="rounded-[16px] border border-[var(--md-outline-variant)] bg-[var(--md-primary-container)] px-6 pb-6 pt-5">
-          <p className="text-[12px] font-medium uppercase leading-none tracking-[1.5px] text-[var(--md-on-surface-variant)]">Traffic desk / 01</p>
-          <p className="mt-4 max-w-[600px] text-[15px] font-normal leading-[1.5] text-[var(--md-on-surface-variant)]">
-            Set the address clients call, decide whether requests need a key, and issue scoped credentials.
+      <section className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <div className="relative overflow-hidden rounded-[26px] bg-[var(--md-primary-container)] px-6 py-6">
+          <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-16 h-44 w-44 rounded-full bg-[var(--md-primary)] opacity-[0.08]" />
+          <p className="text-[11px] font-semibold uppercase leading-none tracking-[0.16em] text-[var(--md-on-primary-container)]">
+            Traffic desk
           </p>
-        </div>
-        <div className="grid min-w-0 grid-cols-[1.04fr_1fr] gap-[10px] sm:gap-[14px]">
-          <div className="flex min-h-[141px] min-w-0 flex-col rounded-[16px] border border-[var(--md-outline-variant)] bg-[var(--md-tertiary-container)] px-4 py-5 shadow-[8px_8px_0_var(--neo-ink)] sm:px-6">
-            <span className="text-[12px] font-medium uppercase leading-none tracking-[1.5px] text-[#222222]">Access keys</span>
-            <strong className="mt-[18px] text-[40px] font-bold leading-none tabular-nums text-black">{keys.length}</strong>
-            <span className="mt-5 text-[14px] font-normal leading-none text-[#222222]">issued on this instance</span>
+          <h3 className="mt-3 max-w-[22ch] text-[26px] font-semibold leading-[1.15] tracking-[-0.02em] text-[var(--md-on-primary-container)]">
+            One address your clients call.
+          </h3>
+          <p className="mt-3 max-w-[46ch] text-[13.5px] leading-relaxed text-[var(--md-on-primary-container)] opacity-80">
+            Set the URL, decide whether requests need a key, and issue scoped credentials.
+          </p>
+          <div className="mt-5 flex flex-wrap gap-2">
+            <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[var(--md-surface-container-lowest)] px-3 font-mono text-[11px] font-semibold text-[var(--md-on-surface)]">
+              <span className="material-symbols-outlined text-[14px]">link</span>
+              {currentEndpoint}
+            </span>
+            <span className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[11px] font-semibold ${requireApiKey ? "bg-[var(--md-secondary-container)] text-[var(--md-on-secondary-container)]" : "bg-[var(--md-tertiary-container)] text-[var(--md-on-tertiary-container)]"}`}>
+              <span className="material-symbols-outlined text-[14px]">{requireApiKey ? "key" : "lock_open"}</span>
+              {requireApiKey ? "key required" : "open mode"}
+            </span>
           </div>
-          <div className="flex min-h-[141px] min-w-0 flex-col rounded-[16px] border border-[var(--md-outline-variant)] bg-[var(--md-secondary-container)] px-4 py-5 shadow-[8px_8px_0_var(--neo-ink)] sm:px-6">
-            <span className="text-[12px] font-medium uppercase leading-none tracking-[1.5px] text-[#222222]">Request gate</span>
-            <strong className="mt-[18px] break-words text-[20px] font-bold uppercase leading-[1.2] text-black sm:text-[22px]">{requireApiKey ? "KEY REQUIRED" : "OPEN MODE"}</strong>
-            <span className="mt-5 text-[14px] font-normal leading-none text-[#222222]">{requireApiKey ? "unkeyed requests rejected" : "key checks are optional"}</span>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+          <div className="flex items-center gap-4 rounded-[26px] bg-[var(--md-surface-container-low)] px-5 py-4">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--md-tertiary-container)] text-[var(--md-on-tertiary-container)]">
+              <span className="material-symbols-outlined text-[20px]">vpn_key</span>
+            </span>
+            <span className="min-w-0">
+              <strong className="block text-[26px] font-semibold leading-none tabular-nums text-[var(--neo-ink)]">{keys.length}</strong>
+              <span className="mt-1 block text-[12px] text-[var(--md-on-surface-variant)]">access keys issued</span>
+            </span>
+          </div>
+          <div className="flex items-center gap-4 rounded-[26px] bg-[var(--md-surface-container-low)] px-5 py-4">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--md-secondary-container)] text-[var(--md-on-secondary-container)]">
+              <span className="material-symbols-outlined text-[20px]">speed</span>
+            </span>
+            <span className="min-w-0">
+              <strong className="block truncate text-[15px] font-semibold leading-tight text-[var(--neo-ink)]">
+                {requireApiKey ? "Unkeyed requests rejected" : "Key checks optional"}
+              </strong>
+              <span className="mt-1 block text-[12px] text-[var(--md-on-surface-variant)]">request gate policy</span>
+            </span>
           </div>
         </div>
       </section>

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useNotificationStore } from "@/store/notificationStore";
 import Sidebar from "../Sidebar";
 import Header from "../Header";
+import PageBanner from "../PageBanner";
 import WelcomeModal from "../WelcomeModal";
 import UpdateBanner from "../UpdateBanner";
 
@@ -122,6 +123,7 @@ export default function DashboardLayout({ children }) {
             {/* Banner lives inside the scroll container: it scrolls with the page
                 and inherits this page's padding, instead of floating above it.
                 Hidden in fullscreen chat, where a full-width block breaks flow. */}
+            {pathname === "/dashboard/basic-chat" ? null : <PageBanner />}
             {pathname === "/dashboard/basic-chat" ? null : <UpdateBanner />}
             {children}
           </div>

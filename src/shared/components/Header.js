@@ -13,13 +13,17 @@ import { MEDIA_PROVIDER_KINDS, AI_PROVIDERS } from "@/shared/constants/providers
 import { getProviderIconSrc } from "@/shared/utils/providerIcon";
 import { translate } from "@/i18n/runtime";
 
-const getPageInfo = (pathname) => {
+// Legacy short routes (/media-providers/web) share the canonical kind ids so the
+// page banner never falls back to a raw slug for a title.
+const KIND_ALIAS = { web: "webSearch", search: "webSearch", fetch: "webFetch" };
+
+export const getPageInfo = (pathname) => {
   if (!pathname) return { title: "", description: "", breadcrumbs: [] };
 
   // Media provider detail: /dashboard/media-providers/[kind]/[id]
   const mediaDetailMatch = pathname.match(/\/media-providers\/([^/]+)\/([^/]+)$/);
   if (mediaDetailMatch) {
-    const kindId = mediaDetailMatch[1];
+    const kindId = KIND_ALIAS[mediaDetailMatch[1]] || mediaDetailMatch[1];
     const providerId = mediaDetailMatch[2];
     const kindConfig = MEDIA_PROVIDER_KINDS.find((k) => k.id === kindId);
     const provider = AI_PROVIDERS[providerId];
@@ -37,7 +41,7 @@ const getPageInfo = (pathname) => {
   // Media provider kind: /dashboard/media-providers/[kind]
   const mediaKindMatch = pathname.match(/\/media-providers\/([^/]+)$/);
   if (mediaKindMatch) {
-    const kindId = mediaKindMatch[1];
+    const kindId = KIND_ALIAS[mediaKindMatch[1]] || mediaKindMatch[1];
     const kindConfig = MEDIA_PROVIDER_KINDS.find((k) => k.id === kindId);
     return {
       title: kindConfig?.label || kindId,

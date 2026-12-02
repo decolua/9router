@@ -1,10 +1,13 @@
-# 2026-12-02 · 5 changes
+# 2026-12-02 · 6 changes
 
 ## Features
 - **Theme**: compact M3 density — tighter spacing, wider rails, denser dashboard shell
 - **Theme**: migrate whole UI from neobrutalism to Material You (M3)
   - add src/shared/styles/material-you.css: M3 color roles, tonal surfaces, shape scale (8/12/16/24/28) and soft elevation, scoped to html.materialyou switch theme id to 'materialyou' across theme store, provider, layout ...
 - **UI**: one page skeleton for every menu — single 22px title from the app bar, dead duplicate h1s removed, 80rem measure, 36px controls, unified h1/h2/h3 scale
+- **UI**: total layout overhaul — floating tonal shell, page banners, restructured endpoint hero, borderless surfaces
+  - new third style layer src/shared/styles/m3-v2.css (editorial landing scale, pill controls, 26/24px floating rails)
+  - PageBanner mounted in dashboard layout: every menu now opens with a tonal banner instead of a topbar title endpoint hero rebuilt as copy-left / metric-right split; ...
 
 ## Fixes
 - **Tunnel**: only arm intentional-kill flag when a cloudflared pid exists

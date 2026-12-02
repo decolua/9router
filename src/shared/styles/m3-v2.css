@@ -1,0 +1,285 @@
+/* ==========================================================================
+   M3 EXPRESSIVE V2  —  second-generation shell for 9router
+   Loaded after material-you.css. It does three things the previous layer
+   could not:
+     1. removes every hairline (no 1px/2px strokes anywhere in the app),
+     2. turns the shell into floating tonal surfaces (rail + canvas + banner),
+     3. gives every menu the same anatomy: banner → toolbar → block stack,
+        so no page can look like it belongs to a different product.
+   Only the token names from material-you.css are used here.
+   ========================================================================== */
+
+html.materialyou {
+  --v2-r-rail: 26px;
+  --v2-r-panel: 24px;
+  --v2-r-control: 999px;
+  --v2-r-field: 14px;
+  --v2-gap: 14px;
+  --v2-pad: 18px;
+  --v2-ink: #1c1b1f;
+  --v2-muted: #49454f;
+  --v2-container: var(--md-surface-container-lowest, #ffffff);
+  --v2-fill: var(--md-surface-container-low, #f3edf7);
+  --v2-fill-strong: var(--md-surface-container, #ece6f0);
+  --v2-tint: var(--md-primary-container, #eaddff);
+  --v2-accent: var(--md-primary, #6750a4);
+}
+
+/* --------------------------------------------------------------------------
+   1. ZERO HAIRLINES
+   Every stroke in the product goes away — cards, tables, dividers, rails.
+   Structure is carried by tonal fill steps and radius instead. Spinners keep
+   their ring because they are drawn with borders and would disappear.
+   -------------------------------------------------------------------------- */
+html.materialyou body *,
+html.materialyou main *,
+html.materialyou .neo-sidebar *,
+html.materialyou header *,
+html.materialyou .landing * {
+  border-width: 0 !important;
+  border-style: solid !important;
+}
+/* Every actionable control is a pill; only inputs/fields stay at 14px so the
+   two families never look like leftovers of the old square neobrutalist kit. */
+html.materialyou main button,
+html.materialyou main .neo-button,
+html.materialyou main [role="button"],
+html.materialyou header button,
+html.materialyou .neo-sidebar button {
+  border-radius: 999px !important;
+}
+
+/* Landing hero keeps an editorial headline even though the dashboard title
+   scale is 22px — the marketing page needs its own display size. */
+html.materialyou [data-hero] h1 {
+  font-size: clamp(34px, 4.1vw, 54px) !important;
+  line-height: 1.04 !important;
+  letter-spacing: -0.032em !important;
+  font-weight: 700 !important;
+}
+html.materialyou [data-hero] p { max-width: 46ch; }
+
+html.materialyou .provider-logo-frame {
+  border: 0 !important;
+  border-radius: 24% !important;
+  background: #fff !important;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.10) !important;
+}
+html.materialyou a:hover > .provider-logo-frame,
+html.materialyou .provider-row:hover .provider-logo-frame { transform: none !important; box-shadow: 0 2px 6px rgb(0 0 0 / 0.16) !important; }
+
+html.materialyou main .animate-spin,
+html.materialyou main .animate-spin *,
+html.materialyou .animate-ping,
+html.materialyou .animate-ping * {
+  border-width: 2px !important;
+  border-style: solid !important;
+}
+html.materialyou main hr { display: none !important; }
+html.materialyou main *:focus-visible { outline: 2px solid var(--v2-accent) !important; outline-offset: 2px; }
+
+/* --------------------------------------------------------------------------
+   2. FLOATING SHELL
+   Sidebar = inset tonal rail. Canvas = elevated sheet. Top bar = transparent
+   strip that belongs to the canvas, with the title reduced to an eyebrow so
+   the page itself owns the headline.
+   -------------------------------------------------------------------------- */
+html.materialyou .neo-shell { background: var(--v2-fill) !important; padding: 10px; gap: 10px; }
+
+html.materialyou .neo-sidebar {
+  width: 15.5rem !important;
+  margin: 0 !important;
+  border-radius: var(--v2-r-rail) !important;
+  background: var(--v2-container) !important;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 8px 24px -12px rgb(0 0 0 / 0.18) !important;
+  overflow: hidden;
+}
+html.materialyou .neo-sidebar [class*="rounded"] { border-radius: 999px !important; }
+html.materialyou .neo-sidebar nav { padding: 0.75rem 0.75rem !important; gap: 2px !important; }
+
+html.materialyou main.neo-canvas,
+html.materialyou main {
+  border-radius: var(--v2-r-rail) !important;
+  background: var(--v2-container) !important;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 12px 32px -20px rgb(0 0 0 / 0.22) !important;
+  overflow: hidden;
+}
+html.materialyou main .landing-grid { display: none !important; }
+
+/* top bar: 64px, no stroke, title demoted to breadcrumb */
+html.materialyou header {
+  min-height: 60px !important;
+  padding: 0 16px !important;
+  background: linear-gradient(180deg, var(--v2-container) 70%, rgb(255 255 255 / 0));
+}
+html.materialyou header h1 { font-size: 0.8125rem !important; font-weight: 600 !important; color: var(--v2-muted) !important; letter-spacing: 0 !important; }
+html.materialyou header [class*="size-8"] { border-radius: 999px !important; background: var(--v2-fill) !important; }
+
+/* --------------------------------------------------------------------------
+   3. PAGE BANNER  (rendered by DashboardLayout → PageBanner)
+   Owns the headline for every menu, so the app bar can stay a utility strip.
+   -------------------------------------------------------------------------- */
+html.materialyou .v2-banner {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 22px 24px 20px;
+  margin: 0 0 var(--v2-gap) 0;
+  border-radius: var(--v2-r-panel);
+  background:
+    radial-gradient(120% 160% at 0% 0%, var(--v2-tint) 0%, transparent 62%),
+    linear-gradient(90deg, var(--v2-fill-strong) 0%, var(--v2-fill) 100%);
+  overflow: hidden;
+}
+html.materialyou .v2-banner::after {
+  content: "";
+  position: absolute;
+  right: -60px;
+  top: -70px;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: var(--v2-accent);
+  opacity: 0.06;
+  pointer-events: none;
+}
+html.materialyou .v2-banner-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--md-on-surface-variant, #49454f);
+}
+html.materialyou .v2-banner-title {
+  margin: 6px 0 0;
+  font-size: 1.75rem;
+  line-height: 1.15;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--v2-ink);
+}
+html.materialyou .v2-banner-desc {
+  margin: 6px 0 0;
+  max-width: 52ch;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--v2-muted);
+}
+html.materialyou .v2-banner-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+html.materialyou .v2-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.72);
+  color: var(--v2-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+html.materialyou .v2-chip--accent { background: var(--v2-accent); color: #fff; }
+
+/* --------------------------------------------------------------------------
+   4. PANELS → tonal sheets, never outlined boxes
+   -------------------------------------------------------------------------- */
+html.materialyou main .neo-panel,
+html.materialyou main [class*="rounded-[var(--r-card)]"],
+html.materialyou main [class*="bg-surface"][class*="rounded"] {
+  border-radius: var(--v2-r-panel) !important;
+  background: var(--v2-fill) !important;
+  box-shadow: none !important;
+  padding: var(--v2-pad) !important;
+}
+html.materialyou main .neo-panel .neo-panel,
+html.materialyou main .neo-panel [class*="bg-surface"] {
+  background: var(--v2-container) !important;
+  border-radius: 18px !important;
+}
+
+/* --------------------------------------------------------------------------
+   5. CONTROLS → pills and tonal fields, one height
+   -------------------------------------------------------------------------- */
+html.materialyou main button,
+html.materialyou main a[class*="h-"],
+html.materialyou main [role="button"] {
+  border-radius: var(--v2-r-control) !important;
+}
+html.materialyou main button:not([class*="bg-primary"]):not([class*="bg-brand"]):not([class*="bg-red"]):not([class*="bg-emerald"]):not([class*="bg-rose"]):not(.v2-chip),
+html.materialyou main a[class*="h-"]:not([class*="bg-primary"]):not([class*="bg-brand"]) {
+  background: var(--v2-fill-strong);
+  color: var(--v2-ink);
+}
+html.materialyou main input,
+html.materialyou main textarea,
+html.materialyou main select {
+  border-radius: var(--v2-r-field) !important;
+  background: var(--v2-fill) !important;
+  box-shadow: none !important;
+}
+html.materialyou main input:focus,
+html.materialyou main textarea:focus,
+html.materialyou main select:focus {
+  background: var(--v2-container) !important;
+  outline: 2px solid var(--v2-accent) !important;
+  outline-offset: -1px;
+}
+
+/* --------------------------------------------------------------------------
+   6. TABLES → zebra fill, no rules
+   -------------------------------------------------------------------------- */
+html.materialyou main table thead { background: var(--v2-fill-strong) !important; }
+html.materialyou main table thead th { font-size: 11px !important; letter-spacing: 0.06em; text-transform: uppercase; color: var(--v2-muted); }
+html.materialyou main table tbody tr:nth-child(even) { background: var(--v2-fill) !important; }
+html.materialyou main table tbody tr:hover { background: var(--v2-tint) !important; }
+html.materialyou main table td, html.materialyou main table th { padding-top: 10px !important; padding-bottom: 10px !important; }
+
+/* --------------------------------------------------------------------------
+   7. BLOCK RHYTHM
+   -------------------------------------------------------------------------- */
+html.materialyou main .v2-stack { display: flex; flex-direction: column; gap: var(--v2-gap); }
+html.materialyou main .v2-grid { display: grid; gap: var(--v2-gap); grid-template-columns: repeat(12, minmax(0, 1fr)); }
+@media (max-width: 1100px) { html.materialyou main .v2-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@media (max-width: 640px) { html.materialyou main .v2-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* --------------------------------------------------------------------------
+   8. LANDING → same language, no stickers
+   -------------------------------------------------------------------------- */
+html.materialyou .landing .material-symbols-outlined { font-size: 20px; }
+html.materialyou .landing h1, html.materialyou .landing h2 { letter-spacing: -0.03em !important; }
+html.materialyou .landing section { padding-left: 24px; padding-right: 24px; }
+html.materialyou .landing .v2-band {
+  border-radius: 32px;
+  background: var(--v2-fill);
+  margin: 0 16px;
+  padding: 56px 24px;
+}
+html.materialyou .landing a[class*="h-14"], html.materialyou .landing button[class*="h-14"] {
+  border-radius: 999px !important;
+  height: 52px !important;
+  font-weight: 650 !important;
+  letter-spacing: -0.01em;
+}
+
+/* ============================================================
+   FINAL PASS — control shape lock (must stay last in the file)
+   ============================================================ */
+html.materialyou main button:not(.v2-square),
+html.materialyou main .neo-button,
+html.materialyou main [role="button"]:not(.v2-square),
+html.materialyou header button,
+html.materialyou .neo-sidebar button,
+html.materialyou .v2-banner button {
+  border-radius: 999px !important;
+}
+html.materialyou main input,
+html.materialyou main textarea,
+html.materialyou main select {
+  border-radius: 14px !important;
+}
