@@ -1,4 +1,4 @@
-import { proxy as dashboardProxy, isAuthenticated } from "./dashboardGuard";
+import { NextResponse } from "next/server";
 import {
   sessionFromRequest,
   isAccountProxyPath,
@@ -22,6 +22,13 @@ export default async function proxy(request) {
   const cookies = request.headers.get("cookie") || "";
   const hasSessionCookie = cookies.includes("9r_mimo_login=");
   const { pathname } = request.nextUrl;
+
+  // Health checks must not load dashboardGuard or its database dependency graph.
+  // This endpoint is intentionally public and database-independent.
+  if (pathname === "/api/health") return NextResponse.next();
+
+  // Load the Node/database-backed dashboard guard only for routes that need it.
+  const { proxy: dashboardProxy, isAuthenticated } = await import("./dashboardGuard");
   if (hasSessionCookie && !(await isAuthenticated(request))) {
     // Forged or stale session cookie without dashboard auth — drop it early.
     const res = await dashboardProxy(request);
