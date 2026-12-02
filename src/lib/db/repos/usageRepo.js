@@ -272,13 +272,7 @@ export async function saveRequestUsage(entry) {
           await db.run(`UPDATE usageHistory SET endpoint = ? WHERE id = ?`, [entry.endpoint, existing.id]);
         }
       } else {
-        const dateKey = getLocalDateKey(entry.timestamp);
-        const row = await db.get(`SELECT data FROM usageDaily WHERE dateKey = ?`, [dateKey]);
-        const day = row ? parseJson(row.data, {}) : {
-          requests: 0, promptTokens: 0, completionTokens: 0, cost: 0,
-          byProvider: {}, byModel: {}, byAccount: {}, byApiKey: {}, byEndpoint: {},
-        };
-        aggregateEntryToDay(day, entry);
+        // Persist the immutable history row and lifetime counter atomically.
         await db.batch([
           {
             sql: `INSERT INTO usageHistory(timestamp, provider, model, connectionId, apiKey, endpoint, promptTokens, completionTokens, cost, status, tokens, meta) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -288,14 +282,36 @@ export async function saveRequestUsage(entry) {
               stringifyJson(tokens), stringifyJson({})],
           },
           {
-            sql: `INSERT INTO usageDaily(dateKey, data) VALUES(?, ?) ON CONFLICT(dateKey) DO UPDATE SET data = excluded.data`,
-            params: [dateKey, stringifyJson(day)],
-          },
-          {
             sql: `INSERT INTO _meta(key, value) VALUES('totalRequestsLifetime', '1')
                   ON CONFLICT(key) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT)`,
           },
         ]);
+
+        // Optimistic compare-and-swap prevents concurrent requests from losing
+        // increments in the JSON daily aggregate.
+        const dateKey = getLocalDateKey(entry.timestamp);
+        let dailySaved = false;
+        for (let attempt = 0; attempt < 10 && !dailySaved; attempt++) {
+          const row = await db.get(`SELECT data FROM usageDaily WHERE dateKey = ?`, [dateKey]);
+          const day = row ? parseJson(row.data, {}) : {
+            requests: 0, promptTokens: 0, completionTokens: 0, cost: 0,
+            byProvider: {}, byModel: {}, byAccount: {}, byApiKey: {}, byEndpoint: {},
+          };
+          aggregateEntryToDay(day, entry);
+          const result = row
+            ? await db.run(
+                `UPDATE usageDaily SET data = ? WHERE dateKey = ? AND data = ?`,
+                [stringifyJson(day), dateKey, row.data]
+              )
+            : await db.run(
+                `INSERT INTO usageDaily(dateKey, data) VALUES(?, ?) ON CONFLICT(dateKey) DO NOTHING`,
+                [dateKey, stringifyJson(day)]
+              );
+          dailySaved = result?.meta?.changes > 0;
+        }
+        if (!dailySaved) {
+          console.error("[usageRepo] Daily aggregate CAS retry limit reached; history row was saved.");
+        }
         inserted = true;
       }
     } else {
