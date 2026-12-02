@@ -1,0 +1,28 @@
+name: Cloudflare Workers build
+
+on:
+  push:
+    branches:
+      - cloudflare-port
+  pull_request:
+    branches:
+      - cloudflare-port
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build OpenNext for Cloudflare
+        run: npx opennextjs-cloudflare build
+      - name: Validate Worker bundle
+        run: npx wrangler deploy --dry-run --outdir=dist
