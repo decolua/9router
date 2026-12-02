@@ -89,6 +89,8 @@ export const TABLES = {
       accessAllow: "TEXT",
       // Per-key usage limits (JSON { daily, weekly, monthly }); NULL = unlimited.
       usageLimits: "TEXT",
+      // Manual per-period usage resets (JSON { daily?, weekly?, monthly? } ISO); NULL = none.
+      usageResets: "TEXT",
     },
     indexes: ["CREATE INDEX IF NOT EXISTS idx_ak_key ON apiKeys(key)"],
   },

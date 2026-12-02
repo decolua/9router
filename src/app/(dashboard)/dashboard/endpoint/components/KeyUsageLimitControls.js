@@ -60,13 +60,24 @@ function usageColorClass(used, max) {
   return "text-text-muted";
 }
 
-export default function KeyUsageLimitControls({ apiKey, onSave }) {
+export default function KeyUsageLimitControls({ apiKey, onSave, onResetUsage }) {
   const limits = apiKey.usageLimits || {};
   const hasLimits = Object.keys(limits).length > 0;
   const [enabled, setEnabled] = useState(hasLimits);
   const [draft, setDraft] = useState(() => limitsToDraft(limits));
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [resetting, setResetting] = useState("");
+
+  const handleReset = async (period) => {
+    const label = KEY_USAGE_PERIOD_LABELS[period].toLowerCase();
+    if (!window.confirm(`Reset ${label} usage for "${apiKey.name || apiKey.id}"? The ${label} counter restarts from now (usage history is kept).`)) return;
+    setResetting(period);
+    setError("");
+    const err = await onResetUsage(period);
+    if (err) setError(err);
+    setResetting("");
+  };
 
   const save = async (nextLimits) => {
     setSaving(true);
@@ -103,9 +114,22 @@ export default function KeyUsageLimitControls({ apiKey, onSave }) {
               <div key={period} className="rounded-lg border border-black/5 dark:border-white/5 p-2">
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-xs font-medium">{KEY_USAGE_PERIOD_LABELS[period]}</span>
-                  {usage?.resetAt && (
-                    <span className="text-[11px] text-text-muted">Resets {new Date(usage.resetAt).toLocaleString()}</span>
-                  )}
+                  <div className="flex items-center gap-2">
+                    {usage?.resetAt && (
+                      <span className="text-[11px] text-text-muted">Resets {new Date(usage.resetAt).toLocaleString()}</span>
+                    )}
+                    {rule && usage && onResetUsage && (
+                      <button
+                        type="button"
+                        onClick={() => handleReset(period)}
+                        disabled={!!resetting}
+                        data-testid={`reset-usage-${period}`}
+                        className="text-[11px] px-2 py-0.5 rounded-md border border-black/10 dark:border-white/10 hover:border-primary hover:text-primary disabled:opacity-50"
+                      >
+                        {resetting === period ? "Resetting..." : "Reset usage"}
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {KEY_USAGE_METRICS.map((metric) => {
@@ -154,4 +178,5 @@ KeyUsageLimitControls.propTypes = {
     usage: PropTypes.object,
   }).isRequired,
   onSave: PropTypes.func.isRequired,
+  onResetUsage: PropTypes.func,
 };

@@ -3,6 +3,7 @@ import { deleteApiKey, getApiKeyById, updateApiKey } from "@/lib/localDb";
 import { validateKeyAccessInput } from "@/shared/utils/keyAccess.js";
 import { validateUsageLimitsInput } from "@/shared/utils/keyUsageLimit.js";
 import { getKeyUsageSnapshot } from "@/lib/keyUsageLimit.js";
+import { KEY_USAGE_PERIODS } from "@/shared/constants/keyUsageLimit.js";
 
 // GET /api/keys/[id] - Get single key
 export async function GET(request, { params }) {
@@ -24,7 +25,7 @@ export async function PUT(request, { params }) {
   try {
     const { id } = await params;
     const body = await request.json();
-    const { isActive, access, usageLimits } = body;
+    const { isActive, access, usageLimits, resetUsage } = body;
 
     const existing = await getApiKeyById(id);
     if (!existing) {
@@ -42,6 +43,12 @@ export async function PUT(request, { params }) {
       const checked = validateUsageLimitsInput(usageLimits);
       if (!checked.ok) return NextResponse.json({ error: checked.error }, { status: 400 });
       updateData.usageLimits = checked.value;
+    }
+    if (resetUsage !== undefined) {
+      if (!KEY_USAGE_PERIODS.includes(resetUsage)) {
+        return NextResponse.json({ error: `resetUsage must be one of ${KEY_USAGE_PERIODS.join(", ")}` }, { status: 400 });
+      }
+      updateData.usageResets = { ...(existing.usageResets || {}), [resetUsage]: new Date().toISOString() };
     }
 
     const updated = await updateApiKey(id, updateData);

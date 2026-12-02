@@ -87,4 +87,23 @@ describe("key usage limit DB check", () => {
     const reloaded = await db.getApiKeyById(created.id);
     expect(reloaded.usageLimits).toEqual({ daily: { maxTokens: 40 } });
   });
+
+  it("manual reset restarts the period counter without deleting history", async () => {
+    const created = await db.createApiKey("reset-me", "machine-1");
+    await db.updateApiKey(created.id, { usageLimits: { weekly: { maxTokens: 40 } } });
+    await db.saveRequestUsage({ provider: "openai", model: "gpt-4", apiKey: created.key, tokens: { prompt_tokens: 30, completion_tokens: 10 } });
+
+    const { checkKeyUsageLimit, getKeyUsageSnapshot } = await import("@/lib/keyUsageLimit.js");
+    expect(await checkKeyUsageLimit(created.key)).toMatchObject({ period: "weekly", used: 40 });
+
+    await new Promise((r) => setTimeout(r, 5));
+    const updated = await db.updateApiKey(created.id, { usageResets: { weekly: new Date().toISOString() } });
+    expect(Object.keys(updated.usageResets)).toEqual(["weekly"]);
+    expect(await checkKeyUsageLimit(created.key)).toBeNull();
+    expect((await getKeyUsageSnapshot(updated)).weekly).toMatchObject({ inputTokens: 0, outputTokens: 0 });
+
+    // History is kept: an unreset query from the period start still sees it.
+    const raw = await db.getApiKeyUsageByPeriods(created.key, { weekly: getPeriodStart("weekly") });
+    expect(raw.weekly).toMatchObject({ inputTokens: 30, outputTokens: 10 });
+  });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useSyncExternalStore } from "react";
 import PropTypes from "prop-types";
 import { Card, Button, Input, Modal, CardSkeleton, Toggle, ConfirmModal } from "@/shared/components";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
@@ -20,6 +20,13 @@ import Tooltip from "./components/Tooltip";
 import SecurityWarning from "./components/SecurityWarning";
 import KeyAccessControls from "./components/KeyAccessControls";
 import KeyUsageLimitControls from "./components/KeyUsageLimitControls";
+
+const LOCAL_HOSTNAMES = ["localhost", "127.0.0.1", "::1"];
+const subscribeNoop = () => () => {};
+const getIsRemoteHost = () => !LOCAL_HOSTNAMES.includes(window.location.hostname);
+const getIsRemoteHostServer = () => false;
+const getBaseUrl = () => `${window.location.origin}/v1`;
+const getBaseUrlServer = () => "/v1";
 export default function APIPageClient({ machineId }) {
   const [keys, setKeys] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -81,11 +88,7 @@ export default function APIPageClient({ machineId }) {
   const [visibleKeys, setVisibleKeys] = useState(new Set());
 
   // Client-side local/remote detection (UI hint only, not a security gate)
-  const [isRemoteHost, setIsRemoteHost] = useState(false);
-  useEffect(() => {
-    if (typeof window !== "undefined")
-      setIsRemoteHost(!["localhost", "127.0.0.1", "::1"].includes(window.location.hostname));
-  }, []);
+  const isRemoteHost = useSyncExternalStore(subscribeNoop, getIsRemoteHost, getIsRemoteHostServer);
 
   const { copied, copy } = useCopyToClipboard();
 
@@ -99,29 +102,6 @@ export default function APIPageClient({ machineId }) {
   useEffect(() => {
     if (tsLogRef.current) tsLogRef.current.scrollTop = tsLogRef.current.scrollHeight;
   }, [tsInstallLog]);
-
-  useEffect(() => {
-    fetchData();
-    loadSettings();
-  }, []);
-
-  // Status poll: only while degraded (not yet reachable). Stop once healthy to avoid spam.
-  // Visibility re-check: refresh once when tab becomes visible.
-  useEffect(() => {
-    const anyEnabled = tunnelEnabled || tsEnabled;
-    if (!anyEnabled) return;
-    const tunnelHealthy = !tunnelEnabled || tunnelReachable;
-    const tsHealthy = !tsEnabled || tsReachable;
-    const allHealthy = tunnelHealthy && tsHealthy;
-    const onVisible = () => { if (!document.hidden) syncTunnelStatus(); };
-    document.addEventListener("visibilitychange", onVisible);
-    if (allHealthy) return () => document.removeEventListener("visibilitychange", onVisible);
-    const timer = setInterval(() => { if (!document.hidden) syncTunnelStatus(); }, STATUS_POLL_FAST_MS);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", onVisible);
-    };
-  }, [tunnelEnabled, tsEnabled, tunnelReachable, tsReachable]);
 
   // Browser-side periodic ping: probes tunnel/tailscale URLs directly so UI stays
   // "reachable" even when backend DNS (1.1.1.1) hiccups on *.ts.net or *.trycloudflare.com.
@@ -194,8 +174,8 @@ export default function APIPageClient({ machineId }) {
     } catch { /* ignore poll errors */ }
   };
 
+  // Mount-only; tunnelChecking already starts true.
   const loadSettings = async () => {
-    setTunnelChecking(true);
     try {
       const [settingsData, statusRes] = await Promise.all([
         useSettingsStore.getState().fetchSettings(),
@@ -275,6 +255,33 @@ export default function APIPageClient({ machineId }) {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    // Both are async and set state only after awaited fetches (not synchronously in the effect).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchData();
+    loadSettings();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only initial load
+  }, []);
+
+  // Status poll: only while degraded (not yet reachable). Stop once healthy to avoid spam.
+  // Visibility re-check: refresh once when tab becomes visible.
+  useEffect(() => {
+    const anyEnabled = tunnelEnabled || tsEnabled;
+    if (!anyEnabled) return;
+    const tunnelHealthy = !tunnelEnabled || tunnelReachable;
+    const tsHealthy = !tsEnabled || tsReachable;
+    const allHealthy = tunnelHealthy && tsHealthy;
+    const onVisible = () => { if (!document.hidden) syncTunnelStatus(); };
+    document.addEventListener("visibilitychange", onVisible);
+    if (allHealthy) return () => document.removeEventListener("visibilitychange", onVisible);
+    const timer = setInterval(() => { if (!document.hidden) syncTunnelStatus(); }, STATUS_POLL_FAST_MS);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- syncTunnelStatus is recreated each render; re-run only on status changes
+  }, [tunnelEnabled, tsEnabled, tunnelReachable, tsReachable]);
 
   // u2500u2500u2500 Cloudflare Tunnel handlers
   // Ping tunnel health until reachable. Race multiple URLs (shortlink + direct) — 1 OK is enough.
@@ -696,6 +703,24 @@ export default function APIPageClient({ machineId }) {
   };
 
   // Save a key's usage limits (null = remove all). Returns an error string or null.
+  const handleResetKeyUsage = async (id, period) => {
+    try {
+      const res = await fetch(`/api/keys/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ resetUsage: period }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.key) {
+        setKeys(prev => prev.map(k => k.id === id ? { ...k, usageResets: data.key.usageResets, usage: data.key.usage } : k));
+        return null;
+      }
+      return data.error || `Failed to reset usage (${res.status})`;
+    } catch (e) {
+      return e.message || "Failed to reset usage";
+    }
+  };
+
   const handleUpdateKeyUsageLimits = async (id, usageLimits) => {
     try {
       const res = await fetch(`/api/keys/${id}`, {
@@ -729,14 +754,8 @@ export default function APIPageClient({ machineId }) {
     });
   };
 
-  const [baseUrl, setBaseUrl] = useState("/v1");
-
-  // Hydration fix: Only access window on client side
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      setBaseUrl(`${window.location.origin}/v1`);
-    }
-  }, []);
+  // Hydration-safe: "/v1" on the server, real origin on the client.
+  const baseUrl = useSyncExternalStore(subscribeNoop, getBaseUrl, getBaseUrlServer);
 
   if (loading) {
     return (
@@ -1092,6 +1111,7 @@ export default function APIPageClient({ machineId }) {
                   <KeyUsageLimitControls
                     apiKey={key}
                     onSave={(usageLimits) => handleUpdateKeyUsageLimits(key.id, usageLimits)}
+                    onResetUsage={(period) => handleResetKeyUsage(key.id, period)}
                   />
                 </div>
                 <div className="flex items-center gap-2 shrink-0 pt-0.5">

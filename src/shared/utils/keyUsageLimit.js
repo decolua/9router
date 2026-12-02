@@ -130,3 +130,37 @@ export function findExceededLimit(limits, usageByPeriod) {
   }
   return null;
 }
+
+/**
+ * Manual usage resets: { daily?: ISO, weekly?: ISO, monthly?: ISO }. A reset
+ * moves the counting start of that period forward to the reset moment (history
+ * is kept); it lapses naturally once the period rolls over.
+ */
+export function usageResetsFromColumn(col) {
+  if (typeof col !== "string" || !col) return {};
+  try {
+    const parsed = JSON.parse(col);
+    const out = {};
+    for (const period of KEY_USAGE_PERIODS) {
+      const v = parsed?.[period];
+      if (typeof v === "string" && !Number.isNaN(Date.parse(v))) out[period] = v;
+    }
+    return out;
+  } catch { return {}; }
+}
+
+export function usageResetsToColumn(resets) {
+  const out = {};
+  for (const period of KEY_USAGE_PERIODS) {
+    const v = resets?.[period];
+    if (typeof v === "string" && !Number.isNaN(Date.parse(v))) out[period] = v;
+  }
+  return Object.keys(out).length ? JSON.stringify(out) : null;
+}
+
+/** Counting start of the current period: max(period start, manual reset). */
+export function getEffectivePeriodStart(period, now = new Date(), resets = {}) {
+  const start = getPeriodStart(period, now);
+  const resetAt = resets?.[period] ? new Date(resets[period]) : null;
+  return resetAt && resetAt > start && resetAt <= now ? resetAt : start;
+}

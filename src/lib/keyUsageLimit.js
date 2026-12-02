@@ -4,7 +4,7 @@
 import { getApiKeyByKey } from "@/lib/db/repos/apiKeysRepo.js";
 import { getApiKeyUsageByPeriods } from "@/lib/db/repos/usageRepo.js";
 import { KEY_USAGE_PERIODS } from "@/shared/constants/keyUsageLimit.js";
-import { getPeriodStart, getPeriodEnd, hasUsageLimits, findExceededLimit } from "@/shared/utils/keyUsageLimit.js";
+import { getEffectivePeriodStart, getPeriodEnd, hasUsageLimits, findExceededLimit } from "@/shared/utils/keyUsageLimit.js";
 
 /**
  * Current usage for every period the key has a limit on.
@@ -15,7 +15,7 @@ export async function getKeyUsageSnapshot(keyRecord, now = new Date()) {
   if (!keyRecord?.key || !hasUsageLimits(limits)) return {};
   const starts = {};
   for (const period of KEY_USAGE_PERIODS) {
-    if (limits[period]) starts[period] = getPeriodStart(period, now);
+    if (limits[period]) starts[period] = getEffectivePeriodStart(period, now, keyRecord.usageResets);
   }
   const usage = await getApiKeyUsageByPeriods(keyRecord.key, starts);
   for (const period of Object.keys(usage)) {
