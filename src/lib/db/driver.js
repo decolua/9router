@@ -16,18 +16,6 @@ async function tryCloudflareD1() {
   }
 }
 
-async function tryBunSqlite() {
-  // Bun runtime only — built-in, no install needed
-  if (!process.versions.bun) return null;
-  try {
-    const { createBunSqliteAdapter } = await import("./adapters/bunSqliteAdapter.js");
-    return await createBunSqliteAdapter(DATA_FILE);
-  } catch (e) {
-    console.warn(`[DB] bun:sqlite unavailable: ${e.message}`);
-    return null;
-  }
-}
-
 async function tryBetterSqlite() {
   // Skip on Bun — better-sqlite3 native bindings unsupported
   if (process.versions.bun) return null;
@@ -115,11 +103,10 @@ async function initAdapter() {
   const { ensureDirs, DATA_FILE: localDataFile } = await import("./paths.js");
   DATA_FILE = localDataFile;
   ensureDirs();
-  // Order per runtime:
-  //   Bun:  bun:sqlite → sql.js
-  //   Node: better-sqlite3 → node:sqlite (≥22.5) → sql.js
-  let adapter = await tryBunSqlite();
-  if (!adapter) adapter = await tryBetterSqlite();
+  // Local SQLite fallback: better-sqlite3 → node:sqlite → sql.js.
+  // The Bun-specific adapter is intentionally excluded from this Workers branch
+  // so OpenNext's middleware bundler never tries to resolve bun:sqlite.
+  let adapter = await tryBetterSqlite();
   if (!adapter) adapter = await tryNodeSqlite();
   if (!adapter) adapter = await trySqlJs();
   if (!adapter) throw new Error("[DB] No SQLite driver available (bun/better/node/sql.js all failed)");
