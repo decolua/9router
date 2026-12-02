@@ -2,7 +2,7 @@ import { translateResponse, initState } from "../translator/index.js";
 import { FORMATS } from "../translator/formats.js";
 import { PROVIDERS } from "../config/providers.js";
 import { trackPendingRequest, appendRequestLog } from "@/lib/usageDb.js";
-import { extractUsage, mergeUsage, hasValidUsage, estimateUsage, logUsage, addBufferToUsage, filterUsageForFormat, COLORS } from "./usageTracking.js";
+import { extractUsage, mergeUsage, hasValidUsage, estimateUsage, logUsage, filterUsageForFormat, COLORS } from "./usageTracking.js";
 import { liftReasoningAliases } from "../translator/concerns/reasoning.js";
 import { restoreToolNames } from "./opencodeFingerprint.js";
 import { hasValuableContent, fixInvalidId, formatSSE, ensureStreamToolCallIds } from "./streamHelpers.js";
@@ -141,8 +141,10 @@ export function createSSEStream(options = {}) {
         const estimated = estimateUsage(body, accumulatedContent.length + accumulatedThinking.length, clientFormat);
         item.usage = filterUsageForFormat(estimated, clientFormat);
         state.usage = estimated;
-      } else if (state.usage) {
-        item.usage = filterUsageForFormat(addBufferToUsage(state.usage), clientFormat);
+      } else if (!hasValidUsage(item.usage) && state.usage) {
+        // Translators build client-format usage (including cache details);
+        // only fill it when absent, and never pad billed token counts.
+        item.usage = filterUsageForFormat(state.usage, clientFormat);
       }
     }
     // Claude emits message_delta before message_stop. Until the latter arrives,
@@ -210,7 +212,7 @@ export function createSSEStream(options = {}) {
       if (input.choices.some(choice => choice.finish_reason) && !hasValidUsage(input.usage)) {
         const estimated = usage || estimateUsage(body, accumulatedContent.length + accumulatedThinking.length, clientFormat);
         if (hasValidUsage(estimated)) {
-          input.usage = filterUsageForFormat(addBufferToUsage(estimated), clientFormat);
+          input.usage = filterUsageForFormat(estimated, clientFormat);
           usage = estimated;
           changed = true;
         }
