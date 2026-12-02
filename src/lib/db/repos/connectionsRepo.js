@@ -78,6 +78,37 @@ function upsert(db, c) {
   );
 }
 
+
+async function upsertD1(db, connection) {
+  const r = connToRow(connection);
+  await db.run(
+    `INSERT INTO providerConnections(id, provider, authType, name, email, priority, isActive, data, createdAt, updatedAt)
+     VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET
+       provider=excluded.provider, authType=excluded.authType, name=excluded.name,
+       email=excluded.email, priority=excluded.priority, isActive=excluded.isActive,
+       data=excluded.data, updatedAt=excluded.updatedAt`,
+    [r.id, r.provider, r.authType, r.name, r.email, r.priority, r.isActive, r.data, r.createdAt, r.updatedAt]
+  );
+}
+
+async function reorderD1(db, providerId) {
+  const rows = await db.all(`SELECT * FROM providerConnections WHERE provider = ?`, [providerId]);
+  const list = rows.map(rowToConn);
+  list.sort((a, b) => {
+    const pDiff = (a.priority || 0) - (b.priority || 0);
+    return pDiff || (new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0));
+  });
+  const ops = [];
+  list.forEach((connection, index) => {
+    const priority = index + 1;
+    if ((connection.priority || 0) !== priority) {
+      ops.push({ sql: `UPDATE providerConnections SET priority = ? WHERE id = ?`, params: [priority, connection.id] });
+    }
+  });
+  if (ops.length) await db.batch(ops);
+}
+
 function deriveConnectionName(data, fallbackName) {
   if (data.provider === "github") {
     return data.providerSpecificData?.githubLogin
@@ -96,7 +127,7 @@ export async function getProviderConnections(filter = {}) {
   if (filter.provider) { where.push("provider = ?"); params.push(filter.provider); }
   if (filter.isActive !== undefined) { where.push("isActive = ?"); params.push(filter.isActive ? 1 : 0); }
   const sql = `SELECT * FROM providerConnections${where.length ? ` WHERE ${where.join(" AND ")}` : ""}`;
-  const rows = db.all(sql, params);
+  const rows = await db.all(sql, params);
   const list = rows.map(rowToConn);
   list.sort((a, b) => (a.priority || 999) - (b.priority || 999));
   return list;
@@ -104,7 +135,7 @@ export async function getProviderConnections(filter = {}) {
 
 export async function getProviderConnectionById(id) {
   const db = await getAdapter();
-  const row = db.get(`SELECT * FROM providerConnections WHERE id = ?`, [id]);
+  const row = await db.get(`SELECT * FROM providerConnections WHERE id = ?`, [id]);
   return rowToConn(row);
 }
 
@@ -134,7 +165,9 @@ function reorderInTx(db, providerId) {
 
 export async function createProviderConnection(data) {
   const db = await getAdapter();
-  const now = new Date().toISOString();
+  if (db.driver !== "cloudflare-d1") {
+    // Keep the existing SQLite transaction and deduplication implementation.
+    const now = new Date().toISOString();
   let result;
 
   db.transaction(() => {
@@ -262,42 +295,60 @@ export async function createProviderConnection(data) {
 // Critical: OAuth refresh token race — atomic merge inside transaction
 export async function updateProviderConnection(id, data) {
   const db = await getAdapter();
-  let result;
-  db.transaction(() => {
-    const row = db.get(`SELECT * FROM providerConnections WHERE id = ?`, [id]);
-    if (!row) { result = null; return; }
-    const existing = rowToConn(row);
-    const normalized = resetHealthStateOnActivation(existing, data);
-    const merged = { ...existing, ...normalized, updatedAt: new Date().toISOString() };
-    upsert(db, merged);
-    if (data.priority !== undefined) reorderInTx(db, existing.provider);
-    result = merged;
-  });
-  return result;
+  if (db.driver !== "cloudflare-d1") {
+    let result;
+    db.transaction(() => {
+      const row = db.get(`SELECT * FROM providerConnections WHERE id = ?`, [id]);
+      if (!row) { result = null; return; }
+      const existing = rowToConn(row);
+      const normalized = resetHealthStateOnActivation(existing, data);
+      const merged = { ...existing, ...normalized, updatedAt: new Date().toISOString() };
+      upsert(db, merged);
+      if (data.priority !== undefined) reorderInTx(db, existing.provider);
+      result = merged;
+    });
+    return result;
+  }
+  const row = await db.get(`SELECT * FROM providerConnections WHERE id = ?`, [id]);
+  if (!row) return null;
+  const existing = rowToConn(row);
+  const normalized = resetHealthStateOnActivation(existing, data);
+  const merged = { ...existing, ...normalized, updatedAt: new Date().toISOString() };
+  await upsertD1(db, merged);
+  if (data.priority !== undefined) await reorderD1(db, existing.provider);
+  return merged;
 }
 
 export async function deleteProviderConnection(id) {
   const db = await getAdapter();
-  let ok = false;
-  db.transaction(() => {
-    const row = db.get(`SELECT provider FROM providerConnections WHERE id = ?`, [id]);
-    if (!row) return;
-    db.run(`DELETE FROM providerConnections WHERE id = ?`, [id]);
-    reorderInTx(db, row.provider);
-    ok = true;
-  });
-  return ok;
+  if (db.driver !== "cloudflare-d1") {
+    let ok = false;
+    db.transaction(() => {
+      const row = db.get(`SELECT provider FROM providerConnections WHERE id = ?`, [id]);
+      if (!row) return;
+      db.run(`DELETE FROM providerConnections WHERE id = ?`, [id]);
+      reorderInTx(db, row.provider);
+      ok = true;
+    });
+    return ok;
+  }
+  const row = await db.get(`SELECT provider FROM providerConnections WHERE id = ?`, [id]);
+  if (!row) return false;
+  await db.run(`DELETE FROM providerConnections WHERE id = ?`, [id]);
+  await reorderD1(db, row.provider);
+  return true;
 }
 
 export async function deleteProviderConnectionsByProvider(providerId) {
   const db = await getAdapter();
-  const before = db.get(`SELECT COUNT(*) AS n FROM providerConnections WHERE provider = ?`, [providerId]);
-  db.run(`DELETE FROM providerConnections WHERE provider = ?`, [providerId]);
+  const before = await db.get(`SELECT COUNT(*) AS n FROM providerConnections WHERE provider = ?`, [providerId]);
+  await db.run(`DELETE FROM providerConnections WHERE provider = ?`, [providerId]);
   return before?.n || 0;
 }
 
 export async function reorderProviderConnections(providerId) {
   const db = await getAdapter();
+  if (db.driver === "cloudflare-d1") return reorderD1(db, providerId);
   db.transaction(() => reorderInTx(db, providerId));
 }
 
@@ -311,23 +362,31 @@ export async function cleanupProviderConnections() {
     "consecutiveUseCount",
   ];
   let cleaned = 0;
-  db.transaction(() => {
-    const rows = db.all(`SELECT * FROM providerConnections`);
-    for (const row of rows) {
-      const conn = rowToConn(row);
-      let dirty = false;
-      for (const f of fieldsToCheck) {
-        if (conn[f] === null || conn[f] === undefined) {
-          if (f in conn) { delete conn[f]; cleaned++; dirty = true; }
-        }
+  const rows = await db.all(`SELECT * FROM providerConnections`);
+  const ops = [];
+  for (const row of rows) {
+    const conn = rowToConn(row);
+    let dirty = false;
+    for (const field of fieldsToCheck) {
+      if (conn[field] === null || conn[field] === undefined) {
+        if (field in conn) { delete conn[field]; cleaned++; dirty = true; }
       }
-      if (conn.providerSpecificData && Object.keys(conn.providerSpecificData).length === 0) {
-        delete conn.providerSpecificData;
-        cleaned++;
-        dirty = true;
-      }
-      if (dirty) upsert(db, conn);
     }
-  });
+    if (conn.providerSpecificData && Object.keys(conn.providerSpecificData).length === 0) {
+      delete conn.providerSpecificData;
+      cleaned++;
+      dirty = true;
+    }
+    if (dirty) {
+      if (db.driver === "cloudflare-d1") {
+        const r = connToRow(conn);
+        ops.push({ sql: `UPDATE providerConnections SET data = ?, updatedAt = ? WHERE id = ?`, params: [r.data, r.updatedAt, r.id] });
+      } else {
+        upsert(db, conn);
+      }
+    }
+  }
+  if (ops.length) await db.batch(ops);
   return cleaned;
 }
+
