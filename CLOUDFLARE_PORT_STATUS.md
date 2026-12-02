@@ -40,3 +40,18 @@ Do not run `deploy:cloudflare` yet. First finish the D1 port, run the production
 - Node process shutdown hooks are guarded so importing this module does not unconditionally register process listeners in Workers.
 - This is a repository-level compatibility change only. The write buffer still relies on timers and does not yet use Workers `waitUntil()`; delivery guarantees under request termination are not validated.
 - The D1 adapter is still not enabled in `driver.js`. Full Workers build/runtime validation remains outstanding.
+
+## Latest progress — database repositories and CI
+
+- `connectionsRepo.js`: added a Cloudflare D1 path for connection reads, create/update/delete, reordering, and cleanup; local SQLite paths remain in place.
+- `usageRepo.js`: async D1 reads and a D1 batch-write path for usage history, daily aggregates, and lifetime counter.
+- `metaStore.js`: async metadata reads/writes now await the adapter.
+- Added `.github/workflows/cloudflare-build.yml` to install dependencies, run the OpenNext Cloudflare build, and dry-run the Worker bundle on pushes/PRs to `cloudflare-port`.
+
+### Important remaining risks
+
+- The D1 usage daily-summary path performs a read/modify/write before batching. Concurrent requests can overwrite each other's daily aggregate. It needs a concurrency-safe schema/query design before production use.
+- D1 connection deduplication and OAuth token updates also perform read-then-write operations and do not yet provide the same transaction isolation as SQLite.
+- Several other repositories and the startup migration/backup layer still use synchronous SQLite operations and Node filesystem APIs. The D1 adapter is intentionally not selected in `driver.js`.
+- GitHub Actions has not yet reported a build run for the newly added workflow. No successful Workers build or deploy has been verified.
+- Do not deploy this branch to production yet.
