@@ -93,22 +93,35 @@ export function clearDashboardAuthCookie(cookieStore) {
   cookieStore.delete("auth_token");
 }
 
+async function resolveInitialPassword() {
+  let configured = process.env.INITIAL_PASSWORD || "";
+  const isWorkers = typeof WebSocketPair !== "undefined";
+  if (isWorkers && !configured) {
+    try {
+      const { getCloudflareContext } = await import("@opennextjs/cloudflare");
+      configured = getCloudflareContext()?.env?.INITIAL_PASSWORD || "";
+    } catch {}
+  }
+  return {
+    password: configured || (isWorkers ? "" : DEFAULT_PASSWORD),
+    configured: Boolean(configured),
+  };
+}
+
+export async function hasInitialPasswordConfigured() {
+  return (await resolveInitialPassword()).configured;
+}
+
 // Verify the current dashboard password (re-auth for sensitive actions).
 export async function verifyDashboardPassword(password) {
   if (typeof password !== "string" || !password) return false;
   const settings = await getSettings();
   const storedHash = settings?.password;
   if (storedHash) return bcrypt.compare(password, storedHash);
-  let initialPassword = process.env.INITIAL_PASSWORD || "";
-  if (typeof WebSocketPair !== "undefined" && !initialPassword) {
-    try {
-      const { getCloudflareContext } = await import("@opennextjs/cloudflare");
-      initialPassword = getCloudflareContext()?.env?.INITIAL_PASSWORD || "";
-    } catch {}
-  }
-  if (!initialPassword && typeof WebSocketPair !== "undefined") {
+  const initial = await resolveInitialPassword();
+  if (!initial.password) {
     console.error("[AUTH] Set INITIAL_PASSWORD as a Cloudflare Worker secret before enabling dashboard login.");
     return false;
   }
-  return password === (initialPassword || DEFAULT_PASSWORD);
+  return password === initial.password;
 }
