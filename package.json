@@ -6,19 +6,24 @@
   "engines": {
     "node": ">=20.18.1"
   },
-  "scripts": {
-    "dev": "next dev --port 20127",
-    "dev:webpack": "next dev --webpack --port 20127",
-    "build": "next build --webpack",
-    "postbuild": "node scripts/copy-standalone-assets.mjs",
-    "postbuild:bun": "node scripts/copy-standalone-assets.mjs",
-    "start": "node custom-server.js --port 20127",
-    "dev:bun": "bun --bun next dev --webpack --port 20127",
-    "build:bun": "bun --bun next build --webpack",
-    "start:bun": "bun ./.next/standalone/custom-server.js",
-    "cli:pack": "npm --prefix cli run pack:cli",
-    "cli:publish": "npm --prefix cli run publish:cli"
-  },
+  
+"scripts": {
+  "dev": "next dev --port 20127",
+  "dev:webpack": "next dev --webpack --port 20127",
+  "build": "next build --webpack",
+  "postbuild:standalone": "node scripts/copy-standalone-assets.mjs",
+  "start": "node custom-server.js --port 20127",
+  "dev:bun": "bun --bun next dev --webpack --port 20127",
+  "build:bun": "bun --bun next build --webpack",
+  "start:bun": "bun ./.next/standalone/custom-server.js",
+  "cli:pack": "npm --prefix cli run pack:cli",
+  "cli:publish": "npm --prefix cli run publish:cli",
+  "preview:cloudflare": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+  "deploy:cloudflare": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+  "upload:cloudflare": "opennextjs-cloudflare build && opennextjs-cloudflare upload",
+  "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
+},
+
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/modifiers": "^9.0.0",
