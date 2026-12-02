@@ -1,4 +1,4 @@
-# 2026-12-02 · 19 changes
+# 2026-12-02 · 20 changes
 
 ## Features
 - **Landing**: fx-free rebuild with a fully new section structure
@@ -28,6 +28,7 @@
 - **General**: full M3 remake + token fixes (on-tertiary, id-scoped overrides, mobile min-w-0)
 - **Landing**: restore pre-remake look; drop npm links and © 2025 footer line
 - **Landing**: aurora/glass remake with pointer FX, drop self-hosted copy
+- **M3**: drop the white canvas sheet, panels and app bar so every menu sits flat on the page
 - **Neo**: unify every elevation shadow to one token (4px 4px 0 ink)
 - **UI**: flat canvas everywhere - drop card sheets in all dashboard menus, keep glow/chips/hover effects
 

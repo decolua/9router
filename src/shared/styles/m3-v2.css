@@ -89,9 +89,9 @@ html.materialyou .neo-shell { background: var(--v2-fill) !important; padding: 10
 html.materialyou .neo-sidebar {
   width: 15.5rem !important;
   margin: 0 !important;
-  border-radius: var(--v2-r-rail) !important;
-  background: var(--v2-container) !important;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 8px 24px -12px rgb(0 0 0 / 0.18) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
   overflow: hidden;
 }
 html.materialyou .neo-sidebar [class*="rounded"] { border-radius: 999px !important; }
@@ -99,10 +99,10 @@ html.materialyou .neo-sidebar nav { padding: 0.75rem 0.75rem !important; gap: 2p
 
 html.materialyou main.neo-canvas,
 html.materialyou main {
-  border-radius: var(--v2-r-rail) !important;
-  background: var(--v2-container) !important;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 12px 32px -20px rgb(0 0 0 / 0.22) !important;
-  overflow: hidden;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible;
 }
 html.materialyou main .landing-grid { display: none !important; }
 
@@ -110,7 +110,7 @@ html.materialyou main .landing-grid { display: none !important; }
 html.materialyou header {
   min-height: 60px !important;
   padding: 0 16px !important;
-  background: linear-gradient(180deg, var(--v2-container) 70%, rgb(255 255 255 / 0));
+  background: transparent;
 }
 html.materialyou header h1 { font-size: 0.8125rem !important; font-weight: 600 !important; color: var(--v2-muted) !important; letter-spacing: 0 !important; }
 html.materialyou header [class*="size-8"] { border-radius: 999px !important; background: var(--v2-fill) !important; }
@@ -192,15 +192,17 @@ html.materialyou .v2-chip--accent { background: var(--v2-accent); color: #fff; }
 html.materialyou main .neo-panel:not(input):not(select):not(textarea),
 html.materialyou main [class*="rounded-[var(--r-card)]"]:not(input),
 html.materialyou main [class*="bg-surface"][class*="rounded"]:not(input):not(select):not(textarea):not(button):not(a):not(.neo-button) {
-  border-radius: var(--v2-r-panel) !important;
-  background: var(--v2-fill) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
   box-shadow: none !important;
+  border: 0 !important;
   padding: var(--v2-pad) !important;
 }
 html.materialyou main .neo-panel .neo-panel,
 html.materialyou main .neo-panel [class*="bg-surface"]:not(input):not(select):not(textarea):not(button):not(a):not(.neo-button) {
-  background: var(--v2-container) !important;
-  border-radius: 18px !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  border: 0 !important;
 }
 
 /* --------------------------------------------------------------------------
