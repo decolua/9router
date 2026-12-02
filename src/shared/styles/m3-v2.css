@@ -218,16 +218,16 @@ html.materialyou .v2-chip--accent { background: var(--v2-accent); color: #fff; }
 html.materialyou main .neo-panel:not(input):not(select):not(textarea),
 html.materialyou main [class*="rounded-[var(--r-card)]"]:not(input),
 html.materialyou main [class*="bg-surface"][class*="rounded"]:not(input):not(select):not(textarea):not(button):not(a):not(.neo-button) {
-  border-radius: 0 !important;
-  background: transparent !important;
+  border-radius: var(--v2-r-panel) !important;
+  background: var(--v2-fill) !important;
   box-shadow: none !important;
   border: 0 !important;
   padding: var(--v2-pad) !important;
 }
 html.materialyou main .neo-panel .neo-panel,
 html.materialyou main .neo-panel [class*="bg-surface"]:not(input):not(select):not(textarea):not(button):not(a):not(.neo-button) {
-  background: transparent !important;
-  border-radius: 0 !important;
+  background: var(--v2-container) !important;
+  border-radius: 18px !important;
   border: 0 !important;
 }
 
@@ -576,19 +576,29 @@ html.materialyou main .neo-panel,
 html.materialyou main [class*="rounded-[var(--r-card)]"],
 html.materialyou main [class*="bg-surface"][class*="rounded"]:not(input):not(select):not(textarea):not(button):not(a):not(.neo-button):not(.v2-chip):not(.v2-square),
 html.materialyou main [class*="md-surface-container"]:not(input):not(select):not(textarea):not(button):not(a) {
-  background: transparent !important;
+  background: #ece3f9 !important;
   background-image: none !important;
-  box-shadow: none !important;
   border-color: transparent !important;
-  border-radius: 0 !important;
+  border-width: 0 !important;
+  border-radius: var(--v2-r-panel) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--v2-ink) 6%, transparent) !important;
 }
 
-/* nested blocks inherit the flat canvas too — no sheet inside a sheet */
+/* nested blocks sit on the card as a lighter sheet, one level only */
 html.materialyou main .neo-panel .neo-panel,
 html.materialyou main .neo-panel [class*="bg-surface"]:not(input):not(select):not(textarea):not(button):not(a):not(.neo-button):not(.v2-chip) {
-  background: transparent !important;
+  background: var(--v2-container) !important;
   border-color: transparent !important;
-  border-radius: 0 !important;
+  border-width: 0 !important;
+  border-radius: 18px !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--v2-ink) 5%, transparent) !important;
+}
+
+/* third level and deeper: no more sheets, just grouping */
+html.materialyou main .neo-panel .neo-panel .neo-panel,
+html.materialyou main .neo-panel .neo-panel [class*="bg-surface"]:not(input):not(select):not(textarea):not(button):not(a):not(.neo-button):not(.v2-chip) {
+  background: color-mix(in srgb, var(--v2-fill) 70%, transparent) !important;
+  border-radius: 14px !important;
   box-shadow: none !important;
 }
 

@@ -1,4 +1,4 @@
-# 2026-12-02 · 21 changes
+# 2026-12-02 · 22 changes
 
 ## Features
 - **Landing**: fx-free rebuild with a fully new section structure
@@ -30,6 +30,7 @@
 - **Landing**: aurora/glass remake with pointer FX, drop self-hosted copy
 - **M3**: drop the white canvas sheet, panels and app bar so every menu sits flat on the page
 - **M3**: give the nav rail a tonal lavender fill so it is no longer a transparent column
+- **M3**: restore tonal content cards inside menus, keep the canvas itself flat
 - **Neo**: unify every elevation shadow to one token (4px 4px 0 ink)
 - **UI**: flat canvas everywhere - drop card sheets in all dashboard menus, keep glow/chips/hover effects
 
