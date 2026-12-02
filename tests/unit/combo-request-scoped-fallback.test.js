@@ -83,6 +83,39 @@ describe("combo fallback — request-scoped 4xx from a member", () => {
     expect(handleSingleModel).toHaveBeenCalledTimes(2);
   });
 
+  it("skips remaining Antigravity models after 403, then serves from another provider", async () => {
+    const handleSingleModel = vi.fn(async (_body, modelStr) => (
+      modelStr === "antigravity/model-a" || modelStr === "antigravity/model-b"
+        ? jsonResponse({ error: { message: "upstream forbidden" } }, 403)
+        : jsonResponse({ choices: [{ message: { content: "served elsewhere" } }] })
+    ));
+    const result = await handleComboChat({
+      body: { messages: [{ role: "user", content: "hi" }] },
+      models: ["antigravity/model-a", "antigravity/model-b", "provider-b/model-c"],
+      handleSingleModel,
+      log: silentLog,
+      comboStrategy: "fallback",
+    });
+    expect(result.status).toBe(200);
+    expect(handleSingleModel.mock.calls.map(([, m]) => m)).toEqual([
+      "antigravity/model-a", "provider-b/model-c",
+    ]);
+  });
+
+  it("returns original Antigravity 403 when no other candidate serves request", async () => {
+    const handleSingleModel = vi.fn(async () => jsonResponse({ error: { message: "upstream forbidden" } }, 403));
+    const result = await handleComboChat({
+      body: { messages: [{ role: "user", content: "hi" }] },
+      models: ["antigravity/model-a", "antigravity/model-b"],
+      handleSingleModel,
+      log: silentLog,
+      comboStrategy: "fallback",
+    });
+    expect(result.status).toBe(403);
+    expect(await result.json()).toEqual({ error: { message: "upstream forbidden" } });
+    expect(handleSingleModel).toHaveBeenCalledTimes(1);
+  });
+
   it("returns the rejected member's response when a later member fails differently", async () => {
     // Boundary case: member 1 rejected the request, member 2 failed for an
     // unrelated reason. No member served it, so the request-scoped failure is the

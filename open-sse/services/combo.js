@@ -467,9 +467,15 @@ export async function handleComboChat({
   let earliestRetryAfter = null;
   let lastStatus = null;
   let requestScopedResult = null;
+  let antigravity403Result = null;
 
   for (let i = 0; i < rotatedModels.length; i++) {
     const modelStr = rotatedModels[i];
+    const { provider: candidateProvider } = parseModel(modelStr);
+    if (candidateProvider === "antigravity" && antigravity403Result) {
+      log.warn("COMBO", `Skipping Antigravity member ${modelStr} after same-request 403`);
+      continue;
+    }
     log.info("COMBO", `Trying model ${i + 1}/${rotatedModels.length}: ${modelStr}`);
 
     try {
@@ -577,6 +583,7 @@ export async function handleComboChat({
 
       // Check if should fallback to next model
       const { provider } = parseModel(modelStr);
+      if (provider === "antigravity" && result.status === 403 && !antigravity403Result) antigravity403Result = result;
       const { shouldFallback, cooldownMs, requestScoped } = checkFallbackError(result.status, errorText, 0, provider);
 
       if (!shouldFallback && !requestScoped) {
@@ -632,6 +639,9 @@ export async function handleComboChat({
     log.warn("COMBO", `No model served the request; returning the first request-scoped failure (${requestScopedResult.status})`);
     return requestScopedResult;
   }
+
+  // Preserve upstream Antigravity 403 if no other candidate served request.
+  if (antigravity403Result && !requestScopedResult) return antigravity403Result;
 
   // All models failed
   // Use 503 (Service Unavailable) rather than 406 (Not Acceptable) — 406 implies
