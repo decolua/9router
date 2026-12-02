@@ -8,7 +8,7 @@ import "./landing.css";
 /**
  * Landing — flat edition. No fx layer, no scroll hijack, no reveal/split type.
  * Section order and geometry are new: centered hero + endpoint console,
- * timeline/terminal split, sticky feature rail, wide CTA plate.
+ * timeline/terminal split, sticky feature rail, plain closing block.
  */
 export default function LandingPage() {
   return (
@@ -19,15 +19,14 @@ export default function LandingPage() {
         <GetStarted />
         <Features />
 
-        <section className="px-5 py-10 md:py-14">
-          <div className="lp2-cta mx-auto max-w-5xl overflow-hidden px-7 py-12 text-center sm:px-10 md:px-16 md:py-16">
-            <span className="lp2-chip lp2-chip--paper">
-              One endpoint. More room to build.
-            </span>
-            <h2 className="lp-cta-title mx-auto mt-6 max-w-2xl text-[32px] font-bold leading-[1.06] tracking-[-0.035em] md:text-[52px]">
+        {/* closing block — normal tonal card, no stretched/curved plate */}
+        <section className="px-5 pb-16 pt-6 md:pb-20">
+          <div className="lp2-card mx-auto max-w-4xl px-6 py-10 text-center md:px-10 md:py-12">
+            <div className="mx-auto max-w-xl">
+              <h2 className="lp-cta-title text-[var(--neo-ink)]">
               Ready to simplify your AI infrastructure?
             </h2>
-            <p className="mx-auto mt-4 max-w-xl text-[14.5px] leading-relaxed opacity-90 md:text-base">
+            <p className="mx-auto mt-4 max-w-lg text-[14.5px] leading-relaxed text-[var(--md-on-surface-variant)] md:text-base">
               Join developers streamlining their AI integrations with free,
               open-source 9Router.
             </p>
@@ -42,10 +41,11 @@ export default function LandingPage() {
                 href="https://github.com/serenhope/9router#readme"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="lp2-btn lp2-btn--paper"
+                className="lp2-btn lp2-btn--soft"
               >
                 Read documentation
               </a>
+            </div>
             </div>
           </div>
         </section>
