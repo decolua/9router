@@ -4,7 +4,7 @@ import { motion } from "motion/react";
 
 const FEATURES = [
   { icon: "route", title: "Unified Endpoint", desc: "Access all providers via a single standard API URL.", tone: "bg-[#d9f2f4]", iconTone: "bg-[var(--md-info-container)]" },
-  { icon: "speed", title: "Easy Setup", desc: "Get up and running in minutes with npx command.", tone: "bg-[#fff1bf]", iconTone: "bg-[var(--md-warning-container)]" },
+  { icon: "speed", title: "Easy Setup", desc: "Install once and point your existing clients at the local endpoint.", tone: "bg-[#fff1bf]", iconTone: "bg-[var(--md-warning-container)]" },
   { icon: "autorenew", title: "Model Fallback", desc: "Automatically switch providers on failure or high latency.", tone: "bg-[#ffe4df]", iconTone: "bg-[var(--md-primary)]" },
   { icon: "analytics", title: "Usage Tracking", desc: "Detailed analytics and cost monitoring across all models.", tone: "bg-[#e9e2ff]", iconTone: "bg-[var(--md-primary-container)]" },
   { icon: "vpn_key", title: "OAuth & API Keys", desc: "Securely manage credentials in one vault.", tone: "bg-[#e7f3c9]", iconTone: "bg-[var(--md-secondary-container)]" },
@@ -18,7 +18,8 @@ export default function Features() {
     <section className="py-24 px-6" id="features">
       <div className="max-w-7xl mx-auto">
         <div data-reveal className="mb-12">
-          <span className="inline-block border-2 border-[var(--neo-ink)] bg-[var(--md-secondary-container)] px-3 py-1 text-xs font-extrabold uppercase tracking-[0.12em] shadow-[3px_3px_0_var(--neo-ink)]">Built to route</span>
+          <span className="lg-glass inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--md-on-surface-variant)]"><span className="h-1.5 w-1.5 rounded-full bg-[var(--md-primary)]" />Built to route</span>
+          <div className="lg-rule mt-5 mb-1" />
           <h2 className="mt-5 text-3xl md:text-4xl font-black mb-4">Powerful Features</h2>
           <p className="text-[var(--md-on-surface-variant)] max-w-xl text-lg font-medium">
             Everything you need to manage your AI infrastructure in one place, built for scale.
@@ -35,10 +36,10 @@ export default function Features() {
               transition={{ type: "spring", stiffness: 110, damping: 15, delay: (index % 4) * 0.05 }}
               whileHover={{ y: -7, rotate: 0, transition: { type: "spring", stiffness: 320, damping: 22 } }}
               whileTap={{ scale: 0.985 }}
-              className={`group min-h-52 border-2 border-[var(--neo-ink)] p-6 ${feature.tone} shadow-[4px_4px_0_var(--neo-ink)]`}
+              className="lg-tile group min-h-52 p-6"
             >
               <motion.div
-                className={`mb-5 flex size-11 items-center justify-center border-2 border-[var(--neo-ink)] ${feature.iconTone} text-[var(--neo-ink)] shadow-[2px_2px_0_var(--neo-ink)]`}
+                className={`mb-5 flex size-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[var(--md-primary-container)] to-[var(--md-secondary-container)] text-[var(--md-on-primary-container)] shadow-[0_10px_22px_-14px_rgba(103,80,164,0.7)]`}
                 whileHover={{ rotate: -6, scale: 1.06 }}
                 transition={{ type: "spring", stiffness: 300, damping: 18 }}
               >

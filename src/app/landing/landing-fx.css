@@ -1,0 +1,269 @@
+/* ==========================================================================
+   Landing FX layer
+   Soft, layered, "alive" marketing surface: aurora light, pointer spotlight,
+   glass tiles, gradient type and hover lift. Everything here is decoration —
+   no element added by this file carries text, so contrast rules stay intact.
+   ========================================================================== */
+
+.lp-shell {
+  --lg-ink: #17131f;
+  --lg-muted: #574f66;
+  --lg-glow: 0 18px 48px -22px rgba(103, 80, 164, 0.45);
+  --lg-glow-strong: 0 26px 70px -24px rgba(103, 80, 164, 0.6);
+  --lg-line: color-mix(in srgb, var(--md-primary) 16%, transparent);
+  position: relative;
+  isolation: isolate;
+}
+
+/* ---------------------------------------------------------------- aurora */
+.lg-aurora {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.lg-aurora span {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  filter: blur(70px);
+  opacity: 0.55;
+  will-change: transform;
+}
+.lg-aurora .a1 {
+  width: 38rem;
+  height: 38rem;
+  top: -12rem;
+  left: -10rem;
+  background: radial-gradient(circle at 50% 50%, #cdbcff 0%, rgba(205, 188, 255, 0) 70%);
+  animation: lgDrift1 22s ease-in-out infinite alternate;
+}
+.lg-aurora .a2 {
+  width: 34rem;
+  height: 34rem;
+  top: 8rem;
+  right: -12rem;
+  background: radial-gradient(circle at 50% 50%, #ffd0e2 0%, rgba(255, 208, 226, 0) 70%);
+  animation: lgDrift2 26s ease-in-out infinite alternate;
+}
+.lg-aurora .a3 {
+  width: 40rem;
+  height: 40rem;
+  bottom: -16rem;
+  left: 22%;
+  background: radial-gradient(circle at 50% 50%, #bfe6ff 0%, rgba(191, 230, 255, 0) 70%);
+  animation: lgDrift3 30s ease-in-out infinite alternate;
+}
+@keyframes lgDrift1 {
+  to { transform: translate3d(6rem, 4rem, 0) scale(1.12); }
+}
+@keyframes lgDrift2 {
+  to { transform: translate3d(-7rem, 6rem, 0) scale(1.08); }
+}
+@keyframes lgDrift3 {
+  to { transform: translate3d(4rem, -6rem, 0) scale(1.16); }
+}
+
+/* ------------------------------------------------------------- spotlight */
+.lg-spot {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    420px circle at var(--lg-x, 50%) var(--lg-y, 20%),
+    rgba(129, 100, 217, 0.16),
+    transparent 68%
+  );
+  transition: background 120ms linear;
+  mix-blend-mode: multiply;
+}
+
+/* ----------------------------------------------------------------- grain */
+.lg-grain {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* kill the legacy hard neobrutalist frames inside the marketing page */
+.lp-shell .border-2[class*="border-[var(--neo-ink)]"],
+.lp-shell .border-t-2[class*="border-[var(--neo-ink)]"],
+.lp-shell .border-b-2[class*="border-[var(--neo-ink)]"],
+.lp-shell .border-y-2[class*="border-[var(--neo-ink)]"],
+.lp-shell .border[class*="border-[var(--neo-ink)]"] {
+  border-width: 1px !important;
+  border-color: var(--lg-line) !important;
+}
+.lp-shell .border-b-2[class*="border-[var(--md-outline)]"] {
+  border-color: color-mix(in srgb, var(--md-outline) 35%, transparent) !important;
+}
+.lp-shell [class*="shadow-[0_3px_0_var(--neo-ink)]"] {
+  box-shadow: 0 12px 30px -22px rgba(23, 19, 31, 0.6) !important;
+}
+.lp-shell [class*="shadow-[2px_2px_0"],
+.lp-shell [class*="shadow-[3px_3px_0"],
+.lp-shell [class*="shadow-[4px_4px_0"],
+.lp-shell [class*="shadow-[5px_5px_0"],
+.lp-shell [class*="shadow-[6px_6px_0"] {
+  box-shadow: var(--lg-glow) !important;
+}
+
+/* glassy sticky header instead of a hard drawn edge */
+.lp-shell nav[data-nav] {
+  background: color-mix(in srgb, #ffffff 72%, transparent) !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--md-primary) 12%, transparent) !important;
+  backdrop-filter: blur(16px) saturate(1.1);
+}
+
+/* -------------------------------------------------------------- glass */
+.lg-glass {
+  background-color: color-mix(in srgb, #ffffff 72%, transparent);
+  border: 1px solid var(--lg-line);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    var(--lg-glow);
+  backdrop-filter: blur(14px) saturate(1.05);
+}
+
+/* --------------------------------------------------------- card hover */
+.lg-tile {
+  position: relative;
+  border-radius: 22px;
+  border: 1px solid var(--lg-line);
+  background-color: color-mix(in srgb, #ffffff 78%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 10px 30px -20px rgba(23, 19, 31, 0.5);
+  transition:
+    transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 320ms ease,
+    border-color 320ms ease,
+    background 320ms ease;
+  overflow: hidden;
+}
+.lg-tile::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(140deg, rgba(129, 100, 217, 0.55), transparent 45%, rgba(255, 138, 183, 0.45));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 320ms ease;
+  pointer-events: none;
+}
+.lg-tile:hover {
+  transform: translateY(-6px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), var(--lg-glow-strong);
+}
+.lg-tile:hover::after {
+  opacity: 1;
+}
+
+/* -------------------------------------------------------- gradient type */
+.lg-grad {
+  background: linear-gradient(96deg, #6750a4 0%, #9d7bff 38%, #ff8ab7 72%, #6750a4 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  animation: lgHue 9s ease-in-out infinite;
+}
+@keyframes lgHue {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+/* ------------------------------------------------------------ shine CTA */
+.lg-soft-border { border: 1px solid var(--lg-line); }
+
+.lg-shine {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow: 0 14px 34px -16px rgba(103, 80, 164, 0.75);
+}
+.lg-shine::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -60%;
+  width: 45%;
+  height: 100%;
+  transform: skewX(-18deg);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  animation: lgSheen 5.5s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes lgSheen {
+  0%, 62% { left: -60%; }
+  85%, 100% { left: 130%; }
+}
+
+/* ----------------------------------------------------------- pulse rings */
+.lg-rings {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.lg-rings i {
+  position: absolute;
+  width: 60%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--md-primary) 22%, transparent);
+  animation: lgRing 7s ease-out infinite;
+}
+.lg-rings i:nth-child(2) { animation-delay: 2.3s; }
+.lg-rings i:nth-child(3) { animation-delay: 4.6s; }
+@keyframes lgRing {
+  0% { transform: scale(0.55); opacity: 0; }
+  25% { opacity: 0.9; }
+  100% { transform: scale(1.35); opacity: 0; }
+}
+
+/* --------------------------------------------------------------- marquee */
+.lg-marquee {
+  display: flex;
+  width: max-content;
+  animation: lgSlide 38s linear infinite;
+  gap: 0.75rem;
+}
+.lg-marquee:hover { animation-play-state: paused; }
+@keyframes lgSlide {
+  to { transform: translateX(-50%); }
+}
+
+/* --------------------------------------------------------- section rule */
+.lg-rule {
+  height: 2px;
+  width: 74px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--md-primary), rgba(255, 138, 183, 0.5), transparent);
+}
+
+/* ------------------------------------------------------------ tilt card */
+.lg-tilt {
+  transform-style: preserve-3d;
+  transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lg-aurora span,
+  .lg-grad,
+  .lg-shine::before,
+  .lg-rings i,
+  .lg-marquee {
+    animation: none !important;
+  }
+  .lg-tile:hover { transform: none; }
+}
