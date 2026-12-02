@@ -16,7 +16,8 @@
     {
       "binding": "DB",
       "database_name": "xielszz-9router-db",
-      "database_id": "d6a39803-d507-42ce-82b8-7dcc16dc54d3"
+      "database_id": "d6a39803-d507-42ce-82b8-7dcc16dc54d3",
+      "migrations_dir": "migrations"
     }
   ],
   "observability": {
