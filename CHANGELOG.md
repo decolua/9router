@@ -1,4 +1,4 @@
-# 2026-12-02 · 17 changes
+# 2026-12-02 · 18 changes
 
 ## Features
 - **Landing**: fx-free rebuild with a fully new section structure
@@ -14,6 +14,7 @@
 ## Fixes
 - **Landing**: drop the page-level white wrapper, one flat lavender canvas
 - **Landing**: drop the stretched curved CTA plate, closing block back to a normal card
+- **Landing**: remove the duplicate dashboard button from the top nav
 - **Landing**: restore the big rounded CTA card
 - **Landing**: stop m3-v2 from painting <main> as a floating white sheet
 - **Tunnel**: only arm intentional-kill flag when a cloudflared pid exists

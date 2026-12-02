@@ -56,13 +56,6 @@ export default function Navigation() {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => router.push("/dashboard")}
-            className="lp2-btn lp2-btn--fill lp2-btn--sm hidden sm:inline-flex"
-          >
-            Open dashboard
-          </button>
-          <button
-            type="button"
             onClick={() => setOpen((v) => !v)}
             className="lp2-btn lp2-btn--soft lp2-btn--sm md:hidden"
             aria-expanded={open}
