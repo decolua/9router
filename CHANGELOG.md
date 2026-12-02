@@ -1,4 +1,4 @@
-# 2026-12-02 · 18 changes
+# 2026-12-02 · 19 changes
 
 ## Features
 - **Landing**: fx-free rebuild with a fully new section structure
@@ -17,6 +17,7 @@
 - **Landing**: remove the duplicate dashboard button from the top nav
 - **Landing**: restore the big rounded CTA card
 - **Landing**: stop m3-v2 from painting <main> as a floating white sheet
+- **Landing**: strip every card surface, content sits flat on the canvas
 - **Tunnel**: only arm intentional-kill flag when a cloudflared pid exists
 - **UI**: one canonical search field on every menu (340x40, pill, 13px)
   - search/filter inputs normalised via attribute selectors: 340px flex track, 40px height, 999px radius, 13px type panel radius rules no longer swallow inputs (the 18/24px leak)

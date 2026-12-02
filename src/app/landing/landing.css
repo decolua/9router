@@ -240,3 +240,17 @@ html.materialyou .lp-root main {
   box-shadow: none !important;
   overflow: visible !important;
 }
+
+
+/* flat canvas: no card / plate surfaces on the landing at all —
+   content sits straight on the lavender page, only buttons & chips stay filled */
+html.materialyou .lp-root .lp2-card,
+html.materialyou .lp-root .lp2-card-high,
+html.materialyou .lp-root .lp2-tint {
+  background: transparent !important;
+  background-image: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  border: 0 !important;
+  backdrop-filter: none !important;
+}
