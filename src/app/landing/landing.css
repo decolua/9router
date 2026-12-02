@@ -1,0 +1,231 @@
+/* ------------------------------------------------------------------
+   Flat landing surface system — no fx layer, no glow, no blur, no
+   neobrutalist hairlines. Only tone, radius and type.
+   Own class prefix (lp2-*) so the dashboard flat-canvas rules in
+   m3-v2.css never strip these fills.
+   ------------------------------------------------------------------ */
+
+html.materialyou .lp2-card,
+html.materialyou .lp2-card-high,
+html.materialyou .lp2-card-low,
+html.materialyou .lp2-tint,
+html.materialyou .lp2-cta,
+html.materialyou .lp2-ink {
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+html.materialyou .lp2-card {
+  background: var(--md-surface-container-low) !important;
+  border-radius: 26px;
+  border: 0 !important;
+}
+html.materialyou .lp2-card-high {
+  background: var(--md-surface-container-high) !important;
+  border-radius: 26px;
+  border: 0 !important;
+}
+html.materialyou .lp2-card-low {
+  background: var(--md-surface-container-lowest) !important;
+  border-radius: 26px;
+  border: 0 !important;
+}
+html.materialyou .lp2-tint {
+  background: var(--md-secondary-container) !important;
+  color: var(--md-on-secondary-container) !important;
+  border-radius: 20px;
+  border: 0 !important;
+}
+html.materialyou .lp2-tint * {
+  color: inherit;
+}
+html.materialyou .lp2-cta {
+  background: var(--md-primary-container) !important;
+  color: var(--md-on-primary-container) !important;
+  border-radius: 32px;
+  border: 0 !important;
+}
+html.materialyou .lp2-cta h2,
+html.materialyou .lp2-cta p,
+html.materialyou .lp2-cta span {
+  color: var(--md-on-primary-container) !important;
+}
+html.materialyou .lp2-ink {
+  background: #1b1622 !important;
+  color: #f1ecf7 !important;
+  border-radius: 26px;
+  border: 0 !important;
+}
+
+/* fields -------------------------------------------------------- */
+html.materialyou .lp2-field {
+  background: var(--md-surface-container-high) !important;
+  border-radius: 16px;
+  box-shadow: none !important;
+}
+
+/* controls ------------------------------------------------------ */
+html.materialyou .lp2-btn,
+html.materialyou main button.lp2-btn,
+html.materialyou main a.lp2-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 48px !important;
+  padding: 0 26px !important;
+  border-radius: 999px !important;
+  border: 0 !important;
+  font-size: 14px !important;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  transition: background-color 160ms ease, color 160ms ease;
+  cursor: pointer;
+}
+html.materialyou .lp2-btn--fill,
+html.materialyou main button.lp2-btn--fill,
+html.materialyou main a.lp2-btn--fill {
+  background: var(--md-primary) !important;
+  color: var(--md-on-primary) !important;
+}
+html.materialyou .lp2-btn--fill:hover {
+  background: color-mix(in srgb, var(--md-primary) 88%, black) !important;
+}
+html.materialyou .lp2-btn--soft,
+html.materialyou main button.lp2-btn--soft {
+  background: var(--md-secondary-container) !important;
+  color: var(--md-on-secondary-container) !important;
+}
+html.materialyou .lp2-btn--soft:hover {
+  background: color-mix(in srgb, var(--md-secondary-container) 84%, var(--md-primary)) !important;
+}
+html.materialyou .lp2-btn--paper,
+html.materialyou main button.lp2-btn--paper,
+html.materialyou main a.lp2-btn--paper {
+  background: var(--md-surface-container-lowest) !important;
+  color: var(--md-on-primary-container) !important;
+}
+html.materialyou .lp2-btn--text,
+html.materialyou main a.lp2-btn--text,
+html.materialyou main button.lp2-btn--text {
+  background: transparent !important;
+  color: var(--md-primary) !important;
+  padding: 0 14px;
+}
+html.materialyou .lp2-btn--sm,
+html.materialyou main button.lp2-btn--sm,
+html.materialyou main a.lp2-btn--sm {
+  height: 40px !important;
+  padding: 0 18px !important;
+  font-size: 13px !important;
+}
+html.materialyou .lp2-btn:focus-visible,
+html.materialyou .lp2-chip:focus-visible,
+html.materialyou .lp2-navlink:focus-visible {
+  outline: 2px solid var(--md-primary);
+  outline-offset: 2px;
+}
+
+/* chips --------------------------------------------------------- */
+html.materialyou .lp2-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 999px !important;
+  background: var(--md-surface-container-high) !important;
+  color: var(--md-on-surface-variant) !important;
+  padding: 7px 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  border: 0 !important;
+}
+html.materialyou .lp2-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 999px !important;
+  background: var(--md-secondary-container) !important;
+  color: var(--md-on-secondary-container) !important;
+  padding: 7px 14px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* nav links ----------------------------------------------------- */
+html.materialyou .lp2-navlink {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px !important;
+  background: transparent !important;
+  color: var(--md-on-surface-variant) !important;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+html.materialyou .lp2-navlink:hover {
+  background: var(--md-surface-container-highest) !important;
+  color: var(--md-on-surface) !important;
+}
+
+/* terminal ------------------------------------------------------ */
+html.materialyou .lp2-ink .lp2-code,
+html.materialyou .lp2-ink code {
+  color: #f1ecf7;
+}
+html.materialyou .lp2-ink .lp2-dim,
+html.materialyou .lp2-ink .lp2-dim * {
+  color: #b9aecb !important;
+}
+html.materialyou .lp2-ink .lp2-accent,
+html.materialyou .lp2-ink .lp2-accent * {
+  color: #d3bcff !important;
+}
+html.materialyou .lp2-ink button {
+  background: rgba(255, 255, 255, 0.1) !important;
+  color: #f1ecf7 !important;
+  border-radius: 12px !important;
+  height: 32px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+html.materialyou .lp2-ink button:hover {
+  background: rgba(255, 255, 255, 0.18) !important;
+}
+
+html.materialyou .lp2-chip--paper {
+  background: var(--md-surface-container-lowest) !important;
+  color: var(--md-on-primary-container) !important;
+}
+
+/* type scale — global m3-v2 rules shrink h1/h2 inside <main>, so the
+   landing sets its own scale with !important --------------------- */
+html.materialyou .lp-t1 {
+  font-size: clamp(38px, 6.6vw, 76px) !important;
+  line-height: 1.02 !important;
+  letter-spacing: -0.045em !important;
+  font-weight: 800 !important;
+}
+html.materialyou .lp-t2 {
+  font-size: clamp(27px, 3.7vw, 42px) !important;
+  line-height: 1.08 !important;
+  letter-spacing: -0.035em !important;
+  font-weight: 700 !important;
+}
+html.materialyou .lp-t3 {
+  font-size: 16.5px !important;
+  line-height: 1.35 !important;
+  font-weight: 650 !important;
+  letter-spacing: -0.01em !important;
+}
+html.materialyou .lp-cta-title {
+  font-size: clamp(30px, 4.6vw, 52px) !important;
+  line-height: 1.06 !important;
+  letter-spacing: -0.035em !important;
+  font-weight: 700 !important;
+}

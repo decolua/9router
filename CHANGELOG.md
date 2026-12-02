@@ -1,6 +1,8 @@
-# 2026-12-02 · 13 changes
+# 2026-12-02 · 14 changes
 
 ## Features
+- **Landing**: fx-free rebuild with a fully new section structure
+  - drop LandingFX/ScrollFX/SmoothScroll/FlowAnimation/HowItWorks + landing-fx.css new landing.css surface system (lp2-*), radius 26px, zero borders/shadows hero centered w/ inline endpoint console, timeline+terminal ...
 - **Theme**: compact M3 density — tighter spacing, wider rails, denser dashboard shell
 - **Theme**: migrate whole UI from neobrutalism to Material You (M3)
   - add src/shared/styles/material-you.css: M3 color roles, tonal surfaces, shape scale (8/12/16/24/28) and soft elevation, scoped to html.materialyou switch theme id to 'materialyou' across theme store, provider, layout ...
