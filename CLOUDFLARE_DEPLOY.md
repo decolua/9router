@@ -13,7 +13,7 @@ This project is still under Cloudflare compatibility validation. Do not deploy t
 
 ## Required secret
 
-Dashboard authentication requires a stable `JWT_SECRET` in the Worker environment. Do not commit the value to Git.
+Dashboard authentication requires stable `JWT_SECRET` and `INITIAL_PASSWORD` secrets in the Worker environment. Do not commit either value to Git.
 
 Generate a secret locally:
 
@@ -21,13 +21,14 @@ Generate a secret locally:
 openssl rand -hex 32
 ```
 
-Set it with Wrangler:
+Set both with Wrangler:
 
 ```sh
 npx wrangler secret put JWT_SECRET
+npx wrangler secret put INITIAL_PASSWORD
 ```
 
-If using the Cloudflare dashboard instead, add a Worker secret named `JWT_SECRET` with a long random value.
+If using the Cloudflare dashboard instead, add Worker secrets named `JWT_SECRET` (long random value) and `INITIAL_PASSWORD` (your own strong dashboard password).
 
 ## Deployment commands
 
