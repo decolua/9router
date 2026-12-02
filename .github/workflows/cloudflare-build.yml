@@ -27,5 +27,7 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Build OpenNext for Cloudflare
         run: npx opennextjs-cloudflare build
+      - name: Validate D1 migrations locally
+        run: npx wrangler d1 migrations apply xielszz-9router-db --local
       - name: Validate Worker bundle
         run: npx wrangler deploy --dry-run --outdir=dist
