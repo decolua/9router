@@ -26,6 +26,7 @@ html.materialyou {
   --md-on-secondary-container: #1d192b;
   --md-tertiary: #7d5260;
   --md-tertiary-container: #ffd8e4;
+  --md-on-tertiary: #ffffff;
   --md-on-tertiary-container: #31111d;
   --md-error: #b3261e;
   --md-on-error: #ffffff;
@@ -175,6 +176,7 @@ html.materialyou.dark {
   --md-on-secondary-container: #e8def8;
   --md-tertiary: #efb8c8;
   --md-tertiary-container: #633b48;
+  --md-on-tertiary: #7d5260;
   --md-on-tertiary-container: #ffd8e4;
   --md-error: #f2b8b5;
   --md-on-error: #601410;

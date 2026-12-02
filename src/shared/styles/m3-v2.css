@@ -212,9 +212,15 @@ html.materialyou main [role="button"] {
   border-radius: var(--v2-r-control) !important;
 }
 html.materialyou main button:not([class*="bg-primary"]):not([class*="bg-brand"]):not([class*="bg-red"]):not([class*="bg-emerald"]):not([class*="bg-rose"]):not([class*="bg-success"]):not([class*="bg-error"]):not([class*="bg-[var(--md-primary)]"]):not([class*="bg-[#6750a4]"]):not([class*="bg-[var(--neo-ink)]"]):not(.v2-chip),
-html.materialyou main a[class*="h-"]:not([class*="bg-primary"]):not([class*="bg-brand"]):not([class*="bg-[var(--md-primary)]"]):not([class*="bg-[#6750a4]"]):not([class*="bg-[var(--neo-ink)]"]) {
+html.materialyou main a[class*="h-"]:not([class*="bg-primary"]):not([class*="bg-brand"]):not([class*="bg-[var(--md-primary)]"]):not([class*="bg-[#6750a4]"]):not([class*="bg-[var(--neo-ink)]"]):not(.lp a) {
   background: var(--v2-fill-strong);
   color: var(--v2-ink);
+}
+/* landing: outlined links keep their own tone (CTA ghost button, nav links) */
+html.materialyou main .lp a[class*="h-"]:not([class*="bg-"]),
+html.materialyou main .lp a[class*="h-"]:not([class*="bg-"]) * {
+  background: transparent !important;
+  color: inherit !important;
 }
 html.materialyou main input,
 html.materialyou main textarea,
@@ -506,3 +512,26 @@ html.materialyou body :is([class~="bg-primary"],[class~="bg-brand-500"],[class~=
   color: var(--md-on-primary) !important;
   fill: currentColor !important;
 }
+
+/* landing: inverse-fill controls keep the exact role pair (never light-fill + white ink) */
+html.materialyou main .lp [class*="bg-[var(--md-on-primary)]"] { background: var(--md-on-primary) !important; color: var(--md-primary) !important; }
+html.materialyou main .lp [class*="bg-[var(--md-on-primary)]"] * { color: inherit !important; }
+html.materialyou main .lp [class*="bg-[var(--md-on-secondary)]"] { background: var(--md-on-secondary) !important; color: var(--md-secondary) !important; }
+html.materialyou main .lp [class*="bg-[var(--md-on-secondary)]"] * { color: inherit !important; }
+html.materialyou main .lp [class*="bg-[var(--md-on-tertiary)]"] { background: var(--md-on-tertiary) !important; color: var(--md-tertiary) !important; }
+html.materialyou main .lp [class*="bg-[var(--md-on-tertiary)]"] * { color: inherit !important; }
+
+/* ── LANDING (id-scoped, outranks legacy class chains) ───────────────── */
+#lp-root [class*="bg-[var(--md-primary)]"] { background: var(--md-primary) !important; color: var(--md-on-primary) !important; }
+#lp-root [class*="bg-[var(--md-primary)]"] :is(h1,h2,h3,p,span,code,div) { color: inherit !important; }
+#lp-root [class*="bg-[var(--md-primary-container)]"] { background: var(--md-primary-container) !important; color: var(--md-on-primary-container) !important; }
+#lp-root [class*="bg-[var(--md-secondary)]"] { background: var(--md-secondary) !important; color: var(--md-on-secondary) !important; }
+#lp-root [class*="bg-[var(--md-secondary)]"] * { color: inherit !important; }
+#lp-root [class*="bg-[var(--md-tertiary)]"] { background: var(--md-tertiary) !important; color: var(--md-on-tertiary) !important; }
+#lp-root [class*="bg-[var(--md-tertiary)]"] * { color: inherit !important; }
+#lp-root .lp-inverse { background: var(--md-on-primary) !important; color: var(--md-primary) !important; }
+#lp-root .lp-inverse * { color: var(--md-primary) !important; }
+#lp-root .lp-ghost { background: transparent !important; color: var(--md-on-primary) !important; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--md-on-primary) 55%, transparent) !important; }
+#lp-root .lp-ghost * { color: var(--md-on-primary) !important; }
+#lp-root a[class*="h-"] { background: transparent !important; color: inherit !important; }
+#lp-root a[class*="h-"] * { color: inherit !important; }

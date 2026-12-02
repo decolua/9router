@@ -1,4 +1,4 @@
-# 2026-12-02 · 8 changes
+# 2026-12-02 · 9 changes
 
 ## Features
 - **Theme**: compact M3 density — tighter spacing, wider rails, denser dashboard shell
@@ -17,6 +17,7 @@
 - **UI**: token-exact fill matching; no black surfaces, no invisible text (0 contrast violations across 10 pages)
 
 ## Internal
+- **General**: full M3 remake + token fixes (on-tertiary, id-scoped overrides, mobile min-w-0)
 - **Neo**: unify every elevation shadow to one token (4px 4px 0 ink)
 
 ---
