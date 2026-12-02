@@ -11,12 +11,19 @@ import { smartTruncate } from "../../open-sse/rtk/filters/smartTruncate.js";
 import { readNumbered } from "../../open-sse/rtk/filters/readNumbered.js";
 import { searchList } from "../../open-sse/rtk/filters/searchList.js";
 import { gitLog } from "../../open-sse/rtk/filters/gitLog.js";
-import { autoDetectFilter } from "../../open-sse/rtk/autodetect.js";
+import { autoDetectFilter, detectFilter } from "../../open-sse/rtk/autodetect.js";
 import { safeApply } from "../../open-sse/rtk/applyFilter.js";
 
 function makeLongDiff() {
   const lines = ["diff --git a/foo.js b/foo.js", "index abc..def 100644", "--- a/foo.js", "+++ b/foo.js", "@@ -1,3 +1,200 @@"];
   for (let i = 0; i < 200; i++) lines.push(`+added line ${i} ${"x".repeat(20)}`);
+  return lines.join("\n");
+}
+
+function makeBuildNoise() {
+  const lines = [];
+  for (let i = 0; i < 200; i++) lines.push(`   Compiling crate_${i} v0.1.${i}`);
+  lines.push("    Finished dev [unoptimized] target(s) in 12.3s");
   return lines.join("\n");
 }
 
@@ -272,13 +279,15 @@ describe("RTK filters", () => {
 
 describe("autoDetectFilter", () => {
   it("detects git diff", () => {
-    expect(autoDetectFilter("diff --git a/x b/x\n@@ -1 +1 @@\n+a").filterName).toBe("git-diff");
+    expect(detectFilter("diff --git a/x b/x\n@@ -1 +1 @@\n+a").filterName).toBe("git-diff");
+    expect(autoDetectFilter("diff --git a/x b/x\n@@ -1 +1 @@\n+a")).toBeNull();
   });
   it("detects git status", () => {
     expect(autoDetectFilter("On branch main\n  modified:   x.js\n").filterName).toBe("git-status");
   });
   it("detects grep", () => {
-    expect(autoDetectFilter("a.js:1:hello\nb.js:2:world\nc.js:3:foo").filterName).toBe("grep");
+    expect(detectFilter("a.js:1:hello\nb.js:2:world\nc.js:3:foo").filterName).toBe("grep");
+    expect(autoDetectFilter("a.js:1:hello\nb.js:2:world\nc.js:3:foo")).toBeNull();
   });
   it("detects find", () => {
     expect(autoDetectFilter("./a/b.js\n./a/c.js\n./a/d.js").filterName).toBe("find");
@@ -291,7 +300,8 @@ describe("autoDetectFilter", () => {
       "",
       "    Add auth middleware"
     ].join("\n");
-    expect(autoDetectFilter(input).filterName).toBe("git-log");
+    expect(detectFilter(input).filterName).toBe("git-log");
+    expect(autoDetectFilter(input)).toBeNull();
   });
   it("falls back to dedupLog for generic text", () => {
     const txt = "line1\nline2\nline3\nline4\nline5\nline6\n";
@@ -423,7 +433,7 @@ describe("compressMessages (disabled)", () => {
 
 describe("compressMessages (enabled)", () => {
   it("compresses OpenAI tool message (string content)", () => {
-    const big = makeLongDiff();
+    const big = makeBuildNoise();
     const body = { messages: [{ role: "tool", tool_call_id: "call_1", content: big }] };
     const stats = compressMessages(body, true);
     expect(stats.hits.length).toBeGreaterThan(0);
@@ -432,7 +442,7 @@ describe("compressMessages (enabled)", () => {
   });
 
   it("compresses Claude string-form tool_result", () => {
-    const big = makeLongDiff();
+    const big = makeBuildNoise();
     const body = {
       messages: [{
         role: "user",
@@ -445,7 +455,7 @@ describe("compressMessages (enabled)", () => {
   });
 
   it("compresses Claude array-form tool_result text parts", () => {
-    const big = makeLongDiff();
+    const big = makeBuildNoise();
     const body = {
       messages: [{
         role: "user",
@@ -502,13 +512,52 @@ describe("compressMessages (enabled)", () => {
         { role: "system", content: "you are" },
         { role: "user", content: "hi" },
         { role: "assistant", content: null, tool_calls: [{ id: "c1", function: { name: "x", arguments: "{}" } }] },
-        { role: "tool", tool_call_id: "c1", content: makeGrepOutput() },
+        { role: "tool", tool_call_id: "c1", content: makeBuildNoise() },
         { role: "user", content: [{ type: "text", text: "next" }] }
       ]
     };
     const stats = compressMessages(body, true);
     expect(stats).not.toBeNull();
     expect(stats.hits.length).toBeGreaterThan(0);
+  });
+});
+
+describe("compressMessages lossy filters disabled", () => {
+  const roundTrip = (text) => {
+    const body = { messages: [{ role: "user", content: [{ type: "tool_result", tool_use_id: "t1", content: text }] }] };
+    const stats = compressMessages(body, true);
+    return { stats, out: body.messages[0].content[0].content };
+  };
+
+  it("keeps the ERROR line of a timestamped log (was misdetected as grep)", () => {
+    const log = Array.from({ length: 40 }, (_, i) => `2026-11-13 10:22:${String(i).padStart(2, "0")} INFO worker step ${i} ok`)
+      .concat(["2026-11-13 10:23:59 ERROR database connection refused"]).join("\n");
+    expect(roundTrip(log).out).toBe(log);
+  });
+
+  it("keeps the error message of a stack trace (was misdetected as grep)", () => {
+    const trace = [
+      "TypeError: Cannot read properties of undefined (reading 'id')",
+      "    at getUser (/app/src/user.js:42:17)",
+      "    at main (/app/src/index.js:10:3)",
+      "padding ".repeat(80)
+    ].join("\n");
+    expect(roundTrip(trace).out).toBe(trace);
+  });
+
+  it("leaves real grep and git diff output untouched", () => {
+    for (const text of [makeGrepOutput(), makeLongDiff()]) {
+      const { stats, out } = roundTrip(text);
+      expect(out).toBe(text);
+      expect(stats.hits).toHaveLength(0);
+    }
+  });
+
+  it("does not truncate the middle of long files", () => {
+    const numbered = Array.from({ length: 400 }, (_, i) => `  ${i + 1}|const v${i} = ${i};`).join("\n");
+    const blob = Array.from({ length: 400 }, (_, i) => `unique line ${i}`).join("\n");
+    expect(roundTrip(numbered).out).toBe(numbered);
+    expect(roundTrip(blob).out).toContain("unique line 200");
   });
 });
 

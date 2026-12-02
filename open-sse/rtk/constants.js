@@ -59,3 +59,15 @@ export const FILTERS = {
   SEARCH_LIST: "search-list",
   BUILD_OUTPUT: "build-output"
 };
+
+// Lossy filters that can silently drop content the model needs: the middle of
+// read files, diff context, or error lines when a timestamped log / stack trace
+// is misdetected as grep output. When autodetect matches one of these, the text
+// is left untouched (no fall-through to another filter).
+export const DISABLED_FILTERS = new Set([
+  FILTERS.GIT_LOG,
+  FILTERS.GIT_DIFF,
+  FILTERS.GREP,
+  FILTERS.READ_NUMBERED,
+  FILTERS.SMART_TRUNCATE
+]);
