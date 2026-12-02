@@ -535,3 +535,81 @@ html.materialyou main .lp [class*="bg-[var(--md-on-tertiary)]"] * { color: inher
 #lp-root .lp-ghost * { color: var(--md-on-primary) !important; }
 #lp-root a[class*="h-"] { background: transparent !important; color: inherit !important; }
 #lp-root a[class*="h-"] * { color: inherit !important; }
+
+/* ============================================================
+   FLAT CANVAS PASS — no card sheets anywhere.
+   Menus sit straight on the page surface: every tonal block that
+   used to read as a card (panel / surface sheet / nested block)
+   loses its fill, radius, stroke and shadow. Decoration that is
+   not a sheet survives: banner gradients, chips, glows, focus
+   rings, hover tints, control fills.
+   ============================================================ */
+html.materialyou main .neo-panel,
+html.materialyou main [class*="rounded-[var(--r-card)]"],
+html.materialyou main [class*="bg-surface"][class*="rounded"]:not(input):not(select):not(textarea):not(button):not(a):not(.neo-button):not(.v2-chip):not(.v2-square),
+html.materialyou main [class*="md-surface-container"]:not(input):not(select):not(textarea):not(button):not(a) {
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  border-color: transparent !important;
+  border-radius: 0 !important;
+}
+
+/* nested blocks inherit the flat canvas too — no sheet inside a sheet */
+html.materialyou main .neo-panel .neo-panel,
+html.materialyou main .neo-panel [class*="bg-surface"]:not(input):not(select):not(textarea):not(button):not(a):not(.neo-button):not(.v2-chip) {
+  background: transparent !important;
+  border-color: transparent !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+/* what still needs a fill keeps one, and only one: fields and table rows */
+html.materialyou main input,
+html.materialyou main textarea,
+html.materialyou main select { background: var(--v2-fill-strong) !important; }
+html.materialyou main table thead,
+html.materialyou main table thead th { background: var(--v2-fill-strong) !important; }
+html.materialyou main table tbody tr:nth-child(even) { background: color-mix(in srgb, var(--v2-fill) 55%, transparent) !important; }
+html.materialyou main table tbody tr:hover { background: color-mix(in srgb, var(--v2-tint) 60%, transparent) !important; }
+
+/* rows and lists get their feedback from a wash, not a box */
+html.materialyou main .neo-panel tbody tr:hover,
+html.materialyou main .neo-panel li:hover { background: color-mix(in srgb, var(--v2-tint) 45%, transparent) !important; }
+
+/* the banner keeps its own gradient — that is the page accent, not a card */
+html.materialyou main .v2-banner { background-image: radial-gradient(120% 160% at 0% 0%, var(--v2-tint) 0%, transparent 62%), linear-gradient(90deg, var(--v2-fill-strong) 0%, var(--v2-fill) 100%) !important; }
+
+/* nested page columns are not sheets either: a page <main> inside the
+   app <main>, and the two-column aside, sit on the same canvas */
+html.materialyou main main,
+html.materialyou main aside:not(.neo-sidebar) {
+  background: transparent !important;
+  background-image: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+
+/* last sheets standing: page hero fill, brand-tinted tiles, chat column.
+   The hero keeps a soft lavender glow (an effect) instead of a slab. */
+html.materialyou main [class*="bg-[var(--md-primary-container)]"],
+html.materialyou main [class*="bg-brand-500/5"],
+html.materialyou main [class*="bg-bg"] {
+  background-color: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+html.materialyou main [class*="bg-[var(--md-primary-container)]"] {
+  background-image: radial-gradient(120% 150% at 6% 0%,
+    color-mix(in srgb, var(--md-primary-container) 85%, transparent) 0%,
+    color-mix(in srgb, var(--md-secondary-container) 45%, transparent) 45%,
+    transparent 72%) !important;
+}
+
+/* no hard neobrutalist offset shadows anywhere in the app canvas */
+html.materialyou main [class*="shadow-[3px"],
+html.materialyou main [class*="shadow-[4px"],
+html.materialyou main [class*="shadow-[5px"],
+html.materialyou main [class*="shadow-[6px"],
+html.materialyou main [class*="shadow-[var(--shadow-soft)]"] { box-shadow: none !important; }
