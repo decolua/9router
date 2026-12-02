@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import PropTypes from "prop-types";
 import Modal from "@/shared/components/Modal";
 import Input from "@/shared/components/Input";
@@ -360,6 +360,10 @@ export default function EditConnectionModal({ isOpen, connection, proxyPools, on
           </div>
         )}
 
+        {isOpen && connection?.id && (
+          <ModelTestSection key={connection.id} connectionId={connection.id} />
+        )}
+
         <div className="flex gap-2">
           <Button onClick={handleSubmit} fullWidth disabled={saving}>{saving ? "Saving..." : "Save"}</Button>
           <Button onClick={onClose} variant="ghost" fullWidth>Cancel</Button>
@@ -368,6 +372,119 @@ export default function EditConnectionModal({ isOpen, connection, proxyPools, on
     </Modal>
   );
 }
+
+function ModelTestSection({ connectionId }) {
+  const [modelId, setModelId] = useState("");
+  const [testing, setTesting] = useState(false);
+  const [result, setResult] = useState(null);
+  const abortRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+    };
+  }, []);
+
+  const trimmedModel = modelId.trim();
+
+  const handleTestModel = async () => {
+    const model = modelId.trim();
+    if (!connectionId || !model) return;
+
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    setTesting(true);
+    setResult(null);
+
+    try {
+      const res = await fetch(`/api/providers/${encodeURIComponent(connectionId)}/test`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ model }),
+        signal: controller.signal,
+      });
+      let data = null;
+      try {
+        data = await res.json();
+      } catch {
+        data = null;
+      }
+      if (controller.signal.aborted) return;
+
+      const valid = Boolean(res.ok && data?.valid);
+      const status = data?.status ?? (res.ok && !valid ? null : res.status);
+      setResult({
+        valid,
+        model: data?.model || model,
+        status,
+        error: valid
+          ? null
+          : (data?.error || (status != null ? `Model test failed (HTTP ${status})` : "Model test failed")),
+      });
+    } catch (err) {
+      if (controller.signal.aborted || err?.name === "AbortError") return;
+      setResult({
+        valid: false,
+        model,
+        status: null,
+        error: err?.message || "Request failed",
+      });
+    } finally {
+      if (abortRef.current === controller && !controller.signal.aborted) {
+        setTesting(false);
+      }
+    }
+  };
+
+  return (
+    <div className="bg-sidebar/50 p-3 rounded-lg border border-accent/20 flex flex-col gap-2">
+      <div className="flex items-start gap-2">
+        <Input
+          label="Chat Model ID (optional)"
+          value={modelId}
+          onChange={(e) => setModelId(e.target.value)}
+          placeholder="e.g. gpt-4o, openai/gpt-4o, llama3:8b"
+          hint="Chat models only (not image/audio). Tests the saved connection; unsaved edits and this model ID are not saved."
+          className="flex-1"
+        />
+        <div className="pt-6 shrink-0">
+          <Button
+            onClick={handleTestModel}
+            variant="secondary"
+            disabled={!trimmedModel || testing}
+          >
+            {testing ? "Testing..." : "Test Model"}
+          </Button>
+        </div>
+      </div>
+
+      {result && (
+        <div className="flex flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <Badge variant={result.valid ? "success" : "error"}>
+              {result.valid ? "Valid" : "Failed"}
+            </Badge>
+            {result.status != null && (
+              <span className="text-text-muted">HTTP {result.status}</span>
+            )}
+            {result.model && (
+              <span className="font-mono text-text-muted break-all">{result.model}</span>
+            )}
+          </div>
+          {result.error && (
+            <p className="text-xs text-red-500 break-words">{result.error}</p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+ModelTestSection.propTypes = {
+  connectionId: PropTypes.string.isRequired,
+};
 
 EditConnectionModal.propTypes = {
   isOpen: PropTypes.bool.isRequired,
