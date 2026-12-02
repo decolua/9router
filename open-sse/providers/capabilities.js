@@ -659,7 +659,12 @@ export const PATTERN_CAPABILITIES = [
   // will occur if the thinking.type parameter is set to disabled)." Set on the
   // pattern rather than an exact entry so both glm-5.3 and glm-5.3-flash get it
   // while keeping thinkingEffortSupported:true, which the pattern owns. #4409
-  { pattern: "*glm-5.3*",       caps: { reasoning: true, thinkingFormat: "zai", thinkingEffortSupported: true, thinkingCanDisable: false, contextWindow: 1000000, maxOutput: 128000 } },
+  // GLM-5.4 follows the same rules (docs.z.ai/guides/llm/glm-5.4: "Text parameters
+  // are consistent with GLM-5.3", 1M context, 128K output; thinking-mode docs list
+  // GLM-5.4 with 5.3 as forced thinking that cannot be disabled). Without this entry
+  // it fell through to "*glm-5*": 200k window and thinkingCanDisable:true.
+  { pattern: "*glm-5.4*",       caps: { reasoning: true, thinkingFormat: "zai", thinkingEffortSupported: true, thinkingCanDisable: false, contextWindow: 1000000, maxOutput: 128000 } },
+  { pattern: "*glm-5.3*",      caps: { reasoning: true, thinkingFormat: "zai", thinkingEffortSupported: true, thinkingCanDisable: false, contextWindow: 1000000, maxOutput: 128000 } },
   // 5.2 keeps its 1M window. thinkingCanDisable is deliberately NOT set here:
   // the exact MODEL_CAPABILITIES entry for glm-5.2 (added Sep 2026) already
   // declares it false, and that predates this fix — z.ai's docs suggest 5.2 can
