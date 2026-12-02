@@ -12,6 +12,7 @@ const fx = vi.hoisted(() => ({
 const mocks = vi.hoisted(() => ({
   getProviderCredentials: vi.fn(),
   handleChatCore: vi.fn(),
+  markAccountUnavailable: vi.fn(async () => ({ shouldFallback: false })),
 }));
 
 vi.mock("@/lib/localDb", () => ({
@@ -30,7 +31,7 @@ vi.mock("@/lib/db/repos/apiKeysRepo.js", () => ({ getApiKeyByKey: async (k) => f
 vi.mock("@/lib/usageDb.js", () => ({ saveRequestUsage: vi.fn() }));
 vi.mock("@/sse/services/auth.js", () => ({
   getProviderCredentials: mocks.getProviderCredentials,
-  markAccountUnavailable: vi.fn(async () => ({ shouldFallback: false })),
+  markAccountUnavailable: mocks.markAccountUnavailable,
   clearAccountError: vi.fn(),
   extractApiKey: (request) => {
     const a = request.headers.get("Authorization");
@@ -89,6 +90,7 @@ beforeEach(() => {
     },
   };
   mocks.getProviderCredentials.mockResolvedValue(null);
+  mocks.markAccountUnavailable.mockResolvedValue({ shouldFallback: false });
   // model-a always fails upstream (500), so a combo of [model-a, model-b] only
   // succeeds by failing over to model-b.
   mocks.handleChatCore.mockImplementation(async ({ modelInfo }) => (modelInfo.model === "model-a"
@@ -140,6 +142,32 @@ describe("chat (/v1/chat/completions, /v1/messages, /v1/responses all use handle
     expect(text).toContain("from-model-b");
     const tried = mocks.handleChatCore.mock.calls.map(([a]) => a.modelInfo.model);
     expect(tried).toEqual(["model-a", "model-b"]);
+  });
+  it("keeps account failover on account A and skips same-model providers before OpenAI fallback", async () => {
+    mocks.getProviderCredentials.mockImplementation(async (provider, excluded = new Set()) => {
+      if (provider === "antigravity") return excluded.has("account-a")
+        ? { connectionId: "account-b", connectionName: "B", projectId: "test-project", accessToken: "token-b" }
+        : { connectionId: "account-a", connectionName: "A", projectId: "test-project", accessToken: "token-a" };
+      if (provider === "openai") return { connectionId: "openai", connectionName: "OpenAI", apiKey: "openai-key" };
+      return null;
+    });
+    mocks.markAccountUnavailable.mockResolvedValue({ shouldFallback: true });
+    mocks.handleChatCore.mockImplementation(async ({ modelInfo, credentials }) => {
+      if (modelInfo.provider === "antigravity") {
+        expect(credentials.connectionId).toBe("account-a");
+        return { success: false, status: 403, error: "forbidden", response: new Response("forbidden", { status: 403 }) };
+      }
+      return { success: true, response: sse([ROLE, CONTENT("from-openai"), DONE]) };
+    });
+    fx.combos = [...fx.combos, { id: "accounts", name: "Accounts", models: ["ag/model-a", "ag/model-b", "openai/model-b"] }];
+
+    const r = await chat("Accounts", "sk-open");
+    expect(r.status).toBe(200);
+    expect(await r.text()).toContain("from-openai");
+    expect(mocks.markAccountUnavailable).toHaveBeenCalledTimes(1);
+    expect(mocks.markAccountUnavailable.mock.calls[0][0]).toBe("account-a");
+    expect(mocks.getProviderCredentials.mock.calls.map(([provider]) => provider)).toEqual(["antigravity", "openai"]);
+    expect(mocks.handleChatCore.mock.calls.map(([{ modelInfo }]) => `${modelInfo.provider}/${modelInfo.model}`)).toEqual(["antigravity/model-a", "openai/model-b"]);
   });
   it("bypass check: a restricted key sent as x-goog-api-key on the Gemini-compatible route is still restricted", async () => {
     const res = await geminiRoute.POST(
