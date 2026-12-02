@@ -9,8 +9,12 @@ async function tryCloudflareD1() {
   try {
     const { getCloudflareD1Adapter } = await import("./adapters/cloudflareD1Adapter.js");
     return await getCloudflareD1Adapter();
-  } catch {
-    // Outside a Workers request context (local Node/Bun or build-time prerender),
+  } catch (error) {
+    // Never fall back to ephemeral filesystem SQLite inside a Worker isolate.
+    if (typeof WebSocketPair !== "undefined") {
+      throw new Error(`[DB] Cloudflare Worker detected but D1 binding could not be loaded: ${error?.message || error}`);
+    }
+    // Outside a Workers request context (local Node or build-time prerender),
     // use the existing local SQLite driver.
     return null;
   }
