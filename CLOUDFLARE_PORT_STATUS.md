@@ -2,56 +2,38 @@
 
 Branch: `cloudflare-port`
 
-## Infrastructure prepared
-- OpenNext Cloudflare build/preview/deploy scripts are present in `package.json`.
-- Wrangler binds the D1 database as `env.DB` and uses `migrations/`.
-- `migrations/0001_initial.sql` creates the initial 9Router data schema.
-- `src/lib/db/adapters/cloudflareD1Adapter.js` provides async D1 `get/all/run/exec/batch` primitives.
+## Implemented
 
-## D1-awaitable repository work completed
-- `helpers/kvStore.js`
-- `repos/apiKeysRepo.js`
-- `repos/settingsRepo.js`
-- `repos/nodesRepo.js`
-- `repos/proxyPoolsRepo.js`
-- `repos/combosRepo.js`
+- OpenNext Cloudflare build, preview, deploy and upload scripts are configured.
+- Wrangler binds the existing D1 database as `DB` and uses `migrations/`.
+- `migrations/0001_initial.sql` creates the initial application schema.
+- The database driver now selects Cloudflare D1 in a Workers request context and skips the filesystem-backed SQLite migration runner there. Local SQLite paths are loaded lazily only for Node.js fallback.
+- Async D1 repository paths are implemented for settings, API keys, provider connections, provider nodes, proxy pools, combos, aliases, disabled models, pricing, usage history, request details, and KV helpers.
+- Database export/import has a D1-specific async path.
+- D1 usage daily aggregates use compare-and-swap updates to reduce lost increments under concurrent writes.
+- Provider connection D1 updates use optimistic concurrency to protect concurrent OAuth token refreshes.
+- Dashboard JWT and initial password resolution support Cloudflare Worker secrets.
+- Host-only routes that require local files, child processes, tunnels, or local listeners are explicitly blocked with HTTP 501 in Workers.
+- A GitHub Actions workflow builds OpenNext, applies D1 migrations to a local test database, and dry-runs the Worker bundle.
 
-These modules now await database reads/writes where updated. Local SQLite remains supported by awaiting its synchronous return values.
+## Required Worker secrets
 
-## Important: not deploy-ready yet
-The D1 adapter is deliberately **not selected by `driver.js` yet**. Other repositories and database entry points still use synchronous SQLite calls and interactive `transaction()`. Selecting D1 before those call sites are migrated would break the app.
+Set both secrets before enabling dashboard login:
 
-Remaining database work includes:
-- connections, usage history, request details, pricing, aliases, disabled models, import/export and migration/bootstrap paths;
-- removing Node filesystem access from the Worker database initialization path;
-- replacing interactive transactions with awaited queries or atomic D1 `batch()` calls;
-- auditing database call sites outside `src/lib/db`.
+- `JWT_SECRET`
+- `INITIAL_PASSWORD`
 
-After the database port, the app still needs a Cloudflare build and runtime audit for Node-only features (local files, native SQLite, tunnels, MITM, browser/runtime downloads, and updater services). Those features cannot be assumed to run inside Workers.
+See [CLOUDFLARE_DEPLOY.md](./CLOUDFLARE_DEPLOY.md) for commands and deployment prerequisites.
 
-## Deployment safety
-Do not run `deploy:cloudflare` yet. First finish the D1 port, run the production build/preview, and apply migrations to the remote database only after validation.
+## Remaining validation before production
 
+- A successful CI run for the latest commit is still required. Earlier runs exposed and helped fix a connection-repository syntax error and a Bun-only SQLite bundling dependency; those earlier runs are not successful final validation.
+- Verify the latest D1 migration SQL and Worker dry-run in CI.
+- Deploy first to a staging Worker, then smoke-test login, provider connection CRUD, API-key validation, LLM API routing, usage history, and database export/import.
+- D1 create/deduplication flows still include read-then-write behavior; concurrent duplicate connection creation should be load-tested.
+- Observability detail writes use a buffered timer and do not yet integrate with Workers `waitUntil()`; treat request-detail logging as best-effort until validated.
+- Workers cannot provide a persistent host filesystem, arbitrary child processes, local proxy listeners, desktop/browser automation, or the local updater. Those features must stay disabled or run on a separate Node.js host.
 
-## Latest progress — request details repository
+## Deployment status
 
-- `src/lib/db/repos/requestDetailsRepo.js` now awaits D1 reads for pagination and detail lookups.
-- Buffered request-detail writes use the D1 `batch()` API when available; the existing SQLite transaction path remains for local runtimes.
-- Node process shutdown hooks are guarded so importing this module does not unconditionally register process listeners in Workers.
-- This is a repository-level compatibility change only. The write buffer still relies on timers and does not yet use Workers `waitUntil()`; delivery guarantees under request termination are not validated.
-- The D1 adapter is still not enabled in `driver.js`. Full Workers build/runtime validation remains outstanding.
-
-## Latest progress — database repositories and CI
-
-- `connectionsRepo.js`: added a Cloudflare D1 path for connection reads, create/update/delete, reordering, and cleanup; local SQLite paths remain in place.
-- `usageRepo.js`: async D1 reads and a D1 batch-write path for usage history, daily aggregates, and lifetime counter.
-- `metaStore.js`: async metadata reads/writes now await the adapter.
-- Added `.github/workflows/cloudflare-build.yml` to install dependencies, run the OpenNext Cloudflare build, and dry-run the Worker bundle on pushes/PRs to `cloudflare-port`.
-
-### Important remaining risks
-
-- The D1 usage daily-summary path performs a read/modify/write before batching. Concurrent requests can overwrite each other's daily aggregate. It needs a concurrency-safe schema/query design before production use.
-- D1 connection deduplication and OAuth token updates also perform read-then-write operations and do not yet provide the same transaction isolation as SQLite.
-- Several other repositories and the startup migration/backup layer still use synchronous SQLite operations and Node filesystem APIs. The D1 adapter is intentionally not selected in `driver.js`.
-- GitHub Actions has not yet reported a build run for the newly added workflow. No successful Workers build or deploy has been verified.
-- Do not deploy this branch to production yet.
+**Not yet certified for production deployment.** The D1 adapter is wired into the Worker runtime, but a successful latest build and a staging runtime smoke test are still required. Do not apply migrations to the remote production database or deploy production traffic until those checks pass.
