@@ -347,10 +347,6 @@ function ArenaContent() {
   return (
       <div className="grid min-w-0 grid-cols-1 items-start gap-6 px-1 sm:px-0 lg:grid-cols-[minmax(260px,0.75fr)_minmax(0,1.6fr)]">
       <div className="flex flex-col gap-2 lg:col-span-2">
-        <h1 className="text-xl font-bold leading-none flex items-center gap-2">
-          <span className="material-symbols-outlined size-[22px] text-[22px] leading-none shrink-0 text-primary">compare_arrows</span>
-          Compare Models
-        </h1>
         <p className="text-sm text-text-muted">
           Send the same prompt to up to {MAX_MODELS} models and compare response time, token use, estimated cost, and output.
         </p>

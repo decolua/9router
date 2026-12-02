@@ -1065,7 +1065,6 @@ export default function ProfilePage() {
     <div className="w-full max-w-6xl mx-auto px-4 sm:px-0 min-w-0">
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         <header className="space-y-1 lg:col-span-2">
-          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-text-main">Profile &amp; Settings</h1>
           <p className="text-sm text-text-muted">Manage access, integrations, backups, and dashboard preferences.</p>
         </header>
         {/* Local Mode Info */}

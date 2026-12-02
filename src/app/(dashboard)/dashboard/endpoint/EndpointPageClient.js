@@ -1328,12 +1328,9 @@ const scopedModelPatterns =
           hero never shares a track with the tiles, so the heading and the
           counters keep the same width at every breakpoint. */}
       <section className="flex min-w-0 flex-col gap-4">
-        <div className="rounded-[16px] border border-[var(--md-outline-variant)] bg-[var(--md-primary-container)] px-6 pb-6 pt-5 shadow-[8px_8px_0_var(--neo-ink)]">
-          <p className="text-[12px] font-medium uppercase leading-none tracking-[1.5px] text-[#222222]">Traffic desk / 01</p>
-          <h1 className="mt-5 inline-block rounded-[16px] border border-[var(--md-outline-variant)] bg-[var(--md-secondary-container)] px-3 py-2 text-[28px] font-bold leading-[1.1] text-black shadow-[6px_6px_0_var(--neo-ink)]">
-            Endpoint &amp; access
-          </h1>
-          <p className="mt-4 max-w-[600px] text-[16px] font-normal leading-[1.5] text-[#222222]">
+        <div className="rounded-[16px] border border-[var(--md-outline-variant)] bg-[var(--md-primary-container)] px-6 pb-6 pt-5">
+          <p className="text-[12px] font-medium uppercase leading-none tracking-[1.5px] text-[var(--md-on-surface-variant)]">Traffic desk / 01</p>
+          <p className="mt-4 max-w-[600px] text-[15px] font-normal leading-[1.5] text-[var(--md-on-surface-variant)]">
             Set the address clients call, decide whether requests need a key, and issue scoped credentials.
           </p>
         </div>

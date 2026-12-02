@@ -167,8 +167,7 @@ export default function ModelStudioPage() {
   return (
     <div className="flex min-w-0 flex-col gap-7 px-1 sm:px-0">
       <div className="min-w-0">
-        <h1 className="text-2xl font-semibold tracking-tight text-text-main">Custom Models &amp; Editor</h1>
-        <p className="mt-1 max-w-3xl text-sm leading-relaxed text-text-muted">
+        <p className="max-w-3xl text-sm leading-relaxed text-text-muted">
           Give any model your own name, context size and behaviour, and it becomes a callable model ID for clients, combos, and API keys.
         </p>
         <div className="mt-4 flex items-start justify-between gap-4 rounded-2xl border border-border-subtle bg-surface-2 px-4 py-3">

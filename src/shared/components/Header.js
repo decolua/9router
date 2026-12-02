@@ -168,6 +168,55 @@ const getPageInfo = (pathname) => {
       breadcrumbs: [],
     };
 
+  if (pathname.includes("/model-editor"))
+    return {
+      title: "Custom Models & Editor",
+      description: "Register custom model routes and edit their payloads",
+      icon: "edit_note",
+      breadcrumbs: [],
+    };
+  if (pathname.includes("/arena"))
+    return {
+      title: "Compare Models",
+      description: "Run one prompt across models and diff the answers",
+      icon: "compare_arrows",
+      breadcrumbs: [],
+    };
+  if (pathname.includes("/auto-harvester"))
+    return {
+      title: "Proxy Harvester",
+      description: "Collect and validate free proxy candidates",
+      icon: "dynamic_feed",
+      breadcrumbs: [],
+    };
+  if (pathname.includes("/api-key-usage"))
+    return {
+      title: "API Key Usage",
+      description: "Per-key request and token consumption",
+      icon: "vpn_key",
+      breadcrumbs: [],
+    };
+  if (pathname.includes("/pxpipe"))
+    return {
+      title: "PX Pipe",
+      description: "Prompt transformation pipeline",
+      icon: "swap_calls",
+      breadcrumbs: [],
+    };
+  if (pathname.includes("/basic-chat"))
+    return {
+      title: "Basic Chat",
+      description: "Quick chat against any configured route",
+      icon: "forum",
+      breadcrumbs: [],
+    };
+  if (pathname.includes("/plugins"))
+    return {
+      title: "Plugins",
+      description: "Installed plugins and their runtime state",
+      icon: "extension",
+      breadcrumbs: [],
+    };
   if (pathname.includes("/logs") || pathname.includes("/console-log") || pathname.includes("/error-log"))
     return {
       title: "Error & Console Logs",

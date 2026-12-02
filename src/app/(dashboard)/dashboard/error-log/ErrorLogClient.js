@@ -152,10 +152,6 @@ export default function ErrorLogClient() {
         {/* Header & Metrics */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 rounded-2xl border border-border-subtle px-4 py-4 sm:px-5">
           <div>
-            <h1 className="text-xl font-bold text-text-main flex items-center gap-2">
-              <span className="material-symbols-outlined text-[24px] text-rose-500">troubleshoot</span>
-              Error Monitor
-            </h1>
             <p className="text-xs text-text-muted mt-0.5">
               Diagnostic trace records, upstream gateway exceptions, and rate limit occurrences.
             </p>

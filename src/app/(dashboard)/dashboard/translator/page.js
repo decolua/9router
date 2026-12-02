@@ -215,8 +215,7 @@ export default function TranslatorPage() {
       {/* Header */}
       <div className="flex flex-col gap-3 rounded-2xl border border-border-subtle p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5 xl:col-span-2">
         <div>
-          <h1 className="text-2xl font-bold text-text-main">Translator Debug</h1>
-          <p className="text-sm text-text-muted mt-1">Replay request flow - matches log files</p>
+          <p className="text-sm text-text-muted">Replay request flow - matches log files</p>
         </div>
         {meta && (
           <div className="flex items-center gap-2 flex-wrap justify-end">

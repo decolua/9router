@@ -131,9 +131,6 @@ export default function AutoHarvesterPage() {
         {/* Header Bar */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between lg:col-span-2">
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-semibold sm:text-2xl">Proxy Harvester</h1>
-            </div>
             <p className="text-xs text-text-muted mt-0.5">
               Autonomous background worker discovering and testing public proxy feeds.
             </p>

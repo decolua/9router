@@ -184,8 +184,7 @@ export default function ApiKeyUsagePage() {
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(220px,0.7fr)_minmax(0,2fr)]">
       <aside className="flex flex-col gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-text-main">API Key Usage</h1>
-          <p className="text-sm text-text-muted mt-1">
+          <p className="text-sm text-text-muted">
             Quota and activity per generated key
             {updatedAt ? `, updated ${relativeTime(updatedAt)}` : ""}
           </p>

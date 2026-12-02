@@ -872,8 +872,7 @@ export default function ProxyPoolsPage() {
     <PageShell width="reading">
       <div className="flex flex-col gap-4 border-b border-border-subtle pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Proxy Pools</h1>
-          <p className="mt-1 text-sm text-text-muted">Manage proxy endpoints and relay deployments for your connections.</p>
+          <p className="text-sm text-text-muted">Manage proxy endpoints and relay deployments for your connections.</p>
         </div>
 
         <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center sm:justify-end">

@@ -109,10 +109,6 @@ export default function ExperimentsClient() {
     <PageShell width="full" className="min-w-0">
       <div className="flex flex-col gap-5 max-w-5xl min-w-0">
         <header className="space-y-1">
-          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-text-main flex items-center gap-2">
-            <span className="material-symbols-outlined text-[22px] text-amber-500">experiment</span>
-            Experiment Features
-          </h1>
           <p className="text-xs text-text-muted mt-1">
             Experimental capabilities and advanced protection for 9Router.
           </p>

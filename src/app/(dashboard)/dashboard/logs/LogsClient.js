@@ -277,10 +277,6 @@ export default function LogsClient({ initialTab = "errors" }) {
         {/* Main Header & Dual Tab Switcher */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 rounded-2xl border border-border-subtle px-4 py-4 sm:px-5">
           <div>
-            <h1 className="text-xl font-bold text-text-main flex items-center gap-2">
-              <span className="material-symbols-outlined text-[22px] text-primary">summarize</span>
-              Error &amp; Console Logs
-            </h1>
             <p className="text-xs text-text-muted mt-0.5">
               System output and exception logs
             </p>

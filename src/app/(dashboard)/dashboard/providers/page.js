@@ -470,8 +470,7 @@ export default function ProvidersPage() {
         <aside className="flex min-w-0 flex-col gap-5">
       <div className="neo-panel rounded-[var(--r-card)] border-2 border-text-main bg-surface p-4 shadow-[var(--elev-1)]">
         <p className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-primary">UPSTREAMS / 02</p>
-        <h1 className="mt-1 text-2xl font-black tracking-tight text-text-main">Providers</h1>
-        <p className="mt-2 text-sm leading-relaxed text-text-muted">Manage provider connections, availability and custom endpoints.</p>
+        <p className="mt-1 text-sm leading-relaxed text-text-muted">Manage provider connections, availability and custom endpoints.</p>
       </div>
       <div className="flex items-center justify-between gap-3 neo-panel rounded-[var(--r-card)] border-2 border-text-main bg-surface p-4 shadow-[var(--elev-1)]">
         <span className="text-xs font-bold uppercase tracking-wide">Connection status</span>
