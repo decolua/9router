@@ -1,3 +1,7 @@
+# v0.5.123-azox.7 (2026-12-02)
+
+- Align the dashboard and release package versions with the release tag. Retains the Claude cache accounting fix from [#28](https://github.com/azox-ai/azox-9router/pull/28), without changing routing behavior.
+
 # v0.5.123-azox.5 (2026-12-01)
 
 - Remove AZOX durable session ownership and restore normal combo/account fallback. See [release notes](docs/RELEASE-v0.5.123-azox.5.md).
