@@ -9,19 +9,39 @@ import { getSettings } from "@/lib/localDb";
 const DEFAULT_PASSWORD = "123456";
 const SESSION_MAX_AGE_SEC = 24 * 60 * 60;
 
-function loadJwtSecret() {
-  if (process.env.JWT_SECRET) return process.env.JWT_SECRET;
-  const file = path.join(DATA_DIR, "jwt-secret");
-  try {
-    return fs.readFileSync(file, "utf8").trim();
-  } catch {}
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-  const generated = crypto.randomBytes(32).toString("hex");
-  fs.writeFileSync(file, generated, { mode: 0o600 });
-  return generated;
-}
+let cachedSecret = null;
 
-const SECRET = new TextEncoder().encode(loadJwtSecret());
+async function getJwtSecret() {
+  if (cachedSecret) return cachedSecret;
+
+  let secret = process.env.JWT_SECRET || "";
+  const isWorkers = typeof WebSocketPair !== "undefined";
+  if (isWorkers && !secret) {
+    try {
+      const { getCloudflareContext } = await import("@opennextjs/cloudflare");
+      const context = getCloudflareContext();
+      secret = context?.env?.JWT_SECRET || "";
+    } catch {}
+  }
+
+  if (!secret && !isWorkers) {
+    const file = path.join(DATA_DIR, "jwt-secret");
+    try {
+      secret = fs.readFileSync(file, "utf8").trim();
+    } catch {}
+    if (!secret) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+      secret = crypto.randomBytes(32).toString("hex");
+      fs.writeFileSync(file, secret, { mode: 0o600 });
+    }
+  }
+
+  if (!secret) {
+    throw new Error("[AUTH] Set the JWT_SECRET Cloudflare Worker secret before using dashboard authentication.");
+  }
+  cachedSecret = new TextEncoder().encode(secret);
+  return cachedSecret;
+}
 
 export function shouldUseSecureCookie(request) {
   const forceSecureCookie = process.env.AUTH_COOKIE_SECURE === "true";
@@ -35,13 +55,13 @@ export async function createDashboardAuthToken(claims = {}) {
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime("24h")
-    .sign(SECRET);
+    .sign(await getJwtSecret());
 }
 
 export async function verifyDashboardAuthToken(token) {
   if (!token) return false;
   try {
-    await jwtVerify(token, SECRET);
+    await jwtVerify(token, await getJwtSecret());
     return true;
   } catch {
     return false;
@@ -51,7 +71,7 @@ export async function verifyDashboardAuthToken(token) {
 export async function getDashboardAuthSession(token) {
   if (!token) return null;
   try {
-    const { payload } = await jwtVerify(token, SECRET);
+    const { payload } = await jwtVerify(token, await getJwtSecret());
     return payload;
   } catch {
     return null;
