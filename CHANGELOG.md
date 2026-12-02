@@ -1,4 +1,4 @@
-# 2026-12-02 · 12 changes
+# 2026-12-02 · 13 changes
 
 ## Features
 - **Theme**: compact M3 density — tighter spacing, wider rails, denser dashboard shell
@@ -10,6 +10,7 @@
   - PageBanner mounted in dashboard layout: every menu now opens with a tonal banner instead of a topbar title endpoint hero rebuilt as copy-left / metric-right split; ...
 
 ## Fixes
+- **Landing**: restore the big rounded CTA card
 - **Tunnel**: only arm intentional-kill flag when a cloudflared pid exists
 - **UI**: one canonical search field on every menu (340x40, pill, 13px)
   - search/filter inputs normalised via attribute selectors: 340px flex track, 40px height, 999px radius, 13px type panel radius rules no longer swallow inputs (the 18/24px leak)
