@@ -59,7 +59,15 @@ export async function getPricingForModel(provider, model) {
 // Atomic merge inside transaction (per-provider read-modify-write)
 export async function updatePricing(pricingData) {
   const db = await getAdapter();
-  db.transaction(() => {
+  if (db.driver === "cloudflare-d1") {
+    const operations = [];
+    for (const [provider, models] of Object.entries(pricingData)) {
+      const row = await db.get(`SELECT value FROM kv WHERE scope = 'pricing' AND key = ?`, [provider]);
+      const current = row ? (parseJson(row.value, {}) || {}) : {};
+      operations.push({ sql: `INSERT INTO kv(scope, key, value) VALUES('pricing', ?, ?) ON CONFLICT(scope, key) DO UPDATE SET value = excluded.value`, params: [provider, stringifyJson({ ...current, ...models })] });
+    }
+    if (operations.length) await db.batch(operations);
+  } else db.transaction(() => {
     for (const [provider, models] of Object.entries(pricingData)) {
       const row = db.get(`SELECT value FROM kv WHERE scope = 'pricing' AND key = ?`, [provider]);
       const current = row ? (parseJson(row.value, {}) || {}) : {};
@@ -80,7 +88,16 @@ export async function updatePricing(pricingData) {
 export async function resetPricing(provider, model) {
   if (!provider) return await getUserPricing();
   const db = await getAdapter();
-  db.transaction(() => {
+  if (db.driver === "cloudflare-d1") {
+    if (!model) await db.run(`DELETE FROM kv WHERE scope = 'pricing' AND key = ?`, [provider]);
+    else {
+      const row = await db.get(`SELECT value FROM kv WHERE scope = 'pricing' AND key = ?`, [provider]);
+      const current = row ? (parseJson(row.value, {}) || {}) : {};
+      delete current[model];
+      if (Object.keys(current).length === 0) await db.run(`DELETE FROM kv WHERE scope = 'pricing' AND key = ?`, [provider]);
+      else await db.run(`INSERT INTO kv(scope, key, value) VALUES('pricing', ?, ?) ON CONFLICT(scope, key) DO UPDATE SET value = excluded.value`, [provider, stringifyJson(current)]);
+    }
+  } else db.transaction(() => {
     if (!model) {
       db.run(`DELETE FROM kv WHERE scope = 'pricing' AND key = ?`, [provider]);
       return;
