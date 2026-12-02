@@ -31,3 +31,12 @@ After the database port, the app still needs a Cloudflare build and runtime audi
 
 ## Deployment safety
 Do not run `deploy:cloudflare` yet. First finish the D1 port, run the production build/preview, and apply migrations to the remote database only after validation.
+
+
+## Latest progress — request details repository
+
+- `src/lib/db/repos/requestDetailsRepo.js` now awaits D1 reads for pagination and detail lookups.
+- Buffered request-detail writes use the D1 `batch()` API when available; the existing SQLite transaction path remains for local runtimes.
+- Node process shutdown hooks are guarded so importing this module does not unconditionally register process listeners in Workers.
+- This is a repository-level compatibility change only. The write buffer still relies on timers and does not yet use Workers `waitUntil()`; delivery guarantees under request termination are not validated.
+- The D1 adapter is still not enabled in `driver.js`. Full Workers build/runtime validation remains outstanding.
