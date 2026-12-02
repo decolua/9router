@@ -189,16 +189,16 @@ html.materialyou .v2-chip--accent { background: var(--v2-accent); color: #fff; }
 /* --------------------------------------------------------------------------
    4. PANELS → tonal sheets, never outlined boxes
    -------------------------------------------------------------------------- */
-html.materialyou main .neo-panel,
-html.materialyou main [class*="rounded-[var(--r-card)]"],
-html.materialyou main [class*="bg-surface"][class*="rounded"] {
+html.materialyou main .neo-panel:not(input):not(select):not(textarea),
+html.materialyou main [class*="rounded-[var(--r-card)]"]:not(input),
+html.materialyou main [class*="bg-surface"][class*="rounded"]:not(input):not(select):not(textarea) {
   border-radius: var(--v2-r-panel) !important;
   background: var(--v2-fill) !important;
   box-shadow: none !important;
   padding: var(--v2-pad) !important;
 }
 html.materialyou main .neo-panel .neo-panel,
-html.materialyou main .neo-panel [class*="bg-surface"] {
+html.materialyou main .neo-panel [class*="bg-surface"]:not(input):not(select):not(textarea) {
   background: var(--v2-container) !important;
   border-radius: 18px !important;
 }
@@ -282,4 +282,64 @@ html.materialyou main input,
 html.materialyou main textarea,
 html.materialyou main select {
   border-radius: 14px !important;
+}
+
+/* ============================================================
+   SEARCH FIELD CANON — one width, one height, one radius for
+   every search/filter box in the app (topbar + all menus).
+   ============================================================ */
+html.materialyou body input[placeholder*="earch" i],
+html.materialyou body input[placeholder*="ilter" i],
+html.materialyou body input[placeholder^="Cari" i],
+html.materialyou body input[type="search"] {
+  flex: 1 1 340px !important;
+  width: 340px !important;
+  max-width: 340px !important;
+  min-width: 200px !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  border-radius: 999px !important;
+  font-size: 13px !important;
+  line-height: 1.2 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+/* The topbar search is the anchor: it keeps the same 340px track so the
+   field does not jump when you move between menus. */
+html.materialyou header input[placeholder*="earch" i] {
+  width: 340px !important;
+  max-width: 340px !important;
+}
+html.materialyou header .v2-search-wrap,
+html.materialyou header div:has(> input[placeholder*="earch" i]) {
+  width: 340px !important;
+  max-width: 340px !important;
+  min-width: 0 !important;
+  flex: 0 0 340px !important;
+}
+@media (max-width: 900px) {
+  html.materialyou body input[placeholder*="earch" i],
+  html.materialyou body input[placeholder*="ilter" i] {
+    width: min(100%, 340px) !important;
+    flex: 1 1 180px !important;
+    min-width: 0 !important;
+  }
+  html.materialyou header input[placeholder*="earch" i],
+  html.materialyou header div:has(> input[placeholder*="earch" i]) {
+    width: min(100%, 340px) !important;
+    flex: 1 1 auto !important;
+  }
+}
+
+/* radius lock — beats every earlier panel-radius !important rule */
+html.materialyou body main input[placeholder*="earch" i],
+html.materialyou body main input[placeholder*="ilter" i],
+html.materialyou body main input[placeholder^="Cari" i],
+html.materialyou body main input[type="search"],
+html.materialyou body header input[placeholder*="earch" i],
+html.materialyou body .neo-sidebar input {
+  border-radius: 999px !important;
+  height: 40px !important;
+  font-size: 13px !important;
 }
