@@ -72,6 +72,7 @@ html.neobrutalism {
   --r-card-lg: 3px;
   --neo-card-stroke: 2px;
   --neo-card-lift: 5px;
+  --neo-shadow: 4px 4px 0 var(--neo-ink);
   --focus-ring-width: 3px;
   --focus-ring-offset: 3px;
   --motion-fast: 120ms;
@@ -80,15 +81,15 @@ html.neobrutalism {
   --state-hover: color-mix(in srgb, var(--neo-sun) 48%, white);
   --state-press: color-mix(in srgb, var(--neo-coral) 25%, white);
 
-  --shadow-soft: 4px 4px 0 var(--neo-ink);
-  --shadow-warm: 4px 4px 0 var(--neo-coral);
-  --shadow-elevated: 6px 6px 0 var(--neo-ink);
-  --shadow-elev: 6px 6px 0 var(--neo-ink);
+  --shadow-soft: var(--neo-shadow);
+  --shadow-warm: var(--neo-shadow);
+  --shadow-elevated: var(--neo-shadow);
+  --shadow-elev: var(--neo-shadow);
   --shadow-focus: 0 0 0 3px var(--neo-cyan);
-  --elev-1: 4px 4px 0 var(--neo-ink);
-  --elev-2: 6px 6px 0 var(--neo-ink);
-  --elev-3: 8px 8px 0 var(--neo-ink);
-  --elev-2-hover: 7px 7px 0 var(--neo-ink);
+  --elev-1: var(--neo-shadow);
+  --elev-2: var(--neo-shadow);
+  --elev-3: var(--neo-shadow);
+  --elev-2-hover: var(--neo-shadow);
 }
 
 html.neobrutalism body {
@@ -203,7 +204,7 @@ html.neobrutalism [role="menu"],
 html.neobrutalism [role="listbox"] {
   border: var(--neo-card-stroke) solid var(--neo-ink) !important;
   border-radius: 3px !important;
-  box-shadow: var(--neo-card-lift) var(--neo-card-lift) 0 var(--neo-ink) !important;
+  box-shadow: var(--neo-shadow) !important;
 }
 html.neobrutalism .neo-panel,
 html.neobrutalism .card-soft,
@@ -219,7 +220,7 @@ html.neobrutalism .neo-equal-grid > [data-neo-card="true"] {
 }
 html.neobrutalism .neo-inset {
   background-color: var(--color-surface-2) !important;
-  box-shadow: 3px 3px 0 var(--neo-ink) !important;
+  box-shadow: var(--neo-shadow) !important;
 }
 /* Provider and CLI marks share the same white stage everywhere; the stamp
    below only sharpens it, so one mark looks identical in every menu. */
@@ -229,7 +230,7 @@ html.neobrutalism .provider-logo-frame {
   border: 2px solid var(--neo-ink);
   border-radius: 26%;
   background-color: #fff;
-  box-shadow: 0 3px 0 var(--neo-ink);
+  box-shadow: var(--neo-shadow);
   overflow: hidden;
   transition: transform 140ms ease, box-shadow 140ms ease;
 }
@@ -238,7 +239,7 @@ html.neobrutalism .provider-logo-frame {
   html.neobrutalism button:hover > .provider-logo-frame,
   html.neobrutalism .provider-directory-card:hover .provider-logo-frame {
     transform: translateY(-2px);
-    box-shadow: 0 5px 0 var(--neo-ink);
+    box-shadow: var(--neo-shadow);
   }
 }
 html.neobrutalism .provider-logo-frame img {
@@ -250,16 +251,16 @@ html.neobrutalism .provider-logo-frame img {
 html.neobrutalism .provider-directory-card {
   border-color: var(--neo-ink) !important;
   background-color: var(--neo-white) !important;
-  box-shadow: 4px 4px 0 var(--neo-ink) !important;
+  box-shadow: var(--neo-shadow) !important;
 }
 @media (hover: hover) {
   html.neobrutalism .provider-directory-card:hover {
-    box-shadow: 6px 6px 0 var(--neo-ink) !important;
+    box-shadow: var(--neo-shadow) !important;
     transform: translate(-1px, -1px);
   }
 }
 html.neobrutalism .provider-directory-card:active {
-  box-shadow: 1px 1px 0 var(--neo-ink) !important;
+  box-shadow: var(--neo-shadow) !important;
   transform: translate(3px, 3px);
 }
 @media (prefers-reduced-motion: reduce) {
@@ -278,23 +279,23 @@ html.neobrutalism [role="listbox"] {
 
 /* Every legacy Tailwind shadow becomes a crisp offset; explicit flat states stay flat. */
 html.neobrutalism [class*="shadow-"]:not([class~="shadow-none"]) {
-  box-shadow: 4px 4px 0 var(--neo-ink) !important;
+  box-shadow: var(--neo-shadow) !important;
 }
 html.neobrutalism [class~="shadow-none"] { box-shadow: none !important; }
-html.neobrutalism .neo-panel { box-shadow: 5px 5px 0 var(--neo-ink) !important; }
-html.neobrutalism .neo-inset { box-shadow: 3px 3px 0 var(--neo-ink) !important; }
+html.neobrutalism .neo-panel { box-shadow: var(--neo-shadow) !important; }
+html.neobrutalism .neo-inset { box-shadow: var(--neo-shadow) !important; }
 
 /* Colorful but opaque page chrome; the left rail and existing logo remain intact. */
 html.neobrutalism .neo-topbar {
   background: var(--neo-paper) !important;
   border-bottom: 3px solid var(--neo-ink) !important;
-  box-shadow: 0 3px 0 var(--neo-ink) !important;
+  box-shadow: var(--neo-shadow) !important;
 }
 html.neobrutalism .neo-sidebar {
   background: var(--color-sidebar) !important;
   border-color: var(--neo-ink) !important;
   border-right-width: 3px !important;
-  box-shadow: 5px 0 0 var(--neo-ink) !important;
+  box-shadow: var(--neo-shadow) !important;
 }
 html.neobrutalism .neo-sidebar nav section {
   border-color: color-mix(in srgb, var(--neo-ink) 55%, transparent) !important;
@@ -315,7 +316,7 @@ html.neobrutalism .neo-sidebar nav a:not([aria-current="page"]):hover,
 html.neobrutalism .neo-sidebar nav button:hover {
   background: var(--neo-sun) !important;
   border-color: var(--neo-ink) !important;
-  box-shadow: 3px 3px 0 var(--neo-ink) !important;
+  box-shadow: var(--neo-shadow) !important;
   transform: translate(-1px, -1px);
 }
 html.neobrutalism .neo-sidebar [aria-current="page"] {
@@ -323,7 +324,7 @@ html.neobrutalism .neo-sidebar [aria-current="page"] {
   background: var(--neo-coral) !important;
   border: 2px solid var(--neo-ink) !important;
   border-radius: 3px !important;
-  box-shadow: 3px 3px 0 var(--neo-ink) !important;
+  box-shadow: var(--neo-shadow) !important;
   font-weight: 850 !important;
 }
 html.neobrutalism .neo-sidebar [aria-current="page"] > span:first-child {
@@ -354,7 +355,7 @@ html.neobrutalism main h1 {
   border-left-width: 2px !important;
   border-radius: 3px !important;
   background: var(--neo-lime) !important;
-  box-shadow: 4px 4px 0 var(--neo-ink) !important;
+  box-shadow: var(--neo-shadow) !important;
   color: var(--neo-ink) !important;
 }
 html.neobrutalism .neo-sidebar h1 {
@@ -370,12 +371,12 @@ html.neobrutalism button:not(.neo-button) {
   border-radius: 3px !important;
   border-color: var(--neo-ink) !important;
   font-weight: 750;
-  box-shadow: 3px 3px 0 var(--neo-ink);
+  box-shadow: var(--neo-shadow);
   transition: transform 120ms ease, box-shadow 120ms ease, background-color 120ms ease !important;
 }
 html.neobrutalism button:not(:disabled):hover {
   transform: translate(-1px, -1px);
-  box-shadow: 4px 4px 0 var(--neo-ink);
+  box-shadow: var(--neo-shadow);
 }
 html.neobrutalism button:not(:disabled):active {
   transform: translate(3px, 3px);
@@ -386,12 +387,12 @@ html.neobrutalism .neo-button {
   border-radius: 3px !important;
   font-weight: 850 !important;
   letter-spacing: 0.035em;
-  box-shadow: 4px 4px 0 var(--neo-ink) !important;
+  box-shadow: var(--neo-shadow) !important;
   transition: transform 120ms ease, box-shadow 120ms ease, background-color 120ms ease !important;
 }
 html.neobrutalism .neo-button:not(:disabled):hover {
   transform: translate(-1px, -1px);
-  box-shadow: 5px 5px 0 var(--neo-ink) !important;
+  box-shadow: var(--neo-shadow) !important;
 }
 html.neobrutalism .neo-button:active:not(:disabled) {
   transform: translate(4px, 4px);
@@ -408,7 +409,7 @@ html.neobrutalism textarea {
   border-radius: 3px !important;
   background: var(--neo-white) !important;
   color: var(--neo-ink) !important;
-  box-shadow: 3px 3px 0 var(--neo-ink) !important;
+  box-shadow: var(--neo-shadow) !important;
 }
 html.neobrutalism input::placeholder,
 html.neobrutalism textarea::placeholder { color: #71695e !important; opacity: 1; }
@@ -419,7 +420,7 @@ html.neobrutalism .neo-field:focus-visible {
   outline: 3px solid var(--neo-cyan) !important;
   outline-offset: 3px !important;
   border-color: var(--neo-ink) !important;
-  box-shadow: 4px 4px 0 var(--neo-coral) !important;
+  box-shadow: var(--neo-shadow) !important;
 }
 html.neobrutalism input[type="checkbox"],
 html.neobrutalism input[type="radio"] {
@@ -432,7 +433,7 @@ html.neobrutalism select:disabled,
 html.neobrutalism textarea:disabled {
   background: #e4ddcf !important;
   color: #71695e !important;
-  box-shadow: 2px 2px 0 #71695e !important;
+  box-shadow: var(--neo-shadow) !important;
 }
 
 /* Tables, menu rows, toasts, and status chips inherit the same ink-first system. */
@@ -449,14 +450,14 @@ html.neobrutalism [role="alert"],
 html.neobrutalism [role="status"] {
   border: 2px solid var(--neo-ink) !important;
   border-radius: 3px !important;
-  box-shadow: 4px 4px 0 var(--neo-ink) !important;
+  box-shadow: var(--neo-shadow) !important;
 }
 html.neobrutalism ::selection { color: var(--neo-ink); background: var(--neo-lime); }
 html.neobrutalism :focus-visible { outline-color: var(--neo-cyan); }
 html.neobrutalism .chrome-focus:focus-visible { outline-offset: 3px; }
 html.neobrutalism .chrome-interactive:hover {
   transform: translate(-1px, -1px);
-  box-shadow: 5px 5px 0 var(--neo-ink) !important;
+  box-shadow: var(--neo-shadow) !important;
 }
 html.neobrutalism .chrome-interactive:active {
   transform: translate(2px, 2px);
@@ -500,13 +501,13 @@ html.neobrutalism .provider-surface input:not([type]) {
   border: 2px solid var(--neo-ink) !important;
   border-radius: 0 !important;
   background-color: var(--neo-white) !important;
-  box-shadow: 2px 2px 0 var(--neo-ink);
+  box-shadow: var(--neo-shadow);
   font-weight: 600;
   color: var(--neo-ink);
 }
 html.neobrutalism .provider-surface select:focus,
 html.neobrutalism .provider-surface input:focus {
-  box-shadow: 1px 1px 0 var(--neo-ink);
+  box-shadow: var(--neo-shadow);
   transform: translate(1px, 1px);
   outline: 2px solid var(--neo-cyan);
   outline-offset: 2px;
@@ -532,7 +533,7 @@ html.neobrutalism .provider-surface .provider-notice * {
 html.neobrutalism .provider-surface .provider-notice {
   border: 2px solid var(--neo-ink) !important;
   background-color: var(--neo-sun) !important;
-  box-shadow: 4px 4px 0 var(--neo-ink);
+  box-shadow: var(--neo-shadow);
 }
 html.neobrutalism .provider-surface .provider-notice .material-symbols-outlined,
 html.neobrutalism .provider-surface .provider-notice p {
@@ -546,6 +547,49 @@ html.neobrutalism .provider-notice a {
   background-color: var(--neo-cyan) !important;
   border: 2px solid var(--neo-ink) !important;
   border-radius: 0 !important;
-  box-shadow: 2px 2px 0 var(--neo-ink);
+  box-shadow: var(--neo-shadow);
   font-weight: 700;
+}
+
+/* ── ONE SHADOW POLICY ────────────────────────────────────────────────
+   Every elevated surface, at every state, uses --neo-shadow only.
+   No second offset, no softer/darker variant, no hover thickening. */
+html.neobrutalism .neo-panel,
+html.neobrutalism .neo-inset,
+html.neobrutalism .neo-button,
+html.neobrutalism .neo-field,
+html.neobrutalism .card-soft,
+html.neobrutalism .card-elev,
+html.neobrutalism .provider-logo-frame,
+html.neobrutalism .provider-directory-card,
+html.neobrutalism [class*="shadow-"]:not([class~="shadow-none"]),
+html.neobrutalism [role="dialog"],
+html.neobrutalism dialog,
+html.neobrutalism [role="menu"],
+html.neobrutalism [role="listbox"] {
+  box-shadow: var(--neo-shadow) !important;
+}
+html.neobrutalism .react-flow__panel,
+html.neobrutalism .react-flow__controls,
+html.neobrutalism .react-flow__minimap,
+html.neobrutalism .react-flow__controls-button,
+html.neobrutalism .chart-tooltip,
+html.neobrutalism .recharts-tooltip-wrapper > div {
+  box-shadow: var(--neo-shadow) !important;
+}
+html.neobrutalism [class~="shadow-none"],
+html.neobrutalism .neo-button.shadow-none { box-shadow: none !important; }
+@media (hover: hover) {
+  html.neobrutalism .provider-logo-frame:hover,
+  html.neobrutalism .provider-directory-card:hover,
+  html.neobrutalism .neo-button:hover,
+  html.neobrutalism .neo-panel:hover,
+  html.neobrutalism [class*="shadow-"]:not([class~="shadow-none"]):hover {
+    box-shadow: var(--neo-shadow) !important;
+  }
+}
+html.neobrutalism .provider-directory-card:active,
+html.neobrutalism .neo-button:active,
+html.neobrutalism [class*="shadow-"]:not([class~="shadow-none"]):active {
+  box-shadow: var(--neo-shadow) !important;
 }

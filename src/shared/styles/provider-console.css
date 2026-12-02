@@ -299,18 +299,18 @@
 html.neobrutalism .provider-console .pc-rail {
   border-color: var(--neo-ink);
   background: var(--neo-white);
-  box-shadow: 4px 4px 0 var(--neo-ink);
+  box-shadow: var(--neo-shadow);
 }
 html.neobrutalism .provider-console .pc-logo {
   border: 2px solid var(--neo-ink);
   border-radius: 9px;
   background: #fff;
-  box-shadow: 2px 2px 0 var(--neo-ink);
+  box-shadow: var(--neo-shadow);
 }
 html.neobrutalism .provider-console .pc-tab {
   border-color: var(--neo-ink);
   background: var(--neo-white);
-  box-shadow: 2px 2px 0 var(--neo-ink);
+  box-shadow: var(--neo-shadow);
 }
 html.neobrutalism .provider-console .pc-tab:hover {
   background: var(--neo-cyan);
@@ -318,7 +318,7 @@ html.neobrutalism .provider-console .pc-tab:hover {
 html.neobrutalism .provider-console .pc-card {
   border-color: var(--neo-ink);
   background: var(--neo-white);
-  box-shadow: 3px 3px 0 var(--neo-ink);
+  box-shadow: var(--neo-shadow);
 }
 html.neobrutalism .provider-console .pc-card-head {
   color: var(--neo-ink);

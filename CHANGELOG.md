@@ -1,3 +1,10 @@
+# 2026-12-02 · 1 change
+
+## Internal
+- **Neo**: unify every elevation shadow to one token (4px 4px 0 ink)
+
+---
+
 # 2026-12-01 · 19 changes
 
 ## Features
