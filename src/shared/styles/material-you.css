@@ -315,8 +315,26 @@ html.materialyou [class*="bg-[var(--neo-rose)]"] {
   background-color: var(--md-primary-container) !important;
   color: var(--md-on-primary-container) !important;
 }
-html.materialyou [class*="bg-black"] {
-  background-color: var(--md-on-surface) !important;
+/* BLACK KILL: solid black -> tonal container, never on-surface */
+html.materialyou [class*="bg-black"]:not([class*="bg-black/"]):not([class*="hover:bg-black"]) {
+  background-color: var(--md-secondary-container) !important;
+  color: var(--md-on-secondary-container) !important;
+}
+html.materialyou [class*="bg-black"]:not([class*="bg-black/"]):not([class*="hover:bg-black"]) * {
+  color: inherit !important;
+}
+/* black tints -> primary tint */
+html.materialyou [class*="bg-black/"]:not([class*="hover:bg-black"]) {
+  background-color: rgba(103, 80, 164, 0.07) !important;
+}
+/* modal scrims stay readable but purple-tinted, not black */
+html.materialyou [class*="bg-black/"]:is([class*="50"] , [class*="60"], [class*="70"], [class*="80"]):not([class*="hover:bg-black"]) {
+  background-color: rgba(76, 60, 118, 0.42) !important;
+}
+/* hover-only black tints */
+html.materialyou [class*="hover:bg-black"]:hover {
+  background-color: rgba(103, 80, 164, 0.10) !important;
+  color: var(--md-on-surface) !important;
 }
 
 /* ==================================================================== */
@@ -579,8 +597,8 @@ html.materialyou [role="option"][aria-selected="true"] {
   background-color: rgba(103, 80, 164, 0.10);
 }
 html.materialyou [role="tooltip"] {
-  background-color: var(--md-on-surface);
-  color: var(--md-surface);
+  background-color: var(--md-secondary-container);
+  color: var(--md-on-secondary-container);
   border: 0;
   border-radius: var(--md-shape-xs);
   box-shadow: var(--md-elev-2);
@@ -787,11 +805,11 @@ html.materialyou .neo-button[class*="rounded-"] {
 }
 
 /* Filled surfaces must use their M3 "on-" role for text and icons. */
-html.materialyou [class*="bg-[var(--md-primary)]"] {
+html.materialyou [class~="bg-[var(--md-primary)]"] {
   color: var(--md-on-primary) !important;
   border-color: transparent !important;
 }
-html.materialyou [class*="bg-[var(--neo-ink)]"] {
+html.materialyou [class~="bg-[var(--neo-ink)]"] {
   color: var(--md-on-primary) !important;
 }
 html.materialyou .bg-brand-500,

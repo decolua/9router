@@ -1,4 +1,4 @@
-# 2026-12-02 · 7 changes
+# 2026-12-02 · 8 changes
 
 ## Features
 - **Theme**: compact M3 density — tighter spacing, wider rails, denser dashboard shell
@@ -14,6 +14,7 @@
 - **UI**: one canonical search field on every menu (340x40, pill, 13px)
   - search/filter inputs normalised via attribute selectors: 340px flex track, 40px height, 999px radius, 13px type panel radius rules no longer swallow inputs (the 18/24px leak)
   - topbar search matches the same track so the field never jumps between menus
+- **UI**: token-exact fill matching; no black surfaces, no invisible text (0 contrast violations across 10 pages)
 
 ## Internal
 - **Neo**: unify every elevation shadow to one token (4px 4px 0 ink)

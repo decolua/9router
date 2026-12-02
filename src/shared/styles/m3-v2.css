@@ -191,14 +191,14 @@ html.materialyou .v2-chip--accent { background: var(--v2-accent); color: #fff; }
    -------------------------------------------------------------------------- */
 html.materialyou main .neo-panel:not(input):not(select):not(textarea),
 html.materialyou main [class*="rounded-[var(--r-card)]"]:not(input),
-html.materialyou main [class*="bg-surface"][class*="rounded"]:not(input):not(select):not(textarea) {
+html.materialyou main [class*="bg-surface"][class*="rounded"]:not(input):not(select):not(textarea):not(button):not(a):not(.neo-button) {
   border-radius: var(--v2-r-panel) !important;
   background: var(--v2-fill) !important;
   box-shadow: none !important;
   padding: var(--v2-pad) !important;
 }
 html.materialyou main .neo-panel .neo-panel,
-html.materialyou main .neo-panel [class*="bg-surface"]:not(input):not(select):not(textarea) {
+html.materialyou main .neo-panel [class*="bg-surface"]:not(input):not(select):not(textarea):not(button):not(a):not(.neo-button) {
   background: var(--v2-container) !important;
   border-radius: 18px !important;
 }
@@ -211,8 +211,8 @@ html.materialyou main a[class*="h-"],
 html.materialyou main [role="button"] {
   border-radius: var(--v2-r-control) !important;
 }
-html.materialyou main button:not([class*="bg-primary"]):not([class*="bg-brand"]):not([class*="bg-red"]):not([class*="bg-emerald"]):not([class*="bg-rose"]):not(.v2-chip),
-html.materialyou main a[class*="h-"]:not([class*="bg-primary"]):not([class*="bg-brand"]) {
+html.materialyou main button:not([class*="bg-primary"]):not([class*="bg-brand"]):not([class*="bg-red"]):not([class*="bg-emerald"]):not([class*="bg-rose"]):not([class*="bg-success"]):not([class*="bg-error"]):not([class*="bg-[var(--md-primary)]"]):not([class*="bg-[#6750a4]"]):not([class*="bg-[var(--neo-ink)]"]):not(.v2-chip),
+html.materialyou main a[class*="h-"]:not([class*="bg-primary"]):not([class*="bg-brand"]):not([class*="bg-[var(--md-primary)]"]):not([class*="bg-[#6750a4]"]):not([class*="bg-[var(--neo-ink)]"]) {
   background: var(--v2-fill-strong);
   color: var(--v2-ink);
 }
@@ -342,4 +342,167 @@ html.materialyou body .neo-sidebar input {
   border-radius: 999px !important;
   height: 40px !important;
   font-size: 13px !important;
+}
+
+/* ============================================================
+   NO BLACK PASS — no black surface anywhere, tonal ink instead
+   ============================================================ */
+html.materialyou {
+  --v2-shadow-tone: 4px 4px 0 #cfc3e6;
+  --neo-shadow: var(--v2-shadow-tone);
+  --neo-ink: #241b33;
+  --v2-ink: #241b33;
+  --md-on-surface: #241b33;
+  --md-on-background: #241b33;
+  --color-text: #241b33;
+  --color-text-main: #241b33;
+  --md-outline: #7f7397;
+  --md-outline-variant: #ded5ee;
+}
+
+/* one shadow type only, and it is tonal lavender — never black */
+html.materialyou body [class*="shadow-["],
+html.materialyou body [class*="shadow-soft"],
+html.materialyou body [class*="shadow-warm"],
+html.materialyou body [class*="shadow-elev"],
+html.materialyou body [class*="shadow-elevated"],
+html.materialyou body [class*="shadow-card"] {
+  box-shadow: var(--v2-shadow-tone) !important;
+}
+
+/* black vector assets inherit the text colour instead of staying black */
+html.materialyou svg[fill="#000"],
+html.materialyou svg[fill="#000000"],
+html.materialyou svg[fill="black"],
+html.materialyou svg [fill="#000"],
+html.materialyou svg [fill="#000000"],
+html.materialyou svg [fill="black"],
+html.materialyou svg[style*="fill:#000"],
+html.materialyou svg [style*="fill:#000"] {
+  fill: currentColor !important;
+}
+html.materialyou svg[stroke="#000"],
+html.materialyou svg[stroke="black"],
+html.materialyou svg [stroke="#000"],
+html.materialyou svg [stroke="black"] {
+  stroke: currentColor !important;
+}
+
+/* hard-coded dark utility families -> tonal containers + readable text */
+html.materialyou body :is(
+  [class*="bg-neutral-8"], [class*="bg-neutral-9"],
+  [class*="bg-zinc-8"], [class*="bg-zinc-9"],
+  [class*="bg-gray-8"], [class*="bg-gray-9"],
+  [class*="bg-slate-8"], [class*="bg-slate-9"],
+  [class*="bg-stone-8"], [class*="bg-stone-9"],
+  [class*="bg-[#1"], [class*="bg-[#0"],
+  [class*="bg-[var(--md-on-surface)]"],
+  [class*="bg-[var(--color-bg-dark)]"],
+  [class*="bg-[var(--color-surface-dark)]"]
+):not([class*="hover:"]) {
+  background-color: var(--md-secondary-container) !important;
+  color: var(--md-on-secondary-container) !important;
+}
+html.materialyou body :is(
+  [class*="bg-neutral-8"], [class*="bg-neutral-9"],
+  [class*="bg-zinc-8"], [class*="bg-zinc-9"],
+  [class*="bg-gray-8"], [class*="bg-gray-9"],
+  [class*="bg-slate-8"], [class*="bg-slate-9"],
+  [class*="bg-stone-8"], [class*="bg-stone-9"],
+  [class*="bg-[#1"], [class*="bg-[#0"],
+  [class*="bg-[var(--md-on-surface)]"]
+):not([class*="hover:"]) * {
+  color: inherit !important;
+}
+
+/* anything painted with a real fill token must carry light ink */
+html.materialyou body :is([class~="bg-primary"],[class~="bg-brand-500"],[class~="bg-brand-600"],
+    [class~="bg-[#6750a4]"],[class~="bg-[var(--md-primary)]"],[class~="bg-success"],[class~="bg-error"]) {
+  color: var(--md-on-primary) !important;
+}
+html.materialyou body :is([class~="bg-primary"],[class~="bg-brand-500"],[class~="bg-brand-600"],
+    [class~="bg-[#6750a4]"],[class~="bg-[var(--md-primary)]"],[class~="bg-success"],[class~="bg-error"])
+  :is([class~="text-white"],[class~="text-[#ffffff]"],[class~="text-[#fff]"],[class~="text-[var(--md-on-primary)]"],
+      [class~="text-on-primary"],svg,.material-symbols-outlined,.material-symbols-rounded,strong,b,i) {
+  color: var(--md-on-primary) !important;
+  fill: currentColor !important;
+}
+
+/* ink-painted panels (hero terminal, dark chips) -> lavender container, dark ink */
+html.materialyou body [class~="bg-[var(--neo-ink)]"],
+html.materialyou body [class~="bg-[var(--md-inverse-surface)]"] {
+  background-color: var(--md-primary-container) !important;
+  color: var(--md-on-primary-container) !important;
+  border-color: var(--md-primary) !important;
+}
+html.materialyou body [class~="bg-[var(--neo-ink)]"] *,
+html.materialyou body [class~="bg-[var(--md-inverse-surface)]"] * {
+  color: var(--md-on-primary-container) !important;
+  border-color: var(--md-primary) !important;
+}
+
+/* code / log surfaces: tonal, never black-on-black */
+html.materialyou body pre,
+html.materialyou body .neo-code,
+html.materialyou body [class*="font-mono"][class~="bg-"] {
+  color: var(--v2-ink);
+}
+
+/* Buttons must always keep their own fill (never inherit panel surface). */
+html.materialyou .neo-button,
+html.materialyou button.neo-button {
+  background-image: none !important;
+}
+html.materialyou :is(.neo-button,button)[class~="bg-brand-500"],
+html.materialyou :is(.neo-button,button)[class~="bg-brand-600"] {
+  background-color: var(--md-primary) !important;
+  color: var(--md-on-primary) !important;
+}
+html.materialyou :is(.neo-button,button)[class~="bg-success"] {
+  background-color: var(--md-success) !important;
+  color: #ffffff !important;
+}
+html.materialyou :is(.neo-button,button)[class~="bg-error"] {
+  background-color: var(--md-error) !important;
+  color: var(--md-on-error) !important;
+}
+html.materialyou :is(.neo-button,button)[class~="bg-brand-500"] *,
+html.materialyou :is(.neo-button,button)[class~="bg-brand-600"] *,
+html.materialyou :is(.neo-button,button)[class~="bg-success"] *,
+html.materialyou :is(.neo-button,button)[class~="bg-error"] * {
+  color: inherit !important;
+  fill: currentColor !important;
+}
+
+/* ---------- TEXT-ON-SURFACE GUARANTEE (v4, token-exact) ---------- */
+/* 1. Light labels that are NOT inside a filled container become on-surface ink. */
+html.materialyou :is([class~="text-white"],[class~="text-[#ffffff]"],[class~="text-[#fff]"],
+    [class~="text-primary"],[class~="text-[var(--md-on-primary)]"],[class~="text-on-primary"],
+    [class~="text-[var(--md-surface-container)]"],[class~="text-[var(--md-surface)]"]):not(svg):not(path) {
+  color: var(--md-on-surface) !important;
+}
+/* ---------- TOKENS: dark-theme text colours never leak onto light M3 surfaces ---------- */
+html.materialyou, html.materialyou.dark, html.materialyou body, html.materialyou .dark {
+  --color-text-main: #1d1b20 !important;
+  --color-text-primary: #1d1b20 !important;
+  --color-text-muted: #49454f !important;
+  --color-text-main-light: #1d1b20;
+  --color-text-muted-light: #49454f;
+  --color-text-main-dark: #1d1b20;
+  --color-text-muted-dark: #49454f;
+}
+html.materialyou [class*="text-text-main"], html.materialyou [class*="text-text-primary"] { color: #1d1b20 !important; }
+html.materialyou [class*="text-text-muted"] { color: #49454f !important; }
+
+/* ---------- FINAL OVERRIDE: filled surfaces own light ink (highest specificity in the sheet) ---------- */
+html.materialyou body :is([class~="bg-primary"],[class~="bg-brand-500"],[class~="bg-brand-600"],
+    [class~="bg-[#6750a4]"],[class~="bg-[var(--md-primary)]"],[class~="bg-success"],[class~="bg-error"]):is([class]) {
+  color: var(--md-on-primary) !important;
+}
+html.materialyou body :is([class~="bg-primary"],[class~="bg-brand-500"],[class~="bg-brand-600"],
+    [class~="bg-[#6750a4]"],[class~="bg-[var(--md-primary)]"],[class~="bg-success"],[class~="bg-error"]):is([class])
+  :is([class~="text-white"],[class~="text-[#ffffff]"],[class~="text-[#fff]"],[class~="text-[var(--md-on-primary)]"],
+      [class~="text-on-primary"],svg,.material-symbols-outlined,.material-symbols-rounded,strong,b,i,span) {
+  color: var(--md-on-primary) !important;
+  fill: currentColor !important;
 }
