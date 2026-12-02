@@ -12,7 +12,7 @@ import "./landing.css";
  */
 export default function LandingPage() {
   return (
-    <div className="lp-root min-h-screen bg-[var(--md-surface)] font-sans antialiased">
+    <div className="lp-root min-h-screen bg-transparent font-sans antialiased">
       <Navigation />
       <main>
         <HeroSection />
