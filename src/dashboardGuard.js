@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { getSettings, validateApiKey } from "@/lib/localDb";
-import { getConsistentMachineId } from "@/shared/utils/machineId";
 import { verifyDashboardAuthToken } from "@/lib/auth/dashboardSession";
 import { hasTrustedPeerHeaders } from "@/lib/auth/trustedPeer";
 
@@ -9,14 +8,22 @@ const CLI_TOKEN_SALT = "9r-cli-auth";
 
 let cachedCliToken = null;
 async function getCliToken() {
-  if (!cachedCliToken) cachedCliToken = await getConsistentMachineId(CLI_TOKEN_SALT);
+  // The CLI token is tied to a persistent host machine ID stored on disk.
+  // Cloudflare Workers have no host filesystem or stable machine identity, so
+  // never import the Node-only machineId module in the Workers runtime.
+  if (typeof WebSocketPair !== "undefined") return null;
+  if (!cachedCliToken) {
+    const { getConsistentMachineId } = await import("@/shared/utils/machineId");
+    cachedCliToken = await getConsistentMachineId(CLI_TOKEN_SALT);
+  }
   return cachedCliToken;
 }
 
 async function hasValidCliToken(request) {
   const token = request.headers.get(CLI_TOKEN_HEADER);
-  if (!token) return false;
-  return token === await getCliToken();
+  if (!token || typeof WebSocketPair !== "undefined") return false;
+  const expected = await getCliToken();
+  return Boolean(expected) && token === expected;
 }
 
 // Public API paths — no auth required (LLM API has its own key auth inside handler).
