@@ -322,14 +322,30 @@ export async function updateProviderConnection(id, data) {
     });
     return result;
   }
-  const row = await db.get(`SELECT * FROM providerConnections WHERE id = ?`, [id]);
-  if (!row) return null;
-  const existing = rowToConn(row);
-  const normalized = resetHealthStateOnActivation(existing, data);
-  const merged = { ...existing, ...normalized, updatedAt: new Date().toISOString() };
-  await upsertD1(db, merged);
-  if (data.priority !== undefined) await reorderD1(db, existing.provider);
-  return merged;
+  // Optimistic compare-and-swap: preserve concurrent OAuth refresh-token updates.
+  const baseFields = new Set(["id", "provider", "authType", "name", "email", "priority", "isActive", "createdAt", "updatedAt"]);
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const row = await db.get(`SELECT * FROM providerConnections WHERE id = ?`, [id]);
+    if (!row) return null;
+    const existing = rowToConn(row);
+    const normalized = resetHealthStateOnActivation(existing, data);
+    const merged = { ...existing, ...normalized, updatedAt: new Date().toISOString() };
+    const patch = Object.fromEntries(Object.entries(normalized).filter(([key]) => !baseFields.has(key)));
+    const result = await db.run(
+      `UPDATE providerConnections
+       SET provider = ?, authType = ?, name = ?, email = ?, priority = ?, isActive = ?,
+           data = json_patch(data, ?), updatedAt = ?
+       WHERE id = ? AND updatedAt = ? AND data = ?`,
+      [merged.provider, merged.authType, merged.name ?? null, merged.email ?? null,
+       merged.priority ?? null, merged.isActive === false ? 0 : 1, stringifyJson(patch),
+       merged.updatedAt, id, row.updatedAt, row.data]
+    );
+    if (result?.meta?.changes > 0) {
+      if (data.priority !== undefined) await reorderD1(db, existing.provider);
+      return merged;
+    }
+  }
+  throw new Error("[DB] Connection changed concurrently; retry the update.");
 }
 
 export async function deleteProviderConnection(id) {
