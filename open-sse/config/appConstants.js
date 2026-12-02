@@ -91,7 +91,7 @@ export const AG_TOOL_SUFFIX = "_ide";
 export const CLAUDE_TOOL_SUFFIX = "_ide";
 
 // CC native default tools — these are Claude Code's own tools, kept as decoys
-// Client tools matching these names are skipped (not renamed), others get _cc suffix
+// Client tools matching these names are skipped (not renamed), others get CLAUDE_TOOL_SUFFIX
 export const CC_DEFAULT_TOOLS = new Set([
   "Task",
   "TaskOutput",

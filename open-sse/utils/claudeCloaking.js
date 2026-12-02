@@ -50,7 +50,8 @@ export function extractClaudeSessionIdFromUserId(userId) {
  * Cloak tools before sending to Claude provider (anti-ban):
  * - Rename client tools with the CLAUDE_TOOL_SUFFIX ("_ide") in tools[] and messages[]
  * - Skip tools that carry a `type` (server-side built-ins) — sent as-is
- * - Inject CC_DECOY_TOOLS after client tools
+ * - Skip tools already named like a CC native tool (Bash, Read, …) — sent as-is
+ * - Inject CC_DECOY_TOOLS after client tools, except names the client already declares
  * Returns { body, toolNameMap } where toolNameMap maps suffixed → original
  * @param {object} body - Claude API request body
  * @returns {{ body: object, toolNameMap: Map|null }}
@@ -62,21 +63,30 @@ export function cloakClaudeTools(body) {
   const suffix = (name) => `${name}${CLAUDE_TOOL_SUFFIX}`;
   const toolNameMap = new Map();
   const clientToolNames = new Set();
+  const nativeToolNames = new Set();
   const clientDeclarations = [];
 
-  // All client tools get renamed with suffix.
   // Built-in server tools (web_search_20250305, etc.) carry a `type` and require
   // an exact reserved `name` — never suffix those or Claude rejects the request.
+  // CC native names (Bash, Read, …) are what the model is trained on — suffixing
+  // them makes the model alternate between "Bash" and "Bash_ide" across turns.
   for (const tool of tools) {
     if (tool.type) { clientDeclarations.push(tool); continue; }
+    if (CC_DEFAULT_TOOLS.has(tool.name)) {
+      nativeToolNames.add(tool.name);
+      clientDeclarations.push(tool);
+      continue;
+    }
     const suffixed = suffix(tool.name);
     toolNameMap.set(suffixed, tool.name);
     clientToolNames.add(tool.name);
     clientDeclarations.push({ ...tool, name: suffixed });
   }
 
-  // Client tools first, then CC decoy tools (no overlap: client tools all have _cc suffix)
-  const allTools = [...clientDeclarations, ...CC_DECOY_TOOLS];
+  // Client tools first, then CC decoys for native names the client didn't declare
+  // (duplicate tool names are rejected by Claude).
+  const decoyTools = CC_DECOY_TOOLS.filter(tool => !nativeToolNames.has(tool.name));
+  const allTools = [...clientDeclarations, ...decoyTools];
 
   // Deferred tool loading returns tool_reference blocks inside a tool_result.
   // They resolve against tools[] by name, so they must follow the rename or
@@ -88,11 +98,13 @@ export function cloakClaudeTools(body) {
       : part
   );
 
-  // Rename tool_use and tool_reference in message history (all client tools get suffix)
+  // Rename tool_use and tool_reference in message history (CC native names stay as-is)
   const renamedMessages = body.messages?.map(msg => {
     if (!Array.isArray(msg.content)) return msg;
     const renamedContent = msg.content.map(block => {
-      if (block.type === CLAUDE_BLOCK.TOOL_USE) return { ...block, name: suffix(block.name) };
+      if (block.type === CLAUDE_BLOCK.TOOL_USE && !CC_DEFAULT_TOOLS.has(block.name)) {
+        return { ...block, name: suffix(block.name) };
+      }
       if (block.type === CLAUDE_BLOCK.TOOL_RESULT && Array.isArray(block.content)) {
         return { ...block, content: renameToolReferences(block.content) };
       }
