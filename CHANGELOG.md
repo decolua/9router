@@ -1,4 +1,7 @@
-# 2026-12-02 · 1 change
+# 2026-12-02 · 2 changes
+
+## Fixes
+- **Tunnel**: only arm intentional-kill flag when a cloudflared pid exists
 
 ## Internal
 - **Neo**: unify every elevation shadow to one token (4px 4px 0 ink)

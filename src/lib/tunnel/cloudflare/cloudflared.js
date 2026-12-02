@@ -418,7 +418,9 @@ function killCloudflaredByPort(port) {
 }
 
 export function killCloudflared(localPort) {
-  intentionalKill = true;
+  // Only arm the intentional-kill flag when there is actually something to kill,
+  // otherwise the next spawn's real exit gets masked as "cloudflared killed".
+  intentionalKill = !!(cloudflaredProcess || loadPid());
   if (cloudflaredProcess) {
     try {
       cloudflaredProcess.kill();
