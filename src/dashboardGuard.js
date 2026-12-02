@@ -93,6 +93,21 @@ const LOCAL_ONLY_PATHS = [
   "/api/headroom/proxy",
 ];
 
+const WORKERS_UNSUPPORTED_PATHS = [
+  "/api/tunnel",
+  "/api/mcp",
+  "/api/cli-tools",
+  "/api/headroom",
+  "/api/shutdown",
+  "/api/version/shutdown",
+  "/api/version/update",
+  "/api/oauth/cursor/auto-import",
+  "/api/oauth/kiro/auto-import",
+  "/api/oauth/zed/auto-import",
+  "/api/oauth/minimax-code/lease",
+  "/api/oauth/minimax-code-global/lease",
+];
+
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
 
 // Accepts a Host header, a URL hostname or a raw socket address. Splitting on the first
@@ -210,6 +225,12 @@ export const __test__ = {
 
 export async function proxy(request) {
   const { pathname } = request.nextUrl;
+
+  // These routes require a persistent host filesystem, child processes, or local
+  // listeners and cannot run inside the Workers sandbox.
+  if (typeof WebSocketPair !== "undefined" && WORKERS_UNSUPPORTED_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
+    return NextResponse.json({ error: "This feature requires the Node.js host runtime and is unavailable on Cloudflare Workers." }, { status: 501 });
+  }
 
   // Local-only gate for spawn-capable / host-secret routes.
   if (LOCAL_ONLY_PATHS.some((p) => pathname.startsWith(p))) {
