@@ -18,7 +18,7 @@
   "start:bun": "bun ./.next/standalone/custom-server.js",
   "cli:pack": "npm --prefix cli run pack:cli",
   "cli:publish": "npm --prefix cli run publish:cli",
-  
+
 "preview:cloudflare": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
 "deploy:cloudflare": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
 "upload:cloudflare": "opennextjs-cloudflare build && opennextjs-cloudflare upload",
@@ -56,6 +56,8 @@
     "undici": "^7.30.2",
     "uuid": "^13.0.0",
     "zustand": "^5.0.10"
+    "@opennextjs/cloudflare": "latest"
+
   },
   "optionalDependencies": {
     "@aws-sdk/credential-providers": "^3.1135.0",
@@ -73,7 +75,9 @@
     "playwright-core": "^1.62.1",
     "postcss": "^8.5.6",
     "tailwindcss": "^4",
-    "wreq-js": "^3.2.0"
+    "wreq-js": "^3.2.0"   
+"wrangler": "latest"
+
   },
   "overrides": {
     "dompurify": "^3.4.17",
