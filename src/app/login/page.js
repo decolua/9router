@@ -8,8 +8,7 @@ import { Button, Input, Spinner } from "@/shared/components";
 // Flat canvas, one elevated white surface, pill controls, 16px fields.
 // No hairline borders and no hard offset shadows anywhere.
 
-const FIELD =
-  "rounded-[16px] bg-[#f3edf7] px-4 py-3.5 text-[15px] text-[#1c1b1f] placeholder:text-[#79747e] focus:bg-[#ece6f0]";
+const FIELD = "auth-field";
 
 const PRIMARY_BTN =
   "min-h-12 w-full rounded-full bg-[#6750a4] text-white shadow-none hover:bg-[#5b4593] active:bg-[#4f378b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6750a4]";
@@ -28,7 +27,7 @@ function LogoMark({ size = 40, framed = true }) {
     <span
       className={
         framed
-          ? "grid shrink-0 place-items-center rounded-[14px] bg-white p-1.5 shadow-[0_1px_2px_rgba(0,0,0,0.12)]"
+          ? "auth-logo-tile grid shrink-0 place-items-center"
           : "grid shrink-0 place-items-center"
       }
       style={{ width: size, height: size }}
@@ -94,7 +93,7 @@ function AuthBrandPanel() {
         {CHECKPOINTS.map(([number, title, detail]) => (
           <li
             key={number}
-            className="flex items-start gap-3.5 rounded-[20px] bg-white/12 p-3.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.10)]"
+            className="flex items-start gap-3.5 rounded-[20px] bg-white/12 p-3.5"
           >
             <span className="grid size-7 shrink-0 place-items-center rounded-full bg-white/22 text-[11px] font-semibold">
               {number}
@@ -345,11 +344,11 @@ export default function LoginPage() {
 
   if (noAccess) {
     return (
-      <div className="min-h-dvh bg-[#f7f2fa] lg:grid lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] lg:gap-5 lg:p-5">
+      <div className="auth-root min-h-dvh bg-[#f7f2fa] lg:grid lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] lg:gap-5 lg:p-5">
         <main className="flex min-h-dvh flex-col justify-center p-5 sm:p-8 lg:min-h-0 lg:p-6 xl:p-10">
           <div className="mx-auto w-full max-w-[440px]">
             <AuthMobileBrand />
-            <div className="rounded-[32px] bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,0.06),0_18px_44px_-30px_rgba(60,40,110,0.6)] sm:p-8">
+            <div className="auth-card">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f9dedc] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-[#8c1d18]">
                 Limited access
               </span>
@@ -384,12 +383,12 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-dvh bg-[#f7f2fa] lg:grid lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] lg:gap-5 lg:p-5">
+    <div className="auth-root min-h-dvh bg-[#f7f2fa] lg:grid lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] lg:gap-5 lg:p-5">
       <main className="flex min-h-dvh flex-col justify-center p-5 sm:p-8 lg:min-h-0 lg:p-6 xl:p-10">
         <div className="mx-auto w-full max-w-[440px]">
           <AuthMobileBrand />
 
-          <div className="rounded-[32px] bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,0.06),0_18px_44px_-30px_rgba(60,40,110,0.6)] sm:p-8">
+          <div className="auth-card">
             <div className="hidden items-center justify-between gap-3 lg:flex">
               <div className="flex items-center gap-3">
                 <LogoMark size={40} />
@@ -406,13 +405,13 @@ export default function LoginPage() {
             </div>
 
             <header className="mt-0 lg:mt-6">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#7a757f]">
+              <p className="auth-eyebrow">
                 {mustChange ? "Password required" : "Credential checkpoint"}
               </p>
-              <h1 className="mt-2 text-[26px] font-semibold leading-[1.15] tracking-[-0.025em] text-[#1c1b1f] sm:text-[30px]">
+              <h1 className="auth-title">
                 {mustChange ? "Set a new password." : "Sign in to this instance."}
               </h1>
-              <p className="mt-2 text-[13.5px] leading-relaxed text-[#49454f]">
+              <p className="auth-sub">
                 {mustChange
                   ? "Update the instance password before entering the dashboard."
                   : samlAvailable
@@ -449,7 +448,7 @@ export default function LoginPage() {
                     type="submit"
                     variant="primary"
                     size="lg"
-                    className={`mt-1 ${PRIMARY_BTN}`}
+                    className={`auth-cta mt-1 ${PRIMARY_BTN}`}
                     loading={loading}
                     disabled={!newPassword}
                   >
@@ -463,7 +462,7 @@ export default function LoginPage() {
                       type="button"
                       variant="secondary"
                       size="lg"
-                      className={TONAL_BTN}
+                      className={`auth-tonal ${TONAL_BTN}`}
                       onClick={handleSamlLogin}
                     >
                       {samlLoginLabel}
@@ -475,7 +474,7 @@ export default function LoginPage() {
                       type="button"
                       variant="secondary"
                       size="lg"
-                      className={TONAL_BTN}
+                      className={`auth-tonal ${TONAL_BTN}`}
                       onClick={handleOidcLogin}
                     >
                       {oidcLoginLabel}
@@ -511,7 +510,7 @@ export default function LoginPage() {
                       <div
                         role="group"
                         aria-label="Sign-in method"
-                        className="grid grid-cols-2 gap-1 rounded-full bg-[#f3edf7] p-1"
+                        className="auth-seg"
                       >
                         <button
                           type="button"
@@ -520,11 +519,7 @@ export default function LoginPage() {
                             setLoginMethod("password");
                             setError("");
                           }}
-                          className={`min-h-11 rounded-full px-4 text-[13.5px] font-semibold transition-colors ${
-                            loginMethod === "password"
-                              ? "bg-white text-[#4f378b] shadow-[0_1px_3px_rgba(0,0,0,0.14)]"
-                              : "text-[#49454f] hover:text-[#1c1b1f]"
-                          }`}
+                          className=""
                         >
                           Password
                         </button>
@@ -535,11 +530,7 @@ export default function LoginPage() {
                             setLoginMethod("apikey");
                             setError("");
                           }}
-                          className={`min-h-11 rounded-full px-4 text-[13.5px] font-semibold transition-colors ${
-                            loginMethod === "apikey"
-                              ? "bg-white text-[#4f378b] shadow-[0_1px_3px_rgba(0,0,0,0.14)]"
-                              : "text-[#49454f] hover:text-[#1c1b1f]"
-                          }`}
+                          className=""
                         >
                           API key
                         </button>

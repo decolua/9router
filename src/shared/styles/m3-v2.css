@@ -664,3 +664,155 @@ html.materialyou .fixed.inset-y-0.left-0[class*="translate-x-0"] aside.neo-sideb
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.55) !important;
   }
 }
+
+/* ── Login / auth surface (M3) ───────────────────────────────────────────────
+   Scoped so the generic `[class*="shadow-["]` / `[class~="p-6"]` normalization
+   in material-you.css cannot flatten the sign-in card. */
+.auth-root { color-scheme: light; }
+
+
+.auth-root .auth-card {
+  background-color: #ffffff !important;
+  border-radius: 28px !important;
+  padding: 24px !important;
+  border: 0 !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 22px 48px -32px rgba(60, 40, 110, 0.55) !important;
+}
+@media (min-width: 640px) {
+  .auth-root .auth-card { padding: 32px !important; }
+}
+
+.auth-root .auth-logo-tile {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  background: #ffffff !important;
+  border-radius: 14px !important;
+  padding: 6px !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12) !important;
+}
+
+.auth-root .auth-eyebrow {
+  font-size: 11px !important;
+  line-height: 1.2 !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.16em !important;
+  text-transform: uppercase !important;
+  color: #7a757f !important;
+  margin: 0 !important;
+}
+
+.auth-root h1.auth-title {
+  font-size: 27px !important;
+  line-height: 1.15 !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.025em !important;
+  color: #1c1b1f !important;
+  margin: 8px 0 0 !important;
+}
+@media (min-width: 640px) {
+  .auth-root h1.auth-title { font-size: 31px !important; }
+}
+
+.auth-root .auth-sub {
+  font-size: 13.5px !important;
+  line-height: 1.6 !important;
+  color: #49454f !important;
+  margin: 8px 0 0 !important;
+}
+
+.auth-root .auth-seg {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 4px !important;
+  background: #f3edf7 !important;
+  border-radius: 9999px !important;
+  padding: 4px !important;
+  box-shadow: none !important;
+}
+
+.auth-root .auth-seg > button {
+  min-height: 42px !important;
+  border-radius: 9999px !important;
+  border: 0 !important;
+  padding: 0 16px !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  background: transparent !important;
+  color: #49454f !important;
+  box-shadow: none !important;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.auth-root .auth-seg > button[aria-pressed="true"] {
+  background: #ffffff !important;
+  color: #4f378b !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14) !important;
+}
+
+.auth-root label {
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  color: #49454f !important;
+}
+
+html body .auth-root .auth-field,
+html body .auth-root input,
+html body .auth-root textarea {
+  background: #f3edf7 !important;
+  border: 0 !important;
+  border-radius: 16px !important;
+  padding: 14px 16px !important;
+  font-size: 15px !important;
+  line-height: 1.4 !important;
+  color: #1c1b1f !important;
+  box-shadow: none !important;
+}
+.auth-root .auth-field::placeholder,
+.auth-root input::placeholder { color: #79747e !important; }
+html body .auth-root .auth-field:focus,
+.auth-root input:focus {
+  background: #ece6f0 !important;
+  outline: 2px solid #6750a4 !important;
+  outline-offset: 1px !important;
+  box-shadow: none !important;
+}
+
+html body .auth-root button.neo-button,
+.auth-root .auth-cta,
+.auth-root button[type="submit"] {
+  min-height: 48px !important;
+  width: 100% !important;
+  border: 0 !important;
+  border-radius: 9999px !important;
+  background: #6750a4 !important;
+  color: #ffffff !important;
+  font-size: 14.5px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+html body .auth-root button.neo-button:hover,
+.auth-root .auth-cta:hover,
+.auth-root button[type="submit"]:hover { background: #5b4593 !important; }
+
+.auth-root .auth-tonal {
+  min-height: 48px !important;
+  width: 100% !important;
+  border: 0 !important;
+  border-radius: 9999px !important;
+  background: #e8def8 !important;
+  color: #4f378b !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+.auth-root .auth-tonal:hover { background: #dfd1f7 !important; }
+
+.auth-root .auth-notice {
+  border-radius: 14px !important;
+  padding: 10px 14px !important;
+  font-size: 12.5px !important;
+  line-height: 1.55 !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+}

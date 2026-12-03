@@ -1,4 +1,7 @@
-# 2026-12-03 · 3 changes
+# 2026-12-03 · 4 changes
+
+## Features
+- **Auth**: scope M3 login surface so global normalizers cannot flatten it
 
 ## Fixes
 - **M3**: desktop rail uses inset ring so no shadow bleeds into the 10px page padding at the left edge
