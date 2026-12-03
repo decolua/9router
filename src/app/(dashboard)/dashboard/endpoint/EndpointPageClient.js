@@ -28,6 +28,7 @@ export default function APIPageClient({ machineId }) {
   const [confirmState, setConfirmState] = useState(null);
 
   const [requireApiKey, setRequireApiKey] = useState(false);
+  const [voiceEnabled, setVoiceEnabled] = useState(false);
   const [requireLogin, setRequireLogin] = useState(true);
   const [hasPassword, setHasPassword] = useState(true);
  const [tunnelDashboardAccess, setTunnelDashboardAccess] = useState(false);
@@ -202,6 +203,7 @@ export default function APIPageClient({ machineId }) {
       ]);
       if (settingsData) {
         setRequireApiKey(settingsData.requireApiKey || false);
+        setVoiceEnabled(settingsData.voiceEnabled === true);
         setRequireLogin(settingsData.requireLogin !== false);
         setHasPassword(settingsData.hasPassword || false);
         setTunnelDashboardAccess(settingsData.tunnelDashboardAccess || false);
@@ -234,6 +236,15 @@ export default function APIPageClient({ machineId }) {
       if (updated) setTunnelDashboardAccess(value);
     } catch (error) {
       console.log("Error updating tunnelDashboardAccess:", error);
+    }
+  };
+
+  const handleVoiceEnabled = async (value) => {
+    try {
+      const updated = await useSettingsStore.getState().patchSettings({ voiceEnabled: value });
+      if (updated) setVoiceEnabled(value);
+    } catch (error) {
+      console.log("Error updating voiceEnabled:", error);
     }
   };
 
@@ -1005,6 +1016,14 @@ export default function APIPageClient({ machineId }) {
             <SecurityWarning message="Endpoint is exposed without an API key." />
           </div>
         )}
+
+        <div className="flex items-center justify-between pb-4 mb-4 border-b border-border">
+          <div>
+            <p className="font-medium">Experimental Codex voice (/v1/live)</p>
+            <p className="text-sm text-text-muted">Unofficial backend; requires an API key and may consume account quota. Microphone audio goes directly to the upstream over WebRTC, not through the account proxy. SDP may expose network metadata. Hangup is best-effort after restart or across instances.</p>
+          </div>
+          <Toggle checked={voiceEnabled} onChange={() => handleVoiceEnabled(!voiceEnabled)} />
+        </div>
 
         {keys.length === 0 ? (
           <div className="text-center py-12">
