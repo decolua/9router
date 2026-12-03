@@ -79,10 +79,6 @@ export default function HeroSection() {
             Read the docs
           </a>
         </div>
-
-        <p className="mt-6 text-[12.5px] font-medium text-[var(--md-on-surface-variant)]">
-          Free · MIT licensed · runs locally in one process
-        </p>
       </div>
 
       {/* endpoint console */}

@@ -1,10 +1,11 @@
-# 2026-12-03 · 5 changes
+# 2026-12-03 · 6 changes
 
 ## Features
 - **Auth**: scope M3 login surface so global normalizers cannot flatten it
 - **Landing**: drop hero stat trio, derive unified endpoint from page origin
 
 ## Fixes
+- **Landing**: remove MIT/licensing tagline under hero CTA
 - **M3**: desktop rail uses inset ring so no shadow bleeds into the 10px page padding at the left edge
 - **M3**: remove hard offset shadow peeking past the off-canvas drawer at the left edge
 
