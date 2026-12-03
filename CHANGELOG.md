@@ -1,8 +1,11 @@
-# 2026-12-03 · 2 changes
+# 2026-12-03 · 3 changes
 
 ## Fixes
 - **M3**: desktop rail uses inset ring so no shadow bleeds into the 10px page padding at the left edge
 - **M3**: remove hard offset shadow peeking past the off-canvas drawer at the left edge
+
+## Internal
+- **Login**: rebuild sign-in as an M3 surface with split brand panel
 
 ---
 

@@ -2,67 +2,162 @@
 
 import { useState, useEffect } from "react";
 import Image from "next/image";
-import { Card, Button, Input, Spinner } from "@/shared/components";
+import { Button, Input, Spinner } from "@/shared/components";
+
+// Material You (M3) login surface.
+// Flat canvas, one elevated white surface, pill controls, 16px fields.
+// No hairline borders and no hard offset shadows anywhere.
+
+const FIELD =
+  "rounded-[16px] bg-[#f3edf7] px-4 py-3.5 text-[15px] text-[#1c1b1f] placeholder:text-[#79747e] focus:bg-[#ece6f0]";
+
+const PRIMARY_BTN =
+  "min-h-12 w-full rounded-full bg-[#6750a4] text-white shadow-none hover:bg-[#5b4593] active:bg-[#4f378b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6750a4]";
+
+const TONAL_BTN =
+  "min-h-12 w-full rounded-full bg-[#e8def8] text-[#4f378b] shadow-none hover:bg-[#dfd1f7] active:bg-[#d5c6f2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6750a4]";
+
+const CHECKPOINTS = [
+  ["01", "Credential", "Password, API key, or configured SSO."],
+  ["02", "Permission check", "The key's assigned scope is enforced."],
+  ["03", "Dashboard", "Open the areas this account may use."],
+];
+
+function LogoMark({ size = 40, framed = true }) {
+  return (
+    <span
+      className={
+        framed
+          ? "grid shrink-0 place-items-center rounded-[14px] bg-white p-1.5 shadow-[0_1px_2px_rgba(0,0,0,0.12)]"
+          : "grid shrink-0 place-items-center"
+      }
+      style={{ width: size, height: size }}
+    >
+      <Image
+        src="/providers/v11/9router-logo.png"
+        alt="9Router"
+        width={36}
+        height={36}
+        className="size-full object-contain"
+        priority
+        unoptimized
+      />
+    </span>
+  );
+}
 
 function AuthBrandPanel() {
-  const checkpoints = [
-    ["01", "Credential", "Password, API key, or configured SSO."],
-    ["02", "Permission check", "The key's assigned scope is enforced."],
-    ["03", "Dashboard", "Open the areas this account may use."],
-  ];
-
   return (
-    <aside className="relative hidden min-h-screen flex-col justify-between overflow-hidden border-r-2 border-[var(--neo-ink)] bg-[var(--neo-ink)] p-8 text-[var(--md-surface-container-lowest)] lg:flex xl:p-12">
-      <div className="flex items-center gap-3">
-        <span className="flex size-12 shrink-0 items-center justify-center border-2 border-[var(--md-surface-container-lowest)] bg-[var(--md-primary)] p-1 shadow-[3px_3px_0_var(--md-surface-container-lowest)]">
-          <Image src="/providers/v11/9router-logo.png" alt="9Router" width={36} height={36} className="size-full object-contain" priority unoptimized />
-        </span>
-        <span>
-          <span className="block text-lg font-black tracking-tight">9Router</span>
-          <span className="block font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--md-secondary-container)]">Gateway control plane</span>
+    <aside
+      className="relative hidden overflow-hidden rounded-[36px] p-9 text-white lg:flex lg:flex-col lg:justify-between lg:gap-9 lg:p-11"
+      style={{
+        background: "linear-gradient(158deg,#432c7a 0%,#5f49a0 48%,#8b73cc 100%)",
+      }}
+    >
+      <div className="flex items-start justify-between gap-6">
+        <div className="flex items-center gap-3">
+          <span className="grid size-11 shrink-0 place-items-center rounded-[14px] bg-white/18 p-1.5">
+            <Image
+              src="/providers/v11/9router-logo.png"
+              alt="9Router"
+              width={36}
+              height={36}
+              className="size-full object-contain"
+              priority
+              unoptimized
+            />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-[17px] font-semibold leading-tight tracking-[-0.01em]">9Router</span>
+            <span className="mt-0.5 block text-[10.5px] font-medium uppercase tracking-[0.16em] text-white/65">
+              Gateway control plane
+            </span>
+          </span>
+        </div>
+        <span className="rounded-full bg-white/14 px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-white/80">
+          Secure entry
         </span>
       </div>
 
-      <div className="relative z-10 max-w-xl py-10">
-        <p className="font-mono text-xs font-black uppercase tracking-[0.14em] text-[var(--md-secondary-container)]">Instance access</p>
-        <p className="mt-5 max-w-xl text-4xl font-black leading-[0.96] tracking-[-0.05em] text-[var(--md-surface-container-lowest)] xl:text-6xl">
-          One gate.<br /><span className="text-[var(--md-primary)]">Your routes.</span>
-        </p>
-        <p className="mt-5 max-w-lg text-base font-medium leading-relaxed text-[var(--md-surface-container)]">
+      <div>
+        <h2 className="text-[34px] font-semibold leading-[1.05] tracking-[-0.03em] xl:text-[42px]">
+          One gate.
+          <br />
+          <span className="text-[#ffd8e4]">Every route.</span>
+        </h2>
+        <p className="mt-4 max-w-[34ch] text-[15px] leading-relaxed text-white/75">
           Sign in to manage provider connections, API keys, and the model routes this instance serves.
         </p>
       </div>
 
-      <div className="relative z-10 border-2 border-[var(--neo-ink)] bg-[var(--md-surface-container)] p-4 text-[var(--neo-ink)] shadow-[5px_5px_0_var(--md-primary)]">
-        <p className="mb-3 border-b-2 border-[var(--neo-ink)] pb-2 font-mono text-[10px] font-black uppercase tracking-[0.14em]">Access sequence</p>
-        <ol className="grid gap-2 sm:grid-cols-3">
-          {checkpoints.map(([number, title, detail]) => (
-            <li key={number} className="min-h-24 border-2 border-[var(--neo-ink)] bg-[var(--md-surface-container-lowest)] p-3">
-              <span className="font-mono text-[10px] font-black">{number}</span>
-              <strong className="mt-2 block text-sm font-black leading-tight">{title}</strong>
-              <span className="mt-1 block text-xs leading-snug text-[var(--md-on-surface-variant)]">{detail}</span>
-            </li>
-          ))}
-        </ol>
-        <p className="mt-3 text-xs font-semibold leading-relaxed text-[var(--md-on-surface-variant)]">Only sign-in methods enabled for this instance are shown.</p>
-      </div>
+      <ol className="grid gap-2.5">
+        {CHECKPOINTS.map(([number, title, detail]) => (
+          <li
+            key={number}
+            className="flex items-start gap-3.5 rounded-[20px] bg-white/12 p-3.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.10)]"
+          >
+            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-white/22 text-[11px] font-semibold">
+              {number}
+            </span>
+            <span className="min-w-0">
+              <strong className="block text-[13.5px] font-semibold leading-tight">{title}</strong>
+              <span className="mt-1 block text-[12px] leading-snug text-white/65">{detail}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
 
-      <div aria-hidden="true" className="absolute -right-10 top-1/3 size-28 rotate-45 border-2 border-[var(--md-primary)]" />
+      <p className="text-[11px] leading-relaxed text-white/55">
+        Only sign-in methods enabled for this instance are shown.
+      </p>
     </aside>
   );
 }
 
 function AuthMobileBrand() {
   return (
-    <div className="mb-8 flex items-center gap-3 lg:hidden">
-      <span className="flex size-11 shrink-0 items-center justify-center border-2 border-[var(--neo-ink)] bg-[var(--md-primary)] p-1 shadow-[3px_3px_0_var(--neo-ink)]">
-        <Image src="/providers/v11/9router-logo.png" alt="9Router" width={36} height={36} className="size-full object-contain" priority unoptimized />
-      </span>
-      <span>
-        <span className="block text-lg font-black tracking-tight text-[var(--neo-ink)]">9Router</span>
-        <span className="block font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--md-on-surface-variant)]">Gateway control plane</span>
+    <div
+      className="mb-5 flex items-center justify-between gap-4 rounded-[24px] p-4 text-white lg:hidden"
+      style={{
+        background: "linear-gradient(150deg,#432c7a 0%,#5f49a0 55%,#8b73cc 100%)",
+      }}
+    >
+      <div className="flex items-center gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-[13px] bg-white/18 p-1.5">
+          <Image
+            src="/providers/v11/9router-logo.png"
+            alt="9Router"
+            width={36}
+            height={36}
+            className="size-full object-contain"
+            priority
+            unoptimized
+          />
+        </span>
+        <span className="min-w-0">
+          <span className="block text-[15px] font-semibold leading-tight">9Router</span>
+          <span className="mt-0.5 block text-[10px] font-medium uppercase tracking-[0.14em] text-white/65">
+            Gateway control plane
+          </span>
+        </span>
+      </div>
+      <span className="rounded-full bg-white/14 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-white/80">
+        Secure
       </span>
     </div>
+  );
+}
+
+function Notice({ tone = "warn", children }) {
+  const tones = {
+    warn: "bg-[#fdf3d8] text-[#4a3c00]",
+    error: "bg-[#f9dedc] text-[#410e0b]",
+    info: "bg-[#e8def8] text-[#3c2a63]",
+  };
+  return (
+    <p role="status" className={`rounded-[14px] px-3.5 py-2.5 text-[12.5px] font-medium leading-relaxed ${tones[tone]}`}>
+      {children}
+    </p>
   );
 }
 
@@ -239,10 +334,10 @@ export default function LoginPage() {
   // Show loading state while checking password
   if (hasPassword === null) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-bg p-4">
-        <div className="text-center">
-          <Spinner size="lg" className="text-primary" decorative />
-          <p className="text-text-muted mt-4">Loading...</p>
+      <div className="flex min-h-dvh items-center justify-center bg-[#f7f2fa] p-4">
+        <div className="flex flex-col items-center gap-3 text-[#49454f]">
+          <Spinner size="lg" className="text-[#6750a4]" decorative />
+          <p className="text-sm font-medium">Loading…</p>
         </div>
       </div>
     );
@@ -250,215 +345,332 @@ export default function LoginPage() {
 
   if (noAccess) {
     return (
-      <div className="min-h-screen grid overflow-hidden bg-[var(--md-surface-container-low)] lg:grid-cols-[minmax(0,0.86fr)_minmax(0,1.14fr)]">
-        <AuthBrandPanel />
-        <main className="relative z-10 flex min-h-screen items-center justify-center bg-[var(--md-surface-container-low)] p-5 sm:p-8 xl:p-12">
-        <div className="w-full max-w-xl">
-          <AuthMobileBrand />
-          <header className="mb-6">
-            <p className="font-mono text-[11px] font-black uppercase tracking-[0.14em] text-[#a73725]">Access / limited</p>
-            <h1 className="mt-3 text-3xl font-black tracking-tight text-[var(--neo-ink)] sm:text-4xl">This key stops here.</h1>
-            <p className="mt-3 max-w-lg text-sm leading-relaxed text-[var(--md-on-surface-variant)]">The credential is valid, but it does not include permission to open a dashboard page.</p>
-          </header>
-          <Card padding="md" className="border-2 border-[var(--neo-ink)] bg-[var(--md-surface-container-lowest)] text-[var(--neo-ink)] shadow-[6px_6px_0_var(--neo-ink)] sm:p-8">
-            <div className="flex flex-col gap-5">
-              <div className="border-2 border-[var(--neo-ink)] bg-[#fff1bf] p-4 text-sm leading-relaxed text-[var(--neo-ink)]">
-                Ask the instance owner to grant a dashboard permission to this key, or sign out and use an administrator credential.
+      <div className="min-h-dvh bg-[#f7f2fa] lg:grid lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] lg:gap-5 lg:p-5">
+        <main className="flex min-h-dvh flex-col justify-center p-5 sm:p-8 lg:min-h-0 lg:p-6 xl:p-10">
+          <div className="mx-auto w-full max-w-[440px]">
+            <AuthMobileBrand />
+            <div className="rounded-[32px] bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,0.06),0_18px_44px_-30px_rgba(60,40,110,0.6)] sm:p-8">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f9dedc] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-[#8c1d18]">
+                Limited access
+              </span>
+              <h1 className="mt-4 text-[26px] font-semibold leading-tight tracking-[-0.02em] text-[#1c1b1f] sm:text-[30px]">
+                This key stops here.
+              </h1>
+              <p className="mt-2.5 text-[14px] leading-relaxed text-[#49454f]">
+                The credential is valid, but it does not include permission to open a dashboard page.
+              </p>
+              <div className="mt-5">
+                <Notice tone="warn">
+                  Ask the instance owner to grant a dashboard permission to this key, or sign out and use an
+                  administrator credential.
+                </Notice>
               </div>
-              <Button type="button" variant="primary" size="lg" className="min-h-12 w-full border-2 border-[var(--neo-ink)] bg-[var(--md-primary)] text-[var(--neo-ink)] shadow-[4px_4px_0_var(--neo-ink)] hover:bg-[#ff8867] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--neo-ink)]" loading={loading} onClick={handleSignOut}>
+              <Button
+                type="button"
+                variant="primary"
+                size="lg"
+                className={`mt-5 ${PRIMARY_BTN}`}
+                loading={loading}
+                onClick={handleSignOut}
+              >
                 Sign out and switch account
               </Button>
             </div>
-          </Card>
-        </div>
+          </div>
         </main>
+        <AuthBrandPanel />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen grid overflow-hidden bg-[var(--md-surface-container-low)] lg:grid-cols-[minmax(0,0.86fr)_minmax(0,1.14fr)]">
-      <AuthBrandPanel />
-      <main className="relative z-10 flex min-h-screen items-center justify-center bg-[var(--md-surface-container-low)] p-5 sm:p-8 xl:p-12">
-      <div className="w-full max-w-xl">
-        <AuthMobileBrand />
-        <header className="mb-6">
-          <p className="font-mono text-[11px] font-black uppercase tracking-[0.14em] text-[#a73725]">Credential checkpoint</p>
-          <h1 className="mt-3 text-3xl font-black tracking-tight text-[var(--neo-ink)] sm:text-4xl">{mustChange ? "Set a new password." : "Sign in to this instance."}</h1>
-          <p className="mt-3 max-w-lg text-sm leading-relaxed text-[var(--md-on-surface-variant)]">
-            {mustChange
-              ? "Update the instance password before entering the dashboard."
-              : samlAvailable
-              ? "Continue with the configured SAML identity provider."
-              : oidcAvailable
-              ? "Continue with the configured OIDC identity provider."
-              : "Choose a credential to open the dashboard and manage your routes."}
-          </p>
-        </header>
+    <div className="min-h-dvh bg-[#f7f2fa] lg:grid lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] lg:gap-5 lg:p-5">
+      <main className="flex min-h-dvh flex-col justify-center p-5 sm:p-8 lg:min-h-0 lg:p-6 xl:p-10">
+        <div className="mx-auto w-full max-w-[440px]">
+          <AuthMobileBrand />
 
-        <Card padding="md" className="border-2 border-[var(--neo-ink)] bg-[var(--md-surface-container-lowest)] text-[var(--neo-ink)] shadow-[6px_6px_0_var(--neo-ink)] sm:p-8">
-          {mustChange ? (
-            <form onSubmit={handleSetNewPassword} className="flex flex-col gap-4">
-              <p className="border-2 border-[var(--neo-ink)] bg-[#fff1bf] px-3 py-2 text-sm font-semibold leading-relaxed text-[var(--neo-ink)]">
-                Set a new password before accessing the dashboard remotely.
+          <div className="rounded-[32px] bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,0.06),0_18px_44px_-30px_rgba(60,40,110,0.6)] sm:p-8">
+            <div className="hidden items-center justify-between gap-3 lg:flex">
+              <div className="flex items-center gap-3">
+                <LogoMark size={40} />
+                <span>
+                  <span className="block text-[15px] font-semibold leading-tight text-[#1c1b1f]">9Router</span>
+                  <span className="mt-0.5 block text-[10px] font-medium uppercase tracking-[0.14em] text-[#7a757f]">
+                    Instance access
+                  </span>
+                </span>
+              </div>
+              <span className="rounded-full bg-[#e8def8] px-3 py-1 text-[10.5px] font-semibold uppercase tracking-[0.09em] text-[#4f378b]">
+                M3
+              </span>
+            </div>
+
+            <header className="mt-0 lg:mt-6">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#7a757f]">
+                {mustChange ? "Password required" : "Credential checkpoint"}
               </p>
-              <div className="flex flex-col gap-2">
-                <label htmlFor="new-password" className="text-sm font-bold">New password</label>
-                <Input
-                  id="new-password"
-                  type="password"
-                  placeholder="Enter new password"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  required
-                  autoFocus
-                />
-                {error && <p role="alert" className="border-2 border-[var(--neo-ink)] bg-[#ffe0e1] px-3 py-2 text-xs font-semibold text-[#8e1621]">{error}</p>}
-              </div>
-              <Button type="submit" variant="primary" size="lg" className="min-h-12 w-full border-2 border-[var(--neo-ink)] bg-[var(--md-primary)] text-[var(--neo-ink)] shadow-[4px_4px_0_var(--neo-ink)] hover:bg-[#ff8867] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--neo-ink)]" loading={loading} disabled={!newPassword}>
-                Set password
-              </Button>
-            </form>
-          ) : (
-          <div className="flex flex-col gap-4">
-            {samlAvailable && (
-              <Button type="button" variant="secondary" size="lg" className="min-h-12 w-full border-2 border-[var(--neo-ink)] text-[var(--neo-ink)] shadow-[3px_3px_0_var(--neo-ink)] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--neo-ink)]" onClick={handleSamlLogin}>
-                {samlLoginLabel}
-              </Button>
-            )}
+              <h1 className="mt-2 text-[26px] font-semibold leading-[1.15] tracking-[-0.025em] text-[#1c1b1f] sm:text-[30px]">
+                {mustChange ? "Set a new password." : "Sign in to this instance."}
+              </h1>
+              <p className="mt-2 text-[13.5px] leading-relaxed text-[#49454f]">
+                {mustChange
+                  ? "Update the instance password before entering the dashboard."
+                  : samlAvailable
+                  ? "Continue with the configured SAML identity provider."
+                  : oidcAvailable
+                  ? "Continue with the configured OIDC identity provider."
+                  : "Choose a credential to open the dashboard and manage your routes."}
+              </p>
+            </header>
 
-            {oidcAvailable && (
-              <Button type="button" variant="secondary" size="lg" className="min-h-12 w-full border-2 border-[var(--neo-ink)] text-[var(--neo-ink)] shadow-[3px_3px_0_var(--neo-ink)] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--neo-ink)]" onClick={handleOidcLogin}>
-                {oidcLoginLabel}
-              </Button>
-            )}
-
-            {ssoAvailable && passwordAvailable && (
-              <div className="flex items-center gap-3 py-1" aria-hidden="true">
-                <span className="h-0 flex-1 border-t-2 border-[var(--neo-ink)]" />
-                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--md-on-surface-variant)]">Or use a password</span>
-                <span className="h-0 flex-1 border-t-2 border-[var(--neo-ink)]" />
-              </div>
-            )}
-
-            {passwordAvailable ? (
-              <form onSubmit={handleLogin} className="flex flex-col gap-4">
-                {isSsoEnabled && !ssoAvailable && (
-                  <p role="status" className="border-2 border-[var(--neo-ink)] bg-[#fff1bf] px-3 py-2 text-xs font-semibold leading-relaxed text-[var(--neo-ink)]">
-                    {activeSsoType === "saml" ? "SAML SSO" : "OIDC"} login is enabled, but configuration is incomplete. Password login is still available for recovery.
-                  </p>
-                )}
-
-                {authMode === "both" && ssoAvailable && (
-                  <p className="text-xs font-medium leading-relaxed text-[var(--md-on-surface-variant)]">
-                    Password and {activeSsoType === "saml" ? "SAML SSO" : "OIDC"} login are both enabled.
-                  </p>
-                )}
-
-                {/* Login Method Toggle */}
-                <div role="group" aria-label="Sign-in method" className="mb-1 grid grid-cols-2 gap-1 border-2 border-[var(--neo-ink)] bg-[var(--md-surface-container)] p-1">
-                  <button
-                    type="button"
-                    aria-pressed={loginMethod === "password"}
-                    onClick={() => { setLoginMethod("password"); setError(""); }}
-                    className={`min-h-11 border-2 border-[var(--neo-ink)] px-3 text-sm font-bold transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--neo-ink)] ${loginMethod === "password" ? "bg-[var(--neo-ink)] text-[var(--md-surface-container-lowest)] shadow-[2px_2px_0_var(--md-primary)]" : "bg-[var(--md-surface-container-lowest)] text-[var(--neo-ink)] hover:bg-[#fff1bf]"}`}
-                  >
-                    Password
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={loginMethod === "apikey"}
-                    onClick={() => { setLoginMethod("apikey"); setError(""); }}
-                    className={`min-h-11 border-2 border-[var(--neo-ink)] px-3 text-sm font-bold transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--neo-ink)] ${loginMethod === "apikey" ? "bg-[var(--neo-ink)] text-[var(--md-surface-container-lowest)] shadow-[2px_2px_0_var(--md-primary)]" : "bg-[var(--md-surface-container-lowest)] text-[var(--neo-ink)] hover:bg-[#fff1bf]"}`}
-                  >
-                    API key
-                  </button>
-                </div>
-
-                {loginMethod === "password" ? (
-                  <div className="flex flex-col gap-2">
-                    <label htmlFor="instance-password" className="text-sm font-bold text-[var(--neo-ink)]">Instance password</label>
+            <div className="mt-6 flex flex-col gap-3.5">
+              {mustChange ? (
+                <form onSubmit={handleSetNewPassword} className="flex flex-col gap-3.5">
+                  <Notice tone="warn">
+                    Set a new password before accessing the dashboard remotely.
+                  </Notice>
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor="new-password" className="text-[12.5px] font-medium text-[#49454f]">
+                      New password
+                    </label>
                     <Input
-                      id="instance-password"
+                      id="new-password"
                       type="password"
-                      placeholder="Enter the instance password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      required
-                      autoFocus={!oidcAvailable}
-                    />
-                    {error && <p role="alert" className="border-2 border-[var(--neo-ink)] bg-[#ffe0e1] px-3 py-2 text-xs font-semibold text-[#8e1621]">{error}</p>}
-                    {retryAfter > 0 && (
-                      <p role="status" className="border-2 border-[var(--neo-ink)] bg-[#fff1bf] px-3 py-2 text-xs font-semibold text-[var(--neo-ink)]">
-                        Locked. Retry in <span className="font-mono">{retryAfter}s</span>.
-                      </p>
-                    )}
-                    {defaultPassword && (
-                      <div className="border-2 border-[var(--neo-ink)] bg-[#fff1bf] px-3 py-2">
-                        <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[var(--md-on-surface-variant)]">Default password</p>
-                        <div className="mt-1 flex flex-wrap items-center gap-2">
-                          <code className="border-2 border-[var(--neo-ink)] bg-[var(--md-surface-container-lowest)] px-2 py-0.5 font-mono text-sm font-bold text-[var(--neo-ink)]">{defaultPassword}</code>
-                          <button
-                            type="button"
-                            onClick={() => { setPassword(defaultPassword); setLoginMethod("password"); }}
-                            className="border-2 border-[var(--neo-ink)] bg-[var(--md-primary)] px-2 py-0.5 text-[11px] font-black uppercase tracking-wide text-[var(--neo-ink)] shadow-[2px_2px_0_var(--neo-ink)] hover:bg-[#ff8867]"
-                          >
-                            Use it
-                          </button>
-                        </div>
-                        <p className="mt-1 text-[11px] leading-relaxed text-[var(--md-on-surface-variant)]">This instance still uses the factory password. Sign in, then change it in Settings.</p>
-                      </div>
-                    )}
-                    {resetHint && (
-                      <p className="border-t-2 border-[var(--neo-ink)] pt-3 text-xs leading-relaxed text-[var(--md-on-surface-variant)]">
-                        Forgot password? Open the <code className="border border-[var(--neo-ink)] bg-[#fff1bf] px-1 font-bold text-[var(--neo-ink)]">9router</code> CLI on the host, then choose <b>Settings</b> and <b>Reset Password to Default</b>.
-                      </p>
-                    )}
-                  </div>
-                ) : (
-                  <div className="flex flex-col gap-2">
-                    <label htmlFor="api-access-key" className="text-sm font-bold text-[var(--neo-ink)]">Access key</label>
-                    <Input
-                      id="api-access-key"
-                      type="password"
-                      placeholder="Paste an assigned API key"
-                      value={apiKey}
-                      onChange={(e) => setApiKey(e.target.value)}
+                      placeholder="Enter new password"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
                       required
                       autoFocus
+                      inputClassName={FIELD}
                     />
-                    {error && <p role="alert" className="border-2 border-[var(--neo-ink)] bg-[#ffe0e1] px-3 py-2 text-xs font-semibold text-[#8e1621]">{error}</p>}
-                    <p className="text-xs leading-relaxed text-[var(--md-on-surface-variant)]">
-                      This key opens only the dashboard areas its permissions allow.
-                    </p>
+                    {error && <Notice tone="error">{error}</Notice>}
                   </div>
-                )}
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    size="lg"
+                    className={`mt-1 ${PRIMARY_BTN}`}
+                    loading={loading}
+                    disabled={!newPassword}
+                  >
+                    Set password
+                  </Button>
+                </form>
+              ) : (
+                <>
+                  {samlAvailable && (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="lg"
+                      className={TONAL_BTN}
+                      onClick={handleSamlLogin}
+                    >
+                      {samlLoginLabel}
+                    </Button>
+                  )}
 
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="lg"
-                  className="min-h-12 w-full border-2 border-[var(--neo-ink)] bg-[var(--md-primary)] text-[var(--neo-ink)] shadow-[4px_4px_0_var(--neo-ink)] hover:bg-[#ff8867] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--neo-ink)]"
-                  loading={loading}
-                  disabled={retryAfter > 0}
-                >
-                  {retryAfter > 0 ? `Wait ${retryAfter}s` : loginMethod === "apikey" ? "Continue with API key" : "Enter dashboard"}
-                </Button>
+                  {oidcAvailable && (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="lg"
+                      className={TONAL_BTN}
+                      onClick={handleOidcLogin}
+                    >
+                      {oidcLoginLabel}
+                    </Button>
+                  )}
 
-                {loginMethod === "password" && (
-                  <p className="mt-2 border-t-2 border-[var(--neo-ink)] pt-3 text-xs leading-relaxed text-[var(--md-on-surface-variant)]">
-                    Use the password configured for this instance. If you have lost access, an administrator can reset it on the host.
-                  </p>
-                )}
-              </form>
-            ) : (
-              error && <p role="alert" className="border-2 border-[var(--neo-ink)] bg-[#ffe0e1] px-3 py-2 text-xs font-semibold text-[#8e1621]">{error}</p>
-            )}
+                  {ssoAvailable && passwordAvailable && (
+                    <div className="flex items-center gap-3 py-0.5" aria-hidden="true">
+                      <span className="h-px flex-1 bg-[#e7e0ec]" />
+                      <span className="text-[11px] font-medium uppercase tracking-[0.1em] text-[#7a757f]">
+                        or use a password
+                      </span>
+                      <span className="h-px flex-1 bg-[#e7e0ec]" />
+                    </div>
+                  )}
+
+                  {passwordAvailable ? (
+                    <form onSubmit={handleLogin} className="flex flex-col gap-3.5">
+                      {isSsoEnabled && !ssoAvailable && (
+                        <Notice tone="warn">
+                          {activeSsoType === "saml" ? "SAML SSO" : "OIDC"} login is enabled, but configuration is
+                          incomplete. Password login is still available for recovery.
+                        </Notice>
+                      )}
+
+                      {authMode === "both" && ssoAvailable && (
+                        <p className="text-[12.5px] leading-relaxed text-[#49454f]">
+                          Password and {activeSsoType === "saml" ? "SAML SSO" : "OIDC"} login are both enabled.
+                        </p>
+                      )}
+
+                      {/* Method switch */}
+                      <div
+                        role="group"
+                        aria-label="Sign-in method"
+                        className="grid grid-cols-2 gap-1 rounded-full bg-[#f3edf7] p-1"
+                      >
+                        <button
+                          type="button"
+                          aria-pressed={loginMethod === "password"}
+                          onClick={() => {
+                            setLoginMethod("password");
+                            setError("");
+                          }}
+                          className={`min-h-11 rounded-full px-4 text-[13.5px] font-semibold transition-colors ${
+                            loginMethod === "password"
+                              ? "bg-white text-[#4f378b] shadow-[0_1px_3px_rgba(0,0,0,0.14)]"
+                              : "text-[#49454f] hover:text-[#1c1b1f]"
+                          }`}
+                        >
+                          Password
+                        </button>
+                        <button
+                          type="button"
+                          aria-pressed={loginMethod === "apikey"}
+                          onClick={() => {
+                            setLoginMethod("apikey");
+                            setError("");
+                          }}
+                          className={`min-h-11 rounded-full px-4 text-[13.5px] font-semibold transition-colors ${
+                            loginMethod === "apikey"
+                              ? "bg-white text-[#4f378b] shadow-[0_1px_3px_rgba(0,0,0,0.14)]"
+                              : "text-[#49454f] hover:text-[#1c1b1f]"
+                          }`}
+                        >
+                          API key
+                        </button>
+                      </div>
+
+                      {loginMethod === "password" ? (
+                        <div className="flex flex-col gap-2.5">
+                          <div className="flex flex-col gap-1.5">
+                            <label
+                              htmlFor="instance-password"
+                              className="text-[12.5px] font-medium text-[#49454f]"
+                            >
+                              Instance password
+                            </label>
+                            <Input
+                              id="instance-password"
+                              type="password"
+                              placeholder="Enter the instance password"
+                              value={password}
+                              onChange={(e) => setPassword(e.target.value)}
+                              required
+                              autoFocus={!oidcAvailable}
+                              inputClassName={FIELD}
+                            />
+                          </div>
+
+                          {error && <Notice tone="error">{error}</Notice>}
+
+                          {retryAfter > 0 && (
+                            <Notice tone="warn">
+                              Locked. Retry in <span className="font-mono font-semibold">{retryAfter}s</span>.
+                            </Notice>
+                          )}
+
+                          {defaultPassword && (
+                            <div className="rounded-[16px] bg-[#fdf3d8] px-3.5 py-3">
+                              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#6d5b1f]">
+                                Default password
+                              </p>
+                              <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                                <code className="rounded-[10px] bg-white px-2.5 py-1 font-mono text-[13px] font-semibold text-[#1c1b1f]">
+                                  {defaultPassword}
+                                </code>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setPassword(defaultPassword);
+                                    setLoginMethod("password");
+                                  }}
+                                  className="rounded-full bg-[#6750a4] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-white hover:bg-[#5b4593]"
+                                >
+                                  Use it
+                                </button>
+                              </div>
+                              <p className="mt-1.5 text-[11.5px] leading-relaxed text-[#4a3c00]">
+                                This instance still uses the factory password. Sign in, then change it in Settings.
+                              </p>
+                            </div>
+                          )}
+
+                          {resetHint && (
+                            <p className="text-[12px] leading-relaxed text-[#49454f]">
+                              Forgot password? Open the{" "}
+                              <code className="rounded-[6px] bg-[#f3edf7] px-1.5 py-0.5 font-mono font-semibold text-[#1c1b1f]">
+                                9router
+                              </code>{" "}
+                              CLI on the host, then choose <b>Settings</b> and <b>Reset Password to Default</b>.
+                            </p>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="flex flex-col gap-2.5">
+                          <div className="flex flex-col gap-1.5">
+                            <label htmlFor="api-access-key" className="text-[12.5px] font-medium text-[#49454f]">
+                              Access key
+                            </label>
+                            <Input
+                              id="api-access-key"
+                              type="password"
+                              placeholder="Paste an assigned API key"
+                              value={apiKey}
+                              onChange={(e) => setApiKey(e.target.value)}
+                              required
+                              autoFocus
+                              inputClassName={FIELD}
+                            />
+                          </div>
+                          {error && <Notice tone="error">{error}</Notice>}
+                          <p className="text-[12px] leading-relaxed text-[#49454f]">
+                            This key opens only the dashboard areas its permissions allow.
+                          </p>
+                        </div>
+                      )}
+
+                      <Button
+                        type="submit"
+                        variant="primary"
+                        size="lg"
+                        className={`mt-0.5 ${PRIMARY_BTN}`}
+                        loading={loading}
+                        disabled={retryAfter > 0}
+                      >
+                        {retryAfter > 0
+                          ? `Wait ${retryAfter}s`
+                          : loginMethod === "apikey"
+                          ? "Continue with API key"
+                          : "Enter dashboard"}
+                      </Button>
+
+                      {loginMethod === "password" && (
+                        <p className="text-[11.5px] leading-relaxed text-[#7a757f]">
+                          Use the password configured for this instance. If you have lost access, an administrator
+                          can reset it on the host.
+                        </p>
+                      )}
+                    </form>
+                  ) : (
+                    error && <Notice tone="error">{error}</Notice>
+                  )}
+                </>
+              )}
+            </div>
           </div>
-          )}
-        </Card>
-      </div>
+
+          <p className="mt-4 px-1 text-center text-[11px] leading-relaxed text-[#7a757f]">
+            9Router · this page never stores credentials in the browser.
+          </p>
+        </div>
       </main>
+
+      <AuthBrandPanel />
     </div>
   );
 }
