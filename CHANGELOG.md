@@ -1,7 +1,8 @@
-# 2026-12-03 · 4 changes
+# 2026-12-03 · 5 changes
 
 ## Features
 - **Auth**: scope M3 login surface so global normalizers cannot flatten it
+- **Landing**: drop hero stat trio, derive unified endpoint from page origin
 
 ## Fixes
 - **M3**: desktop rail uses inset ring so no shadow bleeds into the 10px page padding at the left edge

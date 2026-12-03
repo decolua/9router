@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 const PROVIDERS = [
@@ -14,12 +14,6 @@ const PROVIDERS = [
   "DeepSeek",
 ];
 
-const STATS = [
-  ["12+", "providers"],
-  ["1", "endpoint"],
-  ["0", "config drift"],
-];
-
 /**
  * HeroSection — flat edition. Centered column, endpoint console, provider
  * strip. No gradients, no blur, no motion.
@@ -27,7 +21,14 @@ const STATS = [
 export default function HeroSection() {
   const router = useRouter();
   const [copied, setCopied] = useState(false);
-  const endpoint = "http://localhost:20128/v1";
+  const [endpoint, setEndpoint] = useState("http://localhost:20128/v1");
+
+  // The endpoint is whatever host served this page: localhost in dev, the
+  // tunnel/public URL in deployment.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    setEndpoint(`${window.location.origin}/v1`);
+  }, []);
 
   async function copy() {
     try {
@@ -86,8 +87,7 @@ export default function HeroSection() {
 
       {/* endpoint console */}
       <div className="lp2-card mx-auto mt-14 max-w-4xl px-5 py-6 md:px-8">
-        <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-          <div className="min-w-0 flex-1">
+        <div className="min-w-0">
             <p className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-[var(--md-on-surface-variant)]">
               Your unified endpoint
             </p>
@@ -103,20 +103,6 @@ export default function HeroSection() {
                 {copied ? "Copied" : "Copy"}
               </button>
             </div>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-7 md:gap-8">
-            {STATS.map(([value, label]) => (
-              <div key={label}>
-                <p className="text-2xl font-bold leading-none tracking-[-0.03em] text-[var(--neo-ink)]">
-                  {value}
-                </p>
-                <p className="mt-1.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--md-on-surface-variant)]">
-                  {label}
-                </p>
-              </div>
-            ))}
-          </div>
         </div>
       </div>
 
