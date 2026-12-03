@@ -1,3 +1,10 @@
+# 2026-12-03 · 1 change
+
+## Fixes
+- **M3**: remove hard offset shadow peeking past the off-canvas drawer at the left edge
+
+---
+
 # 2026-12-02 · 22 changes
 
 ## Features
