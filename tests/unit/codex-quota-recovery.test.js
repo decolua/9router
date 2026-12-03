@@ -154,7 +154,7 @@ describe("Codex usage lock recovery", () => {
     const { getProviderCredentials } = await import("@/sse/services/auth.js");
     const credentials = await getProviderCredentials("codex", null, MODEL);
 
-    expect(credentials).toMatchObject({ connectionId: "codex-1" });
+    expect(credentials).toMatchObject({ connectionId: "codex-1", availableAccountCount: 1 });
     expect(mocks.updateProviderConnection).toHaveBeenCalledWith("codex-1", expect.objectContaining({
       testStatus: "active",
     }));
