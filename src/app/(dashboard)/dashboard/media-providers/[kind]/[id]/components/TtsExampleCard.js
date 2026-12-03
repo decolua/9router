@@ -275,13 +275,13 @@ export function TtsExampleCard({ providerId }) {
     const b = { model: modelFull, input };
     if (config.hasLanguageHint && languageHint) b.language = languageHint;
     if (config.hasStyleInput && style.trim()) b.style = style.trim();
-    if (responseFormat && responseFormat !== "json" && responseFormat !== "mp3") {
+    if (providerId !== "codex" && responseFormat && responseFormat !== "json" && responseFormat !== "mp3") {
       b.response_format = responseFormat;
     }
     return b;
   })();
 
-  const outputExt = responseFormat === "pcm" ? "pcm" : (responseFormat === "wav" || providerId === "ollama-local") ? "wav" : "mp3";
+  const outputExt = providerId === "codex" ? "aac" : responseFormat === "pcm" ? "pcm" : (responseFormat === "wav" || providerId === "ollama-local") ? "wav" : "mp3";
   const curlSnippet = `curl -X POST ${endpoint}/v1/audio/speech${responseFormat === "json" ? "?response_format=json" : ""} \\
   -H "Content-Type: application/json" \\
   -H "Authorization: Bearer ${apiKey || "YOUR_KEY"}" \\

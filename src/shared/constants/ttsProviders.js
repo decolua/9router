@@ -71,6 +71,13 @@ export const TTS_PROVIDER_CONFIG = {
       { value: "pcm", label: "PCM (Raw)" },
     ],
   },
+  "codex": {
+    hasModelSelector: true,
+    hasBrowseButton: false,
+    voiceSource: "config",
+    defaultFormat: "aac",
+    formatOptions: [{ value: "aac", label: "AAC (Binary)" }],
+  },
   // ── Config-driven providers (load models from providers.js → ttsConfig.models) ──
   "nvidia": {
     hasModelSelector: true,
