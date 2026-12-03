@@ -1,8 +1,9 @@
-# 2026-12-03 · 6 changes
+# 2026-12-03 · 7 changes
 
 ## Features
 - **Auth**: scope M3 login surface so global normalizers cannot flatten it
 - **Landing**: drop hero stat trio, derive unified endpoint from page origin
+- **UI**: rebuild login as M3 gate surface; carry purple+white sheen across landing, auth and dashboard
 
 ## Fixes
 - **Landing**: remove MIT/licensing tagline under hero CTA

@@ -26,6 +26,23 @@ html.materialyou {
 }
 
 /* --------------------------------------------------------------------------
+   GRADIENT SYSTEM  "grape + sheen"
+   Two parts, reused everywhere the brand shows up: a purple → lavender body
+   with a specular white veil riding the top-left corner. Deep panels take the
+   same veil at lower strength so white ink keeps its contrast.
+   -------------------------------------------------------------------------- */
+html.materialyou {
+  --v2-grad-surface: linear-gradient(102deg, #dbc6f7 0%, #e9dafc 30%, #f7f1ff 66%, #ffffff 100%);
+  --v2-grad-panel: linear-gradient(134deg, #3d2674 0%, #533792 32%, #6b4eae 66%, #8b6fc8 100%);
+  --v2-veil:
+    radial-gradient(115% 105% at 10% -26%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.42) 30%, rgba(255, 255, 255, 0) 62%),
+    radial-gradient(65% 85% at 100% 0%, rgba(255, 255, 255, 0.65) 0%, rgba(255, 255, 255, 0) 58%);
+  --v2-veil-panel:
+    radial-gradient(95% 85% at 8% -18%, rgba(255, 255, 255, 0.30) 0%, rgba(255, 255, 255, 0) 58%),
+    radial-gradient(55% 65% at 96% 100%, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0) 62%);
+}
+
+/* --------------------------------------------------------------------------
    1. ZERO HAIRLINES
    Every stroke in the product goes away — cards, tables, dividers, rails.
    Structure is carried by tonal fill steps and radius instead. Spinners keep
@@ -90,7 +107,8 @@ html.materialyou .neo-sidebar {
   width: 15.5rem !important;
   margin: 0 !important;
   border-radius: var(--v2-r-rail) !important;
-  background: linear-gradient(180deg, var(--md-primary-container, #eaddff) 0%, #e6dbf9 55%, #eee4fb 100%) !important;
+  background-color: transparent !important;
+  background-image: var(--v2-veil), linear-gradient(178deg, #ebdffc 0%, #f4ecff 46%, #ffffff 100%) !important;
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 10px 26px -18px rgb(0 0 0 / 0.28) !important;
   overflow: hidden;
 }
@@ -155,23 +173,28 @@ html.materialyou .v2-banner {
   padding: 22px 24px 20px;
   margin: 0 0 var(--v2-gap) 0;
   border-radius: var(--v2-r-panel);
-  background:
-    radial-gradient(120% 160% at 0% 0%, var(--v2-tint) 0%, transparent 62%),
-    linear-gradient(90deg, var(--v2-fill-strong) 0%, var(--v2-fill) 100%);
+  background-color: transparent !important;
+  background-image: var(--v2-veil), var(--v2-grad-surface) !important;
   overflow: hidden;
 }
-html.materialyou .v2-banner::after {
-  content: "";
-  position: absolute;
-  right: -60px;
-  top: -70px;
-  width: 220px;
-  height: 220px;
-  border-radius: 50%;
-  background: var(--v2-accent);
-  opacity: 0.06;
-  pointer-events: none;
+html.materialyou .v2-banner::after { display: none !important; }
+/* landing hero carries the same recipe: lavender body, white specular corner */
+html.materialyou .landing-hero,
+html.materialyou [data-landing-hero],
+html.materialyou main [class*="bg-[var(--md-primary-container)]"] {
+  background-color: transparent !important;
+  background-image: var(--v2-veil), linear-gradient(152deg, #e7d8fc 0%, #f3ebff 46%, #ffffff 100%) !important;
 }
+/* primary controls pick up a one-line gloss — same shine, one pixel of it */
+html.materialyou :is(button, .neo-button, [role="button"]):is(
+    [class~="bg-[#6750a4]"],
+    [class*="bg-[var(--md-primary)]"],
+    [class~="bg-brand-500"],
+    [class~="bg-brand-600"]
+  ) {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0) 56%) !important;
+}
+
 html.materialyou .v2-banner-eyebrow {
   display: inline-flex;
   align-items: center;
@@ -665,154 +688,419 @@ html.materialyou .fixed.inset-y-0.left-0[class*="translate-x-0"] aside.neo-sideb
   }
 }
 
-/* ── Login / auth surface (M3) ───────────────────────────────────────────────
-   Scoped so the generic `[class*="shadow-["]` / `[class~="p-6"]` normalization
-   in material-you.css cannot flatten the sign-in card. */
-.auth-root { color-scheme: light; }
+/* ── Login / auth surface (M3 expressive) ────────────────────────────────────
+   Two-column frame: credential card on the canvas, brand panel on the grape
+   gradient. Both carry the same sheen recipe as the rail and the page banner.
+   Scoped under .auth-root so the global normalizers cannot flatten it. */
+.auth-root {
+  color-scheme: light;
+  min-height: 100dvh;
+  background-color: var(--v2-fill);
+  color: var(--v2-ink);
+}
 
+.auth-frame {
+  min-height: 100dvh;
+  display: grid;
+  gap: 14px;
+  padding: 14px;
+}
+@media (min-width: 1024px) {
+  .auth-frame {
+    grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+    gap: 18px;
+    padding: 18px;
+  }
+}
 
+.auth-main { display: flex; align-items: center; justify-content: center; padding: 8px 2px; }
+.auth-column { display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 458px; }
+
+/* ── topline: brand lockup + real connection state ───────────────────────── */
+.auth-topline { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 0 4px; }
+.auth-brandline { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.auth-wordmark { display: block; font-size: 15px; font-weight: 650; letter-spacing: -0.015em; color: var(--v2-ink); }
+.auth-wordmark-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #7a757f;
+}
+.auth-conn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: 0 0 auto;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: #efe6fb;
+  color: #4a3d63;
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.auth-conn-dot { width: 7px; height: 7px; border-radius: 999px; background: #6d5b9c; }
+.auth-conn[data-secure="true"] { background: #dcefe4; color: #235c42; }
+.auth-conn[data-secure="true"] .auth-conn-dot { background: #2f7d5b; }
+
+/* ── credential card ─────────────────────────────────────────────────────── */
 .auth-root .auth-card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
   background-color: #ffffff !important;
-  border-radius: 28px !important;
-  padding: 24px !important;
+  background-image: none !important;
   border: 0 !important;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 22px 48px -32px rgba(60, 40, 110, 0.55) !important;
+  border-radius: 30px !important;
+  padding: 26px !important;
+  box-shadow: 0 1px 2px rgba(28, 27, 31, 0.08), 0 30px 60px -46px rgba(60, 40, 110, 0.65) !important;
 }
 @media (min-width: 640px) {
-  .auth-root .auth-card { padding: 32px !important; }
+  .auth-root .auth-card { padding: 34px !important; gap: 20px; }
 }
 
 .auth-root .auth-logo-tile {
   display: grid;
   place-items: center;
   flex: 0 0 auto;
-  background: #ffffff !important;
-  border-radius: 14px !important;
+  background-color: #ffffff !important;
+  background-image: linear-gradient(150deg, #f6efff 0%, #ffffff 70%) !important;
+  border-radius: 15px !important;
   padding: 6px !important;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12) !important;
+  box-shadow: 0 1px 2px rgba(28, 27, 31, 0.14), inset 0 1px 0 #ffffff !important;
 }
 
 .auth-root .auth-eyebrow {
-  font-size: 11px !important;
-  line-height: 1.2 !important;
-  font-weight: 600 !important;
-  letter-spacing: 0.16em !important;
-  text-transform: uppercase !important;
-  color: #7a757f !important;
   margin: 0 !important;
+  font-size: 10.5px !important;
+  line-height: 1.2 !important;
+  font-weight: 650 !important;
+  letter-spacing: 0.17em !important;
+  text-transform: uppercase !important;
+  color: #6f5f8f !important;
 }
 
 .auth-root h1.auth-title {
-  font-size: 27px !important;
-  line-height: 1.15 !important;
-  font-weight: 600 !important;
-  letter-spacing: -0.025em !important;
-  color: #1c1b1f !important;
-  margin: 8px 0 0 !important;
+  margin: 7px 0 0 !important;
+  font-size: 28px !important;
+  line-height: 1.12 !important;
+  font-weight: 650 !important;
+  letter-spacing: -0.028em !important;
+  color: var(--v2-ink) !important;
 }
 @media (min-width: 640px) {
-  .auth-root h1.auth-title { font-size: 31px !important; }
+  .auth-root h1.auth-title { font-size: 32px !important; }
 }
 
-.auth-root .auth-sub {
-  font-size: 13.5px !important;
-  line-height: 1.6 !important;
-  color: #49454f !important;
-  margin: 8px 0 0 !important;
-}
+.auth-root .auth-sub { margin: 9px 0 0 !important; font-size: 13.5px !important; line-height: 1.6 !important; color: var(--v2-muted) !important; }
 
+/* ── segmented method switch ─────────────────────────────────────────────── */
 .auth-root .auth-seg {
   display: grid !important;
   grid-template-columns: 1fr 1fr !important;
   gap: 4px !important;
-  background: #f3edf7 !important;
-  border-radius: 9999px !important;
   padding: 4px !important;
+  border-radius: 999px !important;
+  background-color: #f1eafa !important;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0)) !important;
   box-shadow: none !important;
 }
-
 .auth-root .auth-seg > button {
   min-height: 42px !important;
-  border-radius: 9999px !important;
-  border: 0 !important;
   padding: 0 16px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  color: var(--v2-muted) !important;
   font-size: 13.5px !important;
   font-weight: 600 !important;
-  background: transparent !important;
-  color: #49454f !important;
   box-shadow: none !important;
-  transition: background-color 140ms ease, color 140ms ease;
+  transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
 }
-
+.auth-root .auth-seg > button:hover { color: #4f378b !important; }
 .auth-root .auth-seg > button[aria-pressed="true"] {
   background: #ffffff !important;
   color: #4f378b !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14) !important;
+  box-shadow: 0 1px 3px rgba(28, 27, 31, 0.18), inset 0 1px 0 #ffffff !important;
 }
 
-.auth-root label {
-  font-size: 12.5px !important;
-  font-weight: 500 !important;
-  color: #49454f !important;
-}
+.auth-root label { font-size: 12.5px !important; font-weight: 550 !important; color: var(--v2-muted) !important; }
 
 html body .auth-root .auth-field,
 html body .auth-root input,
 html body .auth-root textarea {
-  background: #f3edf7 !important;
+  background: #f4eefc !important;
   border: 0 !important;
   border-radius: 16px !important;
   padding: 14px 16px !important;
   font-size: 15px !important;
   line-height: 1.4 !important;
-  color: #1c1b1f !important;
-  box-shadow: none !important;
+  color: var(--v2-ink) !important;
+  box-shadow: inset 0 1px 2px rgba(60, 40, 110, 0.06) !important;
 }
 .auth-root .auth-field::placeholder,
-.auth-root input::placeholder { color: #79747e !important; }
+.auth-root input::placeholder { color: #7a757f !important; }
 html body .auth-root .auth-field:focus,
 .auth-root input:focus {
-  background: #ece6f0 !important;
+  background: #ffffff !important;
   outline: 2px solid #6750a4 !important;
   outline-offset: 1px !important;
-  box-shadow: none !important;
+  box-shadow: 0 6px 18px -12px rgba(60, 40, 110, 0.55) !important;
 }
 
+/* ── actions ─────────────────────────────────────────────────────────────── */
 html body .auth-root button.neo-button,
 .auth-root .auth-cta,
 .auth-root button[type="submit"] {
-  min-height: 48px !important;
+  min-height: 50px !important;
   width: 100% !important;
   border: 0 !important;
-  border-radius: 9999px !important;
-  background: #6750a4 !important;
+  border-radius: 999px !important;
+  background-color: #6750a4 !important;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0) 58%) !important;
   color: #ffffff !important;
   font-size: 14.5px !important;
-  font-weight: 600 !important;
-  box-shadow: none !important;
+  font-weight: 650 !important;
+  letter-spacing: 0.005em !important;
+  box-shadow: 0 8px 20px -14px rgba(60, 40, 110, 0.9) !important;
 }
 html body .auth-root button.neo-button:hover,
 .auth-root .auth-cta:hover,
-.auth-root button[type="submit"]:hover { background: #5b4593 !important; }
+.auth-root button[type="submit"]:hover { background-color: #5b4593 !important; }
+html body .auth-root button.neo-button:disabled,
+.auth-root .auth-cta:disabled,
+.auth-root button[type="submit"]:disabled { opacity: 0.55 !important; box-shadow: none !important; }
 
 .auth-root .auth-tonal {
-  min-height: 48px !important;
+  min-height: 50px !important;
   width: 100% !important;
   border: 0 !important;
-  border-radius: 9999px !important;
-  background: #e8def8 !important;
+  border-radius: 999px !important;
+  background: #ede3fb !important;
   color: #4f378b !important;
   font-size: 14px !important;
-  font-weight: 600 !important;
+  font-weight: 650 !important;
   box-shadow: none !important;
 }
-.auth-root .auth-tonal:hover { background: #dfd1f7 !important; }
+.auth-root .auth-tonal:hover { background: #e3d4f8 !important; }
 
 .auth-root .auth-notice {
-  border-radius: 14px !important;
-  padding: 10px 14px !important;
+  margin: 0 !important;
+  border-radius: 16px !important;
+  padding: 11px 14px !important;
   font-size: 12.5px !important;
   line-height: 1.55 !important;
   font-weight: 500 !important;
   box-shadow: none !important;
+}
+
+/* ── instance facts: real values only, no invented metrics ───────────────── */
+.auth-facts-block { display: flex; flex-direction: column; gap: 8px; }
+.auth-facts-title {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+  color: #7a757f;
+}
+.auth-facts { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.auth-facts li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 13px;
+  border-radius: 13px;
+  background: #f8f3fe;
+  font-size: 12.5px;
+  color: var(--v2-muted);
+}
+.auth-facts b { font-weight: 650; color: var(--v2-ink); }
+.auth-facts li[data-state="on"] b { color: #275c43; }
+.auth-facts li[data-state="off"] b { color: #7a757f; font-weight: 550; }
+
+.auth-foot {
+  margin: 0;
+  padding: 0 6px;
+  text-align: center;
+  font-size: 11px;
+  line-height: 1.6;
+  color: #7a757f;
+}
+.auth-foot code {
+  padding: 2px 6px;
+  border-radius: 7px;
+  background: #efe6fb;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #4a3d63;
+}
+
+/* ── brand panel ─────────────────────────────────────────────────────────── */
+.auth-brand { display: none; }
+@media (min-width: 1024px) {
+  .auth-brand {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 30px;
+    position: relative;
+    overflow: hidden;
+    padding: 34px;
+    border-radius: 34px;
+    color: #ffffff;
+    background-color: #4a2f86;
+    background-image: var(--v2-veil-panel), var(--v2-grad-panel);
+    box-shadow: 0 1px 2px rgba(28, 27, 31, 0.10), 0 30px 70px -48px rgba(45, 25, 90, 0.85);
+  }
+}
+.auth-brand-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.auth-brand-lockup { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.auth-brand-tile {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 6px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.auth-brand-name { display: block; font-size: 16px; font-weight: 650; letter-spacing: -0.01em; }
+.auth-brand-role {
+  display: block;
+  margin-top: 2px;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.62);
+}
+.auth-brand-endpoint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 62%;
+  padding: 7px 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.86);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 10.5px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.auth-brand-copy h2 {
+  margin: 0;
+  font-size: clamp(30px, 2.9vw, 44px);
+  line-height: 1.02;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+}
+.auth-brand-copy h2 span { color: #ffd8e4; }
+.auth-brand-copy p { margin: 14px 0 0; max-width: 36ch; font-size: 13.5px; line-height: 1.65; color: rgba(255, 255, 255, 0.72); }
+
+.auth-steps { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.auth-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.10);
+}
+.auth-steps-num {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.20);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+.auth-steps strong { display: block; font-size: 13px; font-weight: 650; line-height: 1.25; }
+.auth-steps span.auth-steps-note { display: block; margin-top: 3px; font-size: 11.5px; line-height: 1.45; color: rgba(255, 255, 255, 0.66); }
+
+.auth-brand-foot { margin: 0; font-size: 10.5px; line-height: 1.6; color: rgba(255, 255, 255, 0.55); }
+
+/* ── mobile brand strip ──────────────────────────────────────────────────── */
+.auth-mobile-brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 22px;
+  color: #ffffff;
+  background-color: #4a2f86;
+  background-image: var(--v2-veil-panel), var(--v2-grad-panel);
+  box-shadow: 0 1px 2px rgba(28, 27, 31, 0.10), 0 18px 40px -32px rgba(45, 25, 90, 0.8);
+}
+@media (min-width: 1024px) { .auth-mobile-brand { display: none; } }
+.auth-mobile-brand .auth-brand-tile { width: 36px; height: 36px; border-radius: 12px; }
+.auth-mobile-brand .auth-brand-name { font-size: 14px; }
+.auth-mobile-brand .auth-brand-role { font-size: 10px; letter-spacing: 0.15em; }
+.auth-mobile-endpoint {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 10px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.88);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── canvas atmosphere: the same grape→white sheen behind every menu ──────── */
+html.materialyou body {
+  background-image:
+    var(--v2-veil),
+    linear-gradient(168deg, #f3eafe 0%, #f8f3ff 40%, #fdfbff 72%, #ffffff 100%) !important;
+  background-color: #fdfbff !important;
+  background-attachment: fixed;
+}
+html.materialyou .lp-root { background: transparent !important; }
+
+/* landing hero console sits on the light half of the recipe */
+html.materialyou .lp-root .lp2-card.mx-auto.mt-14 {
+  background-color: transparent !important;
+  background-image:
+    var(--v2-veil),
+    linear-gradient(150deg, #ede0fd 0%, #f6eeff 44%, #ffffff 100%) !important;
+  border-radius: 30px !important;
+  box-shadow: inset 0 1px 0 #ffffff, 0 30px 70px -56px rgba(60, 40, 110, 0.55) !important;
+}
+
+/* closing block goes full panel: deep grape with the specular corner */
+html.materialyou .lp-root .lp2-card:has(.lp-cta-title) {
+  background-color: #4a2f86 !important;
+  background-image: var(--v2-veil-panel), var(--v2-grad-panel) !important;
+  border-radius: 32px !important;
+  box-shadow: 0 34px 80px -60px rgba(45, 25, 90, 0.9) !important;
+}
+html.materialyou .lp-root .lp2-card:has(.lp-cta-title) :is(h1, h2, h3, p, span) { color: #ffffff !important; }
+html.materialyou .lp-root .lp2-card:has(.lp-cta-title) .lp2-btn--fill {
+  background: #ffffff !important;
+  color: #4a2f86 !important;
+}
+html.materialyou .lp-root .lp2-card:has(.lp-cta-title) .lp2-btn--soft {
+  background: rgba(255, 255, 255, 0.16) !important;
+  color: #ffffff !important;
 }

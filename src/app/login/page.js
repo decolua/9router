@@ -4,32 +4,23 @@ import { useState, useEffect } from "react";
 import Image from "next/image";
 import { Button, Input, Spinner } from "@/shared/components";
 
-// Material You (M3) login surface.
-// Flat canvas, one elevated white surface, pill controls, 16px fields.
-// No hairline borders and no hard offset shadows anywhere.
+// Material You (M3) login surface — "gate" edition.
+// Two columns: a credential card on the canvas, a grape-sheen brand panel
+// carrying the real endpoint. Every status shown here comes from the instance
+// itself (/api/auth/status, /api/version) — nothing is invented.
 
 const FIELD = "auth-field";
 
-const PRIMARY_BTN =
-  "min-h-12 w-full rounded-full bg-[#6750a4] text-white shadow-none hover:bg-[#5b4593] active:bg-[#4f378b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6750a4]";
-
-const TONAL_BTN =
-  "min-h-12 w-full rounded-full bg-[#e8def8] text-[#4f378b] shadow-none hover:bg-[#dfd1f7] active:bg-[#d5c6f2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6750a4]";
-
 const CHECKPOINTS = [
-  ["01", "Credential", "Password, API key, or configured SSO."],
-  ["02", "Permission check", "The key's assigned scope is enforced."],
-  ["03", "Dashboard", "Open the areas this account may use."],
+  ["01", "Credential", "Password, API key, or the SSO flow this instance exposes."],
+  ["02", "Permission check", "The key's assigned scope decides what opens next."],
+  ["03", "Dashboard", "Only the areas this account may use are mounted."],
 ];
 
-function LogoMark({ size = 40, framed = true }) {
+function LogoMark({ size = 38, framed = true }) {
   return (
     <span
-      className={
-        framed
-          ? "auth-logo-tile grid shrink-0 place-items-center"
-          : "grid shrink-0 place-items-center"
-      }
+      className={framed ? "auth-logo-tile grid shrink-0 place-items-center" : "grid shrink-0 place-items-center"}
       style={{ width: size, height: size }}
     >
       <Image
@@ -45,118 +36,98 @@ function LogoMark({ size = 40, framed = true }) {
   );
 }
 
-function AuthBrandPanel() {
+function Notice({ tone = "warn", children }) {
+  const tones = {
+    warn: "bg-[#fdf1d6] text-[#4a3c00]",
+    error: "bg-[#f9dedc] text-[#410e0b]",
+    info: "bg-[#e8def8] text-[#3c2a63]",
+  };
   return (
-    <aside
-      className="relative hidden overflow-hidden rounded-[36px] p-9 text-white lg:flex lg:flex-col lg:justify-between lg:gap-9 lg:p-11"
-      style={{
-        background: "linear-gradient(158deg,#432c7a 0%,#5f49a0 48%,#8b73cc 100%)",
-      }}
-    >
-      <div className="flex items-start justify-between gap-6">
-        <div className="flex items-center gap-3">
-          <span className="grid size-11 shrink-0 place-items-center rounded-[14px] bg-white/18 p-1.5">
-            <Image
-              src="/providers/v11/9router-logo.png"
-              alt="9Router"
-              width={36}
-              height={36}
-              className="size-full object-contain"
-              priority
-              unoptimized
-            />
-          </span>
-          <span className="min-w-0">
-            <span className="block text-[17px] font-semibold leading-tight tracking-[-0.01em]">9Router</span>
-            <span className="mt-0.5 block text-[10.5px] font-medium uppercase tracking-[0.16em] text-white/65">
-              Gateway control plane
-            </span>
-          </span>
-        </div>
-        <span className="rounded-full bg-white/14 px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-white/80">
-          Secure entry
-        </span>
-      </div>
-
-      <div>
-        <h2 className="text-[34px] font-semibold leading-[1.05] tracking-[-0.03em] xl:text-[42px]">
-          One gate.
-          <br />
-          <span className="text-[#ffd8e4]">Every route.</span>
-        </h2>
-        <p className="mt-4 max-w-[34ch] text-[15px] leading-relaxed text-white/75">
-          Sign in to manage provider connections, API keys, and the model routes this instance serves.
-        </p>
-      </div>
-
-      <ol className="grid gap-2.5">
-        {CHECKPOINTS.map(([number, title, detail]) => (
-          <li
-            key={number}
-            className="flex items-start gap-3.5 rounded-[20px] bg-white/12 p-3.5"
-          >
-            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-white/22 text-[11px] font-semibold">
-              {number}
-            </span>
-            <span className="min-w-0">
-              <strong className="block text-[13.5px] font-semibold leading-tight">{title}</strong>
-              <span className="mt-1 block text-[12px] leading-snug text-white/65">{detail}</span>
-            </span>
-          </li>
-        ))}
-      </ol>
-
-      <p className="text-[11px] leading-relaxed text-white/55">
-        Only sign-in methods enabled for this instance are shown.
-      </p>
-    </aside>
+    <p role="status" className={`auth-notice rounded-[16px] px-3.5 py-2.5 text-[12.5px] font-medium leading-relaxed ${tones[tone]}`}>
+      {children}
+    </p>
   );
 }
 
-function AuthMobileBrand() {
+function AuthMobileBrand({ endpoint }) {
   return (
-    <div
-      className="mb-5 flex items-center justify-between gap-4 rounded-[24px] p-4 text-white lg:hidden"
-      style={{
-        background: "linear-gradient(150deg,#432c7a 0%,#5f49a0 55%,#8b73cc 100%)",
-      }}
-    >
-      <div className="flex items-center gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-[13px] bg-white/18 p-1.5">
+    <div className="auth-mobile-brand">
+      <span className="auth-brand-lockup">
+        <span className="auth-brand-tile">
           <Image
             src="/providers/v11/9router-logo.png"
             alt="9Router"
-            width={36}
-            height={36}
+            width={28}
+            height={28}
             className="size-full object-contain"
             priority
             unoptimized
           />
         </span>
         <span className="min-w-0">
-          <span className="block text-[15px] font-semibold leading-tight">9Router</span>
-          <span className="mt-0.5 block text-[10px] font-medium uppercase tracking-[0.14em] text-white/65">
-            Gateway control plane
-          </span>
+          <span className="auth-brand-name">9Router</span>
+          <span className="auth-brand-role">Gateway control plane</span>
         </span>
-      </div>
-      <span className="rounded-full bg-white/14 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-white/80">
-        Secure
       </span>
+      <span className="auth-mobile-endpoint">{endpoint}</span>
     </div>
   );
 }
 
-function Notice({ tone = "warn", children }) {
-  const tones = {
-    warn: "bg-[#fdf3d8] text-[#4a3c00]",
-    error: "bg-[#f9dedc] text-[#410e0b]",
-    info: "bg-[#e8def8] text-[#3c2a63]",
-  };
+function AuthBrandPanel({ endpoint }) {
   return (
-    <p role="status" className={`rounded-[14px] px-3.5 py-2.5 text-[12.5px] font-medium leading-relaxed ${tones[tone]}`}>
-      {children}
-    </p>
+    <aside className="auth-brand" aria-label="About this instance">
+      <div className="auth-brand-top">
+        <span className="auth-brand-lockup">
+          <span className="auth-brand-tile">
+            <Image
+              src="/providers/v11/9router-logo.png"
+              alt="9Router"
+              width={30}
+              height={30}
+              className="size-full object-contain"
+              priority
+              unoptimized
+            />
+          </span>
+          <span className="min-w-0">
+            <span className="auth-brand-name">9Router</span>
+            <span className="auth-brand-role">Gateway control plane</span>
+          </span>
+        </span>
+        <span className="auth-brand-endpoint" title={endpoint}>
+          {endpoint}
+        </span>
+      </div>
+
+      <div className="auth-brand-copy">
+        <h2>
+          One gate.
+          <br />
+          <span>Every route.</span>
+        </h2>
+        <p>
+          Sign in to manage provider connections, mint API keys, and keep every client pointed at one stable
+          endpoint instead of a dozen vendor URLs.
+        </p>
+      </div>
+
+      <ol className="auth-steps">
+        {CHECKPOINTS.map(([number, title, detail]) => (
+          <li key={number}>
+            <span className="auth-steps-num">{number}</span>
+            <span className="min-w-0">
+              <strong>{title}</strong>
+              <span className="auth-steps-note">{detail}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+
+      <p className="auth-brand-foot">
+        Only the sign-in methods enabled on this instance are listed. Nothing here is stored in your browser.
+      </p>
+    </aside>
   );
 }
 
@@ -179,6 +150,9 @@ export default function LoginPage() {
   const [loginMethod, setLoginMethod] = useState("password");
   const [apiKey, setApiKey] = useState("");
   const [noAccess, setNoAccess] = useState(false);
+  const [endpoint, setEndpoint] = useState("/v1");
+  const [secure, setSecure] = useState(false);
+  const [revision, setRevision] = useState("");
 
   // A key that signed in but holds no permission would bounce between /login and
   // the dashboard, so it stays here and can sign out instead.
@@ -198,6 +172,22 @@ export default function LoginPage() {
     const id = setInterval(() => setRetryAfter((s) => (s > 0 ? s - 1 : 0)), 1000);
     return () => clearInterval(id);
   }, [retryAfter]);
+
+  // The endpoint is whatever host served this page, and the connection badge is
+  // the page's own protocol — both real, both resolved after mount so SSR is safe.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    setEndpoint(`${window.location.origin}/v1`);
+    setSecure(window.location.protocol === "https:");
+    fetch("/api/version")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && typeof d.currentRevision === "string" && d.currentRevision) {
+          setRevision(d.currentRevision.slice(0, 7));
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     async function checkAuth() {
@@ -333,101 +323,122 @@ export default function LoginPage() {
   // Show loading state while checking password
   if (hasPassword === null) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-[#f7f2fa] p-4">
+      <div className="auth-root flex min-h-dvh items-center justify-center p-4">
         <div className="flex flex-col items-center gap-3 text-[#49454f]">
           <Spinner size="lg" className="text-[#6750a4]" decorative />
-          <p className="text-sm font-medium">Loading…</p>
+          <p className="text-sm font-medium">Checking this instance…</p>
         </div>
       </div>
     );
   }
 
+  const Topline = (
+    <div className="auth-topline">
+      <span className="auth-brandline">
+        <LogoMark size={38} />
+        <span className="min-w-0">
+          <span className="auth-wordmark">9Router</span>
+          <span className="auth-wordmark-sub">Instance access</span>
+        </span>
+      </span>
+      <span className="auth-conn" data-secure={secure ? "true" : "false"}>
+        <span className="auth-conn-dot" aria-hidden="true" />
+        {secure ? "HTTPS" : "Local HTTP"}
+      </span>
+    </div>
+  );
+
+  const Facts = (
+    <div className="auth-facts-block">
+      <p className="auth-facts-title">This instance right now</p>
+      <ul className="auth-facts">
+        <li data-state={passwordAvailable ? "on" : "off"}>
+          <span>Password login</span>
+          <b>{passwordAvailable ? "Enabled" : "Disabled"}</b>
+        </li>
+        <li data-state={oidcConfigured ? "on" : "off"}>
+          <span>OIDC single sign-on</span>
+          <b>{oidcConfigured ? "Configured" : "Not configured"}</b>
+        </li>
+        <li data-state={samlConfigured ? "on" : "off"}>
+          <span>SAML single sign-on</span>
+          <b>{samlConfigured ? "Configured" : "Not configured"}</b>
+        </li>
+      </ul>
+    </div>
+  );
+
   if (noAccess) {
     return (
-      <div className="auth-root min-h-dvh bg-[#f7f2fa] lg:grid lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] lg:gap-5 lg:p-5">
-        <main className="flex min-h-dvh flex-col justify-center p-5 sm:p-8 lg:min-h-0 lg:p-6 xl:p-10">
-          <div className="mx-auto w-full max-w-[440px]">
-            <AuthMobileBrand />
-            <div className="auth-card">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f9dedc] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-[#8c1d18]">
-                Limited access
-              </span>
-              <h1 className="mt-4 text-[26px] font-semibold leading-tight tracking-[-0.02em] text-[#1c1b1f] sm:text-[30px]">
-                This key stops here.
-              </h1>
-              <p className="mt-2.5 text-[14px] leading-relaxed text-[#49454f]">
-                The credential is valid, but it does not include permission to open a dashboard page.
-              </p>
-              <div className="mt-5">
+      <div className="auth-root">
+        <div className="auth-frame">
+          <main className="auth-main">
+            <div className="auth-column">
+              <AuthMobileBrand endpoint={endpoint} />
+              {Topline}
+              <div className="auth-card">
+                <span className="inline-flex w-fit items-center rounded-full bg-[#f9dedc] px-3 py-1 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#8c1d18]">
+                  Limited access
+                </span>
+                <header>
+                  <p className="auth-eyebrow">Permission boundary</p>
+                  <h1 className="auth-title">This key stops here.</h1>
+                  <p className="auth-sub">
+                    The credential is valid, but it does not include permission to open a dashboard page.
+                  </p>
+                </header>
                 <Notice tone="warn">
                   Ask the instance owner to grant a dashboard permission to this key, or sign out and use an
                   administrator credential.
                 </Notice>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="lg"
+                  className="auth-cta"
+                  loading={loading}
+                  onClick={handleSignOut}
+                >
+                  Sign out and switch account
+                </Button>
+                <p className="auth-foot">
+                  Scope is enforced per key, not per session. A narrower key opens a narrower dashboard.
+                </p>
               </div>
-              <Button
-                type="button"
-                variant="primary"
-                size="lg"
-                className={`mt-5 ${PRIMARY_BTN}`}
-                loading={loading}
-                onClick={handleSignOut}
-              >
-                Sign out and switch account
-              </Button>
             </div>
-          </div>
-        </main>
-        <AuthBrandPanel />
+          </main>
+          <AuthBrandPanel endpoint={endpoint} />
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="auth-root min-h-dvh bg-[#f7f2fa] lg:grid lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] lg:gap-5 lg:p-5">
-      <main className="flex min-h-dvh flex-col justify-center p-5 sm:p-8 lg:min-h-0 lg:p-6 xl:p-10">
-        <div className="mx-auto w-full max-w-[440px]">
-          <AuthMobileBrand />
+    <div className="auth-root">
+      <div className="auth-frame">
+        <main className="auth-main">
+          <div className="auth-column">
+            <AuthMobileBrand endpoint={endpoint} />
+            {Topline}
 
-          <div className="auth-card">
-            <div className="hidden items-center justify-between gap-3 lg:flex">
-              <div className="flex items-center gap-3">
-                <LogoMark size={40} />
-                <span>
-                  <span className="block text-[15px] font-semibold leading-tight text-[#1c1b1f]">9Router</span>
-                  <span className="mt-0.5 block text-[10px] font-medium uppercase tracking-[0.14em] text-[#7a757f]">
-                    Instance access
-                  </span>
-                </span>
-              </div>
-              <span className="rounded-full bg-[#e8def8] px-3 py-1 text-[10.5px] font-semibold uppercase tracking-[0.09em] text-[#4f378b]">
-                M3
-              </span>
-            </div>
+            <div className="auth-card">
+              <header>
+                <p className="auth-eyebrow">{mustChange ? "Password required" : "Credential checkpoint"}</p>
+                <h1 className="auth-title">{mustChange ? "Set a new password." : "Sign in to this instance."}</h1>
+                <p className="auth-sub">
+                  {mustChange
+                    ? "Update the instance password before the dashboard unlocks."
+                    : samlAvailable
+                    ? "Continue with the SAML identity provider this instance is configured for."
+                    : oidcAvailable
+                    ? "Continue with the OIDC identity provider this instance is configured for."
+                    : "Pick a credential to open the dashboard and manage your routes."}
+                </p>
+              </header>
 
-            <header className="mt-0 lg:mt-6">
-              <p className="auth-eyebrow">
-                {mustChange ? "Password required" : "Credential checkpoint"}
-              </p>
-              <h1 className="auth-title">
-                {mustChange ? "Set a new password." : "Sign in to this instance."}
-              </h1>
-              <p className="auth-sub">
-                {mustChange
-                  ? "Update the instance password before entering the dashboard."
-                  : samlAvailable
-                  ? "Continue with the configured SAML identity provider."
-                  : oidcAvailable
-                  ? "Continue with the configured OIDC identity provider."
-                  : "Choose a credential to open the dashboard and manage your routes."}
-              </p>
-            </header>
-
-            <div className="mt-6 flex flex-col gap-3.5">
               {mustChange ? (
                 <form onSubmit={handleSetNewPassword} className="flex flex-col gap-3.5">
-                  <Notice tone="warn">
-                    Set a new password before accessing the dashboard remotely.
-                  </Notice>
+                  <Notice tone="warn">Set a new password before accessing the dashboard remotely.</Notice>
                   <div className="flex flex-col gap-1.5">
                     <label htmlFor="new-password" className="text-[12.5px] font-medium text-[#49454f]">
                       New password
@@ -448,7 +459,7 @@ export default function LoginPage() {
                     type="submit"
                     variant="primary"
                     size="lg"
-                    className={`auth-cta mt-1 ${PRIMARY_BTN}`}
+                    className="auth-cta"
                     loading={loading}
                     disabled={!newPassword}
                   >
@@ -458,45 +469,29 @@ export default function LoginPage() {
               ) : (
                 <>
                   {samlAvailable && (
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="lg"
-                      className={`auth-tonal ${TONAL_BTN}`}
-                      onClick={handleSamlLogin}
-                    >
+                    <Button type="button" variant="secondary" size="lg" className="auth-tonal" onClick={handleSamlLogin}>
                       {samlLoginLabel}
                     </Button>
                   )}
 
                   {oidcAvailable && (
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="lg"
-                      className={`auth-tonal ${TONAL_BTN}`}
-                      onClick={handleOidcLogin}
-                    >
+                    <Button type="button" variant="secondary" size="lg" className="auth-tonal" onClick={handleOidcLogin}>
                       {oidcLoginLabel}
                     </Button>
                   )}
 
                   {ssoAvailable && passwordAvailable && (
-                    <div className="flex items-center gap-3 py-0.5" aria-hidden="true">
-                      <span className="h-px flex-1 bg-[#e7e0ec]" />
-                      <span className="text-[11px] font-medium uppercase tracking-[0.1em] text-[#7a757f]">
-                        or use a password
-                      </span>
-                      <span className="h-px flex-1 bg-[#e7e0ec]" />
-                    </div>
+                    <p className="text-center text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#7a757f]">
+                      or use the password
+                    </p>
                   )}
 
                   {passwordAvailable ? (
                     <form onSubmit={handleLogin} className="flex flex-col gap-3.5">
                       {isSsoEnabled && !ssoAvailable && (
                         <Notice tone="warn">
-                          {activeSsoType === "saml" ? "SAML SSO" : "OIDC"} login is enabled, but configuration is
-                          incomplete. Password login is still available for recovery.
+                          {activeSsoType === "saml" ? "SAML SSO" : "OIDC"} login is enabled, but its configuration
+                          is incomplete. Password login is still available for recovery.
                         </Notice>
                       )}
 
@@ -507,11 +502,7 @@ export default function LoginPage() {
                       )}
 
                       {/* Method switch */}
-                      <div
-                        role="group"
-                        aria-label="Sign-in method"
-                        className="auth-seg"
-                      >
+                      <div role="group" aria-label="Sign-in method" className="auth-seg">
                         <button
                           type="button"
                           aria-pressed={loginMethod === "password"}
@@ -519,7 +510,6 @@ export default function LoginPage() {
                             setLoginMethod("password");
                             setError("");
                           }}
-                          className=""
                         >
                           Password
                         </button>
@@ -530,7 +520,6 @@ export default function LoginPage() {
                             setLoginMethod("apikey");
                             setError("");
                           }}
-                          className=""
                         >
                           API key
                         </button>
@@ -539,10 +528,7 @@ export default function LoginPage() {
                       {loginMethod === "password" ? (
                         <div className="flex flex-col gap-2.5">
                           <div className="flex flex-col gap-1.5">
-                            <label
-                              htmlFor="instance-password"
-                              className="text-[12.5px] font-medium text-[#49454f]"
-                            >
+                            <label htmlFor="instance-password" className="text-[12.5px] font-medium text-[#49454f]">
                               Instance password
                             </label>
                             <Input
@@ -566,11 +552,11 @@ export default function LoginPage() {
                           )}
 
                           {defaultPassword && (
-                            <div className="rounded-[16px] bg-[#fdf3d8] px-3.5 py-3">
-                              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#6d5b1f]">
-                                Default password
+                            <div className="rounded-[16px] bg-[#fdf1d6] px-3.5 py-3">
+                              <p className="text-[9.5px] font-semibold uppercase tracking-[0.17em] text-[#6d5b1f]">
+                                Factory password still active
                               </p>
-                              <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                              <div className="mt-2 flex flex-wrap items-center gap-2">
                                 <code className="rounded-[10px] bg-white px-2.5 py-1 font-mono text-[13px] font-semibold text-[#1c1b1f]">
                                   {defaultPassword}
                                 </code>
@@ -580,13 +566,13 @@ export default function LoginPage() {
                                     setPassword(defaultPassword);
                                     setLoginMethod("password");
                                   }}
-                                  className="rounded-full bg-[#6750a4] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-white hover:bg-[#5b4593]"
+                                  className="rounded-full bg-[#6750a4] px-3 py-1 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-white hover:bg-[#5b4593]"
                                 >
                                   Use it
                                 </button>
                               </div>
-                              <p className="mt-1.5 text-[11.5px] leading-relaxed text-[#4a3c00]">
-                                This instance still uses the factory password. Sign in, then change it in Settings.
+                              <p className="mt-2 text-[11.5px] leading-relaxed text-[#4a3c00]">
+                                Sign in, then change it in Settings.
                               </p>
                             </div>
                           )}
@@ -629,7 +615,7 @@ export default function LoginPage() {
                         type="submit"
                         variant="primary"
                         size="lg"
-                        className={`mt-0.5 ${PRIMARY_BTN}`}
+                        className="auth-cta"
                         loading={loading}
                         disabled={retryAfter > 0}
                       >
@@ -642,26 +628,29 @@ export default function LoginPage() {
 
                       {loginMethod === "password" && (
                         <p className="text-[11.5px] leading-relaxed text-[#7a757f]">
-                          Use the password configured for this instance. If you have lost access, an administrator
-                          can reset it on the host.
+                          Use the password configured for this instance. Lost access? An administrator can reset it
+                          from the host CLI.
                         </p>
                       )}
                     </form>
                   ) : (
                     error && <Notice tone="error">{error}</Notice>
                   )}
+
+                  {Facts}
                 </>
               )}
             </div>
+
+            <p className="auth-foot">
+              9Router{revision ? <> · build <code>{revision}</code></> : null} · credentials never touch the browser
+              store.
+            </p>
           </div>
+        </main>
 
-          <p className="mt-4 px-1 text-center text-[11px] leading-relaxed text-[#7a757f]">
-            9Router · this page never stores credentials in the browser.
-          </p>
-        </div>
-      </main>
-
-      <AuthBrandPanel />
+        <AuthBrandPanel endpoint={endpoint} />
+      </div>
     </div>
   );
 }
