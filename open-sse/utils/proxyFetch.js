@@ -474,10 +474,12 @@ async function createBypassRequest(parsedUrl, realIP, options) {
 }
 
 export async function proxyAwareFetch(url, options = {}, proxyOptions = null) {
+  const { preserveClientHeaders, ...fetchOptions } = options || {};
+  options = fetchOptions;
   // Keep the spoofed Claude Code version current (new models require a minimum CLI version).
   // Refresh in the background: the request uses the version already known, so an
   // unreachable npm registry can never add latency to the chat path.
-  if (hasClaudeCliHeader(options?.headers)) {
+  if (!preserveClientHeaders && hasClaudeCliHeader(options?.headers)) {
     void ensureClaudeCliVersion(rawFetch);
     options = { ...options, headers: applyClaudeCliVersion(options.headers) };
   }
