@@ -1477,5 +1477,10 @@
         }
       }
     ]
+  },
+  "simplellm": {
+    "baseUrl": "https://api.simplellm.eu/v1/chat/completions",
+    "validateUrl": "https://api.simplellm.eu/v1/models",
+    "format": "openai"
   }
 }

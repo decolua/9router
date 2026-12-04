@@ -141,7 +141,9 @@
     "qc": "qwencloud",
     "qctp": "qwencloud",
     "qwencloud": "qwencloud",
-    "qwen-cloud": "qwencloud"
+    "qwen-cloud": "qwencloud",
+    "simplellm": "simplellm",
+    "simple-llm": "simplellm"
   },
   "idToAlias": {
     "agnes": "agnes",
@@ -267,6 +269,7 @@
     "sensenova-intl": "sensenova-intl",
     "serper": "serper",
     "siliconflow": "siliconflow",
+    "simplellm": "simplellm",
     "stability-ai": "stability-ai",
     "synthetic": "synthetic",
     "tavily": "tavily",
@@ -405,6 +408,7 @@
     "sensenova",
     "sensenova-intl",
     "siliconflow",
+    "simplellm",
     "stability-ai",
     "synthetic",
     "together",

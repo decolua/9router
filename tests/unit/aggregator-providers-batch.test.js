@@ -42,6 +42,13 @@ const BATCH = [
     modelsUrl: "https://api.b.ai/v1/models",
     aliases: ["b-ai"],
   },
+  {
+    id: "simplellm",
+    category: "freeTier",
+    baseUrl: "https://api.simplellm.eu/v1/chat/completions",
+    modelsUrl: "https://api.simplellm.eu/v1/models",
+    aliases: ["simple-llm"],
+  },
 ];
 
 describe.each(BATCH)("$id provider", (p) => {
@@ -78,6 +85,19 @@ describe("Atria Dawn specifics", () => {
 
   it("pins the single documented preview model", () => {
     expect(entry.models.map((m) => m.id)).toEqual(["Atria-Dawn-Preview"]);
+  });
+});
+
+describe("SimpleLLM specifics", () => {
+  const entry = REGISTRY.find((e) => e.id === "simplellm");
+
+  it("pins the two documented free-tier model aliases", () => {
+    // Exact callable ids per https://simplellm.eu/docs/models.md — the
+    // "free-" prefix is part of the id, not a pricing annotation.
+    expect(entry.models.map((m) => m.id)).toEqual([
+      "free-gemma-4-E4B",
+      "free-Llama-3.1-8B-Instruct",
+    ]);
   });
 });
 
