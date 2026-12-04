@@ -277,6 +277,12 @@ export const PROVIDER_CAPABILITIES = {
     "nvidia/riva-translate-4b-instruct-v2": { tools: false, contextWindow: 128000, maxOutput: 4096 },
     "meta/llama-3.3-70b-instruct": { tools: true, contextWindow: 128000, maxOutput: 4096 },
     "minimaxai/minimax-m2.7": { tools: false, reasoning: true, thinkingFormat: "openai", thinkingCanDisable: false, contextWindow: 200000, maxOutput: 131072 },
+    // NIM 422s ("input rejected by content safety screening") on MiniMax's native `thinking`
+    // object; without this entry the global *minimax* pattern sends it. Verified on NIM
+    // 2026-12-02: tools (single/parallel/multi-turn) OK, 267k prompt tokens accepted.
+    // NIM lists text+image+video input, so vision must be stated here: this override
+    // short-circuits the *minimax-m3* pattern that otherwise supplied it.
+    "minimaxai/minimax-m3.1-flash": { tools: true, vision: true, reasoning: true, thinkingFormat: "openai", thinkingCanDisable: false, contextWindow: 262144, maxOutput: 131072 },
     "minimaxai/minimax-m3": { tools: false, vision: true, reasoning: true, thinkingFormat: "openai", thinkingCanDisable: false, contextWindow: 512000, maxOutput: 131072 },
     "z-ai/glm-5.2": { tools: false, reasoning: true, thinkingFormat: "openai", contextWindow: 200000, maxOutput: 128000 },
     "deepseek-ai/deepseek-v4-pro": { tools: true, reasoning: true, thinkingFormat: "openai", contextWindow: 1000000, maxOutput: 65536 },
