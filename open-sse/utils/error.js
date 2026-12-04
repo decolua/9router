@@ -50,6 +50,67 @@ export async function writeStreamError(writer, statusCode, message) {
   await writer.write(encoder.encode(`data: ${JSON.stringify(errorBody)}\n\n`));
 }
 
+function parseEpochOrDateMs(raw) {
+  if (raw == null) return null;
+  const trimmed = String(raw).trim();
+  if (!trimmed) return null;
+  if (/^\d+(\.\d+)?$/.test(trimmed)) {
+    const num = Number(trimmed);
+    if (!Number.isFinite(num) || num <= 0) return null;
+    // Unix epoch seconds vs milliseconds
+    return num >= 1e12 ? Math.round(num) : Math.round(num * 1000);
+  }
+  const parsed = Date.parse(trimmed);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+/**
+ * Parse a standard HTTP Retry-After header value (delta-seconds or HTTP-date)
+ * into an epoch timestamp in milliseconds, or null when missing/invalid.
+ * @param {string|null|undefined} raw
+ * @param {number} [now]
+ * @returns {number|null}
+ */
+export function parseRetryAfterHeaderMs(raw, now = Date.now()) {
+  if (raw == null) return null;
+  const trimmed = String(raw).trim();
+  if (!trimmed) return null;
+  if (/^\d+(\.\d+)?$/.test(trimmed)) {
+    const sec = Number(trimmed);
+    if (!Number.isFinite(sec) || sec <= 0) return null;
+    return now + Math.ceil(sec * 1000);
+  }
+  const parsed = Date.parse(trimmed);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+/**
+ * Extract an exact rate-limit reset timestamp (ms epoch) from upstream HTTP headers.
+ * Prefers Anthropic's unified reset timestamp (exact epoch, no latency drift), then
+ * standard Retry-After, then exhausted Anthropic per-dimension reset headers.
+ * @param {Headers|null|undefined} headers
+ * @param {number} [now]
+ * @returns {number|null}
+ */
+export function parseRateLimitResetMs(headers, now = Date.now()) {
+  if (typeof headers?.get !== "function") return null;
+
+  const unifiedReset = parseEpochOrDateMs(headers.get("anthropic-ratelimit-unified-reset"));
+  if (unifiedReset && unifiedReset > now) return unifiedReset;
+
+  const retryAfter = parseRetryAfterHeaderMs(headers.get("retry-after"), now);
+  if (retryAfter && retryAfter > now) return retryAfter;
+
+  for (const dim of ["requests", "tokens", "input-tokens", "output-tokens"]) {
+    if (headers.get(`anthropic-ratelimit-${dim}-remaining`) === "0") {
+      const dimReset = parseEpochOrDateMs(headers.get(`anthropic-ratelimit-${dim}-reset`));
+      if (dimReset && dimReset > now) return dimReset;
+    }
+  }
+
+  return null;
+}
+
 /**
  * Parse upstream provider error response
  * @param {Response} response - Fetch response from provider
@@ -69,8 +130,10 @@ export async function parseUpstreamError(response, executor = null) {
     try {
       const parsed = executor.parseError(response, bodyText);
       if (parsed && typeof parsed === "object") {
+        const statusCode = parsed.status || response.status;
         const msg = parsed.message || DEFAULT_ERROR_MESSAGES[response.status] || `Upstream error: ${response.status}`;
-        return { statusCode: parsed.status || response.status, message: msg, resetsAtMs: parsed.resetsAtMs };
+        const resetsAtMs = parsed.resetsAtMs ?? ((statusCode === 429 || statusCode === 503) ? parseRateLimitResetMs(response.headers) : null);
+        return { statusCode, message: msg, ...(resetsAtMs ? { resetsAtMs } : {}) };
       }
     } catch { /* fall through to default parsing */ }
   }
@@ -85,8 +148,11 @@ export async function parseUpstreamError(response, executor = null) {
 
   const messageStr = typeof message === "string" ? message : JSON.stringify(message);
   const finalMessage = messageStr || DEFAULT_ERROR_MESSAGES[response.status] || `Upstream error: ${response.status}`;
+  const resetsAtMs = (response.status === 429 || response.status === 503)
+    ? parseRateLimitResetMs(response.headers)
+    : null;
 
-  return { statusCode: response.status, message: finalMessage };
+  return { statusCode: response.status, message: finalMessage, ...(resetsAtMs ? { resetsAtMs } : {}) };
 }
 
 /**
@@ -118,7 +184,7 @@ export function unavailableResponse(statusCode, message, retryAfter, retryAfterH
   const retryAfterSec = Math.max(Math.ceil((new Date(retryAfter).getTime() - Date.now()) / 1000), 1);
   const msg = `${message} (${retryAfterHuman})`;
   return new Response(
-    JSON.stringify({ error: { message: msg } }),
+    JSON.stringify(buildErrorBody(statusCode, msg)),
     {
       status: statusCode,
       headers: {
