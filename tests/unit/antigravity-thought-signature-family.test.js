@@ -115,7 +115,7 @@ describe("antigravity thought signatures are scoped to the model family", () => 
       family: "gemini",
       expiresAt: Date.now() + 60_000,
     });
-    const credentials = { _clientSessionId: "client-session", accessToken: "test-token" };
+    const credentials = { _clientSessionId: "client-session", accessToken: "test-token", projectId: "demo-project" };
     const body = openaiToAntigravityRequest(model, toolHistory(call), true, credentials);
     expect(getGeminiThoughtSignatureSync(call, credentials._clientSessionId, model)).toBeNull();
     expect(functionCallSignatures(body)).toEqual([DEFAULT_THINKING_GEMINI_CLI_SIGNATURE]);
