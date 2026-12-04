@@ -263,7 +263,12 @@ function parseCookieString(raw, domain) {
       return {
         name,
         value,
-        domain: domain.startsWith(".") ? domain : `.${domain}`,
+        // __Host- cookies must not carry a Domain attribute: a leading-dot
+        // domain makes Chrome reject the whole setCookies call. A bare host
+        // sets the cookie host-only, which __Host- requires.
+        domain: name.startsWith("__Host-")
+          ? domain.replace(/^\./, "")
+          : domain.startsWith(".") ? domain : `.${domain}`,
         path: "/",
         expires: -1,
         httpOnly: false,

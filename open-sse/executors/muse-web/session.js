@@ -91,7 +91,10 @@ export function toMuseCookies(header) {
   return parseCookiePairs(header).map(({ name, value }) => ({
     name,
     value,
-    domain: ".muse.ai",
+    // __Host- cookies must not carry a Domain attribute: a leading-dot
+    // domain makes Chrome reject the whole setCookies call. A bare host
+    // sets the cookie host-only, which __Host- requires.
+    domain: name.startsWith("__Host-") ? "muse.ai" : ".muse.ai",
     path: "/",
     secure: true,
     httpOnly: false,
