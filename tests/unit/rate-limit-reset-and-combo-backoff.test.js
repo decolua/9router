@@ -44,6 +44,18 @@ describe("parseRateLimitResetMs / parseRetryAfterHeaderMs", () => {
     expect(parseRateLimitResetMs(headers, NOW)).toBe(Date.parse(resetIso));
   });
 
+  it("parses x-ratelimit-reset-after (seconds and compact durations)", () => {
+    expect(parseRateLimitResetMs(new Headers({ "x-ratelimit-reset-after": "90" }), NOW)).toBe(NOW + 90 * 1000);
+    expect(parseRateLimitResetMs(new Headers({ "x-ratelimit-reset-after": "1m30s" }), NOW)).toBe(NOW + 90 * 1000);
+  });
+
+  it("parses x-ratelimit-reset (Unix epoch, delta seconds, and durations)", () => {
+    const resetSec = Math.floor(Date.parse("2026-12-04T09:50:00.000Z") / 1000);
+    expect(parseRateLimitResetMs(new Headers({ "x-ratelimit-reset": String(resetSec) }), NOW)).toBe(resetSec * 1000);
+    expect(parseRateLimitResetMs(new Headers({ "x-ratelimit-reset": "45" }), NOW)).toBe(NOW + 45 * 1000);
+    expect(parseRateLimitResetMs(new Headers({ "x-ratelimit-reset": "2m5s" }), NOW)).toBe(NOW + 125 * 1000);
+  });
+
   it("ignores past or invalid timestamps", () => {
     const headers = new Headers({
       "anthropic-ratelimit-unified-reset": "1000",

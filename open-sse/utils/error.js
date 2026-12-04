@@ -50,6 +50,19 @@ export async function writeStreamError(writer, statusCode, message) {
   await writer.write(encoder.encode(`data: ${JSON.stringify(errorBody)}\n\n`));
 }
 
+function parseDurationMs(raw) {
+  if (raw == null) return null;
+  const trimmed = String(raw).trim();
+  if (!trimmed) return null;
+  const full = /^(?:(\d+(?:\.\d+)?)h)?(?:(\d+(?:\.\d+)?)m(?!s))?(?:(\d+(?:\.\d+)?)s)?(?:(\d+(?:\.\d+)?)ms)?$/i;
+  const match = trimmed.match(full);
+  if (!match || !match.slice(1).some(Boolean)) return null;
+  const totalMs =
+    (Number(match[1] || 0) * 3600 + Number(match[2] || 0) * 60 + Number(match[3] || 0)) * 1000 +
+    Number(match[4] || 0);
+  return Number.isFinite(totalMs) && totalMs > 0 ? Math.ceil(totalMs) : null;
+}
+
 function parseEpochOrDateMs(raw) {
   if (raw == null) return null;
   const trimmed = String(raw).trim();
@@ -60,6 +73,24 @@ function parseEpochOrDateMs(raw) {
     // Unix epoch seconds vs milliseconds
     return num >= 1e12 ? Math.round(num) : Math.round(num * 1000);
   }
+  const parsed = Date.parse(trimmed);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function parseDeltaOrResetMs(raw, now = Date.now(), allowEpoch = false) {
+  if (raw == null) return null;
+  const trimmed = String(raw).trim();
+  if (!trimmed) return null;
+  if (/^\d+(\.\d+)?$/.test(trimmed)) {
+    const num = Number(trimmed);
+    if (!Number.isFinite(num) || num <= 0) return null;
+    if (allowEpoch && num >= 1e9) {
+      return num >= 1e12 ? Math.round(num) : Math.round(num * 1000);
+    }
+    return now + Math.ceil(num * 1000);
+  }
+  const durationMs = parseDurationMs(trimmed);
+  if (durationMs) return now + durationMs;
   const parsed = Date.parse(trimmed);
   return Number.isFinite(parsed) ? parsed : null;
 }
@@ -87,7 +118,8 @@ export function parseRetryAfterHeaderMs(raw, now = Date.now()) {
 /**
  * Extract an exact rate-limit reset timestamp (ms epoch) from upstream HTTP headers.
  * Prefers Anthropic's unified reset timestamp (exact epoch, no latency drift), then
- * standard Retry-After, then exhausted Anthropic per-dimension reset headers.
+ * standard Retry-After, then x-ratelimit-reset-after / x-ratelimit-reset, then
+ * exhausted Anthropic per-dimension reset headers.
  * @param {Headers|null|undefined} headers
  * @param {number} [now]
  * @returns {number|null}
@@ -100,6 +132,12 @@ export function parseRateLimitResetMs(headers, now = Date.now()) {
 
   const retryAfter = parseRetryAfterHeaderMs(headers.get("retry-after"), now);
   if (retryAfter && retryAfter > now) return retryAfter;
+
+  const resetAfter = parseDeltaOrResetMs(headers.get("x-ratelimit-reset-after"), now, false);
+  if (resetAfter && resetAfter > now) return resetAfter;
+
+  const rateLimitReset = parseDeltaOrResetMs(headers.get("x-ratelimit-reset"), now, true);
+  if (rateLimitReset && rateLimitReset > now) return rateLimitReset;
 
   for (const dim of ["requests", "tokens", "input-tokens", "output-tokens"]) {
     if (headers.get(`anthropic-ratelimit-${dim}-remaining`) === "0") {
