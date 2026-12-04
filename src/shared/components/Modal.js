@@ -54,7 +54,7 @@ export default function Modal({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       {/* Overlay */}
       <div
-        className="absolute inset-0  chrome-enter-overlay"
+        className="absolute inset-0 chrome-enter-overlay"
         style={{ backgroundColor: "var(--color-scrim)" }}
         onClick={closeOnOverlay ? onClose : undefined}
       />

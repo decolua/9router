@@ -79,10 +79,10 @@ const LIMIT_KIND_OPTIONS = [
     label: "Request count",
     blurb: "Counts calls instead of size, so a huge prompt and a tiny one cost the same.",
     icon: "electric_bolt",
-    tone: "text-violet-400",
-    tint: "bg-violet-500/10",
-    chip: "bg-violet-500/15",
-    border: "border-violet-500/60",
+    tone: "text-teal-500",
+    tint: "bg-teal-500/10",
+    chip: "bg-teal-500/15",
+    border: "border-teal-500/60",
     glow: "shadow-[0_0_0_1px_rgba(167,139,250,0.25),0_8px_24px_-12px_rgba(167,139,250,0.55)]",
   },
 ];
@@ -1329,7 +1329,6 @@ const scopedModelPatterns =
           counters keep the same width at every breakpoint. */}
       <section className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <div className="relative overflow-hidden rounded-[26px] bg-[var(--md-primary-container)] px-6 py-6">
-          <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-16 h-44 w-44 rounded-full bg-[var(--md-primary)] opacity-[0.08]" />
           <p className="text-[11px] font-semibold uppercase leading-none tracking-[0.16em] text-[var(--md-on-primary-container)]">
             Traffic desk
           </p>
@@ -1356,7 +1355,7 @@ const scopedModelPatterns =
               <span className="material-symbols-outlined text-[20px]">vpn_key</span>
             </span>
             <span className="min-w-0">
-              <strong className="block text-[26px] font-semibold leading-none tabular-nums text-[var(--neo-ink)]">{keys.length}</strong>
+              <strong className="block text-[26px] font-semibold leading-none tabular-nums text-[var(--md-on-surface)]">{keys.length}</strong>
               <span className="mt-1 block text-[12px] text-[var(--md-on-surface-variant)]">access keys issued</span>
             </span>
           </div>
@@ -1365,7 +1364,7 @@ const scopedModelPatterns =
               <span className="material-symbols-outlined text-[20px]">speed</span>
             </span>
             <span className="min-w-0">
-              <strong className="block truncate text-[15px] font-semibold leading-tight text-[var(--neo-ink)]">
+              <strong className="block truncate text-[15px] font-semibold leading-tight text-[var(--md-on-surface)]">
                 {requireApiKey ? "Unkeyed requests rejected" : "Key checks optional"}
               </strong>
               <span className="mt-1 block text-[12px] text-[var(--md-on-surface-variant)]">request gate policy</span>
@@ -1556,7 +1555,7 @@ const scopedModelPatterns =
                 onClick={() => {
                   handleOpenTsModal();
                 }}
-                className="bg-linear-to-r from-indigo-500 to-purple-500 hover:from-indigo-600 hover:to-purple-600 text-white!"
+                className="bg-linear-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white! [text-shadow:0_1px_1px_rgba(6,46,22,0.45)]"
               >
                 Enable
               </Button>
@@ -1632,7 +1631,7 @@ const scopedModelPatterns =
           // Bulk edit is a many-keys action, so it only offers itself once more
           // than one row is ticked: a single selection has its own editor on the
           // row and does not need a second path to the same three fields.
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-full border border-border-subtle bg-surface-2/70 py-1 pl-3 pr-1 ">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-full border border-border-subtle bg-surface-2/70 py-1 pl-3 pr-1">
             <span className="flex items-center gap-2 text-xs text-text-muted">
               <span className="inline-flex min-w-[22px] items-center justify-center rounded-full bg-primary/15 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-primary">
                 {selectedKeyIds.size}
@@ -1750,7 +1749,7 @@ const scopedModelPatterns =
                         Scope: {key.allowedModels && key.allowedModels !== "*" ? key.allowedModels : "All models"}
                       </span>
                       {(key.rpmLimit > 0 || key.tpmLimit > 0) && (
-                        <span className="text-xs max-w-full truncate px-2 py-0.5 rounded bg-purple-500/10 text-purple-500 font-medium">
+                        <span className="text-xs max-w-full truncate px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 font-medium">
                           Rate: {key.rpmLimit > 0 ? `${key.rpmLimit} RPM` : ""}{key.rpmLimit > 0 && key.tpmLimit > 0 ? " · " : ""}{key.tpmLimit > 0 ? `${formatTokensNumber(key.tpmLimit)} TPM` : ""}
                         </span>
                       )}

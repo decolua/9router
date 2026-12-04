@@ -3,7 +3,7 @@ export default {
   alias: "bzl",
   aliases: ["bazaar-link"],
   uiAlias: "bzl",
-  category: "freeTier",
+  category: "apikey",
   authType: "apikey",
   authModes: ["apikey"],
   display: {

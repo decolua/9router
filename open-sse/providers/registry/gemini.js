@@ -15,7 +15,7 @@ export default {
       apiKeyUrl: "https://aistudio.google.com/app/apikey",
     },
   },
-  category: "freeTier",
+  category: "apikey",
   authType: "apikey",
   authModes: ["apikey"],
   mediaPriority: 1,

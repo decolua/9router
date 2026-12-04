@@ -7,17 +7,17 @@ const variants = {
   primary:
     "bg-brand-500 hover:bg-brand-400 text-[var(--md-on-primary)] border-brand-500 disabled:bg-surface-3 disabled:border-border-subtle disabled:text-text-muted disabled:shadow-none",
   secondary:
-    "bg-surface-2 hover:bg-surface-3 text-text-main border-text-main hover:border-brand-500 disabled:opacity-50",
+    "bg-surface-2 hover:bg-surface-3 text-text-main border-[var(--md-outline-variant)] hover:border-brand-500 disabled:opacity-50",
   outline:
-    "border-text-main bg-transparent text-text-main hover:bg-surface-2 hover:border-brand-500",
-  // Opt-in white action; neobrutalist outlines and offset shadows come from the theme layer.
+    "border-[var(--md-outline-variant)] bg-transparent text-text-main hover:bg-surface-2 hover:border-brand-500",
+  // Opt-in white action; M3 tonal fills and elevation come from the theme layer.
   white:
     "bg-white text-neutral-900 border-neutral-900 hover:bg-neutral-100 disabled:shadow-none",
   ghost: "border-transparent bg-transparent text-text-muted hover:bg-surface-2 hover:text-text-main shadow-none",
   danger:
-    "bg-danger hover:bg-red-600 text-[var(--md-on-primary)] border-text-main disabled:bg-surface-3 disabled:text-text-muted",
+    "bg-danger hover:bg-red-600 text-[var(--md-on-primary)] border-[var(--md-outline-variant)] disabled:bg-surface-3 disabled:text-text-muted",
   success:
-    "bg-success hover:bg-green-400 text-[var(--md-on-primary)] border-text-main disabled:bg-surface-3 disabled:text-text-muted",
+    "bg-success hover:bg-green-400 text-[var(--md-on-primary)] border-[var(--md-outline-variant)] disabled:bg-surface-3 disabled:text-text-muted",
 };
 
 const sizes = {
@@ -44,7 +44,7 @@ export default function Button({
   return (
     <button
       className={cn(
-        "neo-button inline-flex items-center justify-center gap-2 font-semibold cursor-pointer border-2",
+        "neo-button inline-flex items-center justify-center gap-2 font-semibold cursor-pointer",
         "disabled:opacity-50 disabled:cursor-not-allowed",
         variants[variant],
         sizes[size],

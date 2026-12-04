@@ -77,7 +77,7 @@ function ComboList({ combos }) {
                   const pid = typeof entry === "string" ? entry.split("/")[0] : "";
                   const p = AI_PROVIDERS[pid];
                   return (
-                    <div key={`${entry}-${i}`} title={p?.name || entry} className="flex size-6 items-center justify-center rounded-[2px] border-2 border-text-main bg-[#fff1bf] p-0.5">
+                    <div key={`${entry}-${i}`} title={p?.name || entry} className="flex size-6 items-center justify-center rounded-[10px] bg-[var(--md-secondary-container)] p-0.5">
                       <ProviderIcon
                         src={`/providers/v10/${pid}.png`}
                         alt={p?.name || pid}

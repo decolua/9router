@@ -228,7 +228,7 @@ export default function NotificationBell() {
             return !v;
           })
         }
-        className="relative flex size-10 shrink-0 items-center justify-center rounded-[10px] border-2 border-text-main bg-surface text-text-main shadow-[3px_3px_0_var(--neo-ink)] transition-[transform,box-shadow,background-color] duration-150 hover:-translate-y-0.5 hover:bg-[var(--md-warning-container)] active:translate-y-0 active:shadow-[1px_1px_0_var(--neo-ink)]"
+        className="relative flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-[var(--md-surface-container-high)] text-text-main transition-colors duration-150 hover:bg-[var(--md-secondary-container)] active:bg-[var(--md-secondary-container)]"
         title="Notifications"
         aria-label={`Notifications${unread ? `, ${unread} unread` : ""}${
           running ? `, ${running} running` : ""
@@ -244,12 +244,12 @@ export default function NotificationBell() {
           // unread notice look identical.
           <span
             aria-hidden="true"
-            className="absolute -top-1.5 -left-1.5 size-2.5 rounded-[2px] border-2 border-text-main bg-[var(--md-secondary-container)]"
+            className="absolute -top-1.5 -left-1.5 size-2.5 rounded-full bg-[var(--md-secondary-container)]"
           />
         )}
         {badge > 0 && (
           <span
-            className={`absolute -top-2 -right-2 min-w-[18px] px-1 font-mono text-[10px] font-black leading-[16px] text-text-main border-2 border-text-main rounded-[2px] ${
+            className={`absolute -top-1.5 -right-1.5 min-w-[18px] px-1 text-[10px] font-semibold leading-[16px] text-text-main rounded-full ${
               items.some((n) => !n.read && n.severity === "error") ? "bg-[var(--md-primary)]" : "bg-[var(--md-warning-container)]"
             }`}
           >
@@ -267,26 +267,26 @@ export default function NotificationBell() {
           // A solid masthead, not a line of grey label text: the panel needs a
           // clear top edge so it reads as a sheet, and the count belongs where
           // the eye lands first.
-          <div className="border-b-2 border-text-main bg-[var(--md-primary-container)]">
+          <div className="bg-[var(--md-primary-container)]">
             <div className="flex items-center gap-2 px-3 py-2">
               <span className="material-symbols-outlined text-[18px] text-text-main">inbox</span>
-              <span className="font-mono text-[11px] font-black uppercase tracking-[0.14em] text-text-main">
+              <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-text-main">
                 Inbox
               </span>
-              <span className="border-2 border-text-main bg-surface px-1.5 py-px font-mono text-[10px] font-black leading-[14px] text-text-main">
+              <span className="rounded-full bg-[var(--md-surface)] px-2 py-0.5 text-[10px] font-semibold leading-[14px] text-text-main">
                 {unread} new
               </span>
               {unread > 0 && (
                 <button
                   type="button"
                   onClick={markAllRead}
-                  className="ml-auto rounded-[2px] border-2 border-text-main bg-surface px-2 py-1 font-mono text-[9.5px] font-black uppercase tracking-[0.08em] text-text-main shadow-[2px_2px_0_var(--neo-ink)] transition-[transform,box-shadow] duration-100 hover:-translate-y-px hover:bg-[var(--md-secondary-container)] active:translate-y-0 active:shadow-none"
+                  className="ml-auto rounded-full bg-[var(--md-surface)] px-3 py-1 text-[11px] font-medium text-text-main transition-colors duration-100 hover:bg-[var(--md-secondary-container)]"
                 >
                   Mark all read
                 </button>
               )}
             </div>
-            <div className="flex items-center gap-1.5 border-t-2 border-text-main px-3 py-1.5">
+            <div className="flex items-center gap-1.5 px-3 py-1.5">
               {[
                 { id: false, label: "All" },
                 { id: true, label: "Unread" },
@@ -297,16 +297,16 @@ export default function NotificationBell() {
                   onClick={() => setOnlyUnread(f.id)}
                   aria-pressed={onlyUnread === f.id}
                   className={cn(
-                    "rounded-[2px] border-2 border-text-main px-2 py-[3px] font-mono text-[9.5px] font-black uppercase tracking-[0.1em] transition-colors",
+                    "rounded-full px-3 py-1 text-[11px] font-medium transition-colors",
                     onlyUnread === f.id
                       ? "bg-[var(--md-secondary-container)] text-text-main"
-                      : "bg-surface/60 text-[var(--md-on-surface-variant)] hover:bg-[#fff1bf]"
+                      : "bg-surface/60 text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface-container-high)]"
                   )}
                 >
                   {f.label}
                 </button>
               ))}
-              <span className="ml-auto font-mono text-[9px] uppercase tracking-[0.1em] text-[var(--md-on-surface-variant)]">
+              <span className="ml-auto text-[10px] font-medium text-[var(--md-on-surface-variant)]">
                 {shown.length} item{shown.length === 1 ? "" : "s"}
               </span>
             </div>
@@ -318,11 +318,11 @@ export default function NotificationBell() {
           {shown.length === 0 ? (
             // Only claim "nothing" when the panel really is empty: a running
             // task listed just above contradicts it.
-            <div className="border-2 border-dashed border-text-main/35 px-4 py-6 text-center">
+            <div className="rounded-[16px] bg-[var(--md-surface-container-low)] px-4 py-6 text-center">
               <span className="material-symbols-outlined text-[22px] text-text-muted">
                 {onlyUnread && visible.length > 0 ? "mark_email_read" : "notifications_off"}
               </span>
-              <p className="mt-1 font-mono text-[10px] font-black uppercase tracking-[0.12em] text-text-muted">
+              <p className="mt-1 text-[12px] font-medium text-[var(--md-on-surface-variant)]">
                 {onlyUnread && visible.length > 0
                   ? "All caught up"
                   : live.length > 0
@@ -333,7 +333,7 @@ export default function NotificationBell() {
                 <button
                   type="button"
                   onClick={() => setOnlyUnread(false)}
-                  className="mt-2 font-mono text-[9.5px] font-black uppercase tracking-[0.1em] text-text-main underline decoration-2 underline-offset-2"
+                  className="mt-2 text-[11px] font-medium text-[var(--md-primary)] underline decoration-1 underline-offset-2"
                 >
                   Show all
                 </button>
@@ -350,10 +350,10 @@ export default function NotificationBell() {
                 <div
                   key={n.id}
                   className={cn(
-                    "flex items-stretch border-2 border-text-main bg-surface",
+                    "flex items-stretch  bg-surface",
                     n.read
                       ? "opacity-70"
-                      : "shadow-[3px_3px_0_var(--neo-ink)]"
+                      : "bg-[var(--md-surface-container-low)]"
                   )}
                 >
                   <span aria-hidden="true" className={`w-1.5 shrink-0 ${style.bar}`} />
@@ -363,15 +363,15 @@ export default function NotificationBell() {
                       setOpen(false);
                       setChangelogOpen(true);
                     }}
-                    className="min-w-0 flex-1 px-2.5 py-2 text-left transition-colors hover:bg-[#fff6dc]"
+                    className="min-w-0 flex-1 px-3 py-2 text-left transition-colors hover:bg-[var(--md-surface-container-high)]"
                   >
                     <span className="flex items-center gap-1.5">
                       <span
-                        className={`border border-text-main px-1 py-px font-mono text-[8.5px] font-black uppercase leading-[12px] text-text-main ${style.chip}`}
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold leading-[12px] text-text-main ${style.chip}`}
                       >
                         {style.tag}
                       </span>
-                      <span className="font-mono text-[9px] uppercase tracking-[0.08em] text-text-muted">
+                      <span className="text-[10px] font-medium text-[var(--md-on-surface-variant)]">
                         {new Date(n.at).toLocaleString(undefined, {
                           month: "short",
                           day: "numeric",
@@ -380,28 +380,28 @@ export default function NotificationBell() {
                         })}
                       </span>
                       {!n.read && (
-                        <span className="ml-auto shrink-0 font-mono text-[8.5px] font-black uppercase tracking-[0.1em] text-[#8f2b12]">
-                          ● new
+                        <span className="ml-auto shrink-0 text-[10px] font-semibold text-[var(--md-primary)]">
+                          ● New
                         </span>
                       )}
                     </span>
-                    <span className="mt-1 block text-[12.5px] font-bold leading-snug text-text-main">
+                    <span className="mt-1 block text-[13px] font-semibold leading-snug text-text-main">
                       {n.title}
                     </span>
                     {n.body && (
-                      <span className="mt-0.5 block text-[11.5px] leading-snug text-text-muted break-words">
+                      <span className="mt-0.5 block text-[12px] leading-snug text-[var(--md-on-surface-variant)] break-words">
                         {n.body}
                       </span>
                     )}
                   </button>
-                  <div className="flex shrink-0 flex-col justify-center gap-0.5 border-l-2 border-text-main px-1">
+                  <div className="flex shrink-0 flex-col justify-center gap-0.5 px-1">
                     {!n.read && (
                       <button
                         type="button"
                         onClick={() => markReadOne(n)}
                         title="Mark as read"
                         aria-label={`Mark ${n.title} as read`}
-                        className="flex size-6 items-center justify-center rounded-[2px] text-text-muted transition-colors hover:bg-[var(--md-secondary-container)] hover:text-text-main"
+                        className="flex size-7 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-[var(--md-secondary-container)] hover:text-text-main"
                       >
                         <span className="material-symbols-outlined text-[15px]">done_all</span>
                       </button>
@@ -411,7 +411,7 @@ export default function NotificationBell() {
                       onClick={() => dismissOne(n)}
                       title="Remove notification"
                       aria-label={`Remove ${n.title}`}
-                      className="flex size-6 items-center justify-center rounded-[2px] text-text-muted transition-colors hover:bg-[var(--md-primary)] hover:text-text-main"
+                      className="flex size-7 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-[var(--md-secondary-container)] hover:text-text-main"
                     >
                       <span className="material-symbols-outlined text-[15px]">delete_forever</span>
                     </button>
@@ -427,7 +427,7 @@ export default function NotificationBell() {
               setOpen(false);
               setChangelogOpen(true);
             }}
-            className="flex w-full items-center justify-center gap-1.5 rounded-[2px] border-2 border-text-main bg-[var(--md-surface-container-low)] px-2 py-1.5 font-mono text-[9.5px] font-black uppercase tracking-[0.1em] text-text-main transition-colors hover:bg-[var(--md-warning-container)]"
+            className="flex w-full items-center justify-center gap-1.5 rounded-full bg-[var(--md-secondary-container)] px-3 py-2 text-[12px] font-medium text-text-main transition-colors hover:bg-[var(--md-surface-container-high)]"
           >
             <span className="material-symbols-outlined text-[14px]">history</span>
             What changed?

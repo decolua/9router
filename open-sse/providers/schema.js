@@ -10,7 +10,7 @@ import { DEFAULT_RETRY_CONFIG, FETCH_CONNECT_TIMEOUT_MS } from "../config/runtim
  * @property {string}  [alias]        Short key for PROVIDER_MODELS (defaults to id).
  * @property {string[]}[aliases]      Extra lookup tokens resolving to this provider.
  * @property {string}  [uiAlias]      Token shown in UI badges.
- * @property {string}   category      "apikey"|"oauth"|"freeTier"|... drives UI grouping. REQUIRED.
+ * @property {string}   category      "apikey"|"oauth"|"free" drives UI grouping. REQUIRED.
  * @property {string}  [authType]     "apikey"|"oauth" auth hint.
  * @property {string[]}[authModes]    Allowed auth modes when provider supports both.
  * @property {boolean} [hasOAuth]     Provider exposes an OAuth flow.

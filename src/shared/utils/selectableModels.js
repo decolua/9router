@@ -12,7 +12,6 @@ import {
   OAUTH_PROVIDERS,
   APIKEY_PROVIDERS,
   FREE_PROVIDERS,
-  FREE_TIER_PROVIDERS,
   AI_PROVIDERS,
   isOpenAICompatibleProvider,
   isAnthropicCompatibleProvider,
@@ -20,11 +19,10 @@ import {
 } from "@/shared/constants/providers";
 import { getDeactivatedProviderIds } from "@/shared/utils/connectionStatus";
 
-// Provider order: OAuth first, then Free Tier, then API Key (matches dashboard/providers)
+// Provider order: OAuth first, then free/no-auth, then API Key (matches dashboard/providers)
 export const PROVIDER_ORDER = [
   ...Object.keys(OAUTH_PROVIDERS),
   ...Object.keys(FREE_PROVIDERS),
-  ...Object.keys(FREE_TIER_PROVIDERS),
   ...Object.keys(APIKEY_PROVIDERS),
 ];
 
@@ -70,7 +68,7 @@ export const liveModelCaps = (model) => {
   };
 };
 
-export const ALL_PROVIDERS = { ...OAUTH_PROVIDERS, ...FREE_PROVIDERS, ...FREE_TIER_PROVIDERS, ...APIKEY_PROVIDERS };
+export const ALL_PROVIDERS = { ...OAUTH_PROVIDERS, ...FREE_PROVIDERS, ...APIKEY_PROVIDERS };
 
 const asArray = (value) => (Array.isArray(value) ? value : []);
 

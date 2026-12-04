@@ -825,9 +825,9 @@ export default function TokenSaverClient() {
                   onChange={(e) => handleCustomPromptChange(e.target.value)}
                   rows={4}
                   placeholder="e.g. Answer in Bahasa Indonesia, keep replies under 5 lines."
-                  className="w-full px-3 py-2 text-xs font-mono rounded-[2px] border-2 border-text-main bg-surface text-text-main shadow-[2px_2px_0_var(--neo-ink)] focus:outline-none focus:shadow-[3px_3px_0_var(--neo-ink)]"
+                  className="w-full px-3 py-2 text-xs font-mono rounded-[10px] bg-surface text-text-main shadow-[var(--md-elev-1)] focus:outline-none focus:shadow-[var(--md-elev-1)]"
                 />
-                <p className="font-mono text-[10px] font-black uppercase tracking-[0.14em] text-text-muted">
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-text-muted">
                   {customPrompt.trim().length} chars · appended only when token saver is on
                 </p>
               </div>

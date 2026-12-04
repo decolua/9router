@@ -412,8 +412,8 @@ function HeaderSearch() {
   if (!visible) return null;
 
   return (
-    <div className="relative min-w-0 flex-1 max-w-[140px] sm:max-w-[220px]">
-      <span className="material-symbols-outlined absolute left-2 top-1/2 -translate-y-1/2 text-text-muted text-[16px] pointer-events-none">
+    <div className="md-search-shell relative min-w-0 max-sm:w-full">
+      <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-[18px] pointer-events-none">
         manage_search
       </span>
       <input
@@ -421,7 +421,7 @@ function HeaderSearch() {
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder={placeholder}
-        className="w-full h-8 pl-7 pr-7 rounded-lg border border-border bg-surface/60 text-sm focus:outline-none focus:border-primary/50 transition-colors"
+        className="w-full h-10 bg-transparent pl-7 pr-7 text-xs text-text-main placeholder:text-text-muted/70 focus:outline-none"
       />
       {query && (
         <button

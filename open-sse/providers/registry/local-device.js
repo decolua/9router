@@ -9,7 +9,7 @@ export default {
     color: "#64748B",
     textIcon: "LD"
   },
-  category: "freeTier",
+  category: "free",
   authType: "none",
   serviceKinds: [
     "tts"

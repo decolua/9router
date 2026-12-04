@@ -13,7 +13,7 @@ export default {
       apiKeyUrl: "https://api.airforce",
     },
   },
-  category: "freeTier",
+  category: "apikey",
   authType: "apikey",
   authModes: [
     "apikey",

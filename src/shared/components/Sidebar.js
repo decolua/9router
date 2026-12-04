@@ -102,7 +102,7 @@ function NavSection({ title, items, isActive, onClose, badge }) {
       <h2 className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-text-muted">
         {title}
         {badge && (
-          <span className="ml-2 rounded-[3px] bg-green-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-green-400">
+          <span className="ml-2 rounded-[12px] bg-green-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-green-400">
             {badge}
           </span>
         )}

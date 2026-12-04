@@ -8,7 +8,7 @@ export default {
     textIcon: "CQ",
     website: "https://github.com/coqui-ai/TTS"
   },
-  category: "freeTier",
+  category: "free",
   authType: "none",
   serviceKinds: [
     "tts"

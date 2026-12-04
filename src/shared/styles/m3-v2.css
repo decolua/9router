@@ -17,12 +17,12 @@ html.materialyou {
   --v2-gap: 14px;
   --v2-pad: 18px;
   --v2-ink: #1c1b1f;
-  --v2-muted: #49454f;
+  --v2-muted: #44483d;
   --v2-container: var(--md-surface-container-lowest, #ffffff);
-  --v2-fill: var(--md-surface-container-low, #f3edf7);
-  --v2-fill-strong: var(--md-surface-container, #ece6f0);
-  --v2-tint: var(--md-primary-container, #eaddff);
-  --v2-accent: var(--md-primary, #6750a4);
+  --v2-fill: var(--md-surface-container-low, #eef6e6);
+  --v2-fill-strong: var(--md-surface-container, #e7f0dc);
+  --v2-tint: var(--md-primary-container, #dcefd0);
+  --v2-accent: var(--md-primary, #386a20);
 }
 
 /* --------------------------------------------------------------------------
@@ -32,8 +32,8 @@ html.materialyou {
    same veil at lower strength so white ink keeps its contrast.
    -------------------------------------------------------------------------- */
 html.materialyou {
-  --v2-grad-surface: linear-gradient(102deg, #dbc6f7 0%, #e9dafc 30%, #f7f1ff 66%, #ffffff 100%);
-  --v2-grad-panel: linear-gradient(134deg, #3d2674 0%, #533792 32%, #6b4eae 66%, #8b6fc8 100%);
+  --v2-grad-surface: linear-gradient(102deg, #d3e7c6 0%, #dcefd0 30%, #eef6e6 66%, #ffffff 100%);
+  --v2-grad-panel: linear-gradient(134deg, #224416 0%, #2c5a1e 32%, #386a20 66%, #4a7d2e 100%);
   --v2-veil:
     radial-gradient(115% 105% at 10% -26%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.42) 30%, rgba(255, 255, 255, 0) 62%),
     radial-gradient(65% 85% at 100% 0%, rgba(255, 255, 255, 0.65) 0%, rgba(255, 255, 255, 0) 58%);
@@ -57,7 +57,7 @@ html.materialyou .landing * {
   border-style: solid !important;
 }
 /* Every actionable control is a pill; only inputs/fields stay at 14px so the
-   two families never look like leftovers of the old square neobrutalist kit. */
+   two families never look like leftovers of the old square kit. */
 html.materialyou main button,
 html.materialyou main .neo-button,
 html.materialyou main [role="button"],
@@ -85,12 +85,13 @@ html.materialyou .provider-logo-frame {
 html.materialyou a:hover > .provider-logo-frame,
 html.materialyou .provider-row:hover .provider-logo-frame { transform: none !important; box-shadow: 0 2px 6px rgb(0 0 0 / 0.16) !important; }
 
+/* Spinner: glyph berputar, tanpa border kotak (sisa aturan neobrutalism) */
 html.materialyou main .animate-spin,
 html.materialyou main .animate-spin *,
 html.materialyou .animate-ping,
 html.materialyou .animate-ping * {
-  border-width: 2px !important;
-  border-style: solid !important;
+  border-width: 0 !important;
+  border-style: none !important;
 }
 html.materialyou main hr { display: none !important; }
 html.materialyou main *:focus-visible { outline: 2px solid var(--v2-accent) !important; outline-offset: 2px; }
@@ -108,14 +109,26 @@ html.materialyou .neo-sidebar {
   margin: 0 !important;
   border-radius: var(--v2-r-rail) !important;
   background-color: transparent !important;
-  background-image: var(--v2-veil), linear-gradient(178deg, #ebdffc 0%, #f4ecff 46%, #ffffff 100%) !important;
+  background-image: var(--v2-veil), linear-gradient(178deg, #eef6e3 0%, #f6fbf0 46%, #ffffff 100%) !important;
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 10px 26px -18px rgb(0 0 0 / 0.28) !important;
   overflow: hidden;
 }
 html.materialyou .neo-sidebar a,
 html.materialyou .neo-sidebar button,
 html.materialyou .neo-sidebar [role="button"] {
-  color: #2a1e42 !important;
+  color: #22301a !important;
+}
+/* dark: the rail flips to dark tonal surfaces — ink must flip with it */
+html.materialyou.dark .neo-sidebar a,
+html.materialyou.dark .neo-sidebar button,
+html.materialyou.dark .neo-sidebar [role="button"],
+html.materialyou.dark .neo-sidebar {
+  color: var(--md-on-surface) !important;
+}
+html.materialyou.dark .neo-sidebar a:not([aria-current="page"]) :is(span, svg, svg *, p, strong, b),
+html.materialyou.dark .neo-sidebar button:not([aria-current="page"]) :is(span, svg, svg *) {
+  color: inherit !important;
+  fill: currentColor !important;
 }
 html.materialyou .neo-sidebar a:hover,
 html.materialyou .neo-sidebar button:hover {
@@ -124,19 +137,39 @@ html.materialyou .neo-sidebar button:hover {
 html.materialyou .neo-sidebar [aria-current="page"],
 html.materialyou .neo-sidebar [aria-current="page"] > span:first-child,
 html.materialyou .neo-sidebar [aria-current="page"]::before {
-  color: #4f378b !important;
+  color: #2c5518 !important;
   font-weight: 600 !important;
 }
 html.materialyou .neo-sidebar a[aria-current="page"],
 html.materialyou .neo-sidebar button[aria-current="page"] {
   background: rgb(255 255 255 / 0.9) !important;
   background-color: rgb(255 255 255 / 0.9) !important;
-  box-shadow: 0 1px 2px rgb(60 40 110 / 0.12) !important;
+  box-shadow: 0 1px 2px rgb(45 70 30 / 0.12) !important;
 }
 html.materialyou .neo-sidebar [aria-current="page"] > span[class*="bg-"],
 html.materialyou .neo-sidebar [aria-current="page"] [class*="inset-0"] {
   background: rgb(255 255 255 / 0.92) !important;
   border-radius: 999px !important;
+}
+/* dark: the active pill goes tonal-green, so its ink flips to the light on-container tone.
+   Without this the light-mode white pill kept pale-green glyphs = invisible icons. */
+html.materialyou.dark .neo-sidebar [aria-current="page"],
+html.materialyou.dark .neo-sidebar [aria-current="page"]::before {
+  color: var(--md-on-secondary-container) !important;
+}
+html.materialyou.dark .neo-sidebar a[aria-current="page"],
+html.materialyou.dark .neo-sidebar button[aria-current="page"] {
+  background: var(--md-secondary-container) !important;
+  background-color: var(--md-secondary-container) !important;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.35) !important;
+}
+html.materialyou.dark .neo-sidebar [aria-current="page"] > span[class*="bg-"],
+html.materialyou.dark .neo-sidebar [aria-current="page"] [class*="inset-0"] {
+  background: transparent !important;
+}
+html.materialyou.dark .neo-sidebar [aria-current="page"] :is(span, svg, svg *, p, strong, b) {
+  color: inherit !important;
+  fill: currentColor !important;
 }
 html.materialyou .neo-sidebar [class*="rounded"] { border-radius: 999px !important; }
 html.materialyou .neo-sidebar nav { padding: 0.75rem 0.75rem !important; gap: 2px !important; }
@@ -183,11 +216,11 @@ html.materialyou .landing-hero,
 html.materialyou [data-landing-hero],
 html.materialyou main [class*="bg-[var(--md-primary-container)]"] {
   background-color: transparent !important;
-  background-image: var(--v2-veil), linear-gradient(152deg, #e7d8fc 0%, #f3ebff 46%, #ffffff 100%) !important;
+  background-image: var(--v2-veil), linear-gradient(152deg, #dbeecb 0%, #eaf6dd 46%, #ffffff 100%) !important;
 }
 /* primary controls pick up a one-line gloss — same shine, one pixel of it */
 html.materialyou :is(button, .neo-button, [role="button"]):is(
-    [class~="bg-[#6750a4]"],
+    [class~="bg-[#386a20]"],
     [class*="bg-[var(--md-primary)]"],
     [class~="bg-brand-500"],
     [class~="bg-brand-600"]
@@ -203,11 +236,11 @@ html.materialyou .v2-banner-eyebrow {
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--md-on-surface-variant, #49454f);
+  color: var(--md-on-surface-variant, #44483d);
 }
 html.materialyou .v2-banner-title {
   margin: 6px 0 0;
-  font-size: 1.75rem;
+  font-size: 1.5rem;
   line-height: 1.15;
   font-weight: 650;
   letter-spacing: -0.02em;
@@ -240,7 +273,7 @@ html.materialyou .v2-chip--accent { background: var(--v2-accent); color: #fff; }
    -------------------------------------------------------------------------- */
 html.materialyou main .neo-panel:not(input):not(select):not(textarea),
 html.materialyou main [class*="rounded-[var(--r-card)]"]:not(input),
-html.materialyou main [class*="bg-surface"][class*="rounded"]:not(input):not(select):not(textarea):not(button):not(a):not(.neo-button) {
+html.materialyou main [class~="bg-surface"][class*="rounded"]:not(input):not(select):not(textarea):not(button):not(a):not(.neo-button) {
   border-radius: var(--v2-r-panel) !important;
   background: var(--v2-fill) !important;
   box-shadow: none !important;
@@ -248,7 +281,7 @@ html.materialyou main [class*="bg-surface"][class*="rounded"]:not(input):not(sel
   padding: var(--v2-pad) !important;
 }
 html.materialyou main .neo-panel .neo-panel,
-html.materialyou main .neo-panel [class*="bg-surface"]:not(input):not(select):not(textarea):not(button):not(a):not(.neo-button) {
+html.materialyou main .neo-panel [class~="bg-surface"]:not(input):not(select):not(textarea):not(button):not(a):not(.neo-button) {
   background: var(--v2-container) !important;
   border-radius: 18px !important;
   border: 0 !important;
@@ -262,8 +295,8 @@ html.materialyou main a[class*="h-"],
 html.materialyou main [role="button"] {
   border-radius: var(--v2-r-control) !important;
 }
-html.materialyou main button:not([class*="bg-primary"]):not([class*="bg-brand"]):not([class*="bg-red"]):not([class*="bg-emerald"]):not([class*="bg-rose"]):not([class*="bg-success"]):not([class*="bg-error"]):not([class*="bg-[var(--md-primary)]"]):not([class*="bg-[#6750a4]"]):not([class*="bg-[var(--neo-ink)]"]):not(.v2-chip),
-html.materialyou main a[class*="h-"]:not([class*="bg-primary"]):not([class*="bg-brand"]):not([class*="bg-[var(--md-primary)]"]):not([class*="bg-[#6750a4]"]):not([class*="bg-[var(--neo-ink)]"]):not(.lp a) {
+html.materialyou main button:not([class*="bg-primary"]):not([class*="bg-brand"]):not([class*="bg-red"]):not([class*="bg-emerald"]):not([class*="bg-rose"]):not([class*="bg-success"]):not([class*="bg-error"]):not([class*="bg-[var(--md-primary)]"]):not([class*="bg-[#386a20]"]):not([class*="bg-[var(--neo-ink)]"]):not(.v2-chip),
+html.materialyou main a[class*="h-"]:not([class*="bg-primary"]):not([class*="bg-brand"]):not([class*="bg-[var(--md-primary)]"]):not([class*="bg-[#386a20]"]):not([class*="bg-[var(--neo-ink)]"]):not(.lp a) {
   background: var(--v2-fill-strong);
   color: var(--v2-ink);
 }
@@ -405,16 +438,16 @@ html.materialyou body .neo-sidebar input {
    NO BLACK PASS — no black surface anywhere, tonal ink instead
    ============================================================ */
 html.materialyou {
-  --v2-shadow-tone: 4px 4px 0 #cfc3e6;
+  --v2-shadow-tone: 0 1px 2px rgba(45, 66, 32, 0.10), 0 2px 6px 2px rgba(45, 66, 32, 0.06);
   --neo-shadow: var(--v2-shadow-tone);
-  --neo-ink: #241b33;
-  --v2-ink: #241b33;
-  --md-on-surface: #241b33;
-  --md-on-background: #241b33;
-  --color-text: #241b33;
-  --color-text-main: #241b33;
-  --md-outline: #7f7397;
-  --md-outline-variant: #ded5ee;
+  --neo-ink: #1a2a12;
+  --v2-ink: #1a2a12;
+  --md-on-surface: #1a2a12;
+  --md-on-background: #1a2a12;
+  --color-text: #1a2a12;
+  --color-text-main: #1a2a12;
+  --md-outline: #7b8672;
+  --md-outline-variant: #d7e2cb;
 }
 
 /* one shadow type only, and it is tonal lavender — never black */
@@ -424,6 +457,10 @@ html.materialyou body [class*="shadow-warm"],
 html.materialyou body [class*="shadow-elev"],
 html.materialyou body [class*="shadow-elevated"],
 html.materialyou body [class*="shadow-card"] {
+  box-shadow: var(--v2-shadow-tone) !important;
+}
+html.materialyou body [class*="shadow-soft"],
+html.materialyou body [class*="shadow-elev"] {
   box-shadow: var(--v2-shadow-tone) !important;
 }
 
@@ -474,11 +511,11 @@ html.materialyou body :is(
 
 /* anything painted with a real fill token must carry light ink */
 html.materialyou body :is([class~="bg-primary"],[class~="bg-brand-500"],[class~="bg-brand-600"],
-    [class~="bg-[#6750a4]"],[class~="bg-[var(--md-primary)]"],[class~="bg-success"],[class~="bg-error"]) {
+    [class~="bg-[#386a20]"],[class~="bg-[var(--md-primary)]"],[class~="bg-success"],[class~="bg-error"]) {
   color: var(--md-on-primary) !important;
 }
 html.materialyou body :is([class~="bg-primary"],[class~="bg-brand-500"],[class~="bg-brand-600"],
-    [class~="bg-[#6750a4]"],[class~="bg-[var(--md-primary)]"],[class~="bg-success"],[class~="bg-error"])
+    [class~="bg-[#386a20]"],[class~="bg-[var(--md-primary)]"],[class~="bg-success"],[class~="bg-error"])
   :is([class~="text-white"],[class~="text-[#ffffff]"],[class~="text-[#fff]"],[class~="text-[var(--md-on-primary)]"],
       [class~="text-on-primary"],svg,.material-symbols-outlined,.material-symbols-rounded,strong,b,i) {
   color: var(--md-on-primary) !important;
@@ -539,25 +576,37 @@ html.materialyou :is([class~="text-white"],[class~="text-[#ffffff]"],[class~="te
   color: var(--md-on-surface) !important;
 }
 /* ---------- TOKENS: dark-theme text colours never leak onto light M3 surfaces ---------- */
-html.materialyou, html.materialyou.dark, html.materialyou body, html.materialyou .dark {
-  --color-text-main: #1d1b20 !important;
-  --color-text-primary: #1d1b20 !important;
-  --color-text-muted: #49454f !important;
-  --color-text-main-light: #1d1b20;
-  --color-text-muted-light: #49454f;
-  --color-text-main-dark: #1d1b20;
-  --color-text-muted-dark: #49454f;
+html.materialyou, html.materialyou body {
+  --color-text-main: var(--md-on-surface) !important;
+  --color-text-primary: var(--md-on-surface) !important;
+  --color-text-muted: var(--md-on-surface-variant) !important;
 }
-html.materialyou [class*="text-text-main"], html.materialyou [class*="text-text-primary"] { color: #1d1b20 !important; }
-html.materialyou [class*="text-text-muted"] { color: #49454f !important; }
+html.materialyou [class*="text-text-main"], html.materialyou [class*="text-text-primary"] { color: var(--md-on-surface) !important; }
+html.materialyou [class*="text-text-muted"] { color: var(--md-on-surface-variant) !important; }
+
+/* Changelog prose: markdown headings inherit prose-invert (white) under .dark while the sheet surface
+   stays light-lavender, which made every release title unreadable. Pin the whole prose block to M3 ink. */
+html.materialyou .changelog-content,
+html.materialyou.dark .changelog-content,
+html.materialyou [class*="changelog-content"] { color: var(--md-on-surface) !important; }
+html.materialyou .changelog-content :is(h1,h2,h3,h4,h5,h6,strong,b,li,p,td,th,dt,dd,figcaption),
+html.materialyou.dark .changelog-content :is(h1,h2,h3,h4,h5,h6,strong,b,li,p,td,th,dt,dd,figcaption),
+html.materialyou [class*="changelog-content"] :is(h1,h2,h3,h4,h5,h6,strong,b,li,p,td,th,dt,dd,figcaption) {
+  color: var(--md-on-surface) !important;
+}
+html.materialyou .changelog-content :is(h1,h2,h3,h4,h5) { font-weight: 600 !important; letter-spacing: 0 !important; }
+html.materialyou .changelog-content a { color: var(--md-primary) !important; text-decoration-color: color-mix(in srgb, var(--md-primary) 55%, transparent) !important; }
+html.materialyou .changelog-content :is(code,kbd,pre) { color: var(--md-on-surface) !important; background: var(--md-surface-container-high) !important; border-radius: 8px !important; }
+html.materialyou .changelog-content hr { border-color: var(--md-outline-variant) !important; }
+html.materialyou .changelog-content blockquote { color: var(--md-on-surface-variant) !important; border-inline-start-color: var(--md-outline-variant) !important; }
 
 /* ---------- FINAL OVERRIDE: filled surfaces own light ink (highest specificity in the sheet) ---------- */
 html.materialyou body :is([class~="bg-primary"],[class~="bg-brand-500"],[class~="bg-brand-600"],
-    [class~="bg-[#6750a4]"],[class~="bg-[var(--md-primary)]"],[class~="bg-success"],[class~="bg-error"]):is([class]) {
+    [class~="bg-[#386a20]"],[class~="bg-[var(--md-primary)]"],[class~="bg-success"],[class~="bg-error"]):is([class]) {
   color: var(--md-on-primary) !important;
 }
 html.materialyou body :is([class~="bg-primary"],[class~="bg-brand-500"],[class~="bg-brand-600"],
-    [class~="bg-[#6750a4]"],[class~="bg-[var(--md-primary)]"],[class~="bg-success"],[class~="bg-error"]):is([class])
+    [class~="bg-[#386a20]"],[class~="bg-[var(--md-primary)]"],[class~="bg-success"],[class~="bg-error"]):is([class])
   :is([class~="text-white"],[class~="text-[#ffffff]"],[class~="text-[#fff]"],[class~="text-[var(--md-on-primary)]"],
       [class~="text-on-primary"],svg,.material-symbols-outlined,.material-symbols-rounded,strong,b,i,span) {
   color: var(--md-on-primary) !important;
@@ -595,31 +644,30 @@ html.materialyou main .lp [class*="bg-[var(--md-on-tertiary)]"] * { color: inher
    not a sheet survives: banner gradients, chips, glows, focus
    rings, hover tints, control fills.
    ============================================================ */
-html.materialyou main .neo-panel,
-html.materialyou main [class*="rounded-[var(--r-card)]"],
-html.materialyou main [class*="bg-surface"][class*="rounded"]:not(input):not(select):not(textarea):not(button):not(a):not(.neo-button):not(.v2-chip):not(.v2-square),
-html.materialyou main [class*="md-surface-container"]:not(input):not(select):not(textarea):not(button):not(a) {
-  background: #ece3f9 !important;
-  background-image: none !important;
-  border-color: transparent !important;
-  border-width: 0 !important;
+html.materialyou .neo-panel,
+html.materialyou [class*="rounded-[var(--r-card)]"],
+html.materialyou [class~="bg-surface"][class*="rounded"]:not(input):not(select):not(textarea):not(button):not(a):not(.neo-button):not(.v2-chip):not(.v2-square),
+html.materialyou [class*="md-surface-container"]:not(input):not(select):not(textarea):not(button):not(a) {
+  background-color: #ffffff !important;
+  background-image: linear-gradient(162deg, #ffffff 0%, #fafdf6 44%, #eef7e4 100%) !important;
+  border: 1px solid #e6efda !important;
   border-radius: var(--v2-r-panel) !important;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--v2-ink) 6%, transparent) !important;
+  box-shadow: none !important;
 }
 
 /* nested blocks sit on the card as a lighter sheet, one level only */
-html.materialyou main .neo-panel .neo-panel,
-html.materialyou main .neo-panel [class*="bg-surface"]:not(input):not(select):not(textarea):not(button):not(a):not(.neo-button):not(.v2-chip) {
-  background: var(--v2-container) !important;
-  border-color: transparent !important;
-  border-width: 0 !important;
+html.materialyou .neo-panel .neo-panel,
+html.materialyou .neo-panel [class~="bg-surface"]:not(input):not(select):not(textarea):not(button):not(a):not(.neo-button):not(.v2-chip) {
+  background-color: #f8fcf3 !important;
+  background-image: linear-gradient(170deg, #ffffff 0%, #f2f9e9 100%) !important;
+  border: 1px solid #e9f1de !important;
   border-radius: 18px !important;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--v2-ink) 5%, transparent) !important;
+  box-shadow: none !important;
 }
 
 /* third level and deeper: no more sheets, just grouping */
 html.materialyou main .neo-panel .neo-panel .neo-panel,
-html.materialyou main .neo-panel .neo-panel [class*="bg-surface"]:not(input):not(select):not(textarea):not(button):not(a):not(.neo-button):not(.v2-chip) {
+html.materialyou main .neo-panel .neo-panel [class~="bg-surface"]:not(input):not(select):not(textarea):not(button):not(a):not(.neo-button):not(.v2-chip) {
   background: color-mix(in srgb, var(--v2-fill) 70%, transparent) !important;
   border-radius: 14px !important;
   box-shadow: none !important;
@@ -668,7 +716,7 @@ html.materialyou main [class*="bg-[var(--md-primary-container)]"] {
     transparent 72%) !important;
 }
 
-/* no hard neobrutalist offset shadows anywhere in the app canvas */
+/* no hard offset shadows anywhere in the app canvas */
 html.materialyou main [class*="shadow-[3px"],
 html.materialyou main [class*="shadow-[4px"],
 html.materialyou main [class*="shadow-[5px"],
@@ -736,15 +784,15 @@ html.materialyou .fixed.inset-y-0.left-0[class*="translate-x-0"] aside.neo-sideb
   flex: 0 0 auto;
   padding: 7px 12px;
   border-radius: 999px;
-  background: #efe6fb;
-  color: #4a3d63;
+  background: #e8f3dc;
+  color: #33472a;
   font-size: 10.5px;
   font-weight: 650;
   letter-spacing: 0.09em;
   text-transform: uppercase;
   white-space: nowrap;
 }
-.auth-conn-dot { width: 7px; height: 7px; border-radius: 999px; background: #6d5b9c; }
+.auth-conn-dot { width: 7px; height: 7px; border-radius: 999px; background: #4a6d3a; }
 .auth-conn[data-secure="true"] { background: #dcefe4; color: #235c42; }
 .auth-conn[data-secure="true"] .auth-conn-dot { background: #2f7d5b; }
 
@@ -758,7 +806,7 @@ html.materialyou .fixed.inset-y-0.left-0[class*="translate-x-0"] aside.neo-sideb
   border: 0 !important;
   border-radius: 30px !important;
   padding: 26px !important;
-  box-shadow: 0 1px 2px rgba(28, 27, 31, 0.08), 0 30px 60px -46px rgba(60, 40, 110, 0.65) !important;
+  box-shadow: 0 1px 2px rgba(28, 27, 31, 0.08), 0 30px 60px -46px rgba(38, 60, 26, 0.65) !important;
 }
 @media (min-width: 640px) {
   .auth-root .auth-card { padding: 34px !important; gap: 20px; }
@@ -782,7 +830,7 @@ html.materialyou .fixed.inset-y-0.left-0[class*="translate-x-0"] aside.neo-sideb
   font-weight: 650 !important;
   letter-spacing: 0.17em !important;
   text-transform: uppercase !important;
-  color: #6f5f8f !important;
+  color: #33502a !important;
 }
 
 .auth-root h1.auth-title {
@@ -822,10 +870,10 @@ html.materialyou .fixed.inset-y-0.left-0[class*="translate-x-0"] aside.neo-sideb
   box-shadow: none !important;
   transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
 }
-.auth-root .auth-seg > button:hover { color: #4f378b !important; }
+.auth-root .auth-seg > button:hover { color: #2c5518 !important; }
 .auth-root .auth-seg > button[aria-pressed="true"] {
   background: #ffffff !important;
-  color: #4f378b !important;
+  color: #2c5518 !important;
   box-shadow: 0 1px 3px rgba(28, 27, 31, 0.18), inset 0 1px 0 #ffffff !important;
 }
 
@@ -841,16 +889,16 @@ html body .auth-root textarea {
   font-size: 15px !important;
   line-height: 1.4 !important;
   color: var(--v2-ink) !important;
-  box-shadow: inset 0 1px 2px rgba(60, 40, 110, 0.06) !important;
+  box-shadow: inset 0 1px 2px rgba(38, 60, 26, 0.06) !important;
 }
 .auth-root .auth-field::placeholder,
 .auth-root input::placeholder { color: #7a757f !important; }
 html body .auth-root .auth-field:focus,
 .auth-root input:focus {
   background: #ffffff !important;
-  outline: 2px solid #6750a4 !important;
+  outline: 2px solid #386a20 !important;
   outline-offset: 1px !important;
-  box-shadow: 0 6px 18px -12px rgba(60, 40, 110, 0.55) !important;
+  box-shadow: 0 6px 18px -12px rgba(38, 60, 26, 0.55) !important;
 }
 
 /* ── actions ─────────────────────────────────────────────────────────────── */
@@ -861,17 +909,17 @@ html body .auth-root button.neo-button,
   width: 100% !important;
   border: 0 !important;
   border-radius: 999px !important;
-  background-color: #6750a4 !important;
+  background-color: #386a20 !important;
   background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0) 58%) !important;
   color: #ffffff !important;
   font-size: 14.5px !important;
   font-weight: 650 !important;
   letter-spacing: 0.005em !important;
-  box-shadow: 0 8px 20px -14px rgba(60, 40, 110, 0.9) !important;
+  box-shadow: 0 8px 20px -14px rgba(38, 60, 26, 0.9) !important;
 }
 html body .auth-root button.neo-button:hover,
 .auth-root .auth-cta:hover,
-.auth-root button[type="submit"]:hover { background-color: #5b4593 !important; }
+.auth-root button[type="submit"]:hover { background-color: #2f5a1a !important; }
 html body .auth-root button.neo-button:disabled,
 .auth-root .auth-cta:disabled,
 .auth-root button[type="submit"]:disabled { opacity: 0.55 !important; box-shadow: none !important; }
@@ -881,13 +929,13 @@ html body .auth-root button.neo-button:disabled,
   width: 100% !important;
   border: 0 !important;
   border-radius: 999px !important;
-  background: #ede3fb !important;
-  color: #4f378b !important;
+  background: #e2f0d3 !important;
+  color: #2c5518 !important;
   font-size: 14px !important;
   font-weight: 650 !important;
   box-shadow: none !important;
 }
-.auth-root .auth-tonal:hover { background: #e3d4f8 !important; }
+.auth-root .auth-tonal:hover { background: #d5e9c2 !important; }
 
 .auth-root .auth-notice {
   margin: 0 !important;
@@ -936,11 +984,11 @@ html body .auth-root button.neo-button:disabled,
 .auth-foot code {
   padding: 2px 6px;
   border-radius: 7px;
-  background: #efe6fb;
+  background: #e8f3dc;
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 10.5px;
   font-weight: 600;
-  color: #4a3d63;
+  color: #33472a;
 }
 
 /* ── brand panel ─────────────────────────────────────────────────────────── */
@@ -956,9 +1004,9 @@ html body .auth-root button.neo-button:disabled,
     padding: 34px;
     border-radius: 34px;
     color: #ffffff;
-    background-color: #4a2f86;
+    background-color: #224416;
     background-image: var(--v2-veil-panel), var(--v2-grad-panel);
-    box-shadow: 0 1px 2px rgba(28, 27, 31, 0.10), 0 30px 70px -48px rgba(45, 25, 90, 0.85);
+    box-shadow: 0 1px 2px rgba(28, 27, 31, 0.10), 0 30px 70px -48px rgba(30, 50, 20, 0.85);
   }
 }
 .auth-brand-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
@@ -1007,7 +1055,7 @@ html body .auth-root button.neo-button:disabled,
   font-weight: 650;
   letter-spacing: -0.035em;
 }
-.auth-brand-copy h2 span { color: #ffd8e4; }
+.auth-brand-copy h2 span { color: #386a20; }
 .auth-brand-copy p { margin: 14px 0 0; max-width: 36ch; font-size: 13.5px; line-height: 1.65; color: rgba(255, 255, 255, 0.72); }
 
 .auth-steps { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
@@ -1045,9 +1093,9 @@ html body .auth-root button.neo-button:disabled,
   padding: 12px 14px;
   border-radius: 22px;
   color: #ffffff;
-  background-color: #4a2f86;
+  background-color: #224416;
   background-image: var(--v2-veil-panel), var(--v2-grad-panel);
-  box-shadow: 0 1px 2px rgba(28, 27, 31, 0.10), 0 18px 40px -32px rgba(45, 25, 90, 0.8);
+  box-shadow: 0 1px 2px rgba(28, 27, 31, 0.10), 0 18px 40px -32px rgba(30, 50, 20, 0.8);
 }
 @media (min-width: 1024px) { .auth-mobile-brand { display: none; } }
 .auth-mobile-brand .auth-brand-tile { width: 36px; height: 36px; border-radius: 12px; }
@@ -1072,8 +1120,8 @@ html body .auth-root button.neo-button:disabled,
 html.materialyou body {
   background-image:
     var(--v2-veil),
-    linear-gradient(168deg, #f3eafe 0%, #f8f3ff 40%, #fdfbff 72%, #ffffff 100%) !important;
-  background-color: #fdfbff !important;
+    linear-gradient(168deg, #edf7e1 0%, #f4fbee 40%, #fcfefb 72%, #ffffff 100%) !important;
+  background-color: #fcfefb !important;
   background-attachment: fixed;
 }
 html.materialyou .lp-root { background: transparent !important; }
@@ -1083,24 +1131,1483 @@ html.materialyou .lp-root .lp2-card.mx-auto.mt-14 {
   background-color: transparent !important;
   background-image:
     var(--v2-veil),
-    linear-gradient(150deg, #ede0fd 0%, #f6eeff 44%, #ffffff 100%) !important;
+    linear-gradient(150deg, #dfeed0 0%, #eef8e2 44%, #ffffff 100%) !important;
   border-radius: 30px !important;
-  box-shadow: inset 0 1px 0 #ffffff, 0 30px 70px -56px rgba(60, 40, 110, 0.55) !important;
+  box-shadow: inset 0 1px 0 #ffffff, 0 30px 70px -56px rgba(38, 60, 26, 0.55) !important;
 }
 
 /* closing block goes full panel: deep grape with the specular corner */
 html.materialyou .lp-root .lp2-card:has(.lp-cta-title) {
-  background-color: #4a2f86 !important;
+  background-color: #224416 !important;
   background-image: var(--v2-veil-panel), var(--v2-grad-panel) !important;
   border-radius: 32px !important;
-  box-shadow: 0 34px 80px -60px rgba(45, 25, 90, 0.9) !important;
+  box-shadow: 0 34px 80px -60px rgba(30, 50, 20, 0.9) !important;
 }
 html.materialyou .lp-root .lp2-card:has(.lp-cta-title) :is(h1, h2, h3, p, span) { color: #ffffff !important; }
 html.materialyou .lp-root .lp2-card:has(.lp-cta-title) .lp2-btn--fill {
   background: #ffffff !important;
-  color: #4a2f86 !important;
+  color: #224416 !important;
 }
 html.materialyou .lp-root .lp2-card:has(.lp-cta-title) .lp2-btn--soft {
   background: rgba(255, 255, 255, 0.16) !important;
   color: #ffffff !important;
 }
+
+/* --- unified search fields (M3) --- */
+.md-search-shell,
+.md-search,
+.md-search-bare {
+  width: 14rem;
+  max-width: 100%;
+  min-width: 12rem;
+  box-sizing: border-box;
+  block-size: 2.5rem;
+  border-radius: 999px;
+  background: var(--md-surface-container);
+  color: var(--md-on-surface);
+  transition: background-color 180ms ease, box-shadow 180ms ease;
+}
+.md-search-shell { padding-inline: 0.875rem; }
+.md-search-shell:focus-within,
+.md-search:focus,
+.md-search-bare:focus {
+  background: var(--md-surface-container-high);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--md-primary) 26%, transparent);
+}
+.md-search,
+.md-search-bare {
+  padding-inline: 0.875rem;
+  font-size: 0.8125rem;
+  border: 0;
+  outline: none;
+}
+.md-search::placeholder,
+.md-search-bare::placeholder { color: var(--md-on-surface-variant); opacity: 0.85; }
+
+/* ============================================================
+   FINAL search geometry lock — every menu, one width/height.
+   ============================================================ */
+html.materialyou .md-search-shell {
+  display: flex;
+  align-items: center;
+  width: 21.25rem !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  height: 2.5rem !important;
+  padding-inline: 0.875rem !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--md-surface-container) !important;
+  box-shadow: none !important;
+}
+html.materialyou .md-search-shell:focus-within {
+  background: var(--md-surface-container-high) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--md-primary) 26%, transparent) !important;
+}
+html.materialyou .md-search-shell > input {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+  height: 100% !important;
+  padding: 0 1.75rem 0 1.75rem !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--md-on-surface) !important;
+  font-size: 0.8125rem !important;
+  border-radius: 999px !important;
+}
+html.materialyou header .v2-search-wrap,
+html.materialyou header div:has(> input[placeholder*="earch" i]) {
+  width: 21.25rem !important;
+  max-width: 100% !important;
+  flex: 0 0 auto !important;
+}
+@media (max-width: 900px) {
+  html.materialyou header .md-search-shell { width: min(100%, 13rem) !important; }
+}
+
+/* ============================================================
+   Material You card ornaments — tonal crescent, scribble arc and
+   a cut corner. Pure CSS: shapes live in mask-image, colour comes
+   from --md-primary so light/dark follow the token. Decoration is
+   pointer-events:none and paints under the card's own content.
+   ============================================================ */
+html.materialyou main .neo-panel,
+html.materialyou main [data-neo-card="true"] {
+  position: relative;
+  border-radius: var(--r-card);
+  border-top-right-radius: 5px !important;   /* the cut corner */
+  isolation: isolate;
+}
+
+html.materialyou main .neo-panel::after,
+html.materialyou main [data-neo-card="true"]::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 108px;
+  height: 108px;
+  pointer-events: none;
+  z-index: 0;
+  background-color: var(--md-primary);
+  opacity: var(--orn-opacity, .055);
+  -webkit-mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='116' height='116' viewBox='0 0 116 116'><path d='M92 8a29 29 0 1 0 18 49A23.5 23.5 0 1 1 92 8Z' fill='%23fff'/><path d='M8 110A54 54 0 0 1 62 56' stroke='%23fff' stroke-width='3' fill='none' stroke-linecap='round'/><circle cx='101' cy='92' r='5.5' fill='%23fff'/></svg>");
+  mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='116' height='116' viewBox='0 0 116 116'><path d='M92 8a29 29 0 1 0 18 49A23.5 23.5 0 1 1 92 8Z' fill='%23fff'/><path d='M8 110A54 54 0 0 1 62 56' stroke='%23fff' stroke-width='3' fill='none' stroke-linecap='round'/><circle cx='101' cy='92' r='5.5' fill='%23fff'/></svg>");
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-position: top right;
+  mask-position: top right;
+  transition: opacity .18s ease;
+}
+
+html.materialyou main .neo-panel:nth-child(even)::after,
+html.materialyou main [data-neo-card="true"]:nth-child(even)::after {
+  -webkit-mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='116' height='116' viewBox='0 0 116 116'><path d='M34 108A42 42 0 0 1 108 34' stroke='%23fff' stroke-width='3' fill='none' stroke-linecap='round'/><path d='M62 108A18 18 0 0 1 108 62' stroke='%23fff' stroke-width='3' fill='none' stroke-linecap='round'/><circle cx='86' cy='22' r='9' fill='%23fff'/></svg>");
+  mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='116' height='116' viewBox='0 0 116 116'><path d='M34 108A42 42 0 0 1 108 34' stroke='%23fff' stroke-width='3' fill='none' stroke-linecap='round'/><path d='M62 108A18 18 0 0 1 108 62' stroke='%23fff' stroke-width='3' fill='none' stroke-linecap='round'/><circle cx='86' cy='22' r='9' fill='%23fff'/></svg>");
+  opacity: var(--orn-opacity, .05);
+  transform: scaleX(-1);
+}
+
+html.materialyou main .neo-panel:nth-child(even),
+html.materialyou main [data-neo-card="true"]:nth-child(even) {
+  border-top-right-radius: var(--r-card) !important;
+  border-bottom-left-radius: 5px !important;
+}
+
+html.materialyou main .neo-panel:hover::after,
+html.materialyou main [data-neo-card="true"]:hover::after {
+  opacity: calc(var(--orn-opacity, .055) + .03);
+}
+
+html.materialyou.dark main .neo-panel::after,
+html.materialyou.dark main [data-neo-card="true"]::after {
+  opacity: var(--orn-opacity, .05);
+}
+
+/* Keep card content above the ornament. */
+html.materialyou main .neo-panel > *,
+html.materialyou main [data-neo-card="true"] > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* ============================================================
+   Material You — card texture v4: elongated irregular scribbles
+   Whole card surface is filled with long, hand-drawn-looking purple
+   strokes (no corner blobs, no masks). Tiling stretches the strokes so
+   they read as long streaks, not shapes. Opacity stays 5–8%.
+   Variant + tile size + anchor differ per menu.
+   ============================================================ */
+html.materialyou {
+  --scr-a: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 220' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M-40 128C147 174 256 97 339 79' stroke='%234e7a2e' stroke-width='1.26' opacity='0.64'/%3E%3Cpath d='M-40 152C147 105 223 61 389 106' stroke='%234e7a2e' stroke-width='1.36' opacity='0.74'/%3E%3Cpath d='M-40 72C90 40 252 72 330 94' stroke='%234e7a2e' stroke-width='1.68' opacity='0.84'/%3E%3Cpath d='M-40 146C89 133 251 197 380 207' stroke='%234e7a2e' stroke-width='1.1' opacity='0.73'/%3E%3Cpath d='M-40 118C52 140 201 100 334 93' stroke='%234e7a2e' stroke-width='1.12' opacity='0.59'/%3E%3Cpath d='M-40 14C118 40 244 -25 363 -41' stroke='%234e7a2e' stroke-width='1.45' opacity='0.94'/%3E%3Cpath d='M-40 68C119 89 201 82 323 128' stroke='%234e7a2e' stroke-width='1.34' opacity='0.97'/%3E%3Cpath d='M-40 193C62 215 293 281 391 247' stroke='%234e7a2e' stroke-width='1.2' opacity='0.59'/%3E%3Cpath d='M-40 174C139 168 307 173 406 212' stroke='%234e7a2e' stroke-width='1.72' opacity='0.67'/%3E%3C/svg%3E");
+  --scr-b: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 220' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M99 180l158 74' stroke='%23406a26' stroke-width='1.17' opacity='0.89'/%3E%3Cpath d='M113 134l160 65' stroke='%23406a26' stroke-width='1.39' opacity='0.7'/%3E%3Cpath d='M265 95l238 100' stroke='%23406a26' stroke-width='1.06' opacity='0.43'/%3E%3Cpath d='M39 97l258 192' stroke='%23406a26' stroke-width='1.35' opacity='0.85'/%3E%3Cpath d='M272 -18l318 190' stroke='%23406a26' stroke-width='1.2' opacity='0.45'/%3E%3Cpath d='M33 -3l158 122' stroke='%23406a26' stroke-width='1.16' opacity='0.83'/%3E%3Cpath d='M374 142l181 72' stroke='%23406a26' stroke-width='1.58' opacity='0.67'/%3E%3Cpath d='M108 228l174 144' stroke='%23406a26' stroke-width='0.91' opacity='0.64'/%3E%3Cpath d='M108 233l231 148' stroke='%23406a26' stroke-width='1.47' opacity='0.75'/%3E%3Cpath d='M311 192l153 59' stroke='%23406a26' stroke-width='1.18' opacity='0.62'/%3E%3Cpath d='M305 17l337 265' stroke='%23406a26' stroke-width='1.36' opacity='0.54'/%3E%3Cpath d='M290 164l313 151' stroke='%23406a26' stroke-width='1.45' opacity='0.51'/%3E%3Cpath d='M156 16l192 167' stroke='%23406a26' stroke-width='1.6' opacity='0.49'/%3E%3Cpath d='M236 -19l212 119' stroke='%23406a26' stroke-width='1.06' opacity='0.42'/%3E%3Cpath d='M245 214l180 94' stroke='%23406a26' stroke-width='1.42' opacity='0.79'/%3E%3C/svg%3E");
+  --scr-c: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 220' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M253 200l184 -66' stroke='%23709a4c' stroke-width='0.92' opacity='0.79'/%3E%3Cpath d='M337 129l120 -40' stroke='%23709a4c' stroke-width='1.07' opacity='0.7'/%3E%3Cpath d='M261 154l135 -45' stroke='%23709a4c' stroke-width='0.88' opacity='0.45'/%3E%3Cpath d='M40 206l83 -23' stroke='%23709a4c' stroke-width='1.0' opacity='0.52'/%3E%3Cpath d='M85 172l82 -32' stroke='%23709a4c' stroke-width='1.4' opacity='0.63'/%3E%3Cpath d='M58 7l161 -50' stroke='%23709a4c' stroke-width='1.11' opacity='0.5'/%3E%3Cpath d='M238 176l124 -24' stroke='%23709a4c' stroke-width='1.25' opacity='0.79'/%3E%3Cpath d='M360 39l74 -36' stroke='%23709a4c' stroke-width='1.3' opacity='0.61'/%3E%3Cpath d='M193 59l144 -43' stroke='%23709a4c' stroke-width='1.22' opacity='0.41'/%3E%3Cpath d='M292 116l159 -21' stroke='%23709a4c' stroke-width='1.26' opacity='0.64'/%3E%3Cpath d='M-4 94l136 -32' stroke='%23709a4c' stroke-width='0.87' opacity='0.57'/%3E%3Cpath d='M212 138l141 -23' stroke='%23709a4c' stroke-width='1.37' opacity='0.54'/%3E%3Cpath d='M235 68l118 -16' stroke='%23709a4c' stroke-width='0.98' opacity='0.65'/%3E%3Cpath d='M195 2l154 -50' stroke='%23709a4c' stroke-width='1.2' opacity='0.53'/%3E%3Cpath d='M-20 217l184 -85' stroke='%23709a4c' stroke-width='1.25' opacity='0.49'/%3E%3Cpath d='M55 133l125 -27' stroke='%23709a4c' stroke-width='1.19' opacity='0.67'/%3E%3Cpath d='M56 -1l187 -78' stroke='%23709a4c' stroke-width='0.85' opacity='0.31'/%3E%3Cpath d='M145 203l153 -29' stroke='%23709a4c' stroke-width='1.02' opacity='0.41'/%3E%3Cpath d='M177 157l68 -25' stroke='%23709a4c' stroke-width='1.29' opacity='0.57'/%3E%3Cpath d='M224 45l106 -41' stroke='%23709a4c' stroke-width='1.36' opacity='0.48'/%3E%3Cpath d='M45 17l189 -41' stroke='%23709a4c' stroke-width='1.27' opacity='0.77'/%3E%3Cpath d='M309 213l117 -26' stroke='%23709a4c' stroke-width='1.3' opacity='0.79'/%3E%3C/svg%3E");
+  --scr-d: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 220' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M-30 53L-4 47L56 70L107 96L150 132L196 131L255 94L305 60L339 84L363 86L397 50L455 9' stroke='%234e7a2e' stroke-width='1.3' opacity='0.88'/%3E%3Cpath d='M-30 28L17 16L65 47L100 35L140 62L188 34L220 18L259 57L304 69L330 80L383 95L423 131' stroke='%234e7a2e' stroke-width='1.12' opacity='0.57'/%3E%3Cpath d='M-30 57L8 20L32 25L67 35L94 74L142 94L178 101L237 78L273 48L312 64L357 52L407 39' stroke='%234e7a2e' stroke-width='1.23' opacity='0.46'/%3E%3Cpath d='M-30 97L22 68L54 94L85 136L134 117L173 150L222 129L261 135L286 94L333 96L356 113L392 109L416 135' stroke='%234e7a2e' stroke-width='1.09' opacity='0.6'/%3E%3Cpath d='M-30 151L2 178L55 189L105 157L137 181L169 215L224 229L284 265L341 298L374 279L408 317' stroke='%234e7a2e' stroke-width='1.09' opacity='0.66'/%3E%3C/svg%3E");
+  --scr-e: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 220' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M91 39C91 -29 318 -29 318 39C318 107 91 107 91 39' stroke='%2384a661' stroke-width='1.02' opacity='0.59'/%3E%3Cpath d='M-25 101C-25 40 284 40 284 101C284 162 -25 162 -25 101' stroke='%2384a661' stroke-width='1.04' opacity='0.46'/%3E%3Cpath d='M199 159C199 95 431 95 431 159C431 223 199 223 199 159' stroke='%2384a661' stroke-width='1.45' opacity='0.63'/%3E%3Cpath d='M40 133C40 76 256 76 256 133C256 191 40 191 40 133' stroke='%2384a661' stroke-width='0.92' opacity='0.84'/%3E%3Cpath d='M135 152C135 101 370 101 370 152C370 203 135 203 135 152' stroke='%2384a661' stroke-width='1.16' opacity='0.9'/%3E%3Cpath d='M-83 43C-83 -68 270 -68 270 43C270 153 -83 153 -83 43' stroke='%2384a661' stroke-width='0.99' opacity='0.76'/%3E%3Cpath d='M164 200C164 105 491 105 491 200C491 295 164 295 164 200' stroke='%2384a661' stroke-width='0.97' opacity='0.9'/%3E%3C/svg%3E");
+  --scr-f: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 220' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M114 35l30 132' stroke='%23406a26' stroke-width='0.86' opacity='0.61'/%3E%3Cpath d='M117 5l42 176' stroke='%23406a26' stroke-width='1.06' opacity='0.52'/%3E%3Cpath d='M294 92l23 164' stroke='%23406a26' stroke-width='1.12' opacity='0.56'/%3E%3Cpath d='M320 20l34 147' stroke='%23406a26' stroke-width='1.09' opacity='0.65'/%3E%3Cpath d='M129 -4l32 212' stroke='%23406a26' stroke-width='1.29' opacity='0.74'/%3E%3Cpath d='M235 64l41 203' stroke='%23406a26' stroke-width='1.32' opacity='0.71'/%3E%3Cpath d='M148 69l20 105' stroke='%23406a26' stroke-width='1.16' opacity='0.72'/%3E%3Cpath d='M284 -37l27 205' stroke='%23406a26' stroke-width='1.25' opacity='0.75'/%3E%3Cpath d='M284 69l25 100' stroke='%23406a26' stroke-width='0.9' opacity='0.33'/%3E%3Cpath d='M323 76l29 197' stroke='%23406a26' stroke-width='1.13' opacity='0.46'/%3E%3Cpath d='M171 44l39 219' stroke='%23406a26' stroke-width='1.13' opacity='0.72'/%3E%3Cpath d='M363 1l15 141' stroke='%23406a26' stroke-width='1.37' opacity='0.61'/%3E%3Cpath d='M207 40l35 134' stroke='%23406a26' stroke-width='0.98' opacity='0.29'/%3E%3Cpath d='M24 -15l22 140' stroke='%23406a26' stroke-width='0.97' opacity='0.44'/%3E%3Cpath d='M153 58l22 96' stroke='%23406a26' stroke-width='1.18' opacity='0.62'/%3E%3Cpath d='M-10 28l32 211' stroke='%23406a26' stroke-width='0.97' opacity='0.67'/%3E%3Cpath d='M52 149l36 226' stroke='%23406a26' stroke-width='1.14' opacity='0.65'/%3E%3C/svg%3E");
+  --scr-g: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 220' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M-30 124L391 76' stroke='%23709a4c' stroke-width='1.62' opacity='0.72' stroke-dasharray='33 23'/%3E%3Cpath d='M-30 75L398 93' stroke='%23709a4c' stroke-width='1.09' opacity='0.75' stroke-dasharray='32 23'/%3E%3Cpath d='M-30 183L383 194' stroke='%23709a4c' stroke-width='1.65' opacity='0.49' stroke-dasharray='20 20'/%3E%3Cpath d='M-30 148L416 170' stroke='%23709a4c' stroke-width='1.38' opacity='0.85' stroke-dasharray='19 13'/%3E%3Cpath d='M-30 215L389 229' stroke='%23709a4c' stroke-width='1.37' opacity='0.43' stroke-dasharray='26 13'/%3E%3Cpath d='M-30 55L362 15' stroke='%23709a4c' stroke-width='1.57' opacity='0.47' stroke-dasharray='16 18'/%3E%3Cpath d='M-30 59L334 81' stroke='%23709a4c' stroke-width='1.45' opacity='0.82' stroke-dasharray='41 14'/%3E%3Cpath d='M-30 118L347 93' stroke='%23709a4c' stroke-width='1.19' opacity='0.58' stroke-dasharray='28 21'/%3E%3Cpath d='M-30 215L407 172' stroke='%23709a4c' stroke-width='1.17' opacity='0.86' stroke-dasharray='40 18'/%3E%3Cpath d='M-30 49L317 2' stroke='%23709a4c' stroke-width='1.66' opacity='0.79' stroke-dasharray='31 20'/%3E%3C/svg%3E");
+  --scr-h: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 220' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 136L31 152L43 136L60 123L76 135L82 145L102 156L110 144L122 129L140 117L152 97L167 88L186 88L203 83L208 96L214 72L230 56L241 46L253 47L260 20L278 -1L288 16L295 -7L305 -13L323 14L329 14L348 26L354 18L365 25L375 31L392 11L282 13L289 24L296 35L310 13L320 11L334 1L348 -20L364 -6L378 -29L384 -55L399 -37L301 -56L309 -78L328 -76L344 -49L356 -40L375 -12L390 -19L406 -3L306 31L315 10L329 37L343 31L354 17L361 25L367 36L386 46L400 41L335 33L348 58L365 31L372 17L380 33L387 60L406 56L288 32L299 47L311 67L321 49L341 59L346 83L355 94L366 110L379 86L391 91L316 54L327 72L344 75' stroke='%234e7a2e' stroke-width='1.2' opacity='0.9'/%3E%3C/svg%3E");
+}
+
+html.materialyou main .neo-panel,
+html.materialyou main [data-neo-card="true"],
+html.materialyou main [class*="rounded-[var(--r-card)]"] {
+  border-radius: 22px !important;
+  isolation: isolate;
+  position: relative;
+  --scr-img: var(--scr-a);
+  --scr-size: 520px 240px;
+  --scr-pos: 0 0;
+  --scr-opacity: .075;
+  --scr-tint: 3.5%;
+  --scr-wash: 160deg;
+  background-image: linear-gradient(
+    var(--scr-wash),
+    color-mix(in srgb, var(--md-primary) var(--scr-tint), transparent),
+    transparent 62%
+  ) !important;
+}
+/* old corner blobs (::before bite) are gone */
+html.materialyou main .neo-panel::before,
+html.materialyou main [data-neo-card="true"]::before,
+html.materialyou main [class*="rounded-[var(--r-card)]"]::before {
+  content: none !important;
+  display: none !important;
+}
+/* the streak layer: whole card, tiled, elongated tiles */
+html.materialyou main .neo-panel::after,
+html.materialyou main [data-neo-card="true"]::after,
+html.materialyou main [class*="rounded-[var(--r-card)]"]::after {
+  content: "" !important;
+  display: block !important;
+  position: absolute !important;
+  inset: 0 !important;
+  width: auto !important;
+  height: auto !important;
+  border-radius: inherit !important;
+  background: var(--scr-img) var(--scr-pos) / var(--scr-size) repeat !important;
+  opacity: var(--scr-opacity, .075) !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+  transform: none !important;
+  pointer-events: none !important;
+  z-index: 0 !important;
+  transition: opacity .3s ease;
+}
+/* stroke layer sits behind content; hover just deepens it a touch */
+html.materialyou main .neo-panel > *,
+html.materialyou main [data-neo-card="true"] > *,
+html.materialyou main [class*="rounded-[var(--r-card)]"] > * {
+  position: relative;
+  z-index: 1;
+}
+html.materialyou main .neo-panel:hover,
+html.materialyou main [data-neo-card="true"]:hover,
+html.materialyou main [class*="rounded-[var(--r-card)]"]:hover {
+  --scr-opacity: .1;
+}
+
+html.materialyou[data-page="home"] main .neo-panel,
+html.materialyou[data-page="home"] main [data-neo-card="true"],
+html.materialyou[data-page="dashboard"] main .neo-panel,
+html.materialyou[data-page="dashboard"] main [data-neo-card="true"] {
+  --scr-img: var(--scr-a);
+  --scr-size: 560px 250px;
+  --scr-pos: 0 0;
+  --scr-opacity: .07;
+  --scr-wash: 155deg;
+  --scr-color-role: var(--md-primary);
+}
+
+html.materialyou[data-page="providers"] main .neo-panel,
+html.materialyou[data-page="providers"] main [data-neo-card="true"],
+html.materialyou[data-page="media-providers"] main .neo-panel,
+html.materialyou[data-page="media-providers"] main [data-neo-card="true"],
+html.materialyou[data-page="proxy-pools"] main .neo-panel,
+html.materialyou[data-page="proxy-pools"] main [data-neo-card="true"] {
+  --scr-img: var(--scr-c);
+  --scr-size: 440px 200px;
+  --scr-pos: -18px 6px;
+  --scr-opacity: .08;
+  --scr-wash: 135deg;
+  --scr-color-role: var(--md-tertiary);
+}
+
+html.materialyou[data-page="endpoint"] main .neo-panel,
+html.materialyou[data-page="endpoint"] main [data-neo-card="true"] {
+  --scr-img: var(--scr-f);
+  --scr-size: 480px 260px;
+  --scr-pos: -10px -14px;
+  --scr-opacity: .07;
+  --scr-wash: 200deg;
+  --scr-color-role: var(--md-secondary);
+}
+
+html.materialyou[data-page="combos"] main .neo-panel,
+html.materialyou[data-page="combos"] main [data-neo-card="true"] {
+  --scr-img: var(--scr-g);
+  --scr-size: 620px 220px;
+  --scr-pos: 0 -6px;
+  --scr-opacity: .075;
+  --scr-wash: 120deg;
+  --scr-color-role: var(--md-primary);
+}
+
+html.materialyou[data-page="usage"] main .neo-panel,
+html.materialyou[data-page="usage"] main [data-neo-card="true"],
+html.materialyou[data-page="api-key-usage"] main .neo-panel,
+html.materialyou[data-page="api-key-usage"] main [data-neo-card="true"] {
+  --scr-img: var(--scr-b);
+  --scr-size: 520px 230px;
+  --scr-pos: 12px 0;
+  --scr-opacity: .065;
+  --scr-wash: 170deg;
+  --scr-color-role: var(--md-primary);
+}
+
+html.materialyou[data-page="quota"] main .neo-panel,
+html.materialyou[data-page="quota"] main [data-neo-card="true"] {
+  --scr-img: var(--scr-e);
+  --scr-size: 500px 240px;
+  --scr-pos: -14px 8px;
+  --scr-opacity: .075;
+  --scr-wash: 190deg;
+  --scr-color-role: var(--md-tertiary);
+}
+
+html.materialyou[data-page="logs"] main .neo-panel,
+html.materialyou[data-page="logs"] main [data-neo-card="true"],
+html.materialyou[data-page="console-log"] main .neo-panel,
+html.materialyou[data-page="console-log"] main [data-neo-card="true"],
+html.materialyou[data-page="error-log"] main .neo-panel,
+html.materialyou[data-page="error-log"] main [data-neo-card="true"] {
+  --scr-img: var(--scr-h);
+  --scr-size: 640px 280px;
+  --scr-pos: 0 0;
+  --scr-opacity: .06;
+  --scr-wash: 180deg;
+  --scr-color-role: var(--md-secondary);
+}
+
+html.materialyou[data-page="cli-tools"] main .neo-panel,
+html.materialyou[data-page="cli-tools"] main [data-neo-card="true"],
+html.materialyou[data-page="skills"] main .neo-panel,
+html.materialyou[data-page="skills"] main [data-neo-card="true"],
+html.materialyou[data-page="translator"] main .neo-panel,
+html.materialyou[data-page="translator"] main [data-neo-card="true"],
+html.materialyou[data-page="token-saver"] main .neo-panel,
+html.materialyou[data-page="token-saver"] main [data-neo-card="true"] {
+  --scr-img: var(--scr-d);
+  --scr-size: 460px 210px;
+  --scr-pos: -22px 10px;
+  --scr-opacity: .08;
+  --scr-wash: 150deg;
+  --scr-color-role: var(--md-primary);
+}
+
+html.materialyou[data-page="mitm"] main .neo-panel,
+html.materialyou[data-page="mitm"] main [data-neo-card="true"],
+html.materialyou[data-page="pxpipe"] main .neo-panel,
+html.materialyou[data-page="pxpipe"] main [data-neo-card="true"],
+html.materialyou[data-page="auto-harvester"] main .neo-panel,
+html.materialyou[data-page="auto-harvester"] main [data-neo-card="true"],
+html.materialyou[data-page="model-editor"] main .neo-panel,
+html.materialyou[data-page="model-editor"] main [data-neo-card="true"] {
+  --scr-img: var(--scr-b);
+  --scr-size: 560px 260px;
+  --scr-pos: 8px -10px;
+  --scr-opacity: .07;
+  --scr-wash: 140deg;
+  --scr-color-role: var(--md-secondary);
+}
+
+html.materialyou[data-page="profile"] main .neo-panel,
+html.materialyou[data-page="profile"] main [data-neo-card="true"],
+html.materialyou[data-page="plugins"] main .neo-panel,
+html.materialyou[data-page="plugins"] main [data-neo-card="true"],
+html.materialyou[data-page="basic-chat"] main .neo-panel,
+html.materialyou[data-page="basic-chat"] main [data-neo-card="true"] {
+  --scr-img: var(--scr-a);
+  --scr-size: 440px 220px;
+  --scr-pos: -6px 12px;
+  --scr-opacity: .08;
+  --scr-wash: 210deg;
+  --scr-color-role: var(--md-secondary);
+}
+
+html.materialyou[data-page="experiments"] main .neo-panel,
+html.materialyou[data-page="experiments"] main [data-neo-card="true"],
+html.materialyou[data-page="arena"] main .neo-panel,
+html.materialyou[data-page="arena"] main [data-neo-card="true"] {
+  --scr-img: var(--scr-g);
+  --scr-size: 540px 240px;
+  --scr-pos: -12px 0;
+  --scr-opacity: .065;
+  --scr-wash: 160deg;
+  --scr-color-role: var(--md-tertiary);
+}
+
+html.materialyou.dark main .neo-panel,
+html.materialyou.dark main [data-neo-card="true"],
+html.materialyou.dark main [class*="rounded-[var(--r-card)]"] {
+  --scr-opacity: .085;
+  --scr-tint: 5%;
+}
+html.materialyou.dark main .neo-panel:hover,
+html.materialyou.dark main [data-neo-card="true"]:hover,
+html.materialyou.dark main [class*="rounded-[var(--r-card)]"]:hover {
+  --scr-opacity: .11;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   v5 — expressive pass
+   gradients: plain, even Material You wash (no experimental pools)
+   buttons: still tactile — lift, press-morph, ripple
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* canvas: one calm sweep, the usual look */
+html.materialyou body {
+  background-color: #fcfefb !important;
+  background-image: linear-gradient(175deg,
+    color-mix(in srgb, var(--md-primary) 5%, #ffffff) 0%,
+    #ffffff 46%,
+    color-mix(in srgb, var(--md-tertiary) 5%, #ffffff) 100%) !important;
+  background-repeat: no-repeat !important;
+  background-attachment: fixed !important;
+}
+html.materialyou.dark body {
+  background-color: #141218 !important;
+  background-image: linear-gradient(175deg,
+    color-mix(in srgb, var(--md-primary) 15%, #141218) 0%,
+    #141218 48%,
+    color-mix(in srgb, var(--md-tertiary) 13%, #141218) 100%) !important;
+  background-repeat: no-repeat !important;
+  background-attachment: fixed !important;
+}
+
+/* panels keep their texture, wash goes back to the single soft sweep */
+html.materialyou main .neo-panel,
+html.materialyou main [data-neo-card="true"],
+html.materialyou main [class*="rounded-[var(--r-card)]"] {
+  background-image:
+    var(--scr-img),
+    linear-gradient(var(--scr-wash),
+      color-mix(in srgb, var(--md-primary) var(--scr-tint, 3.5%), transparent),
+      transparent 62%) !important;
+  background-size: var(--scr-size), auto !important;
+  background-position: var(--scr-pos), 0 0 !important;
+  background-repeat: repeat, no-repeat !important;
+}
+
+/* auth shell: same calm sweep, card stays clean white */
+html.materialyou .auth-root {
+  background-image: linear-gradient(175deg,
+    color-mix(in srgb, var(--md-primary) 6%, #ffffff) 0%,
+    #ffffff 52%,
+    color-mix(in srgb, var(--md-tertiary) 6%, #ffffff) 100%) !important;
+  background-repeat: no-repeat !important;
+  background-attachment: fixed !important;
+}
+html.materialyou .auth-root .auth-card {
+  background-image: none !important;
+  background-color: #ffffff !important;
+}
+
+/* rail: solid, as before */
+html.materialyou aside.neo-sidebar {
+  background-image: none !important;
+  background-color: color-mix(in srgb, var(--md-primary) 5%, #ffffff) !important;
+}
+html.materialyou.dark aside.neo-sidebar {
+  background-image: none !important;
+  background-color: color-mix(in srgb, var(--md-primary) 10%, #141218) !important;
+}
+
+/* banners: one even two-stop wash */
+html.materialyou main .v2-banner {
+  background-image: linear-gradient(120deg,
+    color-mix(in srgb, var(--md-primary-container) 92%, #ffffff) 0%,
+    color-mix(in srgb, var(--md-secondary-container) 88%, #ffffff) 52%,
+    color-mix(in srgb, var(--md-tertiary-container) 94%, #ffffff) 100%) !important;
+}
+
+/* ── buttons ──────────────────────────────────────────────────────────────── */
+html.materialyou main :is(button, .neo-button, a[class*="neo-button"]):not(.v2-chip):not([data-btn-flat]) {
+  --btn-lift: 0 1px 2px rgb(60 40 110 / .12), 0 4px 12px -6px rgb(60 40 110 / .28);
+  --btn-lift-hi: 0 2px 4px rgb(60 40 110 / .14), 0 10px 22px -10px rgb(60 40 110 / .38);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 20px !important;
+  border: 1px solid color-mix(in srgb, var(--md-primary) 20%, transparent) !important;
+  background-color: color-mix(in srgb, var(--md-primary) 8%, #ffffff) !important;
+  background-image:
+    radial-gradient(120% 190% at 18% -30%, rgb(255 255 255 / .85) 0%, transparent 62%),
+    linear-gradient(118deg,
+      color-mix(in srgb, var(--md-primary-container) 82%, #ffffff) 0%,
+      color-mix(in srgb, var(--md-secondary-container) 74%, #ffffff) 48%,
+      color-mix(in srgb, var(--md-tertiary-container) 86%, #ffffff) 100%) !important;
+  color: color-mix(in srgb, var(--md-primary) 82%, #241b3a) !important;
+  box-shadow: var(--btn-lift) !important;
+  transform: translateZ(0);
+  transition:
+    transform .18s cubic-bezier(.2, .9, .25, 1),
+    box-shadow .2s ease,
+    border-radius .2s ease,
+    background-color .2s ease,
+    color .16s ease;
+}
+
+/* ripple layer */
+html.materialyou main :is(button, .neo-button, a[class*="neo-button"]):not(.v2-chip):not([data-btn-flat])::before {
+  content: "" !important;
+  display: block !important;
+  position: absolute;
+  inset: -60%;
+  background: radial-gradient(circle at 50% 50%, rgb(255 255 255 / .7) 0%, transparent 58%);
+  opacity: 0;
+  transform: scale(.35);
+  transition: opacity .22s ease, transform .38s cubic-bezier(.2, .8, .2, 1);
+  pointer-events: none;
+  z-index: 0;
+}
+html.materialyou main :is(button, .neo-button, a[class*="neo-button"]):not(.v2-chip):not([data-btn-flat]) > * {
+  position: relative;
+  z-index: 1;
+}
+
+html.materialyou main :is(button, .neo-button, a[class*="neo-button"]):not(.v2-chip):not([data-btn-flat]):hover {
+  transform: translateY(-1.5px);
+  box-shadow: var(--btn-lift-hi) !important;
+  border-color: color-mix(in srgb, var(--md-primary) 34%, transparent) !important;
+  background-color: color-mix(in srgb, var(--md-primary) 13%, #ffffff) !important;
+}
+html.materialyou main :is(button, .neo-button, a[class*="neo-button"]):not(.v2-chip):not([data-btn-flat]):active {
+  transform: translateY(0) scale(.982);
+  border-radius: 13px !important;
+  box-shadow: 0 1px 2px rgb(60 40 110 / .18), inset 0 2px 6px rgb(60 40 110 / .12) !important;
+}
+html.materialyou main :is(button, .neo-button, a[class*="neo-button"]):not(.v2-chip):not([data-btn-flat]):active::before {
+  opacity: 1;
+  transform: scale(1);
+}
+html.materialyou main :is(button, .neo-button, a[class*="neo-button"]):not(.v2-chip):not([data-btn-flat]):focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--md-primary) 45%, transparent) !important;
+  outline-offset: 2px !important;
+}
+
+/* filled variants keep the tone but gain depth + a tilted sheen */
+html.materialyou main :is(button, .neo-button, a[class*="neo-button"])[class~="bg-brand-500"],
+html.materialyou main :is(button, .neo-button, a[class*="neo-button"])[class~="bg-brand-600"],
+html.materialyou main :is(button, .neo-button, a[class*="neo-button"])[class~="bg-primary"] {
+  background-color: var(--md-primary) !important;
+  background-image:
+    radial-gradient(130% 200% at 14% -40%, rgb(255 255 255 / .5) 0%, transparent 58%),
+    linear-gradient(112deg,
+      color-mix(in srgb, var(--md-primary) 92%, #ffffff) 0%,
+      var(--md-primary) 42%,
+      color-mix(in srgb, var(--md-primary) 74%, #2c1a5e) 100%) !important;
+  border-color: color-mix(in srgb, var(--md-primary) 60%, #ffffff) !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 4px rgb(60 40 110 / .18), 0 12px 26px -12px rgb(60 40 110 / .55) !important;
+}
+html.materialyou main :is(button, .neo-button, a[class*="neo-button"])[class~="bg-brand-500"] *,
+html.materialyou main :is(button, .neo-button, a[class*="neo-button"])[class~="bg-brand-600"] *,
+html.materialyou main :is(button, .neo-button, a[class*="neo-button"])[class~="bg-primary"] * {
+  color: #ffffff !important;
+}
+
+html.materialyou main :is(button, .neo-button)[class~="bg-success"] {
+  background-image:
+    radial-gradient(120% 180% at 16% -30%, rgb(255 255 255 / .45) 0%, transparent 58%),
+    linear-gradient(124deg, #2c7d4a 0%, #146c2e 52%, #0d5223 100%) !important;
+  border-color: #2c7d4a !important;
+  color: #ffffff !important;
+}
+html.materialyou main :is(button, .neo-button)[class~="bg-error"] {
+  background-image:
+    radial-gradient(120% 180% at 16% -30%, rgb(255 255 255 / .42) 0%, transparent 58%),
+    linear-gradient(124deg, #b3261e 0%, #8c1d18 100%) !important;
+  border-color: #b3261e !important;
+  color: #ffffff !important;
+}
+
+/* quiet icon buttons: no tonal slab, but still tactile */
+html.materialyou main :is(button, .neo-button)[aria-label]:not([class*="bg-"]):not(.auth-seg button) {
+  background-color: transparent !important;
+  background-image: radial-gradient(120% 160% at 30% -20%, color-mix(in srgb, var(--md-primary) 10%, transparent), transparent 62%) !important;
+  box-shadow: none !important;
+  border-color: transparent !important;
+}
+html.materialyou main :is(button, .neo-button)[aria-label]:not([class*="bg-"]):hover {
+  background-color: color-mix(in srgb, var(--md-primary) 10%, transparent) !important;
+  border-color: color-mix(in srgb, var(--md-primary) 18%, transparent) !important;
+}
+
+/* segmented control on login keeps its pill, gains the ripple only */
+html.materialyou .auth-seg > button {
+  border-radius: 999px !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  transform: none;
+}
+
+/* ── icons ride the new shapes ────────────────────────────────────────────── */
+html.materialyou .material-symbols-outlined {
+  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+  transition: font-variation-settings .18s ease, transform .18s ease;
+}
+html.materialyou :is(button, .neo-button):hover .material-symbols-outlined,
+html.materialyou a:hover > .material-symbols-outlined {
+  transform: scale(1.06);
+}
+html.materialyou :is(button, .neo-button):active .material-symbols-outlined {
+  font-variation-settings: "FILL" 1, "wght" 500, "GRAD" 0, "opsz" 24;
+  transform: scale(.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.materialyou main :is(button, .neo-button, a[class*="neo-button"]) {
+    transition: none !important;
+  }
+  html.materialyou main :is(button, .neo-button, a[class*="neo-button"]):hover,
+  html.materialyou main :is(button, .neo-button, a[class*="neo-button"]):active {
+    transform: none !important;
+  }
+}
+
+/* ============================================================
+   Soft green pass (v5)
+   ------------------------------------------------------------
+   Every card is a white->mint wash with a hairline edge and a
+   diffuse shadow: no flat saturated fills, no ink outlines.
+   ============================================================ */
+html.materialyou {
+  --orn-opacity: .028;
+}
+
+html.materialyou body {
+  background-color: #f4faee;
+  background-image:
+    radial-gradient(130% 90% at 10% -20%, #ffffff 0%, rgba(255, 255, 255, 0) 58%),
+    linear-gradient(180deg, #fcfef8 0%, #f3faea 44%, #e9f4dd 100%);
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+}
+
+html.materialyou main .neo-panel,
+html.materialyou main [data-neo-card="true"],
+html.materialyou .auth-card,
+html.materialyou .v2-banner {
+  background-color: #ffffff !important;
+  background-image: linear-gradient(162deg, #ffffff 0%, #fafdf6 44%, #eef7e4 100%) !important;
+  border: 1px solid #e6efda !important;
+  box-shadow: none !important;
+}
+
+html.materialyou .neo-panel:hover,
+html.materialyou [data-neo-card="true"]:hover {
+  background-image: linear-gradient(162deg, #ffffff 0%, #f7fcef 46%, #e9f5dc 100%) !important;
+  box-shadow: 0 1px 2px rgba(31, 45, 22, .06), 0 18px 36px -24px rgba(31, 45, 22, .32) !important;
+}
+
+html.materialyou .neo-inset,
+html.materialyou .card-soft,
+html.materialyou .neo-panel [class~="bg-surface-2"],
+html.materialyou .neo-panel [class~="bg-surface-3"] {
+  background-color: #f5faef !important;
+  background-image: linear-gradient(170deg, #ffffff 0%, #f3faea 100%) !important;
+  border-color: #e9f1de !important;
+}
+
+html.materialyou.dark body {
+  background-color: #0f130d;
+  background-image: linear-gradient(180deg, #141911 0%, #11160e 58%, #0d1109 100%);
+}
+
+html.materialyou.dark main .neo-panel,
+html.materialyou.dark main [data-neo-card="true"],
+html.materialyou.dark .auth-card,
+html.materialyou.dark .v2-banner {
+  background-color: #171d14 !important;
+  background-image: linear-gradient(162deg, #1b2217 0%, #161c13 50%, #12170f 100%) !important;
+  border-color: #293322 !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 14px 30px -22px rgba(0, 0, 0, .55) !important;
+}
+
+html.materialyou.dark .neo-inset,
+html.materialyou.dark .card-soft,
+html.materialyou.dark .neo-panel [class~="bg-surface-2"],
+html.materialyou.dark .neo-panel [class~="bg-surface-3"] {
+  background-color: #161c13 !important;
+  background-image: linear-gradient(170deg, #1a2016 0%, #141a10 100%) !important;
+  border-color: #26301f !important;
+}
+
+/* ------------------------------------------------------------------
+   FINAL AUTHORITY: soft green surfaces (win by source order)
+   ------------------------------------------------------------------ */
+html.materialyou body .neo-panel,
+html.materialyou body [data-neo-card="true"],
+html.materialyou body .auth-card,
+html.materialyou body .v2-banner,
+html.materialyou body [class*="md-surface-container"]:not(input):not(select):not(textarea):not(button):not(a) {
+  background-color: #ffffff !important;
+  background-image: linear-gradient(162deg, #ffffff 0%, #fafdf6 44%, #eef7e4 100%) !important;
+  border: 1px solid #e6efda !important;
+  box-shadow: none !important;
+}
+html.materialyou body .neo-panel .neo-panel,
+html.materialyou body .neo-panel [class~="bg-surface"]:not(input):not(select):not(textarea):not(button):not(a):not(.neo-button):not(.v2-chip) {
+  background-color: #f8fcf3 !important;
+  background-image: linear-gradient(170deg, #ffffff 0%, #f2f9e9 100%) !important;
+  border: 1px solid #e9f1de !important;
+}
+html.materialyou.dark body .neo-panel,
+html.materialyou.dark body [data-neo-card="true"],
+html.materialyou.dark body .auth-card,
+html.materialyou.dark body .v2-banner,
+html.materialyou.dark body [class*="md-surface-container"]:not(input):not(select):not(textarea):not(button):not(a) {
+  background-color: #171d14 !important;
+  background-image: linear-gradient(162deg, #1b2217 0%, #161c13 50%, #12170f 100%) !important;
+  border: 1px solid #293322 !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 14px 30px -22px rgba(0, 0, 0, .55) !important;
+}
+
+/* ------------------------------------------------------------------
+   DARK AUTHORITY (specificity-guarded): soft green surfaces only
+   ------------------------------------------------------------------ */
+html[class*="dark"][class*="materialyou"] body,
+html[class*="dark"][class*="materialyou"] body .neo-shell {
+  background-color: #10150e !important;
+  background-image: linear-gradient(178deg, #151b12 0%, #11160e 52%, #0d1109 100%) !important;
+  color: #dfe8d3 !important;
+}
+html[class*="dark"][class*="materialyou"] body .neo-panel,
+html[class*="dark"][class*="materialyou"] body [data-neo-card="true"],
+html[class*="dark"][class*="materialyou"] body .auth-card,
+html[class*="dark"][class*="materialyou"] body .v2-banner,
+html[class*="dark"][class*="materialyou"] body [class*="md-surface-container"]:not(input):not(select):not(textarea):not(button):not(a) {
+  background-color: #171d14 !important;
+  background-image: linear-gradient(162deg, #1b2217 0%, #161c13 50%, #12170f 100%) !important;
+  border: 1px solid #293322 !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 14px 30px -22px rgba(0, 0, 0, .5) !important;
+  color: #dfe8d3 !important;
+}
+html[class*="dark"][class*="materialyou"] body .neo-panel .neo-panel,
+html[class*="dark"][class*="materialyou"] body .neo-panel [class~="bg-surface"]:not(input):not(select):not(textarea):not(button):not(a):not(.neo-button):not(.v2-chip) {
+  background-color: #151b12 !important;
+  background-image: linear-gradient(170deg, #1a2016 0%, #141a10 100%) !important;
+  border: 1px solid #26301f !important;
+}
+
+/* ------------------------------------------------------------------
+   DARK SURFACES, MATCHING THE ATTRIBUTE-SELECTOR RULES
+   ------------------------------------------------------------------ */
+html[class*="dark"][class*="materialyou"] {
+  --v2-fill: #12170f;
+  --v2-container: #171d14;
+  --v2-container-high: #1a2116;
+}
+html.materialyou.dark [class~="bg-surface"][class*="rounded"]:not(input):not(select):not(textarea):not(button):not(a):not(.neo-button):not(.v2-chip):not(.v2-square),
+html.materialyou.dark [class*="rounded-[var(--r-card)]"],
+html.materialyou.dark .neo-panel,
+html.materialyou.dark [class*="md-surface-container"]:not(input):not(select):not(textarea):not(button):not(a) {
+  background-color: #171d14 !important;
+  background-image: linear-gradient(162deg, #1b2217 0%, #161c13 50%, #12170f 100%) !important;
+  border-color: #293322 !important;
+  color: #dfe8d3 !important;
+}
+html.materialyou.dark .neo-panel .neo-panel,
+html.materialyou.dark .neo-panel [class~="bg-surface"]:not(input):not(select):not(textarea):not(button):not(a):not(.neo-button):not(.v2-chip) {
+  background-color: #151b12 !important;
+  background-image: linear-gradient(170deg, #1a2016 0%, #141a10 100%) !important;
+  border-color: #26301f !important;
+}
+/* ==================================================================
+   FLAT 2D PASS — banners & surfaces
+   Rule set: thin (subtle) gradients, zero shadow, strictly 2D.
+   Interaction effects (hover tint, ripple, focus, transitions) stay.
+   ================================================================== */
+html.materialyou {
+  --v2-veil: none;
+  --v2-veil-panel: none;
+  --v2-flat-page: linear-gradient(180deg, #fbfef6 0%, #f7fcf0 55%, #f2f9ea 100%);
+  --v2-flat-banner: linear-gradient(112deg, #ffffff 0%, #f7fcf1 42%, #ecf6e0 78%, #e4f2d6 100%);
+  --v2-flat-panel: linear-gradient(150deg, #ffffff 0%, #fafdf6 58%, #f3fae9 100%);
+  --v2-flat-inset: linear-gradient(160deg, #fbfdf8 0%, #f6fbf0 100%);
+  --v2-flat-accent: linear-gradient(112deg, #e8f4dc 0%, #dcefd0 100%);
+  --v2-flat-hair: #e8f0dd;
+}
+html.materialyou.dark {
+  --v2-flat-page: linear-gradient(180deg, #12170f 0%, #10150e 55%, #0e130c 100%);
+  --v2-flat-banner: linear-gradient(112deg, #191f16 0%, #171d14 44%, #141a11 78%, #12170f 100%);
+  --v2-flat-panel: linear-gradient(150deg, #181e15 0%, #161c13 58%, #141a11 100%);
+  --v2-flat-inset: linear-gradient(160deg, #171d14 0%, #151b12 100%);
+  --v2-flat-accent: linear-gradient(112deg, #1b2318 0%, #171e14 100%);
+  --v2-flat-hair: #26301f;
+}
+
+/* ---- page canvas: same wash, one notch flatter ---- */
+html.materialyou body { background-image: var(--v2-flat-page) !important; }
+html[class*="dark"][class*="materialyou"] body { background-image: var(--v2-flat-page) !important; }
+
+/* ---- the banner family (PageBanner + landing hero + tonal blocks) ---- */
+html.materialyou main .v2-banner,
+html.materialyou .landing-hero,
+html.materialyou [data-landing-hero],
+html.materialyou main [class*="md-primary-container"]:not(button):not(a),
+html.materialyou main [class*="bg-[var(--md-primary-container)]"] {
+  background-color: #ffffff !important;
+  background-image: var(--v2-flat-banner) !important;
+  background-attachment: scroll !important;
+  background-repeat: no-repeat !important;
+  border: 1px solid var(--v2-flat-hair) !important;
+  box-shadow: none !important;
+  filter: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  text-shadow: none !important;
+  transform: none !important;
+}
+html.materialyou.dark main .v2-banner,
+html.materialyou.dark .landing-hero,
+html.materialyou.dark [data-landing-hero],
+html.materialyou.dark main [class*="md-primary-container"]:not(button):not(a),
+html.materialyou.dark main [class*="bg-[var(--md-primary-container)]"] {
+  background-color: #171d14 !important;
+  background-image: var(--v2-flat-banner) !important;
+  border-color: var(--v2-flat-hair) !important;
+  box-shadow: none !important;
+}
+/* no specular corner, no gloss sweep on banners */
+html.materialyou .v2-banner::before,
+html.materialyou .v2-banner::after,
+html.materialyou .landing-hero::before,
+html.materialyou .landing-hero::after {
+  display: none !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+
+/* banner text stays crisp, chips go flat */
+html.materialyou .v2-banner-eyebrow { color: var(--md-on-surface-variant, #465039) !important; }
+html.materialyou.dark .v2-banner-eyebrow { color: #b6c4a6 !important; }
+html.materialyou .v2-chip {
+  background: #ffffff !important;
+  background-image: var(--v2-flat-accent) !important;
+  border: 1px solid var(--v2-flat-hair) !important;
+  box-shadow: none !important;
+  color: #3c4a2e !important;
+}
+html.materialyou .v2-chip--accent {
+  background-image: linear-gradient(112deg, #dcefd0 0%, #cfe8c1 100%) !important;
+  border-color: #c5dfb6 !important;
+  color: #24331a !important;
+}
+html.materialyou.dark .v2-chip { background-image: var(--v2-flat-accent) !important; color: #cfdcc2 !important; }
+
+/* ---- panels / cards / auth: thin gradient, no depth ---- */
+html.materialyou body .neo-panel,
+html.materialyou body [data-neo-card="true"],
+html.materialyou body .auth-card,
+html.materialyou body [class*="md-surface-container"]:not(input):not(select):not(textarea):not(button):not(a),
+html.materialyou main [class*="rounded-[var(--r-card)]"] {
+  background-color: #ffffff !important;
+  background-image: var(--v2-flat-panel) !important;
+  border: 1px solid var(--v2-flat-hair) !important;
+  box-shadow: none !important;
+  filter: none !important;
+  text-shadow: none !important;
+  transform: none !important;
+}
+html.materialyou body .neo-panel .neo-panel,
+html.materialyou body .neo-panel [class~="bg-surface"]:not(input):not(select):not(textarea):not(button):not(a):not(.neo-button):not(.v2-chip),
+html.materialyou .neo-inset,
+html.materialyou .card-soft,
+html.materialyou .neo-panel [class~="bg-surface-2"],
+html.materialyou .neo-panel [class~="bg-surface-3"] {
+  background-color: #fbfdf8 !important;
+  background-image: var(--v2-flat-inset) !important;
+  border: 1px solid var(--v2-flat-hair) !important;
+  box-shadow: none !important;
+}
+html[class*="dark"][class*="materialyou"] body .neo-panel,
+html[class*="dark"][class*="materialyou"] body [data-neo-card="true"],
+html[class*="dark"][class*="materialyou"] body .auth-card,
+html[class*="dark"][class*="materialyou"] body .v2-banner,
+html[class*="dark"][class*="materialyou"] body [class*="md-surface-container"]:not(input):not(select):not(textarea):not(button):not(a) {
+  background-color: #171d14 !important;
+  background-image: var(--v2-flat-panel) !important;
+  border-color: var(--v2-flat-hair) !important;
+  box-shadow: none !important;
+}
+html[class*="dark"][class*="materialyou"] body .neo-panel .neo-panel,
+html[class*="dark"][class*="materialyou"] body .neo-panel [class~="bg-surface"]:not(input):not(select):not(textarea):not(button):not(a):not(.neo-button):not(.v2-chip),
+html[class*="dark"][class*="materialyou"] .neo-inset,
+html[class*="dark"][class*="materialyou"] .card-soft {
+  background-color: #151b12 !important;
+  background-image: var(--v2-flat-inset) !important;
+  border-color: var(--v2-flat-hair) !important;
+  box-shadow: none !important;
+}
+
+/* hover keeps the tint shift + lift-free feedback */
+html.materialyou .neo-panel:hover,
+html.materialyou [data-neo-card="true"]:hover {
+  background-image: linear-gradient(150deg, #ffffff 0%, #f9fdef 54%, #eff8e2 100%) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+html.materialyou.dark .neo-panel:hover,
+html.materialyou.dark [data-neo-card="true"]:hover {
+  background-image: linear-gradient(150deg, #1a2117 0%, #171e14 56%, #141a11 100%) !important;
+}
+
+/* ---- buttons: flat fill, ripple + colour transition preserved ---- */
+html.materialyou main :is(button, .neo-button, a[class*="neo-button"]):not(.v2-chip):not([data-btn-flat]):not([class~="bg-brand-500"]):not([class~="bg-brand-600"]):not([class~="bg-primary"]):not([class~="bg-success"]):not([class~="bg-error"]):not([class~="bg-danger"]) {
+  background-image: linear-gradient(112deg, #f4fbee 0%, #e9f5dd 100%) !important;
+  box-shadow: none !important;
+  transform: none !important;
+  text-shadow: none !important;
+}
+html.materialyou main :is(button, .neo-button, a[class*="neo-button"]):not(.v2-chip):not([data-btn-flat]):not([class~="bg-brand-500"]):not([class~="bg-brand-600"]):not([class~="bg-primary"]):not([class~="bg-success"]):not([class~="bg-error"]):not([class~="bg-danger"])::before,
+html.materialyou main :is(button, .neo-button, a[class*="neo-button"]):not(.v2-chip):not([data-btn-flat]):not([class~="bg-brand-500"]):not([class~="bg-brand-600"]):not([class~="bg-primary"]):not([class~="bg-success"]):not([class~="bg-error"]):not([class~="bg-danger"])::after {
+  background: none !important;
+  box-shadow: none !important;
+}
+html.materialyou.dark main :is(button, .neo-button, a[class*="neo-button"]):not(.v2-chip):not([data-btn-flat]) {
+  background-image: linear-gradient(112deg, #1d2419 0%, #171e14 100%) !important;
+}
+html.materialyou main :is(button, .neo-button, a[class*="neo-button"]):hover {
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+/* ---- hard kill of any remaining depth cue in chrome ---- */
+html.materialyou main *,
+html.materialyou header,
+html.materialyou header *,
+html.materialyou aside.neo-sidebar,
+html.materialyou aside.neo-sidebar * {
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+html.materialyou aside.neo-sidebar {
+  background-image: linear-gradient(180deg, #f7fcf0 0%, #f2f9e8 100%) !important;
+}
+html.materialyou.dark aside.neo-sidebar {
+  background-image: linear-gradient(180deg, #151b12 0%, #11160e 100%) !important;
+}
+
+/* focus stays visible without shadows (2D ring -> outline) */
+html.materialyou main *:focus-visible,
+html.materialyou header *:focus-visible {
+  box-shadow: none !important;
+  outline: 2px solid color-mix(in srgb, var(--md-primary) 68%, transparent) !important;
+  outline-offset: 2px !important;
+}
+
+/* shadow purge with matching specificity (wins on source order) */
+html.materialyou body .neo-panel,
+html.materialyou body [data-neo-card="true"],
+html.materialyou body .auth-card,
+html.materialyou body .v2-banner,
+html.materialyou body .neo-inset,
+html.materialyou body .card-soft,
+html.materialyou body [class*="md-surface-container"],
+html.materialyou.dark body .neo-panel,
+html.materialyou.dark body [data-neo-card="true"],
+html.materialyou.dark body .auth-card,
+html.materialyou.dark body .v2-banner,
+html.materialyou.dark body .neo-inset,
+html.materialyou.dark body .card-soft {
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+html.materialyou body [class*="shadow-"],
+html.materialyou body [class*=":shadow"],
+html.materialyou body button,
+html.materialyou body a[class*="neo-button"] {
+  box-shadow: none !important;
+}
+
+/* elevation tokens are flat: any var-driven shadow resolves to none */
+html.materialyou {
+  --v2-shadow-tone: none;
+  --neo-shadow: none;
+  --elev-1: none;
+  --elev-2: none;
+  --elev-3: none;
+  --md-elev-1: none;
+  --md-elev-2: none;
+  --md-elev-3: none;
+  --tw-shadow: 0 0 #0000;
+  --tw-ring-shadow: 0 0 #0000;
+  --tw-inset-shadow: 0 0 #0000;
+  --tw-inset-ring-shadow: 0 0 #0000;
+}
+html.materialyou body [class~="bg-surface"][class*="rounded"],
+html.materialyou body [class*="rounded-[var(--r-card)]"],
+html.materialyou body .neo-panel.rounded-\[var\(--r-card\)\],
+html.materialyou body .neo-panel[class*="shadow-"],
+html.materialyou.dark body [class~="bg-surface"][class*="rounded"],
+html.materialyou.dark body .neo-panel[class*="shadow-"] {
+  box-shadow: none !important;
+}
+
+/* absolute flat rule: nothing casts a shadow, anywhere (2D only) */
+html.materialyou body *:not(#flat-2d-never) { box-shadow: none !important; }
+
+
+/* ============================================================
+   LEGIBILITY GUARD — ink and icons never vanish into tonal green
+   Solid primary fills keep white ink in light mode and deep ink in dark;
+   tonal (light-green) surfaces always get deep green ink so white glyphs
+   can never sit on a pale wash.
+   ============================================================ */
+html.materialyou :is(
+    .bg-primary,
+    .bg-success,
+    [class*="bg-[var(--md-primary)]"],
+    [class*="bg-[#386a20]"]
+  ) {
+  color: var(--md-on-primary) !important;
+}
+html.materialyou :is(
+    .bg-primary,
+    .bg-success,
+    [class*="bg-[var(--md-primary)]"],
+    [class*="bg-[#386a20]"]
+  ) :is(span, svg, svg *, p, a, strong, b, label, h1, h2, h3, h4, h5, h6) {
+  color: inherit !important;
+}
+
+html.materialyou :is(
+    [class*="bg-[var(--md-primary-container)]"],
+    [class*="bg-[var(--v2-fill)"],
+    [class*="bg-[var(--v2-tint)"],
+    [class*="bg-[#dcefd0]"],
+    [class*="bg-[#d3e7c6]"],
+    [class*="bg-[#dfeed0]"],
+    [class*="bg-[#e2f0d3]"]
+  ) {
+  color: var(--md-on-primary-container) !important;
+}
+html.materialyou :is(
+    [class*="bg-[var(--md-primary-container)]"],
+    [class*="bg-[var(--v2-fill)"],
+    [class*="bg-[var(--v2-tint)"],
+    [class*="bg-[#dcefd0]"],
+    [class*="bg-[#d3e7c6]"],
+    [class*="bg-[#dfeed0]"],
+    [class*="bg-[#e2f0d3]"]
+  ) :is(span, svg, svg *, p, a, strong, b, label, h1, h2, h3, h4, h5, h6) {
+  color: inherit !important;
+}
+
+/* dark mode flips primary to a light green chip: ink must go deep, not white */
+html.materialyou.dark :is(
+    [class*="bg-[var(--md-primary)]"],
+    [class*="bg-[#b9e39c]"]
+  ) {
+  color: var(--md-on-primary) !important;
+}
+html.materialyou.dark :is(
+    [class*="bg-[var(--md-primary)]"],
+    [class*="bg-[#b9e39c]"]
+  ) :is(span, svg, svg *, p, a, strong, b, label) {
+  color: inherit !important;
+}
+
+/* gradient brand buttons always carry a legible ink */
+html.materialyou :is([class*="from-emerald-"], [class*="from-green-"]) :is(span, svg) {
+  color: #ffffff !important;
+}
+
+
+/* ============================================================
+   CONTRAST REPAIR — pale-green ink on white pills, white ink on pale washes
+   ============================================================ */
+/* dark mode: any leftover white pill becomes a dark tonal surface with readable ink */
+html.materialyou.dark :is(a, button, div, li, span)[class*="bg-white"]:not([class*="from-"]):not([class*="to-"]) {
+  background-color: color-mix(in srgb, var(--md-surface-container-high, #1f271a) 90%, #ffffff 10%) !important;
+  background-image: none !important;
+  color: var(--md-on-surface, #dfe8d3) !important;
+}
+html.materialyou.dark :is(a, button, div, li, span)[class*="bg-white"]:not([class*="from-"]):not([class*="to-"])
+  :is(span, svg, svg *, p, a, strong, b, label, h1, h2, h3, h4) {
+  color: inherit !important;
+  fill: currentColor !important;
+}
+
+/* light mode: landing / login copy authored in white sits on a near-white wash — repaint it ink */
+html.materialyou:not(.dark) :is(.landing, .auth-root, main) :is([class~="text-white"], [class*="text-white/"]):not([class*="from-"]):not([class*="to-"]):not([class*="bg-brand"]):not([class*="bg-primary"]) {
+  color: var(--md-on-surface, #1b2c12) !important;
+}
+
+/* icons inside pale tonal tiles keep a deep green stroke, never white */
+html.materialyou :is(.p-2, .p-1\.5)[class*="rounded"]:is([class*="bg-teal-500/10"], [class*="bg-emerald-500/10"], [class*="bg-lime-500/10"], [class*="bg-green-500/10"]) {
+  color: #24401a !important;
+}
+html.materialyou.dark :is(.p-2, .p-1\.5)[class*="rounded"]:is([class*="bg-teal-500/10"], [class*="bg-emerald-500/10"], [class*="bg-lime-500/10"], [class*="bg-green-500/10"]) {
+  color: #cfeadb !important;
+}
+
+
+/* ============================================================
+   DISABLED CONTROLS — a disabled pill must still be readable
+   (the theme strips the Tailwind disabled tints, which left white
+   glyphs on the pale wash of inert "Enable" buttons)
+   ============================================================ */
+html.materialyou :is(button, .neo-button, [role="button"]):disabled,
+html.materialyou :is(button, .neo-button, [role="button"])[aria-disabled="true"] {
+  background-color: var(--md-surface-container, #eff3ed) !important;
+  background-image: var(--v2-flat-inset) !important;
+  border-color: var(--md-outline-variant, #c9d6c0) !important;
+  color: #46583a !important;
+  opacity: 1 !important;
+  box-shadow: none !important;
+}
+html.materialyou :is(button, .neo-button, [role="button"]):disabled :is(span, svg, svg *, p, strong, b, label),
+html.materialyou :is(button, .neo-button, [role="button"])[aria-disabled="true"] :is(span, svg, svg *, p, strong, b, label) {
+  color: inherit !important;
+  fill: currentColor !important;
+}
+html.materialyou.dark :is(button, .neo-button, [role="button"]):disabled,
+html.materialyou.dark :is(button, .neo-button, [role="button"])[aria-disabled="true"] {
+  background-color: var(--md-surface-container, #222a1c) !important;
+  background-image: var(--v2-flat-inset) !important;
+  border-color: var(--md-outline-variant, #46523c) !important;
+  color: #b6c8a8 !important;
+}
+
+
+/* ============================================================
+   DARK TONAL BUTTONS — the pale light-mode pill must flip, otherwise
+   light-green glyphs sit on an almost-white fill and disappear
+   ============================================================ */
+html.materialyou.dark :is(main, header, .neo-topbar, .neo-sidebar) :is(button, .neo-button, a[class*="neo-button"]):not(.v2-chip):not([data-btn-flat]):not([class~="bg-brand-500"]):not([class~="bg-brand-600"]):not([class~="bg-primary"]):not([class~="bg-success"]):not([class~="bg-error"]):not([class~="bg-danger"]) {
+  background-color: var(--md-surface-container-high, #222b1c) !important;
+  background-image: linear-gradient(112deg, #1d2519 0%, #182016 100%) !important;
+  border-color: var(--md-outline-variant, #46523c) !important;
+  color: var(--md-on-surface, #dfe8d3) !important;
+}
+html.materialyou.dark :is(main, header, .neo-topbar, .neo-sidebar) :is(button, .neo-button, a[class*="neo-button"]):not(.v2-chip):not([data-btn-flat]) :is(span, svg, svg *, p, strong, b, label) {
+  color: inherit !important;
+  fill: currentColor !important;
+}
+/* keep the brand exception: those still read as filled primary actions */
+html.materialyou.dark :is(button, .neo-button):is([class~="bg-brand-500"], [class~="bg-brand-600"], [class~="bg-primary"]) {
+  color: var(--md-on-primary, #16300a) !important;
+}
+html.materialyou.dark :is(button, .neo-button):is([class~="bg-brand-500"], [class~="bg-brand-600"], [class~="bg-primary"]) :is(span, svg, svg *) {
+  color: inherit !important;
+  fill: currentColor !important;
+}
+
+
+/* ==================================================================
+   FRACTURED PLATE SYSTEM (v6)
+   ------------------------------------------------------------------
+   Cards stop being plain rounded rectangles. Each sheet is cut:
+   two hard chamfers, one stepped notch and a hairline crack that
+   runs out of the cut corner. The plate is painted on ::before with
+   clip-path, so the element itself is NOT clipped -> dropdowns,
+   tooltips and popovers keep escaping the card normally.
+   Zero borders. Zero shadows. Shape does the work.
+   ================================================================== */
+html.materialyou {
+  --cut: 11px;
+  --cut-b: 21px;
+  --cut-notch: 6px;
+  --fracture-ink: color-mix(in srgb, var(--md-primary) 46%, transparent);
+  --crack-1: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='120' viewBox='0 0 200 120' fill='none'%3E%3Ccircle cx='114.9' cy='28.3' r='3.3' fill='%2378a052' opacity='0.32'/%3E%3Ccircle cx='94.0' cy='77.0' r='1.7' fill='%2378a052' opacity='0.12'/%3E%3Ccircle cx='61.1' cy='80.0' r='1.7' fill='%2378a052' opacity='0.33'/%3E%3Ccircle cx='20.9' cy='28.1' r='1.4' fill='%2378a052' opacity='0.28'/%3E%3Ccircle cx='75.4' cy='57.1' r='1.9' fill='%2378a052' opacity='0.24'/%3E%3Ccircle cx='82.3' cy='29.7' r='2.1' fill='%2378a052' opacity='0.15'/%3E%3Ccircle cx='28.4' cy='93.6' r='2.7' fill='%2378a052' opacity='0.25'/%3E%3Ccircle cx='170.4' cy='49.0' r='2.0' fill='%2378a052' opacity='0.18'/%3E%3Ccircle cx='82.4' cy='77.6' r='1.2' fill='%2378a052' opacity='0.19'/%3E%3C/svg%3E");
+  --crack-2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='120' viewBox='0 0 200 120' fill='none'%3E%3Ccircle cx='35.3' cy='72.1' r='1.6' fill='%2378a052' opacity='0.26'/%3E%3Ccircle cx='119.8' cy='48.0' r='2.6' fill='%2378a052' opacity='0.22'/%3E%3Ccircle cx='16.0' cy='63.1' r='2.6' fill='%2378a052' opacity='0.21'/%3E%3Ccircle cx='169.8' cy='84.5' r='2.0' fill='%2378a052' opacity='0.12'/%3E%3Ccircle cx='31.6' cy='92.3' r='2.7' fill='%2378a052' opacity='0.23'/%3E%3Ccircle cx='89.3' cy='60.1' r='1.7' fill='%2378a052' opacity='0.21'/%3E%3Ccircle cx='34.7' cy='72.6' r='2.6' fill='%2378a052' opacity='0.25'/%3E%3Ccircle cx='53.3' cy='17.6' r='1.9' fill='%2378a052' opacity='0.25'/%3E%3Ccircle cx='101.8' cy='85.8' r='2.1' fill='%2378a052' opacity='0.17'/%3E%3Ccircle cx='175.0' cy='25.4' r='1.7' fill='%2378a052' opacity='0.22'/%3E%3Ccircle cx='124.2' cy='53.0' r='2.4' fill='%2378a052' opacity='0.18'/%3E%3Ccircle cx='131.0' cy='100.4' r='3.0' fill='%2378a052' opacity='0.24'/%3E%3Ccircle cx='94.5' cy='106.5' r='2.2' fill='%2378a052' opacity='0.24'/%3E%3C/svg%3E");
+  --crack-3: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='120' viewBox='0 0 200 120' fill='none'%3E%3Ccircle cx='188.1' cy='55.5' r='2.8' fill='%2378a052' opacity='0.27'/%3E%3Ccircle cx='47.5' cy='16.1' r='2.5' fill='%2378a052' opacity='0.09'/%3E%3Ccircle cx='78.3' cy='100.5' r='3.1' fill='%2378a052' opacity='0.09'/%3E%3Ccircle cx='23.1' cy='31.1' r='3.0' fill='%2378a052' opacity='0.07'/%3E%3Ccircle cx='49.4' cy='19.2' r='1.5' fill='%2378a052' opacity='0.21'/%3E%3Ccircle cx='41.8' cy='50.6' r='2.8' fill='%2378a052' opacity='0.26'/%3E%3Ccircle cx='84.4' cy='89.8' r='2.5' fill='%2378a052' opacity='0.29'/%3E%3Ccircle cx='53.8' cy='46.4' r='2.5' fill='%2378a052' opacity='0.32'/%3E%3Ccircle cx='121.8' cy='57.4' r='1.8' fill='%2378a052' opacity='0.14'/%3E%3Ccircle cx='47.7' cy='110.6' r='3.2' fill='%2378a052' opacity='0.31'/%3E%3Ccircle cx='105.3' cy='81.7' r='1.9' fill='%2378a052' opacity='0.19'/%3E%3C/svg%3E");
+  --crack-4: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='120' viewBox='0 0 200 120' fill='none'%3E%3Ccircle cx='184.6' cy='98.7' r='2.8' fill='%2378a052' opacity='0.12'/%3E%3Ccircle cx='68.8' cy='82.2' r='3.0' fill='%2378a052' opacity='0.06'/%3E%3Ccircle cx='38.7' cy='101.1' r='1.5' fill='%2378a052' opacity='0.24'/%3E%3Ccircle cx='68.7' cy='75.1' r='3.1' fill='%2378a052' opacity='0.22'/%3E%3Ccircle cx='80.0' cy='41.5' r='2.6' fill='%2378a052' opacity='0.24'/%3E%3Ccircle cx='83.4' cy='56.5' r='2.4' fill='%2378a052' opacity='0.13'/%3E%3Ccircle cx='41.1' cy='67.1' r='1.4' fill='%2378a052' opacity='0.23'/%3E%3Ccircle cx='155.5' cy='94.1' r='1.8' fill='%2378a052' opacity='0.18'/%3E%3Ccircle cx='177.9' cy='44.4' r='3.4' fill='%2378a052' opacity='0.12'/%3E%3Ccircle cx='162.7' cy='12.3' r='2.7' fill='%2378a052' opacity='0.29'/%3E%3Ccircle cx='108.8' cy='73.8' r='3.2' fill='%2378a052' opacity='0.34'/%3E%3Ccircle cx='41.0' cy='62.4' r='1.3' fill='%2378a052' opacity='0.17'/%3E%3Ccircle cx='34.7' cy='24.7' r='2.6' fill='%2378a052' opacity='0.08'/%3E%3Ccircle cx='36.3' cy='9.0' r='3.0' fill='%2378a052' opacity='0.13'/%3E%3Ccircle cx='21.3' cy='72.6' r='2.8' fill='%2378a052' opacity='0.24'/%3E%3Ccircle cx='108.7' cy='63.6' r='2.8' fill='%2378a052' opacity='0.15'/%3E%3Ccircle cx='163.0' cy='80.2' r='3.1' fill='%2378a052' opacity='0.31'/%3E%3C/svg%3E");
+  --crack-5: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='120' viewBox='0 0 200 120' fill='none'%3E%3Ccircle cx='169.6' cy='44.3' r='2.9' fill='%2378a052' opacity='0.33'/%3E%3Ccircle cx='65.4' cy='87.9' r='1.9' fill='%2378a052' opacity='0.11'/%3E%3Ccircle cx='72.1' cy='86.1' r='1.5' fill='%2378a052' opacity='0.24'/%3E%3Ccircle cx='72.6' cy='25.6' r='2.1' fill='%2378a052' opacity='0.17'/%3E%3Ccircle cx='92.7' cy='99.6' r='3.2' fill='%2378a052' opacity='0.12'/%3E%3Ccircle cx='189.8' cy='71.6' r='3.3' fill='%2378a052' opacity='0.29'/%3E%3Ccircle cx='104.7' cy='34.1' r='3.2' fill='%2378a052' opacity='0.34'/%3E%3Ccircle cx='123.0' cy='20.1' r='3.0' fill='%2378a052' opacity='0.27'/%3E%3C/svg%3E");
+  --crack-6: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='120' viewBox='0 0 200 120' fill='none'%3E%3Ccircle cx='138.8' cy='101.7' r='1.2' fill='%2378a052' opacity='0.32'/%3E%3Ccircle cx='159.1' cy='13.9' r='3.0' fill='%2378a052' opacity='0.29'/%3E%3Ccircle cx='42.5' cy='109.0' r='2.0' fill='%2378a052' opacity='0.19'/%3E%3Ccircle cx='128.3' cy='79.8' r='2.8' fill='%2378a052' opacity='0.14'/%3E%3Ccircle cx='97.1' cy='22.3' r='1.8' fill='%2378a052' opacity='0.2'/%3E%3Ccircle cx='21.7' cy='44.3' r='3.0' fill='%2378a052' opacity='0.11'/%3E%3Ccircle cx='87.8' cy='11.9' r='2.8' fill='%2378a052' opacity='0.09'/%3E%3Ccircle cx='41.4' cy='85.5' r='2.2' fill='%2378a052' opacity='0.21'/%3E%3Ccircle cx='120.1' cy='59.7' r='2.1' fill='%2378a052' opacity='0.1'/%3E%3Ccircle cx='34.2' cy='29.2' r='1.7' fill='%2378a052' opacity='0.15'/%3E%3Ccircle cx='172.1' cy='30.2' r='1.5' fill='%2378a052' opacity='0.14'/%3E%3Ccircle cx='32.3' cy='94.2' r='3.3' fill='%2378a052' opacity='0.27'/%3E%3Ccircle cx='183.4' cy='65.2' r='2.2' fill='%2378a052' opacity='0.17'/%3E%3Ccircle cx='128.1' cy='32.9' r='2.4' fill='%2378a052' opacity='0.17'/%3E%3Ccircle cx='131.0' cy='98.6' r='2.6' fill='%2378a052' opacity='0.1'/%3E%3C/svg%3E");
+  --crack: var(--crack-1);
+  --plate-a: polygon(0 var(--cut), var(--cut) 0, calc(100% - 10px) 0, 100% 10px, 100% 44%, calc(100% - var(--cut-notch)) 47%, 100% 50%, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 20px 100%, 0 calc(100% - 20px));
+  --plate-b: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - 20px), calc(100% - 20px) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 44%, var(--cut-notch) 47%, 0 50%);
+  --plate-flat: var(--plate-a);
+  --panel-plate: linear-gradient(150deg, #ffffff 0%, #fbfdf7 56%, #f1f8e7 100%);
+}
+html.materialyou.dark {
+  --panel-plate: linear-gradient(150deg, #1b2217 0%, #171d14 56%, #12180f 100%);
+  --fracture-ink: color-mix(in srgb, var(--md-primary) 62%, transparent);
+  --crack-1: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='120' viewBox='0 0 200 120' fill='none'%3E%3Ccircle cx='20.3' cy='41.9' r='1.2' fill='%239ec47a' opacity='0.14'/%3E%3Ccircle cx='146.5' cy='80.2' r='2.2' fill='%239ec47a' opacity='0.27'/%3E%3Ccircle cx='91.0' cy='97.9' r='2.5' fill='%239ec47a' opacity='0.1'/%3E%3Ccircle cx='112.3' cy='57.6' r='2.4' fill='%239ec47a' opacity='0.12'/%3E%3Ccircle cx='135.9' cy='27.6' r='1.9' fill='%239ec47a' opacity='0.13'/%3E%3Ccircle cx='57.1' cy='26.8' r='2.9' fill='%239ec47a' opacity='0.25'/%3E%3Ccircle cx='13.6' cy='67.9' r='1.4' fill='%239ec47a' opacity='0.24'/%3E%3Ccircle cx='83.0' cy='64.0' r='2.9' fill='%239ec47a' opacity='0.28'/%3E%3Ccircle cx='133.6' cy='38.5' r='1.4' fill='%239ec47a' opacity='0.22'/%3E%3C/svg%3E");
+  --crack-2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='120' viewBox='0 0 200 120' fill='none'%3E%3Ccircle cx='148.6' cy='75.1' r='2.1' fill='%239ec47a' opacity='0.12'/%3E%3Ccircle cx='132.5' cy='108.8' r='2.1' fill='%239ec47a' opacity='0.3'/%3E%3Ccircle cx='14.6' cy='62.9' r='1.6' fill='%239ec47a' opacity='0.2'/%3E%3Ccircle cx='120.5' cy='97.0' r='2.4' fill='%239ec47a' opacity='0.3'/%3E%3Ccircle cx='68.1' cy='21.4' r='2.2' fill='%239ec47a' opacity='0.26'/%3E%3Ccircle cx='138.3' cy='11.8' r='1.7' fill='%239ec47a' opacity='0.13'/%3E%3Ccircle cx='94.8' cy='97.6' r='1.8' fill='%239ec47a' opacity='0.07'/%3E%3Ccircle cx='173.2' cy='98.4' r='2.9' fill='%239ec47a' opacity='0.07'/%3E%3Ccircle cx='56.0' cy='26.4' r='3.2' fill='%239ec47a' opacity='0.09'/%3E%3Ccircle cx='31.5' cy='30.9' r='2.9' fill='%239ec47a' opacity='0.12'/%3E%3Ccircle cx='188.9' cy='40.0' r='2.6' fill='%239ec47a' opacity='0.11'/%3E%3Ccircle cx='61.7' cy='98.0' r='3.4' fill='%239ec47a' opacity='0.13'/%3E%3Ccircle cx='72.3' cy='14.0' r='1.6' fill='%239ec47a' opacity='0.17'/%3E%3C/svg%3E");
+  --crack-3: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='120' viewBox='0 0 200 120' fill='none'%3E%3Ccircle cx='24.7' cy='95.6' r='2.5' fill='%239ec47a' opacity='0.12'/%3E%3Ccircle cx='151.5' cy='69.8' r='3.0' fill='%239ec47a' opacity='0.23'/%3E%3Ccircle cx='141.1' cy='88.6' r='2.0' fill='%239ec47a' opacity='0.09'/%3E%3Ccircle cx='173.2' cy='20.2' r='2.4' fill='%239ec47a' opacity='0.34'/%3E%3Ccircle cx='72.5' cy='35.2' r='2.0' fill='%239ec47a' opacity='0.12'/%3E%3Ccircle cx='146.0' cy='39.0' r='1.4' fill='%239ec47a' opacity='0.23'/%3E%3Ccircle cx='55.7' cy='26.6' r='1.2' fill='%239ec47a' opacity='0.29'/%3E%3Ccircle cx='77.5' cy='70.4' r='2.3' fill='%239ec47a' opacity='0.3'/%3E%3Ccircle cx='20.4' cy='73.9' r='3.0' fill='%239ec47a' opacity='0.14'/%3E%3Ccircle cx='87.8' cy='43.0' r='1.9' fill='%239ec47a' opacity='0.32'/%3E%3Ccircle cx='50.1' cy='84.7' r='1.3' fill='%239ec47a' opacity='0.28'/%3E%3C/svg%3E");
+  --crack-4: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='120' viewBox='0 0 200 120' fill='none'%3E%3Ccircle cx='81.0' cy='16.9' r='2.5' fill='%239ec47a' opacity='0.1'/%3E%3Ccircle cx='96.7' cy='42.5' r='2.7' fill='%239ec47a' opacity='0.1'/%3E%3Ccircle cx='186.0' cy='15.5' r='1.3' fill='%239ec47a' opacity='0.25'/%3E%3Ccircle cx='189.1' cy='97.6' r='3.0' fill='%239ec47a' opacity='0.1'/%3E%3Ccircle cx='44.5' cy='38.6' r='1.7' fill='%239ec47a' opacity='0.11'/%3E%3Ccircle cx='64.0' cy='47.2' r='1.9' fill='%239ec47a' opacity='0.29'/%3E%3Ccircle cx='161.5' cy='22.0' r='2.3' fill='%239ec47a' opacity='0.26'/%3E%3Ccircle cx='14.5' cy='106.2' r='2.4' fill='%239ec47a' opacity='0.19'/%3E%3Ccircle cx='82.4' cy='101.8' r='2.4' fill='%239ec47a' opacity='0.18'/%3E%3Ccircle cx='183.4' cy='27.1' r='2.2' fill='%239ec47a' opacity='0.32'/%3E%3Ccircle cx='162.3' cy='89.0' r='3.1' fill='%239ec47a' opacity='0.1'/%3E%3Ccircle cx='131.8' cy='60.6' r='3.4' fill='%239ec47a' opacity='0.33'/%3E%3Ccircle cx='80.7' cy='92.1' r='2.0' fill='%239ec47a' opacity='0.17'/%3E%3Ccircle cx='140.3' cy='99.8' r='2.9' fill='%239ec47a' opacity='0.11'/%3E%3Ccircle cx='20.1' cy='106.1' r='2.4' fill='%239ec47a' opacity='0.22'/%3E%3Ccircle cx='137.2' cy='106.1' r='2.8' fill='%239ec47a' opacity='0.23'/%3E%3Ccircle cx='91.8' cy='79.7' r='2.8' fill='%239ec47a' opacity='0.22'/%3E%3C/svg%3E");
+  --crack-5: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='120' viewBox='0 0 200 120' fill='none'%3E%3Ccircle cx='87.9' cy='83.4' r='2.4' fill='%239ec47a' opacity='0.2'/%3E%3Ccircle cx='160.5' cy='31.4' r='3.3' fill='%239ec47a' opacity='0.21'/%3E%3Ccircle cx='26.2' cy='84.7' r='1.7' fill='%239ec47a' opacity='0.33'/%3E%3Ccircle cx='133.8' cy='29.1' r='3.3' fill='%239ec47a' opacity='0.15'/%3E%3Ccircle cx='183.4' cy='8.6' r='1.9' fill='%239ec47a' opacity='0.24'/%3E%3Ccircle cx='59.0' cy='42.8' r='1.4' fill='%239ec47a' opacity='0.23'/%3E%3Ccircle cx='163.8' cy='39.7' r='2.7' fill='%239ec47a' opacity='0.21'/%3E%3Ccircle cx='136.6' cy='111.5' r='2.4' fill='%239ec47a' opacity='0.16'/%3E%3C/svg%3E");
+  --crack-6: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='120' viewBox='0 0 200 120' fill='none'%3E%3Ccircle cx='9.6' cy='39.7' r='2.8' fill='%239ec47a' opacity='0.3'/%3E%3Ccircle cx='172.8' cy='109.1' r='1.6' fill='%239ec47a' opacity='0.13'/%3E%3Ccircle cx='105.0' cy='75.6' r='1.6' fill='%239ec47a' opacity='0.27'/%3E%3Ccircle cx='58.5' cy='78.6' r='2.6' fill='%239ec47a' opacity='0.15'/%3E%3Ccircle cx='86.1' cy='79.2' r='2.4' fill='%239ec47a' opacity='0.14'/%3E%3Ccircle cx='180.6' cy='43.9' r='1.9' fill='%239ec47a' opacity='0.09'/%3E%3Ccircle cx='182.5' cy='80.4' r='2.7' fill='%239ec47a' opacity='0.2'/%3E%3Ccircle cx='42.8' cy='9.4' r='2.4' fill='%239ec47a' opacity='0.29'/%3E%3Ccircle cx='190.2' cy='17.8' r='1.3' fill='%239ec47a' opacity='0.08'/%3E%3Ccircle cx='36.3' cy='86.3' r='2.7' fill='%239ec47a' opacity='0.29'/%3E%3Ccircle cx='79.1' cy='25.7' r='3.1' fill='%239ec47a' opacity='0.34'/%3E%3Ccircle cx='29.7' cy='14.0' r='1.4' fill='%239ec47a' opacity='0.15'/%3E%3Ccircle cx='129.0' cy='80.1' r='1.7' fill='%239ec47a' opacity='0.11'/%3E%3Ccircle cx='106.6' cy='109.8' r='3.4' fill='%239ec47a' opacity='0.08'/%3E%3Ccircle cx='28.7' cy='11.9' r='2.4' fill='%239ec47a' opacity='0.19'/%3E%3C/svg%3E");
+  --crack: var(--crack-1);
+}
+
+/* the plate: background lives here, never on the element */
+html.materialyou body .neo-panel::before,
+html.materialyou body [data-neo-card="true"]::before,
+html.materialyou body .auth-card::before,
+html.materialyou main [class*="rounded-[var(--r-card)]"]:not(input):not(select):not(textarea)::before {
+  content: "" !important;
+  display: block !important;
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: -1 !important;
+  border-radius: 0 !important;
+  background-color: var(--md-surface, #ffffff) !important;
+  background-image: var(--crack), var(--panel-plate) !important;
+  background-size: 200px 120px, auto !important;
+  background-position: 0 0, 0 0 !important;
+  background-repeat: repeat, no-repeat !important;
+  clip-path: var(--plate-a) !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+  pointer-events: none !important;
+  transition: background-image .3s ease, clip-path .3s ease !important;
+}
+
+/* stagger the cut so a grid never repeats the same silhouette */
+html.materialyou body .neo-panel:nth-child(even)::before,
+html.materialyou body [data-neo-card="true"]:nth-child(even)::before,
+html.materialyou main [class*="rounded-[var(--r-card)]"]:nth-child(even)::before {
+  clip-path: var(--plate-b) !important;
+  background-position: left 0 bottom 0, 0 0 !important;
+}
+
+/* element: stripped to a bare shell */
+html.materialyou body .neo-panel,
+html.materialyou body [data-neo-card="true"],
+html.materialyou body .auth-card,
+html.materialyou main [class*="rounded-[var(--r-card)]"]:not(input):not(select):not(textarea) {
+  position: relative !important;
+  isolation: isolate !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+
+/* hover: the crack brightens, plate warms up — no lift, no shadow */
+html.materialyou body .neo-panel:hover::before,
+html.materialyou body [data-neo-card="true"]:hover::before,
+html.materialyou body .auth-card:hover::before,
+html.materialyou main [class*="rounded-[var(--r-card)]"]:hover::before {
+  filter: brightness(1.015) saturate(1.03);
+}
+html.materialyou.dark body .neo-panel:hover::before,
+html.materialyou.dark body [data-neo-card="true"]:hover::before,
+html.materialyou.dark body .auth-card:hover::before,
+html.materialyou.dark main [class*="rounded-[var(--r-card)]"]:hover::before {
+  filter: brightness(1.06) saturate(1.04);
+}
+
+/* inner insets keep their own plate but with a smaller cut, no stroke */
+html.materialyou body .neo-panel .neo-panel::before,
+html.materialyou body .neo-inset::before,
+html.materialyou body .card-soft::before {
+  --plate-a: polygon(0 12px, 12px 0, calc(100% - 12px) 0, 100% 12px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px));
+  --plate-b: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
+  background-image: var(--v2-flat-inset) !important;
+  background-size: auto !important;
+  background-position: 0 0 !important;
+}
+html.materialyou body .neo-inset,
+html.materialyou body .card-soft {
+  position: relative !important;
+  isolation: isolate !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+
+/* ---------------------------------------------------------------
+   THE BANNER — a cut slab, not a rounded pill. Chamfered on the
+   top-left and bottom-right with a stepped bite out of the right
+   edge, plus a fracture that follows the cut. Pure 2D.
+   --------------------------------------------------------------- */
+html.materialyou main .v2-banner {
+  position: relative !important;
+  isolation: isolate !important;
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  padding: 20px 24px 20px 24px !important;
+  margin-bottom: var(--v2-gap) !important;
+  overflow: visible !important;
+}
+html.materialyou main .v2-banner::before {
+  content: "" !important;
+  display: block !important;
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: -1 !important;
+  background-color: #ffffff !important;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='180' viewBox='0 0 220 180' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M220 4L176 26L160 14L136 44L108 52L100 82L68 96L56 126L20 148L0 176' stroke='%236f9a48' stroke-width='1.2' opacity='.42'/%3E%3Cpath d='M176 26L168 56L142 66' stroke='%236f9a48' stroke-width='1' opacity='.3'/%3E%3Cpath d='M136 44L126 20' stroke='%236f9a48' stroke-width='1' opacity='.24'/%3E%3C/svg%3E"),
+    var(--v2-flat-banner) !important;
+  background-size: 200px 120px, auto !important;
+  background-position: 0 0, 0 0 !important;
+  background-repeat: repeat, no-repeat !important;
+  clip-path: polygon(0 0, calc(100% - var(--cut-b)) 0, 100% var(--cut-b), 100% 38%, calc(100% - 8px) 41%, 100% 44%, 100% 100%, 24px 100%, 0 calc(100% - 24px)) !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+  pointer-events: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+/* the banner gets one fracture tick along the cut, drawn as a hairline */
+html.materialyou main .v2-banner::after {
+  content: "" !important;
+  display: block !important;
+  position: absolute !important;
+  top: 0 !important;
+  right: 0 !important;
+  width: var(--cut-b) !important;
+  height: var(--cut-b) !important;
+  border-radius: 0 !important;
+  background-image: radial-gradient(circle at 34% 30%, var(--fracture-ink) 0 2.2px, transparent 2.8px), radial-gradient(circle at 72% 62%, var(--fracture-ink) 0 1.4px, transparent 1.9px), radial-gradient(circle at 46% 84%, var(--fracture-ink) 0 1.1px, transparent 1.6px) !important;
+  background-color: transparent !important;
+  background-repeat: no-repeat !important;
+  opacity: .55 !important;
+  pointer-events: none !important;
+  z-index: 0 !important;
+}
+
+/* ---------------------------------------------------------------
+   TEXT INTEGRITY — nothing gets sliced, clipped or wrapped wrong
+   --------------------------------------------------------------- */
+html.materialyou main :is(h1, h2, h3, h4, h5, h6, p, span, label, li, td, th, dd, dt, small, a, button, div) {
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: none;
+}
+html.materialyou main :is(h1, h2, h3, h4, h5, h6) { text-wrap: balance; }
+html.materialyou main p { text-wrap: pretty; }
+
+/* kill every clamp + ellipsis: full text always visible */
+html.materialyou main :is(.truncate, [class*="truncate"]):not(input):not(select):not(textarea) {
+  overflow: visible !important;
+  text-overflow: clip !important;
+  white-space: normal !important;
+  max-width: none !important;
+}
+html.materialyou main [class*="line-clamp-"] {
+  -webkit-line-clamp: unset !important;
+  line-clamp: unset !important;
+  -webkit-box-orient: initial !important;
+  overflow: visible !important;
+  max-height: none !important;
+}
+/* mono/code blobs wrap instead of scrolling out of the card */
+html.materialyou main :is(pre, code, .neo-code, [class*="font-mono"]) {
+  white-space: pre-wrap !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+}
+/* flex children shrink instead of forcing their parent to clip */
+html.materialyou main :is(.neo-panel, [data-neo-card="true"], .v2-banner) :is(div, span, p, h1, h2, h3, h4) {
+  min-width: 0;
+}
+
+
+/* compact tool buttons: icon + long label must never be clipped */
+html.materialyou main :is(button, a.neo-button)[class~="h-9"],
+html.materialyou main :is(button, a)[class*="h-9"][class*="neo-button"] {
+  padding-inline: 6px !important;
+  gap: 2px !important;
+  letter-spacing: 0 !important;
+}
+html.materialyou main :is(button, a.neo-button)[class~="h-9"] {
+  font-size: 11.5px !important;
+}
+html.materialyou main :is(button, a)[class*="neo-button"] > span:first-child.material-symbols-outlined {
+  flex: 0 0 auto;
+}
+
+
+/* v6 hard-lock: id-level specificity so no earlier card rule can repaint
+   the shell (a white fill on the element would cover the fractured plate) */
+html.materialyou body .neo-panel:not(#nx1):not(#nx2):not(#nx3),
+html.materialyou body [data-neo-card="true"]:not(#nx1):not(#nx2):not(#nx3),
+html.materialyou body .auth-card:not(#nx1):not(#nx2):not(#nx3),
+html.materialyou main .v2-banner:not(#nx1):not(#nx2):not(#nx3),
+html.materialyou main [class*="rounded-[var(--r-card)]"]:not(input):not(select):not(textarea):not(#nx1):not(#nx2):not(#nx3) {
+  background-color: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  position: relative !important;
+  isolation: isolate !important;
+  overflow: visible !important;
+}
+
+html.materialyou body .neo-panel:not(#nx1):not(#nx2):not(#nx3)::before,
+html.materialyou body [data-neo-card="true"]:not(#nx1):not(#nx2):not(#nx3)::before,
+html.materialyou body .auth-card:not(#nx1):not(#nx2):not(#nx3)::before,
+html.materialyou main .v2-banner:not(#nx1):not(#nx2):not(#nx3)::before,
+html.materialyou main [class*="rounded-[var(--r-card)]"]:not(input):not(select):not(textarea):not(#nx1):not(#nx2):not(#nx3)::before {
+  content: "" !important;
+  display: block !important;
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: -1 !important;
+  background-color: var(--md-surface, #ffffff) !important;
+  background-image: var(--crack), var(--panel-plate) !important;
+  background-size: 200px 120px, auto !important;
+  background-position: 0 0, 0 0 !important;
+  background-repeat: repeat, no-repeat !important;
+  clip-path: var(--plate-a) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  opacity: 1 !important;
+  filter: none !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+  pointer-events: none !important;
+}
+
+/* the banner plate: wider chamfer + stepped bite on the right edge */
+html.materialyou main .v2-banner:not(#nx1):not(#nx2):not(#nx3)::before {
+  background-image: var(--crack), var(--v2-flat-banner) !important;
+  background-size: 200px 120px, auto !important;
+  background-position: 0 0, 0 0 !important;
+  clip-path: polygon(0 0, calc(100% - var(--cut-b)) 0, 100% var(--cut-b), 100% 38%, calc(100% - 8px) 41%, 100% 44%, 100% 100%, 24px 100%, 0 calc(100% - 24px)) !important;
+}
+
+/* alternating silhouette */
+html.materialyou body .neo-panel:nth-child(even):not(#nx1):not(#nx2):not(#nx3)::before,
+html.materialyou body [data-neo-card="true"]:nth-child(even):not(#nx1):not(#nx2):not(#nx3)::before,
+html.materialyou main [class*="rounded-[var(--r-card)]"]:nth-child(even):not(#nx1):not(#nx2):not(#nx3)::before {
+  clip-path: var(--plate-b) !important;
+  background-position: left 0 bottom 0, 0 0 !important;
+}
+
+
+/* v6b: the big hero / composer / info sheets that use their own radii */
+html.materialyou main [class*="rounded-[26px]"]:not(button):not(a):not(input):not(select):not(textarea):not(#nx4):not(#nx5):not(#nx6),
+html.materialyou main [class*="rounded-xl"][class*="bg-black/"]:not(button):not(a):not(input):not(select):not(textarea):not(#nx4):not(#nx5):not(#nx6) {
+  background-color: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  position: relative !important;
+  isolation: isolate !important;
+  overflow: visible !important;
+}
+
+html.materialyou main [class*="rounded-[26px]"]:not(button):not(a):not(input):not(select):not(textarea):not(#nx4):not(#nx5):not(#nx6)::before,
+html.materialyou main [class*="rounded-xl"][class*="bg-black/"]:not(button):not(a):not(input):not(select):not(textarea):not(#nx4):not(#nx5):not(#nx6)::before {
+  content: "" !important;
+  display: block !important;
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: -1 !important;
+  background-color: var(--md-surface, #ffffff) !important;
+  background-image: var(--crack), var(--panel-plate) !important;
+  background-size: 200px 120px, auto !important;
+  background-position: 0 0, 0 0 !important;
+  background-repeat: repeat, no-repeat !important;
+  clip-path: var(--plate-a) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  opacity: 1 !important;
+  pointer-events: none !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+
+/* corner decoration clip layer: decorative circles must never paint outside the card */
+html.materialyou main .v2-corner-clip {
+  position: absolute !important;
+  inset: 0 !important;
+  overflow: hidden !important;
+  border-radius: inherit !important;
+  pointer-events: none !important;
+  z-index: 0 !important;
+  background: none !important;
+  border: 0 !important;
+}
+html.materialyou main .v2-corner-clip::before,
+html.materialyou main .v2-corner-clip::after { content: none !important; display: none !important; }

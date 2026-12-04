@@ -31,7 +31,7 @@ export async function POST(request) {
       );
     }
 
-    // Neobrutalism is the single locked site-wide design system.
+    // Material You is the single locked site-wide design system.
     await updateSettings({ theme: "materialyou" });
     return NextResponse.json({ theme: "materialyou", ok: true });
   } catch (error) {

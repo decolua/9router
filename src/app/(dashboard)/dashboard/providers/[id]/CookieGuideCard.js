@@ -43,7 +43,7 @@ export default function CookieGuideCard({ providerId, website }) {
   };
 
   return (
-    <div className="rounded-[var(--r-card)] border-2 border-border bg-surface-2/40 p-3" data-cookie-guide={providerId}>
+    <div className="rounded-[var(--r-card)] bg-surface-2/40 p-3" data-cookie-guide={providerId}>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}

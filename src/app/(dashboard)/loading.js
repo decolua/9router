@@ -11,22 +11,22 @@ export default function DashboardLoading() {
       className="animate-pulse mx-auto w-full max-w-[1280px] px-4 py-6 sm:px-6"
     >
       <div className="mb-6 flex items-center gap-3">
-        <div className="h-2.5 w-24 rounded-sm bg-[var(--neo-ink)]/25" />
-        <div className="h-2.5 w-10 rounded-sm bg-[var(--neo-ink)]/15" />
+        <div className="h-2.5 w-24 rounded-sm bg-[var(--md-on-surface)]/25" />
+        <div className="h-2.5 w-10 rounded-sm bg-[var(--md-on-surface)]/15" />
       </div>
 
-      <div className="mb-5 h-[92px] w-full rounded-[4px] border-2 border-[var(--neo-ink)]/30 bg-[var(--md-primary-container)]/35" />
+      <div className="mb-5 h-[92px] w-full rounded-[12px] bg-[var(--md-primary-container)]/35" />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {[0, 1, 2, 3, 4, 5].map((i) => (
           <div
             key={i}
-            className="rounded-[4px] border-2 border-[var(--neo-ink)]/25 bg-white/60 p-4"
+            className="rounded-[12px] bg-white/60 p-4"
           >
-            <div className="mb-3 h-2.5 w-20 rounded-sm bg-[var(--neo-ink)]/25" />
-            <div className="mb-2 h-2 w-full rounded-sm bg-[var(--neo-ink)]/12" />
-            <div className="mb-2 h-2 w-4/5 rounded-sm bg-[var(--neo-ink)]/12" />
-            <div className="h-2 w-2/3 rounded-sm bg-[var(--neo-ink)]/12" />
+            <div className="mb-3 h-2.5 w-20 rounded-sm bg-[var(--md-on-surface)]/25" />
+            <div className="mb-2 h-2 w-full rounded-sm bg-[var(--md-on-surface)]/12" />
+            <div className="mb-2 h-2 w-4/5 rounded-sm bg-[var(--md-on-surface)]/12" />
+            <div className="h-2 w-2/3 rounded-sm bg-[var(--md-on-surface)]/12" />
           </div>
         ))}
       </div>

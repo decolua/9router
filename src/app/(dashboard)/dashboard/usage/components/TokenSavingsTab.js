@@ -78,7 +78,7 @@ function DailyBars({ daily, peak }) {
                   <div
                     className={
                       d.savedTokens > 0
-                        ? `w-full rounded-[3px] ${isPeak ? "bg-emerald-400" : "bg-emerald-500/55"} group-hover:bg-emerald-400`
+                        ? `w-full rounded-[12px] ${isPeak ? "bg-emerald-400" : "bg-emerald-500/55"} group-hover:bg-emerald-400`
                         : "w-full rounded-full bg-border"
                     }
                     style={{ height: d.savedTokens > 0 ? `max(3px, ${height}%)` : "2px" }}

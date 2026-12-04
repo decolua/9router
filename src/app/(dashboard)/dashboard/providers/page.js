@@ -18,7 +18,6 @@ import { OAUTH_PROVIDERS, APIKEY_PROVIDERS } from "@/shared/constants/config";
 import {
   FREE_PROVIDERS,
   UNAUTH_PROVIDERS,
-  FREE_TIER_PROVIDERS,
   WEB_COOKIE_PROVIDERS,
   OPENAI_COMPATIBLE_PREFIX,
   ANTHROPIC_COMPATIBLE_PREFIX,
@@ -331,7 +330,7 @@ export default function ProvidersPage() {
       id: node.id,
       name: node.name || "OpenAI Compatible",
       brand: node.brand,
-      color: (node.brand === "moonshot" || /moonshot|kimi/i.test(node.name || "")) ? "#6366F1" : "#10A37F",
+      color: (node.brand === "moonshot" || /moonshot|kimi/i.test(node.name || "")) ? "#386a20" : "#10A37F",
       textIcon: "OC",
       apiType: node.apiType,
       logo: node.logo,
@@ -363,7 +362,7 @@ export default function ProvidersPage() {
     // registry entry omits authModes (e.g. cf, byteplus, ollama,
     // vertex) - otherwise their apikey connections are invisible on the grid card.
     if (!Array.isArray(modes)) {
-      return key in FREE_TIER_PROVIDERS || key in APIKEY_PROVIDERS
+      return key in APIKEY_PROVIDERS
         ? ["oauth", "apikey", "api_key"]
         : "oauth";
     }
@@ -386,37 +385,6 @@ export default function ProvidersPage() {
       matchSearch(info.name) &&
       matchStatus(getProviderStats(key, dualAuthTypes(info, key)), info.noAuth),
   );
-  const freeEntries = Object.entries(FREE_PROVIDERS)
-    .filter(
-      ([key, info]) =>
-        !info.hidden &&
-        !(key in UNAUTH_PROVIDERS) &&
-        matchSearch(info.name) &&
-        matchStatus(getProviderStats(key, dualAuthTypes(info, key)), info.noAuth),
-    )
-    .sort(([, a], [, b]) => (b.noAuth ? 1 : 0) - (a.noAuth ? 1 : 0));
-  // Free Tier cards may be oauth-only (e.g. kimchi) or dual-auth, so count via
-  // dualAuthTypes per provider instead of a fixed "apikey" - otherwise oauth
-  // connections are invisible here (mismatch with the detail page).
-  const freeTierEntries = Object.entries(FREE_TIER_PROVIDERS)
-    .filter(
-      ([key, info]) =>
-        !info.hidden &&
-        matchSearch(info.name) &&
-        (info.serviceKinds ?? ["llm"]).includes("llm") &&
-        matchStatus(getProviderStats(key, dualAuthTypes(info, key)), info.noAuth),
-    )
-    .sort(([ka, a], [kb, b]) => {
-      const pa = a.priority ?? 999;
-      const pb = b.priority ?? 999;
-      if (pa !== pb) return pa - pb;
-      const noAuthDiff = (b.noAuth ? 1 : 0) - (a.noAuth ? 1 : 0);
-      if (noAuthDiff !== 0) return noAuthDiff;
-      const ca = getProviderStats(ka, dualAuthTypes(a, ka)).connected > 0 ? 0 : 1;
-      const cb = getProviderStats(kb, dualAuthTypes(b, kb)).connected > 0 ? 0 : 1;
-      if (ca !== cb) return ca - cb;
-      return (a.name || "").localeCompare(b.name || "");
-    });
   const webCookieEntries = Object.entries(WEB_COOKIE_PROVIDERS)
     .filter(
       ([key, info]) =>
@@ -457,8 +425,7 @@ export default function ProvidersPage() {
 
   const hasAnyResult =
     oauthEntries.length > 0 ||
-    freeEntries.length > 0 ||
-    freeTierEntries.length > 0 ||
+    unauthEntries.length > 0 ||
     webCookieEntries.length > 0 ||
     apikeyEntries.length > 0 ||
     compatibleProviders.length > 0 ||
@@ -468,11 +435,11 @@ export default function ProvidersPage() {
     <PageShell className="provider-surface">
       <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[minmax(17rem,0.85fr)_minmax(0,3fr)] lg:items-start">
         <aside className="flex min-w-0 flex-col gap-5">
-      <div className="neo-panel rounded-[var(--r-card)] border-2 border-text-main bg-surface p-4 shadow-[var(--elev-1)]">
+      <div className="neo-panel rounded-[var(--r-card)] bg-surface p-4 shadow-[var(--elev-1)]">
         <p className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-primary">UPSTREAMS / 02</p>
         <p className="mt-1 text-sm leading-relaxed text-text-muted">Manage provider connections, availability and custom endpoints.</p>
       </div>
-      <div className="flex items-center justify-between gap-3 neo-panel rounded-[var(--r-card)] border-2 border-text-main bg-surface p-4 shadow-[var(--elev-1)]">
+      <div className="flex items-center justify-between gap-3 neo-panel rounded-[var(--r-card)] bg-surface p-4 shadow-[var(--elev-1)]">
         <span className="text-xs font-bold uppercase tracking-wide">Connection status</span>
         <select
           value={statusFilter}
@@ -500,7 +467,7 @@ export default function ProvidersPage() {
       )}
 
       {/* Custom Providers (OpenAI/Anthropic/MoonshotAI Compatible) - dynamic */}
-      <div className="flex flex-col gap-4 neo-panel rounded-[var(--r-card)] border-2 border-text-main bg-surface p-4 shadow-[var(--elev-1)]">
+      <div className="flex flex-col gap-4 neo-panel rounded-[var(--r-card)] bg-surface p-4 shadow-[var(--elev-1)]">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between lg:items-stretch lg:flex-col">
           <h2 className="min-w-0 break-words text-lg sm:text-xl font-semibold leading-tight">
             Custom Providers (OpenAI/<wbr />Anthropic/<wbr />MoonshotAI)
@@ -629,73 +596,6 @@ export default function ProvidersPage() {
                 stats={getProviderStats(key, unauthAuthTypes)}
                 authType="free"
                 onToggle={(active) => handleToggleProvider(key, unauthAuthTypes, active)}
-              />
-            );
-          })}
-        </div>
-      </div>
-      )}
-
-      {/* Free Tier Providers */}
-      {(freeEntries.length > 0 || freeTierEntries.length > 0) && (
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-3 border-b-2 border-black pb-3 sm:flex-row sm:items-center sm:justify-between">
-          <h2 className="text-lg sm:text-xl font-semibold flex items-center gap-2 leading-tight">
-            Free Tier Providers
-          </h2>
-          <button
-            onClick={() => handleBatchTest("free")}
-            disabled={!!testingMode}
-            className={`flex h-8 w-full items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors sm:w-auto ${
-              testingMode === "free"
-                ? "bg-primary/20 border-primary/40 text-primary animate-pulse"
-                : "bg-bg border-border text-text-muted hover:text-text-main hover:border-primary/40"
-            }`}
-            title="Test all Free connections"
-            aria-label="Test all Free provider connections"
-          >
-            <span
-              className={`material-symbols-outlined text-[14px]${testingMode === "free" ? " animate-spin" : ""}`}
-            >
-              play_circle
-            </span>
-            Test All
-          </button>
-        </div>
-        <div className="grid grid-cols-1 auto-rows-fr gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
-          {freeEntries.map(([key, info]) => {
-            // Dual-auth (e.g. kiro): count/toggle oauth + apikey/api_key so the
-            // card total matches the provider detail page.
-            const freeAuthTypes = dualAuthTypes(info, key);
-            return (
-              <ProviderCard
-                key={key}
-                providerId={key}
-                provider={info}
-                stats={getProviderStats(key, freeAuthTypes)}
-                authType="free"
-                opencodeInstalled={opencodeInstalled}
-                cliMode={opencodeCliMode}
-                onOpenLaneModal={key === "opencode" ? () => {
-                  setSelectedLaneMode(opencodeCliMode);
-                  setLaneBannerOpen(true);
-                } : null}
-                onToggle={(active) =>
-                  handleToggleProvider(key, freeAuthTypes, active)
-                }
-              />
-            );
-          })}
-          {freeTierEntries.map(([key, info]) => {
-            const freeAuthTypes = dualAuthTypes(info, key);
-            return (
-              <ApiKeyProviderCard
-                key={key}
-                providerId={key}
-                provider={info}
-                stats={getProviderStats(key, freeAuthTypes)}
-                authType={Array.isArray(freeAuthTypes) ? (freeAuthTypes[0] ?? "apikey") : freeAuthTypes}
-                onToggle={(active) => handleToggleProvider(key, freeAuthTypes, active)}
               />
             );
           })}
@@ -897,12 +797,12 @@ export default function ProvidersPage() {
           className="fixed inset-0 z-50 flex items-start justify-center px-3 pt-[6vh] sm:pt-[10vh]"
           onClick={() => setTestResults(null)}
         >
-          <div className="absolute inset-0 bg-scrim " />
+          <div className="absolute inset-0 bg-scrim" />
           <div
             className="relative bg-surface border border-border rounded-xl w-full max-w-[600px] max-h-[86vh] sm:max-h-[80vh] overflow-y-auto shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="sticky top-0 z-10 flex items-center justify-between px-5 py-3 border-b border-border bg-surface/95  rounded-t-xl">
+            <div className="sticky top-0 z-10 flex items-center justify-between px-5 py-3 border-b border-border bg-surface/95 rounded-t-xl">
               <h3 className="font-semibold">Test Results</h3>
               <button
                 onClick={() => setTestResults(null)}

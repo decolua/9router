@@ -8,7 +8,7 @@ export default {
     textIcon: "TT",
     website: "https://github.com/neonbjb/tortoise-tts"
   },
-  category: "freeTier",
+  category: "free",
   authType: "none",
   serviceKinds: [
     "tts"

@@ -85,11 +85,8 @@ export default function BellMenu({ open, onClose, triggerRef, label, header, chi
         aria-label={label}
         className={cn(
           "fixed z-50 flex flex-col overflow-hidden slide-in-top",
-          // Same object language as the changelog dialog: a sheet of paper with
-          // an ink outline and a hard offset shadow. A hairline-bordered card
-          // floating on a 12px blur read as a different UI from everything
-          // else on the page.
-          "rounded-[3px] border-2 border-text-main bg-surface shadow-[6px_6px_0_var(--neo-ink)]"
+          // M3 sheet: tonal container, hairline outline, no drop shadow.
+          "md-sheet rounded-[16px] bg-[var(--md-surface-container)]"
         )}
         style={{ left: pos.left, top: pos.top, width: pos.width, maxHeight: pos.maxHeight }}
       >

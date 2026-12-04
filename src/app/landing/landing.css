@@ -51,8 +51,8 @@ html.materialyou .lp2-cta span {
   color: var(--md-on-primary-container) !important;
 }
 html.materialyou .lp2-ink {
-  background: #1b1622 !important;
-  color: #f1ecf7 !important;
+  background: #16200f !important;
+  color: #edf5e4 !important;
   border-radius: 26px;
   border: 0 !important;
 }
@@ -176,19 +176,19 @@ html.materialyou .lp2-navlink:hover {
 /* terminal ------------------------------------------------------ */
 html.materialyou .lp2-ink .lp2-code,
 html.materialyou .lp2-ink code {
-  color: #f1ecf7;
+  color: #edf5e4;
 }
 html.materialyou .lp2-ink .lp2-dim,
 html.materialyou .lp2-ink .lp2-dim * {
-  color: #b9aecb !important;
+  color: #a9bf9d !important;
 }
 html.materialyou .lp2-ink .lp2-accent,
 html.materialyou .lp2-ink .lp2-accent * {
-  color: #d3bcff !important;
+  color: #b9e39c !important;
 }
 html.materialyou .lp2-ink button {
   background: rgba(255, 255, 255, 0.1) !important;
-  color: #f1ecf7 !important;
+  color: #edf5e4 !important;
   border-radius: 12px !important;
   height: 32px;
   padding: 0 12px;

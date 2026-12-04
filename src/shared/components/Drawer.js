@@ -43,7 +43,7 @@ export default function Drawer({
     <div className="fixed inset-0 z-50">
       {/* Overlay */}
       <div
-        className="absolute inset-0  chrome-enter-overlay cursor-pointer"
+        className="absolute inset-0 chrome-enter-overlay cursor-pointer"
         style={{ backgroundColor: "var(--color-scrim)" }}
         onClick={onClose}
         aria-hidden="true"

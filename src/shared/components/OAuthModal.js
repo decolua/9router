@@ -971,7 +971,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
               {["freepi", "github", "gitlab"].includes(provider) && (
                 <div
                   data-account-switch-tip
-                  className="text-left text-xs text-text-main/80 neo-panel border-2 border-warning/60 bg-surface p-3 mb-4"
+                  className="text-left text-xs text-text-main/80 bg-[var(--md-warning-container)] bg-surface p-3 mb-4"
                 >
                   The provider reuses your current browser session: if it is already signed in to
                   another account, authorizing here links <b>that</b> account. To add a different
@@ -1023,7 +1023,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
             {successInfo?.reused && (
               <div
                 data-reused-notice
-                className="text-left text-xs text-text-main/80 neo-panel border-2 border-warning bg-surface p-3 mb-4"
+                className="text-left text-xs text-text-main/80 bg-[var(--md-warning-container)] bg-surface p-3 mb-4"
               >
                 This account was already linked, so the existing connection was updated instead of
                 adding a new one. If you meant to add a <b>different</b> account, the sign-in page

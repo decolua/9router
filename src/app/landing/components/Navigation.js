@@ -33,7 +33,7 @@ export default function Navigation() {
             priority
             unoptimized
           />
-          <span className="text-[17px] font-bold tracking-[-0.02em] text-[var(--neo-ink)]">
+          <span className="text-[17px] font-bold tracking-[-0.02em] text-[var(--md-on-surface)]">
             9Router
           </span>
         </button>

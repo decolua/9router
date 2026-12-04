@@ -6,8 +6,8 @@ import ThemeToggle from "../ThemeToggle";
 export default function AuthLayout({ children }) {
   return (
     <div className="min-h-screen flex flex-col relative bg-bg transition-colors duration-500 overflow-x-hidden selection:bg-primary/20 selection:text-primary">
-      <div aria-hidden="true" className="fixed right-10 top-28 z-0 hidden size-24 rotate-6 border-2 border-[var(--neo-ink)] bg-[var(--md-primary-container)] shadow-[5px_5px_0_var(--neo-ink)] lg:block" />
-      <div aria-hidden="true" className="fixed bottom-16 left-8 z-0 hidden size-14 -rotate-6 border-2 border-[var(--neo-ink)] bg-[var(--md-secondary-container)] shadow-[4px_4px_0_var(--neo-ink)] lg:block" />
+      <div aria-hidden="true" className="fixed right-10 top-28 z-0 hidden size-24 rotate-6 bg-[var(--md-primary-container)] shadow-[var(--md-elev-2)] lg:block" />
+      <div aria-hidden="true" className="fixed bottom-16 left-8 z-0 hidden size-14 -rotate-6 bg-[var(--md-secondary-container)] shadow-[var(--md-elev-1)] lg:block" />
 
       <div className="absolute top-6 right-6 z-20">
         <ThemeToggle variant="card" />

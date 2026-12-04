@@ -1018,7 +1018,7 @@ export default function ProxyPoolsPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 icon="manage_search"
-                className="w-full"
+                className="md-search-shell flex-row items-center px-3"
               />
             </div>
             <div className="flex w-full items-center gap-1 overflow-x-auto rounded-lg bg-surface-2 p-1 sm:w-auto">

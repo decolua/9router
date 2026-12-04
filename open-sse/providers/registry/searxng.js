@@ -10,7 +10,7 @@ export default {
     textIcon: "SX",
     website: "https://docs.searxng.org"
   },
-  category: "freeTier",
+  category: "free",
   authType: "none",
   serviceKinds: [
     "webSearch"

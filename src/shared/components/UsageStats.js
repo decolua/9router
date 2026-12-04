@@ -95,7 +95,7 @@ function RecentRequests({ requests = [] }) {
       ) : (
         <div className="flex-1 overflow-y-auto custom-scrollbar">
           <table className="w-full border-collapse text-xs">
-            <thead className="sticky top-0 bg-surface/95  border-b border-border-subtle z-10">
+            <thead className="sticky top-0 bg-surface/95 border-b border-border-subtle z-10">
               <tr>
                 <th className="py-2.5 pl-3 pr-1 text-center font-semibold text-text-muted w-8" title="Status">
                   <span className="material-symbols-outlined text-xs leading-none select-none text-text-muted/60">fiber_manual_record</span>

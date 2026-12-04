@@ -48,7 +48,7 @@ export default function HeroSection() {
           One endpoint · every provider
         </span>
 
-        <h1 className="lp-t1 mt-7 text-[42px] font-bold leading-[1.02] tracking-[-0.045em] text-[var(--neo-ink)] sm:text-6xl md:text-[76px]">
+        <h1 className="lp-t1 mt-7 text-[42px] font-bold leading-[1.02] tracking-[-0.045em] text-[var(--md-on-surface)] sm:text-6xl md:text-[76px]">
           Every AI tool.
           <br />
           <span className="text-[var(--md-primary)]">One endpoint.</span>
@@ -88,7 +88,7 @@ export default function HeroSection() {
               Your unified endpoint
             </p>
             <div className="lp2-field mt-3 flex items-center justify-between gap-3 py-3 pl-4 pr-2">
-              <code className="truncate font-mono text-[13px] font-medium text-[var(--neo-ink)] md:text-sm">
+              <code className="truncate font-mono text-[13px] font-medium text-[var(--md-on-surface)] md:text-sm">
                 {endpoint}
               </code>
               <button

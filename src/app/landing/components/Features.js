@@ -20,7 +20,7 @@ export default function Features() {
       <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[0.78fr_1.22fr] lg:gap-14">
         <div className="lg:sticky lg:top-28 lg:self-start">
           <span className="lp2-eyebrow">Built to route</span>
-          <h2 className="lp-t2 mt-5 text-[32px] font-bold leading-[1.06] tracking-[-0.035em] text-[var(--neo-ink)] md:text-[42px]">
+          <h2 className="lp-t2 mt-5 text-[32px] font-bold leading-[1.06] tracking-[-0.035em] text-[var(--md-on-surface)] md:text-[42px]">
             Everything the router does, without the ceremony.
           </h2>
           <p className="mt-4 text-[15px] leading-relaxed text-[var(--md-on-surface-variant)]">
@@ -58,7 +58,7 @@ export default function Features() {
                 </span>
               </span>
               <div className="min-w-0">
-                <h3 className="lp-t3 text-[15.5px] font-semibold tracking-[-0.01em] text-[var(--neo-ink)]">
+                <h3 className="lp-t3 text-[15.5px] font-semibold tracking-[-0.01em] text-[var(--md-on-surface)]">
                   {title}
                 </h3>
                 <p className="mt-1 text-[13.5px] leading-relaxed text-[var(--md-on-surface-variant)]">

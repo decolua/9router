@@ -16,7 +16,7 @@ export default {
       apiKeyUrl: "https://platform.poolside.ai/api-keys",
     },
   },
-  category: "freeTier",
+  category: "apikey",
   authType: "apikey",
   authModes: ["apikey"],
   transport: {

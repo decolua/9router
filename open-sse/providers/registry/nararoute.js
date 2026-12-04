@@ -3,7 +3,7 @@ export default {
   priority: 55,
   hasFree: true,
   alias: "nararoute",
-  category: "freeTier",
+  category: "apikey",
   authType: "apikey",
   authModes: ["apikey"],
   display: {

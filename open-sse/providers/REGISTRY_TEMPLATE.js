@@ -19,7 +19,7 @@ export default {
   alias: "ex",                   // short key for PROVIDER_MODELS (defaults to id if omitted).
   aliases: ["example-ai"],       // optional extra lookup tokens.
   uiAlias: "ex",                 // optional UI badge token.
-  category: "apikey",            // REQUIRED. "apikey" | "oauth" | "freeTier" | ...
+  category: "apikey",            // REQUIRED. "apikey" | "oauth" | "free"
 
   // ── auth hints (only when relevant) ──────────────────────────────────────
   authType: "apikey",            // "apikey" | "oauth".

@@ -37,7 +37,7 @@ export default function Footer() {
                 className="size-9 object-contain"
                 unoptimized
               />
-              <span className="text-[19px] font-bold tracking-[-0.02em] text-[var(--neo-ink)]">
+              <span className="text-[19px] font-bold tracking-[-0.02em] text-[var(--md-on-surface)]">
                 9Router
               </span>
             </a>
@@ -57,7 +57,7 @@ export default function Footer() {
                   <li key={label}>
                     <a
                       href={href}
-                      className="text-[13.5px] font-medium text-[var(--neo-ink)] opacity-80 transition-opacity hover:opacity-100"
+                      className="text-[13.5px] font-medium text-[var(--md-on-surface)] opacity-80 transition-opacity hover:opacity-100"
                       {...(href.startsWith("http")
                         ? { target: "_blank", rel: "noopener noreferrer" }
                         : {})}

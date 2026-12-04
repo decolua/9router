@@ -7,7 +7,7 @@ export function ThemeProvider({ children }) {
   const setServerTheme = useThemeStore((state) => state.setServerTheme);
 
   useEffect(() => {
-    // Reassert the single site-wide neobrutalist system after hydration.
+    // Reassert the single site-wide Material You system after hydration.
     applyTheme("materialyou");
     setServerTheme("materialyou", false);
   }, [setServerTheme]);

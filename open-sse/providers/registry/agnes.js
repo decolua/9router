@@ -17,7 +17,7 @@ export default {
       apiKeyUrl: "https://platform.agnes-ai.com",
     },
   },
-  category: "freeTier",
+  category: "apikey",
   authType: "apikey",
   transport: {
     baseUrl: "https://apihub.agnes-ai.com/v1/chat/completions",

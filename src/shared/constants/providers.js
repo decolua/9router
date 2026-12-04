@@ -49,10 +49,14 @@ const byCategory = (cat) => Object.fromEntries(
 );
 
 export const FREE_PROVIDERS = byCategory("free");
-export const FREE_TIER_PROVIDERS = byCategory("freeTier");
 
-// No-credential providers that live on their own shelf above the free tiers.
-export const UNAUTH_PROVIDER_IDS = ["mimocode", "opencode", "gfree"];
+// No-credential providers that live on their own shelf (formerly the "Free Tier"
+// group). Providers are filed under oauth/apikey/free by how they authenticate.
+export const UNAUTH_PROVIDER_IDS = [
+  "mimocode", "opencode", "gfree",
+  "dv", "mmfree", "oc2",
+  "coqui", "edgetts", "googletts", "localdevice", "searxng", "tortoise", "fpsearch",
+];
 export const UNAUTH_PROVIDERS = Object.fromEntries(
   UNAUTH_PROVIDER_IDS.filter((id) => FREE_PROVIDERS[id]).map((id) => [id, FREE_PROVIDERS[id]])
 );
@@ -111,7 +115,7 @@ export function isCustomEmbeddingProvider(providerId) {
 }
 
 // All providers (combined)
-export const AI_PROVIDERS = { ...FREE_PROVIDERS, ...FREE_TIER_PROVIDERS, ...OAUTH_PROVIDERS, ...APIKEY_PROVIDERS, ...WEB_COOKIE_PROVIDERS };
+export const AI_PROVIDERS = { ...FREE_PROVIDERS, ...OAUTH_PROVIDERS, ...APIKEY_PROVIDERS, ...WEB_COOKIE_PROVIDERS };
 
 // Auth methods
 export const AUTH_METHODS = {

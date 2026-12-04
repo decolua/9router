@@ -36,7 +36,7 @@ export default function GetStarted() {
         {/* steps */}
         <div>
           <span className="lp2-eyebrow">Setup · three steps</span>
-          <h2 className="lp-t2 mt-5 text-[32px] font-bold leading-[1.06] tracking-[-0.035em] text-[var(--neo-ink)] md:text-[42px]">
+          <h2 className="lp-t2 mt-5 text-[32px] font-bold leading-[1.06] tracking-[-0.035em] text-[var(--md-on-surface)] md:text-[42px]">
             From zero to routed in 30 seconds.
           </h2>
           <p className="mt-4 max-w-md text-[15px] leading-relaxed text-[var(--md-on-surface-variant)]">
@@ -50,7 +50,7 @@ export default function GetStarted() {
                   {number}
                 </span>
                 <div className="min-w-0">
-                  <h3 className="lp-t3 text-[16.5px] font-semibold tracking-[-0.01em] text-[var(--neo-ink)]">
+                  <h3 className="lp-t3 text-[16.5px] font-semibold tracking-[-0.01em] text-[var(--md-on-surface)]">
                     {title}
                   </h3>
                   <p className="mt-1.5 text-[13.5px] leading-relaxed text-[var(--md-on-surface-variant)]">

@@ -694,7 +694,7 @@ const METRIC_DEFS = [
   key: "tokens",
   label: "Fewest tokens",
   icon: "token",
-  color: "#a855f7",
+  color: "#4e9c2e",
   lowerIsBetter: true,
   value: (r) => (r.totalTokens ? r.totalTokens : null),
   format: (v) => String(v),

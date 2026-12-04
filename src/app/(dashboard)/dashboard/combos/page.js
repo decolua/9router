@@ -376,7 +376,7 @@ export default function CombosPage() {
     <div className="flex min-w-0 flex-col gap-5 px-1 sm:px-0 lg:grid lg:grid-cols-[minmax(17rem,0.85fr)_minmax(0,2fr)] lg:items-start">
       {/* Header */}
       <div className="contents">
-        <div className="min-w-0 neo-panel rounded-[var(--r-card)] border-2 border-text-main bg-surface p-4 shadow-[var(--elev-1)] lg:col-start-1 lg:row-start-1">
+        <div className="min-w-0 neo-panel rounded-[var(--r-card)] bg-surface p-4 shadow-[var(--elev-1)] lg:col-start-1 lg:row-start-1">
           <p className="mb-2 font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-primary">COMBO ROUTING / 01</p>
           <p className="mt-1 text-sm leading-relaxed text-text-muted">
             Group models under one name, then pick a strategy per combo:
@@ -392,8 +392,8 @@ export default function CombosPage() {
             {" "}Note: Cursor IDE itself often blocks built-in Composer / Grok from Override OpenAI Base URL (&quot;model does not support custom API&quot;); add them via Cursor&apos;s <span className="font-medium text-text-main">Add Custom Model</span> using the combo name, or pick a model Cursor allows through the custom endpoint.
           </p>
         </div>
-        <div className="flex w-full flex-col gap-2 neo-panel rounded-[var(--r-card)] border-2 border-text-main bg-surface p-4 shadow-[var(--elev-1)] sm:w-auto sm:items-stretch lg:col-start-2 lg:row-start-1">
-          <div className="relative w-full sm:w-64">
+        <div className="flex w-full flex-col gap-2 neo-panel rounded-[var(--r-card)] bg-surface p-4 shadow-[var(--elev-1)] sm:w-auto sm:items-stretch lg:col-start-2 lg:row-start-1">
+          <div className="md-search-shell relative w-full">
             <span className="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-text-muted">
               manage_search
             </span>
@@ -403,7 +403,7 @@ export default function CombosPage() {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search combos..."
               aria-label="Search combos"
-              className="w-full rounded-[10px] border border-transparent bg-surface-2 py-2 pl-10 pr-9 text-sm text-text-main transition-all duration-150 ease-out placeholder-text-muted/70 focus:border-brand-500/40 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
+              className="md-search-bare w-full pl-10 pr-9 text-sm text-text-main"
             />
             {searchQuery && (
               <button
@@ -448,7 +448,7 @@ export default function CombosPage() {
 
       {/* Combos List */}
       {combos.length === 0 ? (
-        <Card className="min-h-[220px] border-2 border-black shadow-[5px_5px_0_0_rgba(0,0,0,0.9)] lg:col-start-2 lg:row-start-2">
+        <Card className="min-h-[220px] shadow-[var(--md-elev-2)] lg:col-start-2 lg:row-start-2">
           <div className="text-center py-12">
             <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 text-primary mb-4">
               <span className="material-symbols-outlined text-[32px]">stacks</span>
@@ -551,8 +551,8 @@ export default function CombosPage() {
       )}
 
       {/* Capacity Adapter */}
-      <div className="flex min-w-0 flex-col gap-3 neo-panel rounded-[var(--r-card)] border-2 border-text-main bg-surface p-4 shadow-[var(--elev-1)] lg:col-start-1 lg:row-start-2">
-        <h2 className="font-mono text-sm font-black uppercase tracking-wide">Capacity Adapter</h2>
+      <div className="flex min-w-0 flex-col gap-3 neo-panel rounded-[var(--r-card)] bg-surface p-4 shadow-[var(--elev-1)] lg:col-start-1 lg:row-start-2">
+        <h2 className="font-mono text-sm font-semibold uppercase tracking-wide">Capacity Adapter</h2>
       <CapacityAdapterSection
         capacityAdapter={capacityAdapter}
         onChange={handleSetCapacityAdapter}
@@ -622,7 +622,7 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
   const comboCaps = aggregateComboCapabilities(combo.models, comboByName, getCaps);
 
   return (
-    <Card padding="sm" className={`min-h-[132px] border-2 border-black shadow-[4px_4px_0_0_rgba(0,0,0,0.9)] transition-transform hover:-translate-y-0.5 ${selected ? "bg-primary/[0.06] ring-2 ring-primary" : ""}`}>
+    <Card padding="sm" className={`min-h-[132px]  shadow-[var(--md-elev-1)] transition-transform hover:-translate-y-0.5 ${selected ? "bg-primary/[0.06] ring-2 ring-primary" : ""}`}>
       <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
           <label className="flex shrink-0 items-center pt-1 sm:pt-0 cursor-pointer" title="Select combo">
@@ -678,12 +678,12 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
             {/* Fusion: judge picker (Auto = first model) */}
             {isSmart && (
               <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2">
-                <span className="font-mono text-[10px] font-black uppercase tracking-[0.14em] text-text-muted">
+                <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-text-muted">
                   smart
                 </span>
                 <button
                   onClick={() => onSetStrategy({ sessionSticky: !sessionSticky })}
-                  className={`inline-flex items-center gap-1 rounded-[2px] border-2 border-text-main px-1.5 py-0.5 font-mono text-[10px] font-black uppercase tracking-[0.14em] shadow-[2px_2px_0_var(--neo-ink)] transition-transform hover:-translate-y-0.5 ${
+                  className={`inline-flex items-center gap-1 rounded-[10px]  px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] shadow-[var(--md-elev-1)] transition-transform hover:-translate-y-0.5 ${
                     sessionSticky ? "bg-[var(--md-secondary-container)] text-text-main" : "bg-surface text-text-muted"
                   }`}
                   title="Keep a conversation on the model the router picked for it"
@@ -691,7 +691,7 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
                   sticky {sessionSticky ? "on" : "off"}
                 </button>
                 <label
-                  className="inline-flex items-center gap-1 font-mono text-[10px] font-black uppercase tracking-[0.14em] text-text-muted"
+                  className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-text-muted"
                   title="Router confidence below this falls back to the first model"
                 >
                   conf
@@ -705,7 +705,7 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
                       const val = Number(e.target.value);
                       onSetStrategy({ confidenceThreshold: Number.isFinite(val) ? val : 0.8 });
                     }}
-                    className="w-14 rounded-[2px] border-2 border-text-main bg-surface px-1 py-0.5 font-mono text-[10px] font-black text-text-main shadow-[2px_2px_0_var(--neo-ink)] focus:outline-none"
+                    className="w-14 rounded-[10px] bg-surface px-1 py-0.5 font-mono text-[10px] font-semibold text-text-main shadow-[var(--md-elev-1)] focus:outline-none"
                   />
                 </label>
               </div>
@@ -853,7 +853,7 @@ function CapacityAdapterCap({ cap, entry, onChange, activeProviders, getCaps }) 
   };
 
   return (
-    <Card padding="sm" className={`min-h-[132px] border-2 border-black shadow-[4px_4px_0_0_rgba(0,0,0,0.9)] ${!enabled ? "opacity-50" : ""}`}>
+    <Card padding="sm" className={`min-h-[132px]  shadow-[var(--md-elev-1)] ${!enabled ? "opacity-50" : ""}`}>
       <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         {/* Master toggle + icon + label */}
         <div className="flex min-w-0 flex-1 items-start gap-2.5 sm:items-center">

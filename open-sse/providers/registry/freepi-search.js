@@ -12,7 +12,7 @@ export default {
     website: "https://freepi.ai/search",
     notice: { signupUrl: "https://freepi.ai" },
   },
-  category: "freeTier",
+  category: "free",
   authType: "none",
   noAuth: true,
   serviceKinds: ["webSearch"],

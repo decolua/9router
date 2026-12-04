@@ -40,6 +40,19 @@ export default function DashboardLayout({ children }) {
   const notifications = useNotificationStore((state) => state.notifications);
   const removeNotification = useNotificationStore((state) => state.removeNotification);
 
+  // Expose the active menu on <html data-page="…"> so the Material You
+  // stylesheet can give every section its own card flourish (shape,
+  // placement, tone, corner cut) instead of one repeated effect.
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const seg = (pathname || "/dashboard").split("/").filter(Boolean);
+    const page = seg[1] || "home";
+    document.documentElement.dataset.page = page;
+    return () => {
+      delete document.documentElement.dataset.page;
+    };
+  }, [pathname]);
+
   // Preload heavy usage charts in background when browser is idle
   useEffect(() => {
     const preload = () => {

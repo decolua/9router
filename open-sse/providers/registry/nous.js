@@ -28,7 +28,7 @@ const nous = {
       apiKeyUrl: "https://portal.nousresearch.com/api-keys",
     },
   },
-  category: "freeTier",
+  category: "oauth",
   authType: "oauth",
   authModes: ["oauth", "apikey"],
   hasOAuth: true,

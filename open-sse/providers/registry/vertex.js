@@ -17,7 +17,7 @@ export default {
       apiKeyUrl: "https://console.cloud.google.com/iam-admin/serviceaccounts",
     },
   },
-  category: "freeTier",
+  category: "apikey",
   transport: {
     baseUrl: "https://aiplatform.googleapis.com",
     format: "vertex",

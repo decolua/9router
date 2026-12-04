@@ -110,7 +110,7 @@ function ComboList({ combos }) {
                   const pid = typeof entry === "string" ? entry.split("/")[0] : "";
                   const p = AI_PROVIDERS[pid];
                   return (
-                    <div key={`${entry}-${i}`} title={p?.name || entry} className="flex size-6 items-center justify-center rounded-[2px] border-2 border-text-main bg-[#fff1bf] p-0.5">
+                    <div key={`${entry}-${i}`} title={p?.name || entry} className="flex size-6 items-center justify-center rounded-[10px] bg-[var(--md-secondary-container)] p-0.5">
                       <ProviderIcon
                         src={`/providers/v10/${pid}.png`}
                         alt={p?.name || pid}
@@ -184,7 +184,7 @@ export default function MediaProviderKindPage() {
   const customProviders = customNodes.map((n) => ({
     id: n.id,
     name: n.name || "Custom Embedding",
-    color: "#6366F1",
+    color: "#386a20",
     textIcon: "CE",
     logo: n.logo,
   }));

@@ -16,7 +16,7 @@ export default {
       apiKeyUrl: "https://dash.cloudflare.com/profile/api-tokens",
     },
   },
-  category: "freeTier",
+  category: "apikey",
   authType: "apikey",
   authModes: ["apikey"],
   hasProviderSpecificData: true,

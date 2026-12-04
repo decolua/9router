@@ -35,7 +35,7 @@ export default function Card({
       data-neo-card="true"
       data-neo-flush={padding === "none" ? "true" : undefined}
       className={cn(
-        "neo-panel flex min-w-0 flex-col bg-surface border-2 border-text-main",
+        "neo-panel flex min-w-0 flex-col bg-surface ",
         "rounded-[var(--r-card)]",
         elev ? "shadow-[var(--elev-2)]" : "shadow-[var(--elev-1)]",
         // The lift (and the pointer cursor) is opt-in and means exactly one
@@ -48,10 +48,10 @@ export default function Card({
       {...props}
     >
       {(title || action) && (
-        <div className="mb-4 flex min-h-12 items-center justify-between gap-3 border-b-2 border-text-main pb-3">
+        <div className="mb-4 flex min-h-12 items-center justify-between gap-3 pb-3">
           <div className="flex items-center gap-3">
             {icon && (
-              <div className="flex size-9 shrink-0 items-center justify-center border-2 border-text-main bg-surface-2 shadow-[2px_2px_0_var(--neo-ink)]">
+              <div className="flex size-9 shrink-0 items-center justify-center bg-surface-2 shadow-[var(--md-elev-1)]">
                 <span className="material-symbols-outlined text-[20px] text-primary">{icon}</span>
               </div>
             )}

@@ -4,7 +4,7 @@
  * Pins the auto-changelog contract: regenerating today's section from the same
  * git history is byte-identical (no duplicate sections, version bumped once),
  * history before today is never touched, and the heading carries the release
- * date plus the number of commits made that day.
+ * date plus the number of changes made that day.
  *
  * Each case builds a throwaway git repo under the OS temp dir with today's
  * commits, copies the real scripts in, and runs the real generator against
@@ -71,12 +71,14 @@ function stripTodaySections(file) {
   const pad = (n) => String(n).padStart(2, "0");
   const today = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const lines = readFileSync(file, "utf8").split("\n");
-  const boundary = /^ {0,3}#{1,2}\s+v?\d[^\n]*$/i;
+  const boundary = /^ {0,3}#{1,2}\s+(?:v?\d[^\n]*)$/i;
+  const carriesToday = (line) =>
+    line.includes(`# ${today}`) || line.includes(`(${today})`);
   let cut = 0;
   let dropped = false;
   for (let i = 0; i < lines.length; i += 1) {
     if (!boundary.test(lines[i])) continue;
-    if (lines[i].includes(`(${today})`) && i === cut) {
+    if (carriesToday(lines[i]) && i === cut) {
       // Start of a today-section at the current head: skip to the next
       // boundary or the end of the file.
       let j = i + 1;
@@ -152,15 +154,15 @@ run("the version bumps once, not once per run", () => {
 run("history before today is preserved", () => {
   const dir = fixture();
   commit(dir, "fix: first thing today");
+  const isSection = (l) => /^# \d{4}-\d{2}-\d{2}\b/.test(l);
   const before = readChangelog(dir);
-  const beforeCount = before.split("\n").filter((l) => l.startsWith("# v")).length;
+  const beforeCount = before.split("\n").filter(isSection).length;
   regenerate(dir);
   const after = readChangelog(dir);
-  const afterCount = after.split("\n").filter((l) => l.startsWith("# v")).length;
+  const afterCount = after.split("\n").filter(isSection).length;
   assert.equal(afterCount, beforeCount + 1, "exactly one section added");
   for (const line of before.split("\n")) {
-    if (line.startsWith("# v") && after.includes(line)) continue;
-    if (line.startsWith("# v")) throw new Error(`lost section: ${line}`);
+    if (isSection(line) && !after.includes(line)) throw new Error(`lost section: ${line}`);
   }
 });
 
@@ -170,8 +172,8 @@ run("the heading carries today's date and the commit count", () => {
   commit(dir, "feat: a feature today");
   regenerate(dir);
   const head = readChangelog(dir).split("\n")[0];
-  assert.ok(head.includes(`(${todayStamp()})`), `dated: ${head}`);
-  assert.ok(head.includes("· 2 commits"), `counted: ${head}`);
+  assert.ok(head.startsWith(`# ${todayStamp()}`), `dated: ${head}`);
+  assert.ok(head.includes("· 2 changes"), `counted: ${head}`);
 });
 
 run("the commit being created is folded in via --msg-file", () => {
@@ -180,23 +182,24 @@ run("the commit being created is folded in via --msg-file", () => {
   const msgFile = path.join(dir, "COMMIT_EDITMSG");
   writeFileSync(msgFile, "fix: the commit the hook is writing\n\nBody here, ignored.\n");
   const out = regenerate(dir, ["--dry-run", "--msg-file", msgFile]);
-  assert.ok(out.includes("· 2 commits"), `hook-path commit counted: ${out.split("\n")[0]}`);
+  assert.ok(out.includes("· 2 changes"), `hook-path commit counted: ${out.split("\n")[0]}`);
   assert.ok(out.toLowerCase().includes("the commit the hook is writing"), "its text listed");
 });
 
-run("a feat commit bumps the minor, a fix-only day bumps the patch", () => {
+run("releases are dated: one tag per day, feat and fix share it", () => {
   const featDir = fixture();
   commit(featDir, "feat: something new");
   regenerate(featDir);
-  const featVersion = readChangelog(featDir).split("\n")[0].match(/^# (v[^\s(]*)/)[1];
+  const featVersion = readVersion(featDir);
 
   const fixDir = fixture();
   commit(fixDir, "fix: something broken");
   regenerate(fixDir);
-  const fixVersion = readChangelog(fixDir).split("\n")[0].match(/^# (v[^\s(]*)/)[1];
+  const fixVersion = readVersion(fixDir);
 
-  assert.ok(featVersion.endsWith(".0") || /\.0$/.test(featVersion.replace(/^v/, "")), `minor bump: ${featVersion}`);
-  assert.ok(!/\.0$/.test(fixVersion.replace(/^v/, "")) || fixVersion === featVersion, `patch bump: ${fixVersion}`);
+  const dated = /^\d{2}\.\d{2}\.\d{4}$/;
+  assert.ok(dated.test(featVersion), `feat version is dotted day: ${featVersion}`);
+  assert.equal(featVersion, fixVersion, "both days carry the same dated tag");
 });
 
 run("entries land under Features / Fixes, not bare fix: bullets", () => {

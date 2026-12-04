@@ -249,9 +249,9 @@ const CATEGORY_STYLE = {
   Features: { verb: "Added", question: "WHAT\u2019S ADDED?", icon: "playlist_add", color: "#22c55e", tint: "rgba(34,197,94,.10)" },
   Fixes: { verb: "Fixed", question: "WHAT WAS FIXED?", icon: "task_alt", color: "#f59e0b", tint: "rgba(245,158,11,.10)" },
   Removed: { verb: "Removed", question: "WHAT WAS DELETED?", icon: "delete_sweep", color: "#f43f5e", tint: "rgba(244,63,94,.10)" },
-  Deprecated: { verb: "Deprecated", question: "WHAT WAS REPLACED?", icon: "swap_horiz", color: "#a855f7", tint: "rgba(168,85,247,.10)" },
+  Deprecated: { verb: "Deprecated", question: "WHAT WAS REPLACED?", icon: "swap_horiz", color: "#4e9c2e", tint: "rgba(56,106,32,.10)" },
   Undone: { verb: "Undone", question: "WHAT WAS UNDONE?", icon: "history_toggle_off", color: "#0ea5e9", tint: "rgba(14,165,233,.10)" },
-  Changed: { verb: "Changed", question: "WHAT CHANGED?", icon: "rate_review", color: "#ec4899", tint: "rgba(236,72,153,.10)" },
+  Changed: { verb: "Changed", question: "WHAT CHANGED?", icon: "rate_review", color: "#386a20", tint: "rgba(236,72,153,.10)" },
   Performance: { verb: "Faster", question: "WHAT GOT FASTER?", icon: "speed", color: "#06b6d4", tint: "rgba(6,182,212,.10)" },
   Security: { verb: "Hardened", question: "WHAT WAS HARDENED?", icon: "verified_user", color: "#ef4444", tint: "rgba(239,68,68,.10)" },
   Docs: { verb: "Documented", question: "WHAT\u2019S DOCUMENTED?", icon: "library_books", color: "#38bdf8", tint: "rgba(56,189,248,.10)" },
@@ -286,8 +286,8 @@ const CHANGE_VERB = [
  { re: /^(add(ed|s)?|introduc(e|ed|es|ing)|support(ed|s)?|implement(ed|s)?|new)\b/i, kind: "Added", icon: "playlist_add", color: "#22c55e" },
  { re: /^(fix(es|ed)?|correct(s|ed)?|repair(s|ed)?|resolv(e|es|ed))\b/i, kind: "Fixed", icon: "task_alt", color: "#f59e0b" },
  { re: /^(remove[sd]?|delet(e|es|ed)|drop(s|ped)?|retire[sd]?)\b/i, kind: "Removed", icon: "delete_sweep", color: "#f43f5e" },
- { re: /^(deprecat(e|ed|es)|renam(e|ed|es)|chang(e|ed|es))\b/i, kind: "Changed", icon: "draw", color: "#a855f7" },
- { re: /^(upgrad(e|ed|es)|bump(s|ed)?|rais(e|ed|es)|increas(e|ed|es))\b/i, kind: "Changed", icon: "trending_up", color: "#a855f7" },
+ { re: /^(deprecat(e|ed|es)|renam(e|ed|es)|chang(e|ed|es))\b/i, kind: "Changed", icon: "draw", color: "#4e9c2e" },
+ { re: /^(upgrad(e|ed|es)|bump(s|ed)?|rais(e|ed|es)|increas(e|ed|es))\b/i, kind: "Changed", icon: "trending_up", color: "#4e9c2e" },
  { re: /^(secur(e|ity)|harden(s|ed)?|sign(s|ed)?|authent(icat(e|ion)))\b/i, kind: "Security", icon: "verified_user", color: "#ef4444" },
 ];
 
@@ -318,10 +318,10 @@ function renderBody(bodyMd) {
   const name = canonicalCategory(raw);
   const st = categoryStyle(raw);
   return (
-  `<h${level}${attrs} class="cl-cat" data-cat="${escapeHtml(name)}" style="display:flex;align-items:center;gap:8px;margin:18px 0 12px;padding:7px 11px;border:2px solid var(--neo-ink);border-radius:3px;` +
-  `background:var(--md-warning-container);box-shadow:3px 3px 0 var(--neo-ink);font-size:inherit;font-weight:inherit;">` +
-  `<span class="material-symbols-outlined" aria-hidden="true" style="font-size:16px;color:var(--neo-ink);line-height:1;">${st.icon}</span>` +
-  `<span style="font-size:12px;font-weight:850;letter-spacing:.035em;color:var(--neo-ink);">${escapeHtml(st.question || (st.verb || name).toUpperCase())}</span>` +
+  `<h${level}${attrs} class="cl-cat" data-cat="${escapeHtml(name)}" style="display:flex;align-items:center;gap:8px;margin:18px 0 12px;padding:7px 12px;border:0;border-radius:999px;` +
+  `background:var(--md-warning-container);font-size:inherit;font-weight:inherit;">` +
+  `<span class="material-symbols-outlined" aria-hidden="true" style="font-size:16px;color:var(--md-on-surface);line-height:1;">${st.icon}</span>` +
+  `<span style="font-size:12px;font-weight:600;letter-spacing:.01em;color:var(--md-on-surface);">${escapeHtml(st.question || (st.verb || name).toUpperCase())}</span>` +
   `</h${level}>`
   );
   });
@@ -431,8 +431,8 @@ function foldBody(bodyMd) {
 function renderVersionCards(md, accent, sourceId) {
  const sections = splitVersions(md);
  const titles = sections.map((section) => section.title);
- const cardStyle = `margin:0 0 16px;padding:0;border:2px solid ${accent.border};border-radius:3px;background:var(--md-surface-container-lowest);box-shadow:5px 5px 0 var(--neo-ink);box-sizing:border-box;overflow:hidden;`;
- const titleStyle = `margin:0;padding:12px 14px;border-bottom:2px solid var(--neo-ink);background:${accent.bg};font-size:15px;font-weight:800;color:${accent.color};display:flex;align-items:flex-start;gap:10px;`;
+ const cardStyle = `margin:0 0 16px;padding:0;border:1px solid var(--md-outline-variant);border-radius:16px;background:var(--md-surface-container-lowest);box-sizing:border-box;overflow:hidden;`;
+ const titleStyle = `margin:0;padding:12px 16px;border-bottom:0;background:${accent.bg};font-size:15px;font-weight:600;color:${accent.color};display:flex;align-items:flex-start;gap:10px;`;
  const bodyStyle = "padding:12px 14px 14px;";
  if (!sections.length) {
   const html = md ? marked.parse(md) : "";
@@ -448,7 +448,7 @@ function renderVersionCards(md, accent, sourceId) {
  <h3 style="${titleStyle}">
   <span class="material-symbols-outlined" aria-hidden="true" style="font-size:18px;line-height:1.2;flex-shrink:0;">${accent.icon}</span>
   <span style="min-width:0;flex:1;display:flex;flex-direction:column;gap:5px;">
-  <span style="font-size:16px;font-weight:850;line-height:1.2;overflow-wrap:anywhere;">${escapeHtml(head)}</span>
+  <span style="font-size:15px;font-weight:600;line-height:1.25;overflow-wrap:anywhere;">${escapeHtml(head)}</span>
   </span>
   </h3>
  <div class="changelog-body" style="${bodyStyle}">${inner}</div>
@@ -460,7 +460,7 @@ function renderVersionCards(md, accent, sourceId) {
 function buildSection(md, source) {
   const cards = renderVersionCards(md, source.accent, source.id);
   if (!cards) return "";
-  const headStyle = `display:inline-flex;align-items:center;gap:8px;margin:0 0 14px;padding:8px 11px;border:2px solid var(--neo-ink);border-radius:3px;background:${source.accent.bg};box-shadow:3px 3px 0 var(--neo-ink);font-size:14px;font-weight:800;color:${source.accent.color};`;
+  const headStyle = `display:inline-flex;align-items:center;gap:8px;margin:0 0 14px;padding:7px 12px;border:0;border-radius:999px;background:${source.accent.bg};font-size:13px;font-weight:600;color:${source.accent.color};`;
   return `<div style="${headStyle}">
   <span class="material-symbols-outlined" aria-hidden="true" style="font-size:20px;">${source.accent.icon}</span>
   ${escapeHtml(source.heading)}
@@ -543,7 +543,7 @@ export default function ChangelogModal({ isOpen, onClose }) {
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div
-        className="absolute inset-0 "
+        className="absolute inset-0"
         style={{ backgroundColor: "var(--color-scrim)" }}
         onClick={onClose}
       />
@@ -552,10 +552,10 @@ export default function ChangelogModal({ isOpen, onClose }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="changelog-modal-title"
-        className="changelog-dialog relative w-full bg-surface border-2 border-text-main rounded-[3px] shadow-[8px_8px_0_var(--neo-ink)] max-w-3xl flex flex-col max-h-[85vh] overflow-hidden"
+        className="changelog-dialog md-sheet relative w-full bg-[var(--md-surface-container)] rounded-[28px] max-w-3xl flex flex-col max-h-[85vh] overflow-hidden"
       >
-        <div className="changelog-header flex flex-wrap items-center justify-between gap-3 p-3 sm:p-4 border-b-2 border-text-main bg-[var(--neo-paper)]">
-          <h2 id="changelog-modal-title" className="text-lg sm:text-xl font-extrabold text-text-main">Change Log</h2>
+        <div className="changelog-header flex flex-wrap items-center justify-between gap-3 p-3 sm:p-4 bg-transparent">
+          <h2 id="changelog-modal-title" className="text-lg sm:text-xl font-semibold text-text-main">Change Log</h2>
           <div className="flex items-center gap-2">
             {available.length > 1 && (
               <div className="changelog-source-switcher flex flex-wrap items-center gap-2" role="group" aria-label="Changelog source">
@@ -565,10 +565,10 @@ export default function ChangelogModal({ isOpen, onClose }) {
                     type="button"
                     onClick={() => setActiveSource(source.id)}
                     aria-pressed={shown === source.id}
-                    className={`changelog-source-button min-h-11 px-3 py-2 border-2 border-text-main rounded-[3px] text-xs font-bold transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700 ${
+                    className={`changelog-source-button min-h-11 px-4 py-2 rounded-full text-[12px] font-medium transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--md-primary)] ${
                       shown === source.id
-                        ? "bg-[var(--md-secondary-container)] text-[var(--neo-ink)] shadow-[3px_3px_0_var(--neo-ink)]"
-                        : "bg-surface text-text-main shadow-[2px_2px_0_var(--neo-ink)] hover:bg-[var(--md-warning-container)]"
+                        ? "bg-[var(--md-secondary-container)] text-[var(--md-on-surface)]"
+                        : "bg-[var(--md-surface-container-low)] text-text-main hover:bg-[var(--md-surface-container-high)]"
                     }`}
                   >
                     {source.label}
@@ -580,14 +580,14 @@ export default function ChangelogModal({ isOpen, onClose }) {
               type="button"
               onClick={onClose}
               aria-label="Close changelog"
-              className="changelog-close size-11 inline-flex shrink-0 items-center justify-center border-2 border-text-main rounded-[3px] bg-[var(--md-primary)] text-[var(--neo-ink)] shadow-[3px_3px_0_var(--neo-ink)] cursor-pointer hover:bg-[var(--md-warning-container)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700"
+              className="changelog-close size-11 inline-flex shrink-0 items-center justify-center rounded-full bg-[var(--md-secondary-container)] text-[var(--md-on-surface)] cursor-pointer hover:bg-[var(--md-surface-container-high)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--md-primary)]"
             >
               <span className="material-symbols-outlined text-[20px]" aria-hidden="true">cancel</span>
             </button>
           </div>
         </div>
 
-        <div className="changelog-content p-3 sm:p-5 overflow-y-auto flex-1 prose dark:prose-invert max-w-none text-sm bg-[var(--neo-paper)]">
+        <div className="changelog-content p-3 sm:p-5 overflow-y-auto flex-1 prose max-w-none text-sm bg-transparent">
           {loading ? (
             <div className="flex items-center justify-center py-12">
               <span className="material-symbols-outlined text-3xl animate-spin text-primary">autorenew</span>

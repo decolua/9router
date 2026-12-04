@@ -337,9 +337,9 @@ function ModelStudioContent({ antiProbe = true }) {
 
   return (
     <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(260px,0.38fr)] lg:items-start">
-      <div className="order-1 flex min-w-0 flex-col gap-3 neo-panel rounded-[var(--r-card)] border-2 border-text-main bg-surface p-4 shadow-[var(--elev-1)] sm:flex-row sm:items-center sm:justify-between lg:col-start-2 lg:row-start-1 lg:flex-col lg:items-stretch">
+      <div className="order-1 flex min-w-0 flex-col gap-3 neo-panel rounded-[var(--r-card)] bg-surface p-4 shadow-[var(--elev-1)] sm:flex-row sm:items-center sm:justify-between lg:col-start-2 lg:row-start-1 lg:flex-col lg:items-stretch">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="material-symbols-outlined flex size-9 shrink-0 items-center justify-center rounded-lg border-2 border-border bg-primary/10 text-[19px] text-primary">
+          <span className="material-symbols-outlined flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-[19px] text-primary">
             schema
           </span>
           <div className="min-w-0">
@@ -356,7 +356,7 @@ function ModelStudioContent({ antiProbe = true }) {
       {selectedNames.size > 1 && (
         // Same shape as the API-key page: a toolbar that only offers itself for
         // more than one row, because one model already has its own editor.
-        <div className="order-2 mb-3 flex flex-wrap items-center justify-between gap-2 rounded-full border border-border-subtle bg-surface-2/70 py-1 pl-3 pr-1  lg:col-start-2 lg:row-start-2">
+        <div className="order-2 mb-3 flex flex-wrap items-center justify-between gap-2 rounded-full border border-border-subtle bg-surface-2/70 py-1 pl-3 pr-1 lg:col-start-2 lg:row-start-2">
           <span className="flex items-center gap-2 text-xs text-text-muted">
             <span className="inline-flex min-w-[22px] items-center justify-center rounded-full bg-primary/15 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-primary">
               {selectedNames.size}
@@ -387,14 +387,14 @@ function ModelStudioContent({ antiProbe = true }) {
         </div>
       )}
 
-      <div className="order-3 min-w-0 neo-panel rounded-[var(--r-card)] border-2 border-text-main bg-surface p-4 shadow-[var(--elev-1)] lg:col-start-1 lg:row-start-1 lg:row-span-3">
+      <div className="order-3 min-w-0 neo-panel rounded-[var(--r-card)] bg-surface p-4 shadow-[var(--elev-1)] lg:col-start-1 lg:row-start-1 lg:row-span-3">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-2 border-b-2 border-border pb-3">
         <div>
           <h2 className="text-base font-bold text-text-main">Your custom routes</h2>
           <p className="mt-0.5 text-xs text-text-muted">Names and routing rules exposed through your model API.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative w-full sm:w-56">
+          <div className="md-search-shell relative max-sm:w-full">
             <span className="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-text-muted">
               manage_search
             </span>
@@ -404,7 +404,7 @@ function ModelStudioContent({ antiProbe = true }) {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search models..."
               aria-label="Search custom models"
-              className="w-full rounded-[10px] border border-transparent bg-surface-2 py-2 pl-10 pr-9 text-sm text-text-main transition-all duration-150 ease-out placeholder-text-muted/70 focus:border-brand-500/40 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
+              className="md-search-bare w-full text-sm text-text-main"
             />
             {searchQuery && (
               <button
@@ -418,7 +418,7 @@ function ModelStudioContent({ antiProbe = true }) {
             )}
           </div>
           {models.length > 0 && (
-            <span className="rounded-md border-2 border-border bg-surface px-2 py-1 font-mono text-[11px] font-semibold text-text-muted">
+            <span className="rounded-md bg-surface px-2 py-1 font-mono text-[11px] font-semibold text-text-muted">
               {searchQuery.trim() ? `${filteredModels.length}/${models.length}` : models.length.toString().padStart(2, "0")} TOTAL
             </span>
           )}
@@ -457,7 +457,7 @@ function ModelStudioContent({ antiProbe = true }) {
       ) : (
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:auto-rows-fr">
           {filteredModels.map((model) => (
-            <Card key={model.callName} padding="md" className="flex h-full min-w-0 flex-col gap-3 border-2 border-border shadow-[3px_3px_0_var(--color-border)]">
+            <Card key={model.callName} padding="md" className="flex h-full min-w-0 flex-col gap-3 shadow-[var(--md-elev-1)]">
               <div className="flex min-w-0 items-start justify-between gap-2">
                 <input
                   type="checkbox"

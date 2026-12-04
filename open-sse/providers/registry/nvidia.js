@@ -14,7 +14,7 @@ export default {
       apiKeyUrl: "https://build.nvidia.com/settings/api-keys",
     },
   },
-  category: "freeTier",
+  category: "apikey",
   authType: "apikey",
   authModes: ["apikey"],
   transport: {

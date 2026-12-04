@@ -6,7 +6,6 @@
    sitting in a component's className list. Import position is irrelevant to
    that ordering - only the layer - so right after tailwindcss is just tidy. */
 @import "../shared/styles/chrome.css";
-@import "../shared/styles/neobrutalism.css";
 @import "../shared/styles/provider-console.css";
 @import "../shared/styles/material-you.css";
 @import "../shared/styles/m3-v2.css";

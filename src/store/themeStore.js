@@ -20,7 +20,7 @@ const useThemeStore = create((set) => ({
     applyTheme(THEME_ID);
   },
 
-  /** Neobrutalism is the single locked site-wide visual system. */
+  /** Material You (M3) is the single locked site-wide visual system. */
   setTheme: async () => {
     set({ theme: THEME_ID });
     applyTheme(THEME_ID);
