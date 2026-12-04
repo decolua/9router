@@ -3,7 +3,8 @@
  */
 
 import { checkFallbackError, formatRetryAfter } from "./accountFallback.js";
-import { unavailableResponse } from "../utils/error.js";
+import { unavailableResponse, parseRateLimitResetMs, parseRetryAfterHeaderMs } from "../utils/error.js";
+import { upstreamResponseHeaders } from "../utils/upstreamHeaders.js";
 import { getCapabilitiesForModel } from "../providers/capabilities.js";
 import { parseModel } from "./model.js";
 import { extractTextContent } from "../translator/formats/gemini.js";
@@ -14,6 +15,16 @@ import {
   clearStickyComboSession,
   orderModelsByChoice,
 } from "./systemoneRouter.js";
+
+function extractMemberRetryAtMs(errorBody, headers, now = Date.now()) {
+  if (errorBody?.retryAfter) {
+    const parsed = Date.parse(errorBody.retryAfter);
+    if (Number.isFinite(parsed) && parsed > now) return parsed;
+  }
+  const headerRetryAfter = parseRetryAfterHeaderMs(headers?.get?.("retry-after"), now);
+  if (headerRetryAfter && headerRetryAfter > now) return headerRetryAfter;
+  return parseRateLimitResetMs(headers, now);
+}
 
 // Peek a 2xx combo response for real content. Returns null for non-SSE responses (leave
 // them untouched). For SSE, returns { outcome: "content"|"empty", finishReason, response }
@@ -464,7 +475,7 @@ export async function handleComboChat({
   }
   
   let lastError = null;
-  let earliestRetryAfter = null;
+  let earliestRetry = null;
   let lastStatus = null;
   let requestScopedResult = null;
 
@@ -554,25 +565,40 @@ export async function handleComboChat({
         clearStickyComboSession(comboName, sessionId);
       }
 
-      // Extract error info from response
-      let errorText = result.statusText || "";
-      let retryAfter = null;
-      try {
-        const errorBody = await result.clone().json();
-        errorText = errorBody?.error?.message || errorBody?.error || errorBody?.message || errorText;
-        retryAfter = errorBody?.retryAfter || null;
-      } catch {
-        // Ignore JSON parse errors
+      // Single-model combo acts as a direct alias: return the member's own error
+      // response verbatim (status, body, retry-after, anthropic-ratelimit-* headers)
+      // without sleeping for a nonexistent next candidate or stripping headers.
+      if (rotatedModels.length === 1) {
+        log.warn("COMBO", `Model ${modelStr} failed (single-model combo)`, { status: result.status });
+        return result;
       }
 
-      // Track earliest retryAfter across all combo models
-      if (retryAfter && (!earliestRetryAfter || new Date(retryAfter) < new Date(earliestRetryAfter))) {
-        earliestRetryAfter = retryAfter;
+      // Extract error info from response
+      let errorText = result.statusText || "";
+      let errorBody = null;
+      try {
+        errorBody = await result.clone().json();
+        errorText = errorBody?.error?.message || errorBody?.error || errorBody?.message || errorText;
+      } catch {
+        // Ignore JSON parse errors
       }
 
       // Normalize error text to string (Worker-safe)
       if (typeof errorText !== "string") {
         try { errorText = JSON.stringify(errorText); } catch { errorText = String(errorText); }
+      }
+
+      // Track the earliest-opening member across the combo so when every member is
+      // rate-limited we back off to whichever model unlocks first.
+      const retryAtMs = extractMemberRetryAtMs(errorBody, result.headers);
+      if (retryAtMs && (!earliestRetry || retryAtMs < earliestRetry.untilMs)) {
+        earliestRetry = {
+          untilMs: retryAtMs,
+          retryAfter: new Date(retryAtMs).toISOString(),
+          errorText: errorText || String(result.status),
+          status: result.status,
+          headers: upstreamResponseHeaders(result.headers),
+        };
       }
 
       // Check if should fallback to next model
@@ -601,8 +627,10 @@ export async function handleComboChat({
 
       // For transient errors (503/502/504), wait for cooldown before falling through
       // so a briefly-overloaded provider gets a chance to recover rather than being
-      // skipped immediately (fixes: combo falls through on transient 503)
-      if (cooldownMs && cooldownMs > 0 && cooldownMs <= 5000 &&
+      // skipped immediately (fixes: combo falls through on transient 503). Skip the
+      // wait on the last candidate since there is no next model to try.
+      if (i < rotatedModels.length - 1 &&
+          cooldownMs && cooldownMs > 0 && cooldownMs <= 5000 &&
           (result.status === 503 || result.status === 502 || result.status === 504)) {
         log.info("COMBO", `Model ${modelStr} transient ${result.status}, waiting ${cooldownMs}ms before next`);
         await new Promise(r => setTimeout(r, cooldownMs));
@@ -641,10 +669,12 @@ export async function handleComboChat({
   const status = allDisabled ? 503 : (lastStatus || 503);
   const msg = lastError || "All combo models unavailable";
 
-  if (earliestRetryAfter) {
-    const retryHuman = formatRetryAfter(earliestRetryAfter);
-    log.warn("COMBO", `All models failed | ${msg} (${retryHuman})`);
-    return unavailableResponse(status, msg, earliestRetryAfter, retryHuman);
+  if (earliestRetry) {
+    const baseMsg = earliestRetry.errorText.replace(/\s*\(reset after [^)]+\)\s*$/, "").trim() || msg;
+    const retryHuman = formatRetryAfter(earliestRetry.retryAfter);
+    const retryStatus = allDisabled ? 503 : (earliestRetry.status || status);
+    log.warn("COMBO", `All models failed | ${baseMsg} (${retryHuman})`);
+    return unavailableResponse(retryStatus, baseMsg, earliestRetry.retryAfter, retryHuman, earliestRetry.headers);
   }
 
   log.warn("COMBO", `All models failed | ${msg}`);
