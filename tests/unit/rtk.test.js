@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { compressMessages, formatRtkLog } from "../../open-sse/rtk/index.js";
+import { compressMessages, formatRtkLog, normalizeToolResult } from "../../open-sse/rtk/index.js";
 import { gitDiff } from "../../open-sse/rtk/filters/gitDiff.js";
 import { gitStatus } from "../../open-sse/rtk/filters/gitStatus.js";
 import { grep } from "../../open-sse/rtk/filters/grep.js";
@@ -601,6 +601,64 @@ describe("compressMessages lossy filters disabled", () => {
     const blob = Array.from({ length: 400 }, (_, i) => `unique line ${i}`).join("\n");
     expect(roundTrip(numbered).out).toBe(numbered);
     expect(roundTrip(blob).out).toContain("unique line 200");
+  });
+});
+
+describe("normalize stage (upstream proxy normalize)", () => {
+  function toolRoundTrip(toolName, text) {
+    const body = {
+      messages: [
+        { role: "assistant", content: null, tool_calls: [{ id: "c1", type: "function", function: { name: toolName, arguments: "{}" } }] },
+        { role: "tool", tool_call_id: "c1", content: text }
+      ]
+    };
+    return { stats: compressMessages(body, true), out: body.messages[1].content };
+  }
+
+  const padLines = Array.from({ length: 20 }, (_, i) => `unique output line ${i} with some padding text`).join("\n");
+
+  it("strips ANSI CSI/OSC and trailing whitespace", () => {
+    const input = `\x1b[32mGREEN\x1b[0m ok\x1b]0;title\x07   \n${padLines}`;
+    const out = normalizeToolResult(input);
+    expect(out).not.toContain("\x1b");
+    expect(out).toContain("GREEN ok");
+    expect(out.split("\n")[0]).toBe("GREEN ok");
+  });
+
+  it("keeps only the final segment of a \\r progress redraw", () => {
+    const input = `progress 10%\rprogress 50%\rprogress 100%\n${padLines}`;
+    expect(normalizeToolResult(input)).toContain("progress 100%");
+    expect(normalizeToolResult(input)).not.toContain("progress 10%");
+  });
+
+  it("turns CRLF into LF and trims trailing blanks", () => {
+    const input = `line one   \r\nline two\r\n${padLines}`;
+    const out = normalizeToolResult(input);
+    expect(out.startsWith("line one\nline two\n")).toBe(true);
+    expect(out).not.toContain("\r");
+  });
+
+  it("leaves sub-floor text untouched", () => {
+    const input = "\x1b[31mred\x1b[0m  ";
+    expect(normalizeToolResult(input)).toBe(input);
+  });
+
+  it("never touches Read results (a later Edit may quote them)", () => {
+    const input = `\x1b[32m${"x".repeat(600)}\x1b[0m`;
+    const { out } = toolRoundTrip("Read", input);
+    expect(out).toBe(input);
+  });
+
+  it("normalises known non-Read tool output", () => {
+    const input = `\x1b[32m${padLines.replace(/\n/g, "\x1b[0m\n\x1b[32m")}\x1b[0m`;
+    const { out } = toolRoundTrip("Bash", input);
+    expect(out).not.toContain("\x1b");
+  });
+
+  it("does not normalise a tool result with no known tool name", () => {
+    const input = `\x1b[32m${padLines}\x1b[0m`;
+    const { out } = toolRoundTrip(undefined, input);
+    expect(out).toBe(input);
   });
 });
 
