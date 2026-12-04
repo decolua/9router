@@ -10,6 +10,8 @@ import { tree } from "../../open-sse/rtk/filters/tree.js";
 import { smartTruncate } from "../../open-sse/rtk/filters/smartTruncate.js";
 import { readNumbered } from "../../open-sse/rtk/filters/readNumbered.js";
 import { searchList } from "../../open-sse/rtk/filters/searchList.js";
+import { pytest } from "../../open-sse/rtk/filters/pytest.js";
+import { goTest, isGoTestJson } from "../../open-sse/rtk/filters/goTest.js";
 import { gitLog } from "../../open-sse/rtk/filters/gitLog.js";
 import { autoDetectFilter, detectFilter } from "../../open-sse/rtk/autodetect.js";
 import { safeApply } from "../../open-sse/rtk/applyFilter.js";
@@ -601,6 +603,105 @@ describe("compressMessages lossy filters disabled", () => {
     const blob = Array.from({ length: 400 }, (_, i) => `unique line ${i}`).join("\n");
     expect(roundTrip(numbered).out).toBe(numbered);
     expect(roundTrip(blob).out).toContain("unique line 200");
+  });
+});
+
+describe("pytest filter (failure-preserving port)", () => {
+  const longAssertion = `E       AssertionError: ${"expected a very long value ".repeat(10)}`;
+
+  function makePytest() {
+    return [
+      "============================= test session starts =============================",
+      "platform darwin -- Python 3.12.0, pytest-8.0.0",
+      "collected 3 items",
+      "",
+      "tests/test_user.py ..F                                                   [100%]",
+      "",
+      "================================== FAILURES ===================================",
+      "_____________________________ test_get_user_id _______________________________",
+      "",
+      "    def test_get_user_id():",
+      ">       assert get_user_id() == 42",
+      longAssertion,
+      "",
+      "tests/test_user.py:12: AssertionError",
+      "=========================== short test summary info ===========================",
+      "FAILED tests/test_user.py::test_get_user_id - AssertionError",
+      "========================= 1 failed, 2 passed in 0.42s ========================="
+    ].join("\n");
+  }
+
+  it("keeps the whole FAILURES section verbatim and uncapped", () => {
+    const input = makePytest();
+    const out = pytest(input);
+    expect(out.startsWith("================================== FAILURES")).toBe(true);
+    expect(out).not.toContain("test session starts");
+    expect(out).toContain(longAssertion);
+    expect(out).toContain("tests/test_user.py:12: AssertionError");
+    expect(out).toContain("1 failed, 2 passed in 0.42s");
+  });
+
+  it("leaves all-pass output untouched", () => {
+    const input = ["=== test session starts ===", "tests/a.py ..", "=== 2 passed in 0.1s ==="].join("\n");
+    expect(pytest(input)).toBe(input);
+  });
+
+  it("is auto-detected from the pytest banner", () => {
+    expect(autoDetectFilter(makePytest())).toBe(pytest);
+  });
+});
+
+describe("go test -json filter (failure-preserving port)", () => {
+  const ev = (obj) => JSON.stringify(obj);
+  const longExpected = `        expected: ${"x".repeat(180)}`;
+  const longGot = `        got:      ${"y".repeat(180)}`;
+
+  function makeGoJson() {
+    return [
+      ev({ Action: "start", Package: "example.com/proj" }),
+      ev({ Action: "run", Package: "example.com/proj", Test: "TestOK" }),
+      ev({ Action: "output", Package: "example.com/proj", Test: "TestOK", Output: "=== RUN   TestOK\n" }),
+      ev({ Action: "output", Package: "example.com/proj", Test: "TestOK", Output: "--- PASS: TestOK (0.00s)\n" }),
+      ev({ Action: "pass", Package: "example.com/proj", Test: "TestOK", Elapsed: 0 }),
+      ev({ Action: "run", Package: "example.com/proj", Test: "TestFail" }),
+      ev({ Action: "output", Package: "example.com/proj", Test: "TestFail", Output: "=== RUN   TestFail\n" }),
+      ev({ Action: "output", Package: "example.com/proj", Test: "TestFail", Output: "    main_test.go:42: values differ\n" }),
+      ev({ Action: "output", Package: "example.com/proj", Test: "TestFail", Output: `${longExpected}\n` }),
+      ev({ Action: "output", Package: "example.com/proj", Test: "TestFail", Output: `${longGot}\n` }),
+      ev({ Action: "output", Package: "example.com/proj", Test: "TestFail", Output: "--- FAIL: TestFail (0.00s)\n" }),
+      ev({ Action: "fail", Package: "example.com/proj", Test: "TestFail", Elapsed: 0 }),
+      ev({ Action: "fail", Package: "example.com/proj", Elapsed: 0.1 })
+    ].join("\n");
+  }
+
+  it("keeps every failed-test output line verbatim (no 5-line cap, no truncation)", () => {
+    const out = goTest(makeGoJson());
+    expect(out).toContain("Go test: 1 passed, 1 failed in 1 packages");
+    expect(out).toContain("main_test.go:42: values differ");
+    expect(out).toContain(longExpected.trim());
+    expect(out).toContain(longGot.trim());
+    expect(out).toContain("--- FAIL: TestFail");
+  });
+
+  it("drops passing-test output but keeps the counts", () => {
+    const out = goTest(makeGoJson());
+    expect(out).not.toContain("--- PASS: TestOK");
+  });
+
+  it("returns non-JSON input untouched", () => {
+    const input = "not a go test stream\n{\"Action\":\"pass\"}";
+    expect(isGoTestJson(input)).toBe(false);
+    expect(goTest(input)).toBe(input);
+  });
+
+  it("keeps a stream with no test evidence untouched", () => {
+    const input = ev({ Action: "start", Package: "example.com/proj" });
+    expect(isGoTestJson(input)).toBe(true);
+    expect(goTest(input)).toBe(input);
+  });
+
+  it("is auto-detected from a leading JSON event stream", () => {
+    expect(autoDetectFilter(makeGoJson())).toBe(goTest);
   });
 });
 
