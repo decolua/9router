@@ -12,6 +12,11 @@ function defaultDir() {
 }
 
 export function getDataDir() {
+  // Workers have no persistent host filesystem. Keep a harmless temporary path
+  // for compatibility with modules that only compute paths; filesystem-backed
+  // features must be disabled or use Cloudflare storage bindings.
+  if (typeof WebSocketPair !== "undefined") return "/tmp/9router";
+
   const configured = process.env.DATA_DIR;
   if (!configured) return defaultDir();
 

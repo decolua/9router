@@ -1,5 +1,8 @@
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+
+initOpenNextCloudflareForDev();
 
 const projectRoot = dirname(fileURLToPath(import.meta.url));
 // CLI bundling needs workspace root so tracing includes hoisted node_modules (slim ~50MB).

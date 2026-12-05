@@ -1,0 +1,33 @@
+name: Cloudflare Workers build
+
+on:
+  push:
+    branches:
+      - cloudflare-port
+  pull_request:
+    branches:
+      - cloudflare-port
+
+concurrency:
+  group: cloudflare-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build OpenNext for Cloudflare
+        run: npx opennextjs-cloudflare build
+      - name: Validate D1 migrations locally
+        run: npx wrangler d1 migrations apply xielszz-9router-db --local
+      - name: Validate Worker bundle
+        run: npx wrangler deploy --dry-run --outdir=dist

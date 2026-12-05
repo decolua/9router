@@ -1,18 +1,21 @@
-import { ensureDirs, DATA_FILE } from "./paths.js";
 import { stripNullBytes } from "./helpers/nullBytes.js";
 
 // Use global to survive Next.js dev hot-reload (module state resets on reload)
 if (!global._dbAdapter) global._dbAdapter = { instance: null, initPromise: null, logged: false };
 const state = global._dbAdapter;
+let DATA_FILE = null;
 
-async function tryBunSqlite() {
-  // Bun runtime only — built-in, no install needed
-  if (!process.versions.bun) return null;
+async function tryCloudflareD1() {
   try {
-    const { createBunSqliteAdapter } = await import("./adapters/bunSqliteAdapter.js");
-    return await createBunSqliteAdapter(DATA_FILE);
-  } catch (e) {
-    console.warn(`[DB] bun:sqlite unavailable: ${e.message}`);
+    const { getCloudflareD1Adapter } = await import("./adapters/cloudflareD1Adapter.js");
+    return await getCloudflareD1Adapter();
+  } catch (error) {
+    // Never fall back to ephemeral filesystem SQLite inside a Worker isolate.
+    if (typeof WebSocketPair !== "undefined") {
+      throw new Error(`[DB] Cloudflare Worker detected but D1 binding could not be loaded: ${error?.message || error}`);
+    }
+    // Outside a Workers request context (local Node or build-time prerender),
+    // use the existing local SQLite driver.
     return null;
   }
 }
@@ -78,16 +81,36 @@ function withNullByteSafeParams(adapter) {
     run: (sql, params = []) => adapter.run(sql, clean(params)),
     get: (sql, params = []) => adapter.get(sql, clean(params)),
     all: (sql, params = []) => adapter.all(sql, clean(params)),
+    ...(typeof adapter.batch === "function" ? {
+      batch: (operations) => adapter.batch(operations.map((operation) => ({
+        ...operation,
+        params: clean(operation.params || []),
+      }))),
+    } : {}),
   };
 }
 
 async function initAdapter() {
+  const cloudflareAdapter = await tryCloudflareD1();
+  if (cloudflareAdapter) {
+    const adapter = withNullByteSafeParams(cloudflareAdapter);
+    if (!state.logged) {
+      console.log("[DB] Driver: cloudflare-d1");
+      state.logged = true;
+    }
+    // D1 schema is managed by `wrangler d1 migrations apply`, not the
+    // filesystem/SQLite migration runner used by local Node deployments.
+    return adapter;
+  }
+
+  // Load filesystem-backed SQLite paths only after confirming this is not a Workers request.
+  const { ensureDirs, DATA_FILE: localDataFile } = await import("./paths.js");
+  DATA_FILE = localDataFile;
   ensureDirs();
-  // Order per runtime:
-  //   Bun:  bun:sqlite → sql.js
-  //   Node: better-sqlite3 → node:sqlite (≥22.5) → sql.js
-  let adapter = await tryBunSqlite();
-  if (!adapter) adapter = await tryBetterSqlite();
+  // Local SQLite fallback: better-sqlite3 → node:sqlite → sql.js.
+  // The Bun-specific adapter is intentionally excluded from this Workers branch
+  // so OpenNext's middleware bundler never tries to resolve bun:sqlite.
+  let adapter = await tryBetterSqlite();
   if (!adapter) adapter = await tryNodeSqlite();
   if (!adapter) adapter = await trySqlJs();
   if (!adapter) throw new Error("[DB] No SQLite driver available (bun/better/node/sql.js all failed)");

@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { getSettings, validateApiKey } from "@/lib/localDb";
-import { getConsistentMachineId } from "@/shared/utils/machineId";
 import { verifyDashboardAuthToken } from "@/lib/auth/dashboardSession";
 import { hasTrustedPeerHeaders } from "@/lib/auth/trustedPeer";
 
@@ -9,14 +8,22 @@ const CLI_TOKEN_SALT = "9r-cli-auth";
 
 let cachedCliToken = null;
 async function getCliToken() {
-  if (!cachedCliToken) cachedCliToken = await getConsistentMachineId(CLI_TOKEN_SALT);
+  // The CLI token is tied to a persistent host machine ID stored on disk.
+  // Cloudflare Workers have no host filesystem or stable machine identity, so
+  // never import the Node-only machineId module in the Workers runtime.
+  if (typeof WebSocketPair !== "undefined") return null;
+  if (!cachedCliToken) {
+    const { getConsistentMachineId } = await import("@/shared/utils/machineId");
+    cachedCliToken = await getConsistentMachineId(CLI_TOKEN_SALT);
+  }
   return cachedCliToken;
 }
 
 async function hasValidCliToken(request) {
   const token = request.headers.get(CLI_TOKEN_HEADER);
-  if (!token) return false;
-  return token === await getCliToken();
+  if (!token || typeof WebSocketPair !== "undefined") return false;
+  const expected = await getCliToken();
+  return Boolean(expected) && token === expected;
 }
 
 // Public API paths — no auth required (LLM API has its own key auth inside handler).
@@ -91,6 +98,21 @@ const LOCAL_ONLY_PATHS = [
   "/api/headroom/start",
   "/api/headroom/stop",
   "/api/headroom/proxy",
+];
+
+const WORKERS_UNSUPPORTED_PATHS = [
+  "/api/tunnel",
+  "/api/mcp",
+  "/api/cli-tools",
+  "/api/headroom",
+  "/api/shutdown",
+  "/api/version/shutdown",
+  "/api/version/update",
+  "/api/oauth/cursor/auto-import",
+  "/api/oauth/kiro/auto-import",
+  "/api/oauth/zed/auto-import",
+  "/api/oauth/minimax-code/lease",
+  "/api/oauth/minimax-code-global/lease",
 ];
 
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
@@ -210,6 +232,12 @@ export const __test__ = {
 
 export async function proxy(request) {
   const { pathname } = request.nextUrl;
+
+  // These routes require a persistent host filesystem, child processes, or local
+  // listeners and cannot run inside the Workers sandbox.
+  if (typeof WebSocketPair !== "undefined" && WORKERS_UNSUPPORTED_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
+    return NextResponse.json({ error: "This feature requires the Node.js host runtime and is unavailable on Cloudflare Workers." }, { status: 501 });
+  }
 
   // Local-only gate for spawn-capable / host-secret routes.
   if (LOCAL_ONLY_PATHS.some((p) => pathname.startsWith(p))) {
