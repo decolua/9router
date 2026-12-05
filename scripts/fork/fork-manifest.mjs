@@ -248,13 +248,13 @@ export const PATCHED_FILES = [
   },
   {
     path: "open-sse/handlers/chatCore.js",
-    markers: ["injectAgentSkills", "agentSkills", "applyModelEffort", "guardStreamHead"],
+    markers: ["injectAgentSkills", "agentSkills", "applyModelEffort", "guardStreamHead", "injectAntislopUi", "applyLiteCleanup"],
     hint: "Takes `agentSkills` in the options object and injects them after the caveman/ponytail block, just before dispatch. Deliberately NOT gated on tokenSaverEnabled: a skill changes how the model answers and costs tokens rather than saving them. Also: just before buildOnStreamComplete, guardStreamHead() reads the head of a streaming 200 and returns createErrorResult(status) when it opens with an error frame — it must come before handleStreamingResponse, whose first act is onRequestSuccess (clears the account's error state).",
   },
   {
     path: "src/sse/handlers/chat.js",
-    markers: ["getEnabledAgentSkills"],
-    hint: "Loads the enabled skills per request (a local SQLite read, not a network fetch) and passes them to handleChatCore. loadAgentSkills() is a try/catch on purpose — a skill must never be the reason a completion fails, and a storage module without the function (an upstream test's mock) throws before a .catch could see it.",
+    markers: ["getEnabledAgentSkills", "antislopUiEnabled", "liteCleanupEnabled"],
+    hint: "Also passes the antislop-UI / lite-cleanup Token Saver flags. Loads the enabled skills per request (a local SQLite read, not a network fetch) and passes them to handleChatCore. loadAgentSkills() is a try/catch on purpose — a skill must never be the reason a completion fails, and a storage module without the function (an upstream test's mock) throws before a .catch could see it.",
   },
   {
     path: "open-sse/executors/codex.js",
