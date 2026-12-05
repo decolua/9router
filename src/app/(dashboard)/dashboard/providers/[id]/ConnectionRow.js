@@ -5,9 +5,10 @@ import { createPortal } from "react-dom";
 import { getStatusVariant as getConnectionStatusVariant } from "@/shared/utils/connectionStatus";
 import PropTypes from "prop-types";
 import { Badge, Toggle, Tooltip } from "@/shared/components";
+import { describeProviderSchedule, isProviderScheduleBlocked, normalizeProviderSchedule } from "@/shared/services/providerSchedule";
 import CooldownTimer from "./CooldownTimer";
 
-export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst, isLast, onMoveUp, onMoveDown, onToggleActive, onUpdateProxy, onEdit, onDelete, oneByOneStatus = null, autoPing = null }) {
+export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst, isLast, onMoveUp, onMoveDown, onToggleActive, onUpdateProxy, onEdit, onDelete, oneByOneStatus = null, autoPing = null, onConfigureSchedule = null }) {
   const [showProxyDropdown, setShowProxyDropdown] = useState(false);
   const [updatingProxy, setUpdatingProxy] = useState(false);
   const proxyDropdownRef = useRef(null);
@@ -134,6 +135,21 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
   // Use useState + useEffect for impure Date.now() to avoid calling during render
   const [isCooldown, setIsCooldown] = useState(false);
 
+  // Active-window schedule: recomputed on a timer so the badge and toggle stay
+  // accurate while the page is open.
+  const schedule = normalizeProviderSchedule(connection.providerSchedule);
+  const scheduleKey = schedule ? JSON.stringify(schedule) : "";
+  const [scheduleBlocked, setScheduleBlocked] = useState(() => isProviderScheduleBlocked(schedule));
+
+  useEffect(() => {
+    if (!scheduleKey) return;
+    const parsed = JSON.parse(scheduleKey);
+    const interval = setInterval(() => {
+      setScheduleBlocked(isProviderScheduleBlocked(parsed));
+    }, 30000);
+    return () => clearInterval(interval);
+  }, [scheduleKey]);
+
   // Get earliest model lock timestamp (useEffect handles the Date.now() comparison)
   const modelLockUntil = Object.entries(connection)
     .filter(([k]) => k.startsWith("modelLock_"))
@@ -222,6 +238,11 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
                 Proxy
               </Badge>
             )}
+            {schedule && (
+              <Badge variant={scheduleBlocked ? "warning" : "info"} size="sm" dot>
+                {scheduleBlocked ? "Scheduled off" : "Scheduled"}
+              </Badge>
+            )}
             {isCooldown && connection.isActive !== false && <CooldownTimer until={modelLockUntil} />}
             {connection.lastError && connection.isActive !== false && (
               <span className="max-w-full truncate text-xs text-red-500 sm:max-w-[300px]" title={connection.lastError}>
@@ -299,6 +320,15 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
               )}
             </div>
           )}
+          <Tooltip text={schedule ? `Active window: ${describeProviderSchedule(schedule)}. Click to configure.` : "Auto enable/disable on a daily window. Click to configure."}>
+            <button
+              onClick={onConfigureSchedule || undefined}
+              className={`flex w-full flex-col items-center rounded px-2 py-1 transition-colors hover:bg-black/5 dark:hover:bg-white/5 ${schedule ? "text-primary" : "text-text-muted hover:text-primary"}`}
+            >
+              <span className="material-symbols-outlined text-[18px]">calendar_clock</span>
+              <span className="text-[10px] leading-tight">Schedule</span>
+            </button>
+          </Tooltip>
           {autoPing && (
             <Tooltip text={autoPingTooltip}>
               <button
@@ -319,12 +349,20 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
             <span className="text-[10px] leading-tight">Delete</span>
           </button>
         </div>
-        <Toggle
-          size="sm"
-          checked={connection.isActive ?? true}
-          onChange={onToggleActive}
-          title={(connection.isActive ?? true) ? "Disable connection" : "Enable connection"}
-        />
+        {scheduleBlocked ? (
+          <Tooltip text={`Disabled by active window (${describeProviderSchedule(schedule)}). Turn the schedule off to re-enable manually.`}>
+            <div>
+              <Toggle size="sm" checked={false} disabled />
+            </div>
+          </Tooltip>
+        ) : (
+          <Toggle
+            size="sm"
+            checked={connection.isActive ?? true}
+            onChange={onToggleActive}
+            title={(connection.isActive ?? true) ? "Disable connection" : "Enable connection"}
+          />
+        )}
       </div>
     </div>
   );
@@ -363,6 +401,7 @@ ConnectionRow.propTypes = {
     state: PropTypes.string,
     error: PropTypes.string,
   }),
+  onConfigureSchedule: PropTypes.func,
   autoPing: PropTypes.shape({
     isActive: PropTypes.bool,
     provider: PropTypes.string,

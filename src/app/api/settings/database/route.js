@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { exportDb, getSettings, importDb } from "@/lib/localDb";
 import { applyOutboundProxyEnv } from "@/lib/network/outboundProxy";
 import { verifyDashboardPassword } from "@/lib/auth/dashboardSession";
+import { extractApiKey, isValidApiKey } from "@/sse/services/auth";
 
 const CLI_TOKEN_HEADER = "x-9r-cli-token";
 const PASSWORD_HEADER = "x-9r-password";
@@ -11,9 +12,28 @@ function isCliRequest(request) {
   return Boolean(request.headers.get(CLI_TOKEN_HEADER));
 }
 
+// Authorize a database export/import request.
+// Order of accepted credentials (any one valid → authorized):
+//   1. CLI token header (local machine trust, no extra check)
+//   2. API key (Bearer / x-api-key) — only when requireApiKey is enabled
+//   3. Dashboard password (GET: x-9r-password header; POST: body.password)
+// Keeps the legacy CLI-token + password paths intact.
+async function isAuthorized(request, bodyPassword) {
+  if (isCliRequest(request)) return true;
+
+  const settings = await getSettings();
+  const apiKey = extractApiKey(request);
+  if (settings.requireApiKey !== false && apiKey && (await isValidApiKey(apiKey))) {
+    return true;
+  }
+
+  const password = bodyPassword ?? request.headers.get(PASSWORD_HEADER);
+  return await verifyDashboardPassword(password);
+}
+
 export async function GET(request) {
   try {
-    if (!isCliRequest(request) && !(await verifyDashboardPassword(request.headers.get(PASSWORD_HEADER)))) {
+    if (!(await isAuthorized(request))) {
       return NextResponse.json({ error: "Invalid password" }, { status: 401 });
     }
     const payload = await exportDb();
@@ -26,8 +46,9 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
-    const { password, ...payload } = await request.json();
-    if (!isCliRequest(request) && !(await verifyDashboardPassword(password))) {
+    const body = await request.json();
+    const { password, ...payload } = body;
+    if (!(await isAuthorized(request, password))) {
       return NextResponse.json({ error: "Invalid password" }, { status: 401 });
     }
     await importDb(payload);

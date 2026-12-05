@@ -1,14 +1,25 @@
 import { NextResponse } from "next/server";
 import { getDisabledModels, disableModels, enableModels } from "@/lib/disabledModelsDb";
+import { getEffectiveDisabledModels } from "@/lib/modelSchedule";
 
 export const dynamic = "force-dynamic";
 
 // GET /api/models/disabled?providerAlias=xxx
+// Returns the effective disabled set = manual ∪ currently-active schedule rules,
+// so dashboard "Disabled" grouping matches what /v1/models actually hides.
+// (Manual writes below still touch the manual layer only — schedules are
+// managed via /api/models/schedules.)
 export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url);
     const providerAlias = searchParams.get("providerAlias");
-    const all = await getDisabledModels();
+    let all;
+    try {
+      all = await getEffectiveDisabledModels();
+    } catch {
+      // Schedule layer failure must not break manual disabled listing
+      all = await getDisabledModels();
+    }
     if (providerAlias) return NextResponse.json({ ids: all[providerAlias] || [] });
     return NextResponse.json({ disabled: all });
   } catch (error) {

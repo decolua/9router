@@ -2,7 +2,8 @@ import os from "os";
 import { fileURLToPath } from "url";
 import { dirname, join } from "path";
 import { existsSync } from "fs";
-import { cleanupProviderConnections, getSettings, updateSettings, getApiKeys } from "@/lib/localDb";
+import { cleanupProviderConnections, getProviderConnections, getSettings, updateSettings, getApiKeys } from "@/lib/localDb";
+import { getConnectionSchedule } from "@/shared/services/providerSchedule";
 import {
   enableTunnel, enableTailscale,
   isTunnelManuallyDisabled, isTunnelReconnecting, isTailscaleReconnecting,
@@ -111,6 +112,20 @@ async function runHeavyStartup() {
     import("@/shared/services/quotaAutoPing")
       .then(({ startQuotaAutoPing }) => startQuotaAutoPing())
       .catch((e) => console.log("[AutoPing] scheduler start failed:", e.message));
+  }
+
+  // Per-connection active windows (peak-hour block). One local read to decide
+  // whether the timer is worth starting; schedules saved later start it from
+  // the providers API.
+  try {
+    const connections = await getProviderConnections();
+    if (connections.some((connection) => getConnectionSchedule(connection))) {
+      import("@/shared/services/providerScheduleSync")
+        .then(({ startProviderScheduleSync }) => startProviderScheduleSync())
+        .catch((e) => console.log("[ProviderSchedule] scheduler start failed:", e.message));
+    }
+  } catch (e) {
+    console.log("[ProviderSchedule] startup check failed:", e.message);
   }
 
   // Proactive OAuth token refresh (e.g. grok-cli ~6h TTL). Module is idempotent

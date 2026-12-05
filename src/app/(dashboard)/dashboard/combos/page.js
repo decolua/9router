@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -10,6 +10,7 @@ import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import { useModelCaps } from "@/shared/hooks/useModelCaps";
 import { aggregateComboCapabilities } from "open-sse/providers/capabilities.js";
 import { resolveProviderId, AI_PROVIDERS } from "@/shared/constants/providers";
+import { getUnavailableProviderIds } from "@/shared/utils/connectionStatus";
 
 // Validate combo name: only a-z, A-Z, 0-9, -, _
 const VALID_NAME_REGEX = /^[a-zA-Z0-9_.\-]+$/;
@@ -23,6 +24,7 @@ const CAPACITY_ADAPTER_CAPS = [
   { key: "audioInput", label: "Audio", icon: "graphic_eq", desc: "audio input" },
 ];
 const DEFAULT_FALLBACK_MODEL = "oc/mimo-v2.6-flash-free";
+const EMPTY_SET = new Set();
 const EMPTY_CAP_ENTRY = { enabled: true, roundRobin: false, models: [] };
 const EMPTY_CAPACITY_ADAPTER = {
   vision: { ...EMPTY_CAP_ENTRY },
@@ -75,6 +77,21 @@ export default function CombosPage() {
   const [comboStrategies, setComboStrategies] = useState({});
   const [capacityAdapter, setCapacityAdapter] = useState(EMPTY_CAPACITY_ADAPTER);
   const { getCaps } = useModelCaps();
+  // Models whose provider has zero healthy active connections — flagged in the
+  // adapter pool so users can spot stale entries instead of wondering why the
+  // auto-switch fails at request time. "unknown" counts as healthy (untested ≠ broken).
+  const unavailableModelSet = useMemo(() => {
+    const unavailable = getUnavailableProviderIds(activeProviders);
+    if (unavailable.size === 0) return new Set();
+    return new Set(
+      Object.values(capacityAdapter)
+        .flatMap((entry) => (entry?.models || []))
+        .filter((model) => {
+          const prefix = String(model).split("/")[0];
+          return unavailable.has(resolveProviderId(prefix));
+        }),
+    );
+  }, [activeProviders, capacityAdapter]);
   const [confirmState, setConfirmState] = useState(null);
   const [presetLoading, setPresetLoading] = useState(null); // "cursor" | "claude" | null
   const [selectedIds, setSelectedIds] = useState([]);
@@ -585,6 +602,7 @@ export default function CombosPage() {
         onChange={handleSetCapacityAdapter}
         activeProviders={activeProviders}
         getCaps={getCaps}
+        unavailableModelSet={unavailableModelSet}
       />
 
       {/* Create Modal - Use key to force remount and reset state */}
@@ -874,7 +892,7 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
   );
 }
 
-function CapacityAdapterSection({ capacityAdapter, onChange, activeProviders, getCaps }) {
+function CapacityAdapterSection({ capacityAdapter, onChange, activeProviders, getCaps, unavailableModelSet = EMPTY_SET }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -894,6 +912,7 @@ function CapacityAdapterSection({ capacityAdapter, onChange, activeProviders, ge
             onChange={(entry) => onChange({ ...capacityAdapter, [cap.key]: entry })}
             activeProviders={activeProviders}
             getCaps={getCaps}
+            unavailableModelSet={unavailableModelSet}
           />
         ))}
       </div>
@@ -901,7 +920,7 @@ function CapacityAdapterSection({ capacityAdapter, onChange, activeProviders, ge
   );
 }
 
-function CapacityAdapterCap({ cap, entry, onChange, activeProviders, getCaps }) {
+function CapacityAdapterCap({ cap, entry, onChange, activeProviders, getCaps, unavailableModelSet = EMPTY_SET }) {
   const [showModelSelect, setShowModelSelect] = useState(false);
   const { enabled, roundRobin, models } = entry;
 
@@ -1003,6 +1022,14 @@ function CapacityAdapterCap({ cap, entry, onChange, activeProviders, getCaps }) 
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <span className="truncate">{model}</span>
                       <CapacityBadges caps={getCaps?.(model)} />
+                      {unavailableModelSet.has(model) && (
+                        <span
+                          className="rounded bg-red-500/10 px-1.5 py-0.5 font-sans text-[10px] font-medium text-red-600 dark:text-red-400"
+                          title="This provider's connections are all failing health checks — the adapter may not be able to switch to it"
+                        >
+                          unavailable
+                        </span>
+                      )}
                       {model === DEFAULT_FALLBACK_MODEL && (
                         <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 font-sans text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
                           free default

@@ -8,7 +8,7 @@ import {
   isOpenAICompatibleProvider,
 } from "@/shared/constants/providers";
 import { getProviderConnections, getCombos, getCustomModels, getModelAliases } from "@/lib/localDb";
-import { getDisabledModels } from "@/lib/disabledModelsDb";
+import { getEffectiveDisabledModels } from "@/lib/modelSchedule";
 import { getKeyAccessContext, filterModelsListForKey } from "@/sse/services/keyAccess.js";
 import { resolveKiroModels } from "open-sse/services/kiroModels.js";
 import { resolveKimchiModels } from "open-sse/services/kimchiModels.js";
@@ -401,7 +401,7 @@ export async function buildModelsList(kindFilter, options = {}) {
 
   let disabledByAlias = {};
   try {
-    disabledByAlias = await getDisabledModels();
+    disabledByAlias = await getEffectiveDisabledModels();
   } catch (e) {
     console.log("Could not fetch disabled models");
   }

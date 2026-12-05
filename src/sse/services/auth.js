@@ -4,6 +4,7 @@ import { formatRetryAfter, checkFallbackError, isModelLockActive, buildModelLock
 import { MAX_RATE_LIMIT_COOLDOWN_MS } from "open-sse/config/errorConfig.js";
 import { getAzureDeploymentPool } from "open-sse/providers/azureDeployment.js";
 import { resolveProviderId, FREE_PROVIDERS } from "@/shared/constants/providers.js";
+import { isConnectionBlockedBySchedule } from "@/shared/services/providerSchedule.js";
 import { getAntigravityQuotaCache, getAntigravityModelQuota } from "./antigravityQuota.js";
 import { recoverCodexRateLimitLocks } from "./codexQuotaRecovery.js";
 import * as log from "../utils/logger.js";
@@ -101,9 +102,15 @@ async function selectProviderCredentials(provider, excludeConnectionIds = null, 
     const azurePoolOwnsModel = isAzureDeployment && connections.some((conn) =>
       getAzureDeploymentPool(conn.providerSpecificData).includes(model));
 
-    // Filter out model-locked, excluded, and Antigravity quota-exhausted connections.
+    // Filter out model-locked, excluded, schedule-blocked (peak window), and
+    // Antigravity quota-exhausted connections.
+    const scheduleNow = Date.now();
     const availableConnections = connections.filter(c => {
       if (excludeSet.has(c.id)) return false;
+      if (isConnectionBlockedBySchedule(c, scheduleNow)) {
+        log.info("AUTH", `${provider} | ${c.id?.slice(0, 8)} skipped — outside active window (schedule)`);
+        return false;
+      }
       if (isModelLockActive(c, model)) return false;
       if (isAzureDeployment) {
         const data = c.providerSpecificData;

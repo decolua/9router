@@ -6,6 +6,7 @@ import {
   deleteProviderConnection,
 } from "@/models";
 import { toProviderConnectionResponse, usesAwsCredentialForm } from "@/lib/providerConnectionResponse";
+import { isProviderScheduleBlocked, normalizeProviderSchedule, toProviderScheduleRecord } from "@/shared/services/providerSchedule";
 
 function normalizeProxyConfig(body = {}) {
   const hasAnyProxyField =
@@ -92,7 +93,8 @@ export async function PUT(request, { params }) {
       testStatus,
       lastError,
       lastErrorAt,
-      providerSpecificData
+      providerSpecificData,
+      providerSchedule
     } = body;
 
     const existing = await getProviderConnectionById(id);
@@ -120,6 +122,32 @@ export async function PUT(request, { params }) {
     if (testStatus !== undefined) updateData.testStatus = testStatus;
     if (lastError !== undefined) updateData.lastError = lastError;
     if (lastErrorAt !== undefined) updateData.lastErrorAt = lastErrorAt;
+
+    // An explicit toggle releases the "switched off by the scheduler" marker so
+    // the window's end never resurrects a connection the user turned off by hand.
+    if (isActive !== undefined) updateData.scheduleDisabled = false;
+
+    if (Object.prototype.hasOwnProperty.call(body, "providerSchedule")) {
+      const normalized = normalizeProviderSchedule(providerSchedule);
+      const record = toProviderScheduleRecord(providerSchedule);
+      if (providerSchedule?.enabled === true && (!normalized || !record)) {
+        return NextResponse.json(
+          { error: "Invalid schedule: start/end must be HH:MM, different, and at least one day selected" },
+          { status: 400 }
+        );
+      }
+
+      updateData.providerSchedule = record;
+      updateData.scheduleDisabled = false;
+
+      if (normalized && isProviderScheduleBlocked(normalized, Date.now())) {
+        // Apply immediately instead of waiting for the next scheduler tick.
+        updateData.isActive = false;
+        updateData.scheduleDisabled = true;
+      } else if (existing.scheduleDisabled === true && isActive === undefined) {
+        updateData.isActive = true;
+      }
+    }
 
     if (
       shouldMergeProviderSpecificData(
@@ -160,6 +188,13 @@ export async function PUT(request, { params }) {
     }
 
     const updated = await updateProviderConnection(id, updateData);
+
+    if (Object.prototype.hasOwnProperty.call(body, "providerSchedule")) {
+      // A schedule saved after the server booted still needs its timer running.
+      import("@/shared/services/providerScheduleSync")
+        .then(({ startProviderScheduleSync }) => startProviderScheduleSync())
+        .catch(() => {});
+    }
 
     return NextResponse.json({ connection: toProviderConnectionResponse(updated) });
   } catch (error) {
