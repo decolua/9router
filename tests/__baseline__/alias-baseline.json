@@ -141,7 +141,9 @@
     "qc": "qwencloud",
     "qctp": "qwencloud",
     "qwencloud": "qwencloud",
-    "qwen-cloud": "qwencloud"
+    "qwen-cloud": "qwencloud",
+    "sealion": "sealion",
+    "sea-lion": "sealion"
   },
   "idToAlias": {
     "agnes": "agnes",
@@ -258,6 +260,7 @@
     "runwayml": "runwayml",
     "sambanova": "samba",
     "sdwebui": "sdwebui",
+    "sealion": "sealion",
     "searchapi": "searchapi",
     "searxng": "searxng",
     "selfhosted-embedding": "selfhosted-embedding",
@@ -399,6 +402,7 @@
     "runwayml",
     "samba",
     "sdwebui",
+    "sealion",
     "selfhosted-embedding",
     "selfhosted-stt",
     "selfhosted-tts",
