@@ -641,13 +641,36 @@ describe("pytest filter (failure-preserving port)", () => {
     expect(out).toContain("1 failed, 2 passed in 0.42s");
   });
 
+  it("keeps an ERRORS (setup error) section and strips ANSI", () => {
+    const input = [
+      "=== test session starts ===",
+      "collected 1 item",
+      "",
+      "============================ ERRORS ============================",
+      "____________________ ERROR at setup of test_db ____________________",
+      "\x1b[31mE   RuntimeError: no database\x1b[0m",
+      "=========================== short test summary info ===========================",
+      "ERROR tests/test_db.py::test_db - RuntimeError",
+      "=============================== 1 error in 0.1s ==============================="
+    ].join("\n");
+    const out = pytest(input);
+    expect(out.startsWith("============================ ERRORS")).toBe(true);
+    expect(out).toContain("RuntimeError: no database");
+    expect(out).not.toContain("\x1b");
+    expect(out).toContain("1 error in 0.1s");
+  });
+
   it("leaves all-pass output untouched", () => {
     const input = ["=== test session starts ===", "tests/a.py ..", "=== 2 passed in 0.1s ==="].join("\n");
     expect(pytest(input)).toBe(input);
   });
 
-  it("is auto-detected from the pytest banner", () => {
+  it("is auto-detected and applied through compressMessages", () => {
     expect(autoDetectFilter(makePytest())).toBe(pytest);
+    const body = { messages: [{ role: "tool", tool_call_id: "t1", content: makePytest() }] };
+    const stats = compressMessages(body, true);
+    expect(stats.hits[0].filter).toBe("pytest");
+    expect(body.messages[0].content).toContain(longAssertion);
   });
 });
 
@@ -694,14 +717,66 @@ describe("go test -json filter (failure-preserving port)", () => {
     expect(goTest(input)).toBe(input);
   });
 
+  it("keeps build errors verbatim", () => {
+    const input = [
+      ev({ ImportPath: "example.com/proj", Action: "build-output", Output: "# example.com/proj\n" }),
+      ev({ ImportPath: "example.com/proj", Action: "build-output", Output: "./main.go:4:2: undefined: missingThing\n" }),
+      ev({ ImportPath: "example.com/proj", Action: "build-fail" }),
+      ev({ Action: "start", Package: "example.com/proj" }),
+      ev({ Action: "fail", Package: "example.com/proj", Elapsed: 0, FailedBuild: "example.com/proj" })
+    ].join("\n");
+    const out = goTest(input);
+    expect(out).toContain("Go test: 0 passed, 1 failed");
+    expect(out).toContain("./main.go:4:2: undefined: missingThing");
+    expect(out).not.toContain("# example.com/proj");
+  });
+
+  it("keeps package-level failure output (panic/timeout)", () => {
+    const input = [
+      ev({ Action: "start", Package: "example.com/proj" }),
+      ev({ Action: "output", Package: "example.com/proj", Output: "panic: runtime error: index out of range\n" }),
+      ev({ Action: "fail", Package: "example.com/proj", Elapsed: 0 })
+    ].join("\n");
+    const out = goTest(input);
+    expect(out).toContain("Go test: 0 passed, 1 failed");
+    expect(out).toContain("panic: runtime error: index out of range");
+    expect(out).toContain("[FAIL]");
+  });
+
+  it("counts skips and handles several packages", () => {
+    const input = [
+      ev({ Action: "pass", Package: "example.com/a", Test: "TestA", Elapsed: 0 }),
+      ev({ Action: "skip", Package: "example.com/a", Test: "TestSkip" }),
+      ev({ Action: "fail", Package: "example.com/b", Test: "TestB", Elapsed: 0 }),
+      ev({ Action: "output", Package: "example.com/b", Test: "TestB", Output: "b_test.go:9: boom\n" })
+    ].join("\n");
+    const out = goTest(input);
+    expect(out).toContain("Go test: 1 passed, 1 failed, 1 skipped in 2 packages");
+    expect(out).toContain("b_test.go:9: boom");
+  });
+
+  it("keeps non-JSON residual lines and tolerates a BOM", () => {
+    const input = "﻿" + ev({ Action: "start", Package: "example.com/proj" }) +
+      "\ngo: downloading example.com/x\ngo: downloading done\n" +
+      ev({ Action: "pass", Package: "example.com/proj", Test: "TestOK" });
+    expect(isGoTestJson(input)).toBe(true);
+    const out = goTest(input);
+    expect(out).toContain("Go test: 1 passed, 0 failed");
+    expect(out).toContain("go: downloading example.com/x");
+  });
+
   it("keeps a stream with no test evidence untouched", () => {
     const input = ev({ Action: "start", Package: "example.com/proj" });
     expect(isGoTestJson(input)).toBe(true);
     expect(goTest(input)).toBe(input);
   });
 
-  it("is auto-detected from a leading JSON event stream", () => {
+  it("is auto-detected and applied through compressMessages", () => {
     expect(autoDetectFilter(makeGoJson())).toBe(goTest);
+    const body = { messages: [{ role: "tool", tool_call_id: "t1", content: makeGoJson() }] };
+    const stats = compressMessages(body, true);
+    expect(stats.hits[0].filter).toBe("go-test");
+    expect(body.messages[0].content).toContain(longExpected.trim());
   });
 });
 
