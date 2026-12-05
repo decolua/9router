@@ -10,6 +10,13 @@ See [UPGRADE.md](UPGRADE.md) for how the fork is carried forward.
 
 ### Features
 
+#### Token Saver: Antislop UI filter and Lite cleanup (both off by default)
+
+Two opt-in toggles on the Token Saver page, gated by the same per-request `x-9router-token-saver: off` opt-out as the other savers.
+
+- **Antislop UI filter** (`antislopUiEnabled`, level `lite` / `full` / `ultra`): appends a fixed system prompt that asks the model to justify every visual technique, avoid default gradient washes and template layouts, and ship no dead controls or invented statistics. The `full` text is upstream PR #4506; the lite/ultra levels follow OmniRoute's `antislop-ui` output style (MIT). It costs tokens rather than saving them.
+- **Lite cleanup** (`liteCleanupEnabled`): collapses runs of blank lines and trailing spaces in what the client sent (system, user, tool results). It leaves fenced code blocks, assistant text, thinking blocks, tool-call arguments and images alone, and keeps CRLF as CRLF. The output is deterministic, so prompt caching keeps matching.
+
 #### `GET /v1/quota`: what is left on every account, for an API key
 
 The usage numbers were only reachable as `/api/usage/<connectionId>`, one account at
