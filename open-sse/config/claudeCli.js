@@ -15,8 +15,17 @@ export const CLAUDE_CLI_MCP_TOOL_PREFIX = `mcp__${CLAUDE_CLI_MCP_SERVER}__`;
 // Every one of these is a way the CLI would otherwise act on its own behalf in
 // the middle of somebody's API request: retrying upstream (and billing the
 // subscription twice for one request), compacting the conversation the caller
-// sent, searching for tools, phoning home, or replaying a token-budget reminder
-// that invalidates the cached prefix. The same set the Hermes plugin pins.
+// sent, searching for tools, phoning home, replaying a token-budget reminder
+// that invalidates the cached prefix, or reading a file the caller merely
+// named. The same set the Hermes plugin pins.
+//
+// CLAUDE_CODE_DISABLE_FILE_MENTIONS: with it unset, a request whose text says
+// `@/some/absolute/path` makes the CLI read that file into the prompt itself —
+// measured on 2.1.333 with the flags above, a file outside the child's working
+// directory came back verbatim in the answer. `--tools ""` does not stop it: it
+// is not a tool call. Anyone holding an API key that can reach this provider
+// could read the server's own files that way (its environment, the mounted
+// secrets). Hermes closed the same hole in claude-subscription-directsdk 0.4.2.
 export const CLAUDE_CLI_CHILD_ENV = {
   CLAUDE_CODE_MAX_RETRIES: "0",
   DISABLE_AUTO_COMPACT: "1",
@@ -24,7 +33,30 @@ export const CLAUDE_CLI_CHILD_ENV = {
   ENABLE_TOOL_SEARCH: "false",
   CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1",
   CLAUDE_CODE_TOTAL_TOKENS_REMINDER: "off",
+  CLAUDE_CODE_DISABLE_FILE_MENTIONS: "1",
 };
+
+// A replayed conversation is fed to the CLI one frame at a time, waiting for it to
+// acknowledge each history frame (claudeCliAckFeed.js). Written all at once the
+// history is folded into the newest turn in the wrong order.
+//
+// On by default; `CLI_CLAUDE_ACK_REPLAY=0` goes back to writing everything and
+// closing stdin. A CLI that stops acknowledging costs one timeout per request, so
+// after CLAUDE_CLI_ACK_BREAKER_TRIPS in a row the feed is skipped for
+// CLAUDE_CLI_ACK_BREAKER_MS rather than adding 30 seconds to every request.
+export const CLAUDE_CLI_ACK_TIMEOUT_MS = 30000;
+export const CLAUDE_CLI_ACK_BREAKER_TRIPS = 2;
+export const CLAUDE_CLI_ACK_BREAKER_MS = 10 * 60 * 1000;
+
+export function ackReplayEnabled(env = process.env) {
+  return !["0", "false", "off", "no"].includes(String(env.CLI_CLAUDE_ACK_REPLAY ?? "1").trim().toLowerCase());
+}
+
+/** `CLI_CLAUDE_ACK_TIMEOUT_MS`, kept to a sane range; anything else is the default. */
+export function ackTimeoutMs(env = process.env) {
+  const value = Number(env.CLI_CLAUDE_ACK_TIMEOUT_MS);
+  return Number.isInteger(value) && value >= 100 && value <= 300000 ? value : CLAUDE_CLI_ACK_TIMEOUT_MS;
+}
 
 export const CLAUDE_CLI_DEFAULT_MAX_TURNS = 1;
 export const CLAUDE_CLI_MAX_TURNS_LIMIT = 10;
@@ -154,7 +186,7 @@ export function conflictingHostAuth(env = process.env) {
   });
 }
 
-// The cache relay, off unless asked for.
+// The cache relay, on unless switched off.
 //
 // It is the only part of this provider that is not simply `claude -p`: it puts
 // a loopback HTTP hop between the child and the API so the prompt-cache
@@ -162,29 +194,33 @@ export function conflictingHostAuth(env = process.env) {
 // — measured, the difference between reading 20k of cache back and reprocessing
 // all of it every turn.
 //
-// It is off because it does not yet hold up. Against a real subscription the
-// live suite scores 28/28 with it off and 4/28 with it on: the child's request
-// reaches the relay and no response comes back, and the CLI drops the
-// connection thirty seconds later. That failure then locks the account for
-// thirty seconds, so one bad request takes every request behind it with it.
-// The cause is not yet found — it does not reproduce outside the Next server,
-// where the same relay carries the same request to the same API and answers 200.
+// It is ON by default (since 2026-12-01), because it is the only thing that gives an
+// agent's tool loop a prompt-cache hit: measured live (haiku), 20% read from cache
+// without it and 97-98% from the third turn with it, user turns between loops included.
+// It had been off because, against a real subscription, relayed requests once reached
+// the relay and got no answer (the CLI dropped the connection thirty seconds later and the
+// account was locked for thirty seconds). That did not reproduce outside the Next server;
+// the likeliest cause, a proxy variable sending the child's loopback request through the
+// proxy, is now bypassed (NO_PROXY for loopback) and warned about once. Checked inside the
+// real Next server on the real API (scripts/fork/check-claude-cli-relay-server-live.mjs):
+// every turn 200 in 1-3 s, no stall. If relayed requests ever stall again,
+// CLI_CLAUDE_CACHE_RELAY=0 (also false, off, no) turns it off.
 //
-// Until it does hold up, the default has to be the path that works. Set
-// CLI_CLAUDE_CACHE_RELAY=1 to try it.
-//
-// Superseded by the session cache (CLI_CLAUDE_SESSION_CACHE, see
-// executors/claudeCliSessions.js), which wins when both are on. Measured
+// For a conversation without tools the session cache (CLI_CLAUDE_SESSION_CACHE, see
+// executors/claudeCliSessions.js) supersedes it. For one that calls tools it is the
+// relay that hits (97-98% live, haiku; the session cannot resume a tool-ended turn),
+// and with the relay on such conversations skip the session. Measured
 // 2026-09-24 on 2.1.281, docs/fable/2026-09-24-claude-cli-prompt-cache-plan.md:
 // driven inside the Next server against a local stand-in for the API, and then
 // once against the real one, the relay answered every turn in ~2s with
 // {"forwarded":1,"status":200} — the hang did not reproduce on a macOS host
 // without a proxy. But it read back nothing past the system prompt: the replay
 // folds history into the newest user turn, so the prefix diverges before any
-// breakpoint the relay could move. Kept, off, so a CLI that replays in order
-// can be re-measured with scripts/fork/check-claude-cli-cache-offline.mjs relay.
+// breakpoint the relay could move. That was before the replay was fed in order
+// (executors/claudeCliAckFeed.js); re-measure with
+// scripts/fork/check-claude-cli-cache-live.mjs --live --only tools.
 export function cacheRelayEnabled(env = process.env) {
-  return String(env.CLI_CLAUDE_CACHE_RELAY ?? "0").toLowerCase() === "1";
+  return !["0", "false", "off", "no"].includes(String(env.CLI_CLAUDE_CACHE_RELAY ?? "1").trim().toLowerCase());
 }
 
 // A stand-in for the API, for test harnesses only (scripts/fork/lib/fake-anthropic.mjs).

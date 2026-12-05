@@ -15,6 +15,7 @@ import {
   sessionCacheEnabled,
   CLAUDE_CLI_SESSION_DIR_MARK,
 } from "open-sse/executors/claudeCliSessions.js";
+import { cacheRelayEnabled } from "open-sse/config/claudeCli.js";
 import { buildClaudeCliArgs } from "open-sse/executors/claude-cli.js";
 import { buildReplayFrames, transcriptSeed, transcriptRecords } from "open-sse/executors/claudeCliReplay.js";
 
@@ -352,9 +353,28 @@ describe("the arguments a session runs with", () => {
     expect(args[args.indexOf("--max-turns") + 1]).toBe("1");
   });
 
-  it("is off unless asked for", () => {
-    expect(sessionCacheEnabled({})).toBe(false);
+  // On unless switched off. Measured live (haiku, a 10k-token first user message):
+  // the share of the prompt read back from cache on turns 1/2/3 was 18/19/19% without
+  // it and 18/97/100% with it — the default configuration rewrote the whole history
+  // to the cache every turn. See FORK-CHANGELOG.md.
+  it("is on unless switched off", () => {
+    expect(sessionCacheEnabled({})).toBe(true);
     expect(sessionCacheEnabled({ CLI_CLAUDE_SESSION_CACHE: "1" })).toBe(true);
+    expect(sessionCacheEnabled({ CLI_CLAUDE_SESSION_CACHE: "" })).toBe(true);
+    for (const off of ["0", "false", "off", "no", " OFF "]) {
+      expect(sessionCacheEnabled({ CLI_CLAUDE_SESSION_CACHE: off }), JSON.stringify(off)).toBe(false);
+    }
+  });
+
+  // The relay is what gives a tool loop its cache hit (20% -> 97-98%, live), so it is on
+  // unless switched off, like the session cache.
+  it("has the cache relay on unless switched off", () => {
+    expect(cacheRelayEnabled({})).toBe(true);
+    expect(cacheRelayEnabled({ CLI_CLAUDE_CACHE_RELAY: "1" })).toBe(true);
+    expect(cacheRelayEnabled({ CLI_CLAUDE_CACHE_RELAY: "" })).toBe(true);
+    for (const off of ["0", "false", "off", "no", " OFF "]) {
+      expect(cacheRelayEnabled({ CLI_CLAUDE_CACHE_RELAY: off }), JSON.stringify(off)).toBe(false);
+    }
   });
 });
 
