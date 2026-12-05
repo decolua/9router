@@ -124,6 +124,7 @@ export async function initRuntimeI18n() {
   
   currentLocale = getPreferredLocale();
   await loadTranslations(currentLocale);
+  reloadCallbacks.forEach(callback => callback());
   
   // Process existing DOM
   processElement(document.body);
