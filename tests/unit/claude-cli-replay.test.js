@@ -32,6 +32,32 @@ describe("buildReplayFrames", () => {
     expect(frames[2].shouldQuery).toBeUndefined();
   });
 
+  it("marks every user turn as text the user wrote, not a command line", () => {
+    // The CLI answers a turn that opens with one of its built-in command names
+    // (/help, /cost, /status, ...) as a local command, with no model request, even
+    // under --disable-slash-commands: the client gets "isn't available in this
+    // environment" and the question never reaches the model (measured on 2.1.333;
+    // Hermes#550). `text_not_typed` is the CLI's own mark for a message that was
+    // not typed at a prompt.
+    const { frames } = build([
+      { role: "user", content: "/help me write a test" },
+      { role: "assistant", content: "Sure." },
+      { role: "user", content: "/cost of the plan?" },
+    ]);
+    expect(frames.filter((f) => f.type === "user").map((f) => f.text_not_typed)).toEqual([true, true]);
+    expect(frames.find((f) => f.type === "assistant").text_not_typed).toBeUndefined();
+  });
+
+  it("marks a tool-result turn too, which is a user turn to the CLI", () => {
+    const { frames } = build([
+      { role: "user", content: "weather?" },
+      { role: "assistant", content: null, tool_calls: [{ id: "c1", type: "function", function: { name: "w", arguments: "{}" } }] },
+      { role: "tool", tool_call_id: "c1", content: "sunny" },
+    ]);
+    expect(frames.at(-1).message.content[0].type).toBe("tool_result");
+    expect(frames.at(-1).text_not_typed).toBe(true);
+  });
+
   it("carries content as blocks, not as flattened text", () => {
     const { frames } = build([{ role: "user", content: "hello" }]);
     expect(frames[0].message).toEqual({

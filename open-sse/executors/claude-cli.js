@@ -61,6 +61,10 @@ import {
   cacheRelayEnabled,
   upstreamOverride,
   conflictingHostAuth,
+  ackReplayEnabled,
+  ackTimeoutMs,
+  CLAUDE_CLI_ACK_BREAKER_TRIPS,
+  CLAUDE_CLI_ACK_BREAKER_MS,
   CLAUDE_CLI_QUEUE_TIMEOUT_MS,
   CLAUDE_CLI_UPSTREAM_MODELS,
   resolveClaudeCliMaxConcurrency,
@@ -74,7 +78,7 @@ import {
   mcpConfigDocument,
   toMcpManifest,
 } from "./claudeCliTools.js";
-import { buildReplayFrames, describeFrames, framesToStdin, transcriptSeed, transcriptRecords } from "./claudeCliReplay.js";
+import { buildReplayFrames, conversationSessionId, describeFrames, framesToStdin, transcriptSeed, transcriptRecords } from "./claudeCliReplay.js";
 import {
   recordRateLimitEvent, rateLimitAccountKey, recordCacheUsage,
   quotaExhaustion, markQuotaExhausted, quotaBlockedUntil,
@@ -91,6 +95,7 @@ import {
   createAnswerRecorder,
 } from "./claudeCliSessions.js";
 import { startAdmission } from "./claudeCliAdmission.js";
+import { createAckFeed, shouldAckReplay } from "./claudeCliAckFeed.js";
 import {
   generationExtraBody,
   ignoredRequestFields,
@@ -153,6 +158,35 @@ export function resolveSpawnCwd() {
   if (spawnCwd && fs.existsSync(spawnCwd)) return spawnCwd;
   spawnCwd = fs.mkdtempSync(path.join(os.tmpdir(), "9router-claude-"));
   return spawnCwd;
+}
+
+// A history frame the CLI took without calling the model: a result with no turns
+// and no error. An error is never one — the CLI reports a startup failure the same
+// way, with no turns at all.
+function isHistoryAck(event) {
+  return event?.type === "result" && event.num_turns === 0 && event.is_error !== true;
+}
+
+// One breaker per server process (survives Next.js module reloads). A CLI that
+// stops acknowledging history would cost a timeout on every request; after a few
+// in a row the frame-by-frame feed is skipped for a while and everything is
+// written at once, as before the feed existed.
+const ackBreaker = (globalThis.__claudeCliAckBreaker ??= { trips: 0, until: 0 });
+
+export function ackReplayUsable(now = Date.now()) {
+  return ackReplayEnabled() && now >= ackBreaker.until;
+}
+
+function noteAckTimeout(now = Date.now()) {
+  ackBreaker.trips += 1;
+  if (ackBreaker.trips < CLAUDE_CLI_ACK_BREAKER_TRIPS) return false;
+  ackBreaker.trips = 0;
+  ackBreaker.until = now + CLAUDE_CLI_ACK_BREAKER_MS;
+  return true;
+}
+
+function noteAckSuccess() {
+  ackBreaker.trips = 0;
 }
 
 export function resolveShimTarget(bin) {
@@ -307,7 +341,11 @@ export function planClaudeCliInvocation({ model, messages, maxTurns, tools, json
   const replayed = Boolean(replay.frames);
 
   return {
-    args: buildClaudeCliArgs({ model, maxTurns: turnLimit, streamJsonInput: replayed, jsonSchema }),
+    args: buildClaudeCliArgs({
+      model, maxTurns: turnLimit, streamJsonInput: replayed, jsonSchema,
+      // Every request of a conversation shares one id (nothing is persisted).
+      stableSessionId: replayed ? conversationSessionId(replay.system, replay.frames) : undefined,
+    }),
     stdin: replayed ? framesToStdin(replay.frames) : prompt,
     // Recorded with the request so a looping client can be diagnosed from the
     // dashboard instead of from a guess.
@@ -338,7 +376,7 @@ export function resolveClaudeCliModel(model) {
 
 export function buildClaudeCliArgs({
   model, system, systemPromptFile, settingsFile, maxTurns, mcpConfigFile, streamJsonInput,
-  sessionId, resumeId, jsonSchema,
+  sessionId, resumeId, jsonSchema, stableSessionId,
 } = {}) {
   const args = [
     "-p",
@@ -362,7 +400,12 @@ export function buildClaudeCliArgs({
   // and the registry deletes it when it expires.
   if (resumeId) args.push("--resume", resumeId);
   else if (sessionId) args.push("--session-id", sessionId);
-  else args.push("--no-session-persistence");
+  else {
+    args.push("--no-session-persistence");
+    // The same id on every request of one conversation, with nothing kept on disk:
+    // see conversationSessionId for why the id has to stay put.
+    if (stableSessionId) args.push("--session-id", stableSessionId);
+  }
   // History goes in as real turns rather than a transcript pasted into one
   // prompt — see claudeCliReplay.js.
   if (streamJsonInput) args.push("--input-format", "stream-json");
@@ -425,7 +468,30 @@ export function buildChildEnv(env = process.env, account = {}) {
   return child;
 }
 
-export const __testables = { buildChildEnv };
+const LOOPBACK_NO_PROXY = ["127.0.0.1", "localhost", "::1"];
+
+/**
+ * The child's environment, told never to use a proxy for loopback.
+ *
+ * Proxy variables reach the child on purpose (CLAUDE_CLI_ENV_ALLOWLIST) — they are
+ * how it reaches the API from a host with no direct route. But when it talks to the
+ * cache relay or a test stand-in it is talking to 127.0.0.1, and a proxy is never
+ * the way to get there. Returns a copy; sets both spellings, which Node programs
+ * read independently.
+ */
+export function withLoopbackNoProxy(env) {
+  const existing = String(env.NO_PROXY ?? env.no_proxy ?? "")
+    .split(",").map((s) => s.trim()).filter(Boolean);
+  const merged = [...existing, ...LOOPBACK_NO_PROXY.filter((h) => !existing.includes(h))].join(",");
+  return { ...env, NO_PROXY: merged, no_proxy: merged };
+}
+
+/** The proxy variables this server has set, for saying what the relay does not use. */
+export function proxyEnvNames(env = process.env) {
+  return ["HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy"].filter((k) => env[k]);
+}
+
+export const __testables = { buildChildEnv, ackBreaker, isHistoryAck, withLoopbackNoProxy, proxyEnvNames };
 
 // ─── stream-json → OpenAI chunks ─────────────────────────────────────────────
 
@@ -950,10 +1016,27 @@ export function claudeCliGateStats() {
  * conversation exactly as before, only under a session id, so that the turn
  * after it can hit.
  */
+/** Whether any message calls a tool or answers one (OpenAI chat shape). */
+function hasToolTraffic(messages) {
+  return (messages || []).some((m) => m?.role === "tool" || m?.role === "function"
+    || (m?.role === "assistant" && Array.isArray(m.tool_calls) && m.tool_calls.length > 0));
+}
+
 async function planClaudeCliSession({ invocation, messages, model, account, log }) {
   if (!sessionCacheEnabled() || !invocation.replayed || !invocation.frames?.length) return null;
   const split = splitQueryFrame(messages);
   if (!split || !split.query.length) return null;
+  // With the relay on, an agent's conversation is the relay's, not the session's.
+  // A turn that answers a tool result can only be replayed, never resumed (see
+  // resultOk), and a user turn over a history of tool calls is seeded into a session
+  // of its own; either way the request gets a fresh working directory and session id,
+  // and both are in the environment message at the head of the prompt, so every turn
+  // of the conversation would start a different prompt and miss the cache. Run it
+  // stateless instead, where both are stable per conversation and the relay can move
+  // the breakpoint. Measured live (haiku): 20% read from cache on those turns with the
+  // session cache, 97-98% without it. Without the relay nothing replaces the session,
+  // so it stays as it was.
+  if (cacheRelayEnabled() && hasToolTraffic(messages)) return null;
 
   const registry = sharedSessionRegistry();
   if (registry.disabled) return null;
@@ -1273,17 +1356,35 @@ export class ClaudeCliExecutor extends BaseExecutor {
     // identical input reads 40k of cache, input differing by one word reads
     // none. See claudeCliAdmission.js.
     let admission = null;
-    if (session && cacheRelayEnabled()) {
-      // Both on: the session cache already makes the prefix recur, and it does
-      // so without touching what the CLI sends. The relay would only add a hop.
-      log?.info?.("CLAUDE-CLI", "cache relay skipped: the session cache is on for this request");
+    // A resumed or seeded session already repeats the previous request, and does so
+    // without touching what the CLI sends: the relay would only add a hop. A session
+    // that is NOT resumed — the first turn of a conversation, and above all a turn
+    // answering a tool result, which is never resumed — sends the whole conversation
+    // on stdin like a stateless request, and the relay is what makes that one hit.
+    // Measured live (haiku, a four-turn tool loop): 20% read from cache with the
+    // session cache alone, 98% from the third turn with the relay as well.
+    const sessionContinues = session && (session.mode === "resumed" || session.mode === "seeded");
+    if (sessionContinues && cacheRelayEnabled()) {
+      log?.info?.("CLAUDE-CLI", "cache relay skipped: this turn continues a session, which repeats the previous request itself");
     }
-    if (invocation.queried && cacheRelayEnabled() && !session) {
+    if (invocation.queried && cacheRelayEnabled() && !sessionContinues) {
       try {
         admission = await startAdmission({
           queried: invocation.queried,
           ...(upstreamOverride() ? { upstream: upstreamOverride() } : {}),
         });
+        // The relay opens its own connection to the API and reads no proxy
+        // setting, while the child it replaces would have used one. On a host that
+        // can reach the API only through a proxy that is a request which arrives at
+        // the relay and never gets an answer — the symptom the relay was switched
+        // off for. Said once, because it is the first thing to rule out.
+        const proxies = upstreamOverride() ? [] : proxyEnvNames();
+        if (proxies.length && !globalThis.__claudeCliRelayProxyWarned) {
+          globalThis.__claudeCliRelayProxyWarned = true;
+          log?.info?.("CLAUDE-CLI",
+            `cache relay is on and ${proxies.join("/")} is set: the relay connects to the API directly and does not use it. `
+            + "If this host reaches the API only through that proxy, relayed requests will stall.");
+        }
       } catch (e) {
         // Routing straight to the API still answers; it just answers slowly.
         log?.info?.("CLAUDE-CLI", `cache relay unavailable (${e.message}); prompt caching will not apply`);
@@ -1319,9 +1420,20 @@ export class ClaudeCliExecutor extends BaseExecutor {
     if (requestFiles?.configPath) extraArgs.push("--mcp-config", requestFiles.configPath);
     const runArgs = session ? session.args : invocation.args;
     const plan = extraArgs.length || session ? buildSpawnPlan(bin, [...runArgs, ...extraArgs]) : basePlan;
-    // A session runs in its own directory, where the CLI files it; everything
-    // else in this request's, so nothing it writes outlives it.
-    const spawnCwd = () => session?.entry.cwd || requestFiles?.dir || resolveSpawnCwd();
+    // A session runs in its own directory, where the CLI files it. Everything
+    // else shares this process's one directory.
+    //
+    // It used to be this request's own temp directory, and that is what kept the
+    // prompt cache from ever hitting without a session: the CLI writes its working
+    // directory into the environment message near the top of every request, so a
+    // new directory per request moved the prefix at the second message each time
+    // (measured on 2.1.333; Hermes shares one working directory for the same
+    // reason). The request's files are passed by absolute path, so the CLI has no
+    // need to run beside them.
+    const spawnCwd = () => session?.entry.cwd || resolveSpawnCwd();
+    // The frames that go on stdin whole-conversation: a resumed or seeded turn
+    // sends only its newest frame, which has no history to place.
+    const framesFor = (s) => (!s || s.mode === "new" || s.mode === "fallback" ? invocation.frames : null);
     if (session) {
       log?.info?.("CLAUDE-CLI", `session=${session.mode} id=${session.entry.sessionId.slice(0, 8)}`
         + (session.mode === "resumed" ? ", newest turn only"
@@ -1342,7 +1454,7 @@ export class ClaudeCliExecutor extends BaseExecutor {
     // "error" (ENOENT for a missing install) before anything is streamed, so a
     // failure here can still become a real HTTP status instead of a 200 whose
     // only error signal is an SSE frame a Claude-format client would drop.
-    const childEnv = {
+    const childEnvBase = {
       ...buildChildEnv(process.env, credentials?.providerSpecificData),
       // The relay when it is on; otherwise, only in a test harness, the
       // local stand-in for the API (see upstreamOverride).
@@ -1351,6 +1463,8 @@ export class ClaudeCliExecutor extends BaseExecutor {
         : (upstreamOverride() ? { ANTHROPIC_BASE_URL: upstreamOverride() } : {})),
       ...(tokenCeiling ? { CLAUDE_CODE_MAX_OUTPUT_TOKENS: tokenCeiling } : {}),
     };
+    // Talking to loopback: no proxy for that, whatever the server's environment says.
+    const childEnv = admission || upstreamOverride() ? withLoopbackNoProxy(childEnvBase) : childEnvBase;
     // A function because a resumed session that turns out to be gone is run
     // again, fresh, inside the same request (see retryFresh below).
     const launch = async (spawnPlan, cwd) => {
@@ -1514,11 +1628,37 @@ export class ClaudeCliExecutor extends BaseExecutor {
         // Everything that watches one child. A function because a resumed
         // session that turns out to be gone is replaced by a fresh child
         // within the same request, and that one is watched the same way.
-        const attach = (c, input) => {
+        const attach = (c, input, frames = null) => {
+          // History goes in a frame at a time, each acknowledged before the next
+          // (claudeCliAckFeed.js). Without it the CLI folds the history into the
+          // newest turn in the wrong order. Only when there is history to place:
+          // a lone query, a flattened prompt and a resumed turn are written whole.
+          let feed = null;
+          if (frames && shouldAckReplay(frames) && ackReplayUsable()) {
+            const timeoutMs = ackTimeoutMs();
+            feed = createAckFeed({
+              frames,
+              timeoutMs,
+              write: (data) => new Promise((resolve) => {
+                if (!c.stdin.writable || c.stdin.destroyed) { resolve(false); return; }
+                c.stdin.write(data, (err) => resolve(!err));
+              }),
+              end: () => { try { c.stdin.end(); } catch { /* the child is already gone */ } },
+              onTimeout: ({ frame, sent }) => {
+                const tripped = noteAckTimeout();
+                log?.info?.("CLAUDE-CLI",
+                  `the CLI did not acknowledge history frame ${frame + 1} of ${frames.length} `
+                  + `within ${timeoutMs}ms; sent the rest at once (${sent} frames were in)`
+                  + (tripped ? `. Frame-by-frame replay is off for ${Math.round(CLAUDE_CLI_ACK_BREAKER_MS / 60000)} min` : ""));
+              },
+            });
+            if (invocation.shape && typeof invocation.shape === "object") invocation.shape.feed = "acked";
+          }
           // The process already started (awaited above); this only catches a late
           // runtime error on the child handle.
           let spawnFailed = false;
           c.on("error", (err) => {
+            feed?.stop();
             spawnFailed = true;
             clearIdleTimer();
             freeSlot();
@@ -1549,6 +1689,8 @@ export class ClaudeCliExecutor extends BaseExecutor {
             if (!trimmed || trimmed[0] !== "{") return;
             let event;
             try { event = JSON.parse(trimmed); } catch { return; }
+            // The CLI took a history frame: the signal to send the next one.
+            if (feed && isHistoryAck(event)) feed.ack();
             // The subscription's own 5h/7d windows, which the CLI reports on
             // every request. For an account whose credential the usage endpoint
             // refuses — anything from `claude setup-token` — this is the only
@@ -1564,7 +1706,9 @@ export class ClaudeCliExecutor extends BaseExecutor {
               const until = markQuotaExhausted(credentials?.providerSpecificData, outOfQuota.resetsAtMs, outOfQuota.scope);
               log?.info?.("CLAUDE-CLI", `account out of quota, blocked until ${new Date(until).toISOString()}`);
               settleQuotaGate({ until });
-            } else if (event.type === "result" || event.type === "assistant"
+            } else if ((event.type === "result" && !isHistoryAck(event)) || event.type === "assistant"
+              // A history frame's acknowledgment says nothing about the account: the
+              // model has not been asked yet, and the verdict comes with the query.
               // The CLI reports its windows at the start of a turn: "allowed" means it
               // is going ahead, which is the verdict — no need to wait for the model.
               || (event.type === "rate_limit_event" && event.rate_limit_info?.status !== "rejected")
@@ -1615,6 +1759,7 @@ export class ClaudeCliExecutor extends BaseExecutor {
             if (finished && resultOk) settleSession();
             if (finished) {
               sawResult = true;
+              feed?.stop();
               clearIdleTimer();
               finish();
               settleChild();
@@ -1639,6 +1784,7 @@ export class ClaudeCliExecutor extends BaseExecutor {
           });
 
           c.on("close", (code) => {
+            feed?.stop();
             clearIdleTimer();
             if (stdoutBuffer.trim()) { handleLine(stdoutBuffer); stdoutBuffer = ""; }
             // Any resume that ended before answering and before the client saw
@@ -1706,7 +1852,13 @@ export class ClaudeCliExecutor extends BaseExecutor {
 
           resetIdleTimer();
           c.stdin.on("error", () => { /* child died first — close handler reports it */ });
-          c.stdin.end(input);
+          if (feed) {
+            feed.start()
+              .then(() => { if (feed.state.finished && !feed.state.degraded) noteAckSuccess(); })
+              .catch(() => { feed.stop(); try { c.stdin.end(); } catch { /* already gone */ } });
+          } else {
+            c.stdin.end(input);
+          }
         };
 
         // The session to resume was gone (deleted, expired, another process's
@@ -1737,7 +1889,7 @@ export class ClaudeCliExecutor extends BaseExecutor {
               // is what gives back the slot, the request files and the abort
               // listener, exactly once. `closed` keeps anything from reaching
               // the client.
-              attach(started, next.stdin);
+              attach(started, next.stdin, framesFor(next));
               if (closed) settleChild({ now: true });
             })
             .catch((err) => {
@@ -1751,7 +1903,7 @@ export class ClaudeCliExecutor extends BaseExecutor {
             });
         };
 
-        attach(child, session ? session.stdin : stdin);
+        attach(child, session ? session.stdin : stdin, framesFor(session));
       },
       // Consumer gave up on the body: stop the interpreter rather than leaking it.
       cancel() {

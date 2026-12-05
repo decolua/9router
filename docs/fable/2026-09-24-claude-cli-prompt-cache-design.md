@@ -220,6 +220,25 @@ CLI 가 덧붙이는 컨텍스트를 줄여서 갈라지는 지점을 뒤로 밀
 - 같은 세션 동시 resume 시 실제 파손 여부. 계획서 2.0-b(7c).
 - gateway 모드(`ANTHROPIC_BASE_URL` 설정)와 일반 모드에서 CLI 가 만드는 요청 본문이 같은지(H5 와 0.5 하네스 유효성의 전제).
 
+## 6.3 2026-12-01 추가: 접힘의 진짜 원인은 stdin에 한꺼번에 쓰는 방식이었다
+
+2.2절은 "`shouldQuery:false` 프레임은 히스토리 자리에 들어가지 않고 큐에 쌓였다가 다음 질의에 합쳐진다"고 진단했고, 그래서 `--resume` 세션으로 우회했다. Hermes(NousResearch/hermes-official-plugins, claude-subscription-directsdk)의 원문을 읽고 실제 `claude` 2.1.333으로 확인하니, 합쳐지는 건 **프레임을 한꺼번에 쓰고 stdin을 닫을 때**였다. Hermes는 프레임을 하나 쓰고, 그 프레임이 `shouldQuery:false`이면 CLI가 내는 `result`(num_turns 0)를 기다린 뒤 다음 프레임을 쓴다. 이렇게 하면 요청 본문이 user, assistant, user, … 순서로 정확히 만들어진다(가짜 업스트림으로 캡처). 세션도 릴레이도 필요 없다.
+
+측정 (실행기 경유, 계정 미사용, `scripts/fork/check-claude-cli-ack-replay.mjs`):
+
+| | 한꺼번에 쓰기 | 프레임별 ack |
+|---|---|---|
+| 3턴 본문 | assistant, assistant, user[질문 3개] | user, assistant, user, assistant, user |
+| 도구 쌍이 히스토리에 있을 때 | — | 순서·짝 유지, CLI가 붙이는 denial 텍스트 없음 |
+| 질의가 tool_result일 때 | — | 호출과 짝지어짐 |
+| 100턴 히스토리 | 약 380–520 ms | 약 550–570 ms |
+
+남은 것은 캐시 마커다. 두 번째 요청부터 환경 메시지(작업 디렉터리 포함)가 같으면 프리픽스는 히스토리 끝까지 이어지지만, CLI는 마커를 매 요청 끝에 스스로 붙이는 메시지(오늘 날짜)에 찍는다. 그 블록은 다음 요청에 없으므로, 세션 없이는 시스템 프롬프트만 캐시에서 읽힌다. Hermes는 릴레이로 그 마커를 히스토리의 마지막 블록으로 옮긴다. 이 저장소의 릴레이(`pinMessageBreakpoint`)도 새 본문 형태에서 마커를 마지막 user 턴으로 옮기는 것을 확인했다(`--relay`, earlierBreakpointReused: true).
+
+따라서 3절의 "릴레이는 접힌 재생의 프리픽스를 복구하지 못한다"는 전제는 바뀌었다. 릴레이가 꺼져 있는 이유는 이제 하나, Next 서버 안에서 응답이 멈추는 문제다. 새 가설 하나(코드 읽기, 미실행): 릴레이의 업스트림 연결은 프록시 설정을 읽지 않는데 자식 CLI는 읽는다. `HTTPS_PROXY`가 있어야 API에 닿는 호스트라면 "요청은 릴레이에 도달하는데 응답이 없다"가 된다. 3.3절 H1과 같은 방향이며, 이 PC에서 서버를 빌드할 수 없어 확인하지 못했다.
+
+`--resume` 세션 캐시(5절 Option A)는 그대로 남는다. 프레임별 ack 위에서도 세션은 마커 문제를 CLI 자신이 풀어 주는 유일한 방법이다.
+
 ## 7. 참고
 
 - Hermes 플러그인: https://github.com/NousResearch/hermes-plugin-claude-subscription-directsdk — `admission.py`(릴레이 원형), README 의 "Single-request admission", "The local relay sets `ANTHROPIC_BASE_URL`… gateway defaults" 단락.
