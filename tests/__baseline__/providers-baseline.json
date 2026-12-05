@@ -1477,5 +1477,10 @@
         }
       }
     ]
+  },
+  "sealion": {
+    "baseUrl": "https://api.sea-lion.ai/v1/chat/completions",
+    "validateUrl": "https://api.sea-lion.ai/v1/models",
+    "format": "openai"
   }
 }

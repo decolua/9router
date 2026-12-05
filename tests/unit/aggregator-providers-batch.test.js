@@ -42,6 +42,13 @@ const BATCH = [
     modelsUrl: "https://api.b.ai/v1/models",
     aliases: ["b-ai"],
   },
+  {
+    id: "sealion",
+    category: "freeTier",
+    baseUrl: "https://api.sea-lion.ai/v1/chat/completions",
+    modelsUrl: "https://api.sea-lion.ai/v1/models",
+    aliases: ["sea-lion"],
+  },
 ];
 
 describe.each(BATCH)("$id provider", (p) => {
@@ -78,6 +85,20 @@ describe("Atria Dawn specifics", () => {
 
   it("pins the single documented preview model", () => {
     expect(entry.models.map((m) => m.id)).toEqual(["Atria-Dawn-Preview"]);
+  });
+});
+
+describe("SEA-LION specifics", () => {
+  const entry = REGISTRY.find((e) => e.id === "sealion");
+
+  it("pins the two documented chat models", () => {
+    // Exact ids per the vendor API guide
+    // (https://docs.sea-lion.ai/guides/inferencing/api). SEA-Guard and
+    // the embedding model are not chat models and stay unseeded.
+    expect(entry.models.map((m) => m.id)).toEqual([
+      "aisingapore/Qwen-SEA-LION-v4.5-27B-IT",
+      "aisingapore/Llama-SEA-LION-v3.5-70B-R",
+    ]);
   });
 });
 
