@@ -42,6 +42,13 @@ const BATCH = [
     modelsUrl: "https://api.b.ai/v1/models",
     aliases: ["b-ai"],
   },
+  {
+    id: "llmkiwi",
+    category: "freeTier",
+    baseUrl: "https://api.llm.kiwi/v1/chat/completions",
+    modelsUrl: "https://api.llm.kiwi/v1/models",
+    aliases: ["llm-kiwi"],
+  },
 ];
 
 describe.each(BATCH)("$id provider", (p) => {
@@ -78,6 +85,23 @@ describe("Atria Dawn specifics", () => {
 
   it("pins the single documented preview model", () => {
     expect(entry.models.map((m) => m.id)).toEqual(["Atria-Dawn-Preview"]);
+  });
+});
+
+describe("LLM.kiwi specifics", () => {
+  const entry = REGISTRY.find((e) => e.id === "llmkiwi");
+
+  it("pins the five ids from the live catalogue, auto first", () => {
+    // Exact ids from GET https://api.llm.kiwi/v1/models (public, no
+    // auth). The docs' "hrllm" id is absent from the live list and is
+    // left to passthrough.
+    expect(entry.models.map((m) => m.id)).toEqual([
+      "auto",
+      "nemotron-3-ultra",
+      "nemotron-3-super",
+      "minimax-m3",
+      "minimax-m2.5",
+    ]);
   });
 });
 

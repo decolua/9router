@@ -803,6 +803,7 @@ async function testApiKeyConnection(connection, effectiveProxy = null) {
       case "atria":
       case "agnes":
       case "bai":
+      case "llmkiwi":
       case "muse":
       case "runcrate":
       case "synthetic": {

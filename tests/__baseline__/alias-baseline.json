@@ -141,7 +141,9 @@
     "qc": "qwencloud",
     "qctp": "qwencloud",
     "qwencloud": "qwencloud",
-    "qwen-cloud": "qwencloud"
+    "qwen-cloud": "qwencloud",
+    "llmkiwi": "llmkiwi",
+    "llm-kiwi": "llmkiwi"
   },
   "idToAlias": {
     "agnes": "agnes",
@@ -220,6 +222,7 @@
     "kiro": "kr",
     "linkup": "linkup",
     "llm7": "llm7",
+    "llmkiwi": "llmkiwi",
     "local-device": "local-device",
     "mimo-free": "mmf",
     "minimax": "minimax",
@@ -357,6 +360,7 @@
     "kimi",
     "kr",
     "llm7",
+    "llmkiwi",
     "local-device",
     "minimax",
     "minimax-cn",

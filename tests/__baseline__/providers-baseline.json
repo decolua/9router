@@ -1477,5 +1477,10 @@
         }
       }
     ]
+  },
+  "llmkiwi": {
+    "baseUrl": "https://api.llm.kiwi/v1/chat/completions",
+    "validateUrl": "https://api.llm.kiwi/v1/models",
+    "format": "openai"
   }
 }
