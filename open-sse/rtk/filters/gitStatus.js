@@ -76,6 +76,14 @@ export function gitStatus(input) {
     // Handled implicitly: plain paths without markers are skipped (safer).
   }
 
+  // Nothing parsed as a status line, no branch, and no explicit "clean"
+  // marker → this was not git-status output. Return the input untouched
+  // instead of fabricating "clean — nothing to commit". (#5957)
+  const hasCleanMarker = /nothing to commit/i.test(input);
+  if (staged === 0 && modified === 0 && untracked === 0 && conflicts === 0 && !branch && !hasCleanMarker) {
+    return input;
+  }
+
   let out = "";
   if (branch) out += `* ${branch}\n`;
 
