@@ -110,6 +110,21 @@ export function claudeToOpenAIResponse(chunk, state) {
         state.serverToolBlockIndex = -1;
         break;
       }
+      // A tool_use block with no input emits no input_json_delta, so its
+      // arguments stay "". OpenAI-compatible clients JSON-parse the joined
+      // arguments; emit a final "{}" so a no-input call stays valid JSON,
+      // matching the non-streaming path. (#5955)
+      const toolCall = state.toolCalls?.get(chunk.index);
+      if (toolCall && toolCall.function.arguments === "") {
+        toolCall.function.arguments = "{}";
+        results.push(createChunk(state, {
+          tool_calls: [{
+            index: toolCall.index,
+            id: toolCall.id,
+            function: { arguments: "{}" }
+          }]
+        }));
+      }
       state.textBlockStarted = false;
       state.thinkingBlockStarted = false;
       break;
