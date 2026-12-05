@@ -42,6 +42,13 @@ const BATCH = [
     modelsUrl: "https://api.b.ai/v1/models",
     aliases: ["b-ai"],
   },
+  {
+    id: "freeinference",
+    category: "freeTier",
+    baseUrl: "https://freeinference.org/v1/chat/completions",
+    modelsUrl: "https://freeinference.org/v1/models",
+    aliases: ["free-inference"],
+  },
 ];
 
 describe.each(BATCH)("$id provider", (p) => {
@@ -78,6 +85,20 @@ describe("Atria Dawn specifics", () => {
 
   it("pins the single documented preview model", () => {
     expect(entry.models.map((m) => m.id)).toEqual(["Atria-Dawn-Preview"]);
+  });
+});
+
+describe("FreeInference specifics", () => {
+  const entry = REGISTRY.find((e) => e.id === "freeinference");
+
+  it("pins the three free chat models from the live catalogue", () => {
+    // Exact ids from GET https://freeinference.org/v1/models (public, no
+    // auth). bge-m3 is embeddings-only and intentionally not seeded.
+    expect(entry.models.map((m) => m.id)).toEqual([
+      "glm-5.3-flash",
+      "deepseek-v4-flash",
+      "qwen3.6-35b",
+    ]);
   });
 });
 

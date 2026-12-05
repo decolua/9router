@@ -141,7 +141,9 @@
     "qc": "qwencloud",
     "qctp": "qwencloud",
     "qwencloud": "qwencloud",
-    "qwen-cloud": "qwencloud"
+    "qwen-cloud": "qwencloud",
+    "freeinference": "freeinference",
+    "free-inference": "freeinference"
   },
   "idToAlias": {
     "agnes": "agnes",
@@ -195,6 +197,7 @@
     "firecrawl": "firecrawl",
     "fireworks": "fireworks",
     "fish-audio": "fish",
+    "freeinference": "freeinference",
     "gemini": "gemini",
     "gemini-cli": "gc",
     "gemini-web": "gemini-web",
@@ -335,6 +338,7 @@
     "fal-ai",
     "featherless",
     "fireworks",
+    "freeinference",
     "gc",
     "gcli",
     "gemini",

@@ -1477,5 +1477,10 @@
         }
       }
     ]
+  },
+  "freeinference": {
+    "baseUrl": "https://freeinference.org/v1/chat/completions",
+    "validateUrl": "https://freeinference.org/v1/models",
+    "format": "openai"
   }
 }
