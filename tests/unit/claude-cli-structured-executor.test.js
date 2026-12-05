@@ -180,8 +180,9 @@ describe("response_format through the executor", () => {
     globalThis.__claudeCliSessions = undefined;
     const structured = await ask({ messages: ONE_TURN, response_format: JSON_SCHEMA_FORMAT });
     const structuredArgs = calls()[1].args;
+    // No session is kept or resumed. A --session-id beside --no-session-persistence
+    // is the conversation's stable id (conversationSessionId), not a stored session.
     expect(structuredArgs).toContain("--no-session-persistence");
-    expect(structuredArgs).not.toContain("--session-id");
     expect(structuredArgs).not.toContain("--resume");
     // Said in the log, so the lost prompt caching is not a mystery.
     expect(structured.logs.join("\n")).toMatch(/session cache skipped.*structured/i);

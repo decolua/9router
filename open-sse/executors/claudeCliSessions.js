@@ -45,9 +45,21 @@ export const CLAUDE_CLI_SESSION_MAX = 500;
 // carries this. It is what keeps cleanup away from the operator's own projects.
 export const CLAUDE_CLI_SESSION_DIR_MARK = "9router-claude-";
 
-/** Off unless asked for, like the relay; see docs/fable for the gate it passed. */
+/**
+ * On unless switched off (`CLI_CLAUDE_SESSION_CACHE=0`).
+ *
+ * It used to be opt-in, and the default configuration paid for that: measured live
+ * through the executor (haiku, a 10k-token first user message), the share of the
+ * prompt the API read back from cache on turns 1/2/3 was 18/19/19% without it —
+ * the whole history rewritten to the cache every turn — and 18/97/100% with it.
+ * Nothing else this provider has comes close without the relay, which stalls inside
+ * the Next server. The costs are the ones in AGENT-HANDOFF.md: transcripts under the
+ * config volume for the session TTL, and one router process per volume. If the
+ * config directory cannot be written, planning the session fails and the request
+ * runs without it (see the catch in execute), so this never turns into an error.
+ */
 export function sessionCacheEnabled(env = process.env) {
-  return String(env.CLI_CLAUDE_SESSION_CACHE ?? "0").toLowerCase() === "1";
+  return !["0", "false", "off", "no"].includes(String(env.CLI_CLAUDE_SESSION_CACHE ?? "1").trim().toLowerCase());
 }
 
 function positiveInt(value, fallback) {

@@ -212,10 +212,56 @@ export function buildReplayFrames(messages, toolPrefix) {
     // model call, so replaying a long conversation costs one request, not one
     // per turn.
     if (index < turns.length - 1 && turn.role === "user") frame.shouldQuery = false;
+    // Text the user wrote, never a command line. A turn that opens with one of the
+    // CLI's built-in command names (/help, /cost, /status, ...) is otherwise run as
+    // that command, locally, with no model request — even under
+    // --disable-slash-commands — and the client is told "/help isn't available in
+    // this environment" instead of being answered (measured on 2.1.333; Hermes
+    // hit the same in #550). The mark is the CLI's own, for messages that were not
+    // typed at a prompt.
+    if (turn.role === "user") frame.text_not_typed = true;
     return frame;
   });
 
   return { system, frames };
+}
+
+// JSON with object keys in sorted order, so two spellings of the same block hash alike.
+function canonicalJson(value) {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
+  if (value && typeof value === "object") {
+    return `{${Object.keys(value).sort().map((k) => `${JSON.stringify(k)}:${canonicalJson(value[k])}`).join(",")}}`;
+  }
+  return JSON.stringify(value) ?? "null";
+}
+
+/**
+ * One session id for every request of a conversation, or null when there is no
+ * replay to take it from.
+ *
+ * Derived from how the conversation starts — the system prompt and the first
+ * turn — which every request replays unchanged until a client trims or compacts
+ * its history (a cache boundary anyway). With the account's feature flags on, the
+ * CLI names a per-session scratchpad directory in the environment message near the
+ * top of every request, so a fresh id per spawn would move the cache prefix each
+ * time. Hermes' claude-subscription-directsdk does the same. Nothing is kept on
+ * disk: it is passed alongside --no-session-persistence, and the id only has to
+ * stay the same. A hash of the system prompt and first turn is all that leaves
+ * this host in it.
+ *
+ * @param {string} system
+ * @param {Array<object>|null} frames from buildReplayFrames
+ */
+export function conversationSessionId(system, frames) {
+  if (!Array.isArray(frames) || !frames.length) return null;
+  const digest = crypto.createHash("sha256")
+    .update(canonicalJson([String(system ?? ""), frames[0]?.message ?? null]))
+    .digest();
+  const bytes = Buffer.from(digest.subarray(0, 16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40; // version 4
+  bytes[8] = (bytes[8] & 0x3f) | 0x80; // RFC 4122 variant
+  const hex = bytes.toString("hex");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
 /** The frames as the CLI reads them: one JSON document per line. */
