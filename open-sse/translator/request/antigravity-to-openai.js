@@ -149,14 +149,26 @@ function convertContent(content) {
       textParts.push({ type: OPENAI_BLOCK.TEXT, text: part.text });
     }
 
-    // Inline data (images)
+    // Inline data — translate by MIME type. Non-image types must never be
+    // emitted as `image_url` (Claude/Codex reject non-image data URLs, 400).
+    // Textual attachments are decoded to text; unknown non-image types are
+    // dropped rather than mislabeled as images. (#5907)
     if (part.inlineData) {
-      textParts.push({
-        type: OPENAI_BLOCK.IMAGE_URL,
-        image_url: {
-          url: encodeDataUri(part.inlineData.mimeType, part.inlineData.data)
-        }
-      });
+      const mime = String(part.inlineData.mimeType || "").toLowerCase().split(";")[0].trim();
+      const data = part.inlineData.data;
+      if (mime.startsWith("image/")) {
+        textParts.push({
+          type: OPENAI_BLOCK.IMAGE_URL,
+          image_url: {
+            url: encodeDataUri(part.inlineData.mimeType, data)
+          }
+        });
+      } else if (isTextMime(mime)) {
+        textParts.push({
+          type: OPENAI_BLOCK.TEXT,
+          text: decodeBase64Utf8(data)
+        });
+      }
     }
 
     // Function call
@@ -227,6 +239,25 @@ function convertContent(content) {
   }
 
   return null;
+}
+
+// Textual (non-image) MIME types whose inlineData payload is UTF-8 text.
+function isTextMime(mime) {
+  if (mime.startsWith("text/")) return true;
+  if (mime === "application/json" || mime.endsWith("+json")) return true;
+  if (mime === "application/xml" || mime.endsWith("+xml")) return true;
+  if (mime === "application/yaml" || mime === "application/x-yaml") return true;
+  return false;
+}
+
+// Decode a base64 payload to a UTF-8 string; return "" if it can't be decoded.
+function decodeBase64Utf8(data) {
+  if (typeof data !== "string" || data === "") return "";
+  try {
+    return Buffer.from(data, "base64").toString("utf8");
+  } catch {
+    return "";
+  }
 }
 
 // Extract text from systemInstruction
