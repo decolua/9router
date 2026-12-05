@@ -20,11 +20,11 @@ db.exec(`
   INSERT INTO apiKeys VALUES ('a','Team','secret-key-one','1'), ('b','Team','secret-key-two','2'), ('c','Idle','unused','3');
   CREATE TABLE usageHistory(id INTEGER PRIMARY KEY, apiKey TEXT, timestamp TEXT, model TEXT,
     provider TEXT, connectionId TEXT, endpoint TEXT, promptTokens INTEGER, completionTokens INTEGER,
-    cost REAL, tokens TEXT, status TEXT);
+    cost REAL, tokens TEXT, status TEXT, meta TEXT);
 `);
 const now = new Date().toISOString();
 const insert = db.prepare(`INSERT INTO usageHistory VALUES
-  (NULL, ?, ?, ?, 'provider', 'conn', '/chat', 10, 2, 0.25, '{"prompt_tokens":10,"completion_tokens":2}', 'ok')`);
+  (NULL, ?, ?, ?, 'provider', 'conn', '/chat', 10, 2, 0.25, '{"prompt_tokens":10,"completion_tokens":2}', 'ok', '{}')`);
 insert.run("secret-key-one", now, "first");
 insert.run("secret-key-one", now, "second");
 insert.run("secret-key-one", "2000-01-01T00:00:00.000Z", "old");
