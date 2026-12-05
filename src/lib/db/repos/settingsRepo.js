@@ -58,6 +58,10 @@ const DEFAULT_SETTINGS = {
   cavemanLevel: "full",
   ponytailEnabled: false,
   ponytailLevel: "full",
+  // Antislop UI filter prompt (levels lite/full/ultra) and whitespace cleanup, both opt-in.
+  antislopUiEnabled: false,
+  antislopUiLevel: "lite",
+  liteCleanupEnabled: false,
   // User-authored system prompt, injected independently of the built-in savers.
   customPromptEnabled: false,
   customPrompt: "",

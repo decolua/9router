@@ -27,6 +27,8 @@ import { dedupeTools } from "../utils/toolDeduper.js";
 import { takeRenamedToolNames } from "../utils/opencodeFingerprint.js";
 import { injectCaveman } from "../rtk/caveman.js";
 import { injectPonytail } from "../rtk/ponytail.js";
+import { injectAntislopUi } from "../rtk/antislop.js";
+import { applyLiteCleanup } from "../rtk/liteCleanup.js";
 import { injectCustomPrompt } from "../rtk/customPrompt.js";
 import { applyReaAllow } from "../translator/concerns/systemPrompt.js";
 import { injectAgentSkills } from "../skills/agentSkills.js";
@@ -66,7 +68,7 @@ export function stripContinuityFields(body) {
   return body;
 }
 
-export async function handleChatCore({ body, modelInfo, credentials, log, onCredentialsRefreshed, onRequestSuccess, onDisconnect, clientRawRequest, connectionId, userAgent, apiKey, ccFilterNaming, rtkEnabled, headroomEnabled, headroomUrl, headroomCompressUserMessages, headroomTimeoutMs, cavemanEnabled, cavemanLevel, ponytailEnabled, ponytailLevel, customPromptEnabled, customPrompt, reaAllowEnabled, agentSkills, pxpipeEnabled, pxpipeMinChars, pxpipeTimeoutMs, pxpipeTransform, onPxpipeEvent, sourceFormatOverride, providerThinking, providerOverrides }) {
+export async function handleChatCore({ body, modelInfo, credentials, log, onCredentialsRefreshed, onRequestSuccess, onDisconnect, clientRawRequest, connectionId, userAgent, apiKey, ccFilterNaming, rtkEnabled, headroomEnabled, headroomUrl, headroomCompressUserMessages, headroomTimeoutMs, cavemanEnabled, cavemanLevel, ponytailEnabled, ponytailLevel, antislopUiEnabled, antislopUiLevel, liteCleanupEnabled, customPromptEnabled, customPrompt, reaAllowEnabled, agentSkills, pxpipeEnabled, pxpipeMinChars, pxpipeTimeoutMs, pxpipeTransform, onPxpipeEvent, sourceFormatOverride, providerThinking, providerOverrides }) {
   const { provider, model } = modelInfo;
   const requestStartTime = Date.now();
   // Stable per-session color so all lines of one CLI conversation share a tag
@@ -313,6 +315,13 @@ export async function handleChatCore({ body, modelInfo, credentials, log, onCred
 
   if (rtkStats?.hits?.length) xf.push(`RTK:${rtkStats.hits.length}`);
 
+  // Lite cleanup: collapse blank-line runs / trailing spaces in client text. Runs before
+  // the prompt injectors below so their fixed text is never touched.
+  if (tokenSaverEnabled && liteCleanupEnabled) {
+    const lite = applyLiteCleanup(translatedBody);
+    if (lite.saved > 0) xf.push(`LITE:-${lite.saved}B`);
+  }
+
   // REA allow: strip built-in security-policy paragraphs, then inject REA guidance for every client.
   if (reaAllowEnabled && applyReaAllow(translatedBody, finalFormat)) {
     xf.push("REAALLOW");
@@ -328,6 +337,12 @@ export async function handleChatCore({ body, modelInfo, credentials, log, onCred
   if (tokenSaverEnabled && ponytailEnabled && ponytailLevel) {
     injectPonytail(translatedBody, finalFormat, ponytailLevel);
     xf.push(`PONYTAIL:${ponytailLevel}`);
+  }
+
+  // Antislop UI: inject the anti-generic-UI filter prompt
+  if (tokenSaverEnabled && antislopUiEnabled && antislopUiLevel) {
+    injectAntislopUi(translatedBody, finalFormat, antislopUiLevel);
+    xf.push(`ANTISLOP:UI:${antislopUiLevel}`);
   }
 
   // Custom prompt: user-authored instruction, independent of the savers above
