@@ -210,6 +210,9 @@ export function canonicalizeUsage(usage) {
   const cacheCreation1h = Math.min(cacheCreation, num(usage.cache_creation_1h_input_tokens ?? usage.cache_creation?.ephemeral_1h_input_tokens));
   if (cacheCreation1h > 0) result.cache_creation_1h_input_tokens = cacheCreation1h;
   if (reasoning > 0) result.reasoning_tokens = reasoning;
+  // Carry the marker through: an estimated count must not be stored as if it
+  // had been measured by the provider.
+  if (usage.estimated) result.estimated = true;
   return result;
 }
 
@@ -335,6 +338,14 @@ export function extractUsage(chunk) {
 export function mergeUsage(prev, next) {
   if (!prev) return next || null;
   if (!next) return prev;
+  // An estimate must never outrank a provider-reported value. The max-merge
+  // below exists for Anthropic's split usage events, where "larger" means
+  // "more complete". Between an estimate and a real value that reasoning does
+  // not hold — the request-body estimate is a chars/4 guess that can be orders
+  // of magnitude off — so the authoritative side wins outright.
+  if (Boolean(prev.estimated) !== Boolean(next.estimated)) {
+    return prev.estimated ? next : prev;
+  }
   const merged = { ...prev };
   const nextHasCache = next.cache_read_input_tokens != null || next.cache_creation_input_tokens != null;
   const prevHasCache = prev.cache_read_input_tokens != null || prev.cache_creation_input_tokens != null;
