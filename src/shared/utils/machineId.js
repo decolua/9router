@@ -1,4 +1,4 @@
-import { machineIdSync } from 'node-machine-id';
+import readMachineId from '../../../open-sse/shared/readMachineId.cjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -12,7 +12,7 @@ let cachedRawId = null;
 let cachedCliSecret = null;
 
 // Persist raw machine ID to file → guarantees CLI/server/middleware see same value
-// even when machineIdSync fails or returns inconsistent values across runtimes.
+// even when the system lookup fails or returns inconsistent values across runtimes.
 function loadRawMachineId() {
   if (cachedRawId) return cachedRawId;
   try {
@@ -20,7 +20,7 @@ function loadRawMachineId() {
     if (cachedRawId) return cachedRawId;
   } catch {}
   try {
-    cachedRawId = machineIdSync();
+    cachedRawId = readMachineId();
   } catch {
     cachedRawId = crypto.randomUUID();
   }
