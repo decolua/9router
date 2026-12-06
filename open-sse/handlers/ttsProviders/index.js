@@ -31,7 +31,7 @@ export function getTtsAdapter(provider) {
 }
 
 // Generic config-driven dispatcher (uses ttsConfig.format)
-export async function synthesizeViaConfig(provider, text, model, credentials) {
+export async function synthesizeViaConfig(provider, text, model, credentials, options) {
   const { AI_PROVIDERS } = await import("@/shared/constants/providers");
   const cfg = AI_PROVIDERS[provider]?.ttsConfig;
   if (!cfg) return null;
@@ -41,8 +41,13 @@ export async function synthesizeViaConfig(provider, text, model, credentials) {
   if (cfg.authType !== "none" && !apiKey) throw new Error(`${provider} API key required`);
   const { PROVIDER_MODELS } = await import("open-sse/config/providerModels.js");
   const ttsModels = (PROVIDER_MODELS[provider] || []).filter(m => (m.kind || m.type) === "tts");
+  // Some config-driven providers declare their models only in ttsConfig.models
+  // (e.g. fish-audio); without them parseModelVoice has no known ids and falls
+  // through to sending the bare model id as the voice id.
+  if (!ttsModels.length && Array.isArray(cfg.models)) ttsModels.push(...cfg.models);
   const defaultModel = ttsModels[0]?.id || "";
-  const { modelId, voiceId } = parseModelVoice(model, defaultModel, "", ttsModels);
+  const bodyVoice = typeof options?.voice === "string" ? options.voice : "";
+  const { modelId, voiceId } = parseModelVoice(model, defaultModel, bodyVoice, ttsModels);
   return handler({ baseUrl: cfg.baseUrl, apiKey, text, modelId, voiceId });
 }
 
