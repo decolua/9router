@@ -113,8 +113,10 @@ async function tryDedicatedProvider({ provider, providerConfig, body, credential
     // The provider's own endpoint is admin-configured and may be internal
     // (self-hosted SearXNG on loopback / a private Docker network). Client
     // overrides and every redirect still go through the SSRF guard.
+    // Providers that set maxRedirects: 0 never let their key follow a redirect.
     const resp = await fetchPublic(url, { ...init, headers: sanitizeHeaders(init.headers), signal: controller.signal }, {
       trustedOrigins: configuredOrigin(providerConfig),
+      ...(Number.isInteger(providerConfig.maxRedirects) ? { maxRedirects: providerConfig.maxRedirects } : {}),
     });
     clearTimeout(timer);
     if (!resp.ok) {
