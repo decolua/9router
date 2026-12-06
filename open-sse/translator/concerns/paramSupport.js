@@ -64,6 +64,12 @@ const STRIP_RULES = [
   // Current OpenAI models (gpt-5.x / gpt-6.x) reject `max_tokens` with HTTP 400
   // ("Use 'max_completion_tokens' instead"). Clients send `max_tokens`, so rename it.
   { provider: "openai", renameParams: { max_tokens: "max_completion_tokens" } },
+  // GPT-6.2 does not support sampling controls or log probabilities.
+  {
+    provider: "openai",
+    match: /^gpt-6\.2-(?:sol|astra)$/i,
+    drop: ["temperature", "top_p", "logprobs", "top_logprobs"],
+  },
 ];
 
 // Test a rule's match (regex or predicate) against the model id.

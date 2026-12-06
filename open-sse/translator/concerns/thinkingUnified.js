@@ -480,7 +480,12 @@ export function applyThinking(targetFormat, model, body, provider = null, intent
   // comes back at all; keep what the client asked for instead of resetting it.
   // An OpenAI-shaped client's ask arrives via the captured intent instead.
   const display = typeof body.thinking?.display === "string" ? body.thinking.display : intent?.display;
+  const reasoning = provider === "openai" && fmt === "openai-responses" &&
+    body.reasoning && typeof body.reasoning === "object" && !Array.isArray(body.reasoning)
+    ? body.reasoning
+    : null;
   stripAll(body);
+  if (reasoning) body.reasoning = reasoning;
   applyFormat(fmt, body, cfg, caps, supportedLevels, display, cleanModel, isOpenAICompatibleNode(provider));
   return body;
 }

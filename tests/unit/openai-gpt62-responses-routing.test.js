@@ -29,11 +29,12 @@ const output = { type: "function_call_output", call_id: call.call_id, output: "f
 const completed = { type: "message", id: "msg_fixture", role: "assistant", status: "completed",
   content: [{ type: "output_text", text: "done", annotations: [] }] };
 
-function send(model, sourceFormat, body) {
+function send(model, sourceFormat, body, clientRawRequest) {
   return handleChatCore({
     modelInfo: { provider: "openai", model },
     credentials: { apiKey },
     sourceFormatOverride: sourceFormat,
+    clientRawRequest,
     body: { model: `openai/${model}`, ...body },
   });
 }
@@ -72,12 +73,17 @@ describe.each(["gpt-6.2-sol", "gpt-6.2-astra"])("OpenAI API key with %s", model 
   it("routes Chat Completions tools to OpenAI Responses and translates the tool call back", async () => {
     const fetch = vi.spyOn(upstream, "proxyAwareFetch").mockResolvedValue(response(model, call, true));
     const result = await send(model, FORMATS.OPENAI, { stream: true, reasoning_effort: "max",
-      messages: [{ role: "user", content: "Call the tool." }], tools: [{ type: "function", function: tool }] });
+      messages: [{ role: "user", content: "Call the tool." }], tools: [{ type: "function", function: tool }],
+      tool_choice: { type: "function", function: { name: tool.name } }, parallel_tool_calls: false,
+      temperature: 0.5, top_p: 0.7 });
     const request = openAIRequest(fetch);
     expect(request).toMatchObject({ model, reasoning: { effort: "max" },
-      tools: [{ type: "function", name: tool.name }] });
+      tools: [{ type: "function", name: tool.name }],
+      tool_choice: { type: "function", name: tool.name }, parallel_tool_calls: false });
     expect(request).not.toHaveProperty("reasoning_effort");
     expect(request).not.toHaveProperty("messages");
+    expect(request).not.toHaveProperty("temperature");
+    expect(request).not.toHaveProperty("top_p");
     expect(result.success).toBe(true);
     const text = await result.response.text();
     expect(text).toContain('"tool_calls"');
@@ -85,12 +91,15 @@ describe.each(["gpt-6.2-sol", "gpt-6.2-astra"])("OpenAI API key with %s", model 
   });
 
   it("preserves a native Responses tool continuation and its reasoning", async () => {
+    const history = { type: "reasoning", id: "rs_fixture", summary: [], encrypted_content: "fixture-state" };
+    const reasoning = { effort: "medium", summary: "detailed", context: "all_turns" };
     const fetch = vi.spyOn(upstream, "proxyAwareFetch").mockResolvedValue(response(model, completed, false));
-    const result = await send(model, FORMATS.OPENAI_RESPONSES, { stream: false, reasoning: { effort: "medium" },
-      input: [{ role: "user", content: "Call the tool." }, call, output], tools: [{ type: "function", ...tool }] });
+    const result = await send(model, FORMATS.OPENAI_RESPONSES, { stream: false, reasoning,
+      input: [{ role: "user", content: "Call the tool." }, history, call, output], tools: [{ type: "function", ...tool }] });
     const request = openAIRequest(fetch);
-    expect(request).toMatchObject({ model, stream: false, reasoning: { effort: "medium" } });
+    expect(request).toMatchObject({ model, stream: false, reasoning });
     expect(request.input).toContainEqual(output);
+    expect(request.input).toContainEqual(history);
     expect(request).not.toHaveProperty("reasoning_effort");
     expect(result.success).toBe(true);
     expect(await result.response.json()).toMatchObject({ object: "response", output: [completed] });
@@ -116,6 +125,26 @@ describe.each(["gpt-6.2-sol", "gpt-6.2-astra"])("OpenAI API key with %s", model 
   it("advertises the documented OpenAI API reasoning efforts", () => {
     expect(getThinkingLevels("openai", model)).toEqual(["low", "medium", "high", "xhigh", "max"]);
   });
+});
+
+it.each(["none", "required"])("keeps Chat tool_choice=%s on the Responses wire", async toolChoice => {
+  const model = "gpt-6.2-sol";
+  const fetch = vi.spyOn(upstream, "proxyAwareFetch").mockResolvedValue(response(model, completed, true));
+  const result = await send(model, FORMATS.OPENAI, { stream: true, tool_choice: toolChoice,
+    messages: [{ role: "user", content: "Hello." }], tools: [{ type: "function", function: tool }] });
+  expect(openAIRequest(fetch).tool_choice).toBe(toolChoice);
+  expect(result.success).toBe(true);
+  await result.response.text();
+});
+
+it("keeps JSON Responses when the client omits stream", async () => {
+  const model = "gpt-6.2-sol";
+  const fetch = vi.spyOn(upstream, "proxyAwareFetch").mockResolvedValue(response(model, completed, false));
+  const result = await send(model, FORMATS.OPENAI_RESPONSES, { input: "Hello." },
+    { headers: { accept: "*/*" } });
+  openAIRequest(fetch);
+  expect(result.response.headers.get("content-type")).toContain("application/json");
+  expect(await result.response.json()).toMatchObject({ object: "response", output: [completed] });
 });
 
 it("keeps existing OpenAI models on their Chat Completions transport", async () => {

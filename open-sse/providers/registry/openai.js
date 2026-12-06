@@ -42,6 +42,8 @@ export default {
     // Only the GPT-6.2 routes opt in. Other OpenAI models keep their default wire.
     modelTargetOnly: true,
     forceStream: false,
+    defaultStream: false,
+    forwardChatToolControls: true,
   }],
   models: [
     { id: "gpt-5.5", name: "GPT-5.5" },

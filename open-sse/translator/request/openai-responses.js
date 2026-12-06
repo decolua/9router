@@ -444,6 +444,17 @@ export function openaiToOpenAIResponsesRequest(model, body, stream, credentials)
     }).filter(Boolean);
   }
 
+  if (credentials?.runtimeTransport?.forwardChatToolControls) {
+    const choice = body.tool_choice;
+    const name = choice?.type === OPENAI_BLOCK.FUNCTION ? choice.function?.name : undefined;
+    if (choice !== undefined) {
+      result.tool_choice = typeof name === "string" && name.trim()
+        ? { type: OPENAI_BLOCK.FUNCTION, name: name.trim().slice(0, MAX_TOOL_NAME_LEN) }
+        : choice;
+    }
+    if (typeof body.parallel_tool_calls === "boolean") result.parallel_tool_calls = body.parallel_tool_calls;
+  }
+
   // Pass through other relevant fields
   if (body.temperature !== undefined) result.temperature = body.temperature;
   if (body.max_output_tokens !== undefined) {
