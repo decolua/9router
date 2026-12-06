@@ -69,7 +69,9 @@ function resolveCodexImageModels(model) {
 }
 
 function hasImageRefs(body) {
-  return Boolean(body?.image || (Array.isArray(body?.images) && body.images.length > 0));
+  const image = body?.image;
+  if (Array.isArray(image) ? image.length > 0 : Boolean(image)) return true;
+  return Array.isArray(body?.images) && body.images.length > 0;
 }
 
 function hasNativeOutputControls(model, body) {
@@ -95,9 +97,21 @@ function shouldUseNativeEdit(model, body = {}) {
 
 function collectImageRefs(body) {
   const refs = [];
-  if (Array.isArray(body.images)) body.images.forEach((i) => { const u = toDataUrl(i); if (u) refs.push(u); });
-  const single = toDataUrl(body.image);
-  if (single) refs.push(single);
+  const pushRef = (value, field) => {
+    const url = toDataUrl(value);
+    // Never drop a reference silently (#5905): an image field that is present
+    // but unreadable fails the request (buildBody errors surface as HTTP 400).
+    if (!url) throw new Error(`Invalid '${field}' image reference: expected a data URL, URL, or base64 string`);
+    refs.push(url);
+  };
+  if (body.images != null) {
+    if (!Array.isArray(body.images)) throw new Error("Invalid 'images' field: expected an array of image references");
+    body.images.forEach((i) => pushRef(i, "images"));
+  }
+  // OpenAI's images/edits form also sends multiple references as an array
+  // under the singular `image` key.
+  if (Array.isArray(body.image)) body.image.forEach((i) => pushRef(i, "image"));
+  else if (body.image != null && body.image !== "") pushRef(body.image, "image");
   return refs;
 }
 
@@ -363,10 +377,11 @@ export default {
     };
   },
   buildBody: (model, body) => {
+    // Collect references first so an unreadable image field fails with 400 on
+    // every path instead of being silently dropped (#5905).
+    const refs = collectImageRefs(body);
     if (shouldUseNativeGeneration(model, body)) return buildNativeGenerationBody(model, body);
     if (shouldUseNativeEdit(model, body)) return buildNativeEditBody(model, body);
-
-    const refs = collectImageRefs(body);
     const detail = body.image_detail || CODEX_REF_DETAIL;
     const { responsesModel, toolModel } = resolveCodexImageModels(model);
     const imgTool = { type: "image_generation", output_format: (body.output_format || "png").toLowerCase() };
