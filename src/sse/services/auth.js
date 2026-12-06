@@ -6,6 +6,7 @@ import { getAzureDeploymentPool } from "open-sse/providers/azureDeployment.js";
 import { resolveProviderId, FREE_PROVIDERS } from "@/shared/constants/providers.js";
 import { getAntigravityQuotaCache, getAntigravityModelQuota } from "./antigravityQuota.js";
 import { recoverCodexRateLimitLocks } from "./codexQuotaRecovery.js";
+import { recoverClaudeRateLimitLocks } from "./claudeQuotaRecovery.js";
 import * as log from "../utils/logger.js";
 
 // Mutex to prevent race conditions during account selection
@@ -30,13 +31,19 @@ function githubMonthlyResetMs(status, errorText, provider) {
 export async function getProviderCredentials(provider, excludeConnectionIds = null, model = null, options = {}) {
   const credentials = await selectProviderCredentials(provider, excludeConnectionIds, model, options);
   const providerId = resolveProviderId(provider);
-  if (!credentials?.allRateLimited || providerId !== "codex") return credentials;
+  if (!credentials?.allRateLimited) return credentials;
 
-  // A Codex usage limit can be reset outside 9router (for example a reset
-  // credit consumed in the Codex app). The model lock only stores the old
-  // resets_at, so ask the live usage endpoint before reporting the account as
-  // still limited, then select again with the recovered connections.
-  if (!await recoverCodexRateLimitLocks(providerId, model)) return credentials;
+  // A Codex or Claude usage limit can be reset outside 9router (for example a
+  // reset credit/grant consumed in the vendor app). The model lock only stores
+  // the old reset deadline, so ask the live usage endpoint before reporting the
+  // account as still limited, then select again with the recovered connections.
+  let recovered = false;
+  if (providerId === "codex") {
+    recovered = await recoverCodexRateLimitLocks(providerId, model);
+  } else if (providerId === "claude") {
+    recovered = await recoverClaudeRateLimitLocks(providerId, model);
+  }
+  if (!recovered) return credentials;
   return selectProviderCredentials(provider, excludeConnectionIds, model, options);
 }
 
