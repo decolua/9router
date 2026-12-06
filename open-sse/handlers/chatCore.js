@@ -102,7 +102,9 @@ export async function handleChatCore({ body, modelInfo, credentials, log, onCred
   // translated to the Responses body (`input`) yet POSTed to the default Chat
   // Completions URL, and upstream rejects it: "unknown parameter `input`".
   const modelTargetTransport = modelTargetFormat ? resolveTransport(provider, modelTargetFormat) : null;
-  const useTransport = (!modelSupportedFormats || modelSupportedFormats.includes(sourceFormat))
+  const canUseSourceTransport = (!modelSupportedFormats || modelSupportedFormats.includes(sourceFormat))
+    && (!runtimeTransport?.modelTargetOnly || runtimeTransport.format === modelTargetFormat);
+  const useTransport = canUseSourceTransport
     ? runtimeTransport
     : modelTargetTransport;
   // A source-format-matched endpoint keeps the request lossless. Prefer it
@@ -144,7 +146,7 @@ export async function handleChatCore({ body, modelInfo, credentials, log, onCred
   if (preTranslateRtkLine) console.log(preTranslateRtkLine);
 
   const clientRequestedStreaming = body.stream === true || sourceFormat === FORMATS.ANTIGRAVITY || sourceFormat === FORMATS.GEMINI || sourceFormat === FORMATS.GEMINI_CLI;
-  const providerRequiresStreaming = PROVIDERS[provider]?.forceStream === true;
+  const providerRequiresStreaming = (useTransport?.forceStream ?? PROVIDERS[provider]?.forceStream) === true;
   let stream = providerRequiresStreaming ? true : (body.stream !== false);
 
   // Image generation models require non-streaming (Google v1internal:generateContent)

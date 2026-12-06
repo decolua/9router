@@ -122,9 +122,8 @@ export function getThinkingLevels(provider, model) {
   const caps = getCapabilitiesForModel(normalizedProvider, model);
   if (!caps.reasoning) return null;
   const baseId = String(model || "").replace(/\([^()]+\)\s*$/, "");
-  const modelLevels = normalizedProvider === "codex"
-    ? getProviderModels("cx").find((entry) => entry.id === baseId)?.thinkingLevels
-    : null;
+  const registryAlias = normalizedProvider === "codex" ? "cx" : normalizedProvider;
+  const modelLevels = getProviderModels(registryAlias).find((entry) => entry.id === baseId)?.thinkingLevels;
   const hit = PATTERN_THINKING.find((entry) =>
     (!entry.provider || entry.provider === normalizedProvider) && matchPattern(entry.pattern, model)
   );
