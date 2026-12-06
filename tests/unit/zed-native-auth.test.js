@@ -255,12 +255,16 @@ describe("criterion L — decrypt failure errors the session but keeps the serve
   it("wrong-key token → session error, listener survives for the live attempt", async () => {
     const started = await startTestProxy();
     const live = createZedNativeAuthData({}, { nativeAppPort: started.port });
-    const other = createZedNativeAuthData({}, { nativeAppPort: started.port });
     const state = `wrongkey-state-${Date.now()}`;
     registerZedSession({ state, codeVerifier: live.privateKeyVerifier });
 
-    // Token encrypted for a DIFFERENT keypair (e.g. superseded popup).
-    const bad = encryptForCallback(other.publicKey, "not-for-this-key");
+    // Force both supported decrypt attempts to fail. A wrong-key PKCS#1 v1.5
+    // decrypt can occasionally yield valid UTF-8 garbage, making real-key
+    // mismatch tests probabilistic; this test targets the proxy failure path.
+    vi.spyOn(crypto, "privateDecrypt").mockImplementation(() => {
+      throw new Error("malformed ciphertext");
+    });
+    const bad = Buffer.from("invalid ciphertext").toString("base64url");
     const cb = new URL(`http://127.0.0.1:${started.port}/`);
     cb.searchParams.set("user_id", "user-123");
     cb.searchParams.set("access_token", bad);
