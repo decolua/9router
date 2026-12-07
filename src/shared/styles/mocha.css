@@ -1289,3 +1289,54 @@ html.materialyou .pc-kv {
 html.materialyou .pc-kv:last-child { border-bottom: 0; }
 html.materialyou .pc-kv dt { color: #8f97a4; font-size: 12px; margin: 0; }
 html.materialyou .pc-kv dd { color: #dfe3ea; font-size: 12px; margin: 0; text-align: right; }
+
+/* provider pages, pass 2: true glass, tidier rhythm */
+html.materialyou .pc-rail {
+  background-image: linear-gradient(135deg, rgba(58,38,38,0.16) 0%, rgba(55,51,74,0.16) 52%, rgba(38,41,68,0.16) 100%) !important;
+  background-color: transparent !important;
+  backdrop-filter: blur(24px) saturate(150%);
+  border: 0 !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.05) !important;
+  padding: 16px 18px !important;
+}
+html.materialyou .pc-card,
+html.materialyou .pv-stat {
+  backdrop-filter: blur(18px) saturate(140%);
+  border: 0 !important;
+}
+html.materialyou .pc-card { padding: 15px !important; }
+html.materialyou .pc-grid { gap: 16px !important; align-items: start; }
+@media (min-width: 1080px) {
+  html.materialyou .pc-side { position: sticky; top: 12px; }
+}
+html.materialyou .pv-stats { gap: 12px !important; margin-bottom: 18px !important; }
+html.materialyou .pv-stat {
+  min-height: 66px;
+  justify-content: center;
+  padding: 12px 15px !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+}
+html.materialyou .pc-tabs { margin: 10px 0 16px !important; }
+html.materialyou .pc-tab {
+  padding: 6px 13px !important;
+  font-size: 11.5px !important;
+  letter-spacing: 0.01em;
+}
+html.materialyou .pc-tab:first-child {
+  background: rgba(155,163,177,0.14) !important;
+  color: #e8eaf0 !important;
+}
+/* media provider pages: same glass rhythm */
+html.materialyou .provider-logo-frame {
+  background: rgba(255,255,255,0.04) !important;
+  border-radius: 16px !important;
+  border: 0 !important;
+  backdrop-filter: blur(14px);
+}
+
+/* provider lists and media detail: same glass, blur only inside these surfaces */
+html.materialyou .provider-surface .neo-panel,
+html.materialyou .provider-surface .pc-card,
+html.materialyou .provider-surface .pv-stat {
+  backdrop-filter: blur(14px) saturate(135%);
+}

@@ -71,7 +71,7 @@ export default function MediaProviderDetailPage() {
   if (!isCustom && !kinds.includes(kind)) return notFound();
 
   return (
-    <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
+    <div className="provider-surface grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
       {/* Back */}
       <div className="xl:col-span-2">
         <Link
