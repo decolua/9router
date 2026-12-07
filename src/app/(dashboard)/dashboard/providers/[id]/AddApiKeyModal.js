@@ -5,6 +5,8 @@ import PropTypes from "prop-types";
 import { Button, Badge, Input, Modal, Select } from "@/shared/components";
 import { AI_PROVIDERS } from "@/shared/constants/providers";
 import { planBulkAdd } from "@/shared/utils/bulkAdd";
+import AzureDeploymentPoolFields from "@/shared/components/AzureDeploymentPoolFields";
+import { parseAzureDeploymentNames } from "open-sse/providers/azureDeployment.js";
 
 const BULK_PLACEHOLDER = `name1|sk-key1\nname2|sk-key2\nsk-key-only-auto-named`;
 
@@ -42,8 +44,11 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
     azureEndpoint: "",
     apiVersion: "2024-10-01-preview",
     deployment: "",
+    deploymentMode: "fixed",
+    deploymentNames: "",
     organization: "",
   });
+  const azurePool = parseAzureDeploymentNames(azureData.deploymentNames);
   const [cloudflareData, setCloudflareData] = useState({ accountId: "" });
   const [bedrockData, setBedrockData] = useState({
     profile: "",
@@ -55,6 +60,30 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
   const [validating, setValidating] = useState(false);
   const [validationResult, setValidationResult] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [cliDetecting, setCliDetecting] = useState(false);
+  const [cliDetectError, setCliDetectError] = useState(null);
+
+  const handleCommandCodeAutoImport = async () => {
+    setCliDetecting(true);
+    setCliDetectError(null);
+    try {
+      const res = await fetch("/api/oauth/commandcode/auto-import");
+      const data = await res.json();
+      if (data.found && data.apiKey) {
+        setFormData((prev) => ({
+          ...prev,
+          name: prev.name || data.userName || data.keyName || "CommandCode CLI",
+          apiKey: data.apiKey,
+        }));
+      } else {
+        setCliDetectError(data.error || "Could not find Command Code credentials");
+      }
+    } catch {
+      setCliDetectError("Failed to auto-import from Command Code CLI");
+    } finally {
+      setCliDetecting(false);
+    }
+  };
   const bulkPlaceholder = isCloudflareAi
     ? `name1|sk-key1|acc123456\nname2|sk-key2|def789012\nsk-key-only-auto-named`
     : provider === "qoder" || provider === "qoder-cn"
@@ -74,6 +103,8 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
         azureEndpoint: azureData.azureEndpoint,
         apiVersion: azureData.apiVersion,
         deployment: azureData.deployment,
+        deploymentMode: azureData.deploymentMode,
+        ...(azureData.deploymentMode === "pool" ? { enabledModels: azurePool } : {}),
         organization: azureData.organization,
       };
     }
@@ -286,6 +317,23 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
             </div>
           </div>
         )}
+        {provider === "commandcode" && (
+          <div className="flex items-center justify-between p-3 rounded bg-accent/10 border border-accent/20">
+            <div>
+              <div className="text-xs font-medium text-text">Command Code CLI detected?</div>
+              <div className="text-xs text-text-muted">Import API key directly from ~/.commandcode/auth.json</div>
+              {cliDetectError && <div className="text-xs text-red-400 mt-1">{cliDetectError}</div>}
+            </div>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={handleCommandCodeAutoImport}
+              disabled={cliDetecting || saving}
+            >
+              {cliDetecting ? "Importing..." : "Import from CLI"}
+            </Button>
+          </div>
+        )}
         {!isOllamaLocal && (
           <div className="flex gap-2">
             <Input
@@ -434,6 +482,7 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
                 onChange={(e) => setAzureData({ ...azureData, apiVersion: e.target.value })}
                 placeholder="2024-10-01-preview"
               />
+              <AzureDeploymentPoolFields data={azureData} onChange={setAzureData} />
               <Input
                 label="Organization"
                 value={azureData.organization}
@@ -473,7 +522,7 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
         </p>
 
         <div className="flex gap-2">
-          <Button onClick={handleSubmit} fullWidth disabled={saving || (!isOllamaLocal && (!formData.name || !apiKeySatisfied())) || (isCompatible && !formData.defaultModel.trim()) || (isAzure && (!azureData.azureEndpoint || !azureData.deployment || !azureData.organization)) || (isCloudflareAi && !cloudflareData.accountId)}>
+          <Button onClick={handleSubmit} fullWidth disabled={saving || (!isOllamaLocal && (!formData.name || !apiKeySatisfied())) || (isCompatible && !formData.defaultModel.trim()) || (isAzure && (!azureData.azureEndpoint || !azureData.deployment || !azureData.organization || (azureData.deploymentMode === "pool" && !azurePool.length))) || (isCloudflareAi && !cloudflareData.accountId)}>
             {saving ? "Saving..." : "Save"}
           </Button>
           <Button onClick={onClose} variant="ghost" fullWidth>

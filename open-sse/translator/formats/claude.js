@@ -218,7 +218,29 @@ function hasForeignServerToolUseId(block) {
 // 3. bare content-block objects (content: {block} instead of [{block}]) → wrapped first
 // 4. role "system" messages (mid-conversation-system beta) → only top-level system is allowed
 // 5. server_tool_use blocks carrying a foreign (non-srvtoolu_) id → rejected outright
-export function normalizeClaudePassthrough(body, model = "") {
+const MID_CONVERSATION_SYSTEM_MODEL = /^claude-(opus|fable|sonnet-5-5|haiku-5-5)/;
+
+// Newer Claude models accept role:"system" turns behind the
+// mid-conversation-system beta. Keeping them preserves operator-level
+// authority; folding them into a user turn changes their meaning. Only keep
+// them when the shape is one Anthropic accepts: a top-level system prompt,
+// tools, the model capability, and at least one real user turn before the
+// first system message.
+export function shouldUseMidConversationSystem(body, model = "") {
+  const hasSystem = typeof body?.system === "string"
+    ? body.system.trim().length > 0
+    : Array.isArray(body?.system) && body.system.length > 0;
+  const hasTools = Array.isArray(body?.tools) && body.tools.length > 0;
+  const messages = Array.isArray(body?.messages) ? body.messages : [];
+  const firstSystem = messages.findIndex((message) => message?.role === ROLE.SYSTEM);
+  const hasUserBefore = firstSystem > 0 && messages
+    .slice(0, firstSystem)
+    .some((message) => message?.role === ROLE.USER);
+  return hasSystem && hasTools && hasUserBefore && MID_CONVERSATION_SYSTEM_MODEL.test(String(model));
+}
+
+export function normalizeClaudePassthrough(body, model = "", provider = null) {
+  const keepSystemRole = provider === "claude" && shouldUseMidConversationSystem(body, model);
   if (!body || typeof body !== "object") return body;
 
   // 1. Downgrade adaptive thinking for models that don't support it
@@ -245,8 +267,9 @@ export function normalizeClaudePassthrough(body, model = "") {
   // 4. Fold mid-conversation system messages into the neighbouring turn.
   // Hoisting them into body.system would insert volatile content (token counters,
   // reminders) ahead of the whole conversation and invalidate the prefix cache on
-  // every request. Folding in place keeps the cached prefix stable.
-  if (Array.isArray(body.messages)) {
+  // every request. Folding in place keeps the cached prefix stable. Models that
+  // accept the mid-conversation-system beta keep the role intact instead.
+  if (Array.isArray(body.messages) && !keepSystemRole) {
     const messages = [];
     for (const msg of body.messages) {
       if (msg.role !== ROLE.SYSTEM) {
@@ -592,7 +615,6 @@ export function prepareClaudeRequest(body, provider = null, apiKey = null, conne
     // Check if thinking is enabled AND last message is from user
     const lastMessage = filtered[filtered.length - 1];
     const lastMessageIsUser = lastMessage?.role === "user";
-    const thinkingEnabled = body.thinking?.type === "enabled" && lastMessageIsUser;
 
     // DeepSeek models also arrive behind OpenCode Go's /messages transport.
     // They carry the same thinking pass-back constraint as the official
@@ -601,6 +623,10 @@ export function prepareClaudeRequest(body, provider = null, apiKey = null, conne
     const deepSeekServed =
       provider === "deepseek" ||
       (provider === "opencode-go" && isDeepSeekModel(body?.model));
+    const thinkingEnabled = lastMessageIsUser && (
+      body.thinking?.type === "enabled" ||
+      (deepSeekServed && body.thinking?.type === "adaptive")
+    );
 
     // Pass 2 (reverse): add cache_control to last assistant + handle thinking for Anthropic
     let lastAssistantProcessed = false;

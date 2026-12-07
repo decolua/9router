@@ -33,14 +33,32 @@ const STRIP_RULES = [
   // NVIDIA NIM treats `reasoning` and `reasoning_content` as aliases for one
   // field; sending both makes its deserializer report a duplicate field. Keep
   // the OpenAI canonical spelling on assistant history.
-  { provider: "nvidia", renameMessageFields: { reasoning: "reasoning_content" } },
+  // Also strip unsupported client metadata, Anthropic beta, thinking budget, and OpenAI extra params.
+  {
+    provider: "nvidia",
+    drop: [
+      "client_metadata",
+      "prompt_cache_key",
+      "service_tier",
+      "anthropic_beta",
+      "thinking_budget",
+      "user_id",
+      "custom_field",
+    ],
+    renameMessageFields: { reasoning: "reasoning_content" },
+    coerceToolSchemaNumbers: true,
+  },
+  // NIM answers 422 "input rejected by content safety screening" for the
+  // `thinking` object on minimax — the message blames the content, the actual
+  // cause is the param; glm/step accept it. Verified against NIM 2026-11-30.
+  { provider: "nvidia", match: /minimax/i, drop: ["thinking"] },
   // OpenCode Go's relay rejects `response_format` for its deepseek family with HTTP
   // 400 — both json_schema and json_object — while glm / kimi / mimo / minimax /
   // qwen / grok / gpt on the same relay accept it. The rejection body is either a
   // bare model echo (`{"model":"deepseek-v4.1-flash"}`, which names neither the
   // field nor the reason) or "This response_format type is unavailable now", so a
   // client cannot classify it and keeps re-sending the field. Measured 2026-10-13
-  // against /zen/go/v1/chat/completions with one key: 12/12 structured calls 400,
+  // against /inference/go/openai/v1/chat/completions with one key: 12/12 structured calls 400,
   // 4/4 identical calls without the field 200.
   { provider: "opencode-go", match: /^deepseek/i, drop: ["response_format"] },
   // Current OpenAI models (gpt-5.x / gpt-6.x) reject `max_tokens` with HTTP 400
@@ -59,6 +77,22 @@ function clampNumber(body, key, ceiling) {
     body[key] = ceiling;
   }
 }
+
+// NIM answers tool schemas whose numeric constraints arrive as strings
+// ("maxItems": "12") with HTTP 200 and a completely empty completion — no
+// content, no tool_calls — instead of a validation error. Coerce them back to
+// numbers. exclusiveMinimum/exclusiveMaximum stay untouched: booleans in
+// draft-04, numbers in draft-06+, and coercing a boolean would make it 0/1.
+const NUMERIC_SCHEMA_KEYWORDS = /^(min|max)(imum|Length|Items|Properties)$|^multipleOf$/;
+const coerceSchemaNumbers = (node) => {
+  if (Array.isArray(node)) return void node.forEach(coerceSchemaNumbers);
+  if (!node || typeof node !== "object") return;
+  for (const key of Object.keys(node)) {
+    const value = node[key];
+    if (typeof value === "string" && value.trim() && NUMERIC_SCHEMA_KEYWORDS.test(key) && Number.isFinite(+value)) node[key] = Number(value);
+    coerceSchemaNumbers(value);
+  }
+};
 
 // Remove unsupported params from body in place; returns body.
 export function stripUnsupportedParams(provider, model, body) {
@@ -118,6 +152,7 @@ export function stripUnsupportedParams(provider, model, body) {
         clampNumber(body, "max_output_tokens", ceiling);
       }
     }
+    if (rule.coerceToolSchemaNumbers && Array.isArray(body.tools)) coerceSchemaNumbers(body.tools);
   }
   return body;
 }

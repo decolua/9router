@@ -10,6 +10,8 @@ import { tree } from "./filters/tree.js";
 import { smartTruncate } from "./filters/smartTruncate.js";
 import { readNumbered } from "./filters/readNumbered.js";
 import { searchList } from "./filters/searchList.js";
+import { pytest } from "./filters/pytest.js";
+import { goTest } from "./filters/goTest.js";
 
 const REGISTRY = {
   [FILTERS.GIT_DIFF]: gitDiff,
@@ -22,7 +24,9 @@ const REGISTRY = {
   [FILTERS.TREE]: tree,
   [FILTERS.SMART_TRUNCATE]: smartTruncate,
   [FILTERS.READ_NUMBERED]: readNumbered,
-  [FILTERS.SEARCH_LIST]: searchList
+  [FILTERS.SEARCH_LIST]: searchList,
+  [FILTERS.PYTEST]: pytest,
+  [FILTERS.GO_TEST]: goTest
 };
 
 // Rust resolve_filter aliases (pipe_cmd.rs): grep|rg, find|fd
