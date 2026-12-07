@@ -717,3 +717,57 @@ describe("acpPrompt helpers", () => {
     }
   });
 });
+
+describe("AntigravityAcpExecutor quota handling", () => {
+  function quotaChild(mode) {
+    const c = new EventEmitter();
+    c.writes = [];
+    c.stdin = new EventEmitter();
+    c.stdin.destroyed = false;
+    const emit = (obj) => c.stdout.emit("data", Buffer.from(JSON.stringify(obj) + "\n"));
+    const MSG = "Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 3h51m5s.";
+    c.stdin.write = (data) => {
+      c.writes.push(String(data));
+      const msg = JSON.parse(String(data).trim());
+      if (msg.method === "initialize") emit({ jsonrpc: "2.0", id: msg.id, result: { protocolVersion: 1 } });
+      else if (msg.method === "session/new") emit({ jsonrpc: "2.0", id: msg.id, result: { sessionId: "q1", models: { availableModels: MODELS, currentModelId: "gemini-4-carbon-low" } } });
+      else if (msg.method === "session/set_model") emit({ jsonrpc: "2.0", id: msg.id, result: {} });
+      else if (msg.method === "session/prompt") {
+        if (mode === "error") {
+          emit({ jsonrpc: "2.0", id: msg.id, error: { code: 429, message: MSG } });
+        } else {
+          emit({ jsonrpc: "2.0", method: "session/update", params: { sessionId: "q1", update: { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "\u26a0 " + MSG } } } });
+          emit({ jsonrpc: "2.0", id: msg.id, result: { stopReason: "end_turn" } });
+        }
+      }
+      return true;
+    };
+    c.stdin.end = () => { c.stdin.destroyed = true; };
+    c.stdout = new EventEmitter();
+    c.stderr = new EventEmitter();
+    c.killed = false;
+    c.kill = () => { c.killed = true; };
+    return c;
+  }
+
+  for (const mode of ["chunk", "error"]) {
+    it(`returns a non-OK 429 (not a 200 stream) when quota is reported via ${mode}`, async () => {
+      spawnMock.mockImplementationOnce(() => quotaChild(mode));
+      const exec = new AntigravityAcpExecutor();
+      const res = await exec.execute({
+        model: "gemini-4-carbon-high",
+        body: { messages: [{ role: "user", content: "hi" }] },
+        credentials: {},
+        log: { info() {}, debug() {} },
+      });
+      expect(res.response.status).toBe(429);
+      const bodyText = await res.response.text();
+      expect(bodyText).toContain("Individual quota reached");
+      const parsed = exec.parseError(res.response, bodyText);
+      expect(parsed.status).toBe(429);
+      const expected = 3 * 3600_000 + 51 * 60_000 + 5_000;
+      expect(parsed.resetsAtMs - Date.now()).toBeGreaterThan(expected - 5000);
+      expect(parsed.resetsAtMs - Date.now()).toBeLessThanOrEqual(expected);
+    });
+  }
+});

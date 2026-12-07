@@ -51,6 +51,19 @@ import { resolveWorkspaceCwd, buildAcpPromptBlocks } from "./acpPrompt.js";
 
 const BASE_URL = "antigravity://acp/stdio";
 const DEFAULT_MAX_PROMPT_CHARS = 180000;
+// Hold the HTTP response until the first real output so a quota failure can be
+// returned as a non-OK 429 (lets combos / account fallback move to the next model)
+// instead of an HTTP 200 stream that ends the chat.
+const QUOTA_RE = /individual quota reached|quota (?:reached|exceeded|exhausted)|resource_exhausted|upgrade your subscription/i;
+const COMMIT_PROBE_CHARS = 300;
+const COMMIT_SAFETY_MS = 45000;
+
+function parseResetsAtMs(text) {
+  const m = /resets in\s*(?:(\d+)h)?\s*(?:(\d+)m)?\s*(?:(\d+)s)?/i.exec(String(text || ""));
+  if (!m || (!m[1] && !m[2] && !m[3])) return undefined;
+  const ms = ((Number(m[1] || 0) * 60 + Number(m[2] || 0)) * 60 + Number(m[3] || 0)) * 1000;
+  return ms > 0 ? Date.now() + ms : undefined;
+}
 
 // ACP stopReason → OpenAI finish_reason
 const STOP_REASON_MAP = {
@@ -421,6 +434,16 @@ export class AntigravityAcpExecutor extends BaseExecutor {
     return null;
   }
 
+  // Surface the exact quota reset time so the router cools this model down precisely.
+  parseError(response, bodyText) {
+    let message = bodyText;
+    try {
+      const j = JSON.parse(bodyText);
+      message = j?.error?.message || j?.message || bodyText;
+    } catch { /* keep raw text */ }
+    return { status: response.status, message, resetsAtMs: parseResetsAtMs(message) };
+  }
+
   async execute({ model, body, credentials, signal, log }) {
     const b = body ?? {};
     const messages = Array.isArray(b.messages)
@@ -467,10 +490,33 @@ export class AntigravityAcpExecutor extends BaseExecutor {
     let childRef = null;
     let streamFinished = false;
 
+    // Outcome gate: resolves once the stream is safe to return as HTTP 200, or with
+    // { quota } when the agent reported quota exhaustion before producing output.
+    let committed = false;
+    let resolveOutcome;
+    const outcome = new Promise((r) => { resolveOutcome = r; });
+    const commit = () => {
+      if (committed) return;
+      committed = true;
+      resolveOutcome({ ok: true });
+    };
+    const failQuota = (message) => {
+      if (committed) return false;
+      committed = true;
+      resolveOutcome({ quota: String(message || "Quota reached") });
+      return true;
+    };
+    const safetyTimer = setTimeout(commit, COMMIT_SAFETY_MS);
+    safetyTimer.unref?.();
+
     const sseStream = new ReadableStream({
       start(controller) {
         const enc = new TextEncoder();
-        const emit = (data) => controller.enqueue(enc.encode(data));
+        let quotaAborted = false;
+        const emit = (data) => {
+          if (quotaAborted) return;
+          controller.enqueue(enc.encode(data));
+        };
 
         // Inherit the parent env so the subprocess picks up the Google account
         // credentials stored by `agy login` (app data under %LOCALAPPDATA%\agy).
@@ -511,6 +557,7 @@ export class AntigravityAcpExecutor extends BaseExecutor {
           if (finished) return;
           finished = true;
           streamFinished = true;
+          commit();
           const msg =
             err.message.includes("ENOENT") || err.message.includes("not found")
               ? `Antigravity CLI not found: ${agyBin}. Install the Antigravity CLI or set CLI_AGY_BIN env var.`
@@ -524,6 +571,7 @@ export class AntigravityAcpExecutor extends BaseExecutor {
 
         if (signal) {
           signal.addEventListener("abort", () => {
+            commit();
             closeMcpServer();
             if (!child.killed) child.kill("SIGTERM");
           });
@@ -541,6 +589,7 @@ export class AntigravityAcpExecutor extends BaseExecutor {
         let totalContentChars = 0;
         let totalReasoningChars = 0;
         let totalToolCallChars = 0;
+        let probeText = "";
         let usageInfo = null;
         let lastContextUsed = 0;
 
@@ -556,7 +605,34 @@ export class AntigravityAcpExecutor extends BaseExecutor {
           return id;
         };
 
+        // Quota exhaustion reported before any output: close quietly and let
+        // execute() return a non-OK 429 so the caller can fall back to another model.
+        const abortWithQuota = (message) => {
+          if (!failQuota(message)) return false;
+          quotaAborted = true;
+          finished = true;
+          streamFinished = true;
+          closeMcpServer();
+          try { child.stdin.end(); } catch { /* ignore */ }
+          const killTimer = setTimeout(() => { if (!child.killed) child.kill("SIGKILL"); }, 500);
+          killTimer.unref?.();
+          try { controller.close(); } catch { /* ignore */ }
+          return true;
+        };
+
         const emitDelta = (delta, field = "content") => {
+          if (!committed) {
+            if (field === "content") {
+              probeText += delta;
+              if (probeText.length < COMMIT_PROBE_CHARS && QUOTA_RE.test(probeText)) {
+                abortWithQuota(probeText.trim());
+                return;
+              }
+              if (probeText.length >= COMMIT_PROBE_CHARS) commit();
+            } else {
+              commit(); // reasoning means the agent is really running
+            }
+          }
           if (!roleEmitted) {
             emit(
               `data: ${JSON.stringify({
@@ -622,8 +698,13 @@ export class AntigravityAcpExecutor extends BaseExecutor {
 
         const finish = (error, finishReason = "stop") => {
           if (finished) return;
+          if (!committed) {
+            const quotaText = error || (QUOTA_RE.test(probeText) ? probeText.trim() : "");
+            if (quotaText && QUOTA_RE.test(quotaText) && abortWithQuota(quotaText)) return;
+          }
           finished = true;
           streamFinished = true;
+          commit();
           closeMcpServer();
 
           if (error) {
@@ -967,6 +1048,7 @@ export class AntigravityAcpExecutor extends BaseExecutor {
         });
       },
       cancel() {
+        commit();
         streamFinished = true;
         clientToolsServer?.close();
         clientToolsServer = null;
@@ -979,6 +1061,20 @@ export class AntigravityAcpExecutor extends BaseExecutor {
         }
       },
     });
+
+    const result = await outcome;
+    clearTimeout(safetyTimer);
+    if (result.quota) {
+      return {
+        response: new Response(
+          JSON.stringify({ error: { message: result.quota, type: "rate_limit_error", code: "quota_exceeded" } }),
+          { status: 429, headers: { "Content-Type": "application/json" } }
+        ),
+        url: BASE_URL,
+        headers: {},
+        transformedBody: { model, cwd: workspaceCwd, quotaExceeded: true },
+      };
+    }
 
     return {
       response: new Response(sseStream, {
