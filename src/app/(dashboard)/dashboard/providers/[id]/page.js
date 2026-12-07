@@ -1724,7 +1724,9 @@ export default function ProviderDetailPage() {
               {connections.length} conn{connections.length === 1 ? "" : "s"}
             </span>
             {providerInfo.category && <span className="pc-chip">{providerInfo.category}</span>}
-            {providerInfo.authType && <span className="pc-chip">{providerInfo.authType}</span>}
+            {providerInfo.authType && providerInfo.authType !== providerInfo.category && (
+              <span className="pc-chip">{providerInfo.authType}</span>
+            )}
           </div>
         </div>
 
@@ -1768,12 +1770,6 @@ export default function ProviderDetailPage() {
       )}
 
 
-      <section className="pv-stats">
-        <div className="pv-stat"><span>Connections</span><strong>{connections.length}</strong></div>
-        <div className="pv-stat"><span>Catalog models</span><strong>{providerInfo.modelNames?.length || consoleModelTotal || "—"}</strong></div>
-        <div className="pv-stat"><span>Custom routes</span><strong>{studioModels.length + customModels.length}</strong></div>
-        <div className="pv-stat"><span>State</span><strong className={connections.length ? "pv-ok" : ""}>{connections.length ? "Ready" : "Idle"}</strong></div>
-      </section>
 
       <nav className="pc-tabs">
         <a className="pc-tab" href="#pc-connections">
