@@ -1,27 +1,31 @@
-# 2026-12-07 · 12 changes
+# 2026-12-07 · 14 changes
 
 ## Features
 - **Changelog**: dedicated full page at /dashboard/changelog, opened from the Change Log popup
   - every release renders as an expandable glass card with date, change count and category pills
-  - the popup and the page share one markdown parser, so both always show the same complete text
-  - source switch reads Serenhope and Decolua
-- **Groups**: group bar with inline create input, long-press or right-click for Rename/Delete, and new keys or custom models default to the selected group
-  - deleting a group keeps its keys and models and only clears the membership
-- **Providers**: every provider page carries a blue explanation card composed from its model catalog, site and auth type
-- **Providers**: new page layout with a glass identity rail, four quick-stat tiles, pill section tabs and a 260px side column
-- **Search**: one shell for every menu search box, 300px right-aligned in Model Studio and Model Routes, 320px in logs
+  - popup and page share one markdown parser, so both always show the same complete text
+  - source tabs read Serenhope and Decolua, and both views list every release with no truncation
+- **Groups**: inline group bar in Access Keys and Model Studio
+  - type a name and press Enter to create, long-press or right-click a chip for Rename or Delete
+  - new keys and new custom models default to the selected group, and model cards label membership as "Group: X"
+- **Providers**: every provider page has a blue explanation card built from its catalog models, website and auth type
+- **Providers**: new page layout with a glass identity rail, four quick-stat tiles, pill section tabs and a sticky side column
+- **Search**: one shell for every menu search box, 300px right aligned in Model Studio and Model Routes, 320px in logs and error logs
 
 ## Fixes
-- **Theme**: provider surfaces are glass again, 0.15 gradient fill with 14 to 24px backdrop blur, no solid fills
-- **Welcome**: single glass card with flat header, no clip path, no texture, no square shadow
-- **Loading**: skeletons use the glass recipe with grey bars; the login boot screen no longer uses the pale green background and theme-color is #0b0d12
-- **Sidebar**: the Changelog entry was removed, release notes stay in the apps menu popup
+- **Providers**: all provider surfaces are glass, 0.15 gradient fill with 14 to 24px backdrop blur, list pages and media pages included
+- **Welcome**: single glass card with a flat header, blur, 24px radius, no clip path, no texture and no square shadow
+- **Loading**: skeletons use the glass card recipe with grey bars, and the login boot screen no longer uses the pale green background
+- **Theme**: theme-color is #0b0d12 so mobile status bars match the app
+- **Sidebar**: the Changelog entry was removed, release notes live in the apps menu popup only
 - **Copy**: every em dash in the UI was replaced with a comma
 - **Settings**: package version and build stamp moved to 07.12.2026
 
 ## Internal
-- **Changelog**: shared changelogParse utility powers the page, the popup and category styling
-- **Providers**: provider entries now expose catalog model names for banner copy and stats
+- **Changelog**: shared changelogParse utility powers the page, the popup and the category styling
+- **Providers**: provider entries expose catalog model names for banner copy and stats
+
+---
 
 ---
 
