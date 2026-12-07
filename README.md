@@ -134,6 +134,17 @@ Default URLs:
 - Dashboard: `http://localhost:20128/dashboard`
 - OpenAI-compatible API: `http://localhost:20128/v1`
 
+### Realtime WebSocket sessions
+
+Run the production server (`npm run build` followed by `npm run start` from source, or use the packaged CLI or Docker). Connect **OpenAI** and/or **Gemini** with their provider API keys in the dashboard and create a 9Router API key. Both WebSocket endpoints require an active 9Router key and honor its model access rules. If the key is restricted, use qualified allow-list entries such as `openai/gpt-realtime-2.1` and `gemini/gemini-4-live`.
+
+| API | WebSocket URL (example uses port `20128`) | Initial request |
+| --- | --- | --- |
+| [OpenAI Realtime](https://developers.openai.com/api/docs/guides/voice-websockets) | `ws://localhost:20128/v1/realtime?model=gpt-realtime-2.1` | Send `Authorization: Bearer <9Router key>` on the upgrade. Wait for `session.created`. |
+| [Gemini Live](https://ai.google.dev/api/live) | `ws://localhost:20128/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent` | Send `x-goog-api-key: <9Router key>` on the upgrade (or `?key=<9Router key>`). Send `{"setup":{"model":"models/gemini-4-live","generationConfig":{"responseModalities":["AUDIO"]}}}` and wait for `setupComplete`. |
+
+Both endpoints relay each provider's native events, including audio chunks. Use `wss://` behind a TLS reverse proxy for remote sessions and enable WebSocket upgrades there. These endpoints create new WebSocket conversations through direct provider connections. WebRTC, SIP call attachment, standalone Realtime transcription sessions, and outbound HTTP proxy/relay connections are outside this integration.
+
 ---
 
 ## Video Guides
