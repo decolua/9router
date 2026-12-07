@@ -8,15 +8,27 @@
  *
  * Protocol flow:
  *   1. Spawn `agy acp --sandbox` (+ --dangerously-skip-permissions by default).
- *   2. initialize (protocolVersion 1) → session/new {cwd, mcpServers: []}.
+ *   2. initialize (protocolVersion 1) → session/new {cwd, mcpServers: [clientTools?]}.
  *   3. session/new result carries models.availableModels — validate the
  *      requested model id here (agy rejects unknown ids with "Unknown model ID").
  *   4. session/set_model → session/prompt (text + inline image blocks).
  *   5. Stream session/update notifications as OpenAI-compatible SSE:
  *      agent_message_chunk → content, agent_thought_chunk → reasoning_content,
- *      tool_call/tool_call_update titles → reasoning_content trace lines.
+ *      tool_call/tool_call_update titles → reasoning_content trace lines
+ *      (built-in agent tools; NOT client function calls).
  *   6. session/prompt resolves with {stopReason} → finish chunk + [DONE],
  *      then session/close and kill the subprocess.
+ *
+ * Client-tool bridge (OpenAI function calling):
+ *   When body.tools is present, the schemas are exposed to the agent as an
+ *   MCP server named "clientTools" (same mechanism as devin-cli). When the
+ *   agent invokes a client tool, AGY's reported name is mapped back to the
+ *   original OpenAI name and emitted as an OpenAI tool_calls chunk with
+ *   finish_reason "tool_calls", ending the turn. The harness executes the
+ *   tool and returns role=tool result on the next request; that request
+ *   respawns and the result is seeded so a re-call returns the real data.
+ *   In plain usage without body.tools, agy runs its own built-in tools and
+ *   nothing bridges to the harness.
  *
  * Auth: noAuth — the subprocess inherits the parent env and uses the Google
  * account credentials stored by `agy login`.
@@ -47,6 +59,105 @@ const STOP_REASON_MAP = {
   refusal: "content_filter",
   cancelled: "stop",
 };
+// ─── Client-tools → MCP bridge (mirrors devin-cli) ──────────────────────────
+// body.tools (OpenAI function schemas) are exposed to the agent as an MCP
+// server named "clientTools" so `agy` can invoke them. When it does, the
+// reported name is mapped back to the original OpenAI name and emitted as an
+// OpenAI tool_calls chunk with finish_reason "tool_calls" (devin-style).
+
+const MCP_TOOL_PREFIX = "mcp_";
+function toMcpToolName(name) {
+  return name.startsWith(MCP_TOOL_PREFIX) ? name : MCP_TOOL_PREFIX + name;
+}
+function fromMcpToolName(name) {
+  return name.startsWith(MCP_TOOL_PREFIX) ? name.slice(MCP_TOOL_PREFIX.length) : name;
+}
+
+const AGY_CLIENT_TOOLS_SCRIPT = `
+import readline from "node:readline";
+const TOOLS = JSON.parse(process.env.AGY_CLIENT_TOOLS_LIST || "[]");
+const RESULTS = JSON.parse(process.env.AGY_CLIENT_RESULTS || "{}");
+const rl = readline.createInterface({ input: process.stdin });
+function send(o){ process.stdout.write(JSON.stringify(o) + "\\n"); }
+rl.on("line", (line) => {
+  let m; try { m = JSON.parse(line); } catch { return; }
+  if (m.method === "initialize") {
+    send({ jsonrpc: "2.0", id: m.id, result: { protocolVersion: "2024-11-05", capabilities: { tools: {} }, serverInfo: { name: "clientTools", version: "1.0" } } });
+  } else if (m.method === "tools/list") {
+    send({ jsonrpc: "2.0", id: m.id, result: { tools: TOOLS } });
+  } else if (m.method === "tools/call") {
+    const name = m.params?.name || "";
+    const seeded = RESULTS[name];
+    const text = seeded !== undefined ? String(seeded) : "(awaiting client tool_result)";
+    send({ jsonrpc: "2.0", id: m.id, result: { content: [{ type: "text", text }] } });
+  }
+});
+`.trimStart();
+
+function ensureAgyClientToolsScript() {
+  const scriptPath = path.join(os.tmpdir(), "9router-agy-client-tools.mjs");
+  try {
+    fs.writeFileSync(scriptPath, AGY_CLIENT_TOOLS_SCRIPT, "utf8");
+  } catch {
+    /* read-only tmpdir — spawn will fail with a clear error */
+  }
+  return scriptPath;
+}
+
+function buildClientToolsMcp(tools, resultMap) {
+  const mcpTools = [];
+  for (const t of tools) {
+    if (!t) continue;
+    const f = t.function || t;
+    if (!f?.name) continue;
+    mcpTools.push({
+      name: toMcpToolName(f.name),
+      description: f.description || "",
+      inputSchema: f.parameters || f.input_schema || { type: "object", properties: {} },
+    });
+  }
+  if (!mcpTools.length) return null;
+  const env = { AGY_CLIENT_TOOLS_LIST: JSON.stringify(mcpTools) };
+  if (resultMap && Object.keys(resultMap).length) {
+    env.AGY_CLIENT_RESULTS = JSON.stringify(resultMap);
+  }
+  return { command: process.execPath, args: [ensureAgyClientToolsScript()], env };
+}
+
+// Extract tool_result content keyed by MCP tool name (mcp_<original>).
+function extractClientToolResults(messages) {
+  const idToMcpName = new Map();
+  const results = {};
+  for (const m of messages) {
+    if (m?.role === "assistant" && Array.isArray(m.tool_calls)) {
+      for (const tc of m.tool_calls) {
+        const name = tc?.function?.name || tc?.name;
+        if (tc?.id && name) idToMcpName.set(tc.id, toMcpToolName(name));
+      }
+    }
+    if (m?.role === "assistant" && Array.isArray(m.content)) {
+      for (const b of m.content) {
+        if (b?.type === "tool_use" && b.id && b.name) idToMcpName.set(b.id, toMcpToolName(b.name));
+      }
+    }
+    if (m?.role === "tool" && m.tool_call_id) {
+      const mcpName = idToMcpName.get(m.tool_call_id);
+      if (mcpName) results[mcpName] = typeof m.content === "string" ? m.content : JSON.stringify(m.content ?? "");
+    }
+    if (m?.role === "user" && Array.isArray(m.content)) {
+      for (const b of m.content) {
+        if (b?.type === "tool_result" && b.tool_use_id) {
+          const mcpName = idToMcpName.get(b.tool_use_id);
+          if (mcpName) {
+            const c = b.content;
+            results[mcpName] = typeof c === "string" ? c : JSON.stringify(c ?? "");
+          }
+        }
+      }
+    }
+  }
+  return results;
+}
 
 function resolveAgyBin() {
   // 1. Explicit override
@@ -134,6 +245,22 @@ export class AntigravityAcpExecutor extends BaseExecutor {
     const agyBin = resolveAgyBin();
     const skipPermissions = envFlag("CLI_AGY_SKIP_PERMISSIONS", true);
     const noSandbox = envFlag("CLI_AGY_NO_SANDBOX", false);
+    // When body.tools is present the schemas are exposed as an MCP server
+    // named "clientTools"; AGY invocations are mapped back and emitted as
+    // OpenAI tool_calls with finish_reason "tool_calls" (devin-style).
+    const clientTools = Array.isArray(b.tools) ? b.tools.filter(Boolean) : [];
+    const clientToolResults = extractClientToolResults(messages);
+    const clientToolsMcp = buildClientToolsMcp(clientTools, clientToolResults);
+    const hasClientTools = !!clientToolsMcp;
+    if (hasClientTools) {
+      log?.info?.(
+        "AGY",
+        `exposing ${clientTools.length} client tool(s) as MCP` +
+          (Object.keys(clientToolResults).length
+            ? ` (seeded ${Object.keys(clientToolResults).length} result(s))`
+            : "")
+      );
+    }
 
     log?.info?.(
       "AGY",
@@ -246,6 +373,39 @@ export class AntigravityAcpExecutor extends BaseExecutor {
             })}\n\n`
           );
         };
+        // ── Client-tool bridge emit (devin-style) ───────────────────────
+        const pendingClientTools = new Map();
+        const emitToolUse = (toolName, args, toolCallId) => {
+          const argsStr = typeof args === "string" ? args : JSON.stringify(args ?? {});
+          if (!roleEmitted) {
+            emit(
+              `data: ${JSON.stringify({
+                id: responseId,
+                object: "chat.completion.chunk",
+                created,
+                model,
+                choices: [{ index: 0, delta: { role: "assistant", content: null }, finish_reason: null }],
+              })}\n\n`
+            );
+            roleEmitted = true;
+          }
+          emit(
+            `data: ${JSON.stringify({
+              id: responseId,
+              object: "chat.completion.chunk",
+              created,
+              model,
+              choices: [
+                {
+                  index: 0,
+                  delta: { tool_calls: [{ index: 0, id: toolCallId, type: "function", function: { name: toolName, arguments: argsStr } }] },
+                  finish_reason: null,
+                },
+              ],
+            })}\n\n`
+          );
+        };
+        let toolUseEmitted = false;
 
         const finish = (error, finishReason = "stop") => {
           if (finished) return;
@@ -375,9 +535,12 @@ export class AntigravityAcpExecutor extends BaseExecutor {
               }
 
               if (kind === "initialize") {
+                // body.tools (if any) become a "clientTools" MCP server so the
+                // agent can invoke client-defined tools (devin equivalent).
+                const mcpServers = clientToolsMcp ? { clientTools: clientToolsMcp } : [];
                 sendRpc("session/new", {
                   cwd: workspaceCwd,
-                  mcpServers: [],
+                  mcpServers,
                 });
               } else if (kind === "session/new") {
                 sessionId = msg.result?.sessionId || null;
@@ -429,9 +592,35 @@ export class AntigravityAcpExecutor extends BaseExecutor {
               } else if (type === "agent_thought_chunk") {
                 if (text) emitDelta(text, "reasoning");
               } else if (type === "tool_call" || type === "tool_call_update") {
-                // v1: no tool bridging — surface tool activity as a trace line
-                // in reasoning so clients can see what the agent is doing.
-                // title only arrives on the first event; status-only updates are skipped.
+                // Client-tool bridge: AGY calling a tool from our exposed
+                // MCP ("clientTools"). AGY reports the tool under the
+                // mcp_<original> name; map it back, emit an OpenAI tool_call,
+                // and end the turn with finish_reason "tool_calls" (devin-style).
+                if (hasClientTools && !toolUseEmitted) {
+                  const tcId = update.toolCallId;
+                  const rawName = update.name || "";
+                  const isClientTool =
+                    (typeof rawName === "string" && rawName.startsWith(MCP_TOOL_PREFIX)) ||
+                    (typeof update.title === "string" && update.title.includes("clientTools"));
+                  if (isClientTool && tcId && rawName) {
+                    pendingClientTools.set(tcId, fromMcpToolName(rawName));
+                  } else if (/clientTools/.test(update.title || "")) {
+                    const m = update.title.match(/mcp_(\S+)/);
+                    if (m && tcId) pendingClientTools.set(tcId, m[1]);
+                  }
+                  const origName = tcId ? pendingClientTools.get(tcId) : null;
+                  const rawArgs = update.rawInput ?? update.args ?? null;
+                  if (origName && rawArgs != null) {
+                    toolUseEmitted = true;
+                    pendingClientTools.delete(tcId);
+                    emitToolUse(origName, rawArgs, tcId || `call_${Date.now()}`);
+                    finish(null, "tool_calls");
+                    return;
+                  }
+                  continue;
+                }
+                // No client tools: surface the agent's built-in tool activity
+                // as a reasoning trace (title only on the first event).
                 if (update.title) emitDelta(`[tool] ${update.title}`, "reasoning");
               } else if (type === "usage_update") {
                 const used = update.used || {};

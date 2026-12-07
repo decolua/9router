@@ -262,6 +262,77 @@ describe("AntigravityAcpExecutor", () => {
     expect(acc).toContain("Antigravity CLI not found");
     expect(acc).toContain("[DONE]");
   });
+  it("exposes body.tools as a clientTools MCP server in session/new", async () => {
+    const body = {
+      messages: [{ role: "user", content: "use the weather tool" }],
+      tools: [
+        {
+          type: "function",
+          function: {
+            name: "get_weather",
+            description: "Get the current weather.",
+            parameters: { type: "object", properties: { city: { type: "string" } }, required: ["city"] },
+          },
+        },
+      ],
+    };
+    const { child } = await runExecute({ body });
+    const writes = child.writes.map((w) => JSON.parse(w.trim()));
+    const newMsg = writes.find((m) => m.method === "session/new");
+    expect(newMsg.params.mcpServers).toMatchObject({ clientTools: expect.any(Object) });
+  });
+
+  it("bridges a client-tool invocation to an OpenAI tool_calls chunk and ends the turn", async () => {
+    // NOTE: this test drives a synthetic fake child; the MCP script itself is
+    // written by ensureAgyClientToolsScript during execute.
+    const child2 = new EventEmitter();
+    child2.writes = [];
+    child2.stdin = new EventEmitter();
+    child2.stdin.destroyed = false;
+    child2.stdin.write = (data) => {
+      child2.writes.push(String(data));
+      try {
+        const msg = JSON.parse(String(data).trim());
+        if (msg.method === "initialize") {
+          emit({ jsonrpc: "2.0", id: msg.id, result: { protocolVersion: 1 } });
+        } else if (msg.method === "session/new") {
+          emit({ jsonrpc: "2.0", id: msg.id, result: { sessionId: "fake2", models: { availableModels: MODELS, currentModelId: "gemini-4-carbon-low" } } });
+        } else if (msg.method === "session/set_model") {
+          emit({ jsonrpc: "2.0", id: msg.id, result: {} });
+        } else if (msg.method === "session/prompt") {
+          emit({ jsonrpc: "2.0", method: "session/update", params: { sessionId: "fake2", update: { sessionUpdate: "tool_call", toolCallId: "call_agy1", title: "Calling mcp_lookup from clientTools", name: "mcp_lookup", args: { q: "x" } } } });
+        }
+      } catch {}
+      return true;
+    };
+    child2.stdin.end = () => { child2.stdin.destroyed = true; };
+    child2.stdout = new EventEmitter();
+    child2.stderr = new EventEmitter();
+    child2.killed = false;
+    child2.kill = () => { child2.killed = true; };
+    const emit = (obj) => child2.stdout.emit("data", Buffer.from(JSON.stringify(obj) + "\n"));
+    spawnMock.mockImplementation(() => child2);
+    const exec = new AntigravityAcpExecutor();
+    const { response } = await exec.execute({
+      model: "gemini-4-carbon-high",
+      body: {
+        messages: [{ role: "user", content: "use the lookup tool" }],
+        tools: [{ type: "function", function: { name: "lookup", description: "Lookup.", parameters: { type: "object", properties: {} } } }],
+      },
+      credentials: {},
+      log: { info() {}, debug() {} },
+    });
+    const reader = response.body.getReader();
+    let acc = "";
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      acc += new TextDecoder().decode(value);
+    }
+    expect(acc).toContain('"finish_reason":"tool_calls"');
+    expect(acc).toContain('"name":"lookup"');
+    expect(acc).toContain("[DONE]");
+  });
 
   afterEach(() => {
     delete process.env.CLI_AGY_BIN;
