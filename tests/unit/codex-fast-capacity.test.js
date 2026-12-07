@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { BaseExecutor } from "../../open-sse/executors/base.js";
 import { CodexExecutor } from "../../open-sse/executors/codex.js";
-import { FORMATS } from "../../open-sse/translator/formats.js";
 
 function streamFromText(text) {
   const encoder = new TextEncoder();
@@ -14,7 +13,7 @@ function streamFromText(text) {
 }
 
 describe("Codex fast tier and capacity handling", () => {
-  const nativeArgs = { body: { input: "hi" }, stream: true, clientRequestedStreaming: true, sourceFormat: FORMATS.OPENAI_RESPONSES };
+  const request = { body: { input: "hi" }, stream: true };
   const created = 'event: response.created\ndata: {"type":"response.created"}\n\n';
   const overload = 'event: error\ndata: {"type":"error","code":"server_is_overloaded","message":"Try again"}\n\n';
 
@@ -27,7 +26,7 @@ describe("Codex fast tier and capacity handling", () => {
     const executor = new CodexExecutor();
     executor.config = { ...executor.config, retry: { 503: { attempts: 0, delayMs: 0 } } };
     let result;
-    const pending = executor.execute(nativeArgs).then((value) => { result = value; });
+    const pending = executor.execute({ ...request, credentials: { availableAccountCount: 1 } }).then((value) => { result = value; });
     try {
       await vi.waitFor(() => expect(result?.response.status).toBe(200), { timeout: 300 });
       const reader = result.response.body.getReader();
@@ -51,7 +50,7 @@ describe("Codex fast tier and capacity handling", () => {
     const executor = new CodexExecutor();
     executor.config = { ...executor.config, retry: { 503: { attempts: 1, delayMs: 0 } } };
     try {
-      const { response } = await executor.execute(nativeArgs);
+      const { response } = await executor.execute({ ...request, credentials: { availableAccountCount: 2 } });
       expect(response.status).toBe(503);
       expect((await response.json()).error.message).toBe("Try again");
       expect(base).toHaveBeenCalledTimes(1);
@@ -62,7 +61,7 @@ describe("Codex fast tier and capacity handling", () => {
 
   it("keeps the creation event ahead of an error in the same transport chunk", async () => {
     const executor = new CodexExecutor();
-    const peek = await executor._peekSseTransientError(new Response(streamFromText(created + overload)), true);
+    const peek = await executor._peekSseTransientError(new Response(streamFromText(created + overload)), "eager");
     expect(peek.matched).toBeNull();
     await expect(new Response(peek.replacementBody).text()).resolves.toBe(created + overload);
   });
