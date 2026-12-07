@@ -77,6 +77,13 @@ const getPageInfo = (pathname) => {
       icon: "dns",
       breadcrumbs: [],
     };
+  if (pathname.includes("/models"))
+    return {
+      title: "Model Catalog",
+      description: "Manage which models the /v1/models endpoint advertises",
+      icon: "checklist",
+      breadcrumbs: [],
+    };
   if (pathname.includes("/combos"))
     return {
       title: "Combos",

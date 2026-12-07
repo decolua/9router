@@ -35,4 +35,5 @@ export {
   deleteApiKey,
   validateApiKey,
   isCloudEnabled,
+  getSettings,
 } from "@/lib/localDb";

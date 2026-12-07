@@ -7,9 +7,15 @@ import {
   isAnthropicCompatibleProvider,
   isOpenAICompatibleProvider,
 } from "@/shared/constants/providers";
-import { getProviderConnections, getCombos, getCustomModels, getModelAliases } from "@/lib/localDb";
+import * as localDb from "@/lib/localDb";
 import { getDisabledModels } from "@/lib/disabledModelsDb";
 import { getKeyAccessContext, filterModelsListForKey } from "@/sse/services/keyAccess.js";
+import {
+  applyAdvertisedModelOverrides,
+  filterAdvertisedModels,
+  lookupModelLimitOverride,
+  normalizeAdvertisedModelsConfig,
+} from "@/shared/utils/advertisedModels";
 import { resolveKiroModels } from "open-sse/services/kiroModels.js";
 import { resolveKimchiModels } from "open-sse/services/kimchiModels.js";
 import { resolveQoderModels, routableQoderModels } from "open-sse/services/qoderModels.js";
@@ -325,7 +331,7 @@ function comboMatchesKinds(combo, kindFilter) {
 // treated as a literal model and publishes the 200k floor. Expand nested
 // names (cycle-guarded) so the published window is the true min across the
 // whole chain.
-function comboSeatLimits(combo, combosByName, visiting = new Set()) {
+function comboSeatLimits(combo, combosByName, visiting = new Set(), overrides = null) {
   const name = typeof combo?.name === "string" ? combo.name : null;
   if (name) {
     if (visiting.has(name)) return { contextWindow: undefined, maxOutput: undefined };
@@ -341,15 +347,22 @@ function comboSeatLimits(combo, combosByName, visiting = new Set()) {
       if (slash <= 0) {
         const nested = combosByName.get(seat);
         if (nested) {
-          const nestedLimits = comboSeatLimits(nested, combosByName, visiting);
-          if (Number.isFinite(nestedLimits.contextWindow)) contextWindow = Math.min(contextWindow, nestedLimits.contextWindow);
-          if (Number.isFinite(nestedLimits.maxOutput)) maxOutput = Math.min(maxOutput, nestedLimits.maxOutput);
+          const nestedLimits = comboSeatLimits(nested, combosByName, visiting, overrides);
+          const nestedOv = lookupModelLimitOverride(overrides, nested.name);
+          const nCtx = Number.isFinite(nestedOv?.contextWindow) ? nestedOv.contextWindow : nestedLimits.contextWindow;
+          const nOut = Number.isFinite(nestedOv?.maxOutput) ? nestedOv.maxOutput : nestedLimits.maxOutput;
+          if (Number.isFinite(nCtx)) contextWindow = Math.min(contextWindow, nCtx);
+          if (Number.isFinite(nOut)) maxOutput = Math.min(maxOutput, nOut);
           continue;
         }
       }
+      const cleanSeat = seat.replace(/\([^()]+\)\s*$/, "").trim();
+      const seatOv = lookupModelLimitOverride(overrides, cleanSeat);
       const caps = comboSeatCapabilities(seat) || getCapabilitiesForModel(null, seat);
-      if (Number.isFinite(caps?.contextWindow)) contextWindow = Math.min(contextWindow, caps.contextWindow);
-      if (Number.isFinite(caps?.maxOutput)) maxOutput = Math.min(maxOutput, caps.maxOutput);
+      const sCtx = Number.isFinite(seatOv?.contextWindow) ? seatOv.contextWindow : caps?.contextWindow;
+      const sOut = Number.isFinite(seatOv?.maxOutput) ? seatOv.maxOutput : caps?.maxOutput;
+      if (Number.isFinite(sCtx)) contextWindow = Math.min(contextWindow, sCtx);
+      if (Number.isFinite(sOut)) maxOutput = Math.min(maxOutput, sOut);
     }
   } finally {
     if (name) visiting.delete(name);
@@ -370,9 +383,11 @@ export async function buildModelsList(kindFilter, options = {}) {
   // 9router instance's fetchCompatibleModelIds — skip dynamic fetch to break
   // cross-instance recursive loops.
   const skipDynamicFetch = options.skipDynamicFetch === true;
+  const bypassAdvertisedFilter = options.bypassAdvertisedFilter === true;
+  const includeMeta = options.includeMeta === true;
   let connections = [];
   try {
-    connections = await getProviderConnections();
+    connections = await localDb.getProviderConnections();
     connections = connections.filter(c => c.isActive !== false);
   } catch (e) {
     console.log("Could not fetch providers, returning all models");
@@ -380,21 +395,21 @@ export async function buildModelsList(kindFilter, options = {}) {
 
   let combos = [];
   try {
-    combos = await getCombos();
+    combos = await localDb.getCombos();
   } catch (e) {
     console.log("Could not fetch combos");
   }
 
   let customModels = [];
   try {
-    customModels = await getCustomModels();
+    customModels = await localDb.getCustomModels();
   } catch (e) {
     console.log("Could not fetch custom models");
   }
 
   let modelAliases = {};
   try {
-    modelAliases = await getModelAliases();
+    modelAliases = await localDb.getModelAliases();
   } catch (e) {
     console.log("Could not fetch model aliases");
   }
@@ -406,6 +421,17 @@ export async function buildModelsList(kindFilter, options = {}) {
     console.log("Could not fetch disabled models");
   }
   const isDisabled = (alias, modelId) => Array.isArray(disabledByAlias[alias]) && disabledByAlias[alias].includes(modelId);
+
+  let advertisedConfig = { mode: "all", models: [], overrides: {} };
+  try {
+    const getSettingsFn = localDb.getSettings;
+    if (typeof getSettingsFn === "function") {
+      const settings = await getSettingsFn();
+      advertisedConfig = normalizeAdvertisedModelsConfig(settings?.advertisedModels);
+    }
+  } catch {
+    // Settings unavailable (or partial mock in unit tests) — use defaults
+  }
 
   const activeConnectionByProvider = new Map();
   for (const conn of connections) {
@@ -450,9 +476,22 @@ export async function buildModelsList(kindFilter, options = {}) {
       // its smallest. Combo entries were the only models on this endpoint that
       // published no limits at all, which leaves a client to guess from the name —
       // and it guesses high (see the snake_case note on the per-provider path).
-      const { contextWindow, maxOutput } = comboSeatLimits(combo, combosByName);
+      const { contextWindow, maxOutput } = comboSeatLimits(combo, combosByName, new Set(), advertisedConfig.overrides);
       if (Number.isFinite(contextWindow)) entry.context_length = contextWindow;
       if (Number.isFinite(maxOutput)) entry.max_completion_tokens = maxOutput;
+      if (entry.capabilities) {
+        if (Number.isFinite(contextWindow)) entry.capabilities = { ...entry.capabilities, contextWindow };
+        if (Number.isFinite(maxOutput)) entry.capabilities = { ...entry.capabilities, maxOutput };
+      }
+    }
+    if (includeMeta) {
+      entry._meta = {
+        kind: combo.kind || LLM_KIND,
+        providerId: "combo",
+        isCombo: true,
+        isFreeNoAuth: false,
+        name: combo.name,
+      };
     }
     models.push(entry);
   }
@@ -463,14 +502,25 @@ export async function buildModelsList(kindFilter, options = {}) {
       const providerId = ALIAS_TO_PROVIDER_ID[alias] || alias;
       if (!providerMatchesKinds(providerId, kindFilter)) continue;
       for (const model of providerModels) {
-        if (!kindFilter.includes(modelKind(model))) continue;
+        const kind = modelKind(model);
+        if (!kindFilter.includes(kind)) continue;
         if (isDisabled(alias, model.id) || isDisabled(providerId, model.id)) continue;
-        models.push({
+        const entry = {
           id: `${alias}/${model.id}`,
           object: "model",
           owned_by: alias,
           capabilities: getCapabilitiesForModel(alias, model.id),
-        });
+        };
+        if (includeMeta) {
+          entry._meta = {
+            kind,
+            providerId,
+            isCombo: false,
+            isFreeNoAuth: Boolean(FREE_PROVIDERS?.[providerId]?.noAuth),
+            name: model.name || model.id,
+          };
+        }
+        models.push(entry);
       }
     }
 
@@ -484,11 +534,21 @@ export async function buildModelsList(kindFilter, options = {}) {
       const modelId = String(customModel.id).trim();
       if (!modelId) continue;
 
-      models.push({
+      const entry = {
         id: `${providerAlias}/${modelId}`,
         object: "model",
         owned_by: providerAlias,
-      });
+      };
+      if (includeMeta) {
+        entry._meta = {
+          kind: LLM_KIND,
+          providerId: ALIAS_TO_PROVIDER_ID[providerAlias] || providerAlias,
+          isCombo: false,
+          isFreeNoAuth: false,
+          name: customModel.name || modelId,
+        };
+      }
+      models.push(entry);
     }
   } else {
     for (const [providerId, conn] of activeConnectionByProvider.entries()) {
@@ -517,7 +577,11 @@ export async function buildModelsList(kindFilter, options = {}) {
       const staticModelKindById = new Map(
         providerModels.map((m) => [m.id, modelKind(m)])
       );
+      const staticModelNameById = new Map(
+        providerModels.map((m) => [m.id, m.name || m.id])
+      );
       let liveModelKindById = new Map();
+      let liveModelNameById = new Map();
       let liveCapabilitiesById = new Map();
 
       let rawModelIds = hasExplicitEnabledModels
@@ -548,6 +612,11 @@ export async function buildModelsList(kindFilter, options = {}) {
                 .filter((m) => m?.id)
                 .map((m) => [m.id, modelKind(m)])
             );
+            liveModelNameById = new Map(
+              live.models
+                .filter((m) => m?.id)
+                .map((m) => [m.id, m.name || m.id])
+            );
             liveCapabilitiesById = new Map(
               live.models
                 .filter((m) => m?.id && m.capabilities)
@@ -575,6 +644,7 @@ export async function buildModelsList(kindFilter, options = {}) {
         .filter((modelId) => typeof modelId === "string" && modelId.trim() !== "");
 
       const customModelKindById = new Map();
+      const customModelNameById = new Map();
       const customModelIds = customModels
         .filter((m) => {
           if (!m?.id) return false;
@@ -587,7 +657,10 @@ export async function buildModelsList(kindFilter, options = {}) {
         })
         .map((m) => {
           const modelId = String(m.id).trim();
-          if (modelId) customModelKindById.set(modelId, getModelKind(m) || LLM_KIND);
+          if (modelId) {
+            customModelKindById.set(modelId, getModelKind(m) || LLM_KIND);
+            if (m.name) customModelNameById.set(modelId, m.name);
+          }
           return modelId;
         })
         .filter((modelId) => modelId !== "");
@@ -666,26 +739,59 @@ export async function buildModelsList(kindFilter, options = {}) {
           const thinkingLevels = getThinkingLevels(providerId, modelId);
           if (Array.isArray(thinkingLevels) && thinkingLevels.length > 0) model.thinking_levels = thinkingLevels;
         }
+        if (includeMeta) {
+          model._meta = {
+            kind: allowAsLlm ? LLM_KIND : kind,
+            rawKind: kind,
+            providerId,
+            isCombo: false,
+            isFreeNoAuth: conn.id === "noauth" || Boolean(FREE_PROVIDERS?.[providerId]?.noAuth),
+            isCompatible: isCompatibleProvider,
+            name: customModelNameById.get(modelId) || liveModelNameById.get(modelId) || staticModelNameById.get(modelId) || modelId,
+          };
+        }
         models.push(model);
       }
 
       // Web search/fetch — provider IS the model, expose as {alias}/search and/or {alias}/fetch with explicit kind
       const providerInfo = AI_PROVIDERS[providerId];
       if (kindFilter.includes("webSearch") && providerInfo?.searchConfig) {
-        models.push({
+        const entry = {
           id: `${outputAlias}/search`,
           object: "model",
           kind: "webSearch",
           owned_by: outputAlias,
-        });
+        };
+        if (includeMeta) {
+          entry._meta = {
+            kind: "webSearch",
+            providerId,
+            isCombo: false,
+            isFreeNoAuth: conn.id === "noauth" || Boolean(FREE_PROVIDERS?.[providerId]?.noAuth),
+            isCompatible: isCompatibleProvider,
+            name: `${providerInfo.name || outputAlias} Search`,
+          };
+        }
+        models.push(entry);
       }
       if (kindFilter.includes("webFetch") && providerInfo?.fetchConfig) {
-        models.push({
+        const entry = {
           id: `${outputAlias}/fetch`,
           object: "model",
           kind: "webFetch",
           owned_by: outputAlias,
-        });
+        };
+        if (includeMeta) {
+          entry._meta = {
+            kind: "webFetch",
+            providerId,
+            isCombo: false,
+            isFreeNoAuth: conn.id === "noauth" || Boolean(FREE_PROVIDERS?.[providerId]?.noAuth),
+            isCompatible: isCompatibleProvider,
+            name: `${providerInfo.name || outputAlias} Fetch`,
+          };
+        }
+        models.push(entry);
       }
     }
   }
@@ -695,10 +801,24 @@ export async function buildModelsList(kindFilter, options = {}) {
   for (const model of models) {
     if (!model?.id || seenModelIds.has(model.id)) continue;
     seenModelIds.add(model.id);
+    if (includeMeta && model._meta) {
+      model._meta.defaultContextLength = Number.isFinite(model.context_length)
+        ? model.context_length
+        : (Number.isFinite(model.capabilities?.contextWindow) ? model.capabilities.contextWindow : null);
+      model._meta.defaultMaxCompletionTokens = Number.isFinite(model.max_completion_tokens)
+        ? model.max_completion_tokens
+        : (Number.isFinite(model.capabilities?.maxOutput) ? model.capabilities.maxOutput : null);
+    }
     dedupedModels.push(model);
   }
 
-  return dedupedModels;
+  const withOverrides = applyAdvertisedModelOverrides(dedupedModels, advertisedConfig);
+
+  if (!bypassAdvertisedFilter) {
+    return filterAdvertisedModels(withOverrides, advertisedConfig);
+  }
+
+  return withOverrides;
 }
 
 /**
