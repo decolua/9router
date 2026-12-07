@@ -306,7 +306,7 @@ export class DefaultExecutor extends BaseExecutor {
           delete headers[name];
         }
       }
-      const filtered = mergeAnthropicBeta(...betaValues).split(",")
+      const filtered = mergeAnthropicBeta(...betaValues, runtimeBeta, clientBeta).split(",")
         .filter(flag => flag !== CLAUDE_CODE_BETA).join(",");
       if (filtered) headers["Anthropic-Beta"] = filtered;
     }

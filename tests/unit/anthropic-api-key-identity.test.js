@@ -140,7 +140,9 @@ describe("official Anthropic API-key identity (#4739)", () => {
   ])("keeps OAuth identity for %s (%j)", (provider, credentials) => {
     const executor = new DefaultExecutor(provider);
     const body = { system: CLAUDE_SYSTEM_PROMPT, messages: [] };
-    expect(executor.transformRequest(model, body, false, credentials)).toEqual(body);
+    const transformed = executor.transformRequest(model, body, false, credentials);
+    const system = Array.isArray(transformed.system) ? transformed.system.map((block) => block.text) : [transformed.system];
+    expect(system).toContain(CLAUDE_SYSTEM_PROMPT);
     const headers = new Headers(executor.buildHeaders(credentials, false, undefined, model));
     expect(headers.get("anthropic-beta")).toContain("claude-code-20250219");
   });

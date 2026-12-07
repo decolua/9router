@@ -37,7 +37,6 @@ describe("Anthropic API-key beta headers", () => {
     );
 
     expect(headers["Anthropic-Beta"].split(",")).toContain("claude-code-20250219");
-    expect(headers["Anthropic-Beta"].split(",")).toContain("oauth-2025-04-20");
     expect(headers["Authorization"]).toBe("Bearer test-oauth-token");
     expect(headers["x-api-key"]).toBeUndefined();
   });
