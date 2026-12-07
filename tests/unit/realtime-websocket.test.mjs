@@ -78,39 +78,43 @@ test("OpenAI relays the model and bidirectional events through the production up
   assert.equal((await closed)[0], 1000);
 });
 
-test("Gemini authorizes setup and relays audio and binary provider frames", { timeout: 5000 }, async (t) => {
-  const connected = once(upstream, "connection");
-  const dialsBeforeSetup = upstreamDials.length;
-  const ws = client(`${geminiPath}?key=gateway-key`, {});
-  t.after(() => ws.terminate());
-  await once(ws, "open");
-  assert.equal(upstreamDials.length, dialsBeforeSetup);
+for (const modelInput of ["models/gemini-3.8-live", "gemini-4-live"]) {
+  const model = modelInput.replace(/^models\//, "");
+  test(`${model} authorizes setup and relays audio in both directions`, { timeout: 5000 }, async (t) => {
+    const connected = once(upstream, "connection");
+    const dialsBeforeSetup = upstreamDials.length;
+    const ws = client(`${geminiPath}?key=gateway-key`, {});
+    t.after(() => ws.terminate());
+    await once(ws, "open");
+    assert.equal(upstreamDials.length, dialsBeforeSetup);
 
-  const setup = { setup: { model: "gemini-4-live", generationConfig: { responseModalities: ["AUDIO"] } } };
-  ws.send(JSON.stringify(setup));
-  const [provider, request] = await connected;
-  assert.equal(upstreamDials.at(-1), `wss://generativelanguage.googleapis.com${geminiPath}?key=gemini-key`);
-  assert.equal(request.url, `${geminiPath}?key=gemini-key`);
-  assert.equal(request.headers.authorization, undefined);
-  setup.setup.model = "models/gemini-4-live";
-  assert.deepEqual(JSON.parse((await once(provider, "message"))[0]), setup);
+    const setup = { setup: { model: modelInput, generationConfig: { responseModalities: ["AUDIO"] } } };
+    ws.send(JSON.stringify(setup));
+    const [provider, request] = await connected;
+    assert.equal(upstreamDials.at(-1), `wss://generativelanguage.googleapis.com${geminiPath}?key=gemini-key`);
+    assert.equal(request.url, `${geminiPath}?key=gemini-key`);
+    assert.equal(request.headers.authorization, undefined);
+    setup.setup.model = `models/${model}`;
+    assert.deepEqual(JSON.parse((await once(provider, "message"))[0]), setup);
 
-  const handshake = once(ws, "message");
-  provider.send('{"setupComplete":{}}');
-  assert.deepEqual(JSON.parse((await handshake)[0]), { setupComplete: {} });
-  const audio = { realtimeInput: { audio: { data: "AAAA", mimeType: "audio/pcm;rate=16000" } } };
-  const audioEvent = once(provider, "message");
-  ws.send(JSON.stringify(audio));
-  assert.deepEqual(JSON.parse((await audioEvent)[0]), audio);
-  const serverEvent = once(ws, "message");
-  provider.send(Buffer.from('{"serverContent":{"turnComplete":true}}'));
-  const [data, binary] = await serverEvent;
-  assert.equal(binary, true);
-  assert.deepEqual(JSON.parse(data), { serverContent: { turnComplete: true } });
-  const closed = once(ws, "close");
-  provider.close(1000);
-  assert.equal((await closed)[0], 1000);
-});
+    const handshake = once(ws, "message");
+    provider.send('{"setupComplete":{}}');
+    assert.deepEqual(JSON.parse((await handshake)[0]), { setupComplete: {} });
+    const audio = { realtimeInput: { audio: { data: "AAAA", mimeType: "audio/pcm;rate=16000" } } };
+    const audioEvent = once(provider, "message");
+    ws.send(JSON.stringify(audio));
+    assert.deepEqual(JSON.parse((await audioEvent)[0]), audio);
+    const serverEvent = once(ws, "message");
+    const audioResponse = { serverContent: { modelTurn: { parts: [{ inlineData: { data: "AAAB", mimeType: "audio/pcm;rate=24000" } }] }, turnComplete: true } };
+    provider.send(Buffer.from(JSON.stringify(audioResponse)));
+    const [data, binary] = await serverEvent;
+    assert.equal(binary, true);
+    assert.deepEqual(JSON.parse(data), audioResponse);
+    const closed = once(ws, "close");
+    provider.close(1000);
+    assert.equal((await closed)[0], 1000);
+  });
+}
 
 test("rejects unauthorized or unsupported upgrades without dialing a provider", { timeout: 5000 }, async () => {
   const dials = upstreamDials.length;
