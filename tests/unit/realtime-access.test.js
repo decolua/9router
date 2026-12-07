@@ -7,8 +7,7 @@ vi.mock("../../src/sse/services/realtimeTransport.js", () => ({ createRealtimeUp
 
 const proxyEnvironment = ["HTTPS_PROXY", "https_proxy", "ALL_PROXY", "all_proxy"];
 const realtimeHook = Symbol.for("9router.realtimeUpgrade");
-let dataDir;
-let db;
+const dataDir = mkdtempSync(join(tmpdir(), "9router-realtime-access-"));
 let adapter;
 let policy;
 let openai;
@@ -16,16 +15,28 @@ let gemini;
 let gatewayKey;
 let restrictedKey;
 
-beforeAll(async () => {
-  dataDir = mkdtempSync(join(tmpdir(), "9router-realtime-access-"));
-  vi.stubEnv("DATA_DIR", dataDir);
-  for (const name of proxyEnvironment) vi.stubEnv(name, undefined);
+vi.stubEnv("DATA_DIR", dataDir);
+for (const name of proxyEnvironment) vi.stubEnv(name, undefined);
 
-  db = await import("@/lib/db/index.js");
-  const { getAdapter } = await import("@/lib/db/driver.js");
+afterAll(() => {
+  delete globalThis[realtimeHook];
+  adapter?.close?.();
+  delete globalThis._dbAdapter;
+  vi.unstubAllEnvs();
+  rmSync(dataDir, { recursive: true, force: true });
+});
+
+// Set DATA_DIR before importing the DB modules. Collect the provider registry
+// with the suite so cold module loading does not consume the fixture hook's timeout.
+const [db, { getAdapter }, { installRealtimeUpgrade }, { createRealtimeUpgrade }] = await Promise.all([
+  import("@/lib/db/index.js"),
+  import("@/lib/db/driver.js"),
+  import("../../src/sse/handlers/realtime.js"),
+  import("../../src/sse/services/realtimeTransport.js"),
+]);
+
+beforeAll(async () => {
   adapter = await getAdapter();
-  const { installRealtimeUpgrade } = await import("../../src/sse/handlers/realtime.js");
-  const { createRealtimeUpgrade } = await import("../../src/sse/services/realtimeTransport.js");
   installRealtimeUpgrade();
   policy = createRealtimeUpgrade.mock.lastCall[0];
 
@@ -42,14 +53,6 @@ beforeEach(async () => {
   await db.updateProviderConnection(openai.id, { isActive: true });
   await db.updateProviderConnection(gemini.id, { providerSpecificData: {} });
   await db.updateApiKey(gatewayKey.id, { isActive: true });
-});
-
-afterAll(() => {
-  delete globalThis[realtimeHook];
-  adapter?.close?.();
-  delete globalThis._dbAdapter;
-  vi.unstubAllEnvs();
-  if (dataDir) rmSync(dataDir, { recursive: true, force: true });
 });
 
 const bearer = (key) => new Request("http://localhost/v1/realtime", { headers: { Authorization: `Bearer ${key}` } });
