@@ -141,7 +141,10 @@
     "qc": "qwencloud",
     "qctp": "qwencloud",
     "qwencloud": "qwencloud",
-    "qwen-cloud": "qwencloud"
+    "qwen-cloud": "qwencloud",
+    "aacp": "antigravity-acp",
+    "antigravity-cli": "antigravity-acp",
+    "antigravity-acp": "antigravity-acp"
   },
   "idToAlias": {
     "agnes": "agnes",
@@ -151,6 +154,7 @@
     "alitp-intl": "alitp-intl",
     "anthropic": "anthropic",
     "antigravity": "ag",
+    "antigravity-acp": "aacp",
     "api-airforce": "af",
     "assemblyai": "assemblyai",
     "atria": "atria",
@@ -294,6 +298,7 @@
     "zed": "zd"
   },
   "modelKeys": [
+    "aacp",
     "af",
     "ag",
     "agnes",

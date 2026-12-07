@@ -474,6 +474,32 @@ devin auth login
 devin --version`,
     },
   },
+  antigravity_acp: {
+    id: "antigravity_acp",
+    name: "Antigravity ACP",
+    image: "/providers/antigravity.png",
+    color: "#4285F4",
+    description: "Google Antigravity CLI — local binary called by the Antigravity ACP provider via ACP/stdio",
+    configType: "guide",
+    installUrl: "https://antigravity.google/cli",
+    notes: [
+      { type: "info", text: "This is a local dependency, not a routed CLI. The Antigravity ACP provider spawns `agy acp --sandbox` and relays its output over Agent Client Protocol — no OAuth replay." },
+      { type: "warning", text: "Run `agy login` once so the CLI stores its own Google credentials — without it, prompts fail inside the agent." },
+    ],
+    guideSteps: [
+      { step: 1, title: "Install Antigravity CLI", desc: "Install via the official installer (the binary lands at %LOCALAPPDATA%\\agy\\bin\\agy.exe on Windows, ~/.local/bin/agy elsewhere).", docsUrl: "https://antigravity.google/cli" },
+      { step: 2, title: "Authenticate", desc: "Run `agy login` once so the CLI stores its own credentials." },
+      { step: 3, title: "Use the provider", desc: "Pick any Antigravity ACP model under the Providers tab — no API key field needed. ACP only accepts model ids the binary advertises; the executor lists them when one is unknown." },
+    ],
+    codeBlock: {
+      language: "bash",
+      code: `# Log in once (Google account)
+agy login
+
+# Verify detection (optional)
+agy --help`,
+    },
+  },
   opendesign: {
     id: "opendesign",
     name: "OpenDesign",
