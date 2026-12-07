@@ -1231,6 +1231,26 @@ export class KiroExecutor extends BaseExecutor {
           total_tokens: prompt + completion
         };
       }
+      // No metered totals reached state.usage (no metricsEvent, and the
+      // metering+contextUsage fallback above did not fire) but the turn did
+      // produce output: the finish chunk would otherwise carry a usage object
+      // with no token counts at all (e.g. kiro_credits only), which OpenAI
+      // clients read as 0/0 (#6001). Estimate from what was actually streamed
+      // — tool-call bytes included — plus the context-usage percentage when
+      // upstream reported one. Real metricsEvent usage always wins: this only
+      // runs while total_tokens is still unset.
+      if (!state.usage?.total_tokens && state.totalContentLength > 0) {
+        const completion = Math.max(1, Math.floor(state.totalContentLength / 4));
+        const prompt = state.hasContextUsage
+          ? Math.floor(state.contextUsagePercentage * contextWindow / 100)
+          : 0;
+        state.usage = {
+          ...(state.usage || {}),
+          prompt_tokens: prompt,
+          completion_tokens: completion,
+          total_tokens: prompt + completion
+        };
+      }
       const finishReason = truncatedAfterOutput
         ? "length"
         : state.hasToolCalls

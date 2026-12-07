@@ -35,6 +35,14 @@ export function kiroToOpenAIResponse(chunk, state) {
   // If chunk is already in OpenAI format (from executor transform), return it
   // with the client's tool names restored.
   if (chunk.object === "chat.completion.chunk" && chunk.choices) {
+    // The executor embeds finish_reason in the chunk itself instead of going
+    // through the messageStopEvent branch below, so state.finishReason was
+    // never set on this path — and stream.js only runs its finish-chunk usage
+    // handling (real usage forwarding / estimate fallback) when it is set.
+    // A zero or missing usage on a Kiro finish chunk therefore reached the
+    // client verbatim while the DONE log showed the estimate (#6001).
+    const finishReason = chunk.choices[0]?.finish_reason;
+    if (finishReason && state) state.finishReason = finishReason;
     if (!state?.toolNameMap?.size) return chunk;
     return {
       ...chunk,
@@ -174,6 +182,30 @@ export function kiroToOpenAIResponse(chunk, state) {
   if (eventType === "usageEvent" || data.usageEvent) {
     const usage = toOpenAIUsage(data.usageEvent || data, "kiro");
     if (usage) state.usage = usage;
+    return null;
+  }
+
+  // Handle metrics events — the event the Kiro executor actually surfaces
+  // token counts on (inputTokens/outputTokens). Without this branch a raw
+  // Kiro event stream lost its metered usage entirely and the finish chunk
+  // went out with no usage at all (#6001).
+  if (eventType === "metricsEvent" || data.metricsEvent) {
+    const usage = toOpenAIUsage(data.metricsEvent || data, "kiro");
+    if (usage) state.usage = usage;
+    return null;
+  }
+
+  // Handle metering events (Kiro credit consumption, mirrors the executor).
+  if (eventType === "meteringEvent" || data.meteringEvent) {
+    const metering = data.meteringEvent || data;
+    const credits = Number(metering?.usage);
+    if (Number.isFinite(credits)) {
+      state.usage = {
+        ...(state.usage || {}),
+        kiro_credits: credits,
+        kiro_credit_unit: typeof metering?.unit === "string" ? metering.unit : "credit"
+      };
+    }
     return null;
   }
 
