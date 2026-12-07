@@ -537,7 +537,7 @@ export class AntigravityAcpExecutor extends BaseExecutor {
               if (kind === "initialize") {
                 // body.tools (if any) become a "clientTools" MCP server so the
                 // agent can invoke client-defined tools (devin equivalent).
-                const mcpServers = clientToolsMcp ? { clientTools: clientToolsMcp } : [];
+                const mcpServers = clientToolsMcp ? [{ name: "clientTools", ...clientToolsMcp }] : [];
                 sendRpc("session/new", {
                   cwd: workspaceCwd,
                   mcpServers,

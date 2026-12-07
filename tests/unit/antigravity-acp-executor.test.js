@@ -279,7 +279,7 @@ describe("AntigravityAcpExecutor", () => {
     const { child } = await runExecute({ body });
     const writes = child.writes.map((w) => JSON.parse(w.trim()));
     const newMsg = writes.find((m) => m.method === "session/new");
-    expect(newMsg.params.mcpServers).toMatchObject({ clientTools: expect.any(Object) });
+    expect(newMsg.params.mcpServers).toEqual([{ name: "clientTools", command: expect.any(String), args: expect.any(Array), env: expect.any(Object) }]);
   });
 
   it("bridges a client-tool invocation to an OpenAI tool_calls chunk and ends the turn", async () => {
