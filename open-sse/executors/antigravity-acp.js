@@ -538,7 +538,9 @@ export class AntigravityAcpExecutor extends BaseExecutor {
         const responseId = `chatcmpl-antigravity-acp-${Date.now()}`;
         const created = Math.floor(Date.now() / 1000);
         let roleEmitted = false;
-        let totalText = "";
+        let totalContentChars = 0;
+        let totalReasoningChars = 0;
+        let totalToolCallChars = 0;
         let usageInfo = null;
         let lastContextUsed = 0;
 
@@ -567,7 +569,8 @@ export class AntigravityAcpExecutor extends BaseExecutor {
             );
             roleEmitted = true;
           }
-          if (field === "content") totalText += delta;
+          if (field === "content") totalContentChars += delta.length;
+          else totalReasoningChars += delta.length;
           emit(
             `data: ${JSON.stringify({
               id: responseId,
@@ -586,6 +589,7 @@ export class AntigravityAcpExecutor extends BaseExecutor {
 
         const emitToolUse = (toolName, args, toolCallId) => {
           const argsStr = typeof args === "string" ? args : JSON.stringify(args ?? {});
+          totalToolCallChars += toolName.length + argsStr.length + 12;
           if (!roleEmitted) {
             emit(
               `data: ${JSON.stringify({
@@ -631,11 +635,14 @@ export class AntigravityAcpExecutor extends BaseExecutor {
               .filter((x) => x.type === "text")
               .reduce((n, x) => n + (x.text?.length || 0), 0);
             const fallbackPromptTokens = lastContextUsed > 0 ? lastContextUsed : Math.ceil(promptChars / 4);
-            const fallbackCompletionTokens = Math.ceil(totalText.length / 4);
+            const estReasoningTokens = Math.ceil(totalReasoningChars / 4);
+            const estOutputTokens = Math.ceil((totalContentChars + totalToolCallChars) / 4);
+            const fallbackCompletionTokens = estOutputTokens + estReasoningTokens;
             const usage = usageInfo || {
               prompt_tokens: fallbackPromptTokens,
               completion_tokens: fallbackCompletionTokens,
               total_tokens: fallbackPromptTokens + fallbackCompletionTokens,
+              ...(estReasoningTokens > 0 ? { completion_tokens_details: { reasoning_tokens: estReasoningTokens } } : {}),
               estimated: true,
             };
             emit(
@@ -861,8 +868,12 @@ export class AntigravityAcpExecutor extends BaseExecutor {
                 if (msg.result?.usage) {
                   const u = msg.result.usage;
                   const promptTokens = (u.inputTokens ?? 0) + (u.cachedReadTokens ?? 0);
-                  const completionTokens = (u.outputTokens ?? 0) + (u.thoughtTokens ?? 0);
-                  const totalTokens = u.totalTokens ?? promptTokens + completionTokens;
+                  let completionTokens = (u.outputTokens ?? 0) + (u.thoughtTokens ?? 0);
+                  let totalTokens = u.totalTokens ?? promptTokens + completionTokens;
+                  if (completionTokens === 0 && (totalContentChars + totalReasoningChars + totalToolCallChars) > 0) {
+                    completionTokens = Math.ceil((totalContentChars + totalToolCallChars) / 4) + Math.ceil(totalReasoningChars / 4);
+                    totalTokens = promptTokens + completionTokens;
+                  }
                   usageInfo = {
                     prompt_tokens: promptTokens,
                     completion_tokens: completionTokens,

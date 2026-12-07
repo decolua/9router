@@ -600,7 +600,8 @@ describe("AntigravityAcpExecutor", () => {
       else if (msg.method === "session/set_model") emit({ jsonrpc: "2.0", id: msg.id, result: {} });
       else if (msg.method === "session/prompt") {
         emit({ jsonrpc: "2.0", method: "session/update", params: { sessionId: "s-u1", update: { sessionUpdate: "usage_update", used: 17118, size: 1048576 } } });
-        emit({ jsonrpc: "2.0", method: "session/update", params: { sessionId: "s-u1", update: { sessionUpdate: "tool_call", toolCallId: "tc_u1", name: "mcp_clientTools_ping", args: {} } } });
+        emit({ jsonrpc: "2.0", method: "session/update", params: { sessionId: "s-u1", update: { sessionUpdate: "agent_thought_chunk", content: { type: "text", text: "Need to ping example.com first." } } } });
+        emit({ jsonrpc: "2.0", method: "session/update", params: { sessionId: "s-u1", update: { sessionUpdate: "tool_call", toolCallId: "tc_u1", name: "mcp_clientTools_ping", args: { target: "example.com" } } } });
       }
       return true;
     };
@@ -623,6 +624,12 @@ describe("AntigravityAcpExecutor", () => {
     let acc1 = "";
     while (true) { const { value, done } = await r1.read(); if (done) break; acc1 += new TextDecoder().decode(value); }
     expect(acc1).toContain('"prompt_tokens":17118');
+    const finishLine1 = acc1.split("\n").find((l) => l.includes('"finish_reason":"tool_calls"'));
+    const usage1 = JSON.parse(finishLine1.slice(6)).usage;
+    expect(usage1.prompt_tokens).toBe(17118);
+    expect(usage1.completion_tokens).toBeGreaterThan(0);
+    expect(usage1.total_tokens).toBe(usage1.prompt_tokens + usage1.completion_tokens);
+    expect(usage1.completion_tokens_details?.reasoning_tokens).toBeGreaterThan(0);
 
     // 2) Final session/prompt result includes cachedReadTokens + thoughtTokens
     const c2 = new EventEmitter();
