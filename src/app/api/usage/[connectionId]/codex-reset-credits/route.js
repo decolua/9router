@@ -1,8 +1,9 @@
 // Ensure proxyFetch is loaded to patch globalThis.fetch
 import "open-sse/index.js";
 
-import { getProviderConnectionById } from "@/lib/localDb";
+import { getProviderConnectionById, updateProviderConnection } from "@/lib/localDb";
 import { consumeCodexRateLimitResetCredit, getCodexRateLimitResetCredits } from "open-sse/services/usage.js";
+import { buildClearModelLocksUpdate } from "open-sse/services/accountFallback.js";
 import { resolveConnectionProxyConfig } from "@/lib/network/connectionProxy";
 import { refreshAndUpdateCredentials } from "../route.js";
 
@@ -45,6 +46,15 @@ function getResponseForConsumeResult(result, redeemRequestId) {
     windows_reset: result.windowsReset,
     message: result.message || "Codex reset credit consume returned an unexpected response.",
   }, { status: result.status >= 400 && result.status < 500 ? result.status : 502 });
+}
+
+async function clearLocalRateLimitLocks(connection) {
+  // A consumed reset credit frees every Codex window. The stored model locks
+  // still carry the old resets_at and would keep rejecting requests until then.
+  await updateProviderConnection(connection.id, {
+    testStatus: "active",
+    ...buildClearModelLocksUpdate(connection),
+  });
 }
 
 async function getCodexConnection(connectionId) {
@@ -144,6 +154,14 @@ export async function POST(request, { params }) {
         consumeResult = await consumeCodexRateLimitResetCredit(connection.accessToken, redeemRequestId, proxyOptions);
       } catch (retryError) {
         console.warn(`[Codex Reset Credits] force refresh failed: ${retryError.message}`);
+      }
+    }
+
+    if (consumeResult.ok) {
+      try {
+        await clearLocalRateLimitLocks(connection);
+      } catch (error) {
+        console.warn(`[Codex Reset Credits] failed to clear local locks: ${error.message}`);
       }
     }
 
