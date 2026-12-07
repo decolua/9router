@@ -1191,16 +1191,3 @@ html.materialyou .md-search-shell > input {
 }
 html.materialyou .md-search-shell > input::placeholder { color: rgba(237, 237, 237, 0.45); }
 html.materialyou .md-search-shell .material-symbols-outlined { color: #9aa1ac; }
-
-/* provider identity: no solid white logo tiles, glass only */
-html.materialyou .pc-logo,
-html.materialyou .pc-logo > *,
-html.materialyou .provider-logo-frame,
-html.materialyou .provider-logo-frame > * {
-  background: rgba(255, 255, 255, 0.04) !important;
-  background-color: rgba(255, 255, 255, 0.04) !important;
-  backdrop-filter: blur(10px) saturate(130%);
-  border: 0 !important;
-  box-shadow: none !important;
-}
-html.materialyou .pc-logo img { background: transparent !important; }

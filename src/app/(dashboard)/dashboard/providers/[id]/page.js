@@ -1724,9 +1724,7 @@ export default function ProviderDetailPage() {
               {connections.length} conn{connections.length === 1 ? "" : "s"}
             </span>
             {providerInfo.category && <span className="pc-chip">{providerInfo.category}</span>}
-            {providerInfo.authType && providerInfo.authType !== providerInfo.category && (
-              <span className="pc-chip">{providerInfo.authType}</span>
-            )}
+            {providerInfo.authType && <span className="pc-chip">{providerInfo.authType}</span>}
           </div>
         </div>
 
@@ -1768,7 +1766,6 @@ export default function ProviderDetailPage() {
           <p className="min-w-0 flex-1 text-xs leading-relaxed text-info">{providerNoticeText}</p>
         </div>
       )}
-
 
 
       <nav className="pc-tabs">
