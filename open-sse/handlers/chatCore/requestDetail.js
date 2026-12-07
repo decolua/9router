@@ -36,7 +36,8 @@ export function extractUsageFromResponse(responseBody) {
       completion_tokens: responseBody.usage.output_tokens || 0,
       cached_tokens: responseBody.usage.cached_tokens ?? responseBody.usage.input_tokens_details?.cached_tokens,
       cache_read_input_tokens: responseBody.usage.cache_read_input_tokens,
-      cache_creation_input_tokens: responseBody.usage.cache_creation_input_tokens
+      cache_creation_input_tokens: responseBody.usage.cache_creation_input_tokens,
+      cache_creation_1h_input_tokens: responseBody.usage.cache_creation?.ephemeral_1h_input_tokens
     };
   }
 
@@ -150,10 +151,10 @@ export function buildRequestDetail(base, overrides = {}) {
 
 // Build the "done" summary: duration, ttft, in/out tokens with cache breakdown
 export function formatDoneLine({ usage, latency }) {
-  const u = usage || {};
+  const u = canonicalizeUsage(usage) || usage || {};
   const inTok = u.prompt_tokens ?? u.input_tokens ?? 0;
   const outTok = u.completion_tokens ?? u.output_tokens ?? 0;
-  const cacheRead = u.cache_read_input_tokens ?? u.cached_tokens ?? u.prompt_tokens_details?.cached_tokens ?? 0;
+  const cacheRead = u.cached_tokens ?? u.cache_read_input_tokens ?? u.prompt_tokens_details?.cached_tokens ?? 0;
   const cacheCreate = u.cache_creation_input_tokens ?? 0;
   let inStr = `IN ${inTok}`;
   if (cacheRead || cacheCreate) {

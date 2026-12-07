@@ -77,8 +77,13 @@ export async function handleStreamingResponse({ providerResponse, provider, mode
   // pages, unknown types) stay blocked - that is the crash protection this
   // gate exists for.
   const upstreamContentType = (providerResponse.headers.get('content-type') || '').toLowerCase();
-  const upstreamIsNDJSON = upstreamContentType.includes('application/x-ndjson') || upstreamContentType.includes('application/ndjson');
-  if (upstreamContentType && !upstreamIsNDJSON && !upstreamContentType.includes('text/event-stream') && !upstreamContentType.includes('application/json')) {
+  // Ollama's native streaming protocol is NDJSON, not SSE (verified live:
+  // ollama.com/api/chat HTTP 200 application/x-ndjson with healthy token
+  // chunks). Only exempt ollama-family providers — other upstreams returning
+  // ndjson are still an anomaly and stay blocked like HTML error pages.
+  const isOllamaNdjson = upstreamContentType.includes('application/x-ndjson')
+    && PROVIDERS[provider]?.format === FORMATS.OLLAMA;
+  if (upstreamContentType && !isOllamaNdjson && !upstreamContentType.includes('text/event-stream') && !upstreamContentType.includes('application/json')) {
     const bodyText = await providerResponse.text().catch(() => '');
     const titleMatch = bodyText.match(/<title>([^<]+)<\/title>/i);
     const sanitizedTitle = (titleMatch?.[1] || '').replace(/<[^>]*>/g, '').replace(/[\r\n]+/g, ' ').trim().slice(0, 160);

@@ -1,4 +1,4 @@
-import { CLAUDE_CLI_VERSION } from "../shared.js";
+import { CLAUDE_CLI_VERSION, CLAUDE_CODE_ENTRYPOINT } from "../shared.js";
 
 export default {
   id: "claude",
@@ -23,14 +23,13 @@ export default {
     urlSuffix: "?beta=true",
     headers: {
       "Anthropic-Version": "2023-06-01",
-      "Anthropic-Beta": "claude-code-20250219,oauth-2025-04-20,interleaved-thinking-2025-05-14,context-management-2025-06-27,prompt-caching-scope-2026-01-05,advanced-tool-use-2025-11-20,effort-2025-11-24,structured-outputs-2025-12-15,fast-mode-2026-02-01,redact-thinking-2026-02-12,token-efficient-tools-2026-03-28",
+      "Anthropic-Beta": "claude-code-20250219,interleaved-thinking-2025-05-14,context-management-2025-06-27,per-turn-control-2026-07-01,mid-conversation-tool-changes-2026-07-01,inline-tools-2026-09-15,advisor-tool-2026-03-01,thinking-token-count-2026-05-13,advanced-tool-use-2025-11-20,effort-2025-11-24",
       "Anthropic-Dangerous-Direct-Browser-Access": "true",
-      "User-Agent": `claude-cli/${CLAUDE_CLI_VERSION} (external, sdk-cli)`,
+      "User-Agent": `claude-cli/${CLAUDE_CLI_VERSION} (external, ${CLAUDE_CODE_ENTRYPOINT})`,
       "X-App": "cli",
-      "X-Stainless-Helper-Method": "stream",
       "X-Stainless-Retry-Count": "0",
-      "X-Stainless-Runtime-Version": "v24.14.0",
-      "X-Stainless-Package-Version": "0.80.0",
+      "X-Stainless-Runtime-Version": "v26.12.1",
+      "X-Stainless-Package-Version": "0.128.0",
       "X-Stainless-Runtime": "node",
       "X-Stainless-Lang": "js",
       "X-Stainless-Arch": "arm64",
@@ -39,6 +38,11 @@ export default {
     },
     quirks: {
       cloakToolsOnOAuth: true,
+    },
+    // A transport reset never reached the model; retrying three times only
+    // adds latency. One fresh-socket attempt is enough.
+    retry: {
+      502: { attempts: 1, delayMs: 0 },
     },
     auth: {
       apiKey: {

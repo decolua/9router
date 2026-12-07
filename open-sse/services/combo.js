@@ -3,6 +3,7 @@
  */
 
 import { checkFallbackError, isModelScopedError, formatRetryAfter } from "./accountFallback.js";
+import { classifyClaudeError } from "../utils/claudeCloaking.js";
 import { unavailableResponse } from "../utils/error.js";
 import { getCapabilitiesForModel } from "../providers/capabilities.js";
 import { parseModel } from "./model.js";
@@ -589,10 +590,20 @@ export async function handleComboChat({
       // wording (context overflow, malformed body) is answered identically by the
       // next member — the combo stops and hands back the member's own response.
       const { provider } = parseModel(modelStr);
-      const comboDecision = checkFallbackError(result.status, errorText, 0, provider);
-      if (!comboDecision.shouldFallback && isModelScopedError(result.status, errorText)) {
-        // The credential is healthy — this model simply cannot serve the request.
-        // No cooldown is recorded against the account; only the model pointer moves.
+      const claudeError = provider === "claude"
+        ? classifyClaudeError(result.status, errorText, result.headers)
+        : null;
+      const comboDecision = claudeError
+        ? {
+            shouldFallback: !claudeError.requestScoped,
+            cooldownMs: claudeError.cooldownMs || 0,
+            requestScoped: claudeError.requestScoped === true,
+          }
+        : checkFallbackError(result.status, errorText, 0, provider);
+      // DF-9ROUTER: model-scoped errors move only the model pointer — the
+      // credential is healthy, so no cooldown is recorded. Never overrides an
+      // upstream requestScoped classification (the request itself is broken).
+      if (!comboDecision.shouldFallback && !comboDecision.requestScoped && isModelScopedError(result.status, errorText)) {
         comboDecision.shouldFallback = true;
         comboDecision.cooldownMs = 0;
       }
