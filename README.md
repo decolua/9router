@@ -16,24 +16,11 @@ One gateway, one API key, any model: an OpenAI-compatible endpoint that routes t
 
 ## Screenshots
 
-<table>
-  <tr>
-    <td width="50%"><img src="images/9router.png" alt="Endpoint dashboard" width="100%" /></td>
-    <td width="50%"><img src="images/providers.png" alt="Provider connections" width="100%" /></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="images/provider-detail.png" alt="Provider detail" width="100%" /></td>
-    <td width="50%"><img src="images/model-studio.png" alt="Model Studio" width="100%" /></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="images/request-debug.png" alt="Request Debug" width="100%" /></td>
-    <td width="50%"><img src="images/changelog.png" alt="Changelog" width="100%" /></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="images/login.png" alt="Sign in" width="100%" /></td>
-    <td width="50%"></td>
-  </tr>
-</table>
+<div align="center">
+
+<img src="images/9router.png" alt="9Router dashboard" width="100%" />
+
+</div>
 
 ## Routing & Capabilities
 
