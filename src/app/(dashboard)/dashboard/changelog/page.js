@@ -46,10 +46,10 @@ export default function ChangelogPage() {
         </div>
         <div className="flex items-center gap-2">
           <Button size="sm" variant={active === "serenhope" ? "primary" : "secondary"} onClick={() => setActive("serenhope")}>
-            This fork
+            Serenhope
           </Button>
           <Button size="sm" variant={active === "decolua" ? "primary" : "secondary"} onClick={() => setActive("decolua")}>
-            Upstream
+            Decolua
           </Button>
         </div>
       </div>

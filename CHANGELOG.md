@@ -1,3 +1,30 @@
+# 2026-12-07 · 12 changes
+
+## Features
+- **Changelog**: dedicated full page at /dashboard/changelog, opened from the Change Log popup
+  - every release renders as an expandable glass card with date, change count and category pills
+  - the popup and the page share one markdown parser, so both always show the same complete text
+  - source switch reads Serenhope and Decolua
+- **Groups**: group bar with inline create input, long-press or right-click for Rename/Delete, and new keys or custom models default to the selected group
+  - deleting a group keeps its keys and models and only clears the membership
+- **Providers**: every provider page carries a blue explanation card composed from its model catalog, site and auth type
+- **Providers**: new page layout with a glass identity rail, four quick-stat tiles, pill section tabs and a 260px side column
+- **Search**: one shell for every menu search box, 300px right-aligned in Model Studio and Model Routes, 320px in logs
+
+## Fixes
+- **Theme**: provider surfaces are glass again, 0.15 gradient fill with 14 to 24px backdrop blur, no solid fills
+- **Welcome**: single glass card with flat header, no clip path, no texture, no square shadow
+- **Loading**: skeletons use the glass recipe with grey bars; the login boot screen no longer uses the pale green background and theme-color is #0b0d12
+- **Sidebar**: the Changelog entry was removed, release notes stay in the apps menu popup
+- **Copy**: every em dash in the UI was replaced with a comma
+- **Settings**: package version and build stamp moved to 07.12.2026
+
+## Internal
+- **Changelog**: shared changelogParse utility powers the page, the popup and category styling
+- **Providers**: provider entries now expose catalog model names for banner copy and stats
+
+---
+
 # 2026-12-06 · 15 changes
 
 ## Features
