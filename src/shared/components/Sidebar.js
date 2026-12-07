@@ -40,7 +40,6 @@ const workshopItems = [
 // conditions to review, not places you visit to work.
 const debugItems = [
   { href: "/dashboard/request-debug", label: "Request Debug", icon: "bug_report" },
-  { href: "/dashboard/changelog", label: "Changelog", icon: "history_edu" },
   { href: "/dashboard/logs", label: "Activity Logs", icon: "receipt" },
   { href: "/dashboard/translator", label: "Translator", icon: "swap_horiz" },
 ];
