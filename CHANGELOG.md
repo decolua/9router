@@ -1,4 +1,4 @@
-# 2026-12-06 · 14 changes
+# 2026-12-06 · 15 changes
 
 ## Features
 - **Request Debug**: new full request capture page under Debug

@@ -221,6 +221,13 @@ export const getPageInfo = (pathname) => {
       icon: "extension",
       breadcrumbs: [],
     };
+  if (pathname.includes("/changelog"))
+    return {
+      title: "Changelog",
+      description: "Every release, complete and in order",
+      icon: "history_edu",
+      breadcrumbs: [],
+    };
   if (pathname.includes("/request-debug"))
     return {
       title: "Request Debug",
