@@ -146,9 +146,12 @@ async function runExecute({ model = "gemini-4-carbon-high", body, env = {} } = {
 describe("AntigravityAcpExecutor", () => {
   beforeEach(() => spawnMock.mockReset());
 
-  it("spawns agy acp sandboxed with permission auto-approve by default", async () => {
+  it("spawns agy acp sandboxed with permission auto-approve by default, without a shell", async () => {
     const { child } = await runExecute();
     expect(child.args).toEqual(["acp", "--sandbox", "--dangerously-skip-permissions"]);
+    // shell:true on win32 spawned a visible cmd.exe window per request.
+    expect(child.opts.shell).toBeUndefined();
+    expect(child.opts.windowsHide).toBe(true);
   });
 
   it("drops skip-permissions when CLI_AGY_SKIP_PERMISSIONS=0 and rejects permission requests", async () => {

@@ -160,11 +160,16 @@ export class AntigravityAcpExecutor extends BaseExecutor {
         if (!noSandbox) acpArgs.push("--sandbox");
         if (skipPermissions) acpArgs.push("--dangerously-skip-permissions");
 
+        // Absolute binary path (installer or CLI_AGY_BIN) is spawned directly;
+        // `shell: true` on win32 wrapped every request in a visible cmd.exe
+        // window (DEP0190). The .exe is a GUI-subsystem binary, so no console
+        // window appears even without a shell; windowsHide covers the .cmd /
+        // .bat shim fallback on PATH (ENOENT just surfaces spawn_failed).
         const child = spawn(agyBin, acpArgs, {
           env,
           cwd: workspaceCwd,
           stdio: ["pipe", "pipe", "pipe"],
-          shell: process.platform === "win32",
+          windowsHide: true,
         });
 
         let spawnError = null;
