@@ -1,10 +1,5 @@
 import { FORMATS } from "../../translator/formats.js";
-
-const gpt62Responses = {
-  targetFormat: FORMATS.OPENAI_RESPONSES,
-  supportedFormats: [FORMATS.OPENAI_RESPONSES],
-  thinkingLevels: ["low", "medium", "high", "xhigh", "max"],
-};
+import { openAIUsesResponses } from "../models/openai.js";
 
 export default {
   id: "openai",
@@ -33,22 +28,19 @@ export default {
   },
   transport: {
     baseUrl: "https://api.openai.com/v1/chat/completions",
-    forceStream: true,
+    defaultStream: false,
   },
   transports: [{
     format: FORMATS.OPENAI_RESPONSES,
     baseUrl: "https://api.openai.com/v1/responses",
     thinkingFormat: FORMATS.OPENAI_RESPONSES,
-    // Only the GPT-6.2 routes opt in. Other OpenAI models keep their default wire.
-    modelTargetOnly: true,
-    forceStream: false,
-    defaultStream: false,
-    forwardChatToolControls: true,
+    selectForRequest: openAIUsesResponses,
+    translateChatOptions: true,
   }],
   models: [
     { id: "gpt-5.5", name: "GPT-5.5" },
-    { id: "gpt-6.2-sol", name: "GPT-6.2 Sol", ...gpt62Responses },
-    { id: "gpt-6.2-astra", name: "GPT-6.2 Astra", ...gpt62Responses },
+    { id: "gpt-6.2-sol", name: "GPT-6.2 Sol" },
+    { id: "gpt-6.2-astra", name: "GPT-6.2 Astra" },
     { id: "gpt-5.4", name: "GPT-5.4" },
     { id: "gpt-5.4-mini", name: "GPT-5.4 Mini" },
     { id: "gpt-5.4-nano", name: "GPT-5.4 Nano" },

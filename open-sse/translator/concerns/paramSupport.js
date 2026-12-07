@@ -1,4 +1,5 @@
 import { getCapabilitiesForModel } from "../../providers/capabilities.js";
+import { openAIRejectsSampling } from "../../providers/models/openai.js";
 
 // Strip request params a given provider/model rejects upstream (e.g. HTTP 400).
 // Config-driven: add a rule instead of scattering `delete body.x` across executors.
@@ -64,18 +65,19 @@ const STRIP_RULES = [
   // Current OpenAI models (gpt-5.x / gpt-6.x) reject `max_tokens` with HTTP 400
   // ("Use 'max_completion_tokens' instead"). Clients send `max_tokens`, so rename it.
   { provider: "openai", renameParams: { max_tokens: "max_completion_tokens" } },
-  // GPT-6.2 does not support sampling controls or log probabilities.
+  // Official API models restrict sampling controls when reasoning is active.
   {
     provider: "openai",
-    match: /^gpt-6\.2-(?:sol|astra)$/i,
+    match: openAIRejectsSampling,
     drop: ["temperature", "top_p", "logprobs", "top_logprobs"],
+    dropInclude: ["message.output_text.logprobs"],
   },
 ];
 
 // Test a rule's match (regex or predicate) against the model id.
-function matches(rule, model) {
+function matches(rule, model, body) {
   if (!rule.match) return true;
-  return typeof rule.match === "function" ? rule.match(model) : rule.match.test(model);
+  return typeof rule.match === "function" ? rule.match(model, body) : rule.match.test(model);
 }
 
 function clampNumber(body, key, ceiling) {
@@ -105,7 +107,7 @@ export function stripUnsupportedParams(provider, model, body) {
   if (!model || !body || typeof body !== "object") return body;
   for (const rule of STRIP_RULES) {
     if (rule.provider && rule.provider !== provider) continue;
-    if (!matches(rule, model)) continue;
+    if (!matches(rule, model, body)) continue;
     // Rename params (keeps an explicit target value if the client already sent one).
     for (const [from, to] of Object.entries(rule.renameParams || {})) {
       if (body[from] === undefined) continue;
@@ -114,6 +116,10 @@ export function stripUnsupportedParams(provider, model, body) {
     }
     for (const key of rule.drop || []) {
       if (body[key] !== undefined) delete body[key];
+    }
+    if (rule.dropInclude && Array.isArray(body.include)) {
+      body.include = body.include.filter((field) => !rule.dropInclude.includes(field));
+      if (!body.include.length) delete body.include;
     }
     // Normalize and drop assistant-message fields (clients replay reasoning here).
     if ((rule.renameMessageFields || rule.dropMessageFields) && Array.isArray(body.messages)) {
