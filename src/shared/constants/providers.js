@@ -41,6 +41,7 @@ function buildProviderEntry(r) {
     ...(r.apiKeyOptionalWith ? { apiKeyOptionalWith: r.apiKeyOptionalWith } : {}),
     ...(r.credentialForm ? { credentialForm: r.credentialForm } : {}),
     ...(Array.isArray(r.aliases) ? { aliases: r.aliases } : {}),
+    ...(Array.isArray(r.models) ? { modelNames: r.models.map((m) => m.name || m.id).filter(Boolean) } : {}),
   };
 }
 

@@ -159,6 +159,13 @@ export default function MediaProviderDetailPage() {
         ) : null;
       })()}
 
+      <section className="pv-stats">
+        <div className="pv-stat"><span>Capability</span><strong style={{ textTransform: "capitalize" }}>{kind}</strong></div>
+        <div className="pv-stat"><span>Catalog models</span><strong>{provider.modelNames?.length || "—"}</strong></div>
+        <div className="pv-stat"><span>Kinds</span><strong>{kinds.length}</strong></div>
+        <div className="pv-stat"><span>Auth</span><strong>{provider.authType === "cookie" ? "Session" : provider.noAuth ? "None" : "Key"}</strong></div>
+      </section>
+
       {/* Connections */}
       {!isCustom && provider.noAuth ? (
         <NoAuthProxyCard providerId={id} />

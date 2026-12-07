@@ -1191,3 +1191,101 @@ html.materialyou .md-search-shell > input {
 }
 html.materialyou .md-search-shell > input::placeholder { color: rgba(237, 237, 237, 0.45); }
 html.materialyou .md-search-shell .material-symbols-outlined { color: #9aa1ac; }
+
+/* ============ provider pages: hero stats + console layout ============ */
+html.materialyou .pv-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 16px;
+}
+@media (min-width: 768px) {
+  html.materialyou .pv-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+html.materialyou .pv-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background-image: linear-gradient(135deg, rgba(58,38,38,0.15) 0%, rgba(55,51,74,0.15) 52%, rgba(38,41,68,0.15) 100%);
+  background-color: rgba(255,255,255,0.02);
+  backdrop-filter: blur(14px);
+}
+html.materialyou .pv-stat span {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8f97a4;
+}
+html.materialyou .pv-stat strong {
+  font-size: 20px;
+  font-weight: 700;
+  color: #f1f3f6;
+  font-variant-numeric: tabular-nums;
+}
+html.materialyou .pv-stat strong.pv-ok { color: #cdd5e0; }
+
+html.materialyou .pc-rail {
+  background-image: linear-gradient(135deg, rgba(30,34,46,0.85) 0%, rgba(22,25,35,0.75) 60%, rgba(16,19,28,0.65) 100%) !important;
+  border-radius: 22px !important;
+  padding: 18px 20px !important;
+  backdrop-filter: blur(18px) saturate(140%);
+}
+html.materialyou .pc-logo { width: 54px !important; height: 54px !important; border-radius: 16px !important; }
+html.materialyou .pc-name { font-size: 22px !important; letter-spacing: -0.01em; }
+html.materialyou .pc-chips > * { border-radius: 999px !important; }
+html.materialyou .pc-tabs {
+  display: flex !important;
+  flex-wrap: wrap;
+  gap: 6px !important;
+  margin: 12px 0 14px !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+html.materialyou .pc-tab {
+  border: 0 !important;
+  border-radius: 999px !important;
+  padding: 7px 14px !important;
+  background: rgba(255,255,255,0.05) !important;
+  color: #a7adb6 !important;
+  font-size: 12px !important;
+}
+html.materialyou .pc-tab:hover { background: rgba(255,255,255,0.09) !important; color: #e8eaf0 !important; }
+html.materialyou .pc-grid {
+  display: grid !important;
+  gap: 14px !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+@media (min-width: 1080px) {
+  html.materialyou .pc-grid { grid-template-columns: 260px minmax(0, 1fr) !important; }
+}
+html.materialyou .pc-card {
+  border: 0 !important;
+  border-radius: 18px !important;
+  background-image: linear-gradient(135deg, rgba(58,38,38,0.15) 0%, rgba(55,51,74,0.15) 52%, rgba(38,41,68,0.15) 100%) !important;
+  background-color: rgba(255,255,255,0.02) !important;
+  padding: 16px !important;
+}
+html.materialyou .pc-card-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px !important;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8f97a4 !important;
+  margin-bottom: 10px;
+}
+html.materialyou .pc-kv {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+html.materialyou .pc-kv:last-child { border-bottom: 0; }
+html.materialyou .pc-kv dt { color: #8f97a4; font-size: 12px; margin: 0; }
+html.materialyou .pc-kv dd { color: #dfe3ea; font-size: 12px; margin: 0; text-align: right; }
