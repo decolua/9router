@@ -11,10 +11,10 @@ import { Button, Input, Spinner } from "@/shared/components";
 const FIELD = "auth-field";
 
 const PRIMARY_BTN =
-  "min-h-12 w-full rounded-full bg-[#386a20] text-white shadow-none hover:bg-[#2f5a1a] active:bg-[#2c5518] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#386a20]";
+  "min-h-12 w-full rounded-full bg-[#9ba3b1] text-[#10131b] shadow-none hover:bg-[#a8afbc] active:bg-[#8b93a1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9ba3b1]";
 
 const TONAL_BTN =
-  "min-h-12 w-full rounded-full bg-[#d3e7c6] text-[#2c5518] shadow-none hover:bg-[#d5e9c2] active:bg-[#cbe4b6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#386a20]";
+  "min-h-12 w-full rounded-full bg-transparent text-[#ededed] shadow-none hover:bg-white/10 active:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9ba3b1]";
 
 const CHECKPOINTS = [
   ["01", "Credential", "Password, API key, or configured SSO."],
@@ -59,7 +59,7 @@ function AuthBrandPanel() {
         <h2 className="text-[34px] font-semibold leading-[1.05] tracking-[-0.03em] xl:text-[42px]">
           One gate.
           <br />
-          <span className="text-[#386a20]">Every route.</span>
+          <span className="text-current">Every route.</span>
         </h2>
         <p className="mt-4 max-w-[34ch] text-[15px] leading-relaxed text-[#4a5840]">
           Sign in to manage provider connections, API keys, and the model routes this instance serves.
@@ -94,7 +94,7 @@ function Notice({ tone = "warn", children }) {
   const tones = {
     warn: "bg-[#fdf3d8] text-[#4a3c00]",
     error: "bg-[#f9dedc] text-[#410e0b]",
-    info: "bg-[#d3e7c6] text-[#2b421f]",
+    info: "bg-[#9ba3b1]/20 text-[#c9cfd9]",
   };
   return (
     <p role="status" className={`rounded-[14px] px-3.5 py-2.5 text-[12.5px] font-medium leading-relaxed ${tones[tone]}`}>
@@ -276,9 +276,9 @@ export default function LoginPage() {
   // Show loading state while checking password
   if (hasPassword === null) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-[#f5faf0] p-4">
-        <div className="flex flex-col items-center gap-3 text-[#44483d]">
-          <Spinner size="lg" className="text-[#386a20]" decorative />
+      <div className="flex min-h-dvh items-center justify-center bg-transparent p-4">
+        <div className="flex flex-col items-center gap-3 text-[#ededed]">
+          <Spinner size="lg" className="text-current" decorative />
           <p className="text-sm font-medium">Loading…</p>
         </div>
       </div>
@@ -287,7 +287,7 @@ export default function LoginPage() {
 
   if (noAccess) {
     return (
-      <div className="auth-root min-h-dvh bg-[#f5faf0] lg:grid lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] lg:gap-5 lg:p-5">
+      <div className="auth-root min-h-dvh bg-transparent lg:grid lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] lg:gap-5 lg:p-5">
         <main className="flex min-h-dvh flex-col justify-center p-5 sm:p-8 lg:min-h-0 lg:p-6 xl:p-10">
           <div className="mx-auto w-full max-w-[440px]">
             <div className="auth-card">
@@ -325,7 +325,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="auth-root min-h-dvh bg-[#f5faf0] lg:grid lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] lg:gap-5 lg:p-5">
+    <div className="auth-root min-h-dvh bg-transparent lg:grid lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] lg:gap-5 lg:p-5">
       <main className="flex min-h-dvh flex-col justify-center p-5 sm:p-8 lg:min-h-0 lg:p-6 xl:p-10">
         <div className="mx-auto w-full max-w-[440px]">
           <div className="auth-card">
@@ -339,8 +339,8 @@ export default function LoginPage() {
                   </span>
                 </span>
               </div>
-              <span className="rounded-full bg-[#d3e7c6] px-3 py-1 text-[10.5px] font-semibold uppercase tracking-[0.09em] text-[#2c5518]">
-                M3
+              <span className="rounded-full bg-[#9ba3b1]/20 px-3 py-1 text-[10.5px] font-semibold uppercase tracking-[0.09em] text-[#c9cfd9]">
+                GLASS
               </span>
             </div>
 
@@ -520,7 +520,7 @@ export default function LoginPage() {
                                     setPassword(defaultPassword);
                                     setLoginMethod("password");
                                   }}
-                                  className="rounded-full bg-[#386a20] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-white hover:bg-[#2f5a1a]"
+                                  className="rounded-full bg-[#9ba3b1] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#10131b] hover:bg-[#a8afbc]"
                                 >
                                   Use it
                                 </button>

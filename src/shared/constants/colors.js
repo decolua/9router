@@ -5,8 +5,8 @@
 export const COLORS = {
   // Primary - Warm Coral/Terracotta (Claude-like)
   primary: {
-    DEFAULT: "#D97757",
-    hover: "#C56243",
+    DEFAULT: "#9ba3b1",
+    hover: "#8b93a1",
     light: "#E8A58C",
     dark: "#B0664D",
   },
@@ -38,7 +38,7 @@ export const COLORS = {
     success: "#22C55E",
     successLight: "#DCFCE7",
     successDark: "#166534",
-    warning: "#F59E0B",
+    warning: "#9BA3B1",
     warningLight: "#FEF3C7",
     warningDark: "#92400E",
     error: "#EF4444",

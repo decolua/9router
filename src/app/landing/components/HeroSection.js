@@ -15,7 +15,7 @@ const PROVIDERS = [
 ];
 
 /**
- * HeroSection — flat edition. Centered column, endpoint console, provider
+ * HeroSection, flat edition. Centered column, endpoint console, provider
  * strip. No gradients, no blur, no motion.
  */
 export default function HeroSection() {
@@ -41,13 +41,8 @@ export default function HeroSection() {
   }
 
   return (
-    <section className="px-5 pb-8 pt-32 md:pt-40">
+    <section className="px-5 pb-8 pt-10 md:pt-14">
       <div className="mx-auto max-w-4xl text-center">
-        <span className="lp2-eyebrow">
-          <span className="size-1.5 rounded-full bg-[var(--md-primary)]" />
-          One endpoint · every provider
-        </span>
-
         <h1 className="lp-t1 mt-7 text-[42px] font-bold leading-[1.02] tracking-[-0.045em] text-[var(--md-on-surface)] sm:text-6xl md:text-[76px]">
           Every AI tool.
           <br />

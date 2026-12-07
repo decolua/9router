@@ -39,6 +39,7 @@ const workshopItems = [
 // Security Log and Inbox Error live in the bell, not the menu - they are
 // conditions to review, not places you visit to work.
 const debugItems = [
+  { href: "/dashboard/request-debug", label: "Request Debug", icon: "bug_report" },
   { href: "/dashboard/logs", label: "Activity Logs", icon: "receipt" },
   { href: "/dashboard/translator", label: "Translator", icon: "swap_horiz" },
 ];

@@ -1,5 +1,5 @@
 /* ------------------------------------------------------------------
-   Flat landing surface system — no fx layer, no glow, no blur, no
+   Flat landing surface system, no fx layer, no glow, no blur, no
    neobrutalist hairlines. Only tone, radius and type.
    Own class prefix (lp2-*) so the dashboard flat-canvas rules in
    m3-v2.css never strip these fills.
@@ -120,6 +120,41 @@ html.materialyou main a.lp2-btn--sm {
   padding: 0 18px !important;
   font-size: 13px !important;
 }
+html.materialyou .lp2-btn--fill,
+html.materialyou main a.lp2-btn--fill,
+html.materialyou main button.lp2-btn--fill {
+  background: #9ba3b1 !important;
+  color: #ffffff !important;
+  border: 0 !important;
+  box-shadow: 0 10px 26px -14px rgba(155, 163, 177, 0.7) !important;
+}
+html.materialyou .lp2-btn--fill:hover,
+html.materialyou main a.lp2-btn--fill:hover,
+html.materialyou main button.lp2-btn--fill:hover {
+  background: #aeb6c4 !important;
+}
+html.materialyou .lp2-btn--soft,
+html.materialyou main a.lp2-btn--soft,
+html.materialyou main button.lp2-btn--soft,
+html.materialyou .lp2-btn--paper,
+html.materialyou main a.lp2-btn--paper,
+html.materialyou main button.lp2-btn--paper {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #ededed !important;
+  border: 0 !important;
+}
+html.materialyou .lp2-btn--soft:hover,
+html.materialyou main a.lp2-btn--soft:hover,
+html.materialyou main button.lp2-btn--soft:hover,
+html.materialyou .lp2-btn--paper:hover {
+  background: rgba(255, 255, 255, 0.12) !important;
+}
+html.materialyou .lp2-btn--text,
+html.materialyou main a.lp2-btn--text,
+html.materialyou main button.lp2-btn--text {
+  color: #9ba3b1 !important;
+}
+
 html.materialyou .lp2-btn:focus-visible,
 html.materialyou .lp2-chip:focus-visible,
 html.materialyou .lp2-navlink:focus-visible {
@@ -203,7 +238,7 @@ html.materialyou .lp2-chip--paper {
   color: var(--md-on-primary-container) !important;
 }
 
-/* type scale — global m3-v2 rules shrink h1/h2 inside <main>, so the
+/* type scale, global m3-v2 rules shrink h1/h2 inside <main>, so the
    landing sets its own scale with !important --------------------- */
 html.materialyou .lp-t1 {
   font-size: clamp(38px, 6.6vw, 76px) !important;
@@ -242,15 +277,40 @@ html.materialyou .lp-root main {
 }
 
 
-/* flat canvas: no card / plate surfaces on the landing at all —
-   content sits straight on the lavender page, only buttons & chips stay filled */
+/* aurora-glass: landing cards are frosted panes */
 html.materialyou .lp-root .lp2-card,
 html.materialyou .lp-root .lp2-card-high,
-html.materialyou .lp-root .lp2-tint {
-  background: transparent !important;
-  background-image: none !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
+html.materialyou .lp-root .lp2-card-low {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><g fill='none' stroke='%23ffffff' stroke-opacity='0.055' stroke-width='1'><path d='M0 34 L28 40 L46 28 L72 46 L96 38'/><path d='M96 38 L118 62 L142 54 L170 74 L200 66'/><path d='M200 132 L174 138 L150 124 L126 142 L104 132 L82 150'/><path d='M82 150 L56 142 L34 158 L0 150'/><path d='M118 62 L110 92 L126 108'/><path d='M46 28 L52 4'/><path d='M150 124 L158 96 L142 54'/><path d='M34 158 L28 186'/><path d='M174 138 L196 160'/><path d='M72 46 L66 70 L82 88'/><path d='M142 54 L136 30'/></g></svg>"), linear-gradient(135deg, rgba(58, 38, 38, 0.15) 0%, rgba(55, 51, 74, 0.15) 52%, rgba(38, 41, 68, 0.15) 100%) !important;
+  background-color: transparent !important;
+  border-radius: 16px !important;
   border: 0 !important;
-  backdrop-filter: none !important;
+  box-shadow: none !important;
+  backdrop-filter: blur(14px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(150%) !important;
+}
+html.materialyou .lp-root .lp2-tint {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><g fill='none' stroke='%23ffffff' stroke-opacity='0.055' stroke-width='1'><path d='M0 34 L28 40 L46 28 L72 46 L96 38'/><path d='M96 38 L118 62 L142 54 L170 74 L200 66'/><path d='M200 132 L174 138 L150 124 L126 142 L104 132 L82 150'/><path d='M82 150 L56 142 L34 158 L0 150'/><path d='M118 62 L110 92 L126 108'/><path d='M46 28 L52 4'/><path d='M150 124 L158 96 L142 54'/><path d='M34 158 L28 186'/><path d='M174 138 L196 160'/><path d='M72 46 L66 70 L82 88'/><path d='M142 54 L136 30'/></g></svg>"), linear-gradient(135deg, rgba(58, 38, 38, 0.15) 0%, rgba(55, 51, 74, 0.15) 52%, rgba(38, 41, 68, 0.15) 100%) !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  border-radius: 16px !important;
+}
+html.materialyou .lp-root .lp2-cta {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><g fill='none' stroke='%23ffffff' stroke-opacity='0.055' stroke-width='1'><path d='M0 34 L28 40 L46 28 L72 46 L96 38'/><path d='M96 38 L118 62 L142 54 L170 74 L200 66'/><path d='M200 132 L174 138 L150 124 L126 142 L104 132 L82 150'/><path d='M82 150 L56 142 L34 158 L0 150'/><path d='M118 62 L110 92 L126 108'/><path d='M46 28 L52 4'/><path d='M150 124 L158 96 L142 54'/><path d='M34 158 L28 186'/><path d='M174 138 L196 160'/><path d='M72 46 L66 70 L82 88'/><path d='M142 54 L136 30'/></g></svg>"), linear-gradient(135deg, rgba(58, 38, 38, 0.15) 0%, rgba(55, 51, 74, 0.15) 52%, rgba(38, 41, 68, 0.15) 100%) !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  border-radius: 16px !important;
+}
+
+
+
+
+html.materialyou .lp-root .lp2-card,
+html.materialyou .lp-root .lp2-card-high,
+html.materialyou .lp-root .lp2-card-low,
+html.materialyou .lp-root .lp2-tint,
+html.materialyou .lp-root .lp2-cta {
+  background-repeat: repeat, no-repeat !important;
+  background-size: 200px 200px, cover !important;
+  -webkit-tap-highlight-color: transparent !important;
 }

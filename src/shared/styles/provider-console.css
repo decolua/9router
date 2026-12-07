@@ -1,5 +1,5 @@
 /*
- * Provider console — replaces the old centred two-column card stack with a
+ * Provider console, replaces the old centred two-column card stack with a
  * fixed identity rail, a sticky dossier column and a wide working area.
  * The layout has to survive both themes, so structural rules use tokens only;
  * the paper/ink treatment is layered on under html.neobrutalism.
@@ -104,8 +104,9 @@
   background: var(--neo-lime, #c8ee68);
 }
 .provider-console .pc-chip--idle {
-  color: var(--md-on-surface, #191817);
-  background: var(--neo-sun, #ffd45c);
+  color: var(--color-text-muted);
+  background: transparent;
+  border-color: transparent;
 }
 
 .provider-console .pc-rail-actions {

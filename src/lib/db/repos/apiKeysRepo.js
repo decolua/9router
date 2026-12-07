@@ -20,7 +20,7 @@ export function parsePermissions(permStr) {
   }
 }
 
-/** UTC calendar day (`YYYY-MM-DD`) — the same bucket SQLite's date('now') produces. */
+/** UTC calendar day (`YYYY-MM-DD`), the same bucket SQLite's date('now') produces. */
 export function utcDayKey(date = new Date()) {
   return date.toISOString().slice(0, 10);
 }
@@ -59,6 +59,7 @@ function rowToKey(row) {
     permissions: parsePermissions(row.permissions),
     access: keyAccessFromColumns(row.accessRestricted, row.accessAllow),
     createdBy: row.createdBy || "",
+    group: row.keyGroup || "",
   };
 }
 
@@ -126,6 +127,7 @@ export async function createApiKey(name, machineId, options = {}) {
     // this module has no session, and reaching for one turned every create into
     // a ReferenceError, which the route reported as a bare 500.
     createdBy: options.createdBy || "",
+    group: typeof options.group === "string" ? options.group.trim() : "",
   };
   const permStr = typeof options.permissions === "string" ? options.permissions : JSON.stringify(apiKey.permissions);
   apiKey.access = keyAccessFromColumns(0, "");
@@ -135,7 +137,7 @@ export async function createApiKey(name, machineId, options = {}) {
   }
   const accessCols = keyAccessToColumns(apiKey.access);
   db.run(
-    `INSERT INTO apiKeys(id, key, name, machineId, isActive, createdAt, tokenLimit, usedTokens, limitKind, requestLimit, usedRequests, resetInterval, lastResetAt, allowedModels, rpmLimit, tpmLimit, dailyCostLimit, costSpent, costDay, monthlyCostLimit, costMonthSpent, costMonth, ipWhitelist, expiresAt, systemPrompt, permissions, createdBy, accessRestricted, accessAllow) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO apiKeys(id, key, name, machineId, isActive, createdAt, tokenLimit, usedTokens, limitKind, requestLimit, usedRequests, resetInterval, lastResetAt, allowedModels, rpmLimit, tpmLimit, dailyCostLimit, costSpent, costDay, monthlyCostLimit, costMonthSpent, costMonth, ipWhitelist, expiresAt, systemPrompt, permissions, createdBy, keyGroup, accessRestricted, accessAllow) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       apiKey.id,
       apiKey.key,
@@ -164,6 +166,7 @@ export async function createApiKey(name, machineId, options = {}) {
       apiKey.systemPrompt,
       permStr,
       apiKey.createdBy,
+      apiKey.group,
       accessCols.restricted,
       accessCols.allow,
     ]
@@ -181,7 +184,7 @@ export async function updateApiKey(id, data) {
     const permStr = typeof merged.permissions === "string" ? merged.permissions : JSON.stringify(merged.permissions || {});
     const accessCols = keyAccessToColumns(merged.access);
     db.run(
-      `UPDATE apiKeys SET key = ?, name = ?, machineId = ?, isActive = ?, tokenLimit = ?, usedTokens = ?, limitKind = ?, requestLimit = ?, usedRequests = ?, resetInterval = ?, lastResetAt = ?, allowedModels = ?, rpmLimit = ?, tpmLimit = ?, dailyCostLimit = ?, costSpent = ?, costDay = ?, monthlyCostLimit = ?, costMonthSpent = ?, costMonth = ?, ipWhitelist = ?, expiresAt = ?, systemPrompt = ?, permissions = ?, createdBy = ?, accessRestricted = ?, accessAllow = ? WHERE id = ?`,
+      `UPDATE apiKeys SET key = ?, name = ?, machineId = ?, isActive = ?, tokenLimit = ?, usedTokens = ?, limitKind = ?, requestLimit = ?, usedRequests = ?, resetInterval = ?, lastResetAt = ?, allowedModels = ?, rpmLimit = ?, tpmLimit = ?, dailyCostLimit = ?, costSpent = ?, costDay = ?, monthlyCostLimit = ?, costMonthSpent = ?, costMonth = ?, ipWhitelist = ?, expiresAt = ?, systemPrompt = ?, permissions = ?, createdBy = ?, keyGroup = ?, accessRestricted = ?, accessAllow = ? WHERE id = ?`,
       [
         merged.key,
         merged.name,
@@ -208,6 +211,7 @@ export async function updateApiKey(id, data) {
         merged.systemPrompt || "",
         permStr,
         merged.createdBy || "",
+        merged.group || "",
         accessCols.restricted,
         accessCols.allow,
         id,

@@ -62,7 +62,7 @@ export default function ClaudeToolCard({
   const hasInitializedModels = useRef(false);
 
   // Claude Code only string-matches the marker against the model name, so it
-  // applies to any id — the user decides which models are worth declaring as 1M.
+  // applies to any id, the user decides which models are worth declaring as 1M.
   // Stripping first keeps repeated toggles from stacking `[1m][1m]`.
   const withContextMarker = (value, enabled) => {
     const { model } = stripModelContextMarker(value);
@@ -213,7 +213,7 @@ export default function ClaudeToolCard({
 
       tool.defaultModels.forEach((model) => {
         const targetModel = modelMappings[model.alias];
-        // Written verbatim — the input may hold a marker typed by hand, and the
+        // Written verbatim, the input may hold a marker typed by hand, and the
         // toggle already decided the marker when it was flipped.
         if (targetModel && model.envKey) env[model.envKey] = targetModel;
       });
@@ -473,7 +473,7 @@ export default function ClaudeToolCard({
                   </label>
                 </div>
 
-                {/* Exa MCP — ~/.claude.json mcpServers (not settings.json) */}
+                {/* Exa MCP, ~/.claude.json mcpServers (not settings.json) */}
                 <div className="flex flex-wrap items-center justify-between gap-1.5 sm:grid sm:grid-cols-[8rem_auto_1fr] sm:items-center sm:gap-2">
                   <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">Web Search</span>
                   <span className="material-symbols-outlined hidden text-text-muted text-[14px] sm:inline">east</span>

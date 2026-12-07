@@ -687,16 +687,6 @@ export default function UsageStats({ period: periodProp, setPeriod: setPeriodPro
         <>
           <UsageChart period={period} updateKey={chartUpdateKey} />
 
-          {heat && heat.total > 0 && (
-            <Card className="flex min-w-0 flex-col gap-3" padding="sm">
-              <span className="text-xs font-semibold text-text-muted uppercase tracking-wide">Activity heatmap</span>
-              <ActivityHeatmap grid={heat.grid} max={heat.max} />
-              <span className="text-[11px] text-text-muted">
-                Requests by weekday and hour in your local time · last {sparks.heatTimestamps.length} session requests
-              </span>
-            </Card>
-          )}
-
           {/* By Provider + Top Models. Both charts group the shared catalog by
               provider and by model. A key session is one customer's slice of
               that catalog, so the two read as if the key had traffic everywhere

@@ -10,7 +10,7 @@
  * Resolution order:
  *   1. The key supplied by the caller (non-empty string).
  *   2. The first active key in the dashboard's apiKeys table.
- *   3. Empty string — the route writes no Authorization header value,
+ *   3. Empty string, the route writes no Authorization header value,
  *      which is fine for requireApiKey=false deployments.
  *
  * The placeholder "sk_9router" is NEVER written; it was never a real key.

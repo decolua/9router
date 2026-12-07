@@ -4,8 +4,8 @@
  * Model ids 9router routes are slugs ("claude-opus-5-5", "oc/space-bunny-free").
  * Provider registry entries (open-sse/providers/registry/*.js) publish a
  * human-readable `name` for many of them, but every surface that had to show a
- * name for an id without one — the `/v1/models` payload and each client config
- * written by the `cli-tools/*-settings` routes — printed the raw id, so OpenCode,
+ * name for an id without one, the `/v1/models` payload and each client config
+ * written by the `cli-tools/*-settings` routes, printed the raw id, so OpenCode,
  * Droid, Crush, Pi, Copilot … rendered "claude-opus-5-5" in their model pickers.
  *
  * `modelDisplayName()` derives a name from an id.
@@ -49,7 +49,7 @@ const DASH_VERSION_BRANDS = new Set(["gpt"]);
 /** Release-date stamps at the end of ids ("claude-3-5-sonnet-20241022"). */
 const DATE_TOKEN = /^(19|20)\d{6}$/;
 
-/** "v4.1" / "V2.6" — an explicit version marker. */
+/** "v4.1" / "V2.6", an explicit version marker. */
 const VERSION_MARKER = /^v\d+([.\d]*)$/i;
 
 /** Digits left over after the brand prefix ("qwen3.8" -> "qwen" + "3.8"). */
@@ -103,7 +103,7 @@ export function modelDisplayName(idOrSlug) {
     const brand = BRAND_TOKENS[lower];
 
     if (!brand) {
-      // "qwen3.8" — brand and version written as a single token.
+      // "qwen3.8", brand and version written as a single token.
       const branded = token.match(BRANDED_VERSION);
       const brandedName = branded ? BRAND_TOKENS[branded[1].toLowerCase()] : null;
       if (brandedName) {

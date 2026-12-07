@@ -105,7 +105,7 @@ export const FILTERS = {
       .map((m) => ({ id: m.id, name: m.name || m.id })),
 
   // MiniMax Code (mcode) live catalog: {providers:[{providerId:"minimax",
-  // config:{models:{<id>:{name, limit, modalities, thinking_config}}}}]} —
+  // config:{models:{<id>:{name, limit, modalities, thinking_config}}}}]},
   // arrives wrapped in a single-element array (see route normalization).
   "mm": (raw) => {
     const env = Array.isArray(raw) ? raw[0] : raw;

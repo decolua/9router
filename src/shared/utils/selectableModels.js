@@ -1,7 +1,7 @@
 import { applyQoderModelNames } from "@/shared/utils/providerCustomModels";
 // Model-set resolution for dashboard callers that need "the models a user can
 // currently route to". The rules mirror ModelSelectModal's picker memo (kept in
-// sync by hand for now — adopting this module there is the follow-up that would
+// sync by hand for now, adopting this module there is the follow-up that would
 // make it a single source). Promoting them out of the CLI tool card is what
 // stops "Add All Active Models" from drifting away from the picker: anything
 // the picker knows from runtime data (no-auth free providers, user aliases,
@@ -244,7 +244,7 @@ export function buildModelGroups({
         };
       }
     } else if (isCustomProvider) {
-      // Custom (openai/anthropic-compatible) providers are LLM-only — skip for typed media kinds
+      // Custom (openai/anthropic-compatible) providers are LLM-only, skip for typed media kinds
       if (kindFilter && TYPED_KINDS.has(kindFilter)) return;
       // Find connection object to get prefix synchronously without waiting for providerNodesSafe fetch
       const connection = filteredActiveProviders.find(p => p.provider === providerId) || effectiveConnections.find(p => p.provider === providerId);

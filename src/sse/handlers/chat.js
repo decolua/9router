@@ -620,7 +620,7 @@ async function handleSingleModelChat(body, modelStr, clientRawRequest = null, re
       lastStatus = result.status;
       lastHeaders = upstreamResponseHeaders(result.response?.headers);
       if (Date.now() >= fallbackDeadlineMs) {
-        log.warn("FALLBACK", `⏱ fallback budget spent for ${provider}/${model} after ${excludeConnectionIds.size} accounts — returning last error`);
+        log.warn("FALLBACK", `⏱ fallback budget spent for ${provider}/${model} after ${excludeConnectionIds.size} accounts, returning last error`);
         return result.response;
       }
       continue;
@@ -642,7 +642,7 @@ async function handleSingleModelChat(body, modelStr, clientRawRequest = null, re
       // reference to it: past the caller's deadline every further proxy answers
       // the same spent-quota 429 into a void, so hand back the last error now.
       if (Date.now() >= fallbackDeadlineMs) {
-        log.warn("FALLBACK", `⏱ fallback budget spent for ${provider}/${model} after ${excludeConnectionIds.size} accounts — returning last error`);
+        log.warn("FALLBACK", `⏱ fallback budget spent for ${provider}/${model} after ${excludeConnectionIds.size} accounts, returning last error`);
         return result.response;
       }
       continue;
@@ -657,7 +657,55 @@ async function handleSingleModelChat(body, modelStr, clientRawRequest = null, re
  * Hide Raw Errors mask, so no branch can leak an upstream message.
  */
 export async function handleChat(request, clientRawRequest = null, options = {}) {
+  const startedAt = Date.now();
+  let rawText = "";
+  let parsedBody = null;
+  try {
+    rawText = await request.clone().text();
+    parsedBody = rawText ? JSON.parse(rawText) : null;
+  } catch { /* non-JSON or unreadable, capture anyway */ }
+
   const response = await _handleChat(request, clientRawRequest, options);
+
+  // Full request debug capture (never throws into routing).
+  try {
+    const { recordRequest, redactHeaders } = await import("@/lib/requestDebug.js");
+    const model = parsedBody?.model || null;
+    const provider = typeof model === "string" && model.includes("/") ? model.split("/")[0] : null;
+    const meta = {
+      provider,
+      model,
+      path: new URL(request.url).pathname,
+      method: request.method,
+      stream: Boolean(parsedBody?.stream),
+      headers: redactHeaders(request.headers),
+      body: parsedBody,
+    };
+    if (response && response.body && /text\/event-stream/i.test(response.headers.get("content-type") || "")) {
+      const [toClient, toDebug] = response.body.tee();
+      (async () => {
+        let acc = "";
+        const reader = toDebug.getReader();
+        const dec = new TextDecoder();
+        try {
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            if (acc.length < 400_000) acc += dec.decode(value, { stream: true });
+          }
+        } catch { /* client cancelled */ }
+        recordRequest({ ...meta, status: response.status, durationMs: Date.now() - startedAt, responseText: acc });
+      })();
+      const headers = new Headers(response.headers);
+      return new Response(toClient, { status: response.status, headers });
+    }
+    let responseText = null;
+    if (response) {
+      try { responseText = await response.clone().text(); } catch { /* streamed clone */ }
+    }
+    recordRequest({ ...meta, status: response?.status, durationMs: Date.now() - startedAt, responseText });
+  } catch { /* debug capture must never break a request */ }
+
   if (!response || response.status < 400) return response;
   const settings = await getSettings();
   return maskHiddenError(response, Boolean(settings?.hideError));

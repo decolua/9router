@@ -221,6 +221,13 @@ export const getPageInfo = (pathname) => {
       icon: "extension",
       breadcrumbs: [],
     };
+  if (pathname.includes("/request-debug"))
+    return {
+      title: "Request Debug",
+      description: "Full request capture, system prompt, messages, headers and response",
+      icon: "bug_report",
+      breadcrumbs: [],
+    };
   if (pathname.includes("/logs") || pathname.includes("/console-log") || pathname.includes("/error-log"))
     return {
       title: "Error & Console Logs",

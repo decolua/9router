@@ -16,8 +16,8 @@ export default function Navigation() {
   const router = useRouter();
 
   return (
-    <header className="fixed inset-x-0 top-3 z-50 px-4">
-      <nav className="lp2-card-high mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 pl-4 pr-3 md:pl-5">
+    <header className="relative z-30 px-4 pt-4">
+      <nav className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 pl-4 pr-3 md:pl-5">
         <button
           type="button"
           onClick={() => router.push("/")}

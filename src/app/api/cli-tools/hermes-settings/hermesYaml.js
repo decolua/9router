@@ -9,11 +9,11 @@
 //   delegation: { ... }         # top-level, subagent model
 //   auxiliary: { <task>: { provider, model, base_url, api_key } }
 
-// Top-level "model:" mapping block — key on its own line, indented children.
+// Top-level "model:" mapping block, key on its own line, indented children.
 // NOTE: does NOT match the scalar sentinel `model: ""` (no newline right after `model:`).
 export const MODEL_BLOCK_RE = /^model:[ \t]*\r?\n((?:[ \t]+.*\r?\n?|[ \t]*\r?\n)*)/m;
 // Single-line form: `model: ""`, `model: ''`, `model:` at EOF. Anchored without indent so
-// only the top-level key matches (`model_aliases:` never does — `:` must follow "model").
+// only the top-level key matches (`model_aliases:` never does, `:` must follow "model").
 export const MODEL_SCALAR_RE = /^model:[ \t]*[^\r\n]*\r?\n?/m;
 // Match top-level "delegation:" block (until next non-indented, non-empty line)
 export const DELEGATION_BLOCK_RE = /^delegation:[ \t]*\r?\n((?:[ \t]+.*\r?\n?|[ \t]*\r?\n)*)/m;
@@ -39,7 +39,7 @@ const parseKeyValues = (body) => {
 };
 
 // Parse current model block back to fields (best-effort, simple key:value).
-// Returns null when there is no mapping block — i.e. unset or the `model: ""` sentinel.
+// Returns null when there is no mapping block, i.e. unset or the `model: ""` sentinel.
 export const parseModelBlock = (yaml) => {
   const match = yaml.match(MODEL_BLOCK_RE);
   if (!match) return null;
@@ -113,7 +113,7 @@ export const removeModelBlock = (yaml) => {
   return yaml;
 };
 
-// .env helpers — upsert/remove single KEY=VALUE line
+// .env helpers, upsert/remove single KEY=VALUE line
 export const upsertEnvVar = (envText, key, value) => {
   const re = new RegExp(`^${key}=.*$`, "m");
   const line = `${key}=${value}`;
@@ -132,7 +132,7 @@ export const has9RouterConfig = (modelCfg) => {
   return modelCfg.provider === "custom" && /localhost|127\.0\.0\.1|0\.0\.0\.0/.test(modelCfg.base_url);
 };
 
-// A block 9router wrote (provider "custom") regardless of endpoint — covers tunnel URLs,
+// A block 9router wrote (provider "custom") regardless of endpoint, covers tunnel URLs,
 // so reset/bulk logic can find them even when base_url is not localhost.
 export const isCustomBlock = (cfg) => cfg?.provider === "custom";
 
@@ -147,11 +147,11 @@ export const isCustomBlock = (cfg) => cfg?.provider === "custom";
 //     enabled: true
 //     provider: "openai"
 //     openai:
-//       model: "groq/whisper-large-v3"   # provider-qualified — 9router routes on it
+//       model: "groq/whisper-large-v3"   # provider-qualified, 9router routes on it
 //       base_url: "http://127.0.0.1:20128/v1"
 //       api_key: ${OPENAI_API_KEY}
 
-// Top-level "stt:" block — same capture shape as delegation. Children are 2-space
+// Top-level "stt:" block, same capture shape as delegation. Children are 2-space
 // indented; the "openai" sub-block carries 4-space fields.
 export const STT_BLOCK_RE = /^stt:[ \t]*\r?\n((?:[ \t]+.*\r?\n?|[ \t]*\r?\n)*)/m;
 const sttSubRe = (name) =>
@@ -161,7 +161,7 @@ const stripYamlQuotes = (value) => value.replace(/^[ \t]*["']|["'][ \t]*$/g, "")
 
 // Current stt wiring back to fields (best-effort, simple key:value). Returns null when
 // there is no top-level stt block. `model`/`base_url`/`api_key` read the "openai" sub-block
-// — the backend our override targets; sibling settings (language, local, ...) are ignored.
+//, the backend our override targets; sibling settings (language, local, ...) are ignored.
 export const parseSttBlock = (yaml) => {
   const match = yaml.match(STT_BLOCK_RE);
   if (!match) return null;
@@ -190,7 +190,7 @@ export const parseSttBlock = (yaml) => {
 };
 
 // The stt wiring this card wrote: openai backend + the profile key reference. The api_key
-// reference is the fingerprint — a user's own OpenAI audio setup keeps their own key (or
+// reference is the fingerprint, a user's own OpenAI audio setup keeps their own key (or
 // none), while ours always points at the OPENAI_API_KEY line we upsert in .env. base_url
 // may be a tunnel URL, so no localhost test here (same reasoning as isCustomBlock).
 export const is9RouterStt = (cfg) =>
@@ -241,7 +241,7 @@ export const upsertStt9Router = (yaml, model, baseUrl) => {
   return yaml.replace(STT_BLOCK_RE, `stt:\n${body}`);
 };
 
-// Drop only the keys the wiring above writes — enabled (only when true, the default),
+// Drop only the keys the wiring above writes, enabled (only when true, the default),
 // provider (only when "openai") and the openai model/base_url/api_key trio. Anything the
 // user owns (language, local, an explicit provider choice) survives. Returns to Hermes'
 // STT autodetect ladder rather than remembering a pre-existing provider: the original

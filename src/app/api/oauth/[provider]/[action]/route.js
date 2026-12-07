@@ -114,7 +114,7 @@ export async function GET(request, { params }) {
     const { searchParams } = new URL(request.url);
 
     if (action === "authorize") {
-      // Amazon Quick: two-hop loopback flow — the "authorize URL" is the
+      // Amazon Quick: two-hop loopback flow, the "authorize URL" is the
       // quick.aws.com/sn discovery page (nonce + callback port embedded);
       // the local proxy handles both hops. redirect_uri is the proxy
       // callback URL returned by start-proxy.
@@ -149,7 +149,7 @@ export async function GET(request, { params }) {
         return NextResponse.json(authData);
       }
 
-      // Xiaomi Desktop: custom ECDH flow — generate keypair, start proxy, return authorize URL
+      // Xiaomi Desktop: custom ECDH flow, generate keypair, start proxy, return authorize URL
       if (provider === "mimo") {
         const { generateKeyPair, buildAuthorizeUrl, getKeyName } = await import("@/lib/oauth/providers/xiaomi-mimo");
         const { publicKey, privateKeyDer } = generateKeyPair();
@@ -290,7 +290,7 @@ export async function GET(request, { params }) {
         const payload = { ...session };
         if (provider === "aq") {
           // Like mimo this does not complete server-side: a done session
-          // must survive until the client POSTs /exchange — that call clears it.
+          // must survive until the client POSTs /exchange, that call clears it.
           // A failed one is cleared here instead.
           if (session.status === "error") {
             clearAwsQuickSession(state);
@@ -300,7 +300,7 @@ export async function GET(request, { params }) {
         }
         if (provider === "mimo") {
           // Unlike the others this does not auto-exchange server-side, so a
-          // finished session must survive until the client POSTs /exchange —
+          // finished session must survive until the client POSTs /exchange,
           // that call clears it. A failed one is cleared here instead.
           if (session.status === "error") {
             clearXiaomiMimoSession(state);
@@ -460,7 +460,7 @@ export async function POST(request, { params }) {
 
     if (action === "register-session") {
       // Register proxy session out of URL query (state) + body (codeVerifier).
-      // Zed's codeVerifier encodes the RSA private key — must stay out of URL/logs.
+      // Zed's codeVerifier encodes the RSA private key, must stay out of URL/logs.
       const searchParams = new URL(request.url).searchParams;
       const state = searchParams.get("state") || body?.state;
       if (!state) return NextResponse.json({ error: "Missing state" }, { status: 400 });
@@ -474,7 +474,7 @@ export async function POST(request, { params }) {
     }
 
     if (action === "paste") {
-      // Amazon Quick paste-back fallback: accepts the browser's final address —
+      // Amazon Quick paste-back fallback: accepts the browser's final address,
       // either the /callback?... hop-1 URL (saves discovery, retry required) or
       // the /?code&state final URL (completes the exchange).
       if (provider !== "aq") {
@@ -506,7 +506,7 @@ export async function POST(request, { params }) {
     if (action === "exchange") {
       const { code, redirectUri, codeVerifier, state, meta, systemId } = body;
 
-      // Xiaomi MiMo: no token exchange needed — the callback already decrypted the sk.
+      // Xiaomi MiMo: no token exchange needed, the callback already decrypted the sk.
       // Just read the session result and create the connection.
       if (provider === "mimo") {
         if (!state) {
@@ -522,13 +522,13 @@ export async function POST(request, { params }) {
         const { uid, accessToken, baseUrl } = session.result;
 
         // Desktop-exclusive Preview models authenticate with the account-session
-        // passToken, which only lives in MiMo Desktop's cookie store — attach it
+        // passToken, which only lives in MiMo Desktop's cookie store, attach it
         // to the connection so those models work right after OAuth.
         let passToken = null;
         try {
           passToken = await readDesktopPassToken();
         } catch {
-          // Desktop not installed / cookie DB locked — preview models stay unavailable.
+          // Desktop not installed / cookie DB locked, preview models stay unavailable.
         }
 
         try {
@@ -569,7 +569,7 @@ export async function POST(request, { params }) {
       }
 
       // Amazon Quick: the proxy (or the paste-back flow) already completed the
-      // two-hop exchange — read the settled session result and create the connection.
+      // two-hop exchange, read the settled session result and create the connection.
       if (provider === "aq") {
         if (!state) {
           return NextResponse.json({ error: "Missing state" }, { status: 400 });
@@ -741,7 +741,7 @@ export async function POST(request, { params }) {
       // /device-code leg sends a PKCE S256 challenge (see noPkceDeviceProviders
       // above), so the granted device code is bound to that challenge. Dropping
       // the verifier on /poll made the exchange fail with "this device code can
-      // no longer be exchanged" AFTER a successful browser login — the OAuth
+      // no longer be exchanged" AFTER a successful browser login, the OAuth
       // device code is single-use, so the failed attempt burned it. They now
       // fall through to the PKCE branch below, which forwards codeVerifier.
       const noPkceProviders = ["github", "kimi", "kimi-coding", "kilocode", "cbcn", "cbai", "glm", "zcode", "gcli", "muse", "nous", "freepi"];
@@ -776,7 +776,7 @@ export async function POST(request, { params }) {
         // createProviderConnection dedupes on email, so a login for an account
         // that is already stored silently updates the existing row. The modal
         // used to hear only {id, provider}, so re-authorising the same GitHub /
-        // Google account looked exactly like nothing happened — and when GitHub
+        // Google account looked exactly like nothing happened, and when GitHub
         // auto-approved the *first* account it looked like the new one failed.
         const previous = await getProviderConnections({ provider: providerId }).catch(() => []);
         const reused = Boolean(
@@ -816,7 +816,7 @@ export async function POST(request, { params }) {
         // Server-side back-off (freepi): seconds the client must wait before
         // polling again. Dropping it makes the poll loop hammer the upstream.
         ...(result.retryAfter ? { retryAfter: result.retryAfter } : {}),
-        // fatal: unrecoverable (e.g. post-exchange failure) — client must stop polling and show it
+        // fatal: unrecoverable (e.g. post-exchange failure), client must stop polling and show it
         ...(result.fatal ? { fatal: true } : {}),
       });
     }

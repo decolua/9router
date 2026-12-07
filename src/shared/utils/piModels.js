@@ -4,7 +4,7 @@
 // entry carries and how they are validated, so both read this module instead of
 // keeping their own copies. Pi's schema (docs/models-configuration.md): `input`
 // is ("text" | "image")[], `reasoning` says whether the model thinks at all, and
-// `thinkingLevelMap` maps a Pi thinking level to the provider value to send —
+// `thinkingLevelMap` maps a Pi thinking level to the provider value to send,
 // `null` marks that level unsupported.
 
 export const PI_PROVIDER_KEY = "9router";
@@ -133,7 +133,7 @@ export const piInputHasImage = (caps) => Array.isArray(caps?.input) && caps.inpu
  * `xhigh` / `max` become reachable and unsupported levels are marked null. When
  * thinking is off the entry carries `{}`: an empty map is schema-valid if it ever
  * reaches the file, and the settings route reads it as "drop the stored map". It
- * must never be `null` — Pi's ThinkingLevelMapSchema is an object, so a null map
+ * must never be `null`, Pi's ThinkingLevelMapSchema is an object, so a null map
  * invalidates the whole models.json and Pi then reports every provider in it as
  * unknown.
  */

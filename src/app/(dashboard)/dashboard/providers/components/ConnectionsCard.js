@@ -27,7 +27,7 @@ function CooldownTimer({ until }) {
 
   if (!remaining) return null;
   return (
-    <span className="inline-flex items-center gap-1 text-xs text-orange-500 font-mono">
+    <span className="inline-flex items-center gap-1 text-xs text-[#9ba3b1] font-mono">
       <span className="material-symbols-outlined text-[13px] leading-none">event_upcoming</span>
       {remaining}
     </span>

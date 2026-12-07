@@ -5,7 +5,7 @@ import PropTypes from "prop-types";
 import { Button, Modal } from "@/shared/components";
 import { translate } from "@/i18n/runtime";
 
-// Client mirror of open-sse/services/webLoginConfig.js keys — the server list
+// Client mirror of open-sse/services/webLoginConfig.js keys, the server list
 // stays authoritative (POST rejects anything not configured there).
 export const WEB_LOGIN_PROVIDERS = new Set([
   "gw",
@@ -41,7 +41,7 @@ const STAGES = [
  * "Login via browser" for web-cookie providers: opens a HEADED Chrome window
  * on a SHARED browser profile (one Google login serves every provider via
  * "Continue with Google"), polls the capture session and auto-creates the
- * connection. No cookie ever reaches this component — only status.
+ * connection. No cookie ever reaches this component, only status.
  */
 export default function WebLoginButton({ providerId, onConnected, size = "sm" }) {
   const [open, setOpen] = useState(false);
@@ -108,7 +108,7 @@ export default function WebLoginButton({ providerId, onConnected, size = "sm" })
           setPhase("success");
           setMessage(data.email ? `${translate("Signed in as")} ${data.email}` : "Connection saved");
           if (typeof onConnected === "function") onConnected();
-          // Let the "signed in" line register, then close itself — the user has
+          // Let the "signed in" line register, then close itself, the user has
           // no action left to take in this dialog.
           closeTimerRef.current = setTimeout(() => {
             setOpen(false);
@@ -122,7 +122,7 @@ export default function WebLoginButton({ providerId, onConnected, size = "sm" })
           setPhase((prev) => (prev === "opening" ? "waiting" : prev));
         }
       } catch {
-        // transient network hiccup — keep polling
+        // transient network hiccup, keep polling
       }
     }, 2000);
   }, [providerId, onConnected, stopPolling]);

@@ -26,7 +26,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getErrorCode, getRelativeTime } from "@/shared/utils";
 import { useNotificationStore } from "@/store/notificationStore";
-import { useHeaderSearchStore } from "@/store/headerSearchStore";
 import { useTaskStore } from "@/store/taskStore";
 import ModelAvailabilityBadge from "./components/ModelAvailabilityBadge";
 import AddCompatibleModal from "./components/AddCompatibleModal";
@@ -122,14 +121,8 @@ export default function ProvidersPage() {
   const [togglingCliMode, setTogglingCliMode] = useState(false);
   const [laneBannerOpen, setLaneBannerOpen] = useState(false);
   const notify = useNotificationStore();
-  const searchQuery = useHeaderSearchStore((s) => s.query);
-  const registerSearch = useHeaderSearchStore((s) => s.register);
-  const unregisterSearch = useHeaderSearchStore((s) => s.unregister);
+  const [searchQuery, setSearchQuery] = useState("");
 
-  useEffect(() => {
-    registerSearch("Search providers...");
-    return () => unregisterSearch();
-  }, [registerSearch, unregisterSearch]);
 
   const matchSearch = (name) => {
     if (!searchQuery.trim()) return true;
@@ -344,7 +337,7 @@ export default function ProvidersPage() {
     .map((node) => ({
       id: node.id,
       name: node.name || "Anthropic Compatible",
-      color: "#D97757",
+      color: "#9ba3b1",
       textIcon: "AC",
       logo: node.logo,
     }))
@@ -374,6 +367,7 @@ export default function ProvidersPage() {
     Object.entries(OAUTH_PROVIDERS).filter(
       ([key, info]) =>
         !info.hidden &&
+        (info.serviceKinds ?? ["llm"]).includes("llm") &&
         matchSearch(info.name) &&
         matchStatus(getProviderStats(key, dualAuthTypes(info, key)), info.noAuth),
     ),
@@ -382,6 +376,7 @@ export default function ProvidersPage() {
   const unauthEntries = Object.entries(UNAUTH_PROVIDERS).filter(
     ([key, info]) =>
       !info.hidden &&
+      (info.serviceKinds ?? ["llm"]).includes("llm") &&
       matchSearch(info.name) &&
       matchStatus(getProviderStats(key, dualAuthTypes(info, key)), info.noAuth),
   );
@@ -389,6 +384,7 @@ export default function ProvidersPage() {
     .filter(
       ([key, info]) =>
         !info.hidden &&
+        (info.serviceKinds ?? ["llm"]).includes("llm") &&
         matchSearch(info.name) &&
         matchStatus(getProviderStats(key, ["cookie", "apikey"])),
     );
@@ -504,9 +500,9 @@ export default function ProvidersPage() {
         </div>
         {compatibleProviders.length === 0 &&
         anthropicCompatibleProviders.length === 0 ? (
-          <div className="flex items-center justify-center gap-2 py-2 border border-dashed border-border rounded-xl text-text-muted text-sm">
-            <span className="material-symbols-outlined text-[18px]">extension_off</span>
-            <span>No custom providers - use buttons above to add OpenAI/Anthropic/MoonshotAI compatible endpoints</span>
+          <div className="flex flex-col items-center justify-center gap-2 px-4 py-4 border border-dashed border-border rounded-xl text-text-muted text-sm text-center">
+            <span className="material-symbols-outlined text-[22px]">extension_off</span>
+            <span className="max-w-md text-center">No custom providers - use buttons above to add OpenAI/Anthropic/MoonshotAI compatible endpoints</span>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-3">
@@ -530,6 +526,31 @@ export default function ProvidersPage() {
 
         </aside>
         <main className="flex min-w-0 flex-col gap-6">
+      <div className="neo-panel ml-auto w-full rounded-[var(--r-card)] bg-surface p-3 shadow-[var(--elev-1)] sm:max-w-xs">
+        <div className="md-search-shell relative w-full">
+          <span className="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-text-muted">
+            manage_search
+          </span>
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search providers..."
+            aria-label="Search providers"
+            className="md-search-bare w-full pl-10 pr-9 text-sm text-text-main"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              aria-label="Clear search"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-text-muted transition-colors hover:text-text-main"
+            >
+              <span className="material-symbols-outlined text-[16px]">close_small</span>
+            </button>
+          )}
+        </div>
+      </div>
       {/* OAuth Providers */}
       {oauthEntries.length > 0 && (
       <div className="flex flex-col gap-4">
@@ -830,7 +851,7 @@ function ProviderCard({ providerId, provider, stats, authType, onToggle, opencod
     free: "bg-green-500",
     oauth: "bg-blue-500",
     apikey: "bg-amber-500",
-    compatible: "bg-orange-500",
+    compatible: "bg-[#9ba3b1]",
   };
   const dotLabels = {
     free: "Free",
@@ -990,7 +1011,7 @@ function ApiKeyProviderCard({
     free: "bg-green-500",
     oauth: "bg-blue-500",
     apikey: "bg-amber-500",
-    compatible: "bg-orange-500",
+    compatible: "bg-[#9ba3b1]",
   };
   const dotLabels = {
     free: "Free",

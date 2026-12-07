@@ -5,7 +5,7 @@
  *  - better-sqlite3 rejects it outright: "TypeError: String contains null byte"
  *  - node:sqlite accepts it and silently keeps only the prefix before the NUL
  *
- * Telemetry routinely carries values that can contain one — a model id or
+ * Telemetry routinely carries values that can contain one, a model id or
  * endpoint taken straight from the request, raw bytes out of a tool result, a
  * diff, decompiled output. The first case aborts the write (and with it the
  * background flush worker), the second loses data with no trace at all.
@@ -14,7 +14,7 @@
  * columns need no special handling: JSON.stringify escapes control characters,
  * so a serialised payload never carries a literal NUL.
  *
- * Non-string values pass through untouched — numbers, null and undefined are
+ * Non-string values pass through untouched, numbers, null and undefined are
  * not text, and Buffers / TypedArrays are bound as BLOBs, which have an
  * explicit length and store binary fine.
  *

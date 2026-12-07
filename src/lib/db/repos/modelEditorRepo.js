@@ -52,6 +52,7 @@ function toModel(callName, value) {
   // Free-form label this model claims in a model listing. Never derived from the
   // target, so a studio model can present itself as whatever the owner wants.
   ownedBy: (typeof value.ownedBy === "string" ? value.ownedBy.trim() : "") || "",
+  group: (typeof value.group === "string" ? value.group.trim() : "") || "",
   targetModel: target,
    targetLabel: (value.targetLabel || value.targetModel || "").trim() || target,
   provider: target.slice(0, firstSlash),
@@ -72,6 +73,7 @@ function toComboTargetModel(callName, value, target) {
   callName,
   displayName: (value.displayName || "").trim() || callName,
   ownedBy: (typeof value.ownedBy === "string" ? value.ownedBy.trim() : "") || "",
+  group: (typeof value.group === "string" ? value.group.trim() : "") || "",
   targetModel: target,
    targetLabel: (value.targetLabel || value.targetModel || "").trim() || target,
   provider: "combo",
@@ -126,11 +128,12 @@ export async function getStudioModel(callName) {
   return value ? toModel(name, value) : null;
 }
 
-export async function setStudioModel({ callName, displayName, ownedBy, targetModel, targetLabel, contextWindow, systemPrompt, inputMultiplier, outputMultiplier, antiProbe }) {
+export async function setStudioModel({ callName, displayName, ownedBy, group, targetModel, targetLabel, contextWindow, systemPrompt, inputMultiplier, outputMultiplier, antiProbe }) {
   const payload = {
   callName,
   displayName: (displayName || "").trim(),
   ownedBy: (ownedBy || "").trim(),
+  group: (group || "").trim(),
   targetModel: (targetModel || "").trim(),
    targetLabel: (targetLabel || targetModel || "").trim(),
   contextWindow: Number(contextWindow) || 0,

@@ -36,6 +36,7 @@ const BULK_FIELDS = new Set([
   "expiresAt",
   "systemPrompt",
   "permissions",
+  "group",
 ]);
 
 function normalizePatch(patch) {

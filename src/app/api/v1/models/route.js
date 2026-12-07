@@ -291,7 +291,7 @@ function readCallerApiKey(request) {
 // Drop a routing prefix (`alias/upstream-id` stored in enabledModels or aliases)
 // so the published id is `alias/upstream-id` once. LLMTR's own catalog ids are
 // `llmtr/<name>` (one segment after the vendor). That first `llmtr/` is the
-// upstream id, not a route prefix — unwrapping it would publish `llmtr/qwen3-8-27b`
+// upstream id, not a route prefix, unwrapping it would publish `llmtr/qwen3-8-27b`
 // and the chat parser would send `qwen3-8-27b`. Unwrap only a second copy
 // (`llmtr/llmtr/<name>`) or a prefix in front of a namespaced id (`llmtr/qwen/...`).
 function unwrapListedModelId(modelId, outputAlias, staticAlias, providerId) {

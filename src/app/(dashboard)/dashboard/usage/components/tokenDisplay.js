@@ -17,7 +17,7 @@ export function getInputTokens(tokens) {
 
 export function getOutputTokens(tokens) {
   // Translators store usage in either OpenAI field names
-  // (completion_tokens) or Claude field names (output_tokens) — issue #3890.
+  // (completion_tokens) or Claude field names (output_tokens), issue #3890.
   return tokens?.completion_tokens || tokens?.output_tokens || 0;
 }
 

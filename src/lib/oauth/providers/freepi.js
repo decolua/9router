@@ -22,7 +22,7 @@ const handleEmail = (handle) => (handle ? `${handle}@github` : undefined);
  * 403 {"code":"consent_required"} and the device session can never be
  * exchanged. Swallowing a failure here used to leave the user on a spinner for
  * the full device-code lifetime (899s) and then report a bare "Authorization
- * timeout" — the session was already dead before the browser even opened.
+ * timeout", the session was already dead before the browser even opened.
  */
 async function submitConsent(consentUrl, sessionId) {
   let lastError = null;
@@ -48,7 +48,7 @@ async function submitConsent(consentUrl, sessionId) {
       lastError = new Error(
         `FreePI consent not recorded (${res.status}): ${body || "empty response"}`
       );
-      // 4xx is deterministic (bad/expired session) — retrying cannot help.
+      // 4xx is deterministic (bad/expired session), retrying cannot help.
       if (res.status < 500) break;
     } catch (err) {
       lastError = new Error(
@@ -81,7 +81,7 @@ async function fetchJson(url, token, timeoutMs) {
  * The handle becomes the connection's email (`<handle>@github`), which is also
  * the dedup key createProviderConnection uses for oauth rows. A single hiccup
  * here used to store a row with no email, and the next login for the same
- * account could not match it — so every retry grew the pool by one duplicate
+ * account could not match it, so every retry grew the pool by one duplicate
  * entry (same account, same 1-concurrency limit, half the requests throttled).
  */
 /**
@@ -118,7 +118,7 @@ async function resolveIdentity(token) {
       return await fetchJson(`${FREEPI_API_BASE}/me/stats`, token, IDENTITY_TIMEOUT_MS);
     } catch (err) {
       lastError = err;
-      // 401/403 is the token itself being rejected — /me answers the same.
+      // 401/403 is the token itself being rejected, /me answers the same.
       if (err.status === 401 || err.status === 403) return null;
       if (attempt < IDENTITY_ATTEMPTS) {
         await new Promise((r) => setTimeout(r, IDENTITY_RETRY_DELAY_MS));
@@ -231,7 +231,7 @@ const freepi = {
       };
     }
 
-    // FreePI reports failures as {code, message} — 403 consent_required,
+    // FreePI reports failures as {code, message}, 403 consent_required,
     // 404 not_found ("unknown session", i.e. the device code expired), 429
     // rate_limited. The generic poll wrapper only understands the OAuth field
     // names, so an unmapped body reads as "no error, keep polling" and the UI

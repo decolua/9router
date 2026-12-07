@@ -1,3 +1,34 @@
+# 2026-12-06 · 14 changes
+
+## Features
+- **Request Debug**: new full request capture page under Debug
+  - every chat/completions call routed through 9router is recorded with redacted inbound headers, complete body (system prompt, messages, tools, sampling params) and upstream response, streams included
+  - entries persist to data/request-debug.ndjson (ring of 60) and survive restarts; GET/DELETE /api/request-debug plus per-entry detail route
+  - system prompt, messages and response render truncated with an ellipsis, with Copy full and Download .md actions for the complete payload
+- **Groups**: create, rename and delete groups directly from the chip bar in Access Keys and Model Studio
+  - type a name and press Enter or Add, no dialog and no detour through a key or model
+  - long-press or right-click a chip for Rename / Delete; deleting a group keeps its keys and models and only clears the membership
+  - new keys and new custom models default to the group that is currently selected; Model Studio cards label membership as "Group: X"
+- **Providers**: every provider page shows an explanatory banner, composed from its own notice, cookie guide or auth hint, so no page is left without instructions
+- **Model Lab**: the snippet card starts collapsed and opens from a Show snippet button
+- **Search**: one shell on every menu (38px, radius 12, translucent fill, focus ring in grey); Model Studio and Model Routes search boxes are 300px and right aligned, logs use a 320px shell
+
+## Fixes
+- **Welcome**: rebuilt as a single glass card (rgba fill, 22px blur, 24px radius) with a flat header, no clip path, no texture and no square shadow
+- **Theme**: removed every remaining orange accent, including brand hover gradients, the login submit hover, the auth eyebrow, close buttons, CLI tool accents and provider marks; pressed states no longer tint at all
+- **Theme**: card hover no longer changes tone, tap highlight is transparent app wide
+- **Loading**: skeletons use the glass card recipe with grey bars instead of white boxes; the login boot screen and limited-access screen no longer use the pale green background, and theme-color moved to #0b0d12
+- **Usage**: Activity heatmap removed from the dashboard overview
+- **Dashboard**: API key sessions see Overview only in Usage, the tab rail is hidden
+- **Assets**: added the missing FreePI Search logo
+- **Copy**: replaced every em dash in the UI with a comma
+
+## Internal
+- **Chat**: handleChat now tees streaming responses into the debug recorder without changing what the client receives
+- **Build**: removed the stale .next-mocha build directory that Tailwind was still scanning for colours
+
+---
+
 # 2026-12-04 · 1 change
 
 ## Internal

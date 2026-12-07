@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
+import { buildProviderNotice } from "@/shared/constants/providerNotices";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -52,6 +53,7 @@ export default function ProviderDetailPage() {
   const isOpenCode = providerId === "opencode";
   const { getCaps } = useModelCaps();
   const [connections, setConnections] = useState([]);
+  const [showQuickRequest, setShowQuickRequest] = useState(false);
   const [loading, setLoading] = useState(true);
   // Snippet host for this instance. Empty during SSR, filled on the client so the
   // copy-paste cURL always targets this router, never the upstream provider.
@@ -198,7 +200,7 @@ export default function ProviderDetailPage() {
         id: providerNode.id,
         brand: providerNode.brand,
         name: providerNode.name || (providerNode.type === "anthropic-compatible" ? "Anthropic Compatible" : "OpenAI Compatible"),
-        color: providerNode.type === "anthropic-compatible" ? "#D97757" : "#10A37F",
+        color: providerNode.type === "anthropic-compatible" ? "#9ba3b1" : "#10A37F",
         textIcon: providerNode.type === "anthropic-compatible" ? "AC" : "OC",
         apiType: providerNode.apiType,
         baseUrl: providerNode.baseUrl,
@@ -426,7 +428,7 @@ export default function ProviderDetailPage() {
             .catch(() => {});
         }, 2000);
       } else if (data.verifyRequired) {
-        // Aliyun NoCaptcha can only be completed inside the ZCode app — store
+        // Aliyun NoCaptcha can only be completed inside the ZCode app, store
         // the verify links and show the verify panel. Auto-opening from an
         // async handler gets blocked by popup blockers, so the panel button
         // carries the real user gesture.
@@ -1674,6 +1676,7 @@ export default function ProviderDetailPage() {
     : providerNode?.apiType === "responses"
       ? `{"model":"${snippetModel}","input":"ping"}`
       : `{"model":"${snippetModel}","messages":[{"role":"user","content":"ping"}]}`;
+  const providerNoticeText = buildProviderNotice(providerId, providerInfo, "");
   const endpointSnippet = [
     `curl -X POST ${endpointUrl}`,
     `  -H "Authorization: Bearer ***"`,
@@ -1757,6 +1760,13 @@ export default function ProviderDetailPage() {
           )}
         </div>
       </header>
+      {providerNoticeText && !providerInfo?.deprecated && (
+        <div className="mb-3 flex items-start gap-2 rounded-lg border border-blue-500/30 bg-blue-500/10 px-3 py-2">
+          <span className="material-symbols-outlined text-[16px] text-blue-500 shrink-0">help</span>
+          <p className="min-w-0 flex-1 text-xs leading-relaxed text-info">{providerNoticeText}</p>
+        </div>
+      )}
+
 
       <nav className="pc-tabs">
         <a className="pc-tab" href="#pc-connections">
@@ -1782,7 +1792,7 @@ export default function ProviderDetailPage() {
             <dl className="m-0">
               <div className="pc-kv"><dt>ID</dt><dd>{providerId}</dd></div>
               <div className="pc-kv"><dt>Auth</dt><dd>{providerInfo.authType || "apiKey"}</dd></div>
-              <div className="pc-kv"><dt>Category</dt><dd className="capitalize">{providerInfo.category || "—"}</dd></div>
+              <div className="pc-kv"><dt>Category</dt><dd className="capitalize">{providerInfo.category || ","}</dd></div>
               <div className="pc-kv"><dt>Models</dt><dd>{consoleModelTotal}</dd></div>
               <div className="pc-kv"><dt>Live</dt><dd>{connections.length}</dd></div>
             </dl>
@@ -1792,18 +1802,30 @@ export default function ProviderDetailPage() {
             <div className="pc-card-head">
               <span className="material-symbols-outlined text-[13px]">terminal</span> Quick Request
             </div>
-            <code className="pc-code">{endpointSnippet}</code>
             <button
               type="button"
-              className="pc-tab mt-2 w-full justify-center"
-              onClick={() => {
-                if (typeof navigator !== "undefined" && navigator.clipboard) {
-                  navigator.clipboard.writeText(endpointSnippet).catch(() => {});
-                }
-              }}
+              className="pc-tab w-full justify-center"
+              onClick={() => setShowQuickRequest((v) => !v)}
             >
-              <span className="material-symbols-outlined text-[13px]">content_copy</span> Copy cURL
+              <span className="material-symbols-outlined text-[13px]">{showQuickRequest ? "visibility_off" : "visibility"}</span>
+              {showQuickRequest ? "Hide cURL" : "Show cURL"}
             </button>
+            {showQuickRequest && (
+              <>
+                <code className="pc-code mt-2">{endpointSnippet}</code>
+                <button
+                  type="button"
+                  className="pc-tab mt-2 w-full justify-center"
+                  onClick={() => {
+                    if (typeof navigator !== "undefined" && navigator.clipboard) {
+                      navigator.clipboard.writeText(endpointSnippet).catch(() => {});
+                    }
+                  }}
+                >
+                  <span className="material-symbols-outlined text-[13px]">content_copy</span> Copy cURL
+                </button>
+              </>
+            )}
           </div>
 
           <div className="pc-card">

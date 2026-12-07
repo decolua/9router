@@ -97,6 +97,7 @@ export const TABLES = {
       systemPrompt: "TEXT DEFAULT ''",
       permissions: "TEXT DEFAULT ''",
       createdBy: "TEXT DEFAULT ''",
+      keyGroup: "TEXT DEFAULT ''",
       // One key is bounded by exactly one kind of budget: tokens, money, or requests.
       // Three caps can be stored at once (a key may switch later without losing the
       // other numbers) but only the selected one is enforced, so a key can never be

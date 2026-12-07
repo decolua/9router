@@ -32,7 +32,7 @@ export default function Avatar({
     if (!name) return "bg-primary";
     const colors = [
       "bg-red-500",
-      "bg-orange-500",
+      "bg-[#9ba3b1]",
       "bg-amber-500",
       "bg-yellow-500",
       "bg-lime-500",

@@ -13,7 +13,7 @@ import { useNotificationStore } from "@/store/notificationStore";
 
 const STATUS_CONFIG = {
   available: { icon: "task_alt", color: "#22c55e", label: "Available" },
-  cooldown: { icon: "event_upcoming", color: "#f59e0b", label: "Cooldown" },
+  cooldown: { icon: "event_upcoming", color: "#9ba3b1", label: "Cooldown" },
   unavailable: { icon: "error_outline", color: "#ef4444", label: "Unavailable" },
   unknown: { icon: "help_outline", color: "#6b7280", label: "Unknown" },
 };

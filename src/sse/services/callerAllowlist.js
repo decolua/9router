@@ -5,9 +5,9 @@
 // restrict who may enumerate the catalog without restricting inference.
 //
 // Settings (`settings` row, JSON blob):
-//   modelListAllowlist: string[]  — API keys (or apiKey ids/names) allowed to list
+//   modelListAllowlist: string[], API keys (or apiKey ids/names) allowed to list
 //                                   models. Empty/absent = everyone (historical).
-//   modelListAllowlistEnforce: bool — when true, non-listed callers get 403
+//   modelListAllowlistEnforce: bool, when true, non-listed callers get 403
 //                                   instead of the catalog being trimmed.
 //
 // Keys are matched on the resolved apiKey record when available, else on the raw

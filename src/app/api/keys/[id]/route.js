@@ -81,6 +81,7 @@ export async function PUT(request, { params }) {
     if (body.usedTokens !== undefined) updateData.usedTokens = Number(body.usedTokens);
     if (body.lastResetAt !== undefined) updateData.lastResetAt = body.lastResetAt;
     if (body.systemPrompt !== undefined) updateData.systemPrompt = body.systemPrompt;
+    if (body.group !== undefined) updateData.group = typeof body.group === "string" ? body.group.trim() : "";
 
     // Fields subject to scoping when edited by API key user
     if (body.tokenLimit !== undefined) {

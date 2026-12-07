@@ -2,15 +2,156 @@
 
 import { useState, useEffect } from "react";
 import Modal from "./Modal";
-import Button from "./Button";
 import ChangelogModal from "./ChangelogModal";
 import { GITHUB_CONFIG } from "@/shared/constants/config";
 
-// Welcome sheet, M3 language, purple-only ramp: every surface is a tonal step
-// mixed from --md-primary into the container ladder — no white cards, no grey
-// neutrals, no strokes, no offset shadows. Elevation is the --elev ladder.
-const tone = (pct, base = "var(--md-surface-container)") =>
-  `color-mix(in srgb, var(--md-primary) ${pct}%, ${base})`;
+// Welcome sheet, fully self-contained styling: one solid rounded card, a calm
+// gradient header and a plain ledger body. Inline styles are deliberate, the
+// card must never pick up dashboard card textures or bg utilities again.
+const S = {
+  root: {
+    background: "rgba(17, 20, 29, 0.38)",
+    backgroundColor: "rgba(17, 20, 29, 0.38)",
+    backdropFilter: "blur(22px) saturate(150%)",
+    WebkitBackdropFilter: "blur(22px) saturate(150%)",
+    color: "#e8eaf0",
+    borderRadius: 24,
+    overflow: "hidden",
+    display: "flex",
+    flexDirection: "column",
+    boxShadow: "inset 0 1px 0 rgba(255,255,255,0.06)",
+  },
+  header: {
+    position: "relative",
+    padding: "30px 28px 24px",
+    background: "transparent",
+    borderBottom: "1px solid rgba(255,255,255,0.07)",
+  },
+  kicker: {
+    margin: 0,
+    fontSize: 10,
+    fontWeight: 700,
+    letterSpacing: "0.18em",
+    color: "#9ba3b1",
+  },
+  title: {
+    margin: "8px 0 0",
+    fontSize: 26,
+    lineHeight: 1.2,
+    fontWeight: 700,
+    color: "#f2f4f8",
+  },
+  sub: {
+    margin: "10px 0 0",
+    fontSize: 13,
+    lineHeight: 1.6,
+    color: "#a7adb6",
+    maxWidth: 420,
+  },
+  close: {
+    position: "absolute",
+    top: 14,
+    right: 14,
+    width: 32,
+    height: 32,
+    display: "grid",
+    placeItems: "center",
+    borderRadius: 999,
+    border: 0,
+    background: "rgba(255,255,255,0.06)",
+    color: "#c8cdd6",
+    cursor: "pointer",
+  },
+  body: {
+    padding: "22px 28px 26px",
+    display: "flex",
+    flexDirection: "column",
+    gap: 20,
+  },
+  sectionLabel: {
+    margin: "0 0 8px",
+    fontSize: 10,
+    fontWeight: 700,
+    letterSpacing: "0.14em",
+    textTransform: "uppercase",
+    color: "#7f8794",
+  },
+  stepRow: {
+    display: "flex",
+    gap: 12,
+    padding: "10px 0",
+    borderBottom: "1px solid rgba(255,255,255,0.05)",
+  },
+  stepBadge: {
+    width: 28,
+    height: 28,
+    flex: "0 0 28px",
+    display: "grid",
+    placeItems: "center",
+    borderRadius: 999,
+    background: "rgba(155,163,177,0.14)",
+    color: "#c8cdd6",
+    fontSize: 11,
+    fontWeight: 700,
+    fontVariantNumeric: "tabular-nums",
+  },
+  stepTitle: { margin: 0, fontSize: 13, fontWeight: 600, color: "#e8eaf0" },
+  stepBody: { margin: "2px 0 0", fontSize: 12, color: "#9aa1ac", lineHeight: 1.5 },
+  chipRow: { display: "flex", flexWrap: "wrap", gap: 6 },
+  trait: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 5,
+    padding: "5px 10px",
+    borderRadius: 999,
+    background: "rgba(155,163,177,0.10)",
+    color: "#c2c8d2",
+    fontSize: 11,
+    fontWeight: 500,
+  },
+  provider: {
+    padding: "4px 9px",
+    borderRadius: 999,
+    background: "rgba(255,255,255,0.05)",
+    color: "#9aa1ac",
+    fontSize: 11,
+  },
+  actions: { display: "flex", flexDirection: "column", gap: 8, marginTop: 2 },
+  primary: {
+    height: 44,
+    borderRadius: 12,
+    border: 0,
+    background: "linear-gradient(180deg, #aeb6c4 0%, #9ba3b1 100%)",
+    color: "#10131b",
+    fontSize: 13,
+    fontWeight: 700,
+    cursor: "pointer",
+  },
+  secondary: {
+    height: 42,
+    borderRadius: 12,
+    border: 0,
+    background: "rgba(255,255,255,0.06)",
+    color: "#e8eaf0",
+    fontSize: 13,
+    fontWeight: 600,
+    cursor: "pointer",
+  },
+  ghost: {
+    height: 40,
+    borderRadius: 12,
+    border: "1px solid rgba(255,255,255,0.10)",
+    background: "transparent",
+    color: "#a7adb6",
+    fontSize: 12,
+    fontWeight: 600,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    textDecoration: "none",
+    cursor: "pointer",
+  },
+};
 
 export default function WelcomeModal() {
   const [isOpen, setIsOpen] = useState(false);
@@ -21,7 +162,6 @@ export default function WelcomeModal() {
       localStorage.removeItem("9router:welcomeNeverShow");
     }
     const justLoggedIn = sessionStorage.getItem("9router:justLoggedIn") === "true";
-
     if (!justLoggedIn) {
       setIsOpen(false);
     } else {
@@ -34,42 +174,21 @@ export default function WelcomeModal() {
 
   if (!isOpen && !changelogOpen) return null;
 
-  const capabilities = [
-    {
-      icon: "conversion_path",
-      title: "One endpoint",
-      body: "Every provider answers the same OpenAI-compatible API on /v1.",
-    },
-    {
-      icon: "alt_route",
-      title: "Routes & combos",
-      body: "Pin a model to one connection, or chain fallbacks that fail over.",
-    },
-    {
-      icon: "key",
-      title: "Keys & limits",
-      body: "Scoped keys per client, spend caps, instant revoke.",
-    },
+  const steps = [
+    { n: "01", title: "Connect a provider", body: "Providers → account or API key." },
+    { n: "02", title: "Choose a route", body: "A default model, or a combo with fallbacks." },
+    { n: "03", title: "Point your client", body: "Base URL and key from Endpoint & Keys." },
   ];
 
-  const steps = [
-    { n: "1", title: "Add a provider", body: "Providers → connect an account or key." },
-    { n: "2", title: "Pick a route", body: "Set a default model or build a combo." },
-    { n: "3", title: "Point a client", body: "Base URL + a key from Endpoint & Keys." },
+  const traits = [
+    { icon: "bolt", label: "OpenAI-compatible" },
+    { icon: "shield", label: "Keys & spend caps" },
+    { icon: "call_split", label: "Auto failover" },
   ];
 
   const providers = [
-    "Anthropic",
-    "OpenAI",
-    "Gemini",
-    "Vertex",
-    "xAI",
-    "DeepSeek",
-    "Groq",
-    "Mistral",
-    "Cerebras",
-    "OpenRouter",
-    "Ollama",
+    "Anthropic", "OpenAI", "Gemini", "Vertex", "xAI", "DeepSeek",
+    "Groq", "Mistral", "Cerebras", "OpenRouter", "Ollama",
   ];
 
   return (
@@ -82,124 +201,83 @@ export default function WelcomeModal() {
         showTrafficLights={false}
         size="xl"
         footer={null}
-        className="!max-h-[90vh] overflow-hidden !rounded-[28px] shadow-[var(--elev-3)]"
+        className="!max-h-[92vh] overflow-hidden !rounded-[24px] !border-0 !shadow-none"
       >
-        <div
-          className="-mx-4 -mt-4 -mb-6 overflow-x-hidden sm:-mx-6 sm:-mt-6"
-          style={{ backgroundColor: tone(4, "var(--md-surface-container-low)") }}
-        >
-          {/* Slim chrome row — close affordance only, no masthead card */}
-          <div className="flex items-center justify-end px-3 pt-3">
-            <button
-              type="button"
-              onClick={handleClose}
-              aria-label="Close welcome"
-              className="chrome-focus flex size-9 items-center justify-center rounded-full text-[var(--md-on-surface)]/70 transition-colors hover:bg-black/5 hover:text-[var(--md-on-surface)]"
-            >
+        <div style={S.root}>
+          <div style={S.header}>
+            <button type="button" onClick={handleClose} aria-label="Close welcome" style={S.close}>
               <span className="material-symbols-outlined text-[18px] leading-none">close</span>
             </button>
+            <p style={S.kicker}>WELCOME TO 9ROUTER</p>
+            <h1 style={S.title}>Every model. One front door.</h1>
+            <p style={S.sub}>
+              Your keys stay yours. Clients talk to a single OpenAI-compatible URL and the
+              router picks the connection that still answers.
+            </p>
           </div>
 
-          <div className="px-5 pb-6 pt-2 sm:px-7">
-            {/* Capability tiles */}
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-              {capabilities.map((item) => (
-                <div
-                  key={item.title}
-                  className="flex flex-col rounded-[16px] p-3.5 shadow-[var(--elev-1)]"
-                  style={{ backgroundColor: tone(7) }}
-                >
-                  <span className="flex size-9 items-center justify-center rounded-full bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)]">
-                    <span className="material-symbols-outlined text-[19px] leading-none">{item.icon}</span>
-                  </span>
-                  <p className="mt-2.5 text-[13px] font-semibold leading-tight text-[var(--md-on-surface)]">
-                    {item.title}
-                  </p>
-                  <p className="mt-1 text-[11.5px] leading-[1.45] text-[var(--md-on-surface-variant)]">
-                    {item.body}
-                  </p>
-                </div>
-              ))}
-            </div>
-
-            {/* First moves */}
-            <p className="mt-5 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--md-primary)]">
-              First three moves
-            </p>
-            <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
-              {steps.map((step) => (
-                <div
-                  key={step.n}
-                  className="rounded-[16px] px-3.5 py-3"
-                  style={{ backgroundColor: tone(13) }}
-                >
-                  <span
-                    className="flex size-6 items-center justify-center rounded-full font-mono text-[11px] font-semibold leading-none text-[var(--md-on-primary-container)]"
-                    style={{ backgroundColor: tone(26, "var(--md-surface-container-highest)") }}
+          <div style={S.body}>
+            <div>
+              <p style={S.sectionLabel}>Getting started</p>
+              <div>
+                {steps.map((step, i) => (
+                  <div
+                    key={step.n}
+                    style={{ ...S.stepRow, ...(i === steps.length - 1 ? { borderBottom: "none", paddingBottom: 0 } : null) }}
                   >
-                    {step.n}
+                    <span style={S.stepBadge}>{step.n}</span>
+                    <div>
+                      <p style={S.stepTitle}>{step.title}</p>
+                      <p style={S.stepBody}>{step.body}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <p style={S.sectionLabel}>Built in</p>
+              <div style={S.chipRow}>
+                {traits.map((t) => (
+                  <span key={t.label} style={S.trait}>
+                    <span className="material-symbols-outlined text-[14px] leading-none">{t.icon}</span>
+                    {t.label}
                   </span>
-                  <p className="mt-2 text-[12.5px] font-semibold leading-tight text-[var(--md-on-surface)]">
-                    {step.title}
-                  </p>
-                  <p className="mt-0.5 text-[11px] leading-[1.4] text-[var(--md-on-surface-variant)]">
-                    {step.body}
-                  </p>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
 
-            {/* Provider chips */}
-            <div className="mt-5 flex flex-wrap gap-1.5">
-              {providers.map((provider) => (
-                <span
-                  key={provider}
-                  className="rounded-full px-2.5 py-1 font-mono text-[10px] font-semibold leading-none tracking-[0.02em] text-[var(--md-on-surface-variant)]"
-                  style={{ backgroundColor: tone(9) }}
-                >
-                  {provider}
-                </span>
-              ))}
-              <span
-                className="rounded-full px-2.5 py-1 font-mono text-[10px] font-semibold leading-none text-[var(--md-on-surface-variant)]"
-                style={{ backgroundColor: tone(9) }}
-              >
-                + more
-              </span>
+            <div>
+              <p style={S.sectionLabel}>Providers ready</p>
+              <div style={S.chipRow}>
+                {providers.map((p) => (
+                  <span key={p} style={S.provider}>{p}</span>
+                ))}
+                <span style={S.provider}>+ more</span>
+              </div>
             </div>
 
-            {/* Actions */}
-            <div className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-[1.4fr_1fr]">
-              <Button variant="primary" fullWidth className="!rounded-full whitespace-nowrap" onClick={handleClose}>
-                Open dashboard
-              </Button>
-              <Button
-                variant="secondary"
-                fullWidth
-                className="!rounded-full whitespace-nowrap"
+            <div style={S.actions}>
+              <button type="button" style={S.primary} onClick={handleClose}>
+                Open the dashboard
+              </button>
+              <button
+                type="button"
+                style={S.secondary}
                 onClick={() => {
                   setIsOpen(false);
                   setChangelogOpen(true);
                 }}
               >
                 What changed
-              </Button>
-            </div>
-
-            <div className="mt-3.5 flex items-center justify-between gap-3">
-              <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-[var(--md-on-surface-variant)]/70">
-                MIT · no telemetry
-              </span>
+              </button>
               <a
+                style={S.ghost}
                 href={GITHUB_CONFIG.repoUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex w-fit items-center gap-1.5 rounded-full px-2 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--md-primary)] transition-opacity hover:opacity-75"
               >
-                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                </svg>
-                Star on GitHub
+                GitHub ↗
               </a>
             </div>
           </div>

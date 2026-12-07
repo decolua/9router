@@ -15,7 +15,7 @@ const LOOP_OPTIONS = [
 ];
 
 function formatTime(iso) {
-  if (!iso) return "—";
+  if (!iso) return ",";
   return new Date(iso).toLocaleTimeString([], {
     hour: "2-digit",
     minute: "2-digit",
@@ -306,7 +306,7 @@ export default function AutoHarvesterPage() {
             <div className="divide-y divide-border/50 max-h-80 overflow-y-auto font-mono text-xs">
               {harvestedPools.map((p) => {
                 const locMatch = p.name?.match(/-\[([A-Z]{2})\]$/);
-                const loc = locMatch ? locMatch[1] : (p.loc || "—");
+                const loc = locMatch ? locMatch[1] : (p.loc || ",");
                 const isWorking = p.testStatus === "working";
                 return (
                   <div key={p.id} className="flex items-center justify-between px-3 py-2.5 sm:px-4 hover:bg-surface-2/40 transition-colors">

@@ -1,4 +1,4 @@
-// MiniMax Code (mcode) OAuth device flow — shared factory for the two site
+// MiniMax Code (mcode) OAuth device flow, shared factory for the two site
 // providers (mm = China, mmg = international).
 //
 // The flow is MiniMax Code's own sign-in (client mcode-public, PKCE S256),
@@ -9,7 +9,7 @@
 //   1) POST {account}/oauth2/device/code
 //        client_id, scope, audience, code_challenge, code_challenge_method=S256
 //        → user_code, verification_uri(_complete), device_code (sometimes
-//          absent — MiniMax's variant polls with the user_code instead),
+//          absent, MiniMax's variant polls with the user_code instead),
 //          expiry as expired_in (ms epoch or seconds) or expires_in, interval
 //          (seconds on the standard shape, milliseconds on the user-code one)
 //   2) POST {account}/oauth2/token  (one POST per poll; the dashboard drives)
@@ -141,7 +141,7 @@ export function createMinimaxCodeProvider(site) {
   };
 }
 
-// Site table shared with the registry docs — the llm/agent hosts live in the
+// Site table shared with the registry docs, the llm/agent hosts live in the
 // registry transport; only the OAuth hosts matter here.
 export const MINIMAX_CODE_SITES = {
   cn: { account: "https://account.minimax.cn" },

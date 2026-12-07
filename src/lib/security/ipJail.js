@@ -1,5 +1,5 @@
 // IP jail: block a caller that keeps failing auth, probing paths, or tripping
-// abuse rules — without an operator having to watch the log.
+// abuse rules, without an operator having to watch the log.
 //
 // Strikes are counted in-process per IP with a decay window; a strike threshold
 // writes a row into ipBans (shared, persisted) so every route can cheaply ask

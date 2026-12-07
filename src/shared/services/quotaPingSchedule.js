@@ -2,7 +2,7 @@
 // (or on top of) the reactive "ping right after reset" behaviour.
 //
 // With anchor 09:30, a 5h window and 3 slots/day the schedule is
-// 09:30 / 14:30 / 19:30 local time — the overnight gap is what re-aligns the
+// 09:30 / 14:30 / 19:30 local time, the overnight gap is what re-aligns the
 // next day back onto the 09:30 anchor, since 24h is not a multiple of 5h.
 
 export function getLocalTimezone() {

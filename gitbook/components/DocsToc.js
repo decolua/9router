@@ -46,7 +46,7 @@ export default function DocsToc({ headings, lang = DEFAULT_LANG }) {
                   heading.level === 3 ? "pl-4" : ""
                 } ${
                   activeId === heading.id
-                    ? "text-[#E68A6E] font-medium"
+                    ? "text-[#9ba3b1] font-medium"
                     : "text-gray-600 hover:text-gray-900"
                 }`}
               >

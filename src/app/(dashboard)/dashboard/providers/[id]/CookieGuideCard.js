@@ -38,7 +38,7 @@ export default function CookieGuideCard({ providerId, website }) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1200);
     } catch {
-      /* clipboard blocked — the template is on screen anyway */
+      /* clipboard blocked, the template is on screen anyway */
     }
   };
 
@@ -110,7 +110,7 @@ export default function CookieGuideCard({ providerId, website }) {
             <span className="material-symbols-outlined text-[14px] leading-none text-green-500">auto_awesome</span>
             {canAutoCapture
               ? "Or skip the copy-paste: “Login via Browser” on this page captures these cookies automatically."
-              : "No auto-login for this provider — paste the value manually."}
+              : "No auto-login for this provider, paste the value manually."}
           </div>
         </div>
       )}

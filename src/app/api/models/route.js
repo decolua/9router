@@ -133,7 +133,7 @@ export async function GET() {
     // pure shadow: the real entry wins (and is listed first), but this row would
     // land later with the same routedModel key and the client's last-write-wins
     // map then serves its thinner caps (a pre-registry "add custom model" row
-    // stores {vision, reasoning} only — no contextWindow). Drop the shadow and
+    // stores {vision, reasoning} only, no contextWindow). Drop the shadow and
     // resolve the survivors' provider id, not the UI alias: the capability
     // tables are keyed by provider id, and an alias like `ocg` misses the
     // provider-scoped entries and falls back to the generic patterns.

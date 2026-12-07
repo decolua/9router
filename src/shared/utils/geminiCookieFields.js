@@ -75,7 +75,7 @@ export function composeGeminiCookie({ psid = "", psidts = "", extra = "" } = {})
 /**
  * Rewrite only the named parts of a stored cookie.
  *
- * `undefined` / `""` means "keep what is stored" — the edit form cannot read the
+ * `undefined` / `""` means "keep what is stored", the edit form cannot read the
  * secret back, so a blank field must not wipe a working session. `null` removes
  * PSIDTS, which is the only way to express "I want to drop the timestamp".
  */

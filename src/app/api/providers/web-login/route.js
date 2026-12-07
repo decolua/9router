@@ -8,7 +8,7 @@ import { fetchWebIdentity } from "open-sse/services/webIdentity.js";
 /**
  * Interactive web login: open a headed browser at the provider's login page,
  * let the user log in by hand, harvest cookies/localStorage, auto-create the
- * connection. The cookie itself never travels back to the client — only a
+ * connection. The cookie itself never travels back to the client, only a
  * short preview does.
  */
 

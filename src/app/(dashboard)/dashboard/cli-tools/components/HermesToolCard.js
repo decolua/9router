@@ -166,7 +166,7 @@ export default function HermesToolCard({
       } else {
         setMessage({ type: "error", text: data.error || "Failed to load Hermes settings" });
         if (res.status === 404) {
-          // Profile disappeared (e.g. deleted in another tab) — fall back to default.
+          // Profile disappeared (e.g. deleted in another tab), fall back to default.
           fetchProfiles();
           setActiveProfile("default");
         }
@@ -237,10 +237,10 @@ export default function HermesToolCard({
     }
   };
 
-  // Endpoint + API key across every profile. Each profile keeps its own model — only
+  // Endpoint + API key across every profile. Each profile keeps its own model, only
   // profiles already routed through 9router are refreshed, the rest are reported.
   // The endpoint field mirrors whatever the active profile currently points at, so it can
-  // hold a foreign provider URL (openrouter, ...) — propagating that to every profile would
+  // hold a foreign provider URL (openrouter, ...), propagating that to every profile would
   // be a mistake, hence the known-endpoint guard.
   const handleApplyAll = async () => {
     const endpoint = getEffectiveBaseUrl();

@@ -1,12 +1,12 @@
 // Per-API-key access control for the /v1/* inference keys.
 //
-// Two modes per key: UNRESTRICTED (default — exactly today's behaviour) or
+// Two modes per key: UNRESTRICTED (default, exactly today's behaviour) or
 // RESTRICTED, where the key may call ONLY the combos and models in its allow
 // list. No wildcards, no deny mode. Matching is exact and case-insensitive, on
 // RESOLVED identities, so every spelling that routes to the same target is
 // treated the same and no spelling can route somewhere the list does not name:
 //
-//   * a request that routes as a combo (getComboModels — the lookup routing
+//   * a request that routes as a combo (getComboModels, the lookup routing
 //     itself uses) is allowed iff that combo's name is listed;
 //   * a request that routes to a model is allowed iff its resolved
 //     `providerId/model` equals the resolved `providerId/model` of a listed
@@ -19,7 +19,7 @@
 //
 // An allowed combo grants its members when they are reached THROUGH that combo
 // (the check runs once, on the requested target, before combo expansion). It
-// does not grant calling a member directly by name — that needs its own entry.
+// does not grant calling a member directly by name, that needs its own entry.
 // The check runs before any credential lookup, so a denied request never
 // touches a provider account.
 import { getApiKeyByKey } from "@/lib/db/repos/apiKeysRepo.js";

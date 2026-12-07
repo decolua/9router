@@ -5,14 +5,14 @@
 //   ~/.hermes/profiles/<name>      → named profile
 // Hermes only treats a directory under profiles/ as a profile when it carries one of the
 // identity files below; a bare directory left by logging/cron is ignored (docs: Profiles).
-// Everything is derived from files on disk — no `hermes` subprocess is spawned, so there is
+// Everything is derived from files on disk, no `hermes` subprocess is spawned, so there is
 // no shell interpolation surface at all.
 import fs from "fs/promises";
 import path from "path";
 import os from "os";
 import { parseModelBlock, parseDelegationBlock, parseAuxRoles, has9RouterConfig } from "./hermesYaml.js";
 
-// Profile names become directory names and command aliases — keep them inert.
+// Profile names become directory names and command aliases, keep them inert.
 export const PROFILE_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 export const IDENTITY_FILES = ["config.yaml", ".env", "SOUL.md", "profile.yaml", "auth.json", "state.db"];
 
@@ -76,7 +76,7 @@ const readText = async (file) => {
   }
 };
 
-// `display_name` in profile.yaml — presentation only, the canonical id stays the directory name.
+// `display_name` in profile.yaml, presentation only, the canonical id stays the directory name.
 const parseDisplayName = (yaml) => {
   const m = yaml.match(/^display_name:[ \t]*["']?([^"'\r\n]+)["']?/m);
   return m ? m[1].trim() : null;
@@ -99,7 +99,7 @@ const buildEntry = async (name, dir, isDefault) => {
     alias: isDefault ? null : name,
     model: model?.default || null,
     baseUrl: model?.base_url || null,
-    // Local-endpoint detection only (same rule as the settings GET) — a tunnel endpoint
+    // Local-endpoint detection only (same rule as the settings GET), a tunnel endpoint
     // reports false here and shows up as "other" in the UI, exactly like the default profile.
     has9Router: has9RouterConfig(model) || has9RouterConfig(delegation) || Object.values(auxiliary).some(has9RouterConfig),
   };
@@ -107,7 +107,7 @@ const buildEntry = async (name, dir, isDefault) => {
 
 /**
  * List every Hermes profile on this machine: the default home plus each recognised
- * directory under profiles/. Never throws for a missing install — returns just [default].
+ * directory under profiles/. Never throws for a missing install, returns just [default].
  */
 export const listProfiles = async (root) => {
   const base = getHermesRoot(root);
@@ -129,7 +129,7 @@ export const listProfiles = async (root) => {
 
   for (const name of names) {
     const dir = path.join(base, "profiles", name);
-    if (!(await isProfileHome(dir))) continue; // bare dir — Hermes ignores it too
+    if (!(await isProfileHome(dir))) continue; // bare dir, Hermes ignores it too
     entries.push(await buildEntry(name, dir, false));
   }
   return entries;

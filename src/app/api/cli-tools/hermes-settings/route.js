@@ -37,7 +37,7 @@ const API_KEY_ENV = "OPENAI_API_KEY";
 
 // Profile comes from ?profile= on GET (all-statuses calls GET() with no argument at all,
 // so every reader must tolerate a missing request) and from the JSON body on POST/DELETE.
-// POST/DELETE fall back to the query string — callers reach for either.
+// POST/DELETE fall back to the query string, callers reach for either.
 const getQueryParam = (request, key) => {
   if (!request) return null;
   try {
@@ -72,14 +72,14 @@ const readTextFile = async (file) => {
 const readConfigYaml = (home) => readTextFile(home.configPath);
 const readEnvFile = (home) => readTextFile(home.envPath);
 
-// Named profile homes are created by `hermes profile create` — never by us: a directory
+// Named profile homes are created by `hermes profile create`, never by us: a directory
 // without identity files is not a profile, and we must not fabricate one.
 const writeHomeConfig = async (home, yaml) => {
   if (home.isDefault) await fs.mkdir(home.dir, { recursive: true });
   await fs.writeFile(home.configPath, yaml);
 };
 
-// Only ever upserts the OPENAI_API_KEY line — per-profile .env files also carry bot tokens
+// Only ever upserts the OPENAI_API_KEY line, per-profile .env files also carry bot tokens
 // and messaging-channel credentials that must stay untouched.
 const writeHomeEnv = async (home, apiKey) => {
   if (!apiKey) return;
@@ -195,7 +195,7 @@ export async function POST(request) {
   try {
     const body = await request.json();
     const { baseUrl, apiKey, model, selections, audio } = body;
-    // selections: [{role, model}] — "default" plus any auxiliary/delegation slots.
+    // selections: [{role, model}], "default" plus any auxiliary/delegation slots.
     // Legacy callers (CLI quick setup) send a bare `model` → treat as default role.
     const sel = Array.isArray(selections) && selections.some((s) => s?.role && s?.model)
       ? selections.filter((s) => s?.role && s?.model)
@@ -205,7 +205,7 @@ export async function POST(request) {
       return NextResponse.json({ error: "baseUrl and model are required" }, { status: 400 });
     }
 
-    // audio: { enabled, model } — wire Hermes speech-to-text through 9router's
+    // audio: { enabled, model }, wire Hermes speech-to-text through 9router's
     // /v1/audio/transcriptions. Absent = leave the stt section untouched (legacy CLI
     // callers). enabled:true needs a provider-qualified STT model (9router routes on it);
     // enabled:false removes exactly the wiring this endpoint writes.
@@ -223,14 +223,14 @@ export async function POST(request) {
       return await applyToAllProfiles({ normalizedBaseUrl, apiKey, model: defaultSel?.model });
     }
 
-    // Profile target: JSON body first, then ?profile= — callers reach for either.
+    // Profile target: JSON body first, then ?profile=, callers reach for either.
     const { home, error } = resolveHome(body.profile ?? getProfileParam(request));
     if (error) return NextResponse.json({ error }, { status: 400 });
     if (!home.isDefault && !(await dirExists(home.dir))) {
       return NextResponse.json({ error: `Hermes profile "${home.name}" not found` }, { status: 404 });
     }
 
-    // Update config.yaml — upsert each role block, keep everything else
+    // Update config.yaml, upsert each role block, keep everything else
     let newYaml = await readConfigYaml(home);
     for (const { role, model: roleModel } of sel) {
       if (role === "default") {
@@ -245,14 +245,14 @@ export async function POST(request) {
       if (audioEnabled) {
         newYaml = upsertStt9Router(newYaml, audioModel, normalizedBaseUrl);
       } else if (is9RouterStt(parseSttBlock(newYaml))) {
-        // Never remove stt wiring this endpoint did not write — a user's own STT
+        // Never remove stt wiring this endpoint did not write, a user's own STT
         // provider choice survives an audio-disabled Apply.
         newYaml = removeStt9Router(newYaml);
       }
     }
     await writeHomeConfig(home, newYaml);
 
-    // Update .env — upsert OPENAI_API_KEY only when caller provides one
+    // Update .env, upsert OPENAI_API_KEY only when caller provides one
     await writeHomeEnv(home, apiKey);
 
     return NextResponse.json({
@@ -295,7 +295,7 @@ export async function DELETE(request) {
       throw readError;
     }
 
-    // Only drop blocks 9router wrote (custom provider) — a model/delegation/aux block owned
+    // Only drop blocks 9router wrote (custom provider), a model/delegation/aux block owned
     // by another provider is this profile's own configuration and must survive a reset.
     const removed = { model: false, delegation: false, auxiliary: [], stt: false };
     const kept = [];
@@ -328,7 +328,7 @@ export async function DELETE(request) {
       yaml = removeStt9Router(yaml);
       removed.stt = true;
       // User settings living inside the block (language, local, ...) survive the key
-      // removal — report the remainder as kept, like any other preserved section.
+      // removal, report the remainder as kept, like any other preserved section.
       if (parseSttBlock(yaml)) kept.push("stt");
     } else if (sttCfg) {
       kept.push("stt");

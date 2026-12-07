@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import PropTypes from "prop-types";
 import { Card, Button, Modal, Input, ModelSelectModal, Toggle } from "@/shared/components";
+import GroupChips from "@/shared/components/GroupChips";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import { useModelCaps } from "@/shared/hooks/useModelCaps";
 import { findStudioCycle, describeStudioCycle } from "@/shared/utils/studioComboGuard";
@@ -19,6 +20,7 @@ const PREFIX_RE = NAME_RE;
 const MODEL_BULK_LABELS = {
   callName: "Model name",
   ownedBy: "Owned by (blank = use the model name)",
+  group: "Group",
   contextWindow: "Context window (0 = provider default)",
   inputMultiplier: "Input multiplier (0 = none)",
   outputMultiplier: "Output multiplier (0 = none)",
@@ -28,6 +30,7 @@ const MODEL_BULK_LABELS = {
 const MODEL_BULK_PLACEHOLDERS = {
   callName: "New name",
   ownedBy: "e.g. anthropic",
+  group: "e.g. Group 1",
   contextWindow: "e.g. 200000",
   inputMultiplier: "e.g. 2",
   outputMultiplier: "e.g. 5",
@@ -213,6 +216,9 @@ function ModelStudioContent({ antiProbe = true }) {
   const [selectedNames, setSelectedNames] = useState(() => new Set());
   const [showBulkEdit, setShowBulkEdit] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [studioGroupRegistry, setStudioGroupRegistry] = useState([]);
+  const [studioGroupFilter, setStudioGroupFilter] = useState("__all");
+  const [modelGroupMenu, setModelGroupMenu] = useState(null);
   const { copied: copiedName, copy } = useCopyToClipboard(1800);
 
   const fetchData = useCallback(async () => {
@@ -301,6 +307,40 @@ function ModelStudioContent({ antiProbe = true }) {
   // Search filters the same three things the cards show: the callable name,
   // the model it routes to, and the vendor it claims to belong to. Matching is
   // case-insensitive substring so "claude" finds every claude-* route.
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("9router.studioGroups");
+      if (raw) setStudioGroupRegistry(JSON.parse(raw) || []);
+    } catch {}
+  }, []);
+
+  const persistStudioGroups = (list) => {
+    setStudioGroupRegistry(list);
+    try { localStorage.setItem("9router.studioGroups", JSON.stringify(list)); } catch {}
+  };
+
+  const createStudioGroup = () => {
+    const name = (window.prompt("New group name") || "").trim();
+    if (!name) return;
+    persistStudioGroups([...new Set([...studioGroupRegistry, name])].sort());
+    setStudioGroupFilter(name);
+  };
+
+  const moveModelToGroup = async (model, group) => {
+    setModelGroupMenu(null);
+    try {
+      const res = await fetch("/api/model-editor/bulk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ names: [model.callName], patch: { group } }),
+      });
+      if (!res.ok) throw new Error("Failed to update group");
+      await fetchData();
+    } catch (err) {
+      alert(err.message);
+    }
+  };
+
   const filteredModels = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return models;
@@ -394,7 +434,7 @@ function ModelStudioContent({ antiProbe = true }) {
           <p className="mt-0.5 text-xs text-text-muted">Names and routing rules exposed through your model API.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="md-search-shell relative max-sm:w-full">
+          <div className="md-search-shell relative ml-auto w-[300px] max-w-full max-sm:w-full">
             <span className="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-text-muted">
               manage_search
             </span>
@@ -424,6 +464,44 @@ function ModelStudioContent({ antiProbe = true }) {
           )}
         </div>
       </div>
+      <GroupChips
+        groups={[...new Set([...studioGroupRegistry, ...models.map((m) => (m.group || "").trim()).filter(Boolean)])].sort()}
+        active={studioGroupFilter}
+        allLabel="All models"
+        showNone
+        onSelect={setStudioGroupFilter}
+        onCreate={(name) => {
+          persistStudioGroups([...new Set([...studioGroupRegistry, name])].sort());
+          setStudioGroupFilter(name);
+        }}
+        onRename={async (from, to) => {
+          persistStudioGroups(studioGroupRegistry.map((g) => (g === from ? to : g)));
+          const names = models.filter((m) => (m.group || "").trim() === from).map((m) => m.callName);
+          if (names.length) {
+            await fetch("/api/model-editor/bulk", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ names, patch: { group: to } }),
+            }).catch(() => {});
+            await fetchData();
+          }
+        }}
+        onDelete={async (name) => {
+          if (!window.confirm(`Delete group "${name}"? Models stay, they just lose the group.`)) return;
+          persistStudioGroups(studioGroupRegistry.filter((g) => g !== name));
+          const names = models.filter((m) => (m.group || "").trim() === name).map((m) => m.callName);
+          if (names.length) {
+            await fetch("/api/model-editor/bulk", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ names, patch: { group: "" } }),
+            }).catch(() => {});
+            await fetchData();
+          }
+          if (studioGroupFilter === name) setStudioGroupFilter("__all");
+        }}
+      />
+
       {loading ? (
         <Card padding="md">
           <div className="text-xs text-text-muted py-4">Loading models...</div>
@@ -456,7 +534,15 @@ function ModelStudioContent({ antiProbe = true }) {
         </Card>
       ) : (
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:auto-rows-fr">
-          {filteredModels.map((model) => (
+          {filteredModels
+            .filter((m) =>
+              studioGroupFilter === "__all"
+                ? true
+                : studioGroupFilter === ""
+                  ? !(m.group || "").trim()
+                  : (m.group || "").trim() === studioGroupFilter
+            )
+            .map((model) => (
             <Card key={model.callName} padding="md" className="flex h-full min-w-0 flex-col gap-3 shadow-[var(--md-elev-1)]">
               <div className="flex min-w-0 items-start justify-between gap-2">
                 <input
@@ -494,6 +580,50 @@ function ModelStudioContent({ antiProbe = true }) {
                   >
                     <span className="material-symbols-outlined text-[14px]">library_add_check</span>
                   </button>
+                  <div className="relative">
+                    <button
+                      onClick={() => setModelGroupMenu(modelGroupMenu === model.callName ? null : model.callName)}
+                      title="Move to group"
+                      className="p-1.5 rounded-lg text-text-muted hover:text-primary hover:bg-primary/10 transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-[16px]">drive_file_move</span>
+                    </button>
+                    {modelGroupMenu === model.callName && (
+                      <div className="absolute right-0 top-8 z-30 w-44 rounded-xl bg-surface-2 p-1.5 shadow-lg">
+                        {models.length >= 0 && [...new Set([...studioGroupRegistry, ...models.map((m) => (m.group || "").trim()).filter(Boolean)])].sort().map((g) => (
+                          <button
+                            key={g}
+                            type="button"
+                            onClick={() => moveModelToGroup(model, g)}
+                            className={`block w-full rounded-lg px-2 py-1.5 text-left text-xs transition-colors hover:bg-white/10 ${(model.group || "") === g ? "text-primary" : "text-text-main"}`}
+                          >
+                            {g}
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const name = (window.prompt("New group name") || "").trim();
+                            if (!name) return;
+                            persistStudioGroups([...new Set([...studioGroupRegistry, name])].sort());
+                            moveModelToGroup(model, name);
+                          }}
+                          className="mt-1 block w-full rounded-lg border-t border-border/40 px-2 py-1.5 text-left text-xs text-text-muted hover:text-text-main"
+                        >
+                          + New group…
+                        </button>
+                        {model.group && (
+                          <button
+                            type="button"
+                            onClick={() => moveModelToGroup(model, "")}
+                            className="block w-full rounded-lg px-2 py-1.5 text-left text-xs text-text-muted hover:text-red-400"
+                          >
+                            Remove from group
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
                   <button
                     onClick={() => openEdit(model)}
                     title="Edit"
@@ -523,6 +653,11 @@ function ModelStudioContent({ antiProbe = true }) {
                     combo
                   </span>
                 )}
+                {model.group && (
+                  <span className="px-2 py-0.5 rounded-full bg-surface-2 border border-border-subtle text-text-muted font-medium">
+                    Group: {model.group}
+                  </span>
+                )}
                 {model.contextWindow > 0 && (
                   <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary font-medium">
                     {formatTokens(model.contextWindow)} context
@@ -542,8 +677,10 @@ function ModelStudioContent({ antiProbe = true }) {
                   <p className="text-[10px] uppercase tracking-wide text-text-muted/70 mb-0.5">
                     System prompt
                   </p>
-                  <p className="text-xs text-text-muted line-clamp-3 break-words">
-                    {model.systemPrompt}
+                  <p className="text-xs text-text-muted line-clamp-2 break-words">
+                    {model.systemPrompt.length > 140
+                      ? `${model.systemPrompt.slice(0, 140).trimEnd()}...`
+                      : model.systemPrompt}
                   </p>
                 </div>
               )}
@@ -560,6 +697,7 @@ function ModelStudioContent({ antiProbe = true }) {
       {showForm && (
         <StudioFormModal
           key={editing?.callName || duplicating?.callName || "new"}
+          defaultGroup={studioGroupFilter && studioGroupFilter !== "__all" ? studioGroupFilter : ""}
           antiProbe={antiProbe}
           editing={editing}
           duplicating={duplicating}
@@ -600,6 +738,7 @@ function BulkEditModels({ count, names = [], onApply, onClose, activeProviders =
   const [fields, setFields] = useState({
     callName: { on: false, value: "" },
     ownedBy: { on: false, value: "" },
+    group: { on: false, value: "" },
     contextWindow: { on: false, value: "" },
     inputMultiplier: { on: false, value: "" },
     outputMultiplier: { on: false, value: "" },
@@ -632,6 +771,15 @@ function BulkEditModels({ count, names = [], onApply, onClose, activeProviders =
           return;
         }
         patch.targetModel = target;
+        continue;
+      }
+      if (name === "group") {
+        const label = String(value ?? "").trim();
+        if (label.length > 40) {
+          setError("Group name is too long (max 40 characters)");
+          return;
+        }
+        patch.group = label;
         continue;
       }
       if (name === "ownedBy") {
@@ -690,19 +838,35 @@ function BulkEditModels({ count, names = [], onApply, onClose, activeProviders =
   };
 
   return (
-    <Modal isOpen onClose={onClose} title={`Edit ${count} model${count === 1 ? "" : "s"}`}>
-      <div className="flex flex-col gap-3">
+    <Modal isOpen onClose={onClose} size="xl" title={null}>
+      <div className="bk-shell">
+        <header className="bk-head">
+          <div>
+            <p className="bk-kicker">BULK EDIT</p>
+            <h2 className="bk-title">
+              {count} model{count === 1 ? "" : "s"} selected
+            </h2>
+            <p className="bk-sub">
+              Only switched-on fields are written. Everything else keeps its current value.
+            </p>
+          </div>
+          <span className="bk-count">{Object.values(fields).filter((f) => f.on).length} on</span>
+        </header>
+        <div className="bk-grid">
         {Object.keys(fields).map((name) => (
-          <div key={name} className="flex items-start gap-3">
-            <input
-              type="checkbox"
-              checked={fields[name].on}
-              onChange={() => toggle(name)}
-              className="mt-1.5 size-4 shrink-0 accent-brand-500"
+          <div key={name} className={`bk-field ${fields[name].on ? "is-on" : ""}`}>
+            <button
+              type="button"
+              onClick={() => toggle(name)}
+              className={`bk-switch ${fields[name].on ? "is-on" : ""}`}
+              role="switch"
+              aria-checked={fields[name].on}
               aria-label={`Change ${MODEL_BULK_LABELS[name]}`}
-            />
-            <div className="flex-1 min-w-0">
-              <label className="text-sm font-medium text-text-main block mb-1">
+            >
+              <span />
+            </button>
+            <div className="bk-field-body">
+              <label className="bk-label">
                 {MODEL_BULK_LABELS[name]}
               </label>
               {name === "targetModel" ? (
@@ -753,8 +917,8 @@ function BulkEditModels({ count, names = [], onApply, onClose, activeProviders =
                 </div>
               ) : (
                 <Input
-                  type={name === "ownedBy" ? "text" : "number"}
-                  {...(name === "ownedBy" ? {} : { step: "0.1", min: "0" })}
+                  type={name === "ownedBy" || name === "group" ? "text" : "number"}
+                  {...(name === "ownedBy" || name === "group" ? {} : { step: "0.1", min: "0" })}
                   value={fields[name].value}
                   onChange={(e) => setValue(name, e.target.value)}
                   disabled={!fields[name].on}
@@ -781,18 +945,20 @@ function BulkEditModels({ count, names = [], onApply, onClose, activeProviders =
           />
         )}
 
+        </div>
+
         {error && (
-          <p className="text-xs text-red-500" role="alert">{error}</p>
+          <p className="bk-error" role="alert">{error}</p>
         )}
 
-        <div className="flex justify-end gap-2 pt-2">
+        <footer className="bk-foot">
           <Button variant="secondary" onClick={onClose} disabled={applying}>
             Cancel
           </Button>
           <Button onClick={handleApply} loading={applying}>
             Apply to {count} model{count === 1 ? "" : "s"}
           </Button>
-        </div>
+        </footer>
       </div>
     </Modal>
   );
@@ -808,6 +974,7 @@ BulkEditModels.propTypes = {
 
 function StudioFormModal({
   antiProbe = true,
+  defaultGroup = "",
   editing,
   duplicating,
   duplicateName = "",
@@ -865,6 +1032,7 @@ function StudioFormModal({
     source?.outputMultiplier ? String(source.outputMultiplier) : ""
   );
   const [systemPrompt, setSystemPrompt] = useState(source?.systemPrompt || "");
+  const [group, setGroup] = useState(source?.group || (editing ? "" : defaultGroup) || "");
 
   useEffect(() => {
     let alive = true;
@@ -956,6 +1124,7 @@ function StudioFormModal({
           inputMultiplier: inputMultiplier ? Number(inputMultiplier) : undefined,
           outputMultiplier: outputMultiplier ? Number(outputMultiplier) : undefined,
           systemPrompt,
+          group: group.trim() || (editing ? "" : defaultGroup),
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -1236,6 +1405,27 @@ function StudioFormModal({
                 Token output multiplier applied to usage and quota calculation.
               </p>
             </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-text-main mb-1">
+              Group <span className="text-text-muted font-normal">(optional)</span>
+            </label>
+            <input
+              list="studio-model-groups"
+              value={group}
+              onChange={(e) => setGroup(e.target.value)}
+              placeholder="e.g. Group 1"
+              className="w-full rounded-[10px] border border-border/50 bg-surface-2 p-2.5 text-sm text-text-main placeholder-text-muted/70 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all duration-150 ease-out"
+            />
+            <datalist id="studio-model-groups">
+              {[...new Set(siblings.map((m) => (m.group || "").trim()).filter(Boolean))].map((g) => (
+                <option key={g} value={g} />
+              ))}
+            </datalist>
+            <p className="text-[11px] text-text-muted mt-1">
+              Models in one group list together as &quot;Custom Models (name)&quot; in the model picker.
+            </p>
           </div>
 
           <div>

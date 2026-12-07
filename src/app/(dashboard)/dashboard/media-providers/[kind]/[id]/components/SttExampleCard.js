@@ -94,7 +94,7 @@ export function SttExampleCard({ providerId }) {
       if (allowedParams.includes("tag_audio_events") && tagAudioEvents) {
         fd.append("tag_audio_events", "true");
       }
-      // diarize and num_speakers are mutually exclusive upstream — only one goes out.
+      // diarize and num_speakers are mutually exclusive upstream, only one goes out.
       if (allowedParams.includes("diarize") && diarize) {
         fd.append("diarize", "true");
       } else if (allowedParams.includes("num_speakers") && numSpeakers) {
@@ -251,7 +251,7 @@ export function SttExampleCard({ providerId }) {
           </Row>
         )}
 
-        {/* Scribe-style extras — shown only when the model declares the param */}
+        {/* Scribe-style extras, shown only when the model declares the param */}
         {allowedParams.includes("timestamps_granularity") && (
           <Row label="Timestamps">
             <select

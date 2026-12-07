@@ -168,3 +168,12 @@ export function resolveRetryEntry(entry) {
 export const SKIP_PATTERNS = [
   "Please write a 5-10 word title for the following conversation:"
 ];
+
+// OpenCode local transport sidecar config (imported by utils/opencodeTransport.js;
+// the export was dropped upstream). mode "off" keeps the sidecar inert.
+export const OPENCODE_TRANSPORT_CONFIG = {
+  mode: process.env.OPENCODE_TRANSPORT_MODE || "off",
+  failureBackoffMs: envMs("OPENCODE_TRANSPORT_BACKOFF_MS", 60 * 1000),
+  bunBin: process.env.OPENCODE_TRANSPORT_BUN || "bun",
+  readyTimeoutMs: envMs("OPENCODE_TRANSPORT_READY_TIMEOUT_MS", 30 * 1000),
+};

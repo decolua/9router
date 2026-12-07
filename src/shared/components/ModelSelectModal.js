@@ -824,6 +824,22 @@ export default function ModelSelectModal({
     );
   }, [studioModels, parsedQuery, kindFilter, capFilter, allowedModelPatterns]);
 
+  // Group custom models by their group name; ungrouped models keep the plain
+  // "Custom Models" heading, grouped ones read "Custom Models (Group 1)".
+  const studioGroups = useMemo(() => {
+    const map = new Map();
+    for (const m of filteredStudioModels) {
+      const key = String(m.group || "").trim();
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).push(m);
+    }
+    return [...map.entries()].sort(([a], [b]) => {
+      if (!a) return 1;
+      if (!b) return -1;
+      return a.localeCompare(b);
+    });
+  }, [filteredStudioModels]);
+
   // Sort models alphabetically, with added models floated to top
   const sortModels = (models) => {
     const added = models.filter(m => addedModelValues.includes(m.value)).sort((a, b) => a.name.localeCompare(b.name));
@@ -1084,16 +1100,18 @@ export default function ModelSelectModal({
           </div>
         )}
 
-        {/* Custom model section */}
-        {filteredStudioModels.length > 0 && (
-          <div>
+        {/* Custom model sections, one per group */}
+        {studioGroups.map(([groupName, groupModels]) => (
+          <div key={groupName || "__ungrouped"}>
             <div className="flex items-center gap-1.5 mb-1.5 sticky top-0 bg-surface py-0.5">
               <span className="material-symbols-outlined size-[14px] text-[14px] leading-none text-primary">auto_fix_high</span>
-              <span className="text-xs font-medium leading-none text-primary">Custom Models</span>
-              <span className="text-[10px] text-text-muted">({filteredStudioModels.length})</span>
+              <span className="text-xs font-medium leading-none text-primary">
+                Custom Models{groupName ? ` (${groupName})` : ""}
+              </span>
+              <span className="text-[10px] text-text-muted">({groupModels.length})</span>
             </div>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {filteredStudioModels.map((studio) => {
+              {groupModels.map((studio) => {
                 const isSelected = selectedModel === studio.callName;
                 const isAdded = addedModelValues.includes(studio.callName);
                 return (
@@ -1113,7 +1131,7 @@ export default function ModelSelectModal({
               })}
             </div>
           </div>
-        )}
+        ))}
 
         {/* Provider models */}
         {Object.entries(filteredGroups).map(([providerId, group]) => {

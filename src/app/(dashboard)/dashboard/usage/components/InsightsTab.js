@@ -184,7 +184,7 @@ export default function InsightsTab() {
             </thead>
             <tbody>
               {phaseRows.length === 0 && (
-                <tr><td colSpan={6} className="py-3 text-text-muted">No samples yet — send a chat request.</td></tr>
+                <tr><td colSpan={6} className="py-3 text-text-muted">No samples yet, send a chat request.</td></tr>
               )}
               {phaseRows.map(([phase, s]) => (
                 <tr key={phase} className="border-t border-border">

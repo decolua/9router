@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
  * `patch`; the name is per-model, so `renames` carries old -> new and is
  * applied model by model - two models can never share a name.
  */
-const BULK_FIELDS = new Set(["inputMultiplier", "outputMultiplier", "contextWindow", "ownedBy", "targetModel"]);
+const BULK_FIELDS = new Set(["inputMultiplier", "outputMultiplier", "contextWindow", "ownedBy", "targetModel", "group"]);
 const STRING_FIELDS = new Set(["ownedBy", "targetModel"]);
 const NAME_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}(\/[a-zA-Z0-9][a-zA-Z0-9._-]{0,63})*$/;
 
@@ -158,6 +158,7 @@ export async function PATCH(request) {
         targetLabel: patchTarget !== undefined ? patchTarget : existing.targetLabel,
         contextWindow: pick("contextWindow", Number(existing.contextWindow) || 0),
         systemPrompt: existing.systemPrompt,
+        group: parsed.patch.group !== undefined ? String(parsed.patch.group).trim() : existing.group,
         inputMultiplier: pick("inputMultiplier", existing.inputMultiplier),
         outputMultiplier: pick("outputMultiplier", existing.outputMultiplier),
         antiProbe: existing.antiProbe,

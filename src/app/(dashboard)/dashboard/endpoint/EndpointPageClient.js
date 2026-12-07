@@ -23,6 +23,7 @@ import {
 import { clientPingUrl, clientPingAny } from "./endpointPing";
 import { cn } from "@/shared/utils/cn";
 import useSettingsStore from "@/store/settingsStore";
+import GroupChips from "@/shared/components/GroupChips";
 import EndpointRow from "./components/EndpointRow";
 import BulkEditKeys from "./components/BulkEditKeys";
 import StatusAlert from "./components/StatusAlert";
@@ -38,7 +39,7 @@ function formatTokensNumber(num) {
 }
 
 // The cost counter is stamped with the UTC day it belongs to, so a stale stamp means
-// zero spent today — showing the raw counter would keep yesterday's total on screen.
+// zero spent today, showing the raw counter would keep yesterday's total on screen.
 function spentTodayOf(key) {
   const today = new Date().toISOString().slice(0, 10);
   return key?.costDay === today ? Number(key.costSpent) || 0 : 0;
@@ -367,6 +368,11 @@ export default function APIPageClient({ machineId }) {
   const [newKeyLimitKind, setNewKeyLimitKind] = useState("tokens");
   const [newKeyExpiresAt, setNewKeyExpiresAt] = useState("");
   const [editingKey, setEditingKey] = useState(null);
+  const [newKeyGroup, setNewKeyGroup] = useState("");
+  const [keyGroupFilter, setKeyGroupFilter] = useState("__all");
+  const [groupRegistry, setGroupRegistry] = useState([]);
+  const [groupMenuFor, setGroupMenuFor] = useState(null);
+  const [editGroup, setEditGroup] = useState("");
   const [editName, setEditName] = useState("");
   const [editLimit, setEditLimit] = useState("");
   const [editReset, setEditReset] = useState("never");
@@ -1085,6 +1091,48 @@ const scopedModelPatterns =
     setApiKeyPrefix("");
   };
 
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("9router.apiKeyGroups");
+      if (raw) setGroupRegistry(JSON.parse(raw) || []);
+    } catch {}
+  }, []);
+
+  const persistGroups = (list) => {
+    setGroupRegistry(list);
+    try { localStorage.setItem("9router.apiKeyGroups", JSON.stringify(list)); } catch {}
+  };
+
+  const createGroup = () => {
+    const name = (window.prompt("New group name") || "").trim();
+    if (!name) return;
+    const next = [...new Set([...groupRegistry, name])].sort();
+    persistGroups(next);
+    setKeyGroupFilter(name);
+  };
+
+  const moveKeyToGroup = async (key, group) => {
+    setGroupMenuFor(null);
+    try {
+      const res = await fetch(`/api/keys/${key.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ group }),
+      });
+      if (!res.ok) throw new Error("Failed to move key");
+      await fetchData();
+    } catch (err) {
+      alert(err.message);
+    }
+  };
+
+  const keyGroupOptions = [...new Set([...groupRegistry, ...keys.map((k) => (k.group || "").trim()).filter(Boolean)])].sort();
+  const visibleKeyList = keys.filter((k) => {
+    if (keyGroupFilter === "__all") return true;
+    const g = (k.group || "").trim();
+    return keyGroupFilter === "" ? !g : g === keyGroupFilter;
+  });
+
   const handleCreateKey = async () => {
     if (!newKeyName.trim()) return;
  const trimmedName = newKeyName.trim();
@@ -1110,6 +1158,7 @@ const scopedModelPatterns =
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: newKeyName,
+          group: newKeyGroup.trim(),
           prefix: apiKeyPrefix.trim() ? apiKeyPrefix.trim().replace(/[^a-zA-Z0-9]/g, "") : undefined,
           limitKind: newKeyLimitKind,
           tokenLimit: newKeyLimitKind === "tokens" ? limitNum : 0,
@@ -1129,6 +1178,7 @@ const scopedModelPatterns =
         setCreatedKey(data.key);
         await fetchData();
         setNewKeyName("");
+        setNewKeyGroup("");
         setNewKeyLimit("");
         setNewKeyReset("never");
         setNewKeyCustomReset("");
@@ -1205,6 +1255,7 @@ const scopedModelPatterns =
 
     handleUpdateKeyQuota(editingKey.id, {
       name: editName.trim() || editingKey.name,
+      group: editGroup.trim(),
       limitKind: editLimitKind,
       tokenLimit: editLimitKind === "tokens" ? limitNum : 0,
       requestLimit: editLimitKind === "requests" ? limitNum : 0,
@@ -1328,7 +1379,7 @@ const scopedModelPatterns =
           hero never shares a track with the tiles, so the heading and the
           counters keep the same width at every breakpoint. */}
       <section className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-        <div className="relative overflow-hidden rounded-[26px] bg-[var(--md-primary-container)] px-6 py-6">
+        <div className="relative overflow-hidden rounded-[26px] border border-[rgba(255,255,255,0.12)] bg-[rgba(155,163,177,0.12)] px-6 py-6">
           <p className="text-[11px] font-semibold uppercase leading-none tracking-[0.16em] text-[var(--md-on-primary-container)]">
             Traffic desk
           </p>
@@ -1350,7 +1401,7 @@ const scopedModelPatterns =
           </div>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-          <div className="flex items-center gap-4 rounded-[26px] bg-[var(--md-surface-container-low)] px-5 py-4">
+          <div className="flex items-center gap-4 rounded-[26px] border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.05)] px-5 py-4">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--md-tertiary-container)] text-[var(--md-on-tertiary-container)]">
               <span className="material-symbols-outlined text-[20px]">vpn_key</span>
             </span>
@@ -1359,7 +1410,7 @@ const scopedModelPatterns =
               <span className="mt-1 block text-[12px] text-[var(--md-on-surface-variant)]">access keys issued</span>
             </span>
           </div>
-          <div className="flex items-center gap-4 rounded-[26px] bg-[var(--md-surface-container-low)] px-5 py-4">
+          <div className="flex items-center gap-4 rounded-[26px] border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.05)] px-5 py-4">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--md-secondary-container)] text-[var(--md-on-secondary-container)]">
               <span className="material-symbols-outlined text-[20px]">speed</span>
             </span>
@@ -1600,7 +1651,7 @@ const scopedModelPatterns =
             <span className="material-symbols-outlined text-primary">key</span>
             Access Keys
           </h2>
-          <Button icon="vpn_key" onClick={() => setShowAddModal(true)}>
+          <Button icon="vpn_key" onClick={() => { setNewKeyGroup(keyGroupFilter && keyGroupFilter !== "__all" ? keyGroupFilter : ""); setShowAddModal(true); }}>
             Issue Key
           </Button>
         </div>
@@ -1662,6 +1713,42 @@ const scopedModelPatterns =
           </div>
         )}
 
+        {!isApiKeyUser && (
+          <GroupChips
+            groups={keyGroupOptions}
+            active={keyGroupFilter}
+            allLabel="All keys"
+            showNone
+            onSelect={setKeyGroupFilter}
+            onCreate={(name) => {
+              persistGroups([...new Set([...groupRegistry, name])].sort());
+              setKeyGroupFilter(name);
+            }}
+            onRename={async (from, to) => {
+              persistGroups(groupRegistry.map((g) => (g === from ? to : g)));
+              const affected = keys.filter((k) => (k.group || "").trim() === from);
+              await Promise.all(affected.map((k) => fetch(`/api/keys/${k.id}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ group: to }),
+              }).catch(() => {})));
+              await fetchData();
+            }}
+            onDelete={async (name) => {
+              if (!window.confirm(`Delete group "${name}"? Keys stay, they just lose the group.`)) return;
+              persistGroups(groupRegistry.filter((g) => g !== name));
+              const affected = keys.filter((k) => (k.group || "").trim() === name);
+              await Promise.all(affected.map((k) => fetch(`/api/keys/${k.id}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ group: "" }),
+              }).catch(() => {})));
+              if (keyGroupFilter === name) setKeyGroupFilter("__all");
+              await fetchData();
+            }}
+          />
+        )}
+
         {keys.length === 0 ? (
           <div className="text-center py-12">
             <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 text-primary mb-4">
@@ -1669,13 +1756,13 @@ const scopedModelPatterns =
             </div>
             <p className="text-text-main font-bold mb-1">No access keys yet</p>
             <p className="text-sm text-text-muted mb-4">Issue a scoped key for your first client or integration.</p>
-            <Button icon="vpn_key" onClick={() => setShowAddModal(true)}>
+            <Button icon="vpn_key" onClick={() => { setNewKeyGroup(keyGroupFilter && keyGroupFilter !== "__all" ? keyGroupFilter : ""); setShowAddModal(true); }}>
               Issue Key
             </Button>
           </div>
         ) : (
           <div className="flex flex-col">
-            {keys.map((key) => (
+            {visibleKeyList.map((key) => (
               <div
                 key={key.id}
                 className={`group grid min-w-0 grid-cols-1 gap-3 border-b border-border/30 py-4 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-4 ${key.isActive === false ? "opacity-60" : ""}`}
@@ -1741,6 +1828,11 @@ const scopedModelPatterns =
                       Created {new Date(key.createdAt).toLocaleDateString()}
                     </p>
                     <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                      {key.group && (
+                        <span className="text-xs max-w-full truncate px-2 py-0.5 rounded bg-surface-2 text-text-muted font-medium">
+                          Group: {key.group}
+                        </span>
+                      )}
                       <LimitBadge entry={key} />
                       {limitKindOf(key) !== "cost" && limitCapOf(key) > 0 && key.resetInterval && key.resetInterval !== "never" && (
                         <ResetCountdown resetInterval={key.resetInterval} lastResetAt={key.lastResetAt} />
@@ -1791,6 +1883,7 @@ const scopedModelPatterns =
                   onClick={() => {
                     setEditingKey(key);
                       setEditName(key.name || "");
+                      setEditGroup(key.group || "");
                       const lim = limitCapOf(key) ? String(limitCapOf(key)) : "";
                       setEditLimit(lim);
                       setEditLimitKind(limitKindOf(key));
@@ -1836,6 +1929,53 @@ const scopedModelPatterns =
           >
             <span className="material-symbols-outlined text-[18px]">code_blocks</span>
           </button>
+                  <div className="relative">
+                    <button
+                      onClick={() => setGroupMenuFor(groupMenuFor === key.id ? null : key.id)}
+                      className="p-2 hover:bg-black/5 dark:hover:bg-white/5 rounded text-text-muted hover:text-primary transition-all"
+                      title="Move to group"
+                    >
+                      <span className="material-symbols-outlined text-[18px]">drive_file_move</span>
+                    </button>
+                    {groupMenuFor === key.id && (
+                      <div className="absolute right-0 top-9 z-30 w-44 rounded-xl bg-surface-2 p-1.5 shadow-lg">
+                        {keyGroupOptions.length === 0 && (
+                          <p className="px-2 py-1 text-[11px] text-text-muted">No groups yet</p>
+                        )}
+                        {keyGroupOptions.map((g) => (
+                          <button
+                            key={g}
+                            type="button"
+                            onClick={() => moveKeyToGroup(key, g)}
+                            className={`block w-full rounded-lg px-2 py-1.5 text-left text-xs transition-colors hover:bg-white/10 ${(key.group || "") === g ? "text-primary" : "text-text-main"}`}
+                          >
+                            {g}
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const name = (window.prompt("New group name") || "").trim();
+                            if (!name) return;
+                            persistGroups([...new Set([...groupRegistry, name])].sort());
+                            moveKeyToGroup(key, name);
+                          }}
+                          className="mt-1 block w-full rounded-lg border-t border-border/40 px-2 py-1.5 text-left text-xs text-text-muted hover:text-text-main"
+                        >
+                          + New group…
+                        </button>
+                        {key.group && (
+                          <button
+                            type="button"
+                            onClick={() => moveKeyToGroup(key, "")}
+                            className="block w-full rounded-lg px-2 py-1.5 text-left text-xs text-text-muted hover:text-red-400"
+                          >
+                            Remove from group
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
                   <button
                     onClick={() => handleDeleteKey(key.id)}
                     disabled={isOwnKey(key)}
@@ -1952,6 +2092,19 @@ const scopedModelPatterns =
                 hint={`Minted key: ${apiKeyPrefix ? `${apiKeyPrefix}-` : "sk-"}••••••••`}
               />
             </div>
+            <Input
+              label="Group (optional)"
+              value={newKeyGroup}
+              onChange={(e) => setNewKeyGroup(e.target.value)}
+              placeholder="e.g. Group 1"
+              list="api-key-groups"
+              hint="Keys in one group can be filtered together"
+            />
+            <datalist id="api-key-groups">
+              {[...new Set(keys.map((k) => (k.group || "").trim()).filter(Boolean))].map((g) => (
+                <option key={g} value={g} />
+              ))}
+            </datalist>
             <Input
               label="Expiry Date (optional)"
               type="datetime-local"
@@ -2112,6 +2265,13 @@ const scopedModelPatterns =
               value={editName}
               onChange={(e) => setEditName(e.target.value)}
               placeholder="Production Key"
+            />
+            <Input
+              label="Group (optional)"
+              value={editGroup}
+              onChange={(e) => setEditGroup(e.target.value)}
+              placeholder="e.g. Group 1"
+              list="api-key-groups"
             />
             <Input
               label="Expiry Date (optional)"

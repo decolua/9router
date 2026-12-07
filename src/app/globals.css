@@ -7,8 +7,8 @@
    that ordering - only the layer - so right after tailwindcss is just tidy. */
 @import "../shared/styles/chrome.css";
 @import "../shared/styles/provider-console.css";
-@import "../shared/styles/material-you.css";
-@import "../shared/styles/m3-v2.css";
+/* Mocha theme: replaces the Material You stylesheets. */
+@import "../shared/styles/mocha.css";
 /* Icon font comes from the material-symbols package; declared here instead of importing
    the package stylesheet because its unlayered .material-symbols-outlined rule would
    outrank every Tailwind text-[..] utility and pin all icons to 24px.
@@ -50,17 +50,17 @@ html:not(.fonts-loading) .material-symbols-outlined { opacity: 1; transition: op
    Brand orange (dark) / soft coral (light), neutral warm bases
    ============================================================ */
 :root {
-  /* Brand scale (light) - centered on #E56A4A */
-  --color-brand-50: #fdf1ed;
-  --color-brand-100: #fadccf;
-  --color-brand-200: #f4b59c;
-  --color-brand-300: #ee8d6a;
-  --color-brand-400: #ea7855;
-  --color-brand-500: #E56A4A;
-  --color-brand-600: #cc5236;
-  --color-brand-700: #a64027;
-  --color-brand-800: #7a2f1d;
-  --color-brand-900: #4d1e12;
+  /* Brand scale (light) - centered on #9ba3b1 */
+  --color-brand-50: #f4f5f7;
+  --color-brand-100: #e8eaee;
+  --color-brand-200: #d3d7de;
+  --color-brand-300: #b9bfc9;
+  --color-brand-400: #9ba3b1;
+  --color-brand-500: #9ba3b1;
+  --color-brand-600: #8b93a1;
+  --color-brand-700: #7a8290;
+  --color-brand-800: #626a78;
+  --color-brand-900: #4a5160;
 
   /* Primary (legacy alias for backward compat with existing components) */
   --color-primary: var(--color-brand-500);
@@ -88,7 +88,7 @@ html:not(.fonts-loading) .material-symbols-outlined { opacity: 1; transition: op
   /* Status */
   --color-danger: #cf222e;
   --color-success: #10B981;
-  --color-warning: #F59E0B;
+  --color-warning: #9BA3B1;
   --color-info: #3B82F6;
 
   /* Radius */
@@ -97,13 +97,13 @@ html:not(.fonts-loading) .material-symbols-outlined { opacity: 1; transition: op
 
   /* Shadows */
   --shadow-soft: 0 1px 2px 0 rgba(0,0,0,0.04);
-  --shadow-warm: 0 2px 12px -2px rgba(229, 106, 74, 0.18);
+  --shadow-warm: 0 2px 12px -2px rgba(146, 154, 168, 0.18);
   --shadow-elevated: 0 12px 28px -4px rgba(60, 50, 45, 0.06);
   --shadow-elev:
     inset 0 1px 0 0 rgba(255,255,255,0.8),
     0 1px 2px rgba(15,23,42,0.04),
     0 12px 36px -8px rgba(15,23,42,0.10);
-  --shadow-focus: 0 0 0 3px rgba(229,106,74,0.18);
+  --shadow-focus: 0 0 0 3px rgba(146, 154, 168,0.18);
 
   /* Full-screen dim behind modals and long-task banners. A real variable,
      not a Tailwind bg-black/x utility, so both themes can tune it: the dark
@@ -135,20 +135,20 @@ html:not(.fonts-loading) .material-symbols-outlined { opacity: 1; transition: op
 }
 
 .dark {
-  /* Brand scale (dark) - centered on #E56A4A, same as light for consistency */
-  --color-brand-50: #fdf1ed;
-  --color-brand-100: #fadccf;
-  --color-brand-200: #f4b59c;
-  --color-brand-300: #ee8d6a;
-  --color-brand-400: #ea7855;
-  --color-brand-500: #E56A4A;
-  --color-brand-600: #cc5236;
-  --color-brand-700: #a64027;
-  --color-brand-800: #7a2f1d;
-  --color-brand-900: #4d1e12;
+  /* Brand scale (dark) - centered on #9ba3b1, same as light for consistency */
+  --color-brand-50: #f4f5f7;
+  --color-brand-100: #e8eaee;
+  --color-brand-200: #d3d7de;
+  --color-brand-300: #b9bfc9;
+  --color-brand-400: #9ba3b1;
+  --color-brand-500: #9ba3b1;
+  --color-brand-600: #8b93a1;
+  --color-brand-700: #7a8290;
+  --color-brand-800: #626a78;
+  --color-brand-900: #4a5160;
 
-  --color-primary: #E56A4A;
-  --color-primary-hover: #cc5236;
+  --color-primary: #9ba3b1;
+  --color-primary-hover: #8b93a1;
 
   /* Surfaces (dark - Claude-like neutral warm) */
   --color-bg: #1a1a1a;
@@ -172,13 +172,13 @@ html:not(.fonts-loading) .material-symbols-outlined { opacity: 1; transition: op
   --color-info: #60a5fa;
 
   --shadow-soft: 0 1px 2px 0 rgba(0,0,0,0.3);
-  --shadow-warm: 0 2px 12px -2px rgba(229, 106, 74, 0.25);
+  --shadow-warm: 0 2px 12px -2px rgba(146, 154, 168, 0.25);
   --shadow-elevated: 0 12px 28px -4px rgba(0, 0, 0, 0.45);
   --shadow-elev:
     inset 0 1px 0 0 rgba(255,255,255,0.06),
     0 1px 2px rgba(0,0,0,0.4),
     0 16px 48px -8px rgba(0,0,0,0.55);
-  --shadow-focus: 0 0 0 3px rgba(229, 106, 74, 0.18);
+  --shadow-focus: 0 0 0 3px rgba(146, 154, 168, 0.18);
 
   /* Dark scrim: a heavier uniform veil over the opaque base. */
   --color-scrim: rgba(0, 0, 0, 0.55);
@@ -297,11 +297,11 @@ body {
 
 /* Selection - brand-tinted */
 ::selection {
-  background-color: rgba(229, 106, 74, 0.25);
+  background-color: rgba(146, 154, 168, 0.25);
   color: var(--color-primary);
 }
 .dark ::selection {
-  background-color: rgba(229, 106, 74, 0.3);
+  background-color: rgba(146, 154, 168, 0.3);
   color: var(--color-brand-300);
 }
 
@@ -328,19 +328,19 @@ input, textarea {
 /* Thin horizontal scrollbar - brand colored */
 .scroll-thin-x {
   scrollbar-width: thin;
-  scrollbar-color: rgba(229, 106, 74, 0.55) transparent;
+  scrollbar-color: rgba(146, 154, 168, 0.55) transparent;
 }
 .dark .scroll-thin-x {
-  scrollbar-color: rgba(229, 106, 74, 0.55) transparent;
+  scrollbar-color: rgba(146, 154, 168, 0.55) transparent;
 }
 .scroll-thin-x::-webkit-scrollbar { height: 3px; }
 .scroll-thin-x::-webkit-scrollbar-track { background: transparent; }
 .scroll-thin-x::-webkit-scrollbar-thumb {
-  background: rgba(229, 106, 74, 0.55);
+  background: rgba(146, 154, 168, 0.55);
   border-radius: 3px;
 }
 .dark .scroll-thin-x::-webkit-scrollbar-thumb {
-  background: rgba(229, 106, 74, 0.55);
+  background: rgba(146, 154, 168, 0.55);
 }
 
 /* Global thin mac-like scrollbars (overrides clunky Windows/Linux default) */
@@ -551,12 +551,12 @@ button:disabled,
 
 @keyframes border-glow {
   0%, 100% {
-    box-shadow: 0 0 5px rgba(229, 106, 74, 0.3), 0 0 10px rgba(229, 106, 74, 0.2);
-    border-color: rgba(229, 106, 74, 0.5);
+    box-shadow: 0 0 5px rgba(146, 154, 168, 0.3), 0 0 10px rgba(146, 154, 168, 0.2);
+    border-color: rgba(146, 154, 168, 0.5);
   }
   50% {
-    box-shadow: 0 0 10px rgba(229, 106, 74, 0.5), 0 0 20px rgba(229, 106, 74, 0.3);
-    border-color: rgba(229, 106, 74, 0.8);
+    box-shadow: 0 0 10px rgba(146, 154, 168, 0.5), 0 0 20px rgba(146, 154, 168, 0.3);
+    border-color: rgba(146, 154, 168, 0.8);
   }
 }
 .animate-border-glow { animation: border-glow 2s ease-in-out infinite; }
@@ -635,8 +635,8 @@ button:disabled,
   animation: proxyTextFlow 4s ease infinite;
 }
 @keyframes ctaGlowPulse {
-  0%, 100% { box-shadow: 0 8px 24px -8px rgba(229, 106, 74, 0.45), 0 0 0 0 rgba(229, 106, 74, 0.5); }
-  50% { box-shadow: 0 12px 32px -8px rgba(229, 106, 74, 0.6), 0 0 0 8px rgba(229, 106, 74, 0); }
+  0%, 100% { box-shadow: 0 8px 24px -8px rgba(146, 154, 168, 0.45), 0 0 0 0 rgba(146, 154, 168, 0.5); }
+  50% { box-shadow: 0 12px 32px -8px rgba(146, 154, 168, 0.6), 0 0 0 8px rgba(146, 154, 168, 0); }
 }
 .btn-cta {
   position: relative;
@@ -662,13 +662,13 @@ button:disabled,
 .dot-grid-bg {
   background-color: var(--color-bg);
   background-image:
-    radial-gradient(circle at 15% 20%, rgba(229, 106, 74, 0.10) 0%, transparent 40%),
-    radial-gradient(circle at 85% 80%, rgba(229, 106, 74, 0.06) 0%, transparent 40%);
+    radial-gradient(circle at 15% 20%, rgba(146, 154, 168, 0.10) 0%, transparent 40%),
+    radial-gradient(circle at 85% 80%, rgba(146, 154, 168, 0.06) 0%, transparent 40%);
 }
 .dark .dot-grid-bg {
   background-image:
-    radial-gradient(circle at 15% 20%, rgba(229, 106, 74, 0.18) 0%, transparent 40%),
-    radial-gradient(circle at 85% 80%, rgba(229, 106, 74, 0.10) 0%, transparent 40%);
+    radial-gradient(circle at 15% 20%, rgba(146, 154, 168, 0.18) 0%, transparent 40%),
+    radial-gradient(circle at 85% 80%, rgba(146, 154, 168, 0.10) 0%, transparent 40%);
 }
 
 /* Landing-style faint grid overlay (use absolute pos inside relative parent) */

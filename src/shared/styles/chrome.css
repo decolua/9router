@@ -273,7 +273,7 @@ html.neobrutalism .chrome-focus:focus-visible {
 }
 
 /* ============================================================
-   Mark parity — one tile size for every provider / CLI / media logo
+   Mark parity, one tile size for every provider / CLI / media logo
    ============================================================
    Marks were drawn at 28/32/36/40/44px depending on the menu, so the same
    brand looked bigger on Providers than on CLI Tools. One 40px stage, same

@@ -295,6 +295,6 @@ export async function handleAntigravityQuotaError(connectionId, status, model, a
   cached[model] = { remainingPercentage: 0, resetAt: quota.resetAt };
   quotaCache.set(connectionId, cached);
 
-  log.warn("AG_QUOTA", `${connectionId.slice(0, 8)} | UPSTREAM_${status} ${model} — quota exhausted; CACHE_BLOCK until ${quota.resetAt}`);
+  log.warn("AG_QUOTA", `${connectionId.slice(0, 8)} | UPSTREAM_${status} ${model}, quota exhausted; CACHE_BLOCK until ${quota.resetAt}`);
   return resetMs;
 }

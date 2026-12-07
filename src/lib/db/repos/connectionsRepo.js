@@ -429,7 +429,7 @@ function isDeadConnection(conn) {
 /**
  * Delete provider connections that are provably unusable: failed test status,
  * 401/402/403 error codes, or an error message that says the credential/quota is
- * gone. Anything ambiguous (network error, rate limit, timeout) is kept — a bad
+ * gone. Anything ambiguous (network error, rate limit, timeout) is kept, a bad
  * afternoon at the provider must not wipe the account list.
  */
 export async function pruneDeadProviderConnections({ includeWeb = true, dryRun = false } = {}) {

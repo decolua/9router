@@ -55,7 +55,7 @@ function loadModelCaps() {
 
 // Resolve caps from a "provider/model" string or a bare model id.
 // The seat prefix is a UI alias (ocg, cmc, …); the capability tables are keyed
-// by provider id (ocg, commandcode, …), so map it before the lookup —
+// by provider id (ocg, commandcode, …), so map it before the lookup,
 // an unmapped alias falls through to the generic patterns and under-reports
 // (e.g. any *claude*haiku* id reads as 200k regardless of the provider entry).
 export function resolveCaps(byFull, byId, key) {

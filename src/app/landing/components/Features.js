@@ -12,7 +12,7 @@ const FEATURES = [
 ];
 
 /**
- * Features — sticky heading column + tonal row list.
+ * Features, sticky heading column + tonal row list.
  */
 export default function Features() {
   return (
@@ -24,7 +24,7 @@ export default function Features() {
             Everything the router does, without the ceremony.
           </h2>
           <p className="mt-4 text-[15px] leading-relaxed text-[var(--md-on-surface-variant)]">
-            Not a gateway you host on someone else&apos;s cloud — a router that
+            Not a gateway you host on someone else&apos;s cloud, a router that
             runs next to your code and stays out of the way.
           </p>
           <a

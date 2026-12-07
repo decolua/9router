@@ -237,7 +237,7 @@ export const ZED_HOSTED_CONFIG = {
   oauthTimeoutMs: 600_000,
 };
 
-// Nous Research Portal — OAuth 2.0 Device Code flow (RFC 8628) + agent key minting
+// Nous Research Portal, OAuth 2.0 Device Code flow (RFC 8628) + agent key minting
 export const NOUS_CONFIG = {
   clientId: "hermes-cli",
   portalBaseUrl: "https://portal.nousresearch.com",

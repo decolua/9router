@@ -1,5 +1,5 @@
 /*
- * 9Router — Material You (Material 3) visual system
+ * 9Router, Material You (Material 3) visual system
  * -------------------------------------------------
  * Replaces the neobrutalist ink-and-paper language with M3: tonal color
  * roles, 8/12/16/24/28 shape scale, elevation instead of outlines, sentence
@@ -881,7 +881,7 @@ html.materialyou [class~="rounded-sm"] {
 }
 
 /* ============================================================
-   M3 compact density — content tightened into busier blocks
+   M3 compact density, content tightened into busier blocks
    ============================================================ */
 html.materialyou [class~="py-24"] { padding-top: 3rem !important; padding-bottom: 3rem !important; }
 html.materialyou [class~="py-20"] { padding-top: 2.5rem !important; padding-bottom: 2.5rem !important; }
@@ -959,7 +959,7 @@ html.materialyou [class*="shadow-[5px_5px_0"] {
 }
 
 /* ==========================================================================
-   M3 UNIFIED PAGE STRUCTURE  —  one skeleton for every dashboard menu
+   M3 UNIFIED PAGE STRUCTURE ,  one skeleton for every dashboard menu
    Goal: a page = app-bar title (Header.js) → lede → content blocks.
    Every page therefore has: identical measure, identical title scale,
    identical control height, identical section rhythm. No page may re-type
@@ -1043,6 +1043,6 @@ html.materialyou main > div[class*="overflow-y-auto"] > div > :last-child { marg
 html.materialyou main [class*="sm:justify-between"] { row-gap: 0.5rem; }
 
 /* 6. ONE CARD HEADER: the first paragraph of a panel that starts a page is a
-      lede, not a headline — 13px, muted, tight leading. */
+      lede, not a headline, 13px, muted, tight leading. */
 html.materialyou main [class*="neo-panel"] > p:first-child,
 html.materialyou main .neo-panel > p:first-child { margin-bottom: 0.5rem !important; }

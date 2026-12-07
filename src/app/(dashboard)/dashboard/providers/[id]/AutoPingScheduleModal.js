@@ -45,7 +45,7 @@ export default function AutoPingScheduleModal({ isOpen, onClose, onSave, connect
     ? getScheduleSlotLabels({ enabled: true, ...form, windowHours, slotsPerDay })
     : [];
 
-  // Last slot's window end — the moment coverage stops until the next anchor.
+  // Last slot's window end, the moment coverage stops until the next anchor.
   const coverageEnd = previewSlots.length && windowValid
     ? (() => {
       const { hour, minute } = parseAnchor(form.anchor);

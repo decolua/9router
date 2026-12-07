@@ -2,7 +2,7 @@ import crypto from "crypto";
 import { assertValidAwsRegion } from "../constants/oauth.js";
 
 // ───────────────────────────────────────────────────────────────────────────
-// Amazon Quick (AWS Quick Work) — native browser OAuth, two loopback hops.
+// Amazon Quick (AWS Quick Work), native browser OAuth, two loopback hops.
 // Ported from the magpie-aq reference implementation (lib/oauth.mjs):
 //
 //   https://quick.aws.com/sn?qwSurface=desktop:<nonce>:<port>:<appVersion>
@@ -15,7 +15,7 @@ import { assertValidAwsRegion } from "../constants/oauth.js";
 //     → POST <data-plane>/integration/quick-work/user-info
 //
 // AWS OIDC endpoints use camelCase JSON keys (grantType, codeVerifier, …).
-// The refresh_token grant ROTATES the refresh token on every refresh — the
+// The refresh_token grant ROTATES the refresh token on every refresh, the
 // rotated token must be persisted by the caller.
 // ───────────────────────────────────────────────────────────────────────────
 
@@ -152,7 +152,7 @@ export async function registerAwsQuickClient({ discovery, redirectUri, stage }) 
   assertValidAwsRegion(idcRegion);
   const scopes = AWS_QUICK_CONFIG.scopes[stage] || AWS_QUICK_CONFIG.scopes.prod;
   // AWS OIDC rejects loopback redirect URIs that carry a path ("Requested
-  // client type must use loopback interface for redirect") — register the
+  // client type must use loopback interface for redirect"), register the
   // bare http://127.0.0.1:<port> form, exactly like the desktop client.
   const bareRedirectUri = String(redirectUri || "").replace(/\/+$/, "");
   const client = await postJson(`https://oidc.${idcRegion}.amazonaws.com/client/register`, {
@@ -234,7 +234,7 @@ export async function fetchQuickWorkUserInfo({ accessToken, tenantUrl, stage }) 
  */
 export async function completeAwsQuickExchange({ query, session }) {
   // Idempotent: a replay (duplicate hop-2 landing, re-pasted address) must not
-  // re-run the token exchange against an already-settled session — AWS rotates
+  // re-run the token exchange against an already-settled session, AWS rotates
   // the refresh token, and the code is single-use.
   if (session?.status === "done" && session.result) return session.result;
   const q = query;
@@ -314,7 +314,7 @@ export const mapTokens = (tokens, extra) => {
   };
 };
 
-// Provider module shape (mirrors kiro/zed) — registered by the OAuth layer.
+// Provider module shape (mirrors kiro/zed), registered by the OAuth layer.
 const awsQuick = {
   config: AWS_QUICK_CONFIG,
   flowType: "authorization_code",

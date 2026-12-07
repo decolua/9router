@@ -1027,7 +1027,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
               >
                 This account was already linked, so the existing connection was updated instead of
                 adding a new one. If you meant to add a <b>different</b> account, the sign-in page
-                reused your current session — sign out of the provider (or use a private window),
+                reused your current session, sign out of the provider (or use a private window),
                 then connect again.
               </div>
             )}

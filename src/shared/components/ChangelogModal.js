@@ -247,15 +247,15 @@ function canonicalCategory(name) {
 
 const CATEGORY_STYLE = {
   Features: { verb: "Added", question: "WHAT\u2019S ADDED?", icon: "playlist_add", color: "#22c55e", tint: "rgba(34,197,94,.10)" },
-  Fixes: { verb: "Fixed", question: "WHAT WAS FIXED?", icon: "task_alt", color: "#f59e0b", tint: "rgba(245,158,11,.10)" },
-  Removed: { verb: "Removed", question: "WHAT WAS DELETED?", icon: "delete_sweep", color: "#f43f5e", tint: "rgba(244,63,94,.10)" },
+  Fixes: { verb: "Fixed", question: "WHAT WAS FIXED?", icon: "task_alt", color: "#9ba3b1", tint: "rgba(245,158,11,.10)" },
+  Removed: { verb: "Removed", question: "WHAT WAS DELETED?", icon: "delete_sweep", color: "#9ba3b1", tint: "rgba(244,63,94,.10)" },
   Deprecated: { verb: "Deprecated", question: "WHAT WAS REPLACED?", icon: "swap_horiz", color: "#4e9c2e", tint: "rgba(56,106,32,.10)" },
   Undone: { verb: "Undone", question: "WHAT WAS UNDONE?", icon: "history_toggle_off", color: "#0ea5e9", tint: "rgba(14,165,233,.10)" },
   Changed: { verb: "Changed", question: "WHAT CHANGED?", icon: "rate_review", color: "#386a20", tint: "rgba(236,72,153,.10)" },
   Performance: { verb: "Faster", question: "WHAT GOT FASTER?", icon: "speed", color: "#06b6d4", tint: "rgba(6,182,212,.10)" },
   Security: { verb: "Hardened", question: "WHAT WAS HARDENED?", icon: "verified_user", color: "#ef4444", tint: "rgba(239,68,68,.10)" },
   Docs: { verb: "Documented", question: "WHAT\u2019S DOCUMENTED?", icon: "library_books", color: "#38bdf8", tint: "rgba(56,189,248,.10)" },
-  UI: { verb: "Redesigned", question: "WHAT LOOKS DIFFERENT?", icon: "tune", color: "#f97316", tint: "rgba(249,115,22,.10)" },
+  UI: { verb: "Redesigned", question: "WHAT LOOKS DIFFERENT?", icon: "tune", color: "#8a92a2", tint: "rgba(249,115,22,.10)" },
   Internal: { verb: "Internal", question: "WHAT\u2019S UNDER THE HOOD?", icon: "experiment", color: "#94a3b8", tint: "rgba(148,163,184,.10)" },
 };
 
@@ -284,8 +284,8 @@ function categoryStyle(name) {
 // rather than the whole line keeps the rest of the sentence untouched.
 const CHANGE_VERB = [
  { re: /^(add(ed|s)?|introduc(e|ed|es|ing)|support(ed|s)?|implement(ed|s)?|new)\b/i, kind: "Added", icon: "playlist_add", color: "#22c55e" },
- { re: /^(fix(es|ed)?|correct(s|ed)?|repair(s|ed)?|resolv(e|es|ed))\b/i, kind: "Fixed", icon: "task_alt", color: "#f59e0b" },
- { re: /^(remove[sd]?|delet(e|es|ed)|drop(s|ped)?|retire[sd]?)\b/i, kind: "Removed", icon: "delete_sweep", color: "#f43f5e" },
+ { re: /^(fix(es|ed)?|correct(s|ed)?|repair(s|ed)?|resolv(e|es|ed))\b/i, kind: "Fixed", icon: "task_alt", color: "#9ba3b1" },
+ { re: /^(remove[sd]?|delet(e|es|ed)|drop(s|ped)?|retire[sd]?)\b/i, kind: "Removed", icon: "delete_sweep", color: "#9ba3b1" },
  { re: /^(deprecat(e|ed|es)|renam(e|ed|es)|chang(e|ed|es))\b/i, kind: "Changed", icon: "draw", color: "#4e9c2e" },
  { re: /^(upgrad(e|ed|es)|bump(s|ed)?|rais(e|ed|es)|increas(e|ed|es))\b/i, kind: "Changed", icon: "trending_up", color: "#4e9c2e" },
  { re: /^(secur(e|ity)|harden(s|ed)?|sign(s|ed)?|authent(icat(e|ion)))\b/i, kind: "Security", icon: "verified_user", color: "#ef4444" },
@@ -589,8 +589,13 @@ export default function ChangelogModal({ isOpen, onClose }) {
 
         <div className="changelog-content p-3 sm:p-5 overflow-y-auto flex-1 prose max-w-none text-sm bg-transparent">
           {loading ? (
-            <div className="flex items-center justify-center py-12">
-              <span className="material-symbols-outlined text-3xl animate-spin text-primary">autorenew</span>
+            <div className="animate-pulse flex flex-col gap-2.5 py-2">
+              <div className="h-3 w-2/3 rounded-sm bg-white/12" />
+              <div className="h-2.5 w-full rounded-sm bg-white/8" />
+              <div className="h-2.5 w-11/12 rounded-sm bg-white/8" />
+              <div className="mt-3 h-3 w-1/2 rounded-sm bg-white/12" />
+              <div className="h-2.5 w-full rounded-sm bg-white/8" />
+              <div className="h-2.5 w-3/4 rounded-sm bg-white/8" />
             </div>
           ) : error ? (
             <p className="text-red-500">{error}</p>

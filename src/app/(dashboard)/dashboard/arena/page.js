@@ -172,6 +172,7 @@ function ArenaContent() {
   const [slots, setSlots] = useState(["", ""]);
   const [results, setResults] = useState([emptyResult(), emptyResult()]);
   const [prompt, setPrompt] = useState("");
+  const [showSnippet, setShowSnippet] = useState(false);
   const [runId, setRunId] = useState(0);
   const [pick, setPick] = useState(null);
   const [showPicker, setShowPicker] = useState(null);
@@ -436,21 +437,37 @@ function ArenaContent() {
               <span className="material-symbols-outlined text-[18px] text-primary">code</span>
               Snippet
             </h3>
-            <Button
-              size="sm"
-              variant="ghost"
-              icon="content_copy"
-              onClick={() => {
-                const first = slots.find((s) => s.trim());
-                const { curl } = buildSnippets(first, prompt);
-                navigator.clipboard?.writeText(curl);
-              }}
-            >
-              Copy cURL
-            </Button>
+            <div className="flex items-center gap-2">
+              {showSnippet && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  icon="content_copy"
+                  onClick={() => {
+                    const first = slots.find((s) => s.trim());
+                    const { curl } = buildSnippets(first, prompt);
+                    navigator.clipboard?.writeText(curl);
+                  }}
+                >
+                  Copy cURL
+                </Button>
+              )}
+              <Button
+                size="sm"
+                variant="secondary"
+                icon={showSnippet ? "visibility_off" : "visibility"}
+                onClick={() => setShowSnippet((v) => !v)}
+              >
+                {showSnippet ? "Hide snippet" : "Show snippet"}
+              </Button>
+            </div>
           </div>
-          <pre className="overflow-auto rounded-lg border border-border bg-surface-2 p-3 text-xs font-mono whitespace-pre">{buildSnippets(slots.find((s) => s.trim()), prompt).curl}</pre>
-          <pre className="overflow-auto rounded-lg border border-border bg-surface-2 p-3 text-xs font-mono whitespace-pre">{buildSnippets(slots.find((s) => s.trim()), prompt).fetch}</pre>
+          {showSnippet && (
+            <>
+              <pre className="overflow-auto rounded-lg border border-border bg-surface-2 p-3 text-xs font-mono whitespace-pre">{buildSnippets(slots.find((s) => s.trim()), prompt).curl}</pre>
+              <pre className="overflow-auto rounded-lg border border-border bg-surface-2 p-3 text-xs font-mono whitespace-pre">{buildSnippets(slots.find((s) => s.trim()), prompt).fetch}</pre>
+            </>
+          )}
         </Card>
       )}
 
@@ -664,7 +681,7 @@ const METRIC_DEFS = [
   key: "ms",
   label: "Fastest",
   icon: "electric_bolt",
-  color: "#f59e0b",
+  color: "#9ba3b1",
   lowerIsBetter: true,
   value: (r) => (r.ms == null ? null : r.ms),
   format: (v) => `${v}ms`,
@@ -704,7 +721,7 @@ const METRIC_DEFS = [
   key: "chars",
   label: "Longest answer",
   icon: "description",
-  color: "#f43f5e",
+  color: "#9ba3b1",
   lowerIsBetter: false,
   value: (r) => (r.chars ? r.chars : null),
   format: (v) => String(v),

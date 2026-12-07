@@ -393,7 +393,7 @@ export default function CombosPage() {
           </p>
         </div>
         <div className="flex w-full flex-col gap-2 neo-panel rounded-[var(--r-card)] bg-surface p-4 shadow-[var(--elev-1)] sm:w-auto sm:items-stretch lg:col-start-2 lg:row-start-1">
-          <div className="md-search-shell relative w-full">
+          <div className="md-search-shell relative ml-auto w-[300px] max-w-full max-sm:w-full">
             <span className="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-text-muted">
               manage_search
             </span>

@@ -4,13 +4,13 @@ import { usePathname } from "next/navigation";
 import { getPageInfo } from "./Header";
 
 /**
- * PageBanner — the headline owner for every dashboard menu.
+ * PageBanner, the headline owner for every dashboard menu.
  *
  * V2 shell anatomy: the top bar is a utility strip only (menu, search, status),
  * and the page itself opens with this tonal banner. Because the banner is
  * rendered by the layout instead of by each route, every menu gets the same
  * title scale, the same eyebrow, the same breadcrumb chips and the same block
- * offset — a page can no longer style its own heading differently.
+ * offset, a page can no longer style its own heading differently.
  */
 export default function PageBanner() {
   const pathname = usePathname();

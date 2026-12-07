@@ -200,7 +200,7 @@ export default function ErrorLogClient() {
         {/* Search & Status Filters */}
         <Card className="flex flex-col overflow-hidden rounded-2xl border-border bg-surface">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 px-4 py-3 border-b border-border/60 bg-surface-2/30">
-            <div className="md-search-shell flex items-center gap-2">
+            <div className="md-search-shell flex items-center gap-2 w-full sm:w-[320px]">
               <span className="material-symbols-outlined text-[18px] text-text-muted">manage_search</span>
               <input
                 type="text"

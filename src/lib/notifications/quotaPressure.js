@@ -6,14 +6,14 @@
  * request budget went silent: it refused traffic with 429 while the bell kept saying
  * nothing, and the operator only found out when something downstream broke.
  *
- * Pure on purpose — no db, no fetch — so the thresholds and the wording can be tested
+ * Pure on purpose, no db, no fetch, so the thresholds and the wording can be tested
  * without a server.
  */
 
 /** Fire a warning once nine tenths of the budget is gone. */
 export const QUOTA_WARN_RATIO = 0.9;
 
-/** UTC calendar day (`YYYY-MM-DD`) — the bucket the cost counter rolls over on. */
+/** UTC calendar day (`YYYY-MM-DD`), the bucket the cost counter rolls over on. */
 function utcDayKey(date) {
   return date.toISOString().slice(0, 10);
 }
@@ -74,7 +74,7 @@ export function formatQuotaValue(kind, value) {
   return kind === "cost" ? `$${n.toFixed(2)}` : n.toLocaleString("en-US");
 }
 
-/** "in 3h 12m", "in 4d 6h", "in 12m" — coarse on purpose, it is a hint not a clock. */
+/** "in 3h 12m", "in 4d 6h", "in 12m", coarse on purpose, it is a hint not a clock. */
 export function formatResetIn(resetAt, now = new Date()) {
   if (!resetAt) return null;
   const ms = new Date(resetAt).getTime() - now.getTime();

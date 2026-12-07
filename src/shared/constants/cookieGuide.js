@@ -25,7 +25,7 @@ const GUIDE = {
     names: ["__Secure-next-auth.session-token"],
     optional: ["__cf_bm", "cf_clearance", "_puid", "oai-client-auth-session"],
     notes: [
-      "Large sessions are chunked: copy __Secure-next-auth.session-token.0 and .1 (and .2) as separate pairs — the executor joins them.",
+      "Large sessions are chunked: copy __Secure-next-auth.session-token.0 and .1 (and .2) as separate pairs, the executor joins them.",
       "A full Playwright storage-state JSON is also accepted instead of a cookie; so is the bare session-token JWT value.",
     ],
   },
@@ -34,7 +34,7 @@ const GUIDE = {
     kind: "storage",
     names: ["userToken"],
     storage: "Local Storage",
-    notes: ["Paste the value only — no name=, no quotes. Email login and Google login both write userToken."],
+    notes: ["Paste the value only, no name=, no quotes. Email login and Google login both write userToken."],
   },
   gweb: {
     site: "gemini.google.com",
@@ -51,7 +51,7 @@ const GUIDE = {
     notes: [
       "__Secure-1PSID alone authenticates; __Secure-1PSIDTS only keeps the session alive when Google rotates it.",
       "Export from Firefox if possible: Chrome binds the session to the device, so a Chrome-exported cookie often dies within ~30 minutes.",
-      "A bare PSID value still authenticates — the executor wraps it into the cookie name.",
+      "A bare PSID value still authenticates, the executor wraps it into the cookie name.",
     ],
   },
   gw: {
@@ -65,14 +65,14 @@ const GUIDE = {
     site: "muse.ai",
     kind: "header",
     names: ["hatch_sess", "hatch_gw", "hatch_vml", "hatch_native_auth_device"],
-    notes: ["hatch_sess is the only long-lived cookie — hatch_gw / hatch_vml rotate, so copy the jar fresh from a logged-in tab."],
+    notes: ["hatch_sess is the only long-lived cookie, hatch_gw / hatch_vml rotate, so copy the jar fresh from a logged-in tab."],
   },
   pw: {
     site: "perplexity.ai",
     kind: "value",
     names: ["__Secure-next-auth.session-token"],
     notes: [
-      "Paste the cookie value only — the executor prepends __Secure-next-auth.session-token= itself, so a pasted name= would break the header.",
+      "Paste the cookie value only, the executor prepends __Secure-next-auth.session-token= itself, so a pasted name= would break the header.",
       "If the cookie is split, paste the .0 / .1 chunks joined with nothing (no separators).",
       "Pro/Max plans only.",
     ],
@@ -94,7 +94,7 @@ const GUIDE = {
     kind: "cookie",
     names: ["sessionKey"],
     notes: [
-      "Paste the whole pair exactly as `sessionKey=<value>` — the registry hint sends the cookie header verbatim.",
+      "Paste the whole pair exactly as `sessionKey=<value>`, the registry hint sends the cookie header verbatim.",
       "Cloudflare may add cf_clearance; it is not required for API calls.",
     ],
   },
@@ -103,7 +103,7 @@ const GUIDE = {
     kind: "cookie",
     names: ["_U"],
     notes: [
-      "_U is the only cookie needed. Paste it as `_U=<value>` — the transport forwards the Cookie header verbatim.",
+      "_U is the only cookie needed. Paste it as `_U=<value>`, the transport forwards the Cookie header verbatim.",
       "Omni/tone settings live server-side; the same cookie works for every Copilot web model.",
     ],
   },
@@ -112,7 +112,7 @@ const GUIDE = {
     kind: "storage",
     names: ["access_token"],
     storage: "Local Storage",
-    notes: ["Paste the value only. The token is long-lived but dies on logout — re-copy after signing out."],
+    notes: ["Paste the value only. The token is long-lived but dies on logout, re-copy after signing out."],
   },
   notionw: {
     site: "www.notion.so",
@@ -125,7 +125,7 @@ const GUIDE = {
     kind: "header",
     names: ["hy_user", "hy_token"],
     optional: ["hy_source"],
-    notes: ["Paste the whole Cookie header — the login pair (hy_user / hy_token) must be present."],
+    notes: ["Paste the whole Cookie header, the login pair (hy_user / hy_token) must be present."],
   },
   zw: {
     site: "chat.z.ai",
@@ -154,13 +154,13 @@ const STEPS = {
     `Open ${g.site} and sign in.`,
     "Press F12 → Application (Chrome/Edge) or Storage (Firefox) → Cookies.",
     `Copy the Value of “${g.names[0]}”.`,
-    "Paste the value only — no name=, no quotes.",
+    "Paste the value only, no name=, no quotes.",
   ],
   storage: (g) => [
     `Open ${g.site} and sign in.`,
     `Press F12 → Application (Chrome/Edge) or Storage (Firefox) → ${g.storage || "Local Storage"}.`,
     `Copy the Value of the “${g.names[0]}” key.`,
-    "Paste the value only — no quotes, no JSON wrapper.",
+    "Paste the value only, no quotes, no JSON wrapper.",
   ],
   header: (g) => [
     `Open ${g.site} and sign in.`,

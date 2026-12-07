@@ -179,7 +179,7 @@ export default function ConsoleLogClient() {
 
         {/* Filter bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 border-b border-border/60 bg-surface text-xs">
-          <div className="md-search-shell flex items-center gap-2">
+          <div className="md-search-shell flex items-center gap-2 w-full sm:w-[320px]">
             <span className="material-symbols-outlined text-[16px] text-text-muted">manage_search</span>
             <input
               type="text"

@@ -1,8 +1,6 @@
 /* Instant navigation feedback for every dashboard route.
-   Without a loading.js the App Router keeps the OLD page on screen until the
-   new route's server component + its JS have fully arrived, so every sidebar
-   click looks frozen for ~1-2s. This skeleton commits immediately, so the
-   panel reacts on the first frame and the real page swaps in after. */
+   One glass panel with shimmer lines: contiguous, same surface language as the
+   rest of the app, so the swap to the real page is barely visible. */
 export default function DashboardLoading() {
   return (
     <div
@@ -10,25 +8,22 @@ export default function DashboardLoading() {
       aria-live="polite"
       className="animate-pulse mx-auto w-full max-w-[1280px] px-4 py-6 sm:px-6"
     >
-      <div className="mb-6 flex items-center gap-3">
-        <div className="h-2.5 w-24 rounded-sm bg-[var(--md-on-surface)]/25" />
-        <div className="h-2.5 w-10 rounded-sm bg-[var(--md-on-surface)]/15" />
-      </div>
-
-      <div className="mb-5 h-[92px] w-full rounded-[12px] bg-[var(--md-primary-container)]/35" />
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {[0, 1, 2, 3, 4, 5].map((i) => (
-          <div
-            key={i}
-            className="rounded-[12px] bg-white/60 p-4"
-          >
-            <div className="mb-3 h-2.5 w-20 rounded-sm bg-[var(--md-on-surface)]/25" />
-            <div className="mb-2 h-2 w-full rounded-sm bg-[var(--md-on-surface)]/12" />
-            <div className="mb-2 h-2 w-4/5 rounded-sm bg-[var(--md-on-surface)]/12" />
-            <div className="h-2 w-2/3 rounded-sm bg-[var(--md-on-surface)]/12" />
-          </div>
-        ))}
+      <div className="neo-panel rounded-[18px] bg-surface p-5">
+        <div className="mb-5 flex items-center gap-3">
+          <div className="h-2.5 w-24 rounded-sm bg-white/15" />
+          <div className="h-2.5 w-10 rounded-sm bg-white/10" />
+        </div>
+        <div className="flex flex-col gap-3">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <div key={i} className="flex items-center gap-3">
+              <div className="size-8 shrink-0 rounded-lg bg-white/10" />
+              <div className="min-w-0 flex-1">
+                <div className="mb-2 h-2.5 rounded-sm bg-white/[0.12]" style={{ width: `${76 - i * 6}%` }} />
+                <div className="h-2 rounded-sm bg-white/[0.08]" style={{ width: `${48 - i * 4}%` }} />
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );

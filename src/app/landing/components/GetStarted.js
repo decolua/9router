@@ -24,7 +24,7 @@ const STEPS = [
 ];
 
 /**
- * GetStarted — flat timeline on the left, terminal on the right.
+ * GetStarted, flat timeline on the left, terminal on the right.
  */
 export default function GetStarted() {
   const { copied, copy } = useCopyToClipboard();
@@ -69,7 +69,7 @@ export default function GetStarted() {
         <div className="lp2-ink flex min-w-0 flex-col overflow-hidden">
           <div className="flex items-center justify-between gap-3 px-5 py-4">
             <div className="flex items-center gap-2">
-              <span className="size-2 rounded-full bg-[#eb5360]" />
+              <span className="size-2 rounded-full bg-[#9ba3b1]" />
               <span className="size-2 rounded-full bg-[#f5c451]" />
               <span className="size-2 rounded-full bg-[#63d18b]" />
               <span className="lp2-dim ml-2 font-mono text-[11px] font-bold uppercase tracking-[0.14em]">

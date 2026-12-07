@@ -173,7 +173,7 @@ export default function QuotaTable({
           const countdownLabel = recurring ? `in ${countdown}` : `expires in ${countdown}`;
           const resetWord = recurring ? "Reset" : "Expires";
 
-          // "See details" rows are a link to the provider's own usage page —
+          // "See details" rows are a link to the provider's own usage page,
           // used where the API exposes no per-bucket date (Qoder add-on grants).
           const renderResetCell = (className) =>
             seeDetails ? (

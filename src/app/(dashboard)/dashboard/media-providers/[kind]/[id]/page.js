@@ -1,5 +1,6 @@
 "use client";
 
+import { buildProviderNotice } from "@/shared/constants/providerNotices";
 import { useParams, notFound, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useState, useEffect } from "react";
@@ -137,11 +138,13 @@ export default function MediaProviderDetailPage() {
         </div>
       )}
 
-      {/* Provider notice text (only when there's actual text content) */}
-      {!isCustom && provider.notice?.text && !provider.deprecated && (
+      {/* Provider notice: always present, composed when the provider has none */}
+      {!isCustom && !provider.deprecated && (() => {
+        const noticeText = buildProviderNotice(id, provider, kind);
+        return noticeText ? (
         <div className="flex flex-col gap-2 rounded-lg border border-blue-500/30 bg-blue-500/10 px-3 py-2 sm:flex-row sm:items-center xl:col-span-2">
           <span className="material-symbols-outlined text-[16px] text-blue-500 shrink-0">help</span>
-          <p className="min-w-0 flex-1 text-xs leading-relaxed text-info">{provider.notice.text}</p>
+          <p className="min-w-0 flex-1 text-xs leading-relaxed text-info">{noticeText}</p>
           {provider.notice.apiKeyUrl && (
             <a
               href={provider.notice.apiKeyUrl}
@@ -153,7 +156,8 @@ export default function MediaProviderDetailPage() {
             </a>
           )}
         </div>
-      )}
+        ) : null;
+      })()}
 
       {/* Connections */}
       {!isCustom && provider.noAuth ? (
