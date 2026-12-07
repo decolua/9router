@@ -47,6 +47,10 @@ function relay(client, upstream, setup) {
   client.once("close", (code) => closePeer(upstream, code));
   upstream.once("close", (code) => closePeer(client, code));
   upstream.on("error", () => closePeer(client, 1011, "Upstream WebSocket failed"));
+  upstream.once("unexpected-response", (_, response) => {
+    closePeer(client, 1011, `Upstream WebSocket rejected (HTTP ${response.statusCode})`);
+    upstream.terminate();
+  });
   upstream.once("open", () => {
     if (client.readyState !== WebSocket.OPEN) return upstream.terminate();
     if (setup) sendUpstream(...setup);
@@ -85,6 +89,8 @@ export function createRealtimeUpgrade({ authenticate, getAccess, connect = (url,
           return closePeer(client, 1008, "First message must contain setup with a model");
         }
 
+        // The key may have been revoked while the client was waiting to send setup.
+        if (!await authenticate(request)) return closePeer(client, 1008, "Invalid 9Router API key");
         const access = await getAccess(request, "gemini", model);
         if (access.status === 403) return closePeer(client, 1008, "API key cannot access this model");
         if (access.status) return closePeer(client, 1011, "Gemini connection unavailable");

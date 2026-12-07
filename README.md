@@ -143,7 +143,9 @@ Run the production server (`npm run build` followed by `npm run start` from sour
 | [OpenAI Realtime](https://developers.openai.com/api/docs/guides/voice-websockets) | `ws://localhost:20128/v1/realtime?model=gpt-realtime-2.1` | Send `Authorization: Bearer <9Router key>` on the upgrade. Wait for `session.created`. |
 | [Gemini Live](https://ai.google.dev/api/live) | `ws://localhost:20128/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent` | Send `x-goog-api-key: <9Router key>` on the upgrade (or `?key=<9Router key>`). Send `{"setup":{"model":"models/gemini-4-live","generationConfig":{"responseModalities":["AUDIO"]}}}` and wait for `setupComplete`. |
 
-Both endpoints relay each provider's native events, including audio chunks. Use `wss://` behind a TLS reverse proxy for remote sessions and enable WebSocket upgrades there. These endpoints create new WebSocket conversations through direct provider connections. WebRTC, SIP call attachment, standalone Realtime transcription sessions, and outbound HTTP proxy/relay connections are outside this integration.
+Both endpoints relay each provider's native events, including audio chunks. Gemini Live clients can select models such as `models/gemini-3.8-live` and `models/gemini-4-live` in the setup message. Use `wss://` behind a TLS reverse proxy for remote sessions and enable WebSocket upgrades there.
+
+New WebSocket conversations use direct provider connections. 9Router rejects a session that requires an outbound proxy or relay. An upstream handshake rejection closes the WebSocket with code `1011` and the upstream HTTP status. WebRTC, SIP call attachment, and standalone Realtime transcription sessions are outside this integration.
 
 ---
 

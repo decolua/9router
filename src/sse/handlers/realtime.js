@@ -13,8 +13,8 @@ async function getAccess(request, provider, model) {
 
   const credentials = await getProviderCredentials(provider, null, model);
   if (!credentials?.apiKey) return { status: 503 };
-  const { connectionProxyEnabled, strictProxy, vercelRelayUrl } = credentials.providerSpecificData;
-  if (connectionProxyEnabled || strictProxy || vercelRelayUrl) return { status: 503 };
+  const { connectionProxyEnabled, connectionProxyPoolId, strictProxy, vercelRelayUrl } = credentials.providerSpecificData;
+  if (connectionProxyEnabled || connectionProxyPoolId || strictProxy || vercelRelayUrl) return { status: 503 };
   return { apiKey: credentials.apiKey };
 }
 

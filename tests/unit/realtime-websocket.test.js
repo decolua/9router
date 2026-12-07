@@ -2,25 +2,37 @@ import assert from "node:assert/strict";
 import { once } from "node:events";
 import http from "node:http";
 import { createRequire } from "node:module";
-import { after, before, test } from "node:test";
+import { afterAll, afterEach, beforeAll, beforeEach, test } from "vitest";
 import WebSocket, { WebSocketServer } from "ws";
 import { createRealtimeUpgrade } from "../../src/sse/services/realtimeTransport.js";
 
 const require = createRequire(import.meta.url);
+const realtimeHook = Symbol.for("9router.realtimeUpgrade");
 const geminiPath = "/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent";
 const openaiPath = "/v1/realtime?model=gpt-realtime";
 const gatewayHeaders = { Authorization: "Bearer gateway-key", Cookie: "session=local" };
 const upstreamDials = [];
+const clients = new Set();
+const originalCreateServer = http.createServer;
+let keyActive;
 let gateway;
 let upstream;
 let port;
 
-before(async () => {
-  upstream = new WebSocketServer({ host: "127.0.0.1", port: 0 });
+beforeAll(async () => {
+  upstream = new WebSocketServer({
+    host: "127.0.0.1",
+    port: 0,
+    verifyClient: ({ req }, done) => {
+      const model = new URL(req.url, "http://localhost").searchParams.get("model");
+      if (model === "upstream-rejected") done(false, 403, "Private diagnostic from provider");
+      else done(true);
+    },
+  });
   await once(upstream, "listening");
-  globalThis[Symbol.for("9router.realtimeUpgrade")] = createRealtimeUpgrade({
-    authenticate: (request) => request.headers.get("authorization") === "Bearer gateway-key" ||
-      new URL(request.url).searchParams.get("key") === "gateway-key",
+  globalThis[realtimeHook] = createRealtimeUpgrade({
+    authenticate: (request) => keyActive && (request.headers.get("authorization") === "Bearer gateway-key" ||
+      new URL(request.url).searchParams.get("key") === "gateway-key"),
     getAccess: (_, provider, model) => model === "denied" ? { status: 403 } : { apiKey: `${provider}-key` },
     connect: (url, options) => {
       upstreamDials.push(url.href);
@@ -35,29 +47,39 @@ before(async () => {
   port = gateway.address().port;
 });
 
-after(async () => {
+beforeEach(() => { keyActive = true; });
+
+afterEach(() => {
+  for (const ws of clients) ws.terminate();
+  clients.clear();
+});
+
+afterAll(async () => {
+  delete globalThis[realtimeHook];
+  http.createServer = originalCreateServer;
   for (const socket of upstream.clients) socket.terminate();
   await Promise.all([new Promise((resolve) => upstream.close(resolve)), new Promise((resolve) => gateway.close(resolve))]);
-  delete globalThis[Symbol.for("9router.realtimeUpgrade")];
 });
 
 function client(path, headers = gatewayHeaders) {
-  return new WebSocket(`ws://127.0.0.1:${port}${path}`, { headers, handshakeTimeout: 2_000 });
+  const ws = new WebSocket(`ws://127.0.0.1:${port}${path}`, { headers, handshakeTimeout: 2_000 });
+  ws.on("error", () => {});
+  clients.add(ws);
+  ws.once("close", () => clients.delete(ws));
+  return ws;
 }
 
 async function rejected(path, headers) {
   const ws = client(path, headers);
   const [, response] = await once(ws, "unexpected-response");
   response.resume();
-  ws.on("error", () => {});
   ws.terminate();
   return response.statusCode;
 }
 
-test("OpenAI relays the model and bidirectional events through the production upgrade hook", { timeout: 5000 }, async (t) => {
+test("OpenAI relays the model and bidirectional events through the production upgrade hook", async () => {
   const connected = once(upstream, "connection");
   const ws = client(openaiPath);
-  t.after(() => ws.terminate());
   const firstEvent = once(ws, "message");
   await once(ws, "open");
   // Clients may send immediately on open, before the provider handshake finishes.
@@ -80,11 +102,10 @@ test("OpenAI relays the model and bidirectional events through the production up
 
 for (const modelInput of ["models/gemini-3.8-live", "gemini-4-live"]) {
   const model = modelInput.replace(/^models\//, "");
-  test(`${model} authorizes setup and relays audio in both directions`, { timeout: 5000 }, async (t) => {
+  test(`${model} authorizes setup and relays audio in both directions`, async () => {
     const connected = once(upstream, "connection");
     const dialsBeforeSetup = upstreamDials.length;
     const ws = client(`${geminiPath}?key=gateway-key`, {});
-    t.after(() => ws.terminate());
     await once(ws, "open");
     assert.equal(upstreamDials.length, dialsBeforeSetup);
 
@@ -116,10 +137,11 @@ for (const modelInput of ["models/gemini-3.8-live", "gemini-4-live"]) {
   });
 }
 
-test("rejects unauthorized or unsupported upgrades without dialing a provider", { timeout: 5000 }, async () => {
+test("rejects unauthorized or unsupported upgrades without dialing a provider", async () => {
   const dials = upstreamDials.length;
   assert.equal(await rejected(openaiPath, {}), 401);
   assert.equal(await rejected(`${geminiPath}?key=bad`, {}), 401);
+  assert.equal(await rejected("/v1/realtime?model=gemini%2Fgemini-4-live"), 400);
   assert.equal(await rejected("/v1/realtime?call_id=call_123"), 400);
   assert.equal(await rejected("/v1/realtime?model=denied"), 403);
   assert.equal(await rejected("/unrelated-websocket"), 404);
@@ -128,15 +150,34 @@ test("rejects unauthorized or unsupported upgrades without dialing a provider", 
   assert.equal(await response.text(), "HTTP still works");
 });
 
-test("rejects malformed or denied Gemini setup without opening an upstream session", { timeout: 5000 }, async (t) => {
+test("rejects malformed or denied Gemini setup without opening an upstream session", async () => {
   const dials = upstreamDials.length;
   for (const payload of ["{", '{"setup":{"model":"models/denied"}}']) {
     const ws = client(geminiPath);
-    t.after(() => ws.terminate());
     await once(ws, "open");
     const closed = once(ws, "close");
     ws.send(payload);
     assert.equal((await closed)[0], 1008);
   }
   assert.equal(upstreamDials.length, dials);
+});
+
+test("rejects Gemini setup when the gateway key was revoked after the upgrade", async () => {
+  const dials = upstreamDials.length;
+  const ws = client(geminiPath);
+  await once(ws, "open");
+  keyActive = false;
+  const closed = once(ws, "close");
+  ws.send('{"setup":{"model":"models/gemini-4-live"}}');
+  const [code, reason] = await closed;
+  assert.equal(code, 1008);
+  assert.equal(reason.toString(), "Invalid 9Router API key");
+  assert.equal(upstreamDials.length, dials);
+});
+
+test("exposes the upstream HTTP status without relaying private handshake details", async () => {
+  const ws = client("/api/v1/realtime?model=upstream-rejected");
+  const [code, reason] = await once(ws, "close");
+  assert.equal(code, 1011);
+  assert.equal(reason.toString(), "Upstream WebSocket rejected (HTTP 403)");
 });
