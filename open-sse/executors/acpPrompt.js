@@ -30,6 +30,14 @@ export function resolveWorkspaceCwd(body) {
   const scanText = (text) => {
     if (typeof text !== "string") return;
     for (const m of text.matchAll(/<cwd>\s*([^<]+?)\s*<\/cwd>/gi)) push(m[1]);
+    for (const m of text.matchAll(/(?:primary\s+|current\s+)?working\s+directory\s*[:=]\s*(['"`]?)([^\r\n'"`<>]+)\1/gi)) {
+      const raw = (m[2] || "").trim();
+      if (raw) {
+        push(raw);
+        const stripped = raw.replace(/[.,;)]+$/, "").trim();
+        if (stripped && stripped !== raw) push(stripped);
+      }
+    }
   };
   const scanMessages = (msgs) => {
     if (!Array.isArray(msgs)) return;
@@ -53,6 +61,13 @@ export function resolveWorkspaceCwd(body) {
       }
     }
   };
+  if (typeof body?.system === "string") scanText(body.system);
+  else if (Array.isArray(body?.system)) {
+    for (const p of body.system) {
+      if (typeof p === "string") scanText(p);
+      else if (p && typeof p === "object") scanText(p.text || p.content);
+    }
+  }
   scanMessages(body?.messages);
   scanMessages(body?.input);
 
@@ -70,11 +85,45 @@ export function resolveWorkspaceCwd(body) {
 
 // ─── Multi-turn message → single prompt builder ─────────────────────────────
 
-export function buildPromptText(messages) {
+function truncateKeepEdges(str, limit, headRatio = 0.3) {
+  if (str.length <= limit) return str;
+  if (limit <= 80) return str.slice(-limit);
+  const markerTemplate = "\n[... 999999 chars omitted ...]\n";
+  const avail = Math.max(0, limit - markerTemplate.length);
+  const headLen = Math.floor(avail * headRatio);
+  const tailLen = avail - headLen;
+  const omitted = str.length - headLen - tailLen;
+  const marker = `\n[... ${omitted} chars omitted ...]\n`;
+  return str.slice(0, headLen) + marker + (tailLen > 0 ? str.slice(str.length - tailLen) : "");
+}
+
+export function buildPromptText(messages, options = {}) {
   // Inline the whole conversation so the model has full context, including
   // prior tool_calls / tool_results so it can continue after a client round-trip.
-  const lines = [];
+  const entries = [];
   for (const m of messages) {
+    if (!m || typeof m !== "object") continue;
+
+    // Top-level Responses API items
+    if (m.type === "function_call") {
+      const name = m.name || "tool";
+      const args = typeof m.arguments === "string" ? m.arguments : JSON.stringify(m.arguments ?? {});
+      const callId = m.call_id || m.id || "";
+      entries.push({
+        isSystem: false,
+        text: `[Assistant]\n[Tool call ${name} id=${callId}]\n${args}`,
+      });
+      continue;
+    }
+    if (m.type === "function_call_output") {
+      const out = typeof m.output === "string" ? m.output : JSON.stringify(m.output ?? "");
+      entries.push({
+        isSystem: false,
+        text: `[Tool]\n[Tool result id=${m.call_id || ""}]\n${out}`,
+      });
+      continue;
+    }
+
     const role = String(m.role || "user");
     let text = "";
     if (typeof m.content === "string") {
@@ -82,8 +131,9 @@ export function buildPromptText(messages) {
     } else if (Array.isArray(m.content)) {
       for (const p of m.content) {
         if (!p || typeof p !== "object") continue;
-        if (p.type === "text") text += String(p.text || "");
-        else if (p.type === "tool_use") {
+        if (p.type === "text" || p.type === "input_text" || p.type === "output_text") {
+          text += String(p.text ?? p.input_text ?? "");
+        } else if (p.type === "tool_use") {
           text += `\n[Tool call ${p.name} id=${p.id}]\n${JSON.stringify(p.input ?? {})}\n`;
         } else if (p.type === "tool_result") {
           const c =
@@ -108,17 +158,62 @@ export function buildPromptText(messages) {
       text = `[Tool result id=${m.tool_call_id || ""}]\n${c}`;
     }
     if (!text.trim()) continue;
-    if (role === "system") {
-      lines.push(`[System]\n${text}`);
+    if (role === "system" || role === "developer") {
+      entries.push({ isSystem: true, text: `[System]\n${text}` });
     } else if (role === "assistant") {
-      lines.push(`[Assistant]\n${text}`);
+      entries.push({ isSystem: false, text: `[Assistant]\n${text}` });
     } else if (role === "tool") {
-      lines.push(`[Tool]\n${text}`);
+      entries.push({ isSystem: false, text: `[Tool]\n${text}` });
     } else {
-      lines.push(`[User]\n${text}`);
+      entries.push({ isSystem: false, text: `[User]\n${text}` });
     }
   }
-  return lines.join("\n\n") || "(empty)";
+
+  const full = entries.map((e) => e.text).join("\n\n");
+  if (!full) return "(empty)";
+
+  const maxChars = Number(options?.maxChars) || 0;
+  if (maxChars <= 0 || full.length <= maxChars) return full;
+
+  const sysEntries = entries.filter((e) => e.isSystem);
+  const convEntries = entries.filter((e) => !e.isSystem);
+
+  let sysPart = "";
+  if (sysEntries.length) {
+    const sysRaw = sysEntries.map((e) => e.text).join("\n\n");
+    const sysBudget = Math.floor(maxChars * 0.25);
+    sysPart = sysRaw.length > sysBudget ? truncateKeepEdges(sysRaw, sysBudget, 0.7) : sysRaw;
+  }
+
+  const remaining = maxChars - (sysPart ? sysPart.length + 2 : 0) - 80;
+  const keptConv = [];
+  let usedConv = 0;
+
+  for (let i = convEntries.length - 1; i >= 0; i--) {
+    const entryText = convEntries[i].text;
+    const sep = keptConv.length ? 2 : 0;
+    if (usedConv + sep + entryText.length <= remaining) {
+      keptConv.unshift(entryText);
+      usedConv += sep + entryText.length;
+    } else {
+      break;
+    }
+  }
+
+  if (convEntries.length && keptConv.length === 0) {
+    const last = convEntries[convEntries.length - 1].text;
+    keptConv.push(truncateKeepEdges(last, Math.max(remaining, 200), 0.2));
+  }
+
+  const omittedCount = convEntries.length - keptConv.length;
+  const parts = [];
+  if (sysPart) parts.push(sysPart);
+  if (omittedCount > 0) {
+    parts.push(`[... ${omittedCount} earlier message(s) omitted to fit prompt limit ...]`);
+  }
+  parts.push(...keptConv);
+
+  return parts.join("\n\n") || "(empty)";
 }
 
 // ─── Message history → ACP prompt content blocks ────────────────────────────
@@ -157,9 +252,9 @@ function collectImageBlocks(messages) {
  * Build `session/prompt` params.prompt for ACP agents that accept image blocks.
  * Text (whole flattened history) first, then inline images.
  */
-export function buildAcpPromptBlocks(messages) {
+export function buildAcpPromptBlocks(messages, options = {}) {
   const blocks = [];
-  const text = buildPromptText(messages);
+  const text = buildPromptText(messages, options);
   if (text.trim()) blocks.push({ type: "text", text });
   blocks.push(...collectImageBlocks(messages));
   return blocks.length ? blocks : [{ type: "text", text: "(empty)" }];

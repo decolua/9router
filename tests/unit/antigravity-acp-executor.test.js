@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { EventEmitter } from "node:events";
 import os from "node:os";
+import path from "node:path";
+import fs from "node:fs";
 
 const { spawnMock } = vi.hoisted(() => ({ spawnMock: vi.fn() }));
 
@@ -9,6 +11,7 @@ vi.mock("node:child_process", () => ({
 }));
 
 const { default: AntigravityAcpExecutor } = await import("open-sse/executors/antigravity-acp.js");
+const { buildPromptText, resolveWorkspaceCwd } = await import("open-sse/executors/acpPrompt.js");
 
 // Fake agy ACP subprocess mirroring the live CLI (probed against the installed
 // Antigravity CLI): initialize accepts protocolVersion 1; session/new returns
@@ -262,7 +265,7 @@ describe("AntigravityAcpExecutor", () => {
     expect(acc).toContain("Antigravity CLI not found");
     expect(acc).toContain("[DONE]");
   });
-  it("exposes body.tools as a clientTools MCP server in session/new", async () => {
+  it("exposes body.tools as an HTTP clientTools MCP server in session/new without skip-permissions", async () => {
     const body = {
       messages: [{ role: "user", content: "use the weather tool" }],
       tools: [
@@ -277,14 +280,86 @@ describe("AntigravityAcpExecutor", () => {
       ],
     };
     const { child } = await runExecute({ body });
+    expect(child.args).toEqual(["acp", "--sandbox"]);
+    expect(child.opts.env.NO_PROXY).toContain("127.0.0.1");
     const writes = child.writes.map((w) => JSON.parse(w.trim()));
     const newMsg = writes.find((m) => m.method === "session/new");
-    expect(newMsg.params.mcpServers).toEqual([{ name: "clientTools", command: expect.any(String), args: expect.any(Array), env: expect.any(Object) }]);
+    expect(newMsg.params.mcpServers).toEqual([
+      { type: "http", name: "clientTools", url: expect.stringMatching(/^http:\/\/127\.0\.0\.1:\d+\/mcp$/), headers: [] },
+    ]);
+    expect(newMsg.params._meta?.antigravity?.systemPrompt?.append).toContain("mcp_clientTools_");
+  });
+
+  it("serves HTTP MCP endpoints (server/discover, initialize, tools/list, 404 GET) and closes after turn", async () => {
+    let mcpUrl = null;
+    let probeDone = null;
+    const child2 = new EventEmitter();
+    child2.writes = [];
+    child2.stdin = new EventEmitter();
+    child2.stdin.destroyed = false;
+    child2.stdin.write = (data) => {
+      child2.writes.push(String(data));
+      const msg = JSON.parse(String(data).trim());
+      if (msg.method === "initialize") {
+        emit({ jsonrpc: "2.0", id: msg.id, result: { protocolVersion: 1 } });
+      } else if (msg.method === "session/new") {
+        mcpUrl = msg.params.mcpServers[0].url;
+        emit({ jsonrpc: "2.0", id: msg.id, result: { sessionId: "s-http", models: { availableModels: MODELS, currentModelId: "gemini-4-carbon-low" } } });
+      } else if (msg.method === "session/set_model") {
+        emit({ jsonrpc: "2.0", id: msg.id, result: {} });
+      } else if (msg.method === "session/prompt") {
+        probeDone = (async () => {
+          const wellKnown = await fetch(mcpUrl.replace("/mcp", "/.well-known/oauth-protected-resource"));
+          expect(wellKnown.status).toBe(404);
+          const disc = await fetch(mcpUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "server/discover" }),
+          }).then((r) => r.json());
+          expect(disc.error.code).toBe(-32601);
+          const init = await fetch(mcpUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "initialize" }),
+          }).then((r) => r.json());
+          expect(init.result.protocolVersion).toBe("2024-11-05");
+          expect(init.result.capabilities.tools).toEqual({});
+          const list = await fetch(mcpUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ jsonrpc: "2.0", id: 3, method: "tools/list" }),
+          }).then((r) => r.json());
+          expect(list.result.tools.map((t) => t.name)).toEqual(["read-file_v1"]);
+          emit({ jsonrpc: "2.0", id: msg.id, result: { stopReason: "end_turn" } });
+        })();
+      }
+      return true;
+    };
+    child2.stdin.end = () => { child2.stdin.destroyed = true; };
+    child2.stdout = new EventEmitter();
+    child2.stderr = new EventEmitter();
+    child2.killed = false;
+    child2.kill = () => { child2.killed = true; };
+    const emit = (obj) => child2.stdout.emit("data", Buffer.from(JSON.stringify(obj) + "\n"));
+    spawnMock.mockImplementation(() => child2);
+
+    const exec = new AntigravityAcpExecutor();
+    const { response } = await exec.execute({
+      model: "gemini-4-carbon-high",
+      body: {
+        messages: [{ role: "user", content: "hi" }],
+        tools: [{ type: "function", function: { name: "read-file.v1", description: "Read", parameters: { type: "object", properties: {} } } }],
+      },
+      credentials: {},
+      log: { info() {}, debug() {} },
+    });
+    const reader = response.body.getReader();
+    while (!(await reader.read()).done) {}
+    await probeDone;
+    await expect(fetch(mcpUrl)).rejects.toThrow();
   });
 
   it("bridges a client-tool invocation to an OpenAI tool_calls chunk and ends the turn", async () => {
-    // NOTE: this test drives a synthetic fake child; the MCP script itself is
-    // written by ensureAgyClientToolsScript during execute.
     const child2 = new EventEmitter();
     child2.writes = [];
     child2.stdin = new EventEmitter();
@@ -300,7 +375,7 @@ describe("AntigravityAcpExecutor", () => {
         } else if (msg.method === "session/set_model") {
           emit({ jsonrpc: "2.0", id: msg.id, result: {} });
         } else if (msg.method === "session/prompt") {
-          emit({ jsonrpc: "2.0", method: "session/update", params: { sessionId: "fake2", update: { sessionUpdate: "tool_call", toolCallId: "call_agy1", title: "Calling mcp_lookup from clientTools", name: "mcp_lookup", args: { q: "x" } } } });
+          emit({ jsonrpc: "2.0", method: "session/update", params: { sessionId: "fake2", update: { sessionUpdate: "tool_call", toolCallId: "call_agy1", title: "Run mcp_clientTools_lookup", name: "mcp_clientTools_lookup", args: { q: "x", toolSummary: "Lookup x" } } } });
         }
       } catch {}
       return true;
@@ -331,12 +406,307 @@ describe("AntigravityAcpExecutor", () => {
     }
     expect(acc).toContain('"finish_reason":"tool_calls"');
     expect(acc).toContain('"name":"lookup"');
+    expect(acc).toContain('\\"q\\":\\"x\\"');
+    expect(acc).not.toContain("toolSummary");
     expect(acc).toContain("[DONE]");
+  });
+
+  it("rejects built-in tool permission requests and ignores unrelated MCP servers when body.tools is present", async () => {
+    const child2 = new EventEmitter();
+    child2.writes = [];
+    child2.stdin = new EventEmitter();
+    child2.stdin.destroyed = false;
+    child2.stdin.write = (data) => {
+      child2.writes.push(String(data));
+      const msg = JSON.parse(String(data).trim());
+      if (msg.method === "initialize") {
+        emit({ jsonrpc: "2.0", id: msg.id, result: { protocolVersion: 1 } });
+      } else if (msg.method === "session/new") {
+        emit({ jsonrpc: "2.0", id: msg.id, result: { sessionId: "s-rej", models: { availableModels: MODELS, currentModelId: "gemini-4-carbon-low" } } });
+      } else if (msg.method === "session/set_model") {
+        emit({ jsonrpc: "2.0", id: msg.id, result: {} });
+      } else if (msg.method === "session/prompt") {
+        emit({
+          jsonrpc: "2.0",
+          id: 888,
+          method: "session/request_permission",
+          params: {
+            sessionId: "s-rej",
+            toolCall: { toolCallId: "builtin_1", name: "read_file", rawInput: { path: "package.json" } },
+            options: [
+              { optionId: "allow-once", kind: "allow_once" },
+              { optionId: "reject-once", kind: "reject_once" },
+            ],
+          },
+        });
+        emit({
+          jsonrpc: "2.0",
+          method: "session/update",
+          params: { sessionId: "s-rej", update: { sessionUpdate: "tool_call", toolCallId: "other_1", name: "mcp_atlassian_get_issue", args: { key: "ABC-1" } } },
+        });
+        emit({
+          jsonrpc: "2.0",
+          method: "session/update",
+          params: { sessionId: "s-rej", update: { sessionUpdate: "tool_call", toolCallId: "client_1", name: "mcp_clientTools_read", args: { path: "package.json" } } },
+        });
+      }
+      return true;
+    };
+    child2.stdin.end = () => { child2.stdin.destroyed = true; };
+    child2.stdout = new EventEmitter();
+    child2.stderr = new EventEmitter();
+    child2.killed = false;
+    child2.kill = () => { child2.killed = true; };
+    const emit = (obj) => child2.stdout.emit("data", Buffer.from(JSON.stringify(obj) + "\n"));
+    spawnMock.mockImplementation(() => child2);
+
+    const exec = new AntigravityAcpExecutor();
+    const { response } = await exec.execute({
+      model: "gemini-4-carbon-high",
+      body: {
+        messages: [{ role: "user", content: "read package.json" }],
+        tools: [{ type: "function", function: { name: "read", description: "Read", parameters: { type: "object", properties: { path: { type: "string" } } } } }],
+      },
+      credentials: {},
+      log: { info() {}, debug() {} },
+    });
+    const reader = response.body.getReader();
+    let acc = "";
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      acc += new TextDecoder().decode(value);
+    }
+    const permReply = child2.writes.map((w) => JSON.parse(w.trim())).find((m) => m.id === 888);
+    expect(permReply.result.outcome.optionId).toBe("reject-once");
+    expect(acc).not.toContain("mcp_atlassian_get_issue");
+    expect(acc).toContain('"name":"read"');
+    expect(acc).toContain('"finish_reason":"tool_calls"');
+  });
+
+  it("sanitizes dotted tool names in MCP and maps them back to the original OpenAI name", async () => {
+    const child2 = new EventEmitter();
+    child2.writes = [];
+    child2.stdin = new EventEmitter();
+    child2.stdin.destroyed = false;
+    child2.stdin.write = (data) => {
+      child2.writes.push(String(data));
+      const msg = JSON.parse(String(data).trim());
+      if (msg.method === "initialize") emit({ jsonrpc: "2.0", id: msg.id, result: { protocolVersion: 1 } });
+      else if (msg.method === "session/new") emit({ jsonrpc: "2.0", id: msg.id, result: { sessionId: "s-dot", models: { availableModels: MODELS, currentModelId: "gemini-4-carbon-low" } } });
+      else if (msg.method === "session/set_model") emit({ jsonrpc: "2.0", id: msg.id, result: {} });
+      else if (msg.method === "session/prompt") {
+        emit({ jsonrpc: "2.0", method: "session/update", params: { sessionId: "s-dot", update: { sessionUpdate: "tool_call", toolCallId: "c1", name: "mcp_clientTools_read-file_v1", args: { path: "a.txt" } } } });
+      }
+      return true;
+    };
+    child2.stdin.end = () => { child2.stdin.destroyed = true; };
+    child2.stdout = new EventEmitter();
+    child2.stderr = new EventEmitter();
+    child2.killed = false;
+    child2.kill = () => { child2.killed = true; };
+    const emit = (obj) => child2.stdout.emit("data", Buffer.from(JSON.stringify(obj) + "\n"));
+    spawnMock.mockImplementation(() => child2);
+
+    const exec = new AntigravityAcpExecutor();
+    const { response } = await exec.execute({
+      model: "gemini-4-carbon-high",
+      body: {
+        messages: [{ role: "user", content: "read a.txt" }],
+        tools: [{ type: "function", function: { name: "read-file.v1", description: "Read", parameters: { type: "object", properties: { path: { type: "string" } } } } }],
+      },
+      credentials: {},
+      log: { info() {}, debug() {} },
+    });
+    const reader = response.body.getReader();
+    let acc = "";
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      acc += new TextDecoder().decode(value);
+    }
+    expect(acc).toContain('"name":"read-file.v1"');
+    expect(acc).toContain('"finish_reason":"tool_calls"');
+  });
+
+  it("replays seeded tool result for matching args without ending turn, while bridging new args", async () => {
+    const makeChildForCall = (callArgs, replyAfter) => {
+      const c = new EventEmitter();
+      c.writes = [];
+      c.stdin = new EventEmitter();
+      c.stdin.destroyed = false;
+      c.stdin.write = (data) => {
+        c.writes.push(String(data));
+        const msg = JSON.parse(String(data).trim());
+        if (msg.method === "initialize") emit({ jsonrpc: "2.0", id: msg.id, result: { protocolVersion: 1 } });
+        else if (msg.method === "session/new") emit({ jsonrpc: "2.0", id: msg.id, result: { sessionId: "s-seed", models: { availableModels: MODELS, currentModelId: "gemini-4-carbon-low" } } });
+        else if (msg.method === "session/set_model") emit({ jsonrpc: "2.0", id: msg.id, result: {} });
+        else if (msg.method === "session/prompt") {
+          emit({ jsonrpc: "2.0", method: "session/update", params: { sessionId: "s-seed", update: { sessionUpdate: "tool_call", toolCallId: "tc_1", name: "mcp_clientTools_read", args: callArgs } } });
+          if (replyAfter) {
+            emit({ jsonrpc: "2.0", method: "session/update", params: { sessionId: "s-seed", update: { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "Done: AAA" } } } });
+            emit({ jsonrpc: "2.0", id: msg.id, result: { stopReason: "end_turn" } });
+          }
+        }
+        return true;
+      };
+      c.stdin.end = () => { c.stdin.destroyed = true; };
+      c.stdout = new EventEmitter();
+      c.stderr = new EventEmitter();
+      c.killed = false;
+      c.kill = () => { c.killed = true; };
+      const emit = (obj) => c.stdout.emit("data", Buffer.from(JSON.stringify(obj) + "\n"));
+      return c;
+    };
+
+    const messages = [
+      { role: "user", content: "read a.js" },
+      { role: "assistant", content: null, tool_calls: [{ id: "prev_1", type: "function", function: { name: "read", arguments: JSON.stringify({ path: "a.js" }) } }] },
+      { role: "tool", tool_call_id: "prev_1", content: "AAA" },
+    ];
+    const tools = [{ type: "function", function: { name: "read", description: "Read", parameters: { type: "object", properties: { path: { type: "string" } } } } }];
+
+    // 1) Different args (b.js) -> bridges to client
+    spawnMock.mockImplementationOnce(() => makeChildForCall({ path: "b.js" }, false));
+    const exec = new AntigravityAcpExecutor();
+    const res1 = await exec.execute({ model: "gemini-4-carbon-high", body: { messages, tools }, credentials: {}, log: { info() {}, debug() {} } });
+    const r1 = res1.response.body.getReader();
+    let acc1 = "";
+    while (true) { const { value, done } = await r1.read(); if (done) break; acc1 += new TextDecoder().decode(value); }
+    expect(acc1).toContain('"finish_reason":"tool_calls"');
+    expect(acc1).toContain('\\"path\\":\\"b.js\\"');
+
+    // 2) Exact seeded args (a.js) -> does NOT end turn, lets agent finish with stop
+    spawnMock.mockImplementationOnce(() => makeChildForCall({ path: "a.js" }, true));
+    const res2 = await exec.execute({ model: "gemini-4-carbon-high", body: { messages, tools }, credentials: {}, log: { info() {}, debug() {} } });
+    const r2 = res2.response.body.getReader();
+    let acc2 = "";
+    while (true) { const { value, done } = await r2.read(); if (done) break; acc2 += new TextDecoder().decode(value); }
+    expect(acc2).toContain("Done: AAA");
+    expect(acc2).toContain('"finish_reason":"stop"');
+  });
+
+  it("accounts for numeric usage_update on early tool_calls and cachedReadTokens/thoughtTokens on final result", async () => {
+    // 1) Early tool_calls preserves numeric usage_update.used
+    const c1 = new EventEmitter();
+    c1.writes = [];
+    c1.stdin = new EventEmitter();
+    c1.stdin.destroyed = false;
+    c1.stdin.write = (data) => {
+      c1.writes.push(String(data));
+      const msg = JSON.parse(String(data).trim());
+      if (msg.method === "initialize") emit({ jsonrpc: "2.0", id: msg.id, result: { protocolVersion: 1 } });
+      else if (msg.method === "session/new") emit({ jsonrpc: "2.0", id: msg.id, result: { sessionId: "s-u1", models: { availableModels: MODELS, currentModelId: "gemini-4-carbon-low" } } });
+      else if (msg.method === "session/set_model") emit({ jsonrpc: "2.0", id: msg.id, result: {} });
+      else if (msg.method === "session/prompt") {
+        emit({ jsonrpc: "2.0", method: "session/update", params: { sessionId: "s-u1", update: { sessionUpdate: "usage_update", used: 17118, size: 1048576 } } });
+        emit({ jsonrpc: "2.0", method: "session/update", params: { sessionId: "s-u1", update: { sessionUpdate: "tool_call", toolCallId: "tc_u1", name: "mcp_clientTools_ping", args: {} } } });
+      }
+      return true;
+    };
+    c1.stdin.end = () => { c1.stdin.destroyed = true; };
+    c1.stdout = new EventEmitter();
+    c1.stderr = new EventEmitter();
+    c1.killed = false;
+    c1.kill = () => { c1.killed = true; };
+    const emit = (obj) => c1.stdout.emit("data", Buffer.from(JSON.stringify(obj) + "\n"));
+    spawnMock.mockImplementationOnce(() => c1);
+
+    const exec = new AntigravityAcpExecutor();
+    const res1 = await exec.execute({
+      model: "gemini-4-carbon-high",
+      body: { messages: [{ role: "user", content: "ping" }], tools: [{ type: "function", function: { name: "ping", parameters: { type: "object", properties: {} } } }] },
+      credentials: {},
+      log: { info() {}, debug() {} },
+    });
+    const r1 = res1.response.body.getReader();
+    let acc1 = "";
+    while (true) { const { value, done } = await r1.read(); if (done) break; acc1 += new TextDecoder().decode(value); }
+    expect(acc1).toContain('"prompt_tokens":17118');
+
+    // 2) Final session/prompt result includes cachedReadTokens + thoughtTokens
+    const c2 = new EventEmitter();
+    c2.writes = [];
+    c2.stdin = new EventEmitter();
+    c2.stdin.destroyed = false;
+    c2.stdin.write = (data) => {
+      c2.writes.push(String(data));
+      const msg = JSON.parse(String(data).trim());
+      if (msg.method === "initialize") emit2({ jsonrpc: "2.0", id: msg.id, result: { protocolVersion: 1 } });
+      else if (msg.method === "session/new") emit2({ jsonrpc: "2.0", id: msg.id, result: { sessionId: "s-u2", models: { availableModels: MODELS, currentModelId: "gemini-4-carbon-low" } } });
+      else if (msg.method === "session/set_model") emit2({ jsonrpc: "2.0", id: msg.id, result: {} });
+      else if (msg.method === "session/prompt") {
+        emit2({ jsonrpc: "2.0", method: "session/update", params: { sessionId: "s-u2", update: { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "ok" } } } });
+        emit2({ jsonrpc: "2.0", id: msg.id, result: { stopReason: "end_turn", usage: { inputTokens: 100, cachedReadTokens: 400, outputTokens: 20, thoughtTokens: 10, totalTokens: 530 } } });
+      }
+      return true;
+    };
+    c2.stdin.end = () => { c2.stdin.destroyed = true; };
+    c2.stdout = new EventEmitter();
+    c2.stderr = new EventEmitter();
+    c2.killed = false;
+    c2.kill = () => { c2.killed = true; };
+    const emit2 = (obj) => c2.stdout.emit("data", Buffer.from(JSON.stringify(obj) + "\n"));
+    spawnMock.mockImplementationOnce(() => c2);
+
+    const res2 = await exec.execute({
+      model: "gemini-4-carbon-high",
+      body: { messages: [{ role: "user", content: "hi" }] },
+      credentials: {},
+      log: { info() {}, debug() {} },
+    });
+    const r2 = res2.response.body.getReader();
+    let acc2 = "";
+    while (true) { const { value, done } = await r2.read(); if (done) break; acc2 += new TextDecoder().decode(value); }
+    expect(acc2).toContain('"prompt_tokens":500');
+    expect(acc2).toContain('"completion_tokens":30');
+    expect(acc2).toContain('"total_tokens":530');
+    expect(acc2).toContain('"cached_tokens":400');
+    expect(acc2).toContain('"reasoning_tokens":10');
   });
 
   afterEach(() => {
     delete process.env.CLI_AGY_BIN;
     delete process.env.CLI_AGY_SKIP_PERMISSIONS;
     delete process.env.CLI_AGY_NO_SANDBOX;
+  });
+});
+
+describe("acpPrompt helpers", () => {
+  it("budgets buildPromptText to maxChars while keeping [System] and the latest [User] turn", () => {
+    const msgs = [
+      { role: "developer", content: "Follow strict rules." },
+      { role: "user", content: "old turn " + "A".repeat(1500) },
+      { role: "assistant", content: "old reply " + "B".repeat(1500) },
+      { role: "user", content: "FINAL_TAIL_MARKER" },
+    ];
+    const out = buildPromptText(msgs, { maxChars: 600 });
+    expect(out.length).toBeLessThanOrEqual(600);
+    expect(out).toContain("[System]\nFollow strict rules.");
+    expect(out).toContain("FINAL_TAIL_MARKER");
+    expect(out).toContain("earlier message(s) omitted");
+  });
+
+  it("handles developer role and Responses API function_call / function_call_output / input_text", () => {
+    const out = buildPromptText([
+      { role: "developer", content: [{ type: "input_text", text: "Sys" }] },
+      { type: "function_call", call_id: "fc_1", name: "get_weather", arguments: '{"city":"Jakarta"}' },
+      { type: "function_call_output", call_id: "fc_1", output: "31C" },
+    ]);
+    expect(out).toContain("[System]\nSys");
+    expect(out).toContain("[Tool call get_weather id=fc_1]");
+    expect(out).toContain("[Tool]\n[Tool result id=fc_1]\n31C");
+  });
+
+  it("extracts workspace cwd from <cwd>, current working directory, Primary working directory, and Working directory", () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "acp-cwd-"));
+    try {
+      expect(resolveWorkspaceCwd({ messages: [{ role: "user", content: `<cwd>${tmpDir}</cwd>` }] })).toBe(tmpDir);
+      expect(resolveWorkspaceCwd({ messages: [{ role: "system", content: `current working directory: '${tmpDir}'` }] })).toBe(tmpDir);
+      expect(resolveWorkspaceCwd({ messages: [{ role: "system", content: `Primary working directory: ${tmpDir}.` }] })).toBe(tmpDir);
+      expect(resolveWorkspaceCwd({ messages: [{ role: "system", content: `Working directory: ${tmpDir}` }] })).toBe(tmpDir);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 });
