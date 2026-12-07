@@ -15,6 +15,7 @@
 
 import { describe, it, expect } from "vitest";
 import { cleanJSONSchemaForAntigravity, UNSUPPORTED_SCHEMA_CONSTRAINTS } from "../../open-sse/translator/formats/gemini.js";
+import { openaiToGeminiCLIRequest } from "../../open-sse/translator/request/openai-to-gemini.js";
 
 describe("UNSUPPORTED_SCHEMA_CONSTRAINTS includes non-standard annotation keywords (#4283)", () => {
   it("includes optional", () => {
@@ -41,6 +42,81 @@ describe("UNSUPPORTED_SCHEMA_CONSTRAINTS includes non-standard annotation keywor
 });
 
 describe("cleanJSONSchemaForAntigravity strips errorMessage recursively (#4283)", () => {
+  it("keeps schema keywords as parameter names without leaking unknown schema fields", () => {
+    const schema = {
+      type: "object",
+      unknownKeyword: true,
+      properties: {
+        type: { type: "string" },
+        required: { type: "string" },
+        items: { type: "integer" },
+        properties: { type: "boolean" },
+        "x-option": { type: "string" },
+      },
+      required: ["type", "required", "items", "properties", "x-option", "missing", "items"],
+    };
+    expect(cleanJSONSchemaForAntigravity(structuredClone(schema))).toEqual({
+      type: "object",
+      properties: schema.properties,
+      required: ["type", "required", "items", "properties", "x-option"],
+    });
+  });
+
+  it("normalizes nested branches and drops malformed required values", () => {
+    const schema = {
+      type: "array",
+      items: { anyOf: [
+        { type: "null" },
+        { allOf: [
+          { properties: { first: { description: "Inferred scalar" } }, required: ["first", "missing"] },
+          { properties: { second: { type: "string", required: ["invalid"] } } },
+        ] },
+      ] },
+      required: "invalid",
+    };
+    expect(cleanJSONSchemaForAntigravity(schema)).toEqual({
+      type: "array",
+      items: {
+        type: "object",
+        properties: { first: { type: "string", description: "Inferred scalar" }, second: { type: "string" } },
+        required: ["first"],
+      },
+    });
+  });
+
+  it("drops a non-array required value on an object", () => {
+    const schema = { type: "object", properties: { value: { type: "number" } }, required: "value" };
+    expect(cleanJSONSchemaForAntigravity(schema)).toEqual({ type: "object", properties: { value: { type: "number" } } });
+  });
+
+  it("emits valid Gemini declarations for nested MCP tool parameters", () => {
+    const request = openaiToGeminiCLIRequest("gemini-4-hydrogen", {
+      messages: [{ role: "user", content: "Choose a value" }],
+      tools: [{
+        type: "function",
+        function: {
+          name: "ask_user",
+          parameters: {
+            type: "object",
+            properties: {
+              requestedSchema: {
+                type: "object",
+                properties: { required: { type: "array", items: { type: "string", unknownKeyword: true } } },
+                required: ["required", "missing"],
+              },
+            },
+          },
+        },
+      }],
+    }, true);
+    const [tool] = request.tools[0].functionDeclarations;
+    expect(tool.parameters.properties.requestedSchema).toEqual({
+      type: "object",
+      properties: { required: { type: "array", items: { type: "string" } } },
+      required: ["required"],
+    });
+  });
+
   it("strips top-level errorMessage", () => {
     const schema = {
       type: "object",

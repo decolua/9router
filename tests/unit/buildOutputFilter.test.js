@@ -230,3 +230,51 @@ describe("PR #1175 - safety: no data corruption", () => {
     expect(out).not.toContain("npm warn config foo9");
   });
 });
+
+describe("buildOutput is order-preserving and keeps unrecognized lines", () => {
+  it("keeps jest failure details after an npm warn header", () => {
+    const input = [
+      "npm warn config production Use --omit=dev instead.",
+      "",
+      "> app@1.0.0 test",
+      "> jest",
+      "",
+      "FAIL src/user.test.js",
+      "  ● getUser › returns id",
+      "    expect(received).toBe(expected)",
+      "    Expected: 42",
+      "    Received: undefined",
+      "      at Object.<anonymous> (src/user.test.js:12:20)",
+      "",
+      "Tests: 1 failed, 9 passed, 10 total"
+    ].join("\n");
+    expect(autoDetectFilter(input)).toBe(buildOutput);
+    expect(buildOutput(input)).toBe(input);
+  });
+
+  it("collapses progress runs in place without reordering errors", () => {
+    const input = [
+      ...Array.from({ length: 20 }, (_, i) => `   Compiling dep${i} v0.1.0`),
+      "warning: unused variable: `x`",
+      " --> src/lib.rs:3:9",
+      "   Compiling app v0.1.0",
+      "error[E0308]: mismatched types",
+      " --> src/main.rs:4:5",
+      "    Finished dev [unoptimized] target(s) in 1.2s"
+    ].join("\n");
+    expect(buildOutput(input)).toBe([
+      "Compiled 20 packages",
+      "warning: unused variable: `x`",
+      " --> src/lib.rs:3:9",
+      "   Compiling app v0.1.0",
+      "error[E0308]: mismatched types",
+      " --> src/main.rs:4:5",
+      "    Finished dev [unoptimized] target(s) in 1.2s"
+    ].join("\n"));
+  });
+
+  it("keeps every compiler warning (only npm/yarn warn lines are capped)", () => {
+    const input = Array.from({ length: 8 }, (_, i) => `warning: unused import \`m${i}\``).join("\n");
+    expect(buildOutput(input)).toBe(input);
+  });
+});
