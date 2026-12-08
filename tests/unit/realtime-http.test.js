@@ -37,6 +37,24 @@ beforeEach(() => {
   upstream.mockImplementation(() => { throw new Error("Unconfigured upstream"); });
 });
 
+test("returns 504 when a provider never sends response headers", async () => {
+  const schedule = globalThis.setTimeout;
+  const timer = vi.spyOn(globalThis, "setTimeout").mockImplementation((callback, ms, ...args) =>
+    schedule(callback, ms === 30_000 ? 1 : ms, ...args));
+  upstream.mockImplementation((_, { signal }) => new Promise((resolve, reject) => {
+    signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+  }));
+  try {
+    const response = await action("realtime", "client_secrets", {
+      data: { session: { type: "realtime", model: "gpt-realtime-2.1" } },
+    });
+    expect(response.status).toBe(504);
+    expect(await response.json()).toEqual({ error: { message: "OpenAI voice request timed out" } });
+  } finally {
+    timer.mockRestore();
+  }
+});
+
 afterAll(async () => {
   (await getAdapter()).close?.();
   delete globalThis._dbAdapter;

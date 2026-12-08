@@ -28,7 +28,8 @@ function resolveRoute(url) {
   if (url.pathname === GEMINI_PATH) return { kind: "gemini", path: GEMINI_PATH };
   if (url.pathname === GEMINI_PATH + "Constrained") return { kind: "gemini-token", path: url.pathname };
 
-  const path = url.pathname.startsWith("/api/v1/") ? url.pathname.slice(4) : url.pathname;
+  // Match the HTTP gateway's normal, internal and doubled-version rewrites.
+  const path = url.pathname.replace(/^\/(?:api|v1)(?=\/v1\/)/, "");
   if (path === LIVE_PATH) return { kind: "live", path };
   const attached = path.match(/^\/v1\/live\/sessions\/([a-zA-Z0-9_-]{1,200})\/attach$/);
   if (attached) return { kind: "sideband", path, family: "live", id: attached[1] };

@@ -12,6 +12,7 @@ import {
 
 const OPENAI = "https://api.openai.com";
 const MAX_BODY_BYTES = 2 * 1024 * 1024;
+const UPSTREAM_TIMEOUT_MS = 30_000;
 const TRANSLATION_MODEL = "gpt-realtime-translate";
 const REALTIME_ACTIONS = new Set(["accept", "hangup", "refer", "reject"]);
 const LIVE_ACTIONS = new Set([...REALTIME_ACTIONS, "fork"]);
@@ -140,21 +141,31 @@ function callIdFromLocation(location) {
   }
 }
 
-function callUpstream(request, name, apiKey, body, type, dcid) {
+async function callUpstream(request, name, apiKey, body, type, dcid) {
   const headers = new Headers({ Authorization: `Bearer ${apiKey}` });
   const safetyId = request.headers.get("OpenAI-Safety-Identifier");
   if (safetyId) headers.set("OpenAI-Safety-Identifier", safetyId);
   if (type) headers.set("Content-Type", type);
   const url = new URL(`/v1/${name}`, OPENAI);
   if (dcid !== undefined) url.searchParams.set("dcid", dcid);
-  return fetch(url.href, {
-    method: request.method,
-    headers,
-    body,
-    cache: "no-store",
-    redirect: "error",
-    signal: request.signal,
-  });
+  const deadline = new AbortController();
+  const timer = setTimeout(() => deadline.abort(), UPSTREAM_TIMEOUT_MS);
+  timer.unref();
+  try {
+    return await fetch(url.href, {
+      method: request.method,
+      headers,
+      body,
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.any([request.signal, deadline.signal]),
+    });
+  } catch (cause) {
+    if (deadline.signal.aborted) return error(504, "OpenAI voice request timed out");
+    throw cause;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function openTranslationCall(request, connection, payload) {

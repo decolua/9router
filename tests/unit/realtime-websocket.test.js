@@ -112,6 +112,16 @@ test("OpenAI relays the model and bidirectional events through the production up
   assert.equal((await closed)[0], 1000);
 });
 
+test("OpenAI accepts the doubled-version path used by SDK base URLs", async () => {
+  const connected = once(upstream, "connection");
+  const ws = client(`/v1${openaiPath}`);
+  const [provider, request] = await connected;
+  assert.equal(request.url, openaiPath);
+  const delivered = once(ws, "message");
+  provider.send('{"type":"session.created"}');
+  assert.equal((await delivered)[0].toString(), '{"type":"session.created"}');
+});
+
 for (const modelInput of ["models/gemini-3.8-live", "gemini-4-live"]) {
   const model = modelInput.replace(/^models\//, "");
   test(`${model} authorizes setup and relays audio in both directions`, async () => {
