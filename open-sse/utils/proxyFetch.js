@@ -354,7 +354,13 @@ async function getDispatcher(proxyUrl, insecure = false, forceFreshSocket = fals
     return forceFreshSocket ? getFreshRetryDispatcher(insecure) : getDirectDispatcher(insecure);
   }
 
-  const key = `${normalized}::${insecure ? "insecure" : "secure"}`;
+  // Same keep-alive cap as the direct agent: an idle CONNECT tunnel that the proxy or its
+  // upstream dropped without a TCP RST must not be reused. forceFreshSocket gets its own
+  // no-keep-alive dispatcher so a retry never lands on the poisoned pooled tunnel.
+  const { keepAliveTimeout, keepAliveMaxTimeout } = forceFreshSocket
+    ? { keepAliveTimeout: FRESH_RETRY_KEEPALIVE_TIMEOUT_MS, keepAliveMaxTimeout: FRESH_RETRY_KEEPALIVE_TIMEOUT_MS }
+    : resolveKeepAliveTimeouts();
+  const key = `${normalized}::${insecure ? "insecure" : "secure"}::${keepAliveTimeout}::${keepAliveMaxTimeout}`;
   if (!proxyDispatchers.has(key)) {
     // Evict oldest entry if max size reached
     if (proxyDispatchers.size >= MEMORY_CONFIG.proxyDispatchersMaxSize) {
@@ -365,6 +371,8 @@ async function getDispatcher(proxyUrl, insecure = false, forceFreshSocket = fals
       uri: normalized,
       connect: EYEBALLS_CONNECT,
       requestTls: { ecdhCurve: TLS_ECDH_CURVE, ...(insecure ? { rejectUnauthorized: false } : {}) },
+      keepAliveTimeout,
+      keepAliveMaxTimeout,
     });
     proxyDispatchers.set(key, dispatcher);
   }
@@ -395,11 +403,11 @@ async function fetchWithTlsFallback(url, options, proxyUrl, forceFreshSocket = f
       return await rawFetch(url, { ...options, dispatcher: insecureDispatcher });
     }
 
-    // Stale keep-alive recovery: a pooled socket died before returning headers. Replay
-    // once on the fresh-socket dispatcher instead of waiting out the connect timeout.
+    // Stale keep-alive recovery: a pooled socket (direct, or a CONNECT tunnel through the
+    // proxy) died before returning headers. Replay once on the fresh-socket dispatcher
+    // instead of waiting out the connect timeout.
     if (
-      !proxyUrl
-      && !forceFreshSocket
+      !forceFreshSocket
       && !options.directFetch
       && !options.signal?.aborted
       && isBodyReplaySafe(options.body)
