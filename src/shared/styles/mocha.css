@@ -1567,3 +1567,37 @@ html.materialyou .prov-check {
 }
 html.materialyou .prov-check.is-on { background: #cfd4dc; border-color: #cfd4dc; }
 html.materialyou .prov-check .material-symbols-outlined { font-size: 14px; }
+
+/* layout hardening */
+html.materialyou { scrollbar-gutter: stable; }
+html.materialyou .upd-float { bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
+html.materialyou :focus-visible { outline: 2px solid rgba(155,163,177,0.7); outline-offset: 2px; }
+@media (max-width: 640px) {
+  html.materialyou main input:not([type="checkbox"]):not([type="radio"]),
+  html.materialyou main textarea,
+  html.materialyou main select,
+  html.materialyou .dlg-input { font-size: 16px; }
+  html.materialyou .rd-head, html.materialyou .sk-head { justify-content: stretch; }
+}
+html.materialyou .pc-tabs, html.materialyou .prov-tabs { overflow-x: auto; scrollbar-width: none; }
+html.materialyou .pc-tabs::-webkit-scrollbar, html.materialyou .prov-tabs::-webkit-scrollbar { display: none; }
+
+/* ---- systemic ui polish ---- */
+html.materialyou main { scroll-margin-top: 76px; }
+html.materialyou main .neo-panel { border-radius: 16px !important; }
+html.materialyou header h1, html.materialyou header .page-title {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 62vw;
+}
+html.materialyou header p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 70vw; }
+html.materialyou :is(button, a.btn, [role="button"]).neo-button { min-height: 36px; }
+@media (max-width: 640px) {
+  html.materialyou :is(button, [role="button"]).neo-button { min-height: 40px; }
+  html.materialyou main .neo-panel { border-radius: 14px !important; }
+}
+html.materialyou main table tbody tr { transition: background-color .12s ease; }
+html.materialyou main table tbody tr:hover { background: rgba(255,255,255,0.03); }
+html.materialyou main code, html.materialyou main pre { word-break: break-word; }
+html.materialyou main img { max-width: 100%; }
+html.materialyou .custom-scrollbar::-webkit-scrollbar { width: 8px; height: 8px; }
+html.materialyou .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 999px; }
+html.materialyou .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }

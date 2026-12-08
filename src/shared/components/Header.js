@@ -72,6 +72,22 @@ export const getPageInfo = (pathname) => {
     }
   }
 
+  if (pathname.includes("/media-providers"))
+    return {
+      title: "Media Providers",
+      description: "Image, video and audio providers wired into the same router",
+      icon: "perm_media",
+      breadcrumbs: [{ label: "Dashboard", href: "/dashboard" }, { label: "Media Providers" }],
+    };
+
+  if (pathname === "/dashboard/settings" || pathname.startsWith("/dashboard/settings/"))
+    return {
+      title: "Settings",
+      description: "Appearance, pricing and instance behaviour",
+      icon: "settings",
+      breadcrumbs: [{ label: "Dashboard", href: "/dashboard" }, { label: "Settings" }],
+    };
+
   if (pathname.includes("/providers") && !pathname.includes("/media-providers"))
     return {
       title: "Providers",
@@ -174,7 +190,7 @@ export const getPageInfo = (pathname) => {
 
   if (pathname.includes("/model-editor"))
     return {
-      title: "Custom Models & Editor",
+      title: "Model Studio",
       description: "Register custom model routes and edit their payloads",
       icon: "edit_note",
       breadcrumbs: [],

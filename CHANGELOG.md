@@ -1,3 +1,23 @@
+# 2026-12-11 · 10 changes
+
+## Features
+- **Media Providers**: the section root now redirects to Web Search instead of returning a 404
+- **Settings**: the pricing page moved inside the dashboard shell so it keeps the sidebar and header
+- **Chrome**: header titles follow the sidebar labels, Model Studio included, and every section gained a title and description
+
+## Fixes
+- **Changelog**: the body repeated the page title, leaving three h1 elements on one page
+- **Sidebar**: the brand name used an h1, competing with the page heading
+- **Media Providers**: the section had no header title, so breadcrumbs and eyebrow text stayed empty
+- **Settings**: the pricing page rendered without navigation because it lived outside the dashboard group
+
+## Internal
+- **Layout**: one shared polish layer for scrollbars, focus rings, card radius and scroll stability
+- **Mobile**: 16px inputs to stop iOS zoom, 40px tap targets, ellipsized header text
+- **Settings**: package version and build stamp moved to 11.12.2026
+
+---
+
 # 2026-12-10 · 6 changes
 
 ## Features

@@ -255,9 +255,9 @@ export default function Sidebar({ onClose, side = "right" }) {
               <Image src="/providers/v11/9router-logo.png" alt={APP_CONFIG.name} width={36} height={36} className="size-full object-contain" sizes="36px" priority unoptimized />
             </div>
             <div className="flex flex-col">
-              <h1 className="text-lg font-semibold tracking-tight text-text-main">
+              <div className="text-lg font-semibold tracking-tight text-text-main">
                 {APP_CONFIG.name}
-              </h1>
+              </div>
               <span className="text-xs text-text-muted">v{APP_CONFIG.release}</span>
             </div>
           </Link>
