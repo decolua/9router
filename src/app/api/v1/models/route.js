@@ -224,6 +224,7 @@ const MODEL_TYPE_TO_KIND = {
   image: "image",
   tts: "tts",
   embedding: "embedding",
+  rerank: "rerank",
   stt: "stt",
   imageToText: "imageToText",
   video: "video",
@@ -238,8 +239,9 @@ function modelKind(model) {
 
 // For dynamic/unknown model IDs (compatible providers, alias map, custom models)
 // fall back to provider-level kind matching when per-model type is unavailable.
-function inferKindFromUnknownModelId(modelId) {
+function inferKindFromUnknownModelId(modelId, providerId) {
   const lower = String(modelId).toLowerCase();
+  if (lower.startsWith("rerank-") && providerMatchesKinds(providerId, ["rerank"])) return "rerank";
   if (/embed/.test(lower)) return "embedding";
   if (/tts|speech|audio|voice/.test(lower)) return "tts";
   if (/image|imagen|dall-?e|flux|sdxl|sd-|stable-diffusion/.test(lower)) return "image";
@@ -621,7 +623,7 @@ export async function buildModelsList(kindFilter, options = {}) {
         // Resolve kind: prefer custom/live metadata, then static, then ID heuristics.
         const customKind = customModelKindById.get(modelId);
         const liveKind = liveModelKindById.get(modelId);
-        const kind = customKind || liveKind || staticModelKindById.get(modelId) || inferKindFromUnknownModelId(modelId);
+        const kind = customKind || liveKind || staticModelKindById.get(modelId) || inferKindFromUnknownModelId(modelId, providerId);
         // imageToText custom models stay in the LLM list (vision-capable chat models)
         const allowAsLlm = kind === "imageToText" && kindFilter.includes(LLM_KIND);
         if (!kindFilter.includes(kind) && !allowAsLlm) continue;
