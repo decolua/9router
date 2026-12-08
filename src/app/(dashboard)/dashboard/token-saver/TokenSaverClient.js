@@ -962,6 +962,10 @@ export default function TokenSaverClient() {
                   {copied ? "Copied" : "Copy"}
                 </Button>
               </div>
+              <p className="text-sm text-text-muted">
+                If pip reports an externally managed Python environment, install with{" "}
+                <code>{`pipx install "headroom-ai[proxy]"`}</code>.
+              </p>
             </div>
           )}
           {headroomActionError && (
