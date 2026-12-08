@@ -125,6 +125,18 @@ export class DefaultExecutor extends BaseExecutor {
       if (this.config.quirks?.dropClientMetadata) {
         delete transformed.client_metadata;
       }
+      // quirk: providers that route billing/entitlement by request metadata (e.g. Mistral Vibe budget)
+      if (this.config.quirks?.defaultMetadata) {
+        const meta = transformed.metadata && typeof transformed.metadata === "object" && !Array.isArray(transformed.metadata)
+          ? transformed.metadata
+          : {};
+        if (transformed === body) transformed = { ...transformed };
+        const merged = { ...meta };
+        for (const [k, v] of Object.entries(this.config.quirks.defaultMetadata)) {
+          if (merged[k] === undefined || merged[k] === null || merged[k] === "") merged[k] = v;
+        }
+        transformed.metadata = merged;
+      }
       stripUnsupportedParams(this.provider, model, transformed);
     }
 
