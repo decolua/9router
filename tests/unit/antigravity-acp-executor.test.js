@@ -11,7 +11,7 @@ vi.mock("node:child_process", () => ({
 }));
 
 const { default: AntigravityAcpExecutor } = await import("open-sse/executors/antigravity-acp.js");
-const { buildPromptText, resolveWorkspaceCwd } = await import("open-sse/executors/acpPrompt.js");
+const { buildPromptText, buildAcpPromptBlocks, resolveWorkspaceCwd } = await import("open-sse/executors/acpPrompt.js");
 
 // Fake agy ACP subprocess mirroring the live CLI (probed against the installed
 // Antigravity CLI): initialize accepts protocolVersion 1; session/new returns
@@ -715,6 +715,66 @@ describe("acpPrompt helpers", () => {
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
+  });
+
+  it("strips base64 out of OpenAI role=tool image parts and extracts ACP image blocks", () => {
+    const b64 = Buffer.from("png-bytes").toString("base64");
+    const blocks = buildAcpPromptBlocks([
+      {
+        role: "tool",
+        tool_call_id: "tc_img1",
+        content: [
+          { type: "text", text: "Screenshot ok" },
+          { type: "image_url", image_url: { url: `data:image/png;base64,${b64}` } },
+        ],
+      },
+    ]);
+    expect(blocks[0].type).toBe("text");
+    expect(blocks[0].text).toContain("Screenshot ok");
+    expect(blocks[0].text).toContain("[image attached]");
+    expect(blocks[0].text).not.toContain(b64);
+    expect(blocks.slice(1)).toEqual([{ type: "image", data: b64, mimeType: "image/png" }]);
+  });
+
+  it("extracts nested Claude tool_result images and Responses function_call_output input_image without dumping base64", () => {
+    const jpgB64 = Buffer.from("jpg-bytes").toString("base64");
+    const webpB64 = Buffer.from("webp-bytes").toString("base64");
+    const blocks = buildAcpPromptBlocks([
+      {
+        role: "user",
+        content: [
+          {
+            type: "tool_result",
+            tool_use_id: "tu_1",
+            content: [{ type: "image", source: { type: "base64", media_type: "image/jpeg", data: jpgB64 } }],
+          },
+        ],
+      },
+      {
+        type: "function_call_output",
+        call_id: "fc_img",
+        output: [{ type: "input_image", image_url: `data:image/webp;base64,${webpB64}` }],
+      },
+    ]);
+    expect(blocks[0].text).toContain("[image attached]");
+    expect(blocks[0].text).not.toContain(jpgB64);
+    expect(blocks[0].text).not.toContain(webpB64);
+    expect(blocks.slice(1)).toEqual([
+      { type: "image", data: jpgB64, mimeType: "image/jpeg" },
+      { type: "image", data: webpB64, mimeType: "image/webp" },
+    ]);
+  });
+
+  it("caps extracted images to the newest maxImages blocks", () => {
+    const imgs = ["1", "2", "3", "4"].map((n) => Buffer.from(`img-${n}`).toString("base64"));
+    const blocks = buildAcpPromptBlocks(
+      imgs.map((d) => ({ role: "user", content: [{ type: "image_url", image_url: { url: `data:image/png;base64,${d}` } }] })),
+      { maxImages: 2 }
+    );
+    expect(blocks.filter((b) => b.type === "image")).toEqual([
+      { type: "image", data: imgs[2], mimeType: "image/png" },
+      { type: "image", data: imgs[3], mimeType: "image/png" },
+    ]);
   });
 });
 

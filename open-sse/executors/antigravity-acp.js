@@ -47,10 +47,11 @@ import path from "node:path";
 import os from "node:os";
 import fs from "node:fs";
 import { BaseExecutor } from "./base.js";
-import { resolveWorkspaceCwd, buildAcpPromptBlocks } from "./acpPrompt.js";
+import { resolveWorkspaceCwd, buildAcpPromptBlocks, formatToolContentText } from "./acpPrompt.js";
 
 const BASE_URL = "antigravity://acp/stdio";
 const DEFAULT_MAX_PROMPT_CHARS = 180000;
+const DEFAULT_MAX_IMAGES = 8;
 // Hold the HTTP response until the first real output so a quota failure can be
 // returned as a non-OK 429 (lets combos / account fallback move to the next model)
 // instead of an HTTP 200 stream that ends the chat.
@@ -182,8 +183,7 @@ function extractClientToolResults(messages, acceptsSummary) {
     if (m.type === "function_call_output" && m.call_id) {
       const call = idToCall.get(m.call_id);
       if (call) {
-        const text = typeof m.output === "string" ? m.output : JSON.stringify(m.output ?? "");
-        results.set(makeCallKey(call.name, call.args, acceptsSummary), text);
+        results.set(makeCallKey(call.name, call.args, acceptsSummary), formatToolContentText(m.output));
       }
       continue;
     }
@@ -207,8 +207,7 @@ function extractClientToolResults(messages, acceptsSummary) {
     if (m.role === "tool" && m.tool_call_id) {
       const call = idToCall.get(m.tool_call_id);
       if (call) {
-        const text = typeof m.content === "string" ? m.content : JSON.stringify(m.content ?? "");
-        results.set(makeCallKey(call.name, call.args, acceptsSummary), text);
+        results.set(makeCallKey(call.name, call.args, acceptsSummary), formatToolContentText(m.content));
       }
     }
     if (m.role === "user" && Array.isArray(m.content)) {
@@ -216,9 +215,7 @@ function extractClientToolResults(messages, acceptsSummary) {
         if (b?.type === "tool_result" && b.tool_use_id) {
           const call = idToCall.get(b.tool_use_id);
           if (call) {
-            const c = b.content;
-            const text = typeof c === "string" ? c : JSON.stringify(c ?? "");
-            results.set(makeCallKey(call.name, call.args, acceptsSummary), text);
+            results.set(makeCallKey(call.name, call.args, acceptsSummary), formatToolContentText(b.content));
           }
         }
       }
@@ -453,7 +450,9 @@ export class AntigravityAcpExecutor extends BaseExecutor {
         : [];
     const envMaxPrompt = Number.parseInt(process.env.CLI_AGY_MAX_PROMPT_CHARS || "", 10);
     const maxPromptChars = Number.isFinite(envMaxPrompt) && envMaxPrompt > 0 ? envMaxPrompt : DEFAULT_MAX_PROMPT_CHARS;
-    const promptBlocks = buildAcpPromptBlocks(messages, { maxChars: maxPromptChars });
+    const envMaxImages = Number.parseInt(process.env.CLI_AGY_MAX_IMAGES || "", 10);
+    const maxImages = Number.isFinite(envMaxImages) && envMaxImages > 0 ? envMaxImages : DEFAULT_MAX_IMAGES;
+    const promptBlocks = buildAcpPromptBlocks(messages, { maxChars: maxPromptChars, maxImages });
     const workspaceCwd = resolveWorkspaceCwd(b);
     const agyBin = resolveAgyBin();
     const skipPermissions = envFlag("CLI_AGY_SKIP_PERMISSIONS", true);

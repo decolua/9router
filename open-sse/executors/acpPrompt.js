@@ -116,7 +116,7 @@ export function buildPromptText(messages, options = {}) {
       continue;
     }
     if (m.type === "function_call_output") {
-      const out = typeof m.output === "string" ? m.output : JSON.stringify(m.output ?? "");
+      const out = formatToolContentText(m.output);
       entries.push({
         isSystem: false,
         text: `[Tool]\n[Tool result id=${m.call_id || ""}]\n${out}`,
@@ -136,8 +136,7 @@ export function buildPromptText(messages, options = {}) {
         } else if (p.type === "tool_use") {
           text += `\n[Tool call ${p.name} id=${p.id}]\n${JSON.stringify(p.input ?? {})}\n`;
         } else if (p.type === "tool_result") {
-          const c =
-            typeof p.content === "string" ? p.content : JSON.stringify(p.content ?? "");
+          const c = formatToolContentText(p.content);
           text += `\n[Tool result id=${p.tool_use_id}]\n${c}\n`;
         }
       }
@@ -154,7 +153,7 @@ export function buildPromptText(messages, options = {}) {
     }
     // OpenAI role=tool messages
     if (role === "tool") {
-      const c = typeof m.content === "string" ? m.content : JSON.stringify(m.content ?? "");
+      const c = formatToolContentText(m.content);
       text = `[Tool result id=${m.tool_call_id || ""}]\n${c}`;
     }
     if (!text.trim()) continue;
@@ -220,42 +219,92 @@ export function buildPromptText(messages, options = {}) {
 
 const DATA_URI_RE = /^data:([^;,]+)?(;base64)?,([\s\S]*)$/;
 
-// Collect inline images from OpenAI (image_url) and Claude (image/source) parts.
+function isImagePart(part) {
+  return part?.type === "image" || part?.type === "image_url" || part?.type === "input_image";
+}
+
+function extractImageBlock(part) {
+  if (!part || typeof part !== "object") return null;
+  if (part.type === "image" && part.source?.type === "base64" && part.source.data) {
+    return {
+      type: "image",
+      data: part.source.data,
+      mimeType: part.source.media_type || "image/png",
+    };
+  }
+  if (part.type === "image_url" || part.type === "input_image") {
+    const url = typeof part.image_url === "string" ? part.image_url : part.image_url?.url;
+    if (typeof url !== "string") return null;
+    const m2 = DATA_URI_RE.exec(url);
+    if (!m2 || !m2[2]) return null;
+    return { type: "image", data: m2[3], mimeType: m2[1] || "image/png" };
+  }
+  return null;
+}
+
+export function formatToolContentText(value) {
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) {
+    const parts = [];
+    for (const item of value) {
+      if (typeof item === "string") {
+        if (item) parts.push(item);
+      } else if (item && typeof item === "object") {
+        if (item.type === "text" || item.type === "input_text" || item.type === "output_text") {
+          const t = String(item.text ?? item.input_text ?? "");
+          if (t) parts.push(t);
+        } else if (isImagePart(item)) {
+          parts.push("[image attached]");
+        } else {
+          parts.push(JSON.stringify(item));
+        }
+      }
+    }
+    return parts.join("\n");
+  }
+  return JSON.stringify(value ?? "");
+}
+
+function collectFromParts(parts, out) {
+  for (const p of parts) {
+    if (!p || typeof p !== "object") continue;
+    const img = extractImageBlock(p);
+    if (img) {
+      out.push(img);
+    } else if (p.type === "tool_result" && Array.isArray(p.content)) {
+      collectFromParts(p.content, out);
+    }
+  }
+}
+
+// Collect inline images from OpenAI (image_url), Responses (input_image), and
+// Claude (image/source) parts, including nested tool_result / function_call_output.
 // ACP image blocks carry base64 data only; remote http(s) images are not
 // fetched here (no network in the executor), so they stay out of the prompt.
-function collectImageBlocks(messages) {
+function collectImageBlocks(messages, maxImages = 0) {
   const blocks = [];
   for (const m of messages) {
-    if (!Array.isArray(m?.content)) continue;
-    for (const p of m.content) {
-      if (!p || typeof p !== "object") continue;
-      if (p.type === "image" && p.source?.type === "base64" && p.source.data) {
-        blocks.push({
-          type: "image",
-          data: p.source.data,
-          mimeType: p.source.media_type || "image/png",
-        });
-        continue;
-      }
-      if (p.type !== "image_url") continue;
-      const url = typeof p.image_url === "string" ? p.image_url : p.image_url?.url;
-      if (typeof url !== "string") continue;
-      const m2 = DATA_URI_RE.exec(url);
-      if (!m2 || !m2[2]) continue;
-      blocks.push({ type: "image", data: m2[3], mimeType: m2[1] || "image/png" });
+    if (!m || typeof m !== "object") continue;
+    if (Array.isArray(m.content)) collectFromParts(m.content, blocks);
+    if (m.type === "function_call_output" && Array.isArray(m.output)) {
+      collectFromParts(m.output, blocks);
     }
+  }
+  if (maxImages > 0 && blocks.length > maxImages) {
+    return blocks.slice(-maxImages);
   }
   return blocks;
 }
 
 /**
  * Build `session/prompt` params.prompt for ACP agents that accept image blocks.
- * Text (whole flattened history) first, then inline images.
+ * Text (whole flattened history) first, then inline images (capped to recent maxImages).
  */
 export function buildAcpPromptBlocks(messages, options = {}) {
   const blocks = [];
   const text = buildPromptText(messages, options);
   if (text.trim()) blocks.push({ type: "text", text });
-  blocks.push(...collectImageBlocks(messages));
+  const maxImages = options?.maxImages !== undefined ? Number(options.maxImages) || 0 : 8;
+  blocks.push(...collectImageBlocks(messages, maxImages));
   return blocks.length ? blocks : [{ type: "text", text: "(empty)" }];
 }
