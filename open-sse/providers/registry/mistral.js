@@ -1,3 +1,5 @@
+const ttsModel = { id: "voxtral-mini-tts-3-0", name: "Voxtral TTS 3", kind: "tts" };
+
 export default {
   id: "mistral",
   priority: 80,
@@ -27,8 +29,9 @@ export default {
     { id: "mistral-embed", name: "Mistral Embed", kind: "embedding" },
     { id: "voxtral-mini-transcribe-3-0", name: "Voxtral Mini Transcribe 3", kind: "stt", params: ["language", "prompt", "response_format", "temperature", "diarize", "context_bias", "timestamp_granularities"] },
     { id: "voxtral-small-transcribe-3-0", name: "Voxtral Small Transcribe 3", kind: "stt", params: ["language", "prompt", "response_format", "temperature", "diarize", "context_bias", "timestamp_granularities"] },
+    ttsModel,
   ],
-  serviceKinds: ["llm","imageToText","embedding","stt"],
+  serviceKinds: ["llm","imageToText","embedding","stt","tts"],
   embeddingConfig: { baseUrl: "https://api.mistral.ai/v1/embeddings", authType: "apikey", authHeader: "bearer" },
   sttConfig: {
     baseUrl: "https://api.mistral.ai/v1/audio/transcriptions",
@@ -36,6 +39,13 @@ export default {
     authHeader: "bearer",
     format: "mistral-stt",
     defaultModel: "voxtral-mini-transcribe-3-0",
+  },
+  ttsConfig: {
+    baseUrl: "https://api.mistral.ai/v1/audio/speech",
+    defaultModel: ttsModel.id,
+    defaultVoice: "gb_jane_neutral",
+    authType: "apikey",
+    models: [ttsModel],
   },
   ocrConfig: {
     baseUrl: "https://api.mistral.ai/v1/ocr",
