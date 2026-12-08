@@ -1,3 +1,22 @@
+# 2026-12-08 · 5 changes
+
+## Features
+- **Skill Studio**: creation now opens in a floating modal with a blurred backdrop, closing on Esc or an outside click
+  - Local file mode is upload only, the file content shows as a read-only preview
+  - GitHub link mode asks only for the URL, Load fetches the raw file and shows it read-only
+  - Paste text is the only mode with an editable textarea
+- **Skill Studio**: the menu was renamed from Skills so it matches the length of the other entries in the sidebar
+
+## Fixes
+- **Skill Studio**: removed the duplicated title and description that repeated the page header
+- **Request Debug**: removed the duplicated title and description that repeated the page header
+- **Chrome**: the page no longer stays blurred when nothing is floating, blur now keys off panels that are actually open
+
+## Internal
+- **Settings**: package version and build stamp moved to 08.12.2026
+
+---
+
 # 2026-12-07 · 18 changes
 
 ## Features
