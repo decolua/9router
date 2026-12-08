@@ -1514,3 +1514,56 @@ html.materialyou .dlg-input {
   background: rgba(255,255,255,0.05); color: #e8eaf0; font-size: 13px; outline: none;
 }
 html.materialyou .dlg-input:focus { border-color: rgba(155,163,177,0.5); }
+
+/* group picker sheet */
+html.materialyou .group-modal {
+  width: min(380px, 92vw); display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 18px;
+  background-image: linear-gradient(135deg, rgba(58,38,38,0.55), rgba(55,51,74,0.55) 52%, rgba(38,41,68,0.55));
+  background-color: rgba(14,17,24,0.76); backdrop-filter: blur(20px) saturate(140%);
+}
+html.materialyou .group-modal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+html.materialyou .group-modal-title { margin: 0; font-size: 13.5px; font-weight: 700; color: #f1f3f6; }
+html.materialyou .group-modal-close { border: 0; background: transparent; color: #9aa1ac; cursor: pointer; width: 26px; height: 26px; border-radius: 8px; }
+html.materialyou .group-modal-close:hover { background: rgba(255,255,255,0.07); color: #e8eaf0; }
+html.materialyou .group-modal-close .material-symbols-outlined { font-size: 15px; }
+html.materialyou .group-modal-list { display: flex; flex-direction: column; gap: 3px; max-height: 260px; overflow-y: auto; }
+html.materialyou .group-modal-empty { margin: 0; padding: 10px 4px; font-size: 11.5px; color: #8f97a4; }
+html.materialyou .group-modal-item {
+  display: flex; align-items: center; gap: 9px; width: 100%; padding: 9px 11px; border: 0; border-radius: 10px;
+  background: rgba(255,255,255,0.03); color: #c8cdd6; font-size: 12.5px; cursor: pointer; text-align: left;
+}
+html.materialyou .group-modal-item:hover { background: rgba(255,255,255,0.07); color: #eef0f4; }
+html.materialyou .group-modal-item.is-current { background: rgba(155,163,177,0.16); color: #f1f3f6; }
+html.materialyou .group-modal-item .material-symbols-outlined { font-size: 16px; color: #8f97a4; }
+html.materialyou .group-modal-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.materialyou .group-modal-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 10px; }
+html.materialyou .group-modal-new {
+  display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border: 0; border-radius: 10px;
+  background: rgba(155,163,177,0.16); color: #e8eaf0; font-size: 11.5px; font-weight: 600; cursor: pointer;
+}
+html.materialyou .group-modal-new:hover { background: rgba(155,163,177,0.24); }
+html.materialyou .group-modal-new .material-symbols-outlined { font-size: 15px; }
+html.materialyou .group-modal-remove { border: 0; background: transparent; color: #9aa1ac; font-size: 11.5px; cursor: pointer; padding: 4px 2px; }
+html.materialyou .group-modal-remove:hover { color: #f3a7a7; }
+
+/* provider header rows inside the model picker */
+html.materialyou .prov-head {
+  display: flex; align-items: center; gap: 8px; width: 100%; margin: 0 0 6px; padding: 8px 10px;
+  border: 0; border-radius: 10px; background: rgba(255,255,255,0.03); color: #d5d9e1;
+  font-size: 12px; text-align: left;
+}
+html.materialyou .prov-head.is-pickable { cursor: pointer; }
+html.materialyou .prov-head.is-pickable:hover { background: rgba(255,255,255,0.07); }
+html.materialyou .prov-head.is-on { background: rgba(155,163,177,0.16); }
+html.materialyou .prov-head-icon { font-size: 15px; color: #8f97a4; }
+html.materialyou .prov-head-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+html.materialyou .prov-head-count {
+  padding: 1px 7px; border-radius: 999px; background: rgba(255,255,255,0.06); color: #9aa1ac; font-size: 10px;
+}
+html.materialyou .prov-check {
+  margin-left: auto; display: inline-flex; align-items: center; justify-content: center;
+  width: 18px; height: 18px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.18);
+  background: rgba(255,255,255,0.03); color: #10131b;
+}
+html.materialyou .prov-check.is-on { background: #cfd4dc; border-color: #cfd4dc; }
+html.materialyou .prov-check .material-symbols-outlined { font-size: 14px; }

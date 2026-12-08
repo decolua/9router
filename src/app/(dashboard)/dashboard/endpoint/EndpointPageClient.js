@@ -8,7 +8,7 @@ let defaultKeyProvisionInFlight = false;
 import { useState, useEffect, useRef, useCallback } from "react";
 import { uiConfirm, uiPrompt } from "@/shared/ui/dialogBus";
 import PropTypes from "prop-types";
-import { Card, Button, Input, Select, Modal, CardSkeleton, Toggle, ConfirmModal, ModelSelectModal, SegmentedControl } from "@/shared/components";
+import { Card, Button, Input, Select, Modal, CardSkeleton, Toggle, ConfirmModal, ModelSelectModal, SegmentedControl, GroupPickerModal } from "@/shared/components";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import { nextResetAt, formatDuration } from "@/shared/utils/interval";
 import { useNow } from "@/shared/hooks/useNow";
@@ -373,6 +373,7 @@ export default function APIPageClient({ machineId }) {
   const [keyGroupFilter, setKeyGroupFilter] = useState("__all");
   const [groupRegistry, setGroupRegistry] = useState([]);
   const [groupMenuFor, setGroupMenuFor] = useState(null);
+  const [groupKey, setGroupKey] = useState(null);
   const [editGroup, setEditGroup] = useState("");
   const [editName, setEditName] = useState("");
   const [editLimit, setEditLimit] = useState("");
@@ -1932,7 +1933,7 @@ const scopedModelPatterns =
           </button>
                   <div className="relative">
                     <button
-                      onClick={() => setGroupMenuFor(groupMenuFor === key.id ? null : key.id)}
+                      onClick={() => setGroupKey(key)}
                       className="p-2 hover:bg-black/5 dark:hover:bg-white/5 rounded text-text-muted hover:text-primary transition-all"
                       title="Move to group"
                     >
@@ -2039,7 +2040,7 @@ const scopedModelPatterns =
                     <span className="material-symbols-outlined text-[16px]">code_blocks</span>
                   </button>                  <div className="relative">
                     <button
-                      onClick={() => setGroupMenuFor(groupMenuFor === key.id ? null : key.id)}
+                      onClick={() => setGroupKey(key)}
                       className="p-1.5 hover:bg-surface-2 rounded text-text-muted hover:text-primary transition-all"
                       title="Move to group"
                     >
@@ -2490,6 +2491,24 @@ const scopedModelPatterns =
       </Modal>
 
       {/* Model Select Modal for API Keys */}
+      <GroupPickerModal
+          isOpen={!!groupKey}
+          title={groupKey ? `Move "${groupKey.name}" to a group` : "Move to group"}
+          options={keyGroupOptions}
+          current={groupKey?.group || ""}
+          onClose={() => setGroupKey(null)}
+          onSelect={(g) => { const k = groupKey; setGroupKey(null); if (k) moveKeyToGroup(k, g); }}
+          onRemove={groupKey?.group ? () => { const k = groupKey; setGroupKey(null); if (k) moveKeyToGroup(k, ""); } : undefined}
+          onNew={async () => {
+            const k = groupKey;
+            const name = ((await uiPrompt("New group name")) || "").trim();
+            if (!name) return;
+            persistGroups([...new Set([...groupRegistry, name])].sort());
+            setGroupKey(null);
+            if (k) moveKeyToGroup(k, name);
+          }}
+        />
+
       {showModelPicker && (
         <ModelSelectModal
           allowProviderWildcard

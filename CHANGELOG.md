@@ -1,3 +1,21 @@
+# 2026-12-10 · 6 changes
+
+## Features
+- **Groups**: moving an API key or a custom model to a group now opens a centered sheet instead of an in-card dropdown
+  - the sheet lists every group, marks the current one, and offers New group and Remove from group
+  - the same control works on mobile, where the old dropdown sat inside a hidden desktop row and closed on the first tap
+- **Model picker**: provider headers are full-width rows with the icon, name, model count and a checkbox in the corner
+  - clicking a provider row toggles the provider/* wildcard for every model it publishes
+- **Model picker**: Custom Models sections from Model Studio now have their own checkbox that selects or clears every model in that group
+
+## Fixes
+- **Groups**: the move control no longer collapses when pressed, and choosing a group applies immediately and closes the sheet
+
+## Internal
+- **Settings**: package version and build stamp moved to 10.12.2026
+
+---
+
 # 2026-12-09 · 11 changes
 
 ## Features

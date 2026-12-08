@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { uiConfirm, uiPrompt } from "@/shared/ui/dialogBus";
+import GroupPickerModal from "@/shared/components/GroupPickerModal";
 import PropTypes from "prop-types";
 import { Card, Button, Modal, Input, ModelSelectModal, Toggle } from "@/shared/components";
 import GroupChips from "@/shared/components/GroupChips";
@@ -221,6 +222,7 @@ function ModelStudioContent({ antiProbe = true }) {
   const [studioGroupRegistry, setStudioGroupRegistry] = useState([]);
   const [studioGroupFilter, setStudioGroupFilter] = useState("__all");
   const [modelGroupMenu, setModelGroupMenu] = useState(null);
+  const [groupTarget, setGroupTarget] = useState(null);
   const { copied: copiedName, copy } = useCopyToClipboard(1800);
 
   const fetchData = useCallback(async () => {
@@ -386,6 +388,23 @@ function ModelStudioContent({ antiProbe = true }) {
 
   return (
     <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(260px,0.38fr)] lg:items-start">
+      <GroupPickerModal
+      isOpen={!!groupTarget}
+      title={groupTarget ? `Move "${groupTarget.callName}" to a group` : "Move to group"}
+      options={[...new Set([...studioGroupRegistry, ...models.map((m) => (m.group || "").trim()).filter(Boolean)])].sort()}
+      current={groupTarget?.group || ""}
+      onClose={() => setGroupTarget(null)}
+      onSelect={(g) => { const m = groupTarget; setGroupTarget(null); if (m) moveModelToGroup(m, g); }}
+      onRemove={groupTarget?.group ? () => { const m = groupTarget; setGroupTarget(null); if (m) moveModelToGroup(m, ""); } : undefined}
+      onNew={async () => {
+        const m = groupTarget;
+        const name = ((await uiPrompt("New group name")) || "").trim();
+        if (!name) return;
+        persistStudioGroups([...new Set([...studioGroupRegistry, name])].sort());
+        setGroupTarget(null);
+        if (m) moveModelToGroup(m, name);
+      }}
+    />
       <div className="order-1 flex min-w-0 flex-col gap-3 neo-panel rounded-[var(--r-card)] bg-surface p-4 shadow-[var(--elev-1)] sm:flex-row sm:items-center sm:justify-between lg:col-start-2 lg:row-start-1 lg:flex-col lg:items-stretch">
         <div className="flex items-center gap-2 min-w-0">
           <span className="material-symbols-outlined flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-[19px] text-primary">
@@ -591,7 +610,7 @@ function ModelStudioContent({ antiProbe = true }) {
                   </button>
                   <div className="relative">
                     <button
-                      onClick={() => setModelGroupMenu(modelGroupMenu === model.callName ? null : model.callName)}
+                      onClick={() => setGroupTarget(model)}
                       title="Move to group"
                       className="p-1.5 rounded-lg text-text-muted hover:text-primary hover:bg-primary/10 transition-colors"
                     >
