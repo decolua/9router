@@ -969,19 +969,36 @@ export default function ModelSelectModal({
         onClose();
         setSearchQuery("");
       }}
-      title={title}
+      title={null}
       size={size}
-      className="p-4!"
+      showTrafficLights={false}
+      className="picker-v3"
       footer={null}
     >
+      <div className="pk-head">
+        <div className="pk-head-text">
+          <p className="pk-title">{title || "Select models"}</p>
+          <p className="pk-sub">
+            {visibleModels.length} models{addedModelValues.length ? ` · ${addedModelValues.length} selected` : ""}
+          </p>
+        </div>
+        <button
+          type="button"
+          className="pk-close"
+          aria-label="Close"
+          onClick={() => { onClose(); setSearchQuery(""); }}
+        >
+          <span className="material-symbols-outlined">close</span>
+        </button>
+      </div>
       {/* Info bar */}
-      <div className="mb-3 flex items-start gap-2 bg-[var(--md-secondary-container)] px-3 py-2.5 text-xs font-medium leading-relaxed text-[var(--md-on-surface)] shadow-[var(--md-elev-1)]">
+      <div className="pk-hint">
         <span className="material-symbols-outlined text-primary shrink-0" style={{ fontSize: "14px" }}>help_outline</span>
         <span>Click a model to add it, click again to remove it, and the change is saved automatically.{showStudioTargets ? " Rows marked combo route into a fallback group; rows marked custom call another named model." : ""}{allowProviderWildcard ? " Click a provider name for wildcard (e.g. provider/*)." : ""} Search supports exclusions (e.g. claude -haiku) and RegEx (/pattern/).</span>
       </div>
 
       {/* Search & batch actions */}
-      <div className="mb-3 space-y-2">
+      <div className="mb-3 space-y-2 pk-search">
         <div className="relative">
           <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-text-muted text-[16px]">
             manage_search

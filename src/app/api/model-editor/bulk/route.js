@@ -17,8 +17,8 @@ export const dynamic = "force-dynamic";
  * applied model by model - two models can never share a name.
  */
 const BULK_FIELDS = new Set(["inputMultiplier", "outputMultiplier", "contextWindow", "ownedBy", "targetModel", "group"]);
-const STRING_FIELDS = new Set(["ownedBy", "targetModel"]);
-const NAME_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}(\/[a-zA-Z0-9][a-zA-Z0-9._-]{0,63})*$/;
+const STRING_FIELDS = new Set(["ownedBy", "targetModel", "group"]);
+const NAME_RE = /^[a-zA-Z0-9][a-zA-Z0-9 ._-]{0,63}(\/[a-zA-Z0-9][a-zA-Z0-9 ._-]{0,63})*$/;
 
 function normalizePatch(patch) {
   if (!patch || typeof patch !== "object" || Array.isArray(patch)) {

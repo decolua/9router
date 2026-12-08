@@ -13,7 +13,7 @@ import { findStudioCycle, describeStudioCycle } from "@/shared/utils/studioCombo
 
 export const dynamic = "force-dynamic";
 
-const NAME_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}(\/[a-zA-Z0-9][a-zA-Z0-9._-]{0,63})*$/;
+const NAME_RE = /^[a-zA-Z0-9][a-zA-Z0-9 ._-]{0,63}(\/[a-zA-Z0-9][a-zA-Z0-9 ._-]{0,63})*$/;
 
 /**
   * Target normalization lives in a shared helper so the bulk editor resolves
@@ -33,7 +33,7 @@ export async function GET() {
 
 async function validate({ callName, targetModel, previousName }) {
   if (!NAME_RE.test(callName)) {
-  return "Name must start with a letter or number and only use letters, numbers, dot, dash or underscore, with any number of prefix segments (max 64 per part).";
+  return "Name must start with a letter or number and may contain letters, numbers, spaces, dot, dash or underscore, with any number of prefix segments (max 64 per part).";
   }
   if (!targetModel || !targetModel.trim()) {
   return "Pick the model this name should call.";
@@ -125,7 +125,8 @@ export async function PUT(request) {
   ownedBy: body.ownedBy,
   contextWindow: body.contextWindow,
   systemPrompt: body.systemPrompt,
-  group: typeof body.group === "string" ? body.group : "",
+  // Edits that omit group keep the current folder instead of dropping it.
+  group: typeof body.group === "string" ? body.group : (existing.group || ""),
   inputMultiplier: body.inputMultiplier,
   outputMultiplier: body.outputMultiplier,
   antiProbe: body.antiProbe,

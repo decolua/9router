@@ -1,3 +1,20 @@
+# 2026-12-08 · 7 changes
+
+## Fixes
+- **API Keys**: editing a key on mobile carried no group value, so saving moved it out of its folder, the editor now seeds the current group
+- **Model Studio**: an update that did not mention group reset it to empty, the route now keeps the stored group unless the form sends one
+- **Model Studio**: bulk group changes were rejected as a non numeric field, so moving a model to another folder failed, group is treated as text again
+- **Model Studio**: names with spaces are accepted again by the create form, the dialog route and the bulk rename check, instead of failing on a normal name
+- **Cards**: the crack texture is gone, every card now carries a light scribble pattern instead
+
+## Features
+- **Groups**: creating and moving with names that contain spaces was verified end to end, for API keys and for models
+
+## Internal
+- **Settings**: version stays on today's date, 08.12.2026, this section describes the grouping and name fixes
+
+---
+
 # 2026-12-08 · 3 changes
 
 ## Fixes

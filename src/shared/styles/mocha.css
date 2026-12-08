@@ -214,7 +214,7 @@ html.materialyou .lp2-card,
 html.materialyou .lp2-card-high,
 html.materialyou .lp2-card-low,
 html.materialyou .lp2-cta {
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><g fill='none' stroke='%23ffffff' stroke-opacity='0.055' stroke-width='1'><path d='M0 34 L28 40 L46 28 L72 46 L96 38'/><path d='M96 38 L118 62 L142 54 L170 74 L200 66'/><path d='M200 132 L174 138 L150 124 L126 142 L104 132 L82 150'/><path d='M82 150 L56 142 L34 158 L0 150'/><path d='M118 62 L110 92 L126 108'/><path d='M46 28 L52 4'/><path d='M150 124 L158 96 L142 54'/><path d='M34 158 L28 186'/><path d='M174 138 L196 160'/><path d='M72 46 L66 70 L82 88'/><path d='M142 54 L136 30'/></g></svg>"), linear-gradient(135deg, rgba(58, 38, 38, 0.15) 0%, rgba(55, 51, 74, 0.15) 52%, rgba(38, 41, 68, 0.15) 100%) !important;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><g fill='none' stroke='%23ffffff' stroke-opacity='0.05' stroke-width='1.2' stroke-linecap='round'><path d='M10 30 C 42 8, 66 50, 94 28 S 142 6, 170 32 S 216 48, 236 24'/><path d='M6 76 C 28 60, 54 94, 76 72 S 114 48, 140 76 S 188 98, 230 68'/><path d='M28 120 q 10 -18 20 0 t 20 0 t 20 0'/><path d='M152 134 c 12 -22 34 -22 40 2 c 4 16 -16 22 -24 8 c -6 -12 8 -22 20 -14'/><path d='M16 170 C 48 150, 72 192, 102 172 S 152 152, 180 178 S 216 198, 238 170'/><path d='M50 216 q 14 -10 28 0 q 14 10 28 0'/><path d='M188 208 l 8 -18 l 6 16 l 14 -12'/><path d='M120 98 l 10 6 l -8 8'/></g></svg>") linear-gradient(135deg, rgba(58, 38, 38, 0.15) 0%, rgba(55, 51, 74, 0.15) 52%, rgba(38, 41, 68, 0.15) 100%) !important;
   background-color: transparent !important;
   border: 0 !important;
   border-radius: 16px !important;
@@ -953,7 +953,7 @@ html.materialyou main [class*="rounded-[26px]"],
 html.materialyou main aside:not(.neo-sidebar),
 html.materialyou .auth-root .auth-card {
   background-repeat: repeat, no-repeat !important;
-  background-size: 200px 200px, cover !important;
+  background-size: 240px 240px, cover !important;
   -webkit-tap-highlight-color: transparent !important;
 }
 html.materialyou main *:active {
@@ -1711,4 +1711,93 @@ html.materialyou .neo-panel,
 html.materialyou [data-neo-card="true"] {
   -webkit-backdrop-filter: blur(14px) saturate(150%);
   backdrop-filter: blur(14px) saturate(150%);
+}
+
+/* ================= model picker v3 ================= */
+html.materialyou .picker-v3 {
+  padding: 0 !important; overflow: hidden; border: 0 !important;
+  border-radius: 24px !important;
+  width: min(900px, 96vw) !important; max-width: min(900px, 96vw) !important;
+  background-color: rgba(12, 15, 22, 0.66) !important;
+  background-image: linear-gradient(165deg, rgba(58,38,38,0.28), rgba(55,51,74,0.28) 52%, rgba(38,41,68,0.28)) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(150%) !important;
+  backdrop-filter: blur(28px) saturate(150%) !important;
+  box-shadow: 0 30px 80px rgba(0,0,0,0.5) !important;
+}
+html.materialyou .picker-v3 .pk-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 20px 22px 10px;
+}
+html.materialyou .picker-v3 .pk-title { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; color: #f5f6f8; }
+html.materialyou .picker-v3 .pk-sub { margin: 3px 0 0; font-size: 11.5px; color: #9aa1ac; }
+html.materialyou .picker-v3 .pk-close {
+  display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px;
+  min-height: 34px !important; padding: 0 !important; border: 0; border-radius: 999px; cursor: pointer;
+  background: rgba(255,255,255,0.07); color: #d5d9e1;
+}
+html.materialyou .picker-v3 .pk-close:hover { background: rgba(255,255,255,0.12); color: #fff; }
+html.materialyou .picker-v3 .pk-close .material-symbols-outlined { font-size: 18px; }
+html.materialyou .picker-v3 .pk-hint {
+  display: flex; align-items: center; gap: 8px; margin: 0 22px 12px; padding: 8px 12px;
+  border-radius: 10px; background: rgba(255,255,255,0.04); font-size: 11px; line-height: 1.5; color: #9aa1ac;
+}
+html.materialyou .picker-v3 .pk-hint .material-symbols-outlined { display: none; }
+html.materialyou .picker-v3 .pk-search { margin: 0 !important; padding: 0 22px; }
+html.materialyou .picker-v3 .pk-search > div:first-child > input {
+  width: 100%; height: 42px; min-height: 42px !important; border: 0 !important; border-radius: 999px !important;
+  background: rgba(255,255,255,0.06) !important; padding: 0 96px 0 42px !important;
+  font-size: 12.5px !important; color: #eef0f4 !important;
+}
+html.materialyou .picker-v3 .pk-search > div:first-child > input::placeholder { color: rgba(232,234,240,0.42); }
+html.materialyou .picker-v3 .pk-search > div:first-child > .material-symbols-outlined { left: 15px !important; color: #8f97a4 !important; }
+html.materialyou .picker-v3 .pk-search .absolute.right-2 button {
+  width: 28px; height: 28px; min-height: 28px !important; padding: 0 !important;
+  border: 0 !important; border-radius: 999px !important; background: rgba(255,255,255,0.1) !important; color: #d5d9e1 !important;
+}
+html.materialyou .picker-v3 .pk-search .flex.flex-wrap.items-center.justify-between {
+  padding: 10px 2px 6px !important; color: #9aa1ac !important; font-size: 11px !important;
+}
+html.materialyou .picker-v3 .pk-search [title^="Select all"] {
+  border-radius: 999px !important; border: 0 !important;
+  background: rgba(155,163,177,0.22) !important; color: #f1f3f6 !important;
+  min-height: 30px !important; padding: 0 12px !important; font-size: 11px !important;
+}
+html.materialyou .picker-v3 .pk-search [title^="Deselect all"] {
+  border-radius: 999px !important; border: 0 !important;
+  background: rgba(255,255,255,0.06) !important; color: #c8cdd6 !important;
+  min-height: 30px !important; padding: 0 12px !important; font-size: 11px !important;
+}
+html.materialyou .picker-v3 > .custom-scrollbar { padding: 0 !important; }
+html.materialyou .picker-v3 [class*="max-h-[min(62vh"] {
+  max-height: min(64vh, 620px) !important;
+  padding: 12px 22px 18px !important;
+}
+html.materialyou .picker-v3 .prov-head {
+  margin: 6px 0 8px !important; padding: 10px 12px !important; border-radius: 14px !important;
+  background: rgba(255,255,255,0.05) !important;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06);
+}
+html.materialyou .picker-v3 .prov-head:hover { background: rgba(255,255,255,0.09) !important; }
+html.materialyou .picker-v3 .prov-head.is-on { background: rgba(155,163,177,0.2) !important; }
+html.materialyou .picker-v3 .prov-head-name { font-size: 12.5px !important; }
+html.materialyou .picker-v3 .prov-check { width: 20px; height: 20px; border-radius: 7px; }
+html.materialyou .picker-v3 .grid { gap: 8px !important; }
+html.materialyou .picker-v3 .grid > button {
+  border: 0 !important; border-radius: 12px !important;
+  background: rgba(255,255,255,0.04) !important;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05);
+  padding: 10px 12px !important; min-height: 46px !important;
+  transform: none !important;
+}
+html.materialyou .picker-v3 .grid > button:hover { background: rgba(255,255,255,0.09) !important; }
+html.materialyou .picker-v3 .grid > button[aria-pressed="true"] {
+  background: rgba(155,163,177,0.18) !important;
+  box-shadow: inset 0 0 0 1px rgba(190,198,210,0.35);
+}
+html.materialyou .picker-v3 .grid > button > span:first-child {
+  width: 18px !important; height: 18px !important; border-radius: 6px !important;
+  background: rgba(255,255,255,0.06) !important; color: transparent !important;
+}
+html.materialyou .picker-v3 .grid > button[aria-pressed="true"] > span:first-child {
+  background: #cfd4dc !important; color: #10131b !important;
 }

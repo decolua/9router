@@ -10,10 +10,10 @@ import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import { useModelCaps } from "@/shared/hooks/useModelCaps";
 import { findStudioCycle, describeStudioCycle } from "@/shared/utils/studioComboGuard";
 
-const NAME_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}(\/[a-zA-Z0-9][a-zA-Z0-9._-]{0,63})*$/;
+const NAME_RE = /^[a-zA-Z0-9][a-zA-Z0-9 ._-]{0,63}(\/[a-zA-Z0-9][a-zA-Z0-9 ._-]{0,63})*$/;
 // The name box itself holds one segment; the provider prefix (its own
 // toggle) holds any number, and the two are joined on submit.
-const SEGMENT_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/;
+const SEGMENT_RE = /^[a-zA-Z0-9][a-zA-Z0-9 ._-]{0,63}$/;
 const PREFIX_RE = NAME_RE;
 
 // Fields the bulk editor may write, and how each one reads to the operator.

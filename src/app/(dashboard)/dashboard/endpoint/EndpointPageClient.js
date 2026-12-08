@@ -1993,6 +1993,7 @@ const scopedModelPatterns =
                     onClick={() => {
                       setEditingKey(key);
                       setEditName(key.name || "");
+                      setEditGroup(key.group || "");
                       const lim = limitCapOf(key) ? String(limitCapOf(key)) : "";
                       setEditLimit(lim);
                       setEditLimitKind(limitKindOf(key));
