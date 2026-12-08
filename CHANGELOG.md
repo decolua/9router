@@ -1,4 +1,4 @@
-# 2026-12-07 · 14 changes
+# 2026-12-07 · 17 changes
 
 ## Features
 - **Changelog**: dedicated full page at /dashboard/changelog, opened from the Change Log popup
@@ -10,9 +10,13 @@
   - new keys and new custom models default to the selected group, and model cards label membership as "Group: X"
 - **Providers**: every provider page has a blue explanation card built from its catalog models, website and auth type
 - **Providers**: new page layout with a glass identity rail, four quick-stat tiles, pill section tabs and a sticky side column
+- **Request Debug**: rebuilt layout with capture stats, filter box, split list and detail tabs (Overview, Request, Response, Headers)
 - **Search**: one shell for every menu search box, 300px right aligned in Model Studio and Model Routes, 320px in logs and error logs
 
 ## Fixes
+- **Providers**: the blue explanation card now sits above the console rail and uses a glass blue tint
+- **Chrome**: floating panels (apps menu, update banner, modals) blur the page behind them
+- **Contrast**: dark text and icons on every solid grey fill, so no white on white anywhere
 - **Providers**: all provider surfaces are glass, 0.15 gradient fill with 14 to 24px backdrop blur, list pages and media pages included
 - **Welcome**: single glass card with a flat header, blur, 24px radius, no clip path, no texture and no square shadow
 - **Loading**: skeletons use the glass card recipe with grey bars, and the login boot screen no longer uses the pale green background

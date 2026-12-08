@@ -1191,3 +1191,117 @@ html.materialyou .md-search-shell > input {
 }
 html.materialyou .md-search-shell > input::placeholder { color: rgba(237, 237, 237, 0.45); }
 html.materialyou .md-search-shell .material-symbols-outlined { color: #9aa1ac; }
+
+/* provider blue notice: glass, sits above the console */
+html.materialyou .pv-notice {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background-image: linear-gradient(135deg, rgba(96,132,220,0.18) 0%, rgba(78,96,160,0.12) 100%);
+  background-color: rgba(255,255,255,0.02);
+  backdrop-filter: blur(16px) saturate(140%);
+  border: 0;
+  color: #dce4f4;
+  font-size: 12px;
+  line-height: 1.55;
+}
+html.materialyou .pv-notice .material-symbols-outlined { color: #aebfe0; margin-top: 1px; }
+html.materialyou .pv-notice p { margin: 0; color: #dce4f4; }
+html.materialyou .pv-notice-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.08);
+  color: #e8ecf4;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+html.materialyou .pv-notice-link:hover { background: rgba(255,255,255,0.12); }
+
+/* blur the page behind floating chrome */
+html.materialyou body:has(.slide-in-top.fixed) main,
+html.materialyou body:has(.slide-in-top.fixed) header {
+  filter: blur(3px) saturate(120%);
+  transition: filter .18s ease;
+}
+html.materialyou body:has([role="menu"]) main,
+html.materialyou body:has(.fixed.top-4.right-4) main,
+html.materialyou body:has(.fixed.top-4.right-4) header,
+html.materialyou body:has(.changelog-dialog) main {
+  filter: blur(2px);
+  transition: filter .15s ease;
+}
+
+/* ============ request debug ============ */
+html.materialyou .rd-root { display: flex; flex-direction: column; gap: 16px; }
+html.materialyou .rd-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
+html.materialyou .rd-head h1 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 700; color: #f1f3f6; }
+html.materialyou .rd-head h1 .material-symbols-outlined { color: #9ba3b1; font-size: 22px; }
+html.materialyou .rd-head p { margin: 6px 0 0; font-size: 13px; color: #9aa1ac; }
+html.materialyou .rd-actions { display: flex; align-items: center; gap: 8px; }
+html.materialyou .rd-stats { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+@media (min-width: 900px) { html.materialyou .rd-stats { grid-template-columns: repeat(4, minmax(0,1fr)); } }
+html.materialyou .rd-stat {
+  display: flex; flex-direction: column; gap: 2px; padding: 12px 14px;
+  border-radius: 14px;
+  background-image: linear-gradient(135deg, rgba(58,38,38,0.15) 0%, rgba(55,51,74,0.15) 52%, rgba(38,41,68,0.15) 100%);
+  backdrop-filter: blur(14px);
+}
+html.materialyou .rd-stat span { font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #8f97a4; }
+html.materialyou .rd-stat strong { font-size: 18px; font-weight: 700; color: #f1f3f6; }
+html.materialyou .rd-stat strong.rd-mono { font-size: 12px; font-weight: 500; color: #aab1bd; }
+html.materialyou .rd-bad { color: #f3a7a7 !important; }
+html.materialyou .rd-split { display: grid; grid-template-columns: minmax(0,1fr); gap: 14px; align-items: start; }
+@media (min-width: 1100px) { html.materialyou .rd-split { grid-template-columns: 340px minmax(0,1fr); } }
+html.materialyou .rd-list { display: flex; flex-direction: column; gap: 10px; max-height: 74vh; overflow: hidden; }
+html.materialyou .rd-search { display: flex; align-items: center; gap: 8px; padding: 0 12px; height: 38px; border-radius: 12px; background: rgba(255,255,255,0.05); }
+html.materialyou .rd-search .material-symbols-outlined { font-size: 17px; color: #8f97a4; }
+html.materialyou .rd-search input { flex: 1; min-width: 0; background: transparent; border: 0; outline: none; color: #e8eaf0; font-size: 12px; }
+html.materialyou .rd-search input::placeholder { color: rgba(232,234,240,0.4); }
+html.materialyou .rd-rows { display: flex; flex-direction: column; gap: 4px; overflow-y: auto; padding-right: 2px; }
+html.materialyou .rd-row { width: 100%; text-align: left; padding: 9px 11px; border-radius: 10px; border: 0; background: transparent; cursor: pointer; transition: background-color .12s ease; }
+html.materialyou .rd-row:hover { background: rgba(255,255,255,0.05); }
+html.materialyou .rd-row.is-active { background: rgba(155,163,177,0.14); }
+html.materialyou .rd-row-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+html.materialyou .rd-model { font-size: 12.5px; font-weight: 600; color: #e8eaf0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.materialyou .rd-status { font-size: 11px; font-family: ui-monospace, monospace; color: #9aa1ac; }
+html.materialyou .rd-row-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 3px; font-size: 10.5px; color: #8f97a4; }
+html.materialyou .rd-detail { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+html.materialyou .rd-placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 48px 16px; color: #9aa1ac; font-size: 13px; }
+html.materialyou .rd-placeholder .material-symbols-outlined { font-size: 28px; color: #7f8794; }
+html.materialyou .rd-detail-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+html.materialyou .rd-detail-id .rd-mono { margin: 0; font-family: ui-monospace, monospace; font-size: 13px; color: #e8eaf0; }
+html.materialyou .rd-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+html.materialyou .rd-tabs button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border-radius: 999px; border: 0; background: rgba(255,255,255,0.05); color: #a7adb6; font-size: 12px; font-weight: 500; cursor: pointer; }
+html.materialyou .rd-tabs button .material-symbols-outlined { font-size: 15px; }
+html.materialyou .rd-tabs button.is-active { background: rgba(155,163,177,0.16); color: #eef0f4; }
+html.materialyou .rd-block { display: flex; flex-direction: column; gap: 8px; }
+html.materialyou .rd-label { margin: 0; font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #8f97a4; }
+html.materialyou .rd-pre {
+  margin: 0; max-height: 320px; overflow: auto; white-space: pre-wrap; word-break: break-word;
+  padding: 12px; border-radius: 12px; background: rgba(255,255,255,0.04);
+  font-family: ui-monospace, monospace; font-size: 11.5px; line-height: 1.55; color: #d8dde6;
+}
+html.materialyou .rd-hint { margin: 0; font-size: 11px; color: #8f97a4; }
+html.materialyou .rd-empty { padding: 24px 8px; text-align: center; font-size: 12px; color: #8f97a4; }
+
+/* readable text on solid brand fills */
+html.materialyou :is(.neo-button, button, [role="button"])[class~="bg-brand-500"],
+html.materialyou :is(.neo-button, button, [role="button"])[class~="bg-brand-600"],
+html.materialyou :is(.neo-button, button, [role="button"])[class*="bg-brand-"],
+html.materialyou :is(button, [role="button"])[class~="bg-primary"],
+html.materialyou :is(button, [role="button"])[class*="bg-[#9ba3b1]"],
+html.materialyou [class*="bg-[#9ba3b1]"][class*="rounded"] {
+  color: #10131b !important;
+}
+html.materialyou :is(.neo-button, button, [role="button"])[class*="bg-brand-"] *,
+html.materialyou :is(button, [role="button"])[class~="bg-primary"] *,
+html.materialyou :is(button, [role="button"])[class*="bg-[#9ba3b1]"] * {
+  color: #10131b !important;
+}

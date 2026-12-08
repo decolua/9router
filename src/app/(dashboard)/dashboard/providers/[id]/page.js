@@ -1686,6 +1686,12 @@ export default function ProviderDetailPage() {
 
   return (
     <div className="provider-surface provider-console px-1 sm:px-0">
+      {providerNoticeText && !providerInfo?.deprecated && (
+        <div className="pv-notice">
+          <span className="material-symbols-outlined text-[16px] shrink-0">help</span>
+          <p>{providerNoticeText}</p>
+        </div>
+      )}
       <header className="pc-rail">
         <Link
           href="/dashboard/providers"
@@ -1760,12 +1766,6 @@ export default function ProviderDetailPage() {
           )}
         </div>
       </header>
-      {providerNoticeText && !providerInfo?.deprecated && (
-        <div className="mb-3 flex items-start gap-2 rounded-lg border border-blue-500/30 bg-blue-500/10 px-3 py-2">
-          <span className="material-symbols-outlined text-[16px] text-blue-500 shrink-0">help</span>
-          <p className="min-w-0 flex-1 text-xs leading-relaxed text-info">{providerNoticeText}</p>
-        </div>
-      )}
 
 
       <nav className="pc-tabs">
