@@ -405,7 +405,7 @@ function ModelStudioContent({ antiProbe = true }) {
         if (m) moveModelToGroup(m, name);
       }}
     />
-      <div className="order-1 flex min-w-0 flex-col gap-3 neo-panel rounded-[var(--r-card)] bg-surface p-4 shadow-[var(--elev-1)] sm:flex-row sm:items-center sm:justify-between lg:col-start-2 lg:row-start-1 lg:flex-col lg:items-stretch">
+      <div className="order-1 flex min-w-0 flex-wrap flex-col gap-3 neo-panel rounded-[var(--r-card)] bg-surface p-4 shadow-[var(--elev-1)] sm:flex-row sm:items-center sm:justify-between lg:col-start-2 lg:row-start-1 lg:flex-col lg:items-stretch">
         <div className="flex items-center gap-2 min-w-0">
           <span className="material-symbols-outlined flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-[19px] text-primary">
             schema
@@ -415,6 +415,32 @@ function ModelStudioContent({ antiProbe = true }) {
             <p className="text-xs text-text-muted">{models.length} {models.length === 1 ? "model" : "models"} available to clients</p>
           </div>
           {error && <span className="text-xs text-red-500 truncate">{error}</span>}
+        </div>
+        <Button size="sm" icon="add_circle" onClick={openCreate} className="w-full sm:w-auto lg:w-full">
+          Create model
+        </Button>
+      <div className="md-search-shell relative w-full">
+          <span className="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-text-muted">
+            manage_search
+          </span>
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search models..."
+            aria-label="Search custom models"
+            className="md-search-bare w-full text-sm text-text-main"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              aria-label="Clear search"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-text-muted transition-colors hover:text-text-main"
+            >
+              <span className="material-symbols-outlined text-[16px]">close_small</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -459,38 +485,6 @@ function ModelStudioContent({ antiProbe = true }) {
           <p className="mt-0.5 text-xs text-text-muted">Names and routing rules exposed through your model API.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="md-search-shell relative ml-auto w-[300px] max-w-full max-sm:w-auto max-sm:flex-1">
-            <span className="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-text-muted">
-              manage_search
-            </span>
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search models..."
-              aria-label="Search custom models"
-              className="md-search-bare w-full text-sm text-text-main"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery("")}
-                aria-label="Clear search"
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-text-muted transition-colors hover:text-text-main"
-              >
-                <span className="material-symbols-outlined text-[16px]">close_small</span>
-              </button>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={openCreate}
-            className="md-create-btn"
-            title="Create model"
-            aria-label="Create model"
-          >
-            <span className="material-symbols-outlined">add</span>
-          </button>
 
           {models.length > 0 && (
             <span className="rounded-md bg-surface px-2 py-1 font-mono text-[11px] font-semibold text-text-muted">

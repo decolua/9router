@@ -1,3 +1,16 @@
+# 2026-12-16 · 2 changes
+
+## Features
+- **Model Studio**: the search field moved into the Model library card, directly under the Create model button, so both controls live in one place
+
+## Fixes
+- **Model Studio**: Create model returned to its original spot, the toolbar experiment with a compact add button is gone
+
+## Internal
+- **Settings**: package version and build stamp moved to 16.12.2026
+
+---
+
 # 2026-12-15 · 2 changes
 
 ## Fixes
