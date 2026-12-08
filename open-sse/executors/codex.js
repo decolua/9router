@@ -276,6 +276,9 @@ export class CodexExecutor extends BaseExecutor {
   constructor() {
     super("codex", PROVIDERS.codex);
     this._currentSessionId = null;
+    // execute() holds back the stream start and fails over on in-stream overload
+    // itself, so chatCore must not apply its generic Responses failure check on top.
+    this.inspectsStreamStart = true;
   }
 
   /**

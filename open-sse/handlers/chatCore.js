@@ -11,6 +11,7 @@ import { getModelTargetFormat, getModelSupportedFormats, getModelStrip, getModel
 import { PROVIDERS } from "../config/providers.js";
 import { createErrorResult, parseUpstreamError, formatProviderError } from "../utils/error.js";
 import { upstreamResponseHeaders } from "../utils/upstreamHeaders.js";
+import { failOnResponsesStreamError } from "../utils/responsesStreamHelpers.js";
 import { HTTP_STATUS, TOKEN_SAVER_HEADER } from "../config/runtimeConfig.js";
 import { handleBypassRequest } from "../utils/bypassHandler.js";
 import { trackPendingRequest, appendRequestLog, saveRequestDetail } from "@/lib/usageDb.js";
@@ -498,6 +499,13 @@ export async function handleChatCore({ body, modelInfo, credentials, log, onCred
     } catch (e) {
       log?.warn?.("TOKEN", `${provider.toUpperCase()} | refresh threw: ${e.message}`);
     }
+  }
+
+  // A Responses upstream can report a spent key as an in-stream failure behind HTTP 200;
+  // surface it as the HTTP error it is so key rotation and combo fallback engage.
+  // Executors that already inspect the start of their own stream keep their policy.
+  if (providerResponse.ok && providerResponseFormat === FORMATS.OPENAI_RESPONSES && !executor.inspectsStreamStart) {
+    providerResponse = await failOnResponsesStreamError(providerResponse);
   }
 
   // Provider returned error
