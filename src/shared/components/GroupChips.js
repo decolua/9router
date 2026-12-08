@@ -116,18 +116,18 @@ export default function GroupChips({
         )
       ))}
 
-      <div className="ml-1 inline-flex items-center gap-1 rounded-full border border-dashed border-border pl-3 pr-1 py-0.5">
+      <div className="group-new-pill">
         <input
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter") submitCreate(); }}
           placeholder="New group name"
-          className="w-28 bg-transparent text-xs text-text-main outline-none placeholder:text-text-muted/70 py-1"
+          className="group-new-input"
         />
         <button
           type="button"
           onClick={submitCreate}
-          className="flex items-center justify-center rounded-full px-1.5 py-0.5 text-text-muted hover:text-text-main"
+          className="group-new-btn"
           title="Create group"
         >
           <span className="material-symbols-outlined text-[16px]">add</span>

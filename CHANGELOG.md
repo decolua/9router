@@ -1,3 +1,15 @@
+# 2026-12-17 · 2 changes
+
+## Features
+- **Groups**: every New group control was restyled to match the glass language
+  - the inline creator in the API keys and Model Studio group bar is now a soft pill with a rounded add button
+  - the New group action inside the move-to-group sheet is a full width plate with a plus icon
+
+## Internal
+- **Settings**: package version and build stamp moved to 17.12.2026
+
+---
+
 # 2026-12-16 · 2 changes
 
 ## Features

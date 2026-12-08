@@ -36,7 +36,7 @@ export default function GroupPickerModal({ isOpen, title, options = [], current 
           )}
           {onNew && (
             <button type="button" className="group-modal-new" onClick={onNew}>
-              <span className="material-symbols-outlined">create_new_folder</span>
+              <span className="material-symbols-outlined">add</span>
               New group
             </button>
           )}
