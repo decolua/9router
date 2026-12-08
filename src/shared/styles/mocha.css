@@ -1305,3 +1305,60 @@ html.materialyou :is(button, [role="button"])[class~="bg-primary"] *,
 html.materialyou :is(button, [role="button"])[class*="bg-[#9ba3b1]"] * {
   color: #10131b !important;
 }
+
+/* ============ skills ============ */
+html.materialyou .sk-root { display: flex; flex-direction: column; gap: 16px; }
+html.materialyou .sk-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
+html.materialyou .sk-head h1 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 700; color: #f1f3f6; }
+html.materialyou .sk-head h1 .material-symbols-outlined { color: #9ba3b1; font-size: 22px; }
+html.materialyou .sk-head p { margin: 6px 0 0; font-size: 13px; color: #9aa1ac; }
+html.materialyou .sk-form { display: flex; flex-direction: column; gap: 14px; }
+html.materialyou .sk-field { display: flex; flex-direction: column; gap: 6px; }
+html.materialyou .sk-field > label { font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #8f97a4; }
+html.materialyou .sk-field input:not([type="file"]),
+html.materialyou .sk-field textarea {
+  width: 100%; padding: 9px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.09);
+  background: rgba(255,255,255,0.04); color: #e8eaf0; font-size: 12.5px; outline: none;
+}
+html.materialyou .sk-field textarea { font-family: ui-monospace, monospace; line-height: 1.5; resize: vertical; }
+html.materialyou .sk-field input::placeholder,
+html.materialyou .sk-field textarea::placeholder { color: rgba(232,234,240,0.38); }
+html.materialyou .sk-field input:focus,
+html.materialyou .sk-field textarea:focus { border-color: rgba(155,163,177,0.5); }
+html.materialyou .sk-file { font-size: 12px; color: #b6bcc6; }
+html.materialyou .sk-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+html.materialyou .sk-tabs button,
+html.materialyou .sk-picks button {
+  padding: 6px 12px; border-radius: 999px; border: 0; background: rgba(255,255,255,0.05);
+  color: #a7adb6; font-size: 11.5px; cursor: pointer;
+}
+html.materialyou .sk-tabs button.is-active,
+html.materialyou .sk-picks button.is-active { background: rgba(155,163,177,0.18); color: #eef0f4; }
+html.materialyou .sk-picks { display: flex; flex-wrap: wrap; gap: 6px; max-height: 128px; overflow-y: auto; }
+html.materialyou .sk-hint { margin: 0; font-size: 11px; color: #8f97a4; }
+html.materialyou .sk-error { margin: 0; font-size: 12px; color: #f3a7a7; }
+html.materialyou .sk-actions { display: flex; justify-content: flex-end; gap: 8px; }
+html.materialyou .sk-empty {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  padding: 42px 16px; text-align: center; font-size: 13px; color: #9aa1ac;
+}
+html.materialyou .sk-empty .material-symbols-outlined { font-size: 28px; color: #7f8794; }
+html.materialyou .sk-grid { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; }
+@media (min-width: 900px) { html.materialyou .sk-grid { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+html.materialyou .sk-card { display: flex; flex-direction: column; gap: 8px; }
+html.materialyou .sk-card-top { display: flex; align-items: center; justify-content: space-between; }
+html.materialyou .sk-badge {
+  display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px;
+  background: rgba(155,163,177,0.12); color: #c8cdd6; font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+}
+html.materialyou .sk-badge .material-symbols-outlined { font-size: 13px; }
+html.materialyou .sk-del { border: 0; background: transparent; color: #8f97a4; cursor: pointer; padding: 4px; border-radius: 8px; }
+html.materialyou .sk-del:hover { color: #f3a7a7; background: rgba(255,255,255,0.06); }
+html.materialyou .sk-name { margin: 0; font-size: 14px; font-weight: 600; color: #eef0f4; }
+html.materialyou .sk-preview { margin: 0; font-size: 12px; line-height: 1.55; color: #9aa1ac; }
+html.materialyou .sk-models { display: flex; flex-wrap: wrap; gap: 5px; margin-top: auto; }
+html.materialyou .sk-models span {
+  padding: 3px 9px; border-radius: 999px; background: rgba(255,255,255,0.06); color: #c2c8d2; font-size: 10.5px;
+}
+html.materialyou .sk-models .sk-muted { background: transparent; color: #7f8794; }
+html.materialyou .sk-chip { background: rgba(155,163,177,0.14) !important; }

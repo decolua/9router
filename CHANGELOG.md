@@ -1,4 +1,4 @@
-# 2026-12-07 · 17 changes
+# 2026-12-07 · 18 changes
 
 ## Features
 - **Changelog**: dedicated full page at /dashboard/changelog, opened from the Change Log popup
@@ -10,6 +10,8 @@
   - new keys and new custom models default to the selected group, and model cards label membership as "Group: X"
 - **Providers**: every provider page has a blue explanation card built from its catalog models, website and auth type
 - **Providers**: new page layout with a glass identity rail, four quick-stat tiles, pill section tabs and a sticky side column
+- **Skills**: new manager at /dashboard/skills to import instruction packs from a local file, a GitHub link or pasted text, name them, and attach them to any custom model or combo
+  - attached models carry a skill badge in Model Studio, and every routed call injects the skill as a system prompt
 - **Request Debug**: rebuilt layout with capture stats, filter box, split list and detail tabs (Overview, Request, Response, Headers)
 - **Search**: one shell for every menu search box, 300px right aligned in Model Studio and Model Routes, 320px in logs and error logs
 

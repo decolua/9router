@@ -207,6 +207,7 @@ function ModelStudioContent({ antiProbe = true }) {
   const [error, setError] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [skillMap, setSkillMap] = useState({});
   const [duplicating, setDuplicating] = useState(null);
   const [saving, setSaving] = useState(false);
   const [removing, setRemoving] = useState(null);
@@ -307,6 +308,13 @@ function ModelStudioContent({ antiProbe = true }) {
   // Search filters the same three things the cards show: the callable name,
   // the model it routes to, and the vendor it claims to belong to. Matching is
   // case-insensitive substring so "claude" finds every claude-* route.
+  useEffect(() => {
+    fetch("/api/skills", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => setSkillMap(d.byModel || {}))
+      .catch(() => {});
+  }, []);
+
   useEffect(() => {
     try {
       const raw = localStorage.getItem("9router.studioGroups");
@@ -656,6 +664,12 @@ function ModelStudioContent({ antiProbe = true }) {
                 {model.group && (
                   <span className="px-2 py-0.5 rounded-full bg-surface-2 border border-border-subtle text-text-muted font-medium">
                     Group: {model.group}
+                  </span>
+                )}
+                {skillMap[model.callName] && (
+                  <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary font-medium inline-flex items-center gap-1">
+                    <span className="material-symbols-outlined text-[12px]">auto_awesome</span>
+                    skill
                   </span>
                 )}
                 {model.contextWindow > 0 && (

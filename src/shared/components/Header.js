@@ -138,9 +138,9 @@ export const getPageInfo = (pathname) => {
     };
   if (pathname.includes("/skills"))
     return {
-      title: "Agent Skills",
-      description: "Copy this link into your AI. No install needed.",
-      icon: "auto_stories",
+      title: "Skills",
+      description: "Instruction packs bound to your models",
+      icon: "psychology_alt",
       breadcrumbs: [],
     };
   if (pathname.includes("/endpoint"))

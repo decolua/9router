@@ -528,8 +528,20 @@ async function handleSingleModelChat(body, modelStr, clientRawRequest = null, re
     const providerThinking = (chatSettings.providerThinking || {})[provider] || null;
     // Waterfall hop 2: combo/model resolution + credential pick, before upstream.
     recordPhase("route", performance.now() - __phaseStart);
+    let bodyWithSkills = body;
+    try {
+      const { skillPromptFor } = await import("@/lib/skillsStore.js");
+      const skillPrompt = await skillPromptFor([calledModel, requestedModel, effectiveModel, `${provider}/${effectiveModel}`]);
+      if (skillPrompt) {
+        bodyWithSkills = {
+          ...body,
+          messages: [{ role: "system", content: skillPrompt }, ...(Array.isArray(body.messages) ? body.messages : [])],
+        };
+      }
+    } catch { /* skills must never block a request */ }
+
     const result = await handleChatCore({
-      body: { ...body, model: `${provider}/${effectiveModel}` },
+      body: { ...bodyWithSkills, model: `${provider}/${effectiveModel}` },
       modelInfo: { provider, model: effectiveModel },
       requestedModel,
       modelMultipliers,
