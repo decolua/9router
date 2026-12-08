@@ -1,3 +1,14 @@
+# 2026-12-08 · 3 changes
+
+## Fixes
+- **Glass**: every card keeps its frosted backdrop, the blur was declared without the Safari prefix and silently dropped on some browsers
+- **Glass**: floating dialogs keep a translucent panel with a 26px backdrop blur and a 12px blurred overlay, readable without turning into a solid plate
+
+## Internal
+- **Settings**: version stays on today's date, 08.12.2026, this section describes the glass pass
+
+---
+
 # 2026-12-08 · 2 changes
 
 ## Fixes
