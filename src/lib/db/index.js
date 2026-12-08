@@ -81,6 +81,55 @@ export {
 } from "./repos/errorLogRepo.js";
 
 // Export/import full DB
+
+// Restores the catch-all scopes: every kv entry, the log/history tables and the
+// meta counters a backup carries. Shared by the full and the progressive importer.
+const RAW_TABLES = ["securityEvents", "accessEvents", "requestDetails", "errorLogs", "notifications", "settingsHistory"];
+const SAFE_META_KEYS = ["skills", "totalRequestsLifetime"];
+
+function restoreCatchAll(db, payload, stringifyJson) {
+  if (payload.kvScopes && typeof payload.kvScopes === "object") {
+    for (const [scope, entries] of Object.entries(payload.kvScopes)) {
+      if (!entries || typeof entries !== "object") continue;
+      db.run(`DELETE FROM kv WHERE scope = ?`, [scope]);
+      for (const [key, value] of Object.entries(entries)) {
+        db.run(
+          `INSERT INTO kv(scope, key, value) VALUES(?, ?, ?) ON CONFLICT(scope, key) DO UPDATE SET value = excluded.value`,
+          [scope, key, stringifyJson(value)]
+        );
+      }
+    }
+  }
+
+  if (payload.tables && typeof payload.tables === "object") {
+    for (const table of RAW_TABLES) {
+      const rows = payload.tables[table];
+      if (!Array.isArray(rows)) continue;
+      const cols = db.all(`PRAGMA table_info(${table})`).map((c) => c.name);
+      if (!cols.length) continue;
+      db.run(`DELETE FROM ${table}`);
+      for (const row of rows) {
+        const keys = cols.filter((c) => row[c] !== undefined);
+        if (!keys.length) continue;
+        db.run(
+          `INSERT INTO ${table}(${keys.join(", ")}) VALUES(${keys.map(() => "?").join(", ")})`,
+          keys.map((k) => row[k])
+        );
+      }
+    }
+  }
+
+  if (payload.meta && typeof payload.meta === "object") {
+    for (const key of SAFE_META_KEYS) {
+      if (payload.meta[key] === undefined) continue;
+      db.run(
+        `INSERT INTO _meta(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+        [key, String(payload.meta[key])]
+      );
+    }
+  }
+}
+
 export async function exportDb(options = null) {
   const db = await getAdapter();
   const { exportSettings } = await import("./repos/settingsRepo.js");
@@ -164,6 +213,22 @@ export async function exportDb(options = null) {
     for (const r of db.all(`SELECT key, value FROM kv WHERE scope = 'modelOverrides'`)) out.modelOverrides[r.key] = parseJson(r.value);
     for (const r of db.all(`SELECT key, value FROM kv WHERE scope = 'disabledModels'`)) out.disabledModels[r.key] = parseJson(r.value, []);
   }
+  // Everything else the database holds. Sections above are curated views; these
+  // capture the rest verbatim so a restore never silently loses config or history.
+  out.kvScopes = {};
+  for (const r of db.all(`SELECT scope, key, value FROM kv`)) {
+    (out.kvScopes[r.scope] ||= {})[r.key] = parseJson(r.value);
+  }
+  out.tables = {};
+  for (const table of ["securityEvents", "accessEvents", "requestDetails", "errorLogs", "notifications", "settingsHistory"]) {
+    try { out.tables[table] = db.all(`SELECT * FROM ${table}`); } catch { out.tables[table] = []; }
+  }
+  out.meta = {};
+  for (const key of ["skills", "totalRequestsLifetime"]) {
+    const row = db.get(`SELECT value FROM _meta WHERE key = ?`, [key]);
+    if (row) out.meta[key] = row.value;
+  }
+
   if (isIncluded("autoBackup")) {
     out.autoBackup = {};
     for (const r of db.all(`SELECT key, value FROM kv WHERE scope = 'autoBackup'`)) out.autoBackup[r.key] = parseJson(r.value);
@@ -238,13 +303,7 @@ export async function importDb(payload) {
       );
     }
 
-
-    if (payload.skills !== undefined) {
-      db.run(
-        `INSERT INTO _meta(key, value) VALUES('skills', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
-        [stringifyJson(payload.skills)]
-      );
-    }
+    restoreCatchAll(db, payload, stringifyJson);
 
 
     if (payload.skills !== undefined) {
@@ -254,6 +313,8 @@ export async function importDb(payload) {
       );
     }
 
+    restoreCatchAll(db, payload, stringifyJson);
+
 
     if (payload.skills !== undefined) {
       db.run(
@@ -261,6 +322,18 @@ export async function importDb(payload) {
         [stringifyJson(payload.skills)]
       );
     }
+
+    restoreCatchAll(db, payload, stringifyJson);
+
+
+    if (payload.skills !== undefined) {
+      db.run(
+        `INSERT INTO _meta(key, value) VALUES('skills', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+        [stringifyJson(payload.skills)]
+      );
+    }
+
+    restoreCatchAll(db, payload, stringifyJson);
 
 
     if (payload.providerConnections !== undefined) {

@@ -1,3 +1,18 @@
+# 2026-12-08 · 6 changes
+
+## Features
+- **Backup**: every kv scope is exported verbatim now, not just pricing and model aliases, so scopes such as freeCatalogSync survive a restore
+- **Backup**: the log and history tables ride along too, covering security events, access events, request details, error logs, notifications and settings history
+- **Backup**: meta counters are carried under a safe allowlist, skills and lifetime request totals included, while schemaVersion and appVersion stay server owned
+
+## Fixes
+- **Backup**: both the full importer and the progressive importer restore the catch all payload, so a roundtrip leaves the database identical
+
+## Internal
+- **Settings**: version stays on today's date, 08.12.2026, the changelog section differentiates the release
+
+---
+
 # 2026-12-08 · 4 changes
 
 ## Features
