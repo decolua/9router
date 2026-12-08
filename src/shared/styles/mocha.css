@@ -1225,18 +1225,7 @@ html.materialyou .pv-notice-link {
 html.materialyou .pv-notice-link:hover { background: rgba(255,255,255,0.12); }
 
 /* blur the page behind floating chrome */
-html.materialyou body:has(.slide-in-top) main,
-html.materialyou body:has(.slide-in-top) header {
-  filter: blur(3px) saturate(120%);
-  transition: filter .18s ease;
-}
-html.materialyou body:has([role="menu"]) main,
-html.materialyou body:has(.fixed.top-4.right-4 > *) main,
-html.materialyou body:has(.fixed.top-4.right-4 > *) header,
-html.materialyou body:has(.changelog-dialog) main {
-  filter: blur(2px);
-  transition: filter .15s ease;
-}
+/* page blur applies only to centered dialogs, which carry their own backdrop */
 
 /* ============ request debug ============ */
 html.materialyou .rd-root { display: flex; flex-direction: column; gap: 16px; }

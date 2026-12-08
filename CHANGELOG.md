@@ -1,3 +1,14 @@
+# 2026-12-15 · 2 changes
+
+## Fixes
+- **Chrome**: the page only blurs behind centered dialogs now, the bell and the six-dot menu open as plain floating panels without dimming or blurring the content
+  - centered dialogs keep their own backdrop blur, so nothing else on screen gets filtered
+
+## Internal
+- **Settings**: package version and build stamp moved to 15.12.2026
+
+---
+
 # 2026-12-14 · 3 changes
 
 ## Features
