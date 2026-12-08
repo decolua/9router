@@ -1622,3 +1622,12 @@ html.materialyou .rd-close {
 }
 html.materialyou .rd-close:hover { background: rgba(255,255,255,0.12); color: #f1f3f6; }
 html.materialyou .rd-close .material-symbols-outlined { font-size: 16px; }
+
+/* model studio toolbar */
+html.materialyou .md-create-btn {
+  display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px;
+  border: 0; border-radius: 12px; cursor: pointer; flex-shrink: 0;
+  background: rgba(155,163,177,0.22); color: #f1f3f6;
+}
+html.materialyou .md-create-btn:hover { background: rgba(155,163,177,0.32); }
+html.materialyou .md-create-btn .material-symbols-outlined { font-size: 20px; }

@@ -416,9 +416,6 @@ function ModelStudioContent({ antiProbe = true }) {
           </div>
           {error && <span className="text-xs text-red-500 truncate">{error}</span>}
         </div>
-        <Button size="sm" icon="add_circle" onClick={openCreate} className="w-full sm:w-auto lg:w-full">
-          Create model
-        </Button>
       </div>
 
       {selectedNames.size > 1 && (
@@ -462,7 +459,7 @@ function ModelStudioContent({ antiProbe = true }) {
           <p className="mt-0.5 text-xs text-text-muted">Names and routing rules exposed through your model API.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="md-search-shell relative ml-auto w-[300px] max-w-full max-sm:w-full">
+          <div className="md-search-shell relative ml-auto w-[300px] max-w-full max-sm:w-auto max-sm:flex-1">
             <span className="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-text-muted">
               manage_search
             </span>
@@ -485,6 +482,16 @@ function ModelStudioContent({ antiProbe = true }) {
               </button>
             )}
           </div>
+          <button
+            type="button"
+            onClick={openCreate}
+            className="md-create-btn"
+            title="Create model"
+            aria-label="Create model"
+          >
+            <span className="material-symbols-outlined">add</span>
+          </button>
+
           {models.length > 0 && (
             <span className="rounded-md bg-surface px-2 py-1 font-mono text-[11px] font-semibold text-text-muted">
               {searchQuery.trim() ? `${filteredModels.length}/${models.length}` : models.length.toString().padStart(2, "0")} TOTAL

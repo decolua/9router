@@ -1,3 +1,18 @@
+# 2026-12-14 · 3 changes
+
+## Features
+- **Model Studio**: search and the create action now share one toolbar row instead of stacking
+  - the search field sits on the left and a compact add button sits beside it, on desktop and mobile
+  - the large Create model button left the Model library card, which keeps the count and icon only
+
+## Fixes
+- **Model Studio**: the search field no longer renders directly above the create button, so the two controls never read as stacked or misplaced
+
+## Internal
+- **Settings**: package version and build stamp moved to 14.12.2026
+
+---
+
 # 2026-12-13 · 5 changes
 
 ## Features
