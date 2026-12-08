@@ -1362,3 +1362,30 @@ html.materialyou .sk-models span {
 }
 html.materialyou .sk-models .sk-muted { background: transparent; color: #7f8794; }
 html.materialyou .sk-chip { background: rgba(155,163,177,0.14) !important; }
+
+/* skill modal */
+html.materialyou .sk-overlay {
+  position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center;
+  padding: 20px; background: rgba(6,8,12,0.5); backdrop-filter: blur(8px);
+}
+html.materialyou .sk-modal {
+  width: min(600px, 94vw); max-height: 88vh; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 14px; padding: 20px; border-radius: 20px;
+  background-image: linear-gradient(135deg, rgba(58,38,38,0.55) 0%, rgba(55,51,74,0.55) 52%, rgba(38,41,68,0.55) 100%);
+  background-color: rgba(14,17,24,0.72); backdrop-filter: blur(20px) saturate(140%);
+}
+html.materialyou .sk-modal-head { display: flex; align-items: center; justify-content: space-between; }
+html.materialyou .sk-modal-title { margin: 0; font-size: 15px; font-weight: 700; color: #f1f3f6; }
+html.materialyou .sk-file-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+html.materialyou .sk-file-row > input { flex: 1; min-width: 220px; }
+html.materialyou .sk-file-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 10px; cursor: pointer;
+  background: rgba(155,163,177,0.16); color: #e8eaf0; font-size: 12px; font-weight: 600;
+}
+html.materialyou .sk-file-btn .material-symbols-outlined { font-size: 16px; }
+html.materialyou .sk-file-btn input { display: none; }
+html.materialyou .sk-preview-box {
+  margin: 0; max-height: 180px; overflow: auto; padding: 12px; border-radius: 10px;
+  background: rgba(255,255,255,0.04); color: #d8dde6; font-family: ui-monospace, monospace;
+  font-size: 11.5px; line-height: 1.55; white-space: pre-wrap; word-break: break-word;
+}
