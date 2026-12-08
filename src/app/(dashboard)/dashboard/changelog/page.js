@@ -12,6 +12,7 @@ export default function ChangelogPage() {
   const [sources, setSources] = useState(null);
   const [active, setActive] = useState("serenhope");
   const [openCards, setOpenCards] = useState(() => new Set([0]));
+  const [limit, setLimit] = useState(5);
 
   useEffect(() => {
     fetch("/api/changelog", { cache: "no-store" })
@@ -57,7 +58,7 @@ export default function ChangelogPage() {
       )}
 
       <div className="flex flex-col gap-3">
-        {sections.map((section, i) => {
+        {sections.slice(0, limit).map((section, i) => {
           const { label, date } = formatHead(section.title);
           const open = openCards.has(i);
           return (
@@ -125,6 +126,15 @@ export default function ChangelogPage() {
             </Card>
           );
         })}
+
+        {sections.length > limit && (
+          <div className="flex items-center justify-center gap-2 py-2">
+            <Button size="sm" variant="secondary" onClick={() => setLimit((n) => n + 10)}>
+              Load older releases
+            </Button>
+            <span className="text-xs text-text-muted">showing {Math.min(limit, sections.length)} of {sections.length}</span>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -1,3 +1,14 @@
+# 2026-12-12 · 2 changes
+
+## Fixes
+- **Changelog**: the page rendered all 98 release sections at once, which could stall the tab on slow devices
+  - it now opens the newest five with a Load older releases button and a showing X of Y counter
+
+## Internal
+- **Settings**: package version and build stamp moved to 12.12.2026
+
+---
+
 # 2026-12-11 · 10 changes
 
 ## Features
