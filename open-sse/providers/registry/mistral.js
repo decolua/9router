@@ -25,7 +25,21 @@ export default {
     { id: "codestral-latest", name: "Codestral" },
     { id: "mistral-medium-latest", name: "Mistral Medium 3" },
     { id: "mistral-embed", name: "Mistral Embed", kind: "embedding" },
+    { id: "voxtral-mini-transcribe-3-0", name: "Voxtral Mini Transcribe 3", kind: "stt", params: ["language", "prompt", "response_format", "temperature", "diarize", "context_bias", "timestamp_granularities"] },
+    { id: "voxtral-small-transcribe-3-0", name: "Voxtral Small Transcribe 3", kind: "stt", params: ["language", "prompt", "response_format", "temperature", "diarize", "context_bias", "timestamp_granularities"] },
   ],
-  serviceKinds: ["llm","imageToText","embedding"],
+  serviceKinds: ["llm","imageToText","embedding","stt"],
   embeddingConfig: { baseUrl: "https://api.mistral.ai/v1/embeddings", authType: "apikey", authHeader: "bearer" },
+  sttConfig: {
+    baseUrl: "https://api.mistral.ai/v1/audio/transcriptions",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "mistral-stt",
+    defaultModel: "voxtral-mini-transcribe-3-0",
+  },
+  ocrConfig: {
+    baseUrl: "https://api.mistral.ai/v1/ocr",
+    defaultModel: "mistral-ocr-latest",
+    models: ["mistral-ocr-latest", "mistral-ocr-4-1", "mistral-ocr-2512"],
+  },
 };
