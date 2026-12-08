@@ -1467,13 +1467,14 @@ html.materialyou main textarea::placeholder { color: rgba(232,234,240,0.38); }
 
 /* floating update notice */
 html.materialyou .upd-float {
-  position: fixed; right: 18px; bottom: 18px; z-index: 90; width: min(380px, calc(100vw - 24px));
-  animation: upd-in .22s ease-out;
+  position: fixed; inset: 0; z-index: 110; display: flex; align-items: center; justify-content: center;
+  padding: 22px; background: rgba(6,8,12,0.5); backdrop-filter: blur(8px);
+  animation: upd-in .18s ease-out;
 }
-html.materialyou .upd-float.is-closing { opacity: 0; transform: translateY(8px); transition: all .2s ease; pointer-events: none; }
+html.materialyou .upd-float.is-closing { opacity: 0; transition: opacity .2s ease; pointer-events: none; }
 @keyframes upd-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 html.materialyou .upd-card {
-  display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 16px;
+  width: min(440px, 94vw); max-width: calc(100vw - 44px); display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 18px;
   background-image: linear-gradient(135deg, rgba(58,38,38,0.5), rgba(55,51,74,0.5) 52%, rgba(38,41,68,0.5));
   background-color: rgba(14,17,24,0.78); backdrop-filter: blur(18px) saturate(140%);
 }
@@ -1601,3 +1602,23 @@ html.materialyou main img { max-width: 100%; }
 html.materialyou .custom-scrollbar::-webkit-scrollbar { width: 8px; height: 8px; }
 html.materialyou .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 999px; }
 html.materialyou .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+
+
+/* request debug floating detail */
+html.materialyou .rd-split { display: block; }
+html.materialyou .rd-overlay {
+  position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center;
+  padding: 18px; background: rgba(6,8,12,0.5); backdrop-filter: blur(8px);
+}
+html.materialyou .rd-modal {
+  width: min(820px, 96vw); max-height: 90vh; overflow-y: auto; display: flex; flex-direction: column; gap: 12px;
+  padding: 10px; border-radius: 20px;
+  background-image: linear-gradient(135deg, rgba(58,38,38,0.5), rgba(55,51,74,0.5) 52%, rgba(38,41,68,0.5));
+  background-color: rgba(14,17,24,0.78); backdrop-filter: blur(20px) saturate(140%);
+}
+html.materialyou .rd-close {
+  display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px;
+  border: 0; border-radius: 9px; background: rgba(255,255,255,0.06); color: #c8cdd6; cursor: pointer;
+}
+html.materialyou .rd-close:hover { background: rgba(255,255,255,0.12); color: #f1f3f6; }
+html.materialyou .rd-close .material-symbols-outlined { font-size: 16px; }

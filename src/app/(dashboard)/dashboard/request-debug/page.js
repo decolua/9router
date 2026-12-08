@@ -61,6 +61,7 @@ export default function RequestDebugPage() {
   const [busy, setBusy] = useState(false);
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState("overview");
+  const [openDetail, setOpenDetail] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -161,8 +162,8 @@ export default function RequestDebugPage() {
               <button
                 key={e.id}
                 type="button"
-                onClick={() => setSelectedId(e.id)}
-                className={`rd-row ${selectedId === e.id ? "is-active" : ""}`}
+                onClick={() => { setSelectedId(e.id); setOpenDetail(true); }}
+                className={`rd-row ${selectedId === e.id && openDetail ? "is-active" : ""}`}
               >
                 <div className="rd-row-top">
                   <span className="rd-model">{e.model || "unknown model"}</span>
@@ -179,89 +180,85 @@ export default function RequestDebugPage() {
             ))}
           </div>
         </Card>
-
-        <div className="rd-detail">
-          {!entry && (
-            <Card className="rd-placeholder">
-              <span className="material-symbols-outlined">ads_click</span>
-              <p>Select a request to inspect the full payload.</p>
-            </Card>
-          )}
-
-          {entry && (
-            <>
-              <Card padding="sm" className="rd-detail-head">
-                <div className="rd-detail-id">
-                  <p className="rd-mono">{entry.model}</p>
-                  <div className="rd-row-meta">
-                    <span>{entry.provider}</span>
-                    <span>{entry.method} {entry.path}</span>
-                    <span>{entry.durationMs} ms</span>
-                    {entry.stream && <span>streamed</span>}
-                  </div>
-                </div>
-                <div className="rd-actions">
-                  <Button size="sm" variant="secondary" icon="content_copy" onClick={copyAll}>Copy full</Button>
-                  <Button size="sm" icon="download" onClick={download}>Download .md</Button>
-                </div>
-              </Card>
-
-              <div className="rd-tabs">
-                {TABS.map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => setTab(t.id)}
-                    className={tab === t.id ? "is-active" : ""}
-                  >
-                    <span className="material-symbols-outlined">{t.icon}</span>
-                    {t.label}
-                  </button>
-                ))}
-              </div>
-
-              {tab === "overview" && (
-                <Card padding="sm" className="rd-block">
-                  <p className="rd-label">System prompt</p>
-                  <pre className="rd-pre">
-                    {detail?.systemPrompt?.slice(0, 2000) || "(none)"}
-                    {(detail?.systemPrompt?.length || 0) > 2000 ? "\n…" : ""}
-                  </pre>
-                  {(detail?.systemPrompt?.length || 0) > 2000 && (
-                    <p className="rd-hint">Truncated for display. Copy full or Download .md for the complete text.</p>
-                  )}
-                  <p className="rd-label">Messages ({entry.body?.messages?.length || 0})</p>
-                  <pre className="rd-pre">
-                    {JSON.stringify(entry.body?.messages ?? [], null, 2).slice(0, 3000)}
-                    {JSON.stringify(entry.body?.messages ?? []).length > 3000 ? "\n…" : ""}
-                  </pre>
-                </Card>
-              )}
-
-              {tab === "request" && (
-                <Card padding="sm" className="rd-block">
-                  <p className="rd-label">Request body</p>
-                  <pre className="rd-pre">{JSON.stringify(entry.body, null, 2).slice(0, 8000)}{JSON.stringify(entry.body).length > 8000 ? "\n…" : ""}</pre>
-                </Card>
-              )}
-
-              {tab === "response" && (
-                <Card padding="sm" className="rd-block">
-                  <p className="rd-label">Response</p>
-                  <pre className="rd-pre">{entry.responseText ? `${entry.responseText.slice(0, 8000)}${entry.responseText.length > 8000 ? "\n…" : ""}` : "(no response captured)"}</pre>
-                </Card>
-              )}
-
-              {tab === "headers" && (
-                <Card padding="sm" className="rd-block">
-                  <p className="rd-label">Inbound headers (secrets redacted)</p>
-                  <pre className="rd-pre">{JSON.stringify(entry.headers, null, 2)}</pre>
-                </Card>
-              )}
-            </>
-          )}
-        </div>
       </div>
+
+      {entry && openDetail && (
+        <div className="rd-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) setOpenDetail(false); }}>
+          <div className="rd-modal" role="dialog" aria-modal="true">
+            <Card padding="sm" className="rd-detail-head">
+              <div className="rd-detail-id">
+                <p className="rd-mono">{entry.model}</p>
+                <div className="rd-row-meta">
+                  <span>{entry.provider}</span>
+                  <span>{entry.method} {entry.path}</span>
+                  <span>{entry.durationMs} ms</span>
+                  {entry.stream && <span>streamed</span>}
+                </div>
+              </div>
+              <div className="rd-actions">
+                <Button size="sm" variant="secondary" icon="content_copy" onClick={copyAll}>Copy full</Button>
+                <Button size="sm" icon="download" onClick={download}>Download .md</Button>
+                <button type="button" className="rd-close" onClick={() => setOpenDetail(false)} aria-label="Close">
+                  <span className="material-symbols-outlined">close</span>
+                </button>
+              </div>
+            </Card>
+
+            <div className="rd-tabs">
+              {TABS.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setTab(t.id)}
+                  className={tab === t.id ? "is-active" : ""}
+                >
+                  <span className="material-symbols-outlined">{t.icon}</span>
+                  {t.label}
+                </button>
+              ))}
+            </div>
+
+            {tab === "overview" && (
+              <Card padding="sm" className="rd-block">
+                <p className="rd-label">System prompt</p>
+                <pre className="rd-pre">
+                  {detail?.systemPrompt?.slice(0, 2000) || "(none)"}
+                  {(detail?.systemPrompt?.length || 0) > 2000 ? "\n…" : ""}
+                </pre>
+                {(detail?.systemPrompt?.length || 0) > 2000 && (
+                  <p className="rd-hint">Truncated for display. Copy full or Download .md for the complete text.</p>
+                )}
+                <p className="rd-label">Messages ({entry.body?.messages?.length || 0})</p>
+                <pre className="rd-pre">
+                  {JSON.stringify(entry.body?.messages ?? [], null, 2).slice(0, 3000)}
+                  {JSON.stringify(entry.body?.messages ?? []).length > 3000 ? "\n…" : ""}
+                </pre>
+              </Card>
+            )}
+
+            {tab === "request" && (
+              <Card padding="sm" className="rd-block">
+                <p className="rd-label">Request body</p>
+                <pre className="rd-pre">{JSON.stringify(entry.body, null, 2).slice(0, 8000)}{JSON.stringify(entry.body).length > 8000 ? "\n…" : ""}</pre>
+              </Card>
+            )}
+
+            {tab === "response" && (
+              <Card padding="sm" className="rd-block">
+                <p className="rd-label">Response</p>
+                <pre className="rd-pre">{entry.responseText ? `${entry.responseText.slice(0, 8000)}${entry.responseText.length > 8000 ? "\n…" : ""}` : "(no response captured)"}</pre>
+              </Card>
+            )}
+
+            {tab === "headers" && (
+              <Card padding="sm" className="rd-block">
+                <p className="rd-label">Inbound headers (secrets redacted)</p>
+                <pre className="rd-pre">{JSON.stringify(entry.headers, null, 2)}</pre>
+              </Card>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

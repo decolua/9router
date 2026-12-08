@@ -1,3 +1,21 @@
+# 2026-12-13 · 5 changes
+
+## Features
+- **Update notice**: now a centered dialog with the page blurred behind it, matching every other modal, instead of a small card in the corner
+  - keeps the version chip, release notes and Update now and GitHub actions
+- **Request Debug**: clicking a captured request opens the full payload in a floating panel at the center of the screen
+  - tabs for overview, request, response and headers, plus copy and download, all inside the panel
+  - the list stays full width, so there is no scrolling to a side pane or to the bottom of the page
+
+## Fixes
+- **Cards**: audited every dashboard page, no panel renders as a solid color, all of them keep the glass gradient and let the aurora show through
+- **Update notice**: width is clamped to the viewport so it never overflows on small phones
+
+## Internal
+- **Settings**: package version and build stamp moved to 13.12.2026
+
+---
+
 # 2026-12-12 · 2 changes
 
 ## Fixes
