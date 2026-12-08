@@ -1,3 +1,19 @@
+# 2026-12-18 · 5 changes
+
+## Fixes
+- **Dialogs**: the custom confirm and prompt host was mounted inside the desktop sidebar, so on phones the dialog rendered hidden and Delete or Rename looked like it closed the sheet without doing anything
+  - the host now lives at the layout root and every dialog is visible at all widths
+- **Groups**: holding a group chip no longer opens a floating menu, Rename and Delete live in the Manage groups sheet behind the three dot button
+- **Groups**: the sheet no longer closes on a stray tap outside a button, only the close control or Esc dismisses it
+
+## Features
+- **Groups**: Rename and Delete targets are 36px with 46px rows, and the New group field is a compact 30px pill with a 22px input
+
+## Internal
+- **Settings**: package version and build stamp moved to 18.12.2026
+
+---
+
 # 2026-12-17 · 2 changes
 
 ## Features

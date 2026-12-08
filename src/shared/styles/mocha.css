@@ -1430,8 +1430,8 @@ html.materialyou .md-search-shell > input {
 }
 
 /* unified text inputs in the dashboard */
-html.materialyou main input[type="text"]:not(.md-search-bare):not(.sk-file-input),
-html.materialyou main input:not([type]):not(.md-search-bare),
+html.materialyou main input[type="text"]:not(.md-search-bare):not(.sk-file-input):not(.group-new-input),
+html.materialyou main input:not([type]):not(.md-search-bare):not(.group-new-input),
 html.materialyou main textarea,
 html.materialyou main select {
   border-radius: 10px;
@@ -1623,19 +1623,20 @@ html.materialyou .md-create-btn .material-symbols-outlined { font-size: 20px; }
 
 /* new group controls */
 html.materialyou .group-new-pill {
-  margin-left: 4px; display: inline-flex; align-items: center; gap: 2px;
-  padding: 3px 4px 3px 12px; border-radius: 999px;
+  margin-left: 4px; display: inline-flex; align-items: center; gap: 2px; height: 30px;
+  padding: 2px 3px 2px 10px; border-radius: 999px;
   background: rgba(255,255,255,0.04);
   box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07);
 }
 html.materialyou .group-new-pill:focus-within { box-shadow: inset 0 0 0 1px rgba(155,163,177,0.5); background: rgba(255,255,255,0.06); }
 html.materialyou .group-new-pill .group-new-input {
-  width: 8.5rem; padding: 3px 0; border: 0; background: transparent; outline: none;
-  color: #e8eaf0; font-size: 11.5px;
+  width: 7rem; height: 22px; padding: 0 !important; border: 0 !important; border-radius: 0 !important;
+  background: transparent !important; outline: none; color: #e8eaf0; font-size: 11px !important;
 }
 html.materialyou .group-new-pill .group-new-input::placeholder { color: rgba(232,234,240,0.4); }
 html.materialyou .group-new-pill .group-new-btn {
-  display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px;
+  display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px;
+  min-height: 22px !important; max-height: 22px; padding: 0 !important;
   border: 0; border-radius: 999px; cursor: pointer;
   background: rgba(155,163,177,0.18); color: #d5d9e1;
 }
@@ -1649,3 +1650,28 @@ html.materialyou .group-modal-new {
 }
 html.materialyou .group-modal-new:hover { background: rgba(155,163,177,0.16); color: #f1f3f6; }
 html.materialyou .group-modal-new .material-symbols-outlined { font-size: 16px; }
+
+/* group manage */
+html.materialyou .group-manage-btn {
+  display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 24px;
+  border: 0; border-radius: 999px; cursor: pointer; background: transparent; color: #8f97a4;
+}
+html.materialyou .group-manage-btn:hover { background: rgba(255,255,255,0.06); color: #e8eaf0; }
+html.materialyou .group-manage-btn .material-symbols-outlined { font-size: 16px; }
+html.materialyou .group-manage-overlay {
+  position: fixed; inset: 0; z-index: 115; display: flex; align-items: center; justify-content: center;
+  padding: 20px; background: rgba(6,8,12,0.5); backdrop-filter: blur(8px);
+}
+html.materialyou .group-manage-row {
+  display: flex; align-items: center; gap: 6px; min-height: 46px; padding: 6px 8px 6px 12px; border-radius: 10px;
+  background: rgba(255,255,255,0.03);
+}
+html.materialyou .group-manage-row .group-modal-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #d5d9e1; font-size: 12.5px; }
+html.materialyou .group-manage-icon {
+  display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px;
+  min-height: 34px !important; padding: 0 !important;
+  border: 0; border-radius: 8px; background: transparent; color: #9aa1ac; cursor: pointer;
+}
+html.materialyou .group-manage-icon:hover { background: rgba(255,255,255,0.08); color: #f1f3f6; }
+html.materialyou .group-manage-icon.is-danger:hover { background: rgba(243,167,167,0.12); color: #f3a7a7; }
+html.materialyou .group-manage-icon .material-symbols-outlined { font-size: 16px; }

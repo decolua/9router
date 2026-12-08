@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { uiPrompt } from "@/shared/ui/dialogBus";
 
 // Group bar for API keys and Model Studio.
 // - click a chip to filter
-// - long-press (or right-click) a chip for Rename / Delete
+// - the manage button opens a centered sheet with rename and delete per group
 // - type a name and hit Add (or Enter) to create, no dialog, no "move" flow
 export default function GroupChips({
   groups = [],
@@ -17,51 +18,20 @@ export default function GroupChips({
   showNone = false,
 }) {
   const [draft, setDraft] = useState("");
-  const [menu, setMenu] = useState(null); // { group, x, y }
-  const [renaming, setRenaming] = useState(null);
-  const [renameDraft, setRenameDraft] = useState("");
-  const pressTimer = useRef(null);
-  const longPressed = useRef(false);
-
-  useEffect(() => () => clearTimeout(pressTimer.current), []);
+  const [manageOpen, setManageOpen] = useState(false);
 
   useEffect(() => {
-    if (!menu) return undefined;
-    const close = () => setMenu(null);
-    const onKey = (e) => { if (e.key === "Escape") setMenu(null); };
-    document.addEventListener("pointerdown", close);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", close);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [menu]);
-
-  const startPress = (group, e) => {
-    longPressed.current = false;
-    clearTimeout(pressTimer.current);
-    const x = e.clientX || 0;
-    const y = e.clientY || 0;
-    pressTimer.current = setTimeout(() => {
-      longPressed.current = true;
-      setMenu({ group, x, y });
-    }, 500);
-  };
-
-  const endPress = () => clearTimeout(pressTimer.current);
+    if (!manageOpen) return undefined;
+    const onKey = (e) => { if (e.key === "Escape") setManageOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [manageOpen]);
 
   const submitCreate = () => {
     const name = draft.trim();
     if (!name) return;
     onCreate?.(name);
     setDraft("");
-  };
-
-  const submitRename = () => {
-    const name = renameDraft.trim();
-    if (name && name !== renaming) onRename?.(renaming, name);
-    setRenaming(null);
-    setRenameDraft("");
   };
 
   const chipClass = (selected) =>
@@ -81,40 +51,25 @@ export default function GroupChips({
       )}
 
       {groups.map((g) => (
-        renaming === g ? (
-          <input
-            key={g}
-            autoFocus
-            value={renameDraft}
-            onChange={(e) => setRenameDraft(e.target.value)}
-            onBlur={submitRename}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") submitRename();
-              if (e.key === "Escape") { setRenaming(null); setRenameDraft(""); }
-            }}
-            className="w-36 rounded-full border border-border bg-surface-2 px-3 py-1 text-xs text-text-main outline-none focus:border-primary"
-          />
-        ) : (
-          <button
-            key={g}
-            type="button"
-            onClick={() => {
-              if (!longPressed.current) onSelect?.(g);
-            }}
-            onPointerDown={(e) => startPress(g, e)}
-            onPointerUp={endPress}
-            onPointerLeave={endPress}
-            onContextMenu={(e) => {
-              e.preventDefault();
-              setMenu({ group: g, x: e.clientX, y: e.clientY });
-            }}
-            className={chipClass(active === g)}
-            title="Long-press for rename or delete"
-          >
-            {g}
-          </button>
-        )
+        <button
+          key={g}
+          type="button"
+          onClick={() => onSelect?.(g)}
+          className={chipClass(active === g)}
+        >
+          {g}
+        </button>
       ))}
+
+      <button
+        type="button"
+        onClick={() => setManageOpen(true)}
+        className="group-manage-btn"
+        title="Manage groups"
+        aria-label="Manage groups"
+      >
+        <span className="material-symbols-outlined">more_horiz</span>
+      </button>
 
       <div className="group-new-pill">
         <input
@@ -134,33 +89,45 @@ export default function GroupChips({
         </button>
       </div>
 
-      {menu && (
-        <div
-          className="fixed z-50 min-w-[140px] rounded-lg border border-border bg-surface p-1 shadow-[var(--elev-2)]"
-          style={{ left: Math.min(menu.x, (typeof window !== "undefined" ? window.innerWidth : 800) - 160), top: menu.y + 6 }}
-          onPointerDown={(e) => e.stopPropagation()}
-        >
-          <button
-            type="button"
-            className="block w-full rounded-md px-2 py-1.5 text-left text-xs text-text-main hover:bg-surface-2"
-            onClick={() => {
-              setRenaming(menu.group);
-              setRenameDraft(menu.group);
-              setMenu(null);
-            }}
-          >
-            Rename
-          </button>
-          <button
-            type="button"
-            className="block w-full rounded-md px-2 py-1.5 text-left text-xs text-danger hover:bg-danger/10"
-            onClick={() => {
-              onDelete?.(menu.group);
-              setMenu(null);
-            }}
-          >
-            Delete
-          </button>
+      {manageOpen && (
+        <div className="group-manage-overlay">
+          <div className="group-modal" role="dialog" aria-modal="true">
+            <div className="group-modal-head">
+              <p className="group-modal-title">Manage groups</p>
+              <button type="button" className="group-modal-close" onClick={() => setManageOpen(false)} aria-label="Close">
+                <span className="material-symbols-outlined">close</span>
+              </button>
+            </div>
+            <div className="group-modal-list">
+              {groups.length === 0 && (
+                <p className="group-modal-empty">No groups yet. Create one from the field at the end of the bar.</p>
+              )}
+              {groups.map((g) => (
+                <div key={g} className="group-manage-row">
+                  <span className="group-modal-label">{g}</span>
+                  <button
+                    type="button"
+                    className="group-manage-icon"
+                    title="Rename group"
+                    onClick={async () => {
+                      const name = ((await uiPrompt("Rename group", g)) || "").trim();
+                      if (name && name !== g) onRename?.(g, name);
+                    }}
+                  >
+                    <span className="material-symbols-outlined">edit</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="group-manage-icon is-danger"
+                    title="Delete group"
+                    onClick={() => { setManageOpen(false); onDelete?.(g); }}
+                  >
+                    <span className="material-symbols-outlined">delete</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       )}
     </div>

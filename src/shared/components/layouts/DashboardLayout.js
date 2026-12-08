@@ -104,6 +104,7 @@ export default function DashboardLayout({ children }) {
         })}
       </div>
       <WelcomeModal />
+      <DialogHost />
 
       {/* Mobile sidebar overlay */}
       {sidebarOpen && (
@@ -116,7 +117,6 @@ export default function DashboardLayout({ children }) {
       {/* Sidebar - Desktop */}
       <div className="order-1 hidden shrink-0 lg:flex">
         <Sidebar side="left" />
-        <DialogHost />
       </div>
 
       {/* Sidebar - Mobile */}
