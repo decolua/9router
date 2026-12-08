@@ -1193,7 +1193,7 @@ export default function ModelSelectModal({
                 return (
                   <ModelChoiceRow
                     key={model.value}
-                    checked={!isPlaceholder && (isSelected || isAdded)}
+                    checked={!isPlaceholder && (isSelected || isAdded || isWildcardAdded)}
                     onClick={() => handleSelect(model)}
                     title={isPlaceholder ? "Select to pre-fill, then edit model ID in the input" : undefined}
                   >

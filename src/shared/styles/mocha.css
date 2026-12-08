@@ -1675,3 +1675,15 @@ html.materialyou .group-manage-icon {
 html.materialyou .group-manage-icon:hover { background: rgba(255,255,255,0.08); color: #f1f3f6; }
 html.materialyou .group-manage-icon.is-danger:hover { background: rgba(243,167,167,0.12); color: #f3a7a7; }
 html.materialyou .group-manage-icon .material-symbols-outlined { font-size: 16px; }
+
+/* centered modal readability: opaque panel over a blurred page */
+html.materialyou .fixed.inset-0.z-50.items-center.justify-center {
+  background: rgba(6, 8, 12, 0.55) !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+html.materialyou .fixed.inset-0.z-50.items-center.justify-center > div {
+  background-color: #10131b !important;
+  background-image: linear-gradient(160deg, rgba(58,38,38,0.35) 0%, rgba(55,51,74,0.35) 52%, rgba(38,41,68,0.35) 100%) !important;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.55) !important;
+}

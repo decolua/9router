@@ -1,3 +1,18 @@
+# 2026-12-08 · 5 changes
+
+## Fixes
+- **Model picker**: the dialog now has an opaque dark panel with a blurred backdrop, the glass cards behind it no longer bleed through and hide the list
+- **Model picker**: one tap on a provider row turns on its provider/* wildcard immediately, the corner checkbox flips and every model below shows as selected
+- **Model picker**: tapping the provider again clears the wildcard, no repeated presses or per model clicking
+
+## Features
+- **Model picker**: new models from a selected provider are covered automatically because the stored value is a wildcard, this holds for API key scopes and Skill Studio bindings
+
+## Internal
+- **Settings**: version stays on today's date, 08.12.2026, this section describes the picker release
+
+---
+
 # 2026-12-08 · 6 changes
 
 ## Features
