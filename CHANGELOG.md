@@ -1,3 +1,17 @@
+# 2026-12-08 · 4 changes
+
+## Features
+- **Backup**: the database export now carries the API key group, access flags and monthly cost fields, so a restore brings keys back into the same folders
+- **Backup**: Skill Studio packs ride along with the settings section, they used to be left out because they live in the meta table
+
+## Fixes
+- **Backup**: importing a backup no longer drops group membership or access settings, both the full and the progressive importer write the fields again
+
+## Internal
+- **Settings**: the package version now always follows the calendar date, YY.MM.YYYY, even when several releases land on the same day
+
+---
+
 # 2026-12-18 · 5 changes
 
 ## Fixes

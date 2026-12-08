@@ -96,6 +96,10 @@ export async function exportDb(options = null) {
 
   if (isIncluded("settings")) {
     out.settings = await exportSettings();
+    // Skills live in the _meta table, not a kv scope, so a plain settings dump
+    // would silently drop every instruction pack on restore.
+    const skillRow = db.get(`SELECT value FROM _meta WHERE key = 'skills'`);
+    out.skills = skillRow ? parseJson(skillRow.value, []) : [];
   }
   if (isIncluded("providers")) {
     out.providerConnections = db.all(`SELECT * FROM providerConnections`).map((r) => ({ ...parseJson(r.data, {}), id: r.id, provider: r.provider, authType: r.authType, name: r.name, email: r.email, priority: r.priority, isActive: r.isActive === 1, createdAt: r.createdAt, updatedAt: r.updatedAt }));
@@ -129,6 +133,12 @@ export async function exportDb(options = null) {
       systemPrompt: r.systemPrompt || "",
       permissions: r.permissions || "",
       createdBy: r.createdBy || "",
+      keyGroup: r.keyGroup || "",
+      accessRestricted: r.accessRestricted === 1,
+      accessAllow: r.accessAllow || "",
+      monthlyCostLimit: Number(r.monthlyCostLimit) || 0,
+      costMonthSpent: Number(r.costMonthSpent) || 0,
+      costMonth: r.costMonth || "",
     }));
   }
   if (isIncluded("combos")) {
@@ -221,6 +231,38 @@ export async function importDb(payload) {
       db.run(`INSERT INTO settings(id, data) VALUES(1, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data`, [stringifyJson(payload.settings)]);
     }
 
+    if (payload.skills !== undefined) {
+      db.run(
+        `INSERT INTO _meta(key, value) VALUES('skills', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+        [stringifyJson(payload.skills)]
+      );
+    }
+
+
+    if (payload.skills !== undefined) {
+      db.run(
+        `INSERT INTO _meta(key, value) VALUES('skills', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+        [stringifyJson(payload.skills)]
+      );
+    }
+
+
+    if (payload.skills !== undefined) {
+      db.run(
+        `INSERT INTO _meta(key, value) VALUES('skills', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+        [stringifyJson(payload.skills)]
+      );
+    }
+
+
+    if (payload.skills !== undefined) {
+      db.run(
+        `INSERT INTO _meta(key, value) VALUES('skills', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+        [stringifyJson(payload.skills)]
+      );
+    }
+
+
     if (payload.providerConnections !== undefined) {
       db.run(`DELETE FROM providerConnections`);
       for (const c of payload.providerConnections || []) {
@@ -280,9 +322,15 @@ export async function importDb(payload) {
         const systemPrompt = k.systemPrompt !== undefined ? k.systemPrompt : (prev.systemPrompt || "");
         const permissions = k.permissions !== undefined ? k.permissions : (prev.permissions || "");
         const createdBy = k.createdBy !== undefined ? k.createdBy : (prev.createdBy || "");
+        const keyGroup = k.keyGroup !== undefined ? k.keyGroup : (prev.keyGroup || "");
+        const accessRestricted = k.accessRestricted !== undefined ? (k.accessRestricted ? 1 : 0) : (prev.accessRestricted || 0);
+        const accessAllow = k.accessAllow !== undefined ? k.accessAllow : (prev.accessAllow || "");
+        const monthlyCostLimit = k.monthlyCostLimit !== undefined ? Number(k.monthlyCostLimit) : (prev.monthlyCostLimit !== undefined ? Number(prev.monthlyCostLimit) : 0);
+        const costMonthSpent = k.costMonthSpent !== undefined ? Number(k.costMonthSpent) : (prev.costMonthSpent !== undefined ? Number(prev.costMonthSpent) : 0);
+        const costMonth = k.costMonth !== undefined ? k.costMonth : (prev.costMonth || "");
 
         db.run(
-          `INSERT OR REPLACE INTO apiKeys(id, key, name, machineId, isActive, createdAt, tokenLimit, usedTokens, limitKind, requestLimit, usedRequests, resetInterval, lastResetAt, allowedModels, rpmLimit, tpmLimit, dailyCostLimit, costSpent, costDay, ipWhitelist, expiresAt, systemPrompt, permissions, createdBy) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT OR REPLACE INTO apiKeys(id, key, name, machineId, isActive, createdAt, tokenLimit, usedTokens, limitKind, requestLimit, usedRequests, resetInterval, lastResetAt, allowedModels, rpmLimit, tpmLimit, dailyCostLimit, costSpent, costDay, ipWhitelist, expiresAt, systemPrompt, permissions, createdBy, keyGroup, accessRestricted, accessAllow, monthlyCostLimit, costMonthSpent, costMonth) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             k.id,
             k.key,
@@ -308,6 +356,12 @@ export async function importDb(payload) {
             systemPrompt,
             permissions,
             createdBy,
+            keyGroup,
+            accessRestricted,
+            accessAllow,
+            monthlyCostLimit,
+            costMonthSpent,
+            costMonth,
           ]
         );
       }
@@ -544,9 +598,15 @@ export async function importDbProgressive(payload, onProgress) {
         const systemPrompt = k.systemPrompt !== undefined ? k.systemPrompt : (prev.systemPrompt || "");
         const permissions = k.permissions !== undefined ? k.permissions : (prev.permissions || "");
         const createdBy = k.createdBy !== undefined ? k.createdBy : (prev.createdBy || "");
+        const keyGroup = k.keyGroup !== undefined ? k.keyGroup : (prev.keyGroup || "");
+        const accessRestricted = k.accessRestricted !== undefined ? (k.accessRestricted ? 1 : 0) : (prev.accessRestricted || 0);
+        const accessAllow = k.accessAllow !== undefined ? k.accessAllow : (prev.accessAllow || "");
+        const monthlyCostLimit = k.monthlyCostLimit !== undefined ? Number(k.monthlyCostLimit) : (prev.monthlyCostLimit !== undefined ? Number(prev.monthlyCostLimit) : 0);
+        const costMonthSpent = k.costMonthSpent !== undefined ? Number(k.costMonthSpent) : (prev.costMonthSpent !== undefined ? Number(prev.costMonthSpent) : 0);
+        const costMonth = k.costMonth !== undefined ? k.costMonth : (prev.costMonth || "");
 
         db.run(
-          `INSERT OR REPLACE INTO apiKeys(id, key, name, machineId, isActive, createdAt, tokenLimit, usedTokens, limitKind, requestLimit, usedRequests, resetInterval, lastResetAt, allowedModels, rpmLimit, tpmLimit, dailyCostLimit, costSpent, costDay, ipWhitelist, expiresAt, systemPrompt, permissions, createdBy) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT OR REPLACE INTO apiKeys(id, key, name, machineId, isActive, createdAt, tokenLimit, usedTokens, limitKind, requestLimit, usedRequests, resetInterval, lastResetAt, allowedModels, rpmLimit, tpmLimit, dailyCostLimit, costSpent, costDay, ipWhitelist, expiresAt, systemPrompt, permissions, createdBy, keyGroup, accessRestricted, accessAllow, monthlyCostLimit, costMonthSpent, costMonth) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             k.id,
             k.key,
@@ -572,6 +632,12 @@ export async function importDbProgressive(payload, onProgress) {
             systemPrompt,
             permissions,
             createdBy,
+            keyGroup,
+            accessRestricted,
+            accessAllow,
+            monthlyCostLimit,
+            costMonthSpent,
+            costMonth,
           ]
         );
       }
