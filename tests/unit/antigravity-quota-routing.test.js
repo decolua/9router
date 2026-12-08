@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   getSettings: vi.fn(),
   resolveConnectionProxyConfig: vi.fn(),
   getAntigravityUsage: vi.fn(),
+  updateProviderConnection: vi.fn(),
 }));
 
 vi.mock("@/lib/localDb", () => ({
@@ -12,7 +13,7 @@ vi.mock("@/lib/localDb", () => ({
   getSettings: mocks.getSettings,
   getProxyPools: vi.fn(),
   validateApiKey: vi.fn(),
-  updateProviderConnection: vi.fn(),
+  updateProviderConnection: mocks.updateProviderConnection,
 }));
 vi.mock("@/lib/network/connectionProxy", () => ({
   resolveConnectionProxyConfig: mocks.resolveConnectionProxyConfig,
@@ -27,7 +28,7 @@ vi.mock("open-sse/services/usage/google.js", () => ({
 }));
 vi.mock("@/sse/utils/logger.js", () => ({ debug: vi.fn(), info: vi.fn(), warn: vi.fn() }));
 
-const { getAntigravityQuotaCache, handleAntigravityQuotaError, refreshAntigravityQuota, clearAntigravityStrikes } = await import("@/sse/services/antigravityQuota.js");
+const { getAntigravityQuotaCache, handleAntigravityQuotaError, refreshAntigravityQuota, clearAntigravityStrikes, rememberAntigravityQuota, getDeferredAntigravityUsage, getAntigravityModelQuota } = await import("@/sse/services/antigravityQuota.js");
 const { getProviderCredentials } = await import("@/sse/services/auth.js");
 
 const MODEL = "claude-opus-4-6-thinking";
@@ -41,6 +42,71 @@ beforeEach(() => {
 });
 
 describe("Antigravity quota-aware routing", () => {
+  it("persists an exact error deadline without probing and restores it after cache loss", async () => {
+    const reset = Date.now() + 7 * 86400000;
+    await expect(handleAntigravityQuotaError("persistent", 429, MODEL, "token", {}, reset)).resolves.toBe(reset);
+    expect(mocks.getAntigravityUsage).not.toHaveBeenCalled();
+    const snapshot = mocks.updateProviderConnection.mock.calls.at(-1)[1].antigravityQuota;
+    getAntigravityQuotaCache().clear();
+    mocks.getProviderConnections.mockResolvedValue([
+      { id: "persistent", antigravityQuota: snapshot }, { id: "healthy" },
+    ]);
+    expect((await getProviderCredentials("antigravity", null, MODEL)).connectionId).toBe("healthy");
+    expect(mocks.getAntigravityUsage).not.toHaveBeenCalled();
+    expect((await getProviderCredentials("antigravity", null, "gemini-3.8-flash")).connectionId).toBe("persistent");
+  });
+
+  it("keeps an exhausted deadline through optimistic reads for another model", async () => {
+    const resetAt = new Date(Date.now() + 86400000).toISOString();
+    await rememberAntigravityQuota("preserve", { [MODEL]: { remainingPercentage: 0, resetAt } });
+    await rememberAntigravityQuota("preserve", { [MODEL]: { remainingPercentage: 100, resetAt } });
+    expect(getAntigravityQuotaCache().get("preserve")[MODEL].remainingPercentage).toBe(0);
+  });
+
+  it("does not probe exhausted accounts again after five minutes", async () => {
+    vi.useFakeTimers();
+    try {
+      const reset = Date.now() + 86400000;
+      await handleAntigravityQuotaError("no-poll", 429, MODEL, "token", {}, reset);
+      vi.advanceTimersByTime(300000);
+      expect(await handleAntigravityQuotaError("no-poll", 429, MODEL, "token", {})).toBe(reset);
+      expect(mocks.getAntigravityUsage).not.toHaveBeenCalled();
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("prefers healthier accounts but keeps low quota as a last resort", async () => {
+    const resetAt = new Date(Date.now() + 86400000).toISOString();
+    getAntigravityQuotaCache().set("low", { [MODEL]: { remainingPercentage: 3, resetAt } });
+    getAntigravityQuotaCache().set("high", { [MODEL]: { remainingPercentage: 70, resetAt } });
+    mocks.getProviderConnections.mockResolvedValue([{ id: "low" }, { id: "high" }]);
+    expect((await getProviderCredentials("antigravity", null, MODEL)).connectionId).toBe("high");
+    expect((await getProviderCredentials("antigravity", "high", MODEL)).connectionId).toBe("low");
+  });
+
+  it("defers full-account usage reads until the earliest individual reset", () => {
+    const resetAt = new Date(Date.now() + 86400000).toISOString();
+    const connection = { id: "defer", antigravityQuota: { checkedAt: Date.now(), complete: true, quotas: {
+      claude_gpt_session: { remainingPercentage: 0, resetAt },
+      gemini_session: { remainingPercentage: 2, resetAt: new Date(Date.now() + 172800000).toISOString() },
+    } } };
+    expect(getDeferredAntigravityUsage(connection)?.nextRefreshAt).toBe(resetAt);
+    getAntigravityQuotaCache().get("defer").gemini_session.remainingPercentage = 50;
+    expect(getDeferredAntigravityUsage(connection)).toBeNull();
+  });
+
+  it("does not treat one model's error as a complete account usage snapshot", async () => {
+    await handleAntigravityQuotaError("partial", 429, MODEL, "token", {}, Date.now() + 86400000);
+    expect(getDeferredAntigravityUsage({ id: "partial" })).toBeNull();
+  });
+
+  it("ignores an expired zero bucket when a fresh weekly bucket remains healthy", () => {
+    const quota = getAntigravityModelQuota({
+      claude_gpt_session: { remainingPercentage: 0, resetAt: new Date(Date.now() - 1).toISOString() },
+      claude_gpt_weekly: { remainingPercentage: 80, resetAt: new Date(Date.now() + 86400000).toISOString() },
+    }, MODEL);
+    expect(quota.remainingPercentage).toBe(80);
+  });
+
   it("records exhausted upstream quota after 429 and returns its exact reset time", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-08-26T00:00:00.000Z"));
@@ -148,7 +214,7 @@ describe("Antigravity quota-aware routing", () => {
     getAntigravityQuotaCache().set("ag-error-response", cached);
     mocks.getAntigravityUsage.mockResolvedValue({ message: "Unauthorized", quotas: {} });
 
-    await expect(refreshAntigravityQuota("ag-error-response", "token", {})).resolves.toBeNull();
+    await expect(refreshAntigravityQuota("ag-error-response", "token", {})).resolves.toBe(cached);
     expect(getAntigravityQuotaCache().get("ag-error-response")).toBe(cached);
   });
 

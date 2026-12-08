@@ -8,6 +8,7 @@ import { getExecutor } from "open-sse/executors/index.js";
 import { resolveConnectionProxyConfig } from "@/lib/network/connectionProxy";
 import { USAGE_APIKEY_PROVIDERS } from "@/shared/constants/providers";
 import { isLeaseConnection } from "open-sse/services/minimaxCodeLease.js";
+import { getDeferredAntigravityUsage, rememberAntigravityQuota, restoreAntigravityQuota } from "@/sse/services/antigravityQuota.js";
 
 // Detect auth-expired messages returned by usage providers instead of throwing
 const AUTH_EXPIRED_PATTERNS = ["expired", "authentication", "unauthorized", "401", "re-authorize"];
@@ -143,6 +144,11 @@ export async function GET(request, { params }) {
     if (!connection) {
       return Response.json({ error: "Connection not found" }, { status: 404 });
     }
+    if (connection.provider === "antigravity") {
+      restoreAntigravityQuota(connection);
+      const deferred = !force && getDeferredAntigravityUsage(connection);
+      if (deferred) return Response.json(deferred);
+    }
 
     // Allow OAuth connections, plus whitelisted apikey providers (glm/minimax/kiro/...)
     // Kiro's headless api-key flow persists authType "api_key" (underscore) while
@@ -197,6 +203,9 @@ export async function GET(request, { params }) {
       }
     }
 
+    if (connection.provider === "antigravity" && usage?.quotas && !usage.message && !usage.error) {
+      usage.quotas = await rememberAntigravityQuota(connection.id, usage.quotas, { complete: true });
+    }
     return Response.json(usage);
   } catch (error) {
     const provider = connection?.provider ?? "unknown";
