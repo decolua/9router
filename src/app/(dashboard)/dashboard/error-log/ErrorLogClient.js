@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from "react";
+import { uiConfirm } from "@/shared/ui/dialogBus";
 import { Card, Button, PageShell } from "@/shared/components";
 
 function getStatusBadge(code) {
@@ -62,7 +63,7 @@ export default function ErrorLogClient() {
   }, [fetchLogs]);
 
   const handleClear = async () => {
-    if (!window.confirm("Clear all recorded error logs?")) return;
+    if (!(await uiConfirm("Clear all recorded error logs?"))) return;
     try {
       const res = await fetch("/api/error-logs", { method: "DELETE" });
       if (res.ok) setLogs([]);

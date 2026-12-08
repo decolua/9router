@@ -188,80 +188,50 @@ export default function UpdateBanner({ pollMs = POLL_MS }) {
   return (
     <>
       {visible && (
-        // In-flow, not fixed: this sits above the content inside the layout, so
-        // scrolling the page moves it like any other block instead of sticking.
         <div
           key={pathname}
-          className={`w-full mb-4 ${closing ? "pointer-events-none -translate-y-2 opacity-0 transition-all duration-200 ease-in" : "slide-in-top"}`}
+          className={`upd-float ${closing ? "is-closing" : ""}`}
         >
-          <div className="overflow-hidden rounded-[12px] bg-[var(--md-surface-container-lowest)] shadow-[var(--md-elev-2)]">
-            {/* Masthead: a printed strip across the top of the block. Accent
-                fill, ink type, and the dismiss sits in its own bordered square
-                so it reads as a control instead of a floating glyph. */}
-            <div className="flex items-center gap-2 bg-[var(--md-warning-container)] px-3 py-2 sm:px-4">
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-[10px] bg-text-main text-[var(--md-warning-container)]">
-                <span className="material-symbols-outlined text-[16px] leading-none">upgrade</span>
-              </span>
-              <p className="font-mono text-[10px] font-semibold uppercase leading-none tracking-[0.18em] text-text-main">
-                Update available
-              </p>
-              {latestVersion && <VersionChip>{latestVersion}</VersionChip>}
+          <div className="upd-card">
+            <div className="upd-head">
+              <span className="upd-icon material-symbols-outlined">upgrade</span>
+              <div className="upd-head-text">
+                <p className="upd-kicker">Update available</p>
+                {latestVersion && <span className="upd-version">{formatVersion(latestVersion)}</span>}
+              </div>
               <button
                 type="button"
                 onClick={handleDismiss}
-                className="ml-auto flex size-7 shrink-0 items-center justify-center rounded-[10px] bg-[var(--md-surface-container-lowest)] text-text-main transition-colors hover:bg-text-main hover:text-[var(--md-surface-container-lowest)]"
+                className="upd-close"
                 title="Close"
                 aria-label="Dismiss update notice"
               >
-                <span className="material-symbols-outlined text-[15px] leading-none">close</span>
+                <span className="material-symbols-outlined">close</span>
               </button>
             </div>
 
-            <div className="px-3 py-3 sm:px-4">
-              <p className="text-[12.5px] font-semibold leading-snug text-[var(--md-on-surface-variant)]">
-                {summaryFor(info)}
-              </p>
+            <p className="upd-summary">{summaryFor(info)}</p>
 
-              {/* Release notes as accent pips: the dashes keep the list inside
-                  the same block instead of giving it a box of its own. */}
-              {Array.isArray(info.releaseNotes) && info.releaseNotes.length > 0 && (
-                <ul className="mt-2.5 grid gap-x-5 gap-y-1.5 text-[12.5px] leading-snug text-[var(--md-on-surface-variant)] sm:grid-cols-2">
-                  {info.releaseNotes.slice(0, 4).map((note) => (
-                    <li key={note} className="flex gap-2">
-                      <span aria-hidden="true" className="mt-[6px] size-1.5 shrink-0 border border-[var(--md-outline-variant)] bg-[var(--md-warning-container)]" />
-                      <span className="min-w-0 break-words">{note}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
+            {Array.isArray(info.releaseNotes) && info.releaseNotes.length > 0 && (
+              <ul className="upd-notes">
+                {info.releaseNotes.slice(0, 3).map((note) => (
+                  <li key={note}>{note}</li>
+                ))}
+              </ul>
+            )}
 
-              {/* Actions. Heights are pinned to the button (h-9) so the GitHub
-                  link and the command chip sit on one line instead of stepping. */}
-              <div className="mt-3 flex flex-col gap-2 border-t-2 border-dashed border-[var(--md-on-surface-variant)]/25 pt-3 sm:flex-row sm:items-center">
-                <Button
-                  variant="primary"
-                  fullWidth
-                  className="rounded-[10px] sm:w-auto"
-                  onClick={() => setShowConfirm(true)}
-                >
-                  Update now
-                </Button>
-                <a
-                  href={GITHUB_CONFIG.repoUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-[10px] bg-[var(--md-surface-container-lowest)] px-3 text-sm font-semibold text-text-main transition-colors hover:bg-[var(--md-surface-container-high)]"
-                >
-                  <span className="material-symbols-outlined text-[16px]">launch</span>
-                  GitHub
-                </a>
-                <code
-                  title={installCmd}
-                  className="hidden h-9 min-w-0 flex-1 select-all items-center overflow-hidden whitespace-nowrap rounded-[10px] bg-[#f4f1e8] px-2.5 font-mono text-[11px] font-bold text-[var(--md-on-surface-variant)] sm:flex"
-                >
-                  <span className="truncate">{installCmd}</span>
-                </code>
-              </div>
+            <div className="upd-actions">
+              <Button variant="primary" size="sm" onClick={() => setShowConfirm(true)}>
+                Update now
+              </Button>
+              <a
+                href={GITHUB_CONFIG.repoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="upd-link"
+              >
+                GitHub
+              </a>
             </div>
           </div>
         </div>

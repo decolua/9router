@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { uiConfirm } from "@/shared/ui/dialogBus";
 import { Button, Card } from "@/shared/components";
 import { cn } from "@/shared/utils/cn";
 
@@ -43,7 +44,7 @@ export default function SettingsHistory({ onReverted }) {
 
   const revert = async (id) => {
     if (reverting) return;
-    if (typeof window !== "undefined" && !window.confirm("Restore this version of the settings? Current settings are saved again, so this can be undone.")) return;
+    if (!(await uiConfirm("Restore this version of the settings? Current settings are saved again, so this can be undone."))) return;
     setReverting(id);
     setError("");
     try {

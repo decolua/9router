@@ -6,6 +6,7 @@ let defaultKeyProvisionInFlight = false;
 
 
 import { useState, useEffect, useRef, useCallback } from "react";
+import { uiConfirm, uiPrompt } from "@/shared/ui/dialogBus";
 import PropTypes from "prop-types";
 import { Card, Button, Input, Select, Modal, CardSkeleton, Toggle, ConfirmModal, ModelSelectModal, SegmentedControl } from "@/shared/components";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
@@ -1103,8 +1104,8 @@ const scopedModelPatterns =
     try { localStorage.setItem("9router.apiKeyGroups", JSON.stringify(list)); } catch {}
   };
 
-  const createGroup = () => {
-    const name = (window.prompt("New group name") || "").trim();
+  const createGroup = async () => {
+    const name = ((await uiPrompt("New group name")) || "").trim();
     if (!name) return;
     const next = [...new Set([...groupRegistry, name])].sort();
     persistGroups(next);
@@ -1735,7 +1736,7 @@ const scopedModelPatterns =
               await fetchData();
             }}
             onDelete={async (name) => {
-              if (!window.confirm(`Delete group "${name}"? Keys stay, they just lose the group.`)) return;
+              if (!(await uiConfirm(`Delete group "${name}"? Keys stay, they just lose the group.`))) return;
               persistGroups(groupRegistry.filter((g) => g !== name));
               const affected = keys.filter((k) => (k.group || "").trim() === name);
               await Promise.all(affected.map((k) => fetch(`/api/keys/${k.id}`, {
@@ -1954,8 +1955,8 @@ const scopedModelPatterns =
                         ))}
                         <button
                           type="button"
-                          onClick={() => {
-                            const name = (window.prompt("New group name") || "").trim();
+                          onClick={async () => {
+                            const name = ((await uiPrompt("New group name")) || "").trim();
                             if (!name) return;
                             persistGroups([...new Set([...groupRegistry, name])].sort());
                             moveKeyToGroup(key, name);
@@ -2036,7 +2037,54 @@ const scopedModelPatterns =
                     title="Code snippet"
                   >
                     <span className="material-symbols-outlined text-[16px]">code_blocks</span>
-                  </button>
+                  </button>                  <div className="relative">
+                    <button
+                      onClick={() => setGroupMenuFor(groupMenuFor === key.id ? null : key.id)}
+                      className="p-1.5 hover:bg-surface-2 rounded text-text-muted hover:text-primary transition-all"
+                      title="Move to group"
+                    >
+                      <span className="material-symbols-outlined text-[16px]">drive_file_move</span>
+                    </button>
+                    {groupMenuFor === key.id && (
+                      <div className="absolute right-0 top-8 z-30 w-44 rounded-xl bg-surface-2 p-1.5 shadow-lg">
+                        {keyGroupOptions.length === 0 && (
+                          <p className="px-2 py-1 text-[11px] text-text-muted">No groups yet</p>
+                        )}
+                        {keyGroupOptions.map((g) => (
+                          <button
+                            key={g}
+                            type="button"
+                            onClick={() => moveKeyToGroup(key, g)}
+                            className={`block w-full rounded-lg px-2 py-1.5 text-left text-xs transition-colors hover:bg-white/10 ${(key.group || "") === g ? "text-primary" : "text-text-main"}`}
+                          >
+                            {g}
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const name = ((await uiPrompt("New group name")) || "").trim();
+                            if (!name) return;
+                            persistGroups([...new Set([...groupRegistry, name])].sort());
+                            moveKeyToGroup(key, name);
+                          }}
+                          className="mt-1 block w-full rounded-lg border-t border-border/40 px-2 py-1.5 text-left text-xs text-text-muted hover:text-text-main"
+                        >
+                          + New group…
+                        </button>
+                        {key.group && (
+                          <button
+                            type="button"
+                            onClick={() => moveKeyToGroup(key, "")}
+                            className="block w-full rounded-lg px-2 py-1.5 text-left text-xs text-text-muted hover:text-red-400"
+                          >
+                            Remove from group
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
                   <button
                     onClick={() => handleDeleteKey(key.id)}
                     disabled={isOwnKey(key)}
@@ -2444,6 +2492,7 @@ const scopedModelPatterns =
       {/* Model Select Modal for API Keys */}
       {showModelPicker && (
         <ModelSelectModal
+          allowProviderWildcard
           isOpen={showModelPicker}
           onClose={() => setShowModelPicker(false)}
           onSelect={handleSelectModelForPicker}

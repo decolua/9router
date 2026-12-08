@@ -8,6 +8,7 @@ import Header from "../Header";
 import PageBanner from "../PageBanner";
 import WelcomeModal from "../WelcomeModal";
 import UpdateBanner from "../UpdateBanner";
+import DialogHost from "../DialogHost";
 
 function getToastStyle(type) {
   if (type === "success") {
@@ -115,6 +116,7 @@ export default function DashboardLayout({ children }) {
       {/* Sidebar - Desktop */}
       <div className="order-1 hidden shrink-0 lg:flex">
         <Sidebar side="left" />
+        <DialogHost />
       </div>
 
       {/* Sidebar - Mobile */}

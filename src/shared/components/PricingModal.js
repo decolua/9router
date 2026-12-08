@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { uiConfirm } from "@/shared/ui/dialogBus";
 import { getDefaultPricing, formatCost } from "open-sse/providers/pricing.js";
 
 export default function PricingModal({ isOpen, onClose, onSave }) {
@@ -73,7 +74,7 @@ export default function PricingModal({ isOpen, onClose, onSave }) {
   };
 
   const handleReset = async () => {
-    if (!confirm("Reset all pricing to defaults? This cannot be undone.")) return;
+    if (!(await uiConfirm("Reset all pricing to defaults? This cannot be undone."))) return;
 
     try {
       const response = await fetch("/api/pricing", { method: "DELETE" });

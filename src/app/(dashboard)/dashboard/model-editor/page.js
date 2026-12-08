@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from "react";
+import { uiConfirm, uiPrompt } from "@/shared/ui/dialogBus";
 import PropTypes from "prop-types";
 import { Card, Button, Modal, Input, ModelSelectModal, Toggle } from "@/shared/components";
 import GroupChips from "@/shared/components/GroupChips";
@@ -327,8 +328,8 @@ function ModelStudioContent({ antiProbe = true }) {
     try { localStorage.setItem("9router.studioGroups", JSON.stringify(list)); } catch {}
   };
 
-  const createStudioGroup = () => {
-    const name = (window.prompt("New group name") || "").trim();
+  const createStudioGroup = async () => {
+    const name = ((await uiPrompt("New group name")) || "").trim();
     if (!name) return;
     persistStudioGroups([...new Set([...studioGroupRegistry, name])].sort());
     setStudioGroupFilter(name);
@@ -495,7 +496,7 @@ function ModelStudioContent({ antiProbe = true }) {
           }
         }}
         onDelete={async (name) => {
-          if (!window.confirm(`Delete group "${name}"? Models stay, they just lose the group.`)) return;
+          if (!(await uiConfirm(`Delete group "${name}"? Models stay, they just lose the group.`))) return;
           persistStudioGroups(studioGroupRegistry.filter((g) => g !== name));
           const names = models.filter((m) => (m.group || "").trim() === name).map((m) => m.callName);
           if (names.length) {
@@ -610,8 +611,8 @@ function ModelStudioContent({ antiProbe = true }) {
                         ))}
                         <button
                           type="button"
-                          onClick={() => {
-                            const name = (window.prompt("New group name") || "").trim();
+                          onClick={async () => {
+                            const name = ((await uiPrompt("New group name")) || "").trim();
                             if (!name) return;
                             persistStudioGroups([...new Set([...studioGroupRegistry, name])].sort());
                             moveModelToGroup(model, name);

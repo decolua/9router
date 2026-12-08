@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { uiPrompt } from "@/shared/ui/dialogBus";
 import { UPDATER_CONFIG } from "@/shared/constants/config";
 import { readPresets, upsertPreset, deletePreset, subscribePresets, stripSlash } from "./cliEndpointPresets";
 
@@ -115,14 +116,14 @@ export default function BaseUrlSelect({
     }
   }, [presetsLoaded, options, onChange, currentUrl, withV1]);
 
-  const handleSelect = (e) => {
+  const handleSelect = async (e) => {
     const next = e.target.value;
     if (next === SAVE_VALUE) {
       const trimmed = (value || "").trim();
       if (!trimmed) return;
       let defaultName = trimmed;
       try { defaultName = new URL(trimmed).host; } catch {}
-      const name = window.prompt("Save endpoint as:", defaultName);
+      const name = await uiPrompt("Save endpoint as:", defaultName);
       const saved = name?.trim() ? upsertPreset(trimmed, name.trim()) : null;
       if (saved) setMode(`saved:${saved}`);
       return;

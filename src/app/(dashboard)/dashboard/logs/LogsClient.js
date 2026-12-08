@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import { uiConfirm } from "@/shared/ui/dialogBus";
 import { useSearchParams } from "next/navigation";
 import { Card, Button, Badge, SegmentedControl, PageShell } from "@/shared/components";
 import { CONSOLE_LOG_CONFIG } from "@/shared/constants/config";
@@ -152,7 +153,7 @@ export default function LogsClient({ initialTab = "errors" }) {
 
   /* Actions */
   const handleClearConsole = async () => {
-    if (!window.confirm("Clear all console stream logs?")) return;
+    if (!(await uiConfirm("Clear all console stream logs?"))) return;
     try {
       await fetch("/api/translator/console-logs", { method: "DELETE" });
       setConsoleLogs([]);
@@ -173,7 +174,7 @@ export default function LogsClient({ initialTab = "errors" }) {
   };
 
   const handleClearErrors = async () => {
-    if (!window.confirm("Clear all recorded error entries?")) return;
+    if (!(await uiConfirm("Clear all recorded error entries?"))) return;
     try {
       const res = await fetch("/api/error-logs", { method: "DELETE" });
       if (res.ok) setErrorLogs([]);

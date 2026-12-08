@@ -1,3 +1,24 @@
+# 2026-12-09 · 11 changes
+
+## Features
+- **Skill Studio**: creation now lives in a floating modal with source specific inputs, local file and GitHub link load read only previews, pasted text stays editable
+- **Skill Studio**: model binding moved out of the create form, every card has an Attach models button that opens the same picker used for allowed models
+- **Skills**: model pickers now accept provider wildcards such as provider/*, so every model of that provider is covered and new models sync automatically
+- **API keys**: mobile action bar gained the Move to group menu that desktop already had
+- **Dialogs**: every native alert, confirm and prompt is replaced with app styled glass dialogs, including group creation and preset naming
+- **Update notice**: no longer an in flow banner, it floats above the page as a compact glass card with version, notes and actions
+- **Chrome**: text inputs share one style across the dashboard, and search icons no longer overlap their text
+
+## Fixes
+- **Chrome**: the page no longer stays blurred when nothing is floating, blur keys off panels that are actually open
+- **Colors**: buttons use one language, translucent grey fill with light type, so no black text on grey or white text on light plates
+- **Skill Studio**: card action button is a full width footer control instead of a cramped pill
+
+## Internal
+- **Settings**: package version and build stamp moved to 09.12.2026
+
+---
+
 # 2026-12-08 · 5 changes
 
 ## Features

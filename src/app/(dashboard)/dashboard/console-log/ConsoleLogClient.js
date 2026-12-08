@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useMemo } from "react";
+import { uiConfirm } from "@/shared/ui/dialogBus";
 import { Card, Button, PageShell } from "@/shared/components";
 import { CONSOLE_LOG_CONFIG } from "@/shared/constants/config";
 import { stripEmoji } from "@/shared/utils/plainText";
@@ -46,7 +47,7 @@ export default function ConsoleLogClient() {
   const logRef = useRef(null);
 
   const handleClear = async () => {
-    if (!window.confirm("Clear all console logs?")) return;
+    if (!(await uiConfirm("Clear all console logs?"))) return;
     try {
       await fetch("/api/translator/console-logs", { method: "DELETE" });
       setLogs([]);

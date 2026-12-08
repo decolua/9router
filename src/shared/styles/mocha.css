@@ -1291,20 +1291,26 @@ html.materialyou .rd-pre {
 html.materialyou .rd-hint { margin: 0; font-size: 11px; color: #8f97a4; }
 html.materialyou .rd-empty { padding: 24px 8px; text-align: center; font-size: 12px; color: #8f97a4; }
 
-/* readable text on solid brand fills */
+/* one fill language: translucent grey plate, light type */
 html.materialyou :is(.neo-button, button, [role="button"])[class~="bg-brand-500"],
 html.materialyou :is(.neo-button, button, [role="button"])[class~="bg-brand-600"],
 html.materialyou :is(.neo-button, button, [role="button"])[class*="bg-brand-"],
 html.materialyou :is(button, [role="button"])[class~="bg-primary"],
 html.materialyou :is(button, [role="button"])[class*="bg-[#9ba3b1]"],
 html.materialyou [class*="bg-[#9ba3b1]"][class*="rounded"] {
-  color: #10131b !important;
+  background-color: rgba(155, 163, 177, 0.22) !important;
+  background-image: none !important;
+  color: #f1f3f6 !important;
 }
 html.materialyou :is(.neo-button, button, [role="button"])[class*="bg-brand-"] *,
 html.materialyou :is(button, [role="button"])[class~="bg-primary"] *,
 html.materialyou :is(button, [role="button"])[class*="bg-[#9ba3b1]"] * {
-  color: #10131b !important;
+  color: #f1f3f6 !important;
 }
+html.materialyou main .text-primary,
+html.materialyou main [class*="text-brand-"] { color: #cfd4dc !important; }
+html.materialyou main .text-black { color: #eef0f4 !important; }
+html.materialyou main .bg-primary\/10 { background-color: rgba(155,163,177,0.12) !important; }
 
 /* ============ skills ============ */
 html.materialyou .sk-root { display: flex; flex-direction: column; gap: 16px; }
@@ -1389,3 +1395,122 @@ html.materialyou .sk-preview-box {
   background: rgba(255,255,255,0.04); color: #d8dde6; font-family: ui-monospace, monospace;
   font-size: 11.5px; line-height: 1.55; white-space: pre-wrap; word-break: break-word;
 }
+
+/* dialog host */
+html.materialyou .dlg-overlay {
+  position: fixed; inset: 0; z-index: 120; display: flex; align-items: center; justify-content: center;
+  padding: 20px; background: rgba(6,8,12,0.5); backdrop-filter: blur(8px);
+}
+html.materialyou .dlg-box {
+  width: min(420px, 92vw); display: flex; flex-direction: column; gap: 16px; padding: 20px; border-radius: 18px;
+  background-image: linear-gradient(135deg, rgba(58,38,38,0.55), rgba(55,51,74,0.55) 52%, rgba(38,41,68,0.55));
+  background-color: rgba(14,17,24,0.72); backdrop-filter: blur(20px) saturate(140%);
+}
+html.materialyou .dlg-message { margin: 0; font-size: 13px; line-height: 1.6; color: #e8eaf0; }
+html.materialyou .dlg-actions { display: flex; justify-content: flex-end; gap: 8px; }
+html.materialyou .dlg-btn {
+  padding: 8px 16px; border-radius: 10px; border: 0; cursor: pointer;
+  background: rgba(255,255,255,0.08); color: #e8eaf0; font-size: 12.5px; font-weight: 600;
+}
+html.materialyou .dlg-btn-primary { background: rgba(155,163,177,0.28); color: #ffffff; }
+html.materialyou .dlg-btn-primary:hover { background: rgba(155,163,177,0.36); }
+
+/* skill attach */
+html.materialyou .sk-attach {
+  margin-top: 2px; display: flex; align-items: center; justify-content: center; gap: 6px;
+  width: 100%; padding: 8px 12px; border-radius: 10px; border: 0; cursor: pointer;
+  background: rgba(255,255,255,0.03); color: #b8bec9; font-size: 11.5px; font-weight: 600;
+  transition: background-color .15s ease, color .15s ease;
+}
+html.materialyou .sk-attach:hover { background: rgba(155,163,177,0.14); color: #e8eaf0; }
+html.materialyou .sk-attach .material-symbols-outlined { font-size: 15px; }
+html.materialyou .sk-model-list { display: flex; flex-direction: column; gap: 4px; max-height: 260px; overflow-y: auto; }
+html.materialyou .sk-model-row {
+  display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 10px; cursor: pointer;
+  background: rgba(255,255,255,0.03); color: #c8cdd6; font-size: 12.5px;
+}
+html.materialyou .sk-model-row:hover { background: rgba(255,255,255,0.06); }
+html.materialyou .sk-model-row.is-active { background: rgba(155,163,177,0.16); color: #f1f3f6; }
+html.materialyou .sk-model-row input { accent-color: #9ba3b1; }
+html.materialyou .sk-model-row .material-symbols-outlined { margin-left: auto; font-size: 16px; color: #cfd4dc; }
+
+/* search shells: keep the icon clear of the text */
+html.materialyou .md-search-shell { padding-left: 36px; padding-right: 34px; }
+html.materialyou .md-search-shell > input {
+  padding-left: 0 !important; padding-right: 0 !important; min-width: 0;
+}
+
+/* unified text inputs in the dashboard */
+html.materialyou main input[type="text"]:not(.md-search-bare):not(.sk-file-input),
+html.materialyou main input:not([type]):not(.md-search-bare),
+html.materialyou main textarea,
+html.materialyou main select {
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.09);
+  background: rgba(255,255,255,0.04);
+  color: #e8eaf0;
+  padding: 9px 12px;
+  font-size: 12.5px;
+  outline: none;
+  transition: border-color .15s ease, background-color .15s ease;
+}
+html.materialyou main input[type="text"]:focus,
+html.materialyou main input:not([type]):focus,
+html.materialyou main textarea:focus,
+html.materialyou main select:focus {
+  border-color: rgba(155,163,177,0.5);
+  background: rgba(255,255,255,0.06);
+}
+html.materialyou main input::placeholder,
+html.materialyou main textarea::placeholder { color: rgba(232,234,240,0.38); }
+
+
+/* floating update notice */
+html.materialyou .upd-float {
+  position: fixed; right: 18px; bottom: 18px; z-index: 90; width: min(380px, calc(100vw - 24px));
+  animation: upd-in .22s ease-out;
+}
+html.materialyou .upd-float.is-closing { opacity: 0; transform: translateY(8px); transition: all .2s ease; pointer-events: none; }
+@keyframes upd-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+html.materialyou .upd-card {
+  display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 16px;
+  background-image: linear-gradient(135deg, rgba(58,38,38,0.5), rgba(55,51,74,0.5) 52%, rgba(38,41,68,0.5));
+  background-color: rgba(14,17,24,0.78); backdrop-filter: blur(18px) saturate(140%);
+}
+html.materialyou .upd-head { display: flex; align-items: center; gap: 9px; }
+html.materialyou .upd-icon {
+  display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 10px;
+  background: rgba(155,163,177,0.2); color: #e8eaf0; font-size: 17px;
+}
+html.materialyou .upd-head-text { display: flex; align-items: center; gap: 8px; min-width: 0; }
+html.materialyou .upd-kicker { margin: 0; font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #c8cdd6; }
+html.materialyou .upd-version {
+  padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,0.07); color: #b8bec9;
+  font-family: ui-monospace, monospace; font-size: 10px;
+}
+html.materialyou .upd-close {
+  margin-left: auto; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px;
+  border: 0; border-radius: 8px; background: transparent; color: #9aa1ac; cursor: pointer;
+}
+html.materialyou .upd-close:hover { background: rgba(255,255,255,0.07); color: #e8eaf0; }
+html.materialyou .upd-close .material-symbols-outlined { font-size: 15px; }
+html.materialyou .upd-summary { margin: 0; font-size: 12.5px; line-height: 1.55; color: #d5d9e1; }
+html.materialyou .upd-notes { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+html.materialyou .upd-notes li {
+  position: relative; padding-left: 14px; font-size: 11.5px; line-height: 1.5; color: #9aa1ac;
+}
+html.materialyou .upd-notes li::before {
+  content: ""; position: absolute; left: 2px; top: 7px; width: 5px; height: 5px; border-radius: 50%;
+  background: rgba(155,163,177,0.55);
+}
+html.materialyou .upd-actions { display: flex; align-items: center; gap: 8px; }
+html.materialyou .upd-link {
+  display: inline-flex; align-items: center; padding: 6px 12px; border-radius: 999px;
+  background: rgba(255,255,255,0.05); color: #b8bec9; font-size: 11.5px; font-weight: 600; text-decoration: none;
+}
+html.materialyou .upd-link:hover { background: rgba(255,255,255,0.09); color: #e8eaf0; }
+html.materialyou .dlg-input {
+  width: 100%; padding: 9px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.09);
+  background: rgba(255,255,255,0.05); color: #e8eaf0; font-size: 13px; outline: none;
+}
+html.materialyou .dlg-input:focus { border-color: rgba(155,163,177,0.5); }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { uiPrompt } from "@/shared/ui/dialogBus";
 import PropTypes from "prop-types";
 import { Button, Modal } from "@/shared/components";
 import { translate } from "@/i18n/runtime";
@@ -158,8 +159,8 @@ export default function WebLoginButton({ providerId, onConnected, size = "sm" })
     setMessage("");
   }, [providerId, stopPolling]);
 
-  const handleNewProfile = useCallback(() => {
-    const name = window.prompt(translate("New browser profile name (e.g. work, personal):"), "");
+  const handleNewProfile = useCallback(async () => {
+    const name = await uiPrompt(translate("New browser profile name (e.g. work, personal):"), "");
     if (!name) return;
     const cleaned = name.trim().replace(/[^a-zA-Z0-9_-]/g, "-").slice(0, 40);
     if (!cleaned) return;

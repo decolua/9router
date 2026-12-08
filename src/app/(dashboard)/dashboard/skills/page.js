@@ -1,14 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Card from "@/shared/components/Card";
 import Button from "@/shared/components/Button";
+import { uiConfirm } from "@/shared/ui/dialogBus";
+import ModelSelectModal from "@/shared/components/ModelSelectModal";
 
 const SOURCES = [["file", "Local file"], ["github", "GitHub link"], ["text", "Paste text"]];
 
 export default function SkillsPage() {
   const [skills, setSkills] = useState([]);
-  const [models, setModels] = useState([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -20,23 +21,14 @@ export default function SkillsPage() {
   const [url, setUrl] = useState("");
   const [content, setContent] = useState("");
   const [loaded, setLoaded] = useState(false);
-  const [picked, setPicked] = useState([]);
-  const [modelQuery, setModelQuery] = useState("");
+  const [attach, setAttach] = useState(null);
+  const [attachPick, setAttachPick] = useState([]);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [skillsRes, studioRes, combosRes] = await Promise.all([
-        fetch("/api/skills", { cache: "no-store" }).then((r) => r.json()),
-        fetch("/api/model-editor", { cache: "no-store" }).then((r) => r.json()).catch(() => ({ models: [] })),
-        fetch("/api/combos", { cache: "no-store" }).then((r) => r.json()).catch(() => ({ combos: [] })),
-      ]);
+      const skillsRes = await fetch("/api/skills", { cache: "no-store" }).then((r) => r.json());
       setSkills(skillsRes.skills || []);
-      const names = [
-        ...(studioRes.models || []).map((m) => m.callName),
-        ...(combosRes.combos || []).map((c) => c.name),
-      ].filter(Boolean);
-      setModels([...new Set(names)].sort());
     } finally {
       setLoading(false);
     }
@@ -49,11 +41,6 @@ export default function SkillsPage() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-
-  const filteredModels = useMemo(() => {
-    const q = modelQuery.trim().toLowerCase();
-    return q ? models.filter((m) => m.toLowerCase().includes(q)) : models;
-  }, [models, modelQuery]);
 
   const onFile = async (file) => {
     if (!file) return;
@@ -82,13 +69,39 @@ export default function SkillsPage() {
     }
   };
 
-  const togglePick = (m) => {
-    setPicked((p) => (p.includes(m) ? p.filter((x) => x !== m) : [...p, m]));
+  const openAttach = (skill) => {
+    setAttach(skill);
+    setAttachPick(skill.models || []);
+  };
+
+  const persistModels = async (id, list) => {
+    await fetch(`/api/skills/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ models: list }),
+    });
+    await load();
+  };
+
+  const pickModel = (value) => {
+    const m = typeof value === "string" ? value : value?.value || value?.name;
+    if (!attach || !m || attachPick.includes(m)) return;
+    const next = [...attachPick, m];
+    setAttachPick(next);
+    persistModels(attach.id, next);
+  };
+
+  const unpickModel = (value) => {
+    const m = typeof value === "string" ? value : value?.value || value?.name;
+    if (!attach || !m) return;
+    const next = attachPick.filter((x) => x !== m);
+    setAttachPick(next);
+    persistModels(attach.id, next);
   };
 
   const reset = () => {
     setName(""); setUrl(""); setContent(""); setLoaded(false); setFileName("");
-    setPicked([]); setModelQuery(""); setSource("file"); setError("");
+    setSource("file"); setError("");
   };
 
   const close = () => { reset(); setOpen(false); };
@@ -103,7 +116,7 @@ export default function SkillsPage() {
         body: JSON.stringify({
           name,
           content: source === "text" || source === "file" ? content : "",
-          models: picked,
+          models: [],
           sourceType: source,
           sourceUrl: source === "github" ? url : "",
         }),
@@ -118,7 +131,7 @@ export default function SkillsPage() {
   };
 
   const remove = async (id) => {
-    if (!window.confirm("Delete this skill? Models keep working without it.")) return;
+    if (!(await uiConfirm("Delete this skill? Models keep working without it."))) return;
     await fetch(`/api/skills/${id}`, { method: "DELETE" });
     await load();
   };
@@ -204,19 +217,6 @@ export default function SkillsPage() {
               </p>
             </div>
 
-            <div className="sk-field">
-              <label>Attach to models</label>
-              <input value={modelQuery} onChange={(e) => setModelQuery(e.target.value)} placeholder="Filter models" />
-              <div className="sk-picks">
-                {!filteredModels.length && <span className="sk-hint">No custom models or combos yet.</span>}
-                {filteredModels.map((m) => (
-                  <button key={m} type="button" className={picked.includes(m) ? "is-active" : ""} onClick={() => togglePick(m)}>
-                    {m}
-                  </button>
-                ))}
-              </div>
-            </div>
-
             {error && <p className="sk-error">{error}</p>}
 
             <div className="sk-actions">
@@ -225,6 +225,20 @@ export default function SkillsPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {attach && (
+        <ModelSelectModal
+          allowProviderWildcard
+          isOpen
+          onClose={() => setAttach(null)}
+          onSelect={pickModel}
+          onDeselect={unpickModel}
+          title={`Models for ${attach.name}`}
+          size="full"
+          addedModelValues={attachPick}
+          closeOnSelect={false}
+        />
       )}
 
       {loading && <Card className="sk-empty">Loading skills<span className="animate-pulse">…</span></Card>}
@@ -252,8 +266,12 @@ export default function SkillsPage() {
             <div className="sk-models">
               {(s.models || []).length
                 ? s.models.map((m) => <span key={m}>{m}</span>)
-                : <span className="sk-muted">Not attached</span>}
+                : <span className="sk-muted">No models attached</span>}
             </div>
+            <button type="button" className="sk-attach" onClick={() => openAttach(s)}>
+              <span className="material-symbols-outlined">tune</span>
+              {(s.models || []).length ? "Edit attached models" : "Attach to models"}
+            </button>
           </Card>
         ))}
       </div>

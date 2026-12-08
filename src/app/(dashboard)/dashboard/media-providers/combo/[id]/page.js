@@ -1,6 +1,7 @@
 "use client";
 
 import { useParams, notFound, useRouter } from "next/navigation";
+import { uiConfirm } from "@/shared/ui/dialogBus";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Card, Button, Input, Toggle, ModelSelectModal } from "@/shared/components";
@@ -165,7 +166,7 @@ export default function ComboDetailPage() {
   };
 
   const handleDelete = async () => {
-    if (!confirm(`Delete combo "${combo.name}"?`)) return;
+    if (!(await uiConfirm(`Delete combo "${combo.name}"?`))) return;
     const res = await fetch(`/api/combos/${id}`, { method: "DELETE" });
     if (res.ok) router.push(getListingHref(combo.kind));
   };

@@ -65,9 +65,15 @@ export async function skillMapByModel() {
 
 function matches(skillModel, candidates) {
   const sm = String(skillModel || "").toLowerCase();
+  if (!sm) return false;
   return candidates.some((c) => {
     const v = String(c || "").toLowerCase();
-    return v === sm || v.endsWith(`/${sm}`) || v.endsWith(`/${sm}:free`);
+    if (v === sm) return true;
+    // provider wildcard: `provider/*` covers every model of that provider, so
+    // new models show up without touching the skill again.
+    if (sm.endsWith("/*") || sm.endsWith("*")) return v.startsWith(sm.slice(0, -1));
+    if (sm.startsWith("*")) return v.endsWith(sm.slice(1));
+    return v.endsWith(`/${sm}`) || v.endsWith(`/${sm}:free`);
   });
 }
 

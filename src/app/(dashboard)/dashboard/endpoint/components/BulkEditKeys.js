@@ -296,6 +296,7 @@ export default function BulkEditKeys({ selectedCount, onApply, onClose }) {
       </div>
 
       <ModelSelectModal
+        allowProviderWildcard
         isOpen={modelPickerOpen}
         onClose={() => setModelPickerOpen(false)}
         onSelect={(model) => addAllowedModel(model?.value)}
