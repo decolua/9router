@@ -134,13 +134,6 @@ export default function RequestDebugPage() {
   return (
     <div className="rd-root">
       <div className="rd-head">
-        <div>
-          <h1>
-            <span className="material-symbols-outlined">bug_report</span>
-            Request Debug
-          </h1>
-          <p>Full capture of every routed request: system prompt, messages, headers and response.</p>
-        </div>
         <div className="rd-actions">
           <Button size="sm" variant="secondary" icon="refresh" onClick={load} loading={loading}>Refresh</Button>
           <Button size="sm" variant="ghost" icon="delete_sweep" onClick={clearAll} disabled={busy || !entries.length}>Clear</Button>

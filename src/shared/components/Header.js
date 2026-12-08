@@ -138,8 +138,8 @@ export const getPageInfo = (pathname) => {
     };
   if (pathname.includes("/skills"))
     return {
-      title: "Skills",
-      description: "Instruction packs bound to your models",
+      title: "Skill Studio",
+      description: "Named instruction packs, imported from files or GitHub and bound to your models",
       icon: "psychology_alt",
       breadcrumbs: [],
     };

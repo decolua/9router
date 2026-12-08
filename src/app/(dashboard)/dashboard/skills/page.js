@@ -92,13 +92,6 @@ export default function SkillsPage() {
   return (
     <div className="sk-root">
       <div className="sk-head">
-        <div>
-          <h1>
-            <span className="material-symbols-outlined">psychology_alt</span>
-            Skills
-          </h1>
-          <p>Named instruction packs. Attach one to a model and every call to it carries the skill.</p>
-        </div>
         <Button size="sm" icon="add" onClick={() => setOpen((v) => !v)}>{open ? "Close" : "New skill"}</Button>
       </div>
 

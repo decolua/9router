@@ -1240,7 +1240,7 @@ html.materialyou body:has(.changelog-dialog) main {
 
 /* ============ request debug ============ */
 html.materialyou .rd-root { display: flex; flex-direction: column; gap: 16px; }
-html.materialyou .rd-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
+html.materialyou .rd-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; }
 html.materialyou .rd-head h1 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 700; color: #f1f3f6; }
 html.materialyou .rd-head h1 .material-symbols-outlined { color: #9ba3b1; font-size: 22px; }
 html.materialyou .rd-head p { margin: 6px 0 0; font-size: 13px; color: #9aa1ac; }
@@ -1308,7 +1308,7 @@ html.materialyou :is(button, [role="button"])[class*="bg-[#9ba3b1]"] * {
 
 /* ============ skills ============ */
 html.materialyou .sk-root { display: flex; flex-direction: column; gap: 16px; }
-html.materialyou .sk-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
+html.materialyou .sk-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; }
 html.materialyou .sk-head h1 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 700; color: #f1f3f6; }
 html.materialyou .sk-head h1 .material-symbols-outlined { color: #9ba3b1; font-size: 22px; }
 html.materialyou .sk-head p { margin: 6px 0 0; font-size: 13px; color: #9aa1ac; }
