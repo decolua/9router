@@ -190,7 +190,7 @@ export default function UpdateBanner({ pollMs = POLL_MS }) {
       {visible && (
         <div
           key={pathname}
-          className={`upd-float ${closing ? "is-closing" : ""}`}
+          className={`upd-banner ${closing ? "is-closing" : ""}`}
         >
           <div className="upd-card">
             <div className="upd-head">

@@ -1455,15 +1455,14 @@ html.materialyou main textarea::placeholder { color: rgba(232,234,240,0.38); }
 
 
 /* floating update notice */
-html.materialyou .upd-float {
-  position: fixed; inset: 0; z-index: 110; display: flex; align-items: center; justify-content: center;
-  padding: 22px; background: rgba(6,8,12,0.5); backdrop-filter: blur(8px);
+html.materialyou .upd-banner {
+  position: relative; width: 100%; margin-bottom: 14px;
   animation: upd-in .18s ease-out;
 }
-html.materialyou .upd-float.is-closing { opacity: 0; transition: opacity .2s ease; pointer-events: none; }
-@keyframes upd-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+html.materialyou .upd-banner.is-closing { opacity: 0; transition: opacity .2s ease; pointer-events: none; }
+@keyframes upd-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 html.materialyou .upd-card {
-  width: min(440px, 94vw); max-width: calc(100vw - 44px); display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 18px;
+  width: 100%; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 14px;
   background-image: linear-gradient(135deg, rgba(58,38,38,0.5), rgba(55,51,74,0.5) 52%, rgba(38,41,68,0.5));
   background-color: rgba(14,17,24,0.78); backdrop-filter: blur(18px) saturate(140%);
 }

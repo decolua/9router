@@ -1,3 +1,14 @@
+# 2026-12-08 · 2 changes
+
+## Fixes
+- **Update notice**: back to an in flow banner above the content instead of a centered dialog, so it scrolls with the page and never blocks the screen
+  - keeps the glass card, version chip, release notes and the Update now and GitHub actions
+
+## Internal
+- **Settings**: version stays on today's date, 08.12.2026, this section describes the banner revert
+
+---
+
 # 2026-12-08 · 5 changes
 
 ## Fixes
