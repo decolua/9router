@@ -258,6 +258,13 @@ const DEVIN_CLI_GPT_CAPS = { vision: true, reasoning: true, search: true, thinki
  * Provider-specific capability overrides. Keyed by provider alias/id.
  */
 export const PROVIDER_CAPABILITIES = {
+  "stepfun": {
+    "step-5": { tools: true, vision: true, videoInput: true, reasoning: true, thinkingEffortSupported: true, contextWindow: 1000000, maxOutput: 64000 },
+    "step-5-preview": { tools: true, vision: true, videoInput: true, reasoning: true, thinkingEffortSupported: true, contextWindow: 1000000, maxOutput: 64000 },
+    "step-3.7-flash": { tools: true, vision: true, videoInput: true, reasoning: true, thinkingEffortSupported: true, contextWindow: 262144 },
+    "step-3.5-flash": { tools: true, reasoning: true, contextWindow: 262144 },
+    "step-3.5-flash-2603": { tools: true, reasoning: true, thinkingEffortSupported: true, contextWindow: 262144 },
+  },
   // Native /v1/models resolves latest to Large 4 (2026-11-13); older Large IDs and resellers keep their own limits.
   "mistral": {
     "mistral-large-latest": { vision: true, contextWindow: 1048576 },
