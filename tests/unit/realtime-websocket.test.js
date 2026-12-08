@@ -15,6 +15,8 @@ const upstreamDials = [];
 const clients = new Set();
 const originalCreateServer = http.createServer;
 let keyActive;
+let tokenActive;
+let ownedSessions;
 let gateway;
 let upstream;
 let port;
@@ -33,7 +35,13 @@ beforeAll(async () => {
   globalThis[realtimeHook] = createRealtimeUpgrade({
     authenticate: (request) => keyActive && (request.headers.get("authorization") === "Bearer gateway-key" ||
       new URL(request.url).searchParams.get("key") === "gateway-key"),
-    getAccess: (_, provider, model) => model === "denied" ? { status: 403 } : { apiKey: `${provider}-key` },
+    getAccess: (_, provider, model) => model === "denied" ? { status: 403 } : { apiKey: `${provider}-key`, connectionId: "fixture-connection" },
+    getGeminiToken: (request) => tokenActive &&
+      (new URL(request.url).searchParams.get("access_token") === "fixture-token" || request.headers.get("authorization") === "Token fixture-token")
+      ? { token: "fixture-token", model: "gemini-4-live" } : null,
+    getSessionAccess: (_, family, id) => ownedSessions.get(`${family}/${id}`) || { status: 404 },
+    rememberSession: (_, family, id, access) => ownedSessions.set(`${family}/${id}`, { ...access, apiKey: "pinned-key" }),
+    isEventAllowed: (_, event) => event?.session?.delegation?.responses?.model !== "denied",
     connect: (url, options) => {
       upstreamDials.push(url.href);
       return new WebSocket(`ws://127.0.0.1:${upstream.address().port}${url.pathname}${url.search}`, options);
@@ -47,7 +55,11 @@ beforeAll(async () => {
   port = gateway.address().port;
 });
 
-beforeEach(() => { keyActive = true; });
+beforeEach(() => {
+  keyActive = true;
+  tokenActive = true;
+  ownedSessions = new Map();
+});
 
 afterEach(() => {
   for (const ws of clients) ws.terminate();
@@ -61,8 +73,8 @@ afterAll(async () => {
   await Promise.all([new Promise((resolve) => upstream.close(resolve)), new Promise((resolve) => gateway.close(resolve))]);
 });
 
-function client(path, headers = gatewayHeaders) {
-  const ws = new WebSocket(`ws://127.0.0.1:${port}${path}`, { headers, handshakeTimeout: 2_000 });
+function client(path, headers = gatewayHeaders, protocols = []) {
+  const ws = new WebSocket(`ws://127.0.0.1:${port}${path}`, protocols, { headers, handshakeTimeout: 2_000 });
   ws.on("error", () => {});
   clients.add(ws);
   ws.once("close", () => clients.delete(ws));
@@ -142,7 +154,8 @@ test("rejects unauthorized or unsupported upgrades without dialing a provider", 
   assert.equal(await rejected(openaiPath, {}), 401);
   assert.equal(await rejected(`${geminiPath}?key=bad`, {}), 401);
   assert.equal(await rejected("/v1/realtime?model=gemini%2Fgemini-4-live"), 400);
-  assert.equal(await rejected("/v1/realtime?call_id=call_123"), 400);
+  assert.equal(await rejected("/v1/realtime?call_id=call_123"), 404);
+  assert.equal(await rejected("/v1/realtime?call_id=call_123&model=gpt-realtime"), 400);
   assert.equal(await rejected("/v1/realtime?model=denied"), 403);
   assert.equal(await rejected("/unrelated-websocket"), 404);
   assert.equal(upstreamDials.length, dials);
@@ -180,4 +193,109 @@ test("exposes the upstream HTTP status without relaying private handshake detail
   const [code, reason] = await once(ws, "close");
   assert.equal(code, 1011);
   assert.equal(reason.toString(), "Upstream WebSocket rejected (HTTP 403)");
+});
+
+test("GPT-Live waits for session.start and registers the session before delivering its acknowledgement", async () => {
+  const connected = once(upstream, "connection");
+  const dials = upstreamDials.length;
+  const ws = client("/v1/live/sessions");
+  await once(ws, "open");
+  assert.equal(upstreamDials.length, dials);
+  ws.send('{"type":"session.start","session":{"model":"openai/gpt-live-1.1"}}');
+  const [provider, request] = await connected;
+  assert.equal(request.url, "/v1/live/sessions");
+  assert.equal(request.headers.authorization, "Bearer openai-key");
+  assert.deepEqual(JSON.parse((await once(provider, "message"))[0]), { type: "session.start", session: { model: "gpt-live-1.1" } });
+
+  const acknowledged = once(ws, "message");
+  provider.send('{"type":"session.started","session":{"id":"live_fixture"}}');
+  assert.equal(JSON.parse((await acknowledged)[0]).session.id, "live_fixture");
+  assert.deepEqual(ownedSessions.get("live/live_fixture"), { model: "gpt-live-1.1", connectionId: "fixture-connection", apiKey: "pinned-key" });
+
+  const sidebandConnected = once(upstream, "connection");
+  client("/v1/live/sessions/live_fixture/attach");
+  const [, sideband] = await sidebandConnected;
+  assert.equal(sideband.url, "/v1/live/sessions/live_fixture/attach");
+  assert.equal(sideband.headers.authorization, "Bearer pinned-key");
+  assert.equal(await rejected("/v1/live/sessions/unknown/attach"), 404);
+});
+
+test("GPT-Live rejects unauthorized delegation at setup without dialing upstream", async () => {
+  const dials = upstreamDials.length;
+  const ws = client("/v1/live/sessions");
+  await once(ws, "open");
+  const closed = once(ws, "close");
+  ws.send(JSON.stringify({ type: "session.start", session: { model: "gpt-live-1.1", delegation: { type: "responses", responses: { model: "denied" } } } }));
+  assert.equal((await closed)[0], 1008);
+  assert.equal(upstreamDials.length, dials);
+});
+
+test("Realtime call attachments use the credential pinned to the owned call", async () => {
+  ownedSessions.set("realtime/call_fixture", { apiKey: "pinned-key" });
+  const connected = once(upstream, "connection");
+  client("/v1/realtime?call_id=call_fixture");
+  const [, request] = await connected;
+  assert.equal(request.url, "/v1/realtime?call_id=call_fixture");
+  assert.equal(request.headers.authorization, "Bearer pinned-key");
+});
+
+test("Realtime translation preserves the native path and does not echo the browser credential", async () => {
+  const connected = once(upstream, "connection");
+  const ws = client("/v1/realtime/translations?model=gpt-realtime-translate", {}, ["realtime", "openai-insecure-api-key.gateway-key"]);
+  await once(ws, "open");
+  assert.equal(ws.protocol, "realtime");
+  const [, request] = await connected;
+  assert.equal(request.url, "/v1/realtime/translations?model=gpt-realtime-translate");
+  assert.equal(request.headers.authorization, "Bearer openai-key");
+  assert.equal(request.headers["sec-websocket-protocol"], undefined);
+});
+
+test("Realtime transcription pins the chosen model on the native intent-only upstream and rejects model changes", async () => {
+  const connected = once(upstream, "connection");
+  const ws = client("/v1/realtime?intent=transcription");
+  const created = once(ws, "message");
+  const [provider, request] = await connected;
+  assert.equal(request.url, "/v1/realtime?intent=transcription");
+  provider.send('{"type":"session.created"}');
+  await created;
+  const update = once(provider, "message");
+  ws.send('{"type":"session.update","session":{"type":"transcription"}}');
+  assert.equal(JSON.parse((await update)[0]).session.audio.input.transcription.model, "gpt-live-transcribe");
+
+  const received = [];
+  provider.on("message", (data) => received.push(data));
+  const closed = once(ws, "close");
+  ws.send('{"type":"session.update","session":{"type":"transcription","audio":{"input":{"transcription":{"model":"denied"}}}}}');
+  assert.equal((await closed)[0], 1008);
+  assert.deepEqual(received, []);
+});
+
+test("Gemini constrained sessions forward only a recognized ephemeral token", async () => {
+  const route = `${geminiPath}Constrained`;
+  assert.equal(await rejected(`${route}?access_token=unknown`, {}), 401);
+  const connected = once(upstream, "connection");
+  const ws = client(route, { Authorization: "Token fixture-token" });
+  await once(ws, "open");
+  ws.send('{"setup":{}}');
+  const [provider, request] = await connected;
+  assert.equal(request.url, `${route}?access_token=fixture-token`);
+  assert.equal(request.headers.authorization, undefined);
+  assert.equal((await once(provider, "message"))[0].toString(), '{"setup":{}}');
+});
+
+test("Gemini constrained sessions reject a model override or revoked token before opening upstream", async () => {
+  const route = `${geminiPath}Constrained?access_token=fixture-token`;
+  const dials = upstreamDials.length;
+  const ws = client(route, {});
+  await once(ws, "open");
+  const denied = once(ws, "close");
+  ws.send('{"setup":{"model":"models/gemini-3.8-live"}}');
+  assert.equal((await denied)[0], 1008);
+  const revoked = client(route, {});
+  await once(revoked, "open");
+  tokenActive = false;
+  const closed = once(revoked, "close");
+  revoked.send('{"setup":{}}');
+  assert.equal((await closed)[0], 1008);
+  assert.equal(upstreamDials.length, dials);
 });

@@ -71,10 +71,21 @@ test("applies the real model allow list to both provider endpoints", async () =>
     headers: { "x-goog-api-key": restrictedKey.key },
   });
   expect(await policy.authenticate(request)).toBe(true);
-  expect(await policy.getAccess(request, "gemini", "gemini-3.8-live")).toEqual({ apiKey: "fixture-gemini" });
+  expect(await policy.getAccess(request, "gemini", "gemini-3.8-live")).toEqual({ apiKey: "fixture-gemini", connectionId: gemini.id });
   expect(await policy.getAccess(request, "gemini", "gemini-4-live")).toEqual({ status: 403 });
-  expect(await policy.getAccess(bearer(restrictedKey.key), "openai", "gpt-realtime")).toEqual({ apiKey: "fixture-openai" });
+  expect(await policy.getAccess(bearer(restrictedKey.key), "openai", "gpt-realtime")).toEqual({ apiKey: "fixture-openai", connectionId: openai.id });
   expect(await policy.getAccess(bearer(restrictedKey.key), "openai", "gpt-realtime-mini")).toEqual({ status: 403 });
+});
+
+test("enforces the allow list for transcription and Responses delegation in session events", async () => {
+  const request = bearer(restrictedKey.key);
+  const transcription = (model) => ({ type: "session.update", session: { audio: { input: { transcription: { model } } } } });
+  const delegation = (model) => ({ type: "session.start", session: { delegation: { type: "responses", responses: { model } } } });
+  expect(await policy.isEventAllowed(request, transcription("gpt-live-transcribe"))).toBe(false);
+  expect(await policy.isEventAllowed(request, delegation("gpt-5.5"))).toBe(false);
+  expect(await policy.isEventAllowed(request, delegation(undefined))).toBe(false);
+  expect(await policy.isEventAllowed(request, delegation("gpt-realtime"))).toBe(true);
+  expect(await policy.isEventAllowed(bearer(gatewayKey.key), delegation("gpt-5.5"))).toBe(true);
 });
 
 test("returns unavailable when the provider connection is disabled", async () => {

@@ -134,18 +134,32 @@ Default URLs:
 - Dashboard: `http://localhost:20128/dashboard`
 - OpenAI-compatible API: `http://localhost:20128/v1`
 
-### Realtime WebSocket sessions
+### Live voice APIs
 
-Run the production server (`npm run build` followed by `npm run start` from source, or use the packaged CLI or Docker). Connect **OpenAI** and/or **Gemini** with their provider API keys in the dashboard and create a 9Router API key. Both WebSocket endpoints require an active 9Router key and honor its model access rules. If the key is restricted, use qualified allow-list entries such as `openai/gpt-realtime-2.1` and `gemini/gemini-4-live`.
+Run the production server (`npm run build` followed by `npm run start`, the packaged CLI, or Docker). Connect **OpenAI** or **Gemini** in the dashboard with a provider API key. Requests to 9Router use an active 9Router key. For restricted keys, add qualified model IDs such as `openai/gpt-live-1.1` or `gemini/gemini-4-live` to the allow list.
 
-| API | WebSocket URL (example uses port `20128`) | Initial request |
+| API | WebSocket path | First session event |
 | --- | --- | --- |
-| [OpenAI Realtime](https://developers.openai.com/api/docs/guides/voice-websockets) | `ws://localhost:20128/v1/realtime?model=gpt-realtime-2.1` | Send `Authorization: Bearer <9Router key>` on the upgrade. Wait for `session.created`. |
-| [Gemini Live](https://ai.google.dev/api/live) | `ws://localhost:20128/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent` | Send `x-goog-api-key: <9Router key>` on the upgrade (or `?key=<9Router key>`). Send `{"setup":{"model":"models/gemini-4-live","generationConfig":{"responseModalities":["AUDIO"]}}}` and wait for `setupComplete`. |
+| [GPT-Live](https://developers.openai.com/api/reference/resources/live/primary-websocket) | `/v1/live/sessions` | Send `session.start` with `session.model`, then await `session.started`. |
+| [OpenAI Realtime](https://developers.openai.com/api/docs/guides/voice-websockets) | `/v1/realtime?model=gpt-realtime-2.1` | Await `session.created`. |
+| [Realtime transcription](https://developers.openai.com/api/docs/guides/realtime-transcription) | `/v1/realtime?intent=transcription` | Await `session.created`, then send `session.update` with `session.type: "transcription"`. The selected model defaults to `gpt-live-transcribe`. Include `&model=<id>` on the 9Router URL to select a different transcription model and use the same model in the update. |
+| [Realtime translation](https://developers.openai.com/api/docs/guides/realtime-translation) | `/v1/realtime/translations?model=gpt-realtime-translate` | Await `session.created` and set the target language with `session.update`. |
+| [GPT-Live sideband](https://developers.openai.com/api/reference/resources/live/sideband-websocket) | `/v1/live/sessions/<session_id>/attach` | Attach to a session owned by the same 9Router key. |
+| [Realtime sideband](https://developers.openai.com/api/docs/guides/voice-server-controls?api=realtime) | `/v1/realtime?call_id=<call_id>` | Attach to a call owned by the same 9Router key. |
+| [Gemini Live](https://aistudio.google.com/api-reference/live) | `/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent` | Send `setup` with a model such as `models/gemini-4-live` and await `setupComplete`. Conversation, translation, and transcription use the same connection with their respective models and configuration. |
+| [Gemini Live with an ephemeral token](https://aistudio.google.com/docs/live-api/ephemeral-tokens) | `/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained` | Use a token from `POST /v1beta/auth_tokens` as `?access_token=...` or `Authorization: Token ...`, then send `setup`. |
 
-Both endpoints relay each provider's native events, including audio chunks. Gemini Live clients can select models such as `models/gemini-3.8-live` and `models/gemini-4-live` in the setup message. Use `wss://` behind a TLS reverse proxy for remote sessions and enable WebSocket upgrades there.
+For OpenAI, send `Authorization: Bearer <9Router key>` on the upgrade. For standard Gemini Live, use `x-goog-api-key: <9Router key>`. When connecting remotely, use `wss://` and enable WebSocket upgrades on the reverse proxy. Provider connections for these endpoints use direct outbound access.
 
-New WebSocket conversations use direct provider connections. 9Router rejects a session that requires an outbound proxy or relay. An upstream handshake rejection closes the WebSocket with code `1011` and the upstream HTTP status. WebRTC, SIP call attachment, and standalone Realtime transcription sessions are outside this integration.
+#### HTTP session methods
+
+- **GPT-Live:** `POST /v1/live/sessions` creates a WebRTC session or starts an outbound SIP call. Under `/v1/live/sessions/<session_id>`, `GET /content` retrieves session content and `POST` supports `/accept`, `/fork`, `/hangup`, `/refer`, and `/reject`.
+- **OpenAI Realtime:** `POST /v1/realtime/calls` accepts the WebRTC multipart SDP offer and session config. Under `/v1/realtime/calls/<call_id>`, `POST` supports `/accept`, `/hangup`, `/refer`, and `/reject`. `POST /v1/realtime/client_secrets` and `POST /v1/realtime/translations/client_secrets` mint short-lived tokens for direct OpenAI clients. For server-mediated translation WebRTC, post JSON `{ "sdp": "…", "session": { "audio": { "output": { "language": "es" } } } }` to `/v1/realtime/translations/calls`.
+- **Gemini Live:** `POST /v1beta/auth_tokens` accepts the native payload with an explicit `bidiGenerateContentSetup.model`. Use the returned `name` as the short-lived token. The gateway pins it to the authorized model and keeps the provider API key on the server.
+
+OpenAI WebRTC negotiation and client-secret issuance require an unrestricted 9Router key because OpenAI clients can update their session options independently. WebSocket sidebands and REST session actions use the same 9Router key and provider connection as the session owner.
+
+For inbound OpenAI SIP, configure `OPENAI_VOICE_SIP_FAMILY` (`live` or `realtime`), `OPENAI_VOICE_SIP_CONNECTION_ID`, `OPENAI_VOICE_SIP_ROUTER_KEY_ID`, and `OPENAI_VOICE_SIP_WEBHOOK_SECRET` on the server. Your webhook receiver can forward the original signed delivery and its `webhook-*` headers to `POST /v1/<family>/sip_webhook`, authenticated with the configured router key. The call becomes available for acceptance or rejection after signature verification.
 
 ---
 
