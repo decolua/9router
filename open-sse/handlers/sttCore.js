@@ -316,7 +316,7 @@ export async function handleSttCore({ provider, model, formData, credentials, st
   try {
     switch (marker || cfg.format) {
       case "gemini-live": {
-        const live = await transcribeGeminiLive({ cfg, file, model, token, formData, mimeType: resolveAudioContentType(file) });
+        const live = await transcribeGeminiLive({ cfg, file, model, token, formData, mimeType: resolveAudioContentType(file), signal });
         // response_format parity with the OpenAI-compatible transport: default
         // envelope stays {text}; verbose_json adds segments mapped from the
         // Live API's incremental inputTranscription deltas. Those frames carry
