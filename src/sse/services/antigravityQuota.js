@@ -1,5 +1,5 @@
 /**
- * Antigravity live quota cache — in-memory, refreshed on demand.
+ * Antigravity quota cache — persisted per account, refreshed on demand.
  * Used by auth.js pre-filter to skip accounts with exhausted model quota.
  * Also triggered by 409/429 error handler to sync exact resetAt from upstream.
  */
@@ -7,15 +7,73 @@
 import { resolveConnectionProxyConfig } from "@/lib/network/connectionProxy";
 import { getAntigravityUsage } from "open-sse/services/usage/google.js";
 import * as log from "../utils/logger.js";
+import { updateProviderConnection } from "@/lib/localDb";
 
+// Next may include this service in several route bundles. Share process state
+// so a dashboard read and a chat error cannot overwrite each other's blocks.
+const state = globalThis.__nineRouterQuotaState ??= {
+  quotas: new Map(), lastRefresh: new Map(), inflight: new Map(),
+  complete: new Set(), updated: new Map(), strikes: new Map(), blocks: new Map(),
+};
 // In-memory cache: connectionId → { [modelId]: { remainingPercentage, resetAt } }
-const quotaCache = new Map();
+const quotaCache = state.quotas;
 // Track last refresh per connection to avoid hammering
-const lastRefreshAt = new Map();
+const lastRefreshAt = state.lastRefresh;
 // In-flight refresh promises — dedup concurrent 409/429 bursts
-const inflightRefresh = new Map();
+const inflightRefresh = state.inflight;
+const completeSnapshots = state.complete;
 
 const MIN_REFRESH_INTERVAL_MS = 30_000; // 30s between refreshes per connection
+export const LOW_QUOTA_PERCENTAGE = 5;
+
+// Stored separately from health/modelLock fields: a successful OAuth refresh
+// must not erase a quota deadline. Restore without an upstream request.
+export function restoreAntigravityQuota(connection) {
+  const snapshot = connection?.antigravityQuota;
+  if (!snapshot?.quotas) return;
+  const checkedAt = Number(snapshot.checkedAt) || 0;
+  if (!quotaCache.has(connection.id) || checkedAt > (state.updated.get(connection.id) || 0)) {
+    quotaCache.set(connection.id, snapshot.quotas);
+    lastRefreshAt.set(connection.id, checkedAt);
+    state.updated.set(connection.id, checkedAt);
+    if (snapshot.complete) completeSnapshots.add(connection.id);
+    else completeSnapshots.delete(connection.id);
+  }
+}
+
+export async function rememberAntigravityQuota(connectionId, quotas, { complete = false } = {}) {
+  const now = Date.now();
+  const merged = { ...quotas };
+  // Another model's successful quota read must not shorten a known block.
+  for (const [model, previous] of Object.entries(quotaCache.get(connectionId) || {})) {
+    if (previous?.remainingPercentage <= 0 && Date.parse(previous.resetAt) > now
+        && !(merged[model]?.remainingPercentage <= 0 && Date.parse(merged[model]?.resetAt) >= Date.parse(previous.resetAt))) {
+      merged[model] = previous;
+    }
+  }
+  quotaCache.set(connectionId, applyActiveStrikeBlocks(connectionId, merged));
+  state.updated.set(connectionId, now);
+  if (complete) completeSnapshots.add(connectionId);
+  try {
+    await updateProviderConnection(connectionId, {
+      antigravityQuota: { checkedAt: now, quotas: merged, complete: completeSnapshots.has(connectionId) },
+    });
+  } catch (error) {
+    log.warn("AG_QUOTA", `Could not persist quota deadline: ${error.message}`);
+  }
+  return merged;
+}
+
+export function getDeferredAntigravityUsage(connection) {
+  restoreAntigravityQuota(connection);
+  const quotas = quotaCache.get(connection.id);
+  if (!completeSnapshots.has(connection.id)) return null;
+  const buckets = Object.values(quotas || {}).filter(q => Number.isFinite(q?.remainingPercentage));
+  // Only defer an entire account's usage read when every known bucket is low.
+  // Healthy independent model families must remain observable.
+  if (!buckets.length || !buckets.every(q => q.remainingPercentage <= LOW_QUOTA_PERCENTAGE && Date.parse(q.resetAt) > Date.now())) return null;
+  return { quotas, cached: true, nextRefreshAt: new Date(Math.min(...buckets.map(q => Date.parse(q.resetAt)))).toISOString() };
+}
 
 // Strike-based circuit breaker (#3681): Google's quota API can report remaining
 // quota while generation endpoints keep returning 429 (sprint/weekly dual-pool
@@ -25,8 +83,8 @@ const MIN_REFRESH_INTERVAL_MS = 30_000; // 30s between refreshes per connection
 const STRIKE_WINDOW_MS = 60_000; // strikes older than this reset the count
 const STRIKE_THRESHOLD = 3;
 const STRIKE_BLOCK_MS = 15 * 60_000;
-const strikeCounts = new Map(); // "connectionId|model" → { count, windowStart (anchored at first strike) }
-const strikeBlocks = new Map(); // "connectionId|model" → blockedUntil ms
+const strikeCounts = state.strikes; // "connectionId|model" → { count, windowStart (anchored at first strike) }
+const strikeBlocks = state.blocks; // "connectionId|model" → blockedUntil ms
 
 /**
  * Re-apply active strike blocks onto a fresh quotas snapshot so the auth
@@ -41,7 +99,9 @@ function applyActiveStrikeBlocks(connectionId, quotas) {
       strikeBlocks.delete(key);
       continue;
     }
-    quotas[key.slice(connectionId.length + 1)] = {
+    const model = key.slice(connectionId.length + 1);
+    if (quotas[model]?.remainingPercentage <= 0 && Date.parse(quotas[model].resetAt) > until) continue;
+    quotas[model] = {
       remainingPercentage: 0,
       resetAt: new Date(until).toISOString(),
     };
@@ -167,7 +227,8 @@ export function getAntigravityModelQuota(quotas, model) {
   }
 
   // If none exhausted, return the most constrained available bucket
-  const valid = candidates.filter(c => c && typeof c.remainingPercentage === "number");
+  const valid = candidates.filter(c => c && typeof c.remainingPercentage === "number"
+    && !(c.resetAt && Date.parse(c.resetAt) <= now));
   if (valid.length === 0) return null;
   valid.sort((a, b) => a.remainingPercentage - b.remainingPercentage);
   return valid[0];
@@ -178,7 +239,7 @@ export function getAntigravityModelQuota(quotas, model) {
  * "consecutive" strikes means consecutive. Only removes a synthesized cache
  * entry (resetAt == our block deadline); a real upstream 0% reading stays.
  */
-export function clearAntigravityStrikes(connectionId, model) {
+export async function clearAntigravityStrikes(connectionId, model) {
   const key = `${connectionId}|${model}`;
   strikeCounts.delete(key);
   const until = strikeBlocks.get(key);
@@ -198,6 +259,7 @@ export function clearAntigravityStrikes(connectionId, model) {
     delete cached.gemini_session;
   }
   quotaCache.set(connectionId, cached);
+  await rememberAntigravityQuota(connectionId, cached || {});
 }
 
 /**
@@ -209,7 +271,7 @@ export function getAntigravityQuotaCache() {
 
 /**
  * Refresh quota for a single antigravity connection from upstream API.
- * Updates in-memory cache only. Cache expiry is the upstream model resetAt.
+ * Persists the snapshot. Cache expiry is the upstream model resetAt.
  * @returns {object|null} quotas map or null on failure
  */
 export async function refreshAntigravityQuota(connectionId, accessToken, providerSpecificData) {
@@ -249,17 +311,15 @@ async function _doRefresh(connectionId, accessToken, providerSpecificData, now) 
     const usage = await getAntigravityUsage(accessToken, providerSpecificData, proxyOptions);
     // 401/403 usage responses can contain an empty quotas object plus message.
     // Preserve known cache instead of replacing it with an upstream error response.
-    if (!usage?.quotas || usage.message) return null;
+    if (!usage?.quotas || usage.message || usage.error) return quotaCache.get(connectionId) || null;
 
     // Update in-memory cache. Caller logs CACHE_BLOCK only if requested model is exhausted.
     // Strike blocks are re-asserted after every refresh so an optimistic
     // upstream reading cannot resurrect a pair we just circuit-broke.
-    quotaCache.set(connectionId, applyActiveStrikeBlocks(connectionId, usage.quotas));
-
-    return usage.quotas;
+    return await rememberAntigravityQuota(connectionId, usage.quotas, { complete: true });
   } catch (e) {
     log.warn("AG_QUOTA", `${connectionId.slice(0, 8)} | refresh failed: ${e.message}`);
-    return null;
+    return quotaCache.get(connectionId) || null;
   }
 }
 
@@ -268,7 +328,20 @@ async function _doRefresh(connectionId, accessToken, providerSpecificData, now) 
  * Called from chat handler error path.
  * @returns {number|null} resetAt timestamp ms (for resetsAtMs passthrough) or null
  */
-export async function handleAntigravityQuotaError(connectionId, status, model, accessToken, providerSpecificData) {
+export async function handleAntigravityQuotaError(connectionId, status, model, accessToken, providerSpecificData, upstreamResetMs = null) {
+  // ErrorInfo/RetryInfo is authoritative even if the quota endpoint is down or
+  // optimistic. No quota probe or short retry is needed before this deadline.
+  if (Number.isFinite(upstreamResetMs) && upstreamResetMs > Date.now()) {
+    const cached = quotaCache.get(connectionId) || {};
+    const previous = getAntigravityModelQuota(cached, model);
+    const deadline = Math.max(upstreamResetMs, previous?.remainingPercentage <= 0 ? Date.parse(previous.resetAt) || 0 : 0);
+    await rememberAntigravityQuota(connectionId, { ...cached, [model]: {
+      remainingPercentage: 0, resetAt: new Date(deadline).toISOString(),
+    } });
+    return deadline;
+  }
+  const known = getAntigravityModelQuota(quotaCache.get(connectionId), model);
+  if (known?.remainingPercentage <= 0 && Date.parse(known.resetAt) > Date.now()) return Date.parse(known.resetAt);
   log.info("AG_QUOTA", `${connectionId.slice(0, 8)} | ${status} on ${model} — refreshing quota`);
 
   // Throttle applies to error paths too: one quota request per account/30s.
@@ -304,6 +377,7 @@ export async function handleAntigravityQuotaError(connectionId, status, model, a
       cached[model] = { remainingPercentage: 0, resetAt: new Date(blockedUntil).toISOString() };
       quotaCache.set(connectionId, cached);
       strikeBlocks.set(key, blockedUntil);
+      await rememberAntigravityQuota(connectionId, cached);
       return blockedUntil;
     }
     return null;
@@ -320,6 +394,7 @@ export async function handleAntigravityQuotaError(connectionId, status, model, a
   const cached = quotaCache.get(connectionId) || {};
   cached[model] = { remainingPercentage: 0, resetAt: quota.resetAt };
   quotaCache.set(connectionId, cached);
+  await rememberAntigravityQuota(connectionId, cached);
 
   log.warn("AG_QUOTA", `${connectionId.slice(0, 8)} | UPSTREAM_${status} ${model} — quota exhausted; CACHE_BLOCK until ${quota.resetAt}`);
   return resetMs;

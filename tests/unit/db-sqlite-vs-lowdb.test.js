@@ -17,13 +17,27 @@ beforeAll(async () => {
   await sqliteDb.initDb();
 });
 
-afterAll(() => {
-  if (tempDir) fs.rmSync(tempDir, { recursive: true, force: true });
+afterAll(async () => {
+  const { getAdapterSync } = await import("@/lib/db/driver.js");
+  getAdapterSync().close();
+  if (tempDir && path.dirname(path.resolve(tempDir)) === path.resolve(os.tmpdir())) {
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  }
   if (originalDataDir === undefined) delete process.env.DATA_DIR;
   else process.env.DATA_DIR = originalDataDir;
 });
 
 describe("DB SQLite layer — public API parity", () => {
+  it("preserves account quota reset across OAuth and active-health updates", async () => {
+    const account = await sqliteDb.createProviderConnection({ provider: "antigravity", authType: "oauth", name: "quota-test" });
+    const antigravityQuota = { checkedAt: Date.now(), quotas: {
+      claude_gpt_weekly: { remainingPercentage: 0, resetAt: "2099-01-01T00:00:00.000Z" },
+    } };
+    await sqliteDb.updateProviderConnection(account.id, { antigravityQuota });
+    await sqliteDb.updateProviderConnection(account.id, { accessToken: "new-test-token", testStatus: "active" });
+    expect((await sqliteDb.getProviderConnectionById(account.id)).antigravityQuota).toEqual(antigravityQuota);
+    await sqliteDb.deleteProviderConnection(account.id);
+  });
   it("settings: get → defaults; update → merge", async () => {
     const s = await sqliteDb.getSettings();
     expect(s).toBeDefined();

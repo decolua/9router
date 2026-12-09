@@ -14,6 +14,20 @@ function res(status, headers = {}, body = null) {
 
 describe("antigravity computeRetryDelay hook (D3)", () => {
   const ag = new AntigravityExecutor();
+  it("does not retry explicit exhausted quota or credit balance", async () => {
+    for (const reason of ["QUOTA_EXHAUSTED", "INSUFFICIENT_G1_CREDITS_BALANCE"]) {
+      expect(await ag.computeRetryDelay(res(429, {}, { error: { details: [{ reason }] } }), 1)).toBe(false);
+    }
+  });
+
+  it("honors structured reset metadata even without a reset in the message", async () => {
+    const resetAt = new Date(Date.now() + 86400000).toISOString();
+    const body = { error: { details: [
+      { retryDelay: "2s" }, { metadata: { quotaResetTimeStamp: resetAt } },
+    ] } };
+    expect(ag.parseError(res(429), JSON.stringify(body)).resetsAtMs).toBe(Date.parse(resetAt));
+    expect(await ag.computeRetryDelay(res(429, {}, body), 1)).toBe(false);
+  });
 
   it("uses Retry-After header (seconds → ms) when within cap", async () => {
     expect(await ag.computeRetryDelay(res(429, { "retry-after": "5" }), 1)).toBe(5000);

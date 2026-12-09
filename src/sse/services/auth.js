@@ -4,7 +4,7 @@ import { formatRetryAfter, checkFallbackError, isModelLockActive, buildModelLock
 import { MAX_RATE_LIMIT_COOLDOWN_MS } from "open-sse/config/errorConfig.js";
 import { getAzureDeploymentPool } from "open-sse/providers/azureDeployment.js";
 import { resolveProviderId, FREE_PROVIDERS } from "@/shared/constants/providers.js";
-import { getAntigravityQuotaCache, getAntigravityModelQuota } from "./antigravityQuota.js";
+import { getAntigravityQuotaCache, getAntigravityModelQuota, restoreAntigravityQuota, LOW_QUOTA_PERCENTAGE } from "./antigravityQuota.js";
 import { recoverCodexRateLimitLocks } from "./codexQuotaRecovery.js";
 import * as log from "../utils/logger.js";
 
@@ -102,13 +102,14 @@ async function selectProviderCredentials(provider, excludeConnectionIds = null, 
 
     // Antigravity quota cache is lazy: only populated after that account returns 409/429.
     const isAntigravity = providerId === "antigravity";
+    if (isAntigravity) connections.forEach(restoreAntigravityQuota);
     const antigravityQuotaCache = isAntigravity && model ? getAntigravityQuotaCache() : null;
     const isAzureDeployment = providerId === "azure" && model;
     const azurePoolOwnsModel = isAzureDeployment && connections.some((conn) =>
       getAzureDeploymentPool(conn.providerSpecificData).includes(model));
 
     // Filter out model-locked, excluded, and Antigravity quota-exhausted connections.
-    const availableConnections = connections.filter(c => {
+    let availableConnections = connections.filter(c => {
       if (excludeSet.has(c.id)) return false;
       if (isModelLockActive(c, model)) return false;
       if (isAzureDeployment) {
@@ -170,6 +171,15 @@ async function selectProviderCredentials(provider, excludeConnectionIds = null, 
     }
 
     const settings = await getSettings();
+    // Keep low accounts as a last resort, preserving the configured strategy
+    // within the healthier pool. Expired readings are not used for ranking.
+    if (isAntigravity && model) {
+      const healthy = availableConnections.filter(c => {
+        const quota = getAntigravityModelQuota(antigravityQuotaCache.get(c.id), model);
+        return !quota || quota.remainingPercentage > LOW_QUOTA_PERCENTAGE;
+      });
+      if (healthy.length) availableConnections = healthy;
+    }
     // Per-provider strategy overrides global setting
     const providerOverride = (settings.providerStrategies || {})[providerId] || {};
     const strategy = providerOverride.fallbackStrategy || settings.fallbackStrategy || "fill-first";

@@ -20,6 +20,7 @@ import {
   isAntigravityRefusalReplay,
   rememberAntigravity429Refusal,
 } from "../services/antigravity429Guard.js";
+import { ANTIGRAVITY_QUOTA_EXHAUSTED_REASONS } from "../config/antigravityQuota.js";
 
 // Sanitize function name: Gemini requires [a-zA-Z_][a-zA-Z0-9_.:\-]{0,63}
 function sanitizeFunctionName(name) {
@@ -442,11 +443,13 @@ export class AntigravityExecutor extends BaseExecutor {
           if (d?.metadata?.quotaResetTimeStamp) {
             const ms = new Date(d.metadata.quotaResetTimeStamp).getTime();
             if (!isNaN(ms) && ms > Date.now()) {
-              resetsAtMs = ms;
-              break;
+              resetsAtMs = Math.max(resetsAtMs || 0, ms);
             }
           }
-          if (typeof d?.retryDelay === "string") {
+        }
+        // Absolute account reset wins regardless of ErrorInfo/RetryInfo order.
+        for (const d of details) {
+          if (!resetsAtMs && typeof d?.retryDelay === "string") {
             const sec = parseFloat(d.retryDelay);
             if (!isNaN(sec) && sec > 0) {
               const ms = Date.now() + Math.round(sec * 1000);
@@ -835,6 +838,11 @@ export class AntigravityExecutor extends BaseExecutor {
     if (isAntigravityPromptRejection(response.status, bodyText)) return false;
 
     const errorMessage = this.extractErrorMessage(errorJson, bodyText);
+    const details = Array.isArray(errorJson?.error?.details) ? errorJson.error.details : [];
+    if ((response.status === 409 || response.status === 429)
+        && details.some(d => ANTIGRAVITY_QUOTA_EXHAUSTED_REASONS.has(d?.reason))) return false;
+    const preciseReset = this.parseError(response, bodyText)?.resetsAtMs;
+    if (preciseReset > Date.now() + MAX_RETRY_AFTER_MS) return false;
 
     if (!retryMs) {
       retryMs = this.parseRetryFromErrorMessage(errorMessage);
