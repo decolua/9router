@@ -43,10 +43,10 @@ until it succeeds the last good figures are served, marked `"stale": true` with 
 `error`. The cache is per process. E-mail addresses in account names are masked, since
 the caller holds an API key and not a dashboard login.
 
-#### Claude Code CLI 2.1.330, and a Jenkins job
+#### Claude Code CLI 2.1.337, and a Jenkins job
 
-The image's `CLAUDE_CODE_VERSION` moves from 2.1.281 to 2.1.330 (npm `latest`; the
-`stable` tag is 2.1.323). The image must be rebuilt for it to take effect. It was first moved to 2.1.301, then to 2.1.325 and 2.1.330 without
+The image's `CLAUDE_CODE_VERSION` moves from 2.1.281 to 2.1.337 (npm `latest`; the
+`stable` tag is 2.1.332; last moved from 2.1.330 on 2026-12-10 without re-measuring). The image must be rebuilt for it to take effect. It was first moved to 2.1.301, then to 2.1.325 and 2.1.330 without
 re-measuring anything below. `Jenkinsfile` builds and pushes through the shared
 library with `deployToK8s: false`; the Kubernetes-Application tag stays manual.
 Not changed: `CLAUDE_CLI_VERSION` in `open-sse/providers/shared.js` (the plain
