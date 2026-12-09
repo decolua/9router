@@ -6,6 +6,7 @@ import { getStatusVariant as getConnectionStatusVariant } from "@/shared/utils/c
 import PropTypes from "prop-types";
 import { Badge, Toggle, Tooltip } from "@/shared/components";
 import CooldownTimer from "./CooldownTimer";
+import { getGoogleVerificationAction } from "open-sse/services/antigravityVerification.js";
 
 export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst, isLast, onMoveUp, onMoveDown, onToggleActive, onUpdateProxy, onEdit, onDelete, oneByOneStatus = null, autoPing = null, autoPingSchedule = null }) {
   const [showProxyDropdown, setShowProxyDropdown] = useState(false);
@@ -234,6 +235,14 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
                 {connection.lastError}
               </span>
             )}
+            {connection.provider === "antigravity" && connection.isActive !== false && (() => {
+              const action = getGoogleVerificationAction(connection.providerSpecificData, connection.email);
+              return action ? (
+                <a href={action.href} target="_blank" rel="noopener noreferrer" className="text-xs text-primary underline">
+                  {action.isAgeVerification ? "Verify age" : "Verify account"}
+                </a>
+              ) : null;
+            })()}
             <span className="text-xs text-text-muted">#{connection.priority}</span>
             {connection.globalPriority && (
               <span className="text-xs text-text-muted">Auto: {connection.globalPriority}</span>

@@ -8,6 +8,7 @@ import {
   isValidApiKey,
 } from "../services/auth.js";
 import { handleAntigravityQuotaError, clearAntigravityStrikes } from "../services/antigravityQuota.js";
+import { recordAntigravityVerification, clearAntigravityVerification } from "../services/antigravityVerification.js";
 import { getSettings, getEnabledAgentSkills } from "@/lib/localDb";
 import { getCombos } from "@/lib/db/index.js";
 import { getModelInfo, getComboModels } from "../services/model.js";
@@ -382,6 +383,7 @@ async function handleSingleModelChat(body, modelStr, context, requestedModel = n
         await clearAccountError(credentials.connectionId, credentials, model);
         // "Consecutive" strikes: a success clears the breaker for this pair.
         clearAntigravityStrikes(credentials.connectionId, model);
+        if (provider === "antigravity") await clearAntigravityVerification(credentials.connectionId, credentials.providerSpecificData);
       }
     });
 
@@ -406,11 +408,16 @@ async function handleSingleModelChat(body, modelStr, context, requestedModel = n
       if (quotaResetMs) resetsAtMs = quotaResetMs;
     }
 
+    // A verification challenge (403 VALIDATION_REQUIRED) hits every model of the account, so
+    // the link is kept for the dashboard and the lock is account-wide (model null), not per model.
+    const verificationRequired = provider === "antigravity" && result.verificationRequired === true;
+    if (verificationRequired) await recordAntigravityVerification(credentials.connectionId, result.verificationUrl);
+
     // Exhausted Antigravity model is blocked only in RAM cache until upstream resetAt.
     // Do not persist a modelLock_* for this path.
     const shouldFallback = provider === "antigravity" && quotaResetMs
       ? true
-      : (await markAccountUnavailable(credentials.connectionId, result.status, result.error, provider, model, resetsAtMs)).shouldFallback;
+      : (await markAccountUnavailable(credentials.connectionId, result.status, result.error, provider, verificationRequired ? null : model, resetsAtMs)).shouldFallback;
 
     if (shouldFallback) {
       log.warn("FALLBACK", `⇄ ACC:${credentials.connectionName} UNAVAILABLE (${result.status}) → NEXT ACCOUNT`);
