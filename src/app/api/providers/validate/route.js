@@ -407,6 +407,7 @@ export async function POST(request) {
         case "groq":
         case "xai":
         case "mistral":
+        case "stepfun":
         case "perplexity":
         case "together":
         case "fireworks":

@@ -144,6 +144,13 @@ export const TTS_PROVIDER_CONFIG = {
     hasVoiceIdInput: true,
     voiceSource: "config",
   },
+  "mistral": {
+    hasModelSelector: true,
+    hasBrowseButton: false,
+    hasVoiceIdInput: true,
+    voiceSource: "config",
+    defaultVoiceId: "gb_jane_neutral",
+  },
   "minimax": {
     hasModelSelector: true,
     hasBrowseButton: true,
