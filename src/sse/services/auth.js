@@ -242,6 +242,7 @@ async function selectProviderCredentials(provider, excludeConnectionIds = null, 
       projectId: connection.projectId,
       connectionName: connection.displayName || connection.name || connection.email || connection.id,
       copilotToken: connection.providerSpecificData?.copilotToken,
+      defaultModel: connection.defaultModel || null,
       providerSpecificData: {
         ...(connection.providerSpecificData || {}),
         connectionProxyEnabled: resolvedProxy.connectionProxyEnabled,
