@@ -10,6 +10,17 @@ See [UPGRADE.md](UPGRADE.md) for how the fork is carried forward.
 
 ### Features
 
+#### Antigravity: live hub version, native User-Agent, and 403 verification handling (ported from OmniRoute)
+
+Ported from OmniRoute's Antigravity code (MIT, (c) 2026 Cheaper Inference), reimplemented in JS on 9Router's own executor and DB layer. The lease, 429 engine and timing modules are not ported.
+
+- **Hub version follows Google's release feed** (`open-sse/services/antigravityVersion.js`): newest feed release, cached 6h, 15 min backoff after a failed lookup, never below the floor (2.38.0, was a static 2.33.0). `ANTIGRAVITY_HUB_CLIENT_VERSION=x.y.z` pins it.
+- **User-Agent** is now `antigravity/hub/<ver> (aidev_client; os_type=darwin; arch=arm64; cl=<changelist>)`. `cl=` is sent only for a captured build (2.38.0 = 1036773067; override `ANTIGRAVITY_HUB_CL`); a newer feed version goes out without it rather than with a stale one.
+- **Headers**: no `Accept` (the stream is chosen by `?alt=sse`), `Accept-Encoding: gzip`, `Authorization` last. This reverses the streaming `Accept` that 6b8b7ceb added.
+- **403 VALIDATION_REQUIRED / RESTRICTED_AGE** is told apart from a Terms-of-Service ban (`open-sse/services/antigravityVerification.js`). Google's link is kept on the connection (Google hosts only, masked in logs and the error message), the whole account is parked for 24h, and the Providers page shows a "Verify account" link. A successful request or connection test clears it.
+
+Not changed: the 403 returned for a Terms-of-Service ban still takes the generic 2-minute cooldown.
+
 #### Token Saver: Antislop UI filter and Lite cleanup (both off by default)
 
 Two opt-in toggles on the Token Saver page, gated by the same per-request `x-9router-token-saver: off` opt-out as the other savers.
