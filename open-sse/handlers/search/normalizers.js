@@ -107,6 +107,19 @@ function normalizeTavily(data, _query, _searchType) {
   return { results, totalResults: results.length };
 }
 
+function normalizeDesearch(data) {
+  const now = new Date().toISOString();
+  const items = Array.isArray(data?.data) ? data.data : [];
+  return {
+    results: items.map((item, idx) => makeResult("desearch", {
+      title: item.title,
+      url: item.link,
+      snippet: item.snippet,
+    }, idx, now)),
+    totalResults: null,
+  };
+}
+
 function normalizeTinyfish(data) {
   const now = new Date().toISOString();
   const items = Array.isArray(data?.results) ? data.results : [];
@@ -316,6 +329,7 @@ function normalizeAimlapi(data) {
 const NORMALIZERS = {
   "serper": normalizeSerper,
   "brave-search": normalizeBrave,
+  "desearch": normalizeDesearch,
   "perplexity": normalizePerplexity,
   "exa": normalizeExa,
   "tavily": normalizeTavily,

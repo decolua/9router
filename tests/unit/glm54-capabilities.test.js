@@ -38,6 +38,13 @@ describe("GLM-5.4 capabilities", () => {
     expect(body.thinking?.type).not.toBe("disabled");
   });
 
+  it.each(providers)("%s/glm-5.4 accepts image, video and document input", (provider) => {
+    const caps = getCapabilitiesForModel(provider, "glm-5.4");
+    expect(caps.vision).toBe(true);
+    expect(caps.videoInput).toBe(true);
+    expect(caps.pdf).toBe(true);
+  });
+
   it("does not change the GLM-5 catch-all", () => {
     const caps = getCapabilitiesForModel("glm", "glm-5");
     expect(caps.contextWindow).toBe(200000);

@@ -116,13 +116,14 @@ async function tryDedicatedProvider({ provider, providerConfig, body, credential
     // Providers that set maxRedirects: 0 never let their key follow a redirect.
     const resp = await fetchPublic(url, { ...init, headers: sanitizeHeaders(init.headers), signal: controller.signal }, {
       trustedOrigins: configuredOrigin(providerConfig),
-      ...(Number.isInteger(providerConfig.maxRedirects) ? { maxRedirects: providerConfig.maxRedirects } : {}),
+      maxRedirects: providerConfig.maxRedirects,
     });
     clearTimeout(timer);
     if (!resp.ok) {
       const errText = await resp.text().catch(() => "");
-      log?.error?.("SEARCH", `${provider.id} ${resp.status}: ${errText.slice(0, 200)}`);
-      return { success: false, status: resp.status, error: `${provider.id} returned ${resp.status}: ${errText.slice(0, 200)}` };
+      const detail = (token ? errText.replaceAll(token, "[redacted]") : errText).slice(0, 200);
+      log?.error?.("SEARCH", `${provider.id} ${resp.status}: ${detail}`);
+      return { success: false, status: resp.status, error: `${provider.id} returned ${resp.status}: ${detail}` };
     }
     const data = await resp.json();
     const normalized = normalizeSearchResponse(provider.id, data, params.query, params.searchType);
@@ -156,8 +157,10 @@ async function tryDedicatedProvider({ provider, providerConfig, body, credential
     clearTimeout(timer);
     const isTimeout = err.name === "AbortError";
     const status = isTimeout ? 504 : 502;
-    log?.error?.("SEARCH", `${provider.id} ${isTimeout ? "timeout" : "error"}: ${err.message}`);
-    return { success: false, status, error: `${provider.id} ${isTimeout ? "timeout" : "error"}: ${err.message}` };
+    const detail = token ? err.message.replaceAll(token, "[redacted]") : err.message;
+    const error = `${provider.id} ${isTimeout ? "timeout" : "error"}: ${detail}`;
+    log?.error?.("SEARCH", error);
+    return { success: false, status, error };
   }
 }
 
