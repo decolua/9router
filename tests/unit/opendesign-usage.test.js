@@ -124,6 +124,15 @@ describe("opendesign-go registry usage flags", () => {
     expect(PROVIDERS["opendesign-go"].timeoutMs).toBe(180000);
     expect(PROVIDERS["opendesign-go"].retry).toEqual({ 502: { attempts: 1, delayMs: 2000 } });
   });
+
+  it("lifts the chat lane's OpenRouter-style reasoning alias", () => {
+    // /v1/chat/completions streams thinking as `delta.reasoning`, not
+    // `reasoning_content` (live-probed 2026-12-09 on deepseek-v4.1-flash);
+    // /v1/responses returns native reasoning items. stream.js only lifts the
+    // alias for providers that opt in, so OpenAI-shaped clients get a thinking
+    // block on both wires only with this quirk.
+    expect(PROVIDERS["opendesign-go"].quirks?.reasoningAliasFields).toBe(true);
+  });
 });
 
 describe("getUsageForProvider(opendesign-go)", () => {
