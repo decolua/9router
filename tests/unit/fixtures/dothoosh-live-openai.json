@@ -1,0 +1,923 @@
+{
+  "object": "list",
+  "data": [
+    {
+      "id": "deepseek-flash",
+      "object": "model",
+      "created": 1792062221,
+      "owned_by": "dothoosh",
+      "status": "active",
+      "capabilities": [
+        "prompt-caching",
+        "reasoning",
+        "streaming",
+        "structured-output",
+        "text",
+        "tools"
+      ],
+      "protocols": [
+        {
+          "protocol": "anthropic-messages",
+          "conformance_status": "verified",
+          "conformance_reference": "conformance-reference-v1_MiRTMmrekW0DgpmxFO0a0wwyzOQugo4XqunLRi98LcI",
+          "last_verified_at": "2026-11-24T11:09:22Z",
+          "expires_at": "2026-12-24T11:09:22Z"
+        },
+        {
+          "protocol": "openai-chat-completions",
+          "conformance_status": "verified",
+          "conformance_reference": "conformance-reference-v1_71Sk7ujxPvoOOioGo4TM4X35CzDdIlD2mPugiFi7bHo",
+          "last_verified_at": "2026-11-24T11:09:22Z",
+          "expires_at": "2026-12-24T11:09:22Z"
+        }
+      ],
+      "context_window": 1048576,
+      "max_output_tokens": 393216,
+      "name": "DeepSeek V4.1 Flash",
+      "context_length": 1048576,
+      "architecture": {
+        "modality": "text->text",
+        "input_modalities": [
+          "text"
+        ],
+        "output_modalities": [
+          "text"
+        ]
+      },
+      "top_provider": {
+        "context_length": 1048576,
+        "max_completion_tokens": 393216,
+        "is_moderated": false
+      },
+      "pricing": {
+        "prompt": "0.000000385001",
+        "completion": "0.000001540002",
+        "input_cache_read": "0.000000007702",
+        "request": "0"
+      },
+      "supported_parameters": [
+        "include_reasoning",
+        "max_tokens",
+        "reasoning",
+        "response_format",
+        "structured_outputs",
+        "tool_choice",
+        "tools"
+      ]
+    },
+    {
+      "id": "deepseek-v4-pro",
+      "object": "model",
+      "created": 1792062221,
+      "owned_by": "dothoosh",
+      "status": "active",
+      "capabilities": [
+        "prompt-caching",
+        "reasoning",
+        "streaming",
+        "structured-output",
+        "text",
+        "tools"
+      ],
+      "protocols": [
+        {
+          "protocol": "anthropic-messages",
+          "conformance_status": "verified",
+          "conformance_reference": "conformance-reference-v1_WQWBud7MMJ5wAcANE1xwRFtvAyGz_idtQDc-CuI886E",
+          "last_verified_at": "2026-11-24T11:09:22Z",
+          "expires_at": "2026-12-24T11:09:22Z"
+        },
+        {
+          "protocol": "openai-chat-completions",
+          "conformance_status": "verified",
+          "conformance_reference": "conformance-reference-v1_EzHjp1q3MTmXdh0k0Hevso-tcLsRct_GrJuzyBsyX4o",
+          "last_verified_at": "2026-11-24T11:09:22Z",
+          "expires_at": "2026-12-24T11:09:22Z"
+        }
+      ],
+      "context_window": 1048576,
+      "max_output_tokens": 393216,
+      "name": "DeepSeek V4 Pro",
+      "context_length": 1048576,
+      "architecture": {
+        "modality": "text->text",
+        "input_modalities": [
+          "text"
+        ],
+        "output_modalities": [
+          "text"
+        ]
+      },
+      "top_provider": {
+        "context_length": 1048576,
+        "max_completion_tokens": 393216,
+        "is_moderated": false
+      },
+      "pricing": {
+        "prompt": "0.000001694001",
+        "completion": "0.000005082003",
+        "input_cache_read": "0.000000056468",
+        "request": "0"
+      },
+      "supported_parameters": [
+        "include_reasoning",
+        "max_tokens",
+        "reasoning",
+        "response_format",
+        "structured_outputs",
+        "tool_choice",
+        "tools"
+      ]
+    },
+    {
+      "id": "gemini-3.5-flash-lite",
+      "object": "model",
+      "created": 1792089257,
+      "owned_by": "dothoosh",
+      "status": "active",
+      "capabilities": [
+        "reasoning",
+        "streaming",
+        "structured-output",
+        "text",
+        "tools"
+      ],
+      "protocols": [
+        {
+          "protocol": "openai-chat-completions",
+          "conformance_status": "verified",
+          "conformance_reference": "conformance-reference-v1_1RrMSMQQYTTA8PGtj6jsiyPk50y5vSvfoCMTfcmLEs4",
+          "last_verified_at": "2026-11-24T18:40:59Z",
+          "expires_at": "2026-12-24T18:40:59Z"
+        }
+      ],
+      "context_window": 1048576,
+      "max_output_tokens": 65536,
+      "name": "Gemini 3.5 Flash-Lite",
+      "context_length": 1048576,
+      "architecture": {
+        "modality": "text->text",
+        "input_modalities": [
+          "text"
+        ],
+        "output_modalities": [
+          "text"
+        ]
+      },
+      "top_provider": {
+        "context_length": 1048576,
+        "max_completion_tokens": 65536,
+        "is_moderated": false
+      },
+      "pricing": {
+        "prompt": "0.000000385001",
+        "completion": "0.000003208334",
+        "input_cache_read": "0.0000000385",
+        "request": "0"
+      },
+      "supported_parameters": [
+        "include_reasoning",
+        "max_tokens",
+        "reasoning",
+        "response_format",
+        "structured_outputs",
+        "tool_choice",
+        "tools"
+      ]
+    },
+    {
+      "id": "gemini-3.8-flash",
+      "object": "model",
+      "created": 1792089257,
+      "owned_by": "dothoosh",
+      "status": "active",
+      "capabilities": [
+        "reasoning",
+        "streaming",
+        "structured-output",
+        "text",
+        "tools"
+      ],
+      "protocols": [
+        {
+          "protocol": "openai-chat-completions",
+          "conformance_status": "verified",
+          "conformance_reference": "conformance-reference-v1_q7YMlEihUBaJpErORT-PmYOj_NlxeujiJNTxjPKzOaI",
+          "last_verified_at": "2026-11-24T18:40:59Z",
+          "expires_at": "2026-12-24T18:40:59Z"
+        }
+      ],
+      "context_window": 1048576,
+      "max_output_tokens": 65536,
+      "name": "Gemini 3.8 Flash",
+      "context_length": 1048576,
+      "architecture": {
+        "modality": "text->text",
+        "input_modalities": [
+          "text"
+        ],
+        "output_modalities": [
+          "text"
+        ]
+      },
+      "top_provider": {
+        "context_length": 1048576,
+        "max_completion_tokens": 65536,
+        "is_moderated": false
+      },
+      "pricing": {
+        "prompt": "0.000000962502",
+        "completion": "0.000004812503",
+        "input_cache_read": "0.000000096251",
+        "request": "0"
+      },
+      "supported_parameters": [
+        "include_reasoning",
+        "max_tokens",
+        "reasoning",
+        "response_format",
+        "structured_outputs",
+        "tool_choice",
+        "tools"
+      ]
+    },
+    {
+      "id": "gpt-6-astra",
+      "object": "model",
+      "created": 1787853604,
+      "owned_by": "dothoosh",
+      "status": "active",
+      "capabilities": [
+        "prompt-caching",
+        "reasoning",
+        "streaming",
+        "structured-output",
+        "text"
+      ],
+      "protocols": [
+        {
+          "protocol": "openai-chat-completions",
+          "conformance_status": "verified",
+          "conformance_reference": "conformance-reference-v1_7ntDyGGSV0DV80FfXZXrti4kTGjT5dvNv3TucUvoL9A",
+          "last_verified_at": "2026-11-24T13:55:00Z",
+          "expires_at": "2026-12-24T13:55:00Z"
+        },
+        {
+          "protocol": "openai-responses",
+          "conformance_status": "verified",
+          "conformance_reference": "conformance-reference-v1_jGRDp-4xxyqt0txYEfspUxmYFEzr3KNpsKJitrvKy14",
+          "last_verified_at": "2026-11-24T13:55:00Z",
+          "expires_at": "2026-12-24T13:55:00Z",
+          "capabilities": [
+            "prompt-caching",
+            "reasoning",
+            "streaming",
+            "structured-output",
+            "text",
+            "tools"
+          ]
+        }
+      ],
+      "context_window": 1050000,
+      "max_output_tokens": 128000,
+      "name": "GPT-6 Astra",
+      "context_length": 1050000,
+      "architecture": {
+        "modality": "text->text",
+        "input_modalities": [
+          "text"
+        ],
+        "output_modalities": [
+          "text"
+        ]
+      },
+      "top_provider": {
+        "context_length": 1050000,
+        "max_completion_tokens": 128000,
+        "is_moderated": false
+      },
+      "pricing": {
+        "prompt": "0.000012833334",
+        "completion": "0.000064166669",
+        "input_cache_read": "0.000001283334",
+        "input_cache_write": "0.000016041668",
+        "request": "0"
+      },
+      "pricing_tiers": [
+        {
+          "above_input_tokens": 272000,
+          "prompt": "0.000025666668",
+          "completion": "0.000096250003",
+          "input_cache_read": "0.000002566667",
+          "input_cache_write": "0.000032083336"
+        }
+      ],
+      "supported_parameters": [
+        "include_reasoning",
+        "max_tokens",
+        "reasoning",
+        "response_format",
+        "structured_outputs"
+      ]
+    },
+    {
+      "id": "gpt-6-luna",
+      "object": "model",
+      "created": 1789406102,
+      "owned_by": "dothoosh",
+      "status": "active",
+      "capabilities": [
+        "prompt-caching",
+        "reasoning",
+        "streaming",
+        "structured-output",
+        "text"
+      ],
+      "protocols": [
+        {
+          "protocol": "openai-chat-completions",
+          "conformance_status": "verified",
+          "conformance_reference": "conformance-reference-v1_3ef1IxLOyjA1mayDSoNSKjdzdozHPsOF-HQ5iH_1tdw",
+          "last_verified_at": "2026-11-24T13:55:00Z",
+          "expires_at": "2026-12-24T13:55:00Z"
+        },
+        {
+          "protocol": "openai-responses",
+          "conformance_status": "verified",
+          "conformance_reference": "conformance-reference-v1_tsovAfRi3eDzC4yNI0wFm8Lgp7ysTPUzdvtfkzG2ifA",
+          "last_verified_at": "2026-11-24T13:55:00Z",
+          "expires_at": "2026-12-24T13:55:00Z",
+          "capabilities": [
+            "prompt-caching",
+            "reasoning",
+            "streaming",
+            "structured-output",
+            "text",
+            "tools"
+          ]
+        }
+      ],
+      "context_window": 1050000,
+      "max_output_tokens": 128000,
+      "name": "GPT-6 Luna",
+      "context_length": 1050000,
+      "architecture": {
+        "modality": "text->text",
+        "input_modalities": [
+          "text"
+        ],
+        "output_modalities": [
+          "text"
+        ]
+      },
+      "top_provider": {
+        "context_length": 1050000,
+        "max_completion_tokens": 128000,
+        "is_moderated": false
+      },
+      "pricing": {
+        "prompt": "0.000000128336",
+        "completion": "0.000000641667",
+        "input_cache_read": "0.000000012835",
+        "input_cache_write": "0.000000160418",
+        "request": "0"
+      },
+      "pricing_tiers": [
+        {
+          "above_input_tokens": 272000,
+          "prompt": "0.000000256669",
+          "completion": "0.000000962502",
+          "input_cache_read": "0.000000025669",
+          "input_cache_write": "0.000000320835"
+        }
+      ],
+      "supported_parameters": [
+        "include_reasoning",
+        "max_tokens",
+        "reasoning",
+        "response_format",
+        "structured_outputs"
+      ]
+    },
+    {
+      "id": "gpt-6.1-sol",
+      "object": "model",
+      "created": 1790552874,
+      "owned_by": "dothoosh",
+      "status": "active",
+      "capabilities": [
+        "prompt-caching",
+        "reasoning",
+        "streaming",
+        "structured-output",
+        "text"
+      ],
+      "protocols": [
+        {
+          "protocol": "openai-chat-completions",
+          "conformance_status": "verified",
+          "conformance_reference": "conformance-reference-v1_p-82tq0bEzqEr3Oozw9X33X3JO7akkoYlEHz9hlA9m0",
+          "last_verified_at": "2026-11-24T13:55:00Z",
+          "expires_at": "2026-12-24T13:55:00Z"
+        },
+        {
+          "protocol": "openai-responses",
+          "conformance_status": "verified",
+          "conformance_reference": "conformance-reference-v1_jr2wzu_xyibsL5NjtxIYw8sRxrBJ7rPzQQI5ORjXnHc",
+          "last_verified_at": "2026-11-24T13:55:00Z",
+          "expires_at": "2026-12-24T13:55:00Z",
+          "capabilities": [
+            "prompt-caching",
+            "reasoning",
+            "streaming",
+            "structured-output",
+            "text",
+            "tools"
+          ]
+        }
+      ],
+      "context_window": 1050000,
+      "max_output_tokens": 128000,
+      "name": "GPT-6.1 Sol",
+      "context_length": 1050000,
+      "architecture": {
+        "modality": "text->text",
+        "input_modalities": [
+          "text"
+        ],
+        "output_modalities": [
+          "text"
+        ]
+      },
+      "top_provider": {
+        "context_length": 1050000,
+        "max_completion_tokens": 128000,
+        "is_moderated": false
+      },
+      "pricing": {
+        "prompt": "0.000002566667",
+        "completion": "0.000012833334",
+        "input_cache_read": "0.000000128336",
+        "input_cache_write": "0.000003208334",
+        "request": "0"
+      },
+      "pricing_tiers": [
+        {
+          "above_input_tokens": 272000,
+          "prompt": "0.000005133335",
+          "completion": "0.000019250003",
+          "input_cache_read": "0.000000256669",
+          "input_cache_write": "0.000006416669"
+        }
+      ],
+      "supported_parameters": [
+        "include_reasoning",
+        "max_tokens",
+        "reasoning",
+        "response_format",
+        "structured_outputs"
+      ]
+    },
+    {
+      "id": "gpt-6.1-terra",
+      "object": "model",
+      "created": 1791908780,
+      "owned_by": "dothoosh",
+      "status": "active",
+      "capabilities": [
+        "prompt-caching",
+        "reasoning",
+        "streaming",
+        "structured-output",
+        "text",
+        "tools"
+      ],
+      "protocols": [
+        {
+          "protocol": "openai-responses",
+          "conformance_status": "verified",
+          "conformance_reference": "conformance-reference-v1_yjlc4zrZZjdB31FfpQl6Laa0SqygBnRho_oes7t5iiQ",
+          "last_verified_at": "2026-12-08T10:41:00Z",
+          "expires_at": "2027-01-07T10:41:00Z"
+        }
+      ],
+      "context_window": 1050000,
+      "max_output_tokens": 128000,
+      "name": "GPT-6.1 Terra",
+      "context_length": 1050000,
+      "architecture": {
+        "modality": "text->text",
+        "input_modalities": [
+          "text"
+        ],
+        "output_modalities": [
+          "text"
+        ]
+      },
+      "top_provider": {
+        "context_length": 1050000,
+        "max_completion_tokens": 128000,
+        "is_moderated": false
+      },
+      "pricing": {
+        "prompt": "0.000001283334",
+        "completion": "0.000006416669",
+        "input_cache_read": "0.00000006417",
+        "input_cache_write": "0.000001604169",
+        "request": "0"
+      },
+      "pricing_tiers": [
+        {
+          "above_input_tokens": 272000,
+          "prompt": "0.000002566667",
+          "completion": "0.000009625003",
+          "input_cache_read": "0.000000128336",
+          "input_cache_write": "0.000003208334"
+        }
+      ],
+      "supported_parameters": [
+        "include_reasoning",
+        "max_tokens",
+        "reasoning",
+        "response_format",
+        "structured_outputs",
+        "tool_choice",
+        "tools"
+      ]
+    },
+    {
+      "id": "gpt-6.2-astra",
+      "object": "model",
+      "created": 1793430042,
+      "owned_by": "dothoosh",
+      "status": "active",
+      "capabilities": [
+        "prompt-caching",
+        "reasoning",
+        "streaming",
+        "structured-output",
+        "text",
+        "tools"
+      ],
+      "protocols": [
+        {
+          "protocol": "openai-chat-completions",
+          "conformance_status": "verified",
+          "conformance_reference": "conformance-reference-v1_A6baAJLTU0N0k-QnQiJUgErmg1fqIZHhPRb9QYwumB8",
+          "last_verified_at": "2026-12-08T10:40:59Z",
+          "expires_at": "2027-01-07T10:40:59Z"
+        },
+        {
+          "protocol": "openai-responses",
+          "conformance_status": "verified",
+          "conformance_reference": "conformance-reference-v1_3qC6Iq9fkEAdH4rBdgQ75NsHzL_chKTALwjg_eO1PTk",
+          "last_verified_at": "2026-12-08T10:40:59Z",
+          "expires_at": "2027-01-07T10:40:59Z"
+        }
+      ],
+      "context_window": 1050000,
+      "max_output_tokens": 128000,
+      "name": "GPT-6.2 Astra",
+      "context_length": 1050000,
+      "architecture": {
+        "modality": "text->text",
+        "input_modalities": [
+          "text"
+        ],
+        "output_modalities": [
+          "text"
+        ]
+      },
+      "top_provider": {
+        "context_length": 1050000,
+        "max_completion_tokens": 128000,
+        "is_moderated": false
+      },
+      "pricing": {
+        "prompt": "0.00001026667",
+        "completion": "0.000051333336",
+        "input_cache_read": "0.000000513334",
+        "input_cache_write": "0.000012833334",
+        "request": "0"
+      },
+      "pricing_tiers": [
+        {
+          "above_input_tokens": 272000,
+          "prompt": "0.000020533336",
+          "completion": "0.000077",
+          "input_cache_read": "0.000001026668",
+          "input_cache_write": "0.000025666668"
+        }
+      ],
+      "supported_parameters": [
+        "include_reasoning",
+        "max_tokens",
+        "reasoning",
+        "response_format",
+        "structured_outputs",
+        "tool_choice",
+        "tools"
+      ]
+    },
+    {
+      "id": "gpt-6.2-sol",
+      "object": "model",
+      "created": 1793642820,
+      "owned_by": "dothoosh",
+      "status": "active",
+      "capabilities": [
+        "prompt-caching",
+        "reasoning",
+        "streaming",
+        "structured-output",
+        "text",
+        "tools"
+      ],
+      "protocols": [
+        {
+          "protocol": "openai-chat-completions",
+          "conformance_status": "verified",
+          "conformance_reference": "conformance-reference-v1__9uzvFI8i9VeWLxP5NF6ru-FcPp3PMRib9LjmQCYwYM",
+          "last_verified_at": "2026-12-08T10:41:00Z",
+          "expires_at": "2027-01-07T10:41:00Z"
+        },
+        {
+          "protocol": "openai-responses",
+          "conformance_status": "verified",
+          "conformance_reference": "conformance-reference-v1_agFQTSQ-jbQ6nxe6_ubUNn5qNi18ZPIjQ-uvpA5d5bg",
+          "last_verified_at": "2026-12-08T10:41:00Z",
+          "expires_at": "2027-01-07T10:41:00Z"
+        }
+      ],
+      "context_window": 1050000,
+      "max_output_tokens": 128000,
+      "name": "GPT-6.2 Sol",
+      "context_length": 1050000,
+      "architecture": {
+        "modality": "text->text",
+        "input_modalities": [
+          "text"
+        ],
+        "output_modalities": [
+          "text"
+        ]
+      },
+      "top_provider": {
+        "context_length": 1050000,
+        "max_completion_tokens": 128000,
+        "is_moderated": false
+      },
+      "pricing": {
+        "prompt": "0.000002566667",
+        "completion": "0.000012833334",
+        "input_cache_read": "0.000000128336",
+        "input_cache_write": "0.000003208334",
+        "request": "0"
+      },
+      "pricing_tiers": [
+        {
+          "above_input_tokens": 272000,
+          "prompt": "0.000005133335",
+          "completion": "0.000019250003",
+          "input_cache_read": "0.000000256669",
+          "input_cache_write": "0.000006416669"
+        }
+      ],
+      "supported_parameters": [
+        "include_reasoning",
+        "max_tokens",
+        "reasoning",
+        "response_format",
+        "structured_outputs",
+        "tool_choice",
+        "tools"
+      ]
+    },
+    {
+      "id": "kimi-k2.6",
+      "object": "model",
+      "created": 1796720795,
+      "owned_by": "dothoosh",
+      "status": "active",
+      "capabilities": [
+        "prompt-caching",
+        "reasoning",
+        "streaming",
+        "structured-output",
+        "text",
+        "tools"
+      ],
+      "protocols": [
+        {
+          "protocol": "openai-chat-completions",
+          "conformance_status": "verified",
+          "conformance_reference": "conformance-reference-v1_dLtAZjYSqx8s8A46ya_BSNQYuUq1CwV5MOZBrxhfM7o",
+          "last_verified_at": "2026-11-24T13:55:01Z",
+          "expires_at": "2026-12-24T13:55:01Z"
+        }
+      ],
+      "context_window": 262144,
+      "name": "Kimi K2.6",
+      "context_length": 262144,
+      "architecture": {
+        "modality": "text->text",
+        "input_modalities": [
+          "text"
+        ],
+        "output_modalities": [
+          "text"
+        ]
+      },
+      "top_provider": {
+        "context_length": 262144,
+        "max_completion_tokens": null,
+        "is_moderated": false
+      },
+      "pricing": {
+        "prompt": "0.000001219167",
+        "completion": "0.000005133335",
+        "input_cache_read": "0.000000205334",
+        "request": "0"
+      },
+      "supported_parameters": [
+        "include_reasoning",
+        "max_tokens",
+        "reasoning",
+        "response_format",
+        "structured_outputs",
+        "tool_choice",
+        "tools"
+      ]
+    },
+    {
+      "id": "kimi-k2.7-code",
+      "object": "model",
+      "created": 1796720795,
+      "owned_by": "dothoosh",
+      "status": "active",
+      "capabilities": [
+        "prompt-caching",
+        "reasoning",
+        "streaming",
+        "structured-output",
+        "text",
+        "tools"
+      ],
+      "protocols": [
+        {
+          "protocol": "openai-chat-completions",
+          "conformance_status": "verified",
+          "conformance_reference": "conformance-reference-v1_qzECz5GtRoZ-jPZAISj2hpW24H_VEOWlkEMRU18DIM8",
+          "last_verified_at": "2026-11-24T13:55:01Z",
+          "expires_at": "2026-12-24T13:55:01Z"
+        }
+      ],
+      "context_window": 262144,
+      "name": "Kimi K2.7 Code",
+      "context_length": 262144,
+      "architecture": {
+        "modality": "text->text",
+        "input_modalities": [
+          "text"
+        ],
+        "output_modalities": [
+          "text"
+        ]
+      },
+      "top_provider": {
+        "context_length": 262144,
+        "max_completion_tokens": null,
+        "is_moderated": false
+      },
+      "pricing": {
+        "prompt": "0.000001219167",
+        "completion": "0.000005133335",
+        "input_cache_read": "0.000000243834",
+        "request": "0"
+      },
+      "supported_parameters": [
+        "include_reasoning",
+        "max_tokens",
+        "reasoning",
+        "response_format",
+        "structured_outputs",
+        "tool_choice",
+        "tools"
+      ]
+    },
+    {
+      "id": "kimi-k3",
+      "object": "model",
+      "created": 1796720795,
+      "owned_by": "dothoosh",
+      "status": "active",
+      "capabilities": [
+        "prompt-caching",
+        "reasoning",
+        "streaming",
+        "structured-output",
+        "text",
+        "tools"
+      ],
+      "protocols": [
+        {
+          "protocol": "openai-chat-completions",
+          "conformance_status": "verified",
+          "conformance_reference": "conformance-reference-v1_GRyS9N7i8Qe84PAWL7-KKo-1aWAHa94JRYypw-w3Mgs",
+          "last_verified_at": "2026-11-28T14:53:05Z",
+          "expires_at": "2026-12-28T14:53:05Z"
+        }
+      ],
+      "context_window": 1048576,
+      "name": "Kimi K3",
+      "context_length": 1048576,
+      "architecture": {
+        "modality": "text->text",
+        "input_modalities": [
+          "text"
+        ],
+        "output_modalities": [
+          "text"
+        ]
+      },
+      "top_provider": {
+        "context_length": 1048576,
+        "max_completion_tokens": null,
+        "is_moderated": false
+      },
+      "pricing": {
+        "prompt": "0.000003850001",
+        "completion": "0.000019250003",
+        "input_cache_read": "0.000000385001",
+        "request": "0"
+      },
+      "supported_parameters": [
+        "include_reasoning",
+        "max_tokens",
+        "reasoning",
+        "response_format",
+        "structured_outputs",
+        "tool_choice",
+        "tools"
+      ]
+    },
+    {
+      "id": "kimi-k3.1-pro",
+      "object": "model",
+      "created": 1796720795,
+      "owned_by": "dothoosh",
+      "status": "active",
+      "capabilities": [
+        "prompt-caching",
+        "reasoning",
+        "streaming",
+        "structured-output",
+        "text",
+        "tools"
+      ],
+      "protocols": [
+        {
+          "protocol": "openai-chat-completions",
+          "conformance_status": "verified",
+          "conformance_reference": "conformance-reference-v1_3YNOweU6grUp_UyqcSaCohWLl08ynw5QEQycp1bDDOk",
+          "last_verified_at": "2026-11-20T20:48:27Z",
+          "expires_at": "2026-12-20T20:48:27Z"
+        }
+      ],
+      "context_window": 1048576,
+      "name": "Kimi K3.1 Pro",
+      "context_length": 1048576,
+      "architecture": {
+        "modality": "text->text",
+        "input_modalities": [
+          "text"
+        ],
+        "output_modalities": [
+          "text"
+        ]
+      },
+      "top_provider": {
+        "context_length": 1048576,
+        "max_completion_tokens": null,
+        "is_moderated": false
+      },
+      "pricing": {
+        "prompt": "0.000002566667",
+        "completion": "0.000012833334",
+        "input_cache_read": "0.000000256669",
+        "request": "0"
+      },
+      "supported_parameters": [
+        "include_reasoning",
+        "max_tokens",
+        "reasoning",
+        "response_format",
+        "structured_outputs",
+        "tool_choice",
+        "tools"
+      ]
+    }
+  ],
+  "catalog_version": "sha256:DMi6edCEqHEtxtGntZzC7dkkmqZj3w-tBbRTmlJS8c8",
+  "pricing_version": "public-v1789"
+}

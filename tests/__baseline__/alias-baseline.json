@@ -141,7 +141,9 @@
     "qc": "qwencloud",
     "qctp": "qwencloud",
     "qwencloud": "qwencloud",
-    "qwen-cloud": "qwencloud"
+    "qwen-cloud": "qwencloud",
+    "dh": "dothoosh",
+    "dothoosh": "dothoosh"
   },
   "idToAlias": {
     "agnes": "agnes",
@@ -188,6 +190,7 @@
     "deepseek": "deepseek",
     "deepseek-web": "deepseek-web",
     "desearch": "desearch",
+    "dothoosh": "dothoosh",
     "edge-tts": "edge-tts",
     "elevenlabs": "el",
     "exa": "exa",
