@@ -66,6 +66,91 @@ function comboSeatCapabilities(seat) {
   return getCapabilitiesForModel(ALIAS_TO_PROVIDER_ID[alias] || alias, model);
 }
 
+// List prices for a model as OpenRouter-style per-token strings, so OpenAI-compatible
+// clients can price requests through this gateway (Hermes, for one, only warms or
+// compacts against the prompt cache when it can price a cache read and write; with
+// no price it treats the route as unpriceable). 9router already keeps the price
+// table it bills usage with (user overrides, the daily models.dev sync, then the
+// static table); this publishes the same numbers. Rates there are USD per 1M tokens.
+const PER_TOKEN = 1_000_000;
+
+function toTokenRate(perMillion) {
+  const n = Number(perMillion);
+  if (!Number.isFinite(n) || n < 0) return null;
+  return String(Number((n / PER_TOKEN).toPrecision(12)));
+}
+
+function toPublishedPricing(pricing) {
+  if (!pricing || typeof pricing !== "object") return null;
+  const prompt = toTokenRate(pricing.input);
+  const completion = toTokenRate(pricing.output);
+  if (prompt === null || completion === null) return null;
+  const published = { prompt, completion };
+  const cacheRead = toTokenRate(pricing.cached);
+  const cacheWrite = toTokenRate(pricing.cache_creation);
+  if (cacheRead !== null) published.input_cache_read = cacheRead;
+  if (cacheWrite !== null) published.input_cache_write = cacheWrite;
+  return published;
+}
+
+// The billing resolver (user overrides + synced list prices), falling back to the
+// static table when the DB layer is unavailable (tests, first boot).
+async function loadPricingResolver() {
+  const { getPricingForModel: staticPricing } = await import("open-sse/providers/pricing.js");
+  let dbPricing = null;
+  try {
+    ({ getPricingForModel: dbPricing } = await import("@/lib/db/repos/pricingRepo.js"));
+  } catch {
+    dbPricing = null;
+  }
+  return async (providerId, model) => {
+    if (dbPricing) {
+      try {
+        const found = await dbPricing(providerId, model);
+        if (found) return found;
+      } catch {
+        // fall through to the static table
+      }
+    }
+    return staticPricing(providerId, model);
+  };
+}
+
+function parseSeat(seat) {
+  const slash = seat.indexOf("/");
+  if (slash <= 0) return null;
+  const alias = seat.slice(0, slash);
+  const model = seat.slice(slash + 1).replace(/\([^()]+\)\s*$/, "").trim();
+  return { providerId: ALIAS_TO_PROVIDER_ID[alias] || alias, model };
+}
+
+// A combo is billed at the seat that serves it, which is the first one unless it
+// fails over, so its published price is the first seat that has one.
+async function comboPricing(combo, combosByName, pricingFor, visiting = new Set()) {
+  const name = typeof combo?.name === "string" ? combo.name : null;
+  if (name) {
+    if (visiting.has(name)) return null;
+    visiting.add(name);
+  }
+  try {
+    for (const seat of Array.isArray(combo?.models) ? combo.models : []) {
+      if (typeof seat !== "string") continue;
+      const parsed = parseSeat(seat);
+      if (!parsed) {
+        const nested = combosByName.get(seat);
+        const nestedPricing = nested ? await comboPricing(nested, combosByName, pricingFor, visiting) : null;
+        if (nestedPricing) return nestedPricing;
+        continue;
+      }
+      const published = toPublishedPricing(await pricingFor(parsed.providerId, parsed.model));
+      if (published) return published;
+    }
+    return null;
+  } finally {
+    if (name) visiting.delete(name);
+  }
+}
+
 // Per-provider live model resolvers. Each receives a connection record and
 // returns { models: [{ id, name? }, ...] } | null on failure.
 // Adding a provider here makes /v1/models prefer the live catalog for it.
@@ -432,6 +517,7 @@ export async function buildModelsList(kindFilter, options = {}) {
 
   // Lookup map so aggregateComboCapabilities can recursively resolve nested combos
   const comboByName = Object.fromEntries(combos.map((c) => [c.name, c.models]));
+  const pricingFor = await loadPricingResolver();
 
   // Combos first (filtered by kind). Web combos expose `kind` so AI knows search vs fetch.
   for (const combo of combos) {
@@ -453,6 +539,8 @@ export async function buildModelsList(kindFilter, options = {}) {
       const { contextWindow, maxOutput } = comboSeatLimits(combo, combosByName);
       if (Number.isFinite(contextWindow)) entry.context_length = contextWindow;
       if (Number.isFinite(maxOutput)) entry.max_completion_tokens = maxOutput;
+      const pricing = await comboPricing(combo, combosByName, pricingFor);
+      if (pricing) entry.pricing = pricing;
     }
     models.push(entry);
   }
@@ -665,6 +753,8 @@ export async function buildModelsList(kindFilter, options = {}) {
           // per-model table. Omitted when the model has no reasoning.
           const thinkingLevels = getThinkingLevels(providerId, modelId);
           if (Array.isArray(thinkingLevels) && thinkingLevels.length > 0) model.thinking_levels = thinkingLevels;
+          const pricing = toPublishedPricing(await pricingFor(providerId, modelId));
+          if (pricing) model.pricing = pricing;
         }
         models.push(model);
       }
