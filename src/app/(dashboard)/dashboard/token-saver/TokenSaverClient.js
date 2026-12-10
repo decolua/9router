@@ -582,7 +582,7 @@ export default function TokenSaverClient() {
                   return (
                     <div
                       key={extra}
-                      className="flex items-center gap-1.5 text-xs px-2 py-1 rounded border border-success/40 bg-success/5 text-text"
+                      className="flex items-center gap-1.5 text-xs px-2 py-1 rounded border border-success/40 bg-success/5 text-text-main"
                       title={extraTitle}
                     >
                       <Toggle
@@ -684,10 +684,12 @@ export default function TokenSaverClient() {
                   {visibleCavemanLevels.map((lvl) => (
                     <button
                       key={lvl.id}
+                      type="button"
+                      aria-pressed={cavemanLevel === lvl.id}
                       onClick={() => handleCavemanLevel(lvl.id)}
-                      className={`px-3 py-1.5 rounded text-xs font-medium border transition-colors ${
+                      className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
                         cavemanLevel === lvl.id
-                          ? "bg-primary text-white border-primary"
+                          ? "bg-primary/10 text-primary border-primary/40"
                           : "bg-transparent border-border text-text-muted hover:bg-surface-2"
                       }`}
                       title={lvl.desc}
@@ -735,10 +737,12 @@ export default function TokenSaverClient() {
                   {PONYTAIL_LEVELS.map((lvl) => (
                     <button
                       key={lvl.id}
+                      type="button"
+                      aria-pressed={ponytailLevel === lvl.id}
                       onClick={() => handlePonytailLevel(lvl.id)}
-                      className={`px-3 py-1.5 rounded text-xs font-medium border transition-colors ${
+                      className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
                         ponytailLevel === lvl.id
-                          ? "bg-primary text-white border-primary"
+                          ? "bg-primary/10 text-primary border-primary/40"
                           : "bg-transparent border-border text-text-muted hover:bg-surface-2"
                       }`}
                       title={lvl.desc}

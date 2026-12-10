@@ -99,10 +99,19 @@ export default function SmartPolicyModal({
             return (
               <div
                 key={p.id}
+                role="radio"
+                aria-checked={isSelected}
+                tabIndex={0}
                 onClick={() => setSelectedPolicy(p.id)}
-                className={`relative flex flex-col rounded-xl border p-3 cursor-pointer transition-all ${
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    setSelectedPolicy(p.id);
+                  }
+                }}
+                className={`relative flex flex-col rounded-[14px] border p-3 cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
                   isSelected
-                    ? "border-primary bg-primary/[0.04] shadow-sm"
+                    ? "border-brand-500 bg-brand-500/5"
                     : "border-border/60 hover:border-border hover:bg-black/[0.01] dark:hover:bg-white/[0.01]"
                 }`}
               >
@@ -111,11 +120,11 @@ export default function SmartPolicyModal({
                     <span
                       className={`size-4 rounded-full border flex items-center justify-center shrink-0 transition-all ${
                         isSelected
-                          ? "border-primary bg-primary text-white"
+                          ? "border-brand-500 bg-brand-500/10 text-primary"
                           : "border-border-subtle bg-surface"
                       }`}
                     >
-                      {isSelected && <span className="size-1.5 rounded-full bg-white" />}
+                      {isSelected && <span className="size-1.5 rounded-full bg-brand-500" />}
                     </span>
                     <span className="size-5 rounded flex items-center justify-center shrink-0 text-text-muted">
                       <span className="material-symbols-outlined text-[15px] leading-none select-none inline-block">
@@ -126,7 +135,7 @@ export default function SmartPolicyModal({
                       {p.title}
                     </span>
                     {p.recommended && (
-                      <span className="text-[10px] uppercase tracking-wide font-semibold text-primary bg-primary/10 px-1.5 py-0.5 rounded">
+                      <span className="text-[10px] uppercase tracking-wide font-semibold text-primary bg-brand-500/10 px-1.5 py-0.5 rounded">
                         Recommended
                       </span>
                     )}
@@ -153,6 +162,7 @@ export default function SmartPolicyModal({
 
                     <input
                       type="range"
+                      aria-label="Switch confidence threshold"
                       min="50"
                       max="95"
                       step="1"
@@ -170,7 +180,7 @@ export default function SmartPolicyModal({
                           onClick={() => setThreshold(pct)}
                           className={`px-2 py-0.5 rounded text-[11px] font-mono transition-colors ${
                             threshold === pct
-                              ? "bg-primary text-white font-semibold"
+                              ? "bg-brand-500/10 text-primary font-semibold"
                               : "bg-black/5 dark:bg-white/5 text-text-muted hover:text-text-main"
                           }`}
                         >
@@ -186,7 +196,7 @@ export default function SmartPolicyModal({
         </div>
 
         {/* Prompt Cache Benefit Callout */}
-        <div className="rounded-xl border border-primary/20 bg-primary/[0.03] p-3 text-xs flex items-start gap-2.5">
+        <div className="rounded-xl border border-brand-500/20 bg-brand-500/[0.03] p-3 text-xs flex items-start gap-2.5">
           <span className="material-symbols-outlined text-primary text-[18px] shrink-0 mt-0.5">
             bolt
           </span>

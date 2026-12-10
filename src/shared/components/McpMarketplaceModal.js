@@ -182,7 +182,7 @@ export default function McpMarketplaceModal({ isOpen, onClose, onAdd, addedNames
                           ? "bg-green-500/10 text-green-600 cursor-default"
                           : expanded
                           ? "bg-surface border border-border text-text-muted hover:bg-black/5"
-                          : "bg-primary/10 border border-primary/40 text-primary hover:bg-primary/20"
+                          : "bg-brand-500/10 border border-brand-500/40 text-primary hover:bg-brand-500/20"
                       }`}
                     >
                       {added ? "Added" : expanded ? "Cancel" : "+ Add"}
@@ -234,7 +234,7 @@ export default function McpMarketplaceModal({ isOpen, onClose, onAdd, addedNames
                       )}
                       <button
                         onClick={() => confirmAdd(s)}
-                        className="self-end px-2 py-1 rounded text-[10px] font-medium bg-primary text-white hover:bg-primary/90"
+                        className="self-end px-2 py-1 rounded text-[10px] font-medium bg-[#e56a4a] text-white hover:bg-[#c24a2f]"
                       >
                         ✓ Confirm Add
                       </button>

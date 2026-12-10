@@ -3,12 +3,14 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { initRuntimeI18n, reloadTranslations } from "./runtime";
+import { getPreferredLocale } from "./preference";
 
 export function RuntimeI18nProvider({ children }) {
   const pathname = usePathname();
 
   useEffect(() => {
     initRuntimeI18n();
+    document.documentElement.lang = getPreferredLocale();
   }, []);
 
   // Re-process DOM when route changes

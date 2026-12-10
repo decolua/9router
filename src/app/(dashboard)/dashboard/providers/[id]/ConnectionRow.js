@@ -264,6 +264,10 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
             <div>
               <button
                 ref={proxyBtnRef}
+                type="button"
+                aria-expanded={showProxyDropdown}
+                aria-haspopup="menu"
+                aria-controls="row-proxy-menu"
                 onClick={toggleProxyDropdown}
                 className={`flex w-full flex-col items-center rounded px-2 py-1 transition-colors hover:bg-black/5 dark:hover:bg-white/5 ${hasAnyProxy ? "text-primary" : "text-text-muted hover:text-primary"}`}
                 disabled={updatingProxy}
@@ -277,9 +281,13 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
                 <div
                   ref={proxyDropdownRef}
                   style={proxyDropdownStyle}
-                  className="z-50 max-w-[78vw] min-w-[160px] overflow-y-auto rounded-lg border border-border bg-bg py-1 shadow-lg"
+                  id="row-proxy-menu"
+                  role="menu"
+                  className="z-50 max-w-[78vw] min-w-[160px] overflow-y-auto rounded-[16px] lg-menu p-1.5"
                 >
                   <button
+                    type="button"
+                    role="menuitem"
                     onClick={() => handleSelectProxy("__none__")}
                     className={`w-full text-left px-3 py-1.5 text-sm hover:bg-black/5 dark:hover:bg-white/5 ${!boundProxyPoolId ? "text-primary font-medium" : "text-text-main"}`}
                   >
