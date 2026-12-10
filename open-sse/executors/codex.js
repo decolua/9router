@@ -19,8 +19,10 @@ const CODEX_SSE_RETRY_PATTERNS = ["server_is_overloaded", "service_unavailable_e
 const CODEX_SSE_ACCOUNT_FALLBACK_PATTERNS = ["selected model is at capacity", "model_at_capacity"];
 // Handshake events carry no generated output. Holding them keeps the downstream response
 // uncommitted so an overload rejection inside the 200 stream can fail over to another account.
+// Codex sends `response.metadata` (moderation metadata) between response.in_progress and an
+// in-stream server_is_overloaded error; treating it as output committed an empty 200.
 const CODEX_SSE_HANDSHAKE_EVENT_TYPES = new Set([
-  "response.created", "response.in_progress", "codex.rate_limits", "codex.response.metadata",
+  "response.created", "response.in_progress", "response.metadata", "codex.rate_limits", "codex.response.metadata",
 ]);
 const CODEX_SSE_BOOTSTRAP_MAX_EVENTS = 16;
 const CODEX_SSE_USER_OUTPUT_PATTERNS = [
@@ -357,14 +359,16 @@ export class CodexExecutor extends BaseExecutor {
     // Reuses 503 retry config — same semantic: upstream temporarily unavailable
     const retryConfig = { ...DEFAULT_RETRY_CONFIG, ...this.config.retry };
     const { attempts, delayMs } = resolveRetryEntry(retryConfig[503]);
-    // A single eligible account has nothing to fail over to: release the first event at once.
-    // With several accounts, hold the handshake to catch an in-stream overload before commit.
+    // The handshake is always held so an in-stream overload is seen before the stream commits.
+    // With several accounts it fails over at once. With one eligible account (often the last one
+    // left after the others failed over on the same overload) it is retried on that account below:
+    // forwarding it in-stream reached clients as an empty 200.
     const accountCount = args.credentials?.availableAccountCount;
-    const peekMode = accountCount != null && Number(accountCount) <= 1 ? "eager" : "bootstrap";
+    const singleAccount = accountCount != null && Number(accountCount) <= 1;
     let attempt = 0;
     while (true) {
       const result = await super.execute(args);
-      const peek = await this._peekSseTransientError(result.response, peekMode);
+      const peek = await this._peekSseTransientError(result.response);
       if (!peek.matched) {
         // Replace body with re-assembled stream (prefix bytes already read + rest)
         if (peek.replacementBody) {
@@ -376,7 +380,7 @@ export class CodexExecutor extends BaseExecutor {
         }
         return result;
       }
-      if (peek.startupOverload) {
+      if (peek.startupOverload && !singleAccount) {
         args.log?.warn?.("RETRY", `CODEX | SSE startup overload "${peek.message}" → account failover`);
         result.response = codexSseErrorResponse(HTTP_STATUS.SERVICE_UNAVAILABLE, peek.message || CODEX_MODEL_CAPACITY_MESSAGE);
         return result;
@@ -401,7 +405,7 @@ export class CodexExecutor extends BaseExecutor {
   // Peek first N bytes of SSE body to detect upstream transient errors.
   // Returns { matched, message, accountFallback, startupOverload, replacementBody }.
   // Caller must use replacementBody when no error matched (original body has been read).
-  async _peekSseTransientError(response, mode = "bootstrap") {
+  async _peekSseTransientError(response) {
     if (!response || !response.ok || !response.body) return { matched: null, message: null, accountFallback: false, startupOverload: false, replacementBody: null };
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
@@ -409,7 +413,6 @@ export class CodexExecutor extends BaseExecutor {
     const contentType = response.headers?.get?.("content-type") || "";
     // Codex always streams Responses SSE; only a JSON body (e.g. /responses/compact) skips bootstrap.
     const isSse = !contentType || contentType.includes("text/event-stream");
-    const bootstrap = mode !== "eager";
     const bootstrapState = { pending: "" };
     let text = "";
     let bufferedHandshakes = 0;
@@ -446,13 +449,6 @@ export class CodexExecutor extends BaseExecutor {
               message = classified.message;
               startupOverload = true;
               accountFallback = CODEX_SSE_ACCOUNT_FALLBACK_PATTERNS.includes(matched);
-              release = true;
-              break;
-            }
-            if (!bootstrap) {
-              // Eager: commit at the first data-bearing event. Comments carry no data and
-              // keep the peek open, matching a client reading the stream directly.
-              if (classified.kind === "comment") continue;
               release = true;
               break;
             }
