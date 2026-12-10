@@ -67,7 +67,7 @@ export function orderBySoonestReset(connections, quotasById, now = Date.now()) {
   return keyed.map((x) => x.c);
 }
 
-async function refreshSnapshot(connection) {
+async function refreshSnapshot(connection, onFreshQuotas) {
   try {
     const proxy = await resolveConnectionProxyConfig(connection.providerSpecificData || {});
     const usage = await getUsageForProvider(connection, {
@@ -78,21 +78,26 @@ async function refreshSnapshot(connection) {
       strictProxy: false,
     });
     // Soft failures ({message}) keep the previous snapshot instead of erasing it.
-    if (usage?.quotas && !usage.message) snapshots.set(connection.id, { quotas: usage.quotas, fetchedAt: Date.now() });
+    if (!usage?.quotas || usage.message) return;
+    snapshots.set(connection.id, { quotas: usage.quotas, fetchedAt: Date.now() });
+    await onFreshQuotas?.(connection, usage.quotas);
   } catch (error) {
     log.warn("AUTH", `${connection.id?.slice(0, 8)} | quota refresh failed: ${error.message}`);
   }
 }
 
-/** Current snapshot (possibly stale or empty); refreshes stale entries in the background. */
-export function getQuotaSnapshot(connections) {
+/**
+ * Current snapshot (possibly stale or empty); refreshes stale entries in the background.
+ * onFreshQuotas(connection, quotas) runs after each good usage read.
+ */
+export function getQuotaSnapshot(connections, onFreshQuotas) {
   const now = Date.now();
   const quotasById = new Map();
   for (const c of connections) {
     const snap = snapshots.get(c.id);
     if (snap) quotasById.set(c.id, snap.quotas);
     if ((!snap || now - snap.fetchedAt > SNAPSHOT_TTL_MS) && !inflight.has(c.id)) {
-      const p = refreshSnapshot(c).finally(() => inflight.delete(c.id));
+      const p = refreshSnapshot(c, onFreshQuotas).finally(() => inflight.delete(c.id));
       inflight.set(c.id, p);
     }
   }

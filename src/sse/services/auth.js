@@ -1,10 +1,10 @@
-import { getProviderConnections, validateApiKey, updateProviderConnection, getSettings, getProxyPools } from "@/lib/localDb";
+import { getProviderConnections, getProviderConnectionById, validateApiKey, updateProviderConnection, getSettings, getProxyPools } from "@/lib/localDb";
 import { resolveConnectionProxyConfig, pickProxyPoolId } from "@/lib/network/connectionProxy";
 import { formatRetryAfter, checkFallbackError, isModelLockActive, buildModelLockUpdate, getEarliestModelLockUntil } from "open-sse/services/accountFallback.js";
 import { MAX_RATE_LIMIT_COOLDOWN_MS } from "open-sse/config/errorConfig.js";
 import { resolveProviderId, FREE_PROVIDERS } from "@/shared/constants/providers.js";
 import { getAntigravityQuotaCache, getAntigravityModelQuota } from "./antigravityQuota.js";
-import { orderBySoonestReset, getQuotaSnapshot } from "./quotaResetOrder.js";
+import { orderBySoonestReset, getQuotaSnapshot, isExhausted } from "./quotaResetOrder.js";
 import * as log from "../utils/logger.js";
 
 // Mutex to prevent race conditions during account selection
@@ -196,7 +196,7 @@ export async function getProviderCredentials(provider, excludeConnectionIds = nu
         });
       }
     } else if (strategy === "soonest-reset") {
-      connection = orderBySoonestReset(availableConnections, getQuotaSnapshot(availableConnections))[0];
+      connection = orderBySoonestReset(availableConnections, getQuotaSnapshot(availableConnections, clearRecoveredAccount))[0];
     } else {
       // Default: fill-first (already sorted by priority in getProviderConnections)
       connection = availableConnections[0];
@@ -345,6 +345,21 @@ export async function clearAccountError(connectionId, currentConnection, model =
   }
 
   await updateProviderConnection(connectionId, clearObj);
+}
+
+/**
+ * A good usage read with quota left proves the token works and the limit reset.
+ * Clear a stale "unavailable" state whose locks already expired: otherwise it only
+ * clears on a successful request, which soonest-reset may not route there for days.
+ * Login errors (401/403) stay: usage can succeed while chat auth is still broken.
+ */
+export async function clearRecoveredAccount(connection, quotas) {
+  if (connection.testStatus !== "unavailable" || isExhausted(quotas)) return;
+  // Re-read: a 429 may have landed while usage was in flight.
+  const conn = await getProviderConnectionById(connection.id);
+  if (conn?.testStatus !== "unavailable" || [401, 403].includes(Number(conn.errorCode))) return;
+  if (getEarliestModelLockUntil(conn)) return;
+  await clearAccountError(conn.id, conn);
 }
 
 /**
