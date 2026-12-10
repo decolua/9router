@@ -1,4 +1,4 @@
-# 2026-12-09 · 12 changes
+# 2026-12-10 · 12 changes
 
 ## Features
 - **Skill Studio**: importing from GitHub now takes a whole repository, not just one file
@@ -19,7 +19,7 @@
 - **Icons**: the orange disc behind page tip icons is removed, the glyphs take the accent ink on their own
 
 ## Internal
-- **Settings**: package version reads 09.12.2026
+- **Settings**: package version reads 10.12.2026
 
 ---
 
