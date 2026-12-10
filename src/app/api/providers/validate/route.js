@@ -8,6 +8,7 @@ import { openaiToCommandCodeRequest } from "open-sse/translator/request/openai-t
 import { buildCommandCodeHeaders } from "open-sse/shared/commandCodeHeaders.js";
 import { resolveQoderCredentials, resolveQoderModels } from "open-sse/services/qoderModels.js";
 import { probeBedrockCredentials } from "open-sse/executors/bedrock.js";
+import { probeDesearchApiKey } from "open-sse/services/desearch.js";
 import {
   createNousApiKeyProbe,
   getNousApiKeyValidationError,
@@ -250,6 +251,10 @@ export async function POST(request) {
       // would reject bedrock outright and send bedrock-xai to a literal "{region}" host.
       if (AI_PROVIDERS[provider]?.credentialForm === "aws") {
         return NextResponse.json(await probeBedrockCredentials({ apiKey, providerSpecificData }, fetch));
+      }
+
+      if (provider === "desearch") {
+        return NextResponse.json(await probeDesearchApiKey(apiKey));
       }
 
       // Generic probe for webSearch/webFetch providers (config-driven)
