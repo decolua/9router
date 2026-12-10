@@ -11,6 +11,7 @@ import grokCli from "./grok-cli.js";
 import muse from "./muse.js";
 import geminiCli from "./gemini-cli.js";
 import antigravity from "./antigravity.js";
+import googleAiPlan from "./google-ai-plan.js";
 import iflow from "./iflow.js";
 import qoder from "./qoder.js";
 import qoderCn from "./qoder-cn.js";
@@ -43,6 +44,7 @@ const PROVIDERS = {
   muse,
   "gemini-cli": geminiCli,
   antigravity,
+  "google-ai-plan": googleAiPlan,
   iflow,
   qoder,
   "qoder-cn": qoderCn,

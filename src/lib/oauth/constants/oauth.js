@@ -58,6 +58,9 @@ export function getOAuthClientMetadata() {
   return { ideType: 9, platform: getOAuthPlatformEnum(), pluginType: 2 };
 }
 
+// Google AI plan (per-user quota) — Authorization Code + PKCE, DPoP-bound refresh token
+export const GOOGLE_AI_PLAN_CONFIG = { ...PROVIDER_OAUTH["google-ai-plan"] };
+
 // OpenAI OAuth Configuration (Authorization Code Flow with PKCE)
 export const OPENAI_CONFIG = { ...PROVIDER_OAUTH["openai"] };
 
