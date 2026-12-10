@@ -30,6 +30,7 @@ import {
   CLINE_CONFIG,
   KILOCODE_CONFIG,
   KIMCHI_CONFIG,
+  OPENCODE_CONSOLE_CONFIG,
 } from "@/lib/oauth/constants/oauth";
 import { buildClineHeaders } from "@/shared/utils/clineAuth";
 import { hasWebIdentityProbe, fetchWebIdentity } from "open-sse/services/webIdentity.js";
@@ -175,6 +176,24 @@ const OAUTH_TEST_CONFIG = {
     refreshable: true,
     useApiKey: true,
   },
+  // OpenCode Go / Zen — Console member endpoint proves the device-grant token is live
+  // without spending inference quota.
+  "opencode-go": {
+    url: `${OPENCODE_CONSOLE_CONFIG.server}/api/user`,
+    method: "GET",
+    authHeader: "Authorization",
+    authPrefix: "Bearer ",
+    extraHeaders: { Accept: "application/json", "User-Agent": OPENCODE_CONSOLE_CONFIG.userAgent },
+    refreshable: true,
+  },
+  "opencode-zen": {
+    url: `${OPENCODE_CONSOLE_CONFIG.server}/api/user`,
+    method: "GET",
+    authHeader: "Authorization",
+    authPrefix: "Bearer ",
+    extraHeaders: { Accept: "application/json", "User-Agent": OPENCODE_CONSOLE_CONFIG.userAgent },
+    refreshable: true,
+  },
 };
 
 /**
@@ -288,7 +307,14 @@ async function refreshOAuthToken(connection) {
       return { accessToken: data.access_token, expiresIn: data.expires_in, refreshToken: data.refresh_token || refreshToken };
     }
 
-    if (provider === "codex" || provider === "grok-cli" || provider === "xai" || provider === "nous") {
+    if (
+      provider === "codex" ||
+      provider === "grok-cli" ||
+      provider === "xai" ||
+      provider === "nous" ||
+      provider === "opencode-go" ||
+      provider === "opencode-zen"
+    ) {
       return await refreshProviderCredentials(provider, connection, console);
     }
 
