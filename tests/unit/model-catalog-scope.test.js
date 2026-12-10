@@ -46,6 +46,15 @@ afterAll(() => {
 });
 
 describe("model catalog", () => {
+  it("uses only MiniMax's limits for dynamic MiniMax IDs", () => {
+    const { providers } = build({
+      minimax: { models: { "MiniMax-New": { limit: { context: 1000000, output: 524288 } } } },
+      other: { models: { "MiniMax-New": { limit: { context: 200000, output: 32000 } } } },
+    }, []);
+    expect(providers.minimax["minimax-new"]).toEqual({ contextWindow: 1000000, maxOutput: 524288 });
+    expect(JSON.stringify(providers.minimax)).not.toContain("200000");
+  });
+
   it("keeps catalog limits for a custom gateway's exact model ID", () => {
     expect(getCatalogLimits("kenari", "glm-5-3-flash")).toEqual({ contextWindow: 1000000, maxOutput: 131072 });
     expect(getCatalogLimits("unrelated", "glm-5-3-flash")).toBeNull();
