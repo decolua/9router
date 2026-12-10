@@ -331,70 +331,7 @@ export default function Header({ onMenuClick, showMenuButton = true }) {
         )}
       </div>
 
-      {/* Page title with breadcrumbs */}
-      <div className="flex flex-col min-w-0 flex-1">
-        {breadcrumbs.length > 0 ? (
-          <div className="flex min-w-0 items-center gap-2 overflow-hidden">
-            {breadcrumbs.map((crumb, index) => (
-              <div
-                key={`${crumb.label}-${crumb.href || "current"}`}
-                className="flex min-w-0 items-center gap-2"
-              >
-                {index > 0 && (
-                  <span className="material-symbols-outlined shrink-0 text-text-muted text-base" aria-hidden="true">
-                    arrow_right_alt
-                  </span>
-                )}
-                {crumb.href ? (
-                  <Link
-                    href={crumb.href}
-                    className="truncate text-text-muted hover:text-primary transition-colors"
-                  >
-                    {crumb.label}
-                  </Link>
-                ) : (
-                  <div className="flex min-w-0 items-center gap-2">
-                    {crumb.image && (
-                      <ProviderIcon
-                        src={crumb.image}
-                        alt={crumb.label}
-                        size={28}
-                        className="shrink-0 object-contain rounded max-w-[28px] max-h-[28px]"
-                        fallbackText={crumb.label.slice(0, 2).toUpperCase()}
-                      />
-                    )}
-                    <h1 className="min-w-0 text-base lg:text-2xl font-semibold text-text-main tracking-tight truncate">
-                      {translate(crumb.label)}
-                    </h1>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        ) : title ? (
-          <div>
-            <div className="flex items-center gap-2.5">
-              {icon && (
-                <div className="hidden sm:flex items-center justify-center size-8 rounded-[10px] bg-brand-500/10 border border-brand-500/20">
-                  <span className="material-symbols-outlined text-primary text-lg">
-                    {icon}
-                  </span>
-                </div>
-              )}
-              <div className="min-w-0">
-                <h1 className="text-base lg:text-2xl font-semibold tracking-tight truncate">
-                  {translate(title)}
-                </h1>
-                {description && (
-                  <p className="hidden lg:block text-sm text-text-muted truncate">
-                    {translate(description)}
-                  </p>
-                )}
-              </div>
-            </div>
-          </div>
-        ) : null}
-      </div>
+      <div className="flex-1" />
 
       {/* Right actions */}
       <div className="flex shrink-0 items-center gap-1">

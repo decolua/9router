@@ -1381,46 +1381,46 @@ const scopedModelPatterns =
           hero never shares a track with the tiles, so the heading and the
           counters keep the same width at every breakpoint. */}
       <section className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-        <div className="relative overflow-hidden rounded-[26px] border border-[rgba(255,255,255,0.12)] bg-[rgba(155,163,177,0.12)] px-6 py-6">
-          <p className="text-[11px] font-semibold uppercase leading-none tracking-[0.16em] text-[var(--md-on-primary-container)]">
+        <div className="relative overflow-hidden rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] px-6 py-6">
+          <p className="text-[10.5px] font-semibold uppercase leading-none tracking-[0.16em] text-[var(--color-text-subtle)]">
             Traffic desk
           </p>
-          <h3 className="mt-3 max-w-[22ch] text-[26px] font-semibold leading-[1.15] tracking-[-0.02em] text-[var(--md-on-primary-container)]">
+          <h3 className="mt-3 max-w-[22ch] text-[24px] font-semibold leading-[1.2] tracking-[-0.02em] text-[var(--color-text-main)]">
             One address your clients call.
           </h3>
-          <p className="mt-3 max-w-[46ch] text-[13.5px] leading-relaxed text-[var(--md-on-primary-container)] opacity-80">
+          <p className="mt-3 max-w-[46ch] text-[13px] leading-relaxed text-[var(--color-text-muted)]">
             Set the URL, decide whether requests need a key, and issue scoped credentials.
           </p>
           <div className="mt-5 flex flex-wrap gap-2">
-            <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[var(--md-surface-container-lowest)] px-3 font-mono text-[11px] font-semibold text-[var(--md-on-surface)]">
-              <span className="material-symbols-outlined text-[14px]">link</span>
+            <span className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-2)] px-3 font-mono text-[11px] font-semibold text-[var(--color-text-main)]">
+              <span className="material-symbols-outlined text-[14px] text-[var(--color-brand-400)]">link</span>
               {currentEndpoint}
             </span>
-            <span className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[11px] font-semibold ${requireApiKey ? "bg-[var(--md-secondary-container)] text-[var(--md-on-secondary-container)]" : "bg-[var(--md-tertiary-container)] text-[var(--md-on-tertiary-container)]"}`}>
+            <span className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[11px] font-semibold ${requireApiKey ? "bg-[color-mix(in_srgb,var(--color-brand-500)_16%,transparent)] text-[var(--color-brand-300)]" : "bg-[var(--color-surface-2)] text-[var(--color-text-muted)]"}`}>
               <span className="material-symbols-outlined text-[14px]">{requireApiKey ? "key" : "lock_open"}</span>
               {requireApiKey ? "key required" : "open mode"}
             </span>
           </div>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-          <div className="flex items-center gap-4 rounded-[26px] border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.05)] px-5 py-4">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--md-tertiary-container)] text-[var(--md-on-tertiary-container)]">
+          <div className="flex items-center gap-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] px-5 py-4">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[color-mix(in_srgb,var(--color-brand-500)_16%,transparent)] text-[var(--color-brand-300)]">
               <span className="material-symbols-outlined text-[20px]">vpn_key</span>
             </span>
             <span className="min-w-0">
-              <strong className="block text-[26px] font-semibold leading-none tabular-nums text-[var(--md-on-surface)]">{keys.length}</strong>
-              <span className="mt-1 block text-[12px] text-[var(--md-on-surface-variant)]">access keys issued</span>
+              <strong className="block text-[24px] font-semibold leading-none tabular-nums text-[var(--color-text-main)]">{keys.length}</strong>
+              <span className="mt-1 block text-[12px] text-[var(--color-text-muted)]">access keys issued</span>
             </span>
           </div>
-          <div className="flex items-center gap-4 rounded-[26px] border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.05)] px-5 py-4">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--md-secondary-container)] text-[var(--md-on-secondary-container)]">
+          <div className="flex items-center gap-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] px-5 py-4">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--color-surface-2)] text-[var(--color-text-muted)]">
               <span className="material-symbols-outlined text-[20px]">speed</span>
             </span>
             <span className="min-w-0">
-              <strong className="block truncate text-[15px] font-semibold leading-tight text-[var(--md-on-surface)]">
+              <strong className="block truncate text-[14px] font-semibold leading-tight text-[var(--color-text-main)]">
                 {requireApiKey ? "Unkeyed requests rejected" : "Key checks optional"}
               </strong>
-              <span className="mt-1 block text-[12px] text-[var(--md-on-surface-variant)]">request gate policy</span>
+              <span className="mt-1 block text-[12px] text-[var(--color-text-muted)]">request gate policy</span>
             </span>
           </div>
         </div>

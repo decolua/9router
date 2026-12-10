@@ -9,6 +9,7 @@ import InsightsTab from "./components/InsightsTab";
 import ErrorClassificationTab from "./components/ErrorClassificationTab";
 import ModelLeaderboardTab from "./components/ModelLeaderboardTab";
 import TokenSavingsTab from "./components/TokenSavingsTab";
+import useSessionStore from "@/store/sessionStore";
 
 const PERIODS = [
   { value: "today", label: "Today" },
@@ -33,10 +34,12 @@ function UsageContent() {
 
   const [period, setPeriod] = useState("today");
   const [apiKeyLogin, setApiKeyLogin] = useState(false);
+  const sessionRole = useSessionStore((state) => state.role);
+  const keySession = apiKeyLogin || sessionRole === "apikey";
 
   useEffect(() => {
     let alive = true;
-    fetch("/api/auth/status")
+    fetch("/api/auth/status", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => { if (alive) setApiKeyLogin(!!d?.isApiKeyLogin); })
       .catch(() => {});
@@ -44,7 +47,7 @@ function UsageContent() {
   }, []);
 
   const tabFromUrl = searchParams.get("tab");
-  const allowedTabs = apiKeyLogin ? ["overview"] : ["overview", "logs", "details", "errors", "leaderboard", "savings", "insights"];
+  const allowedTabs = keySession ? ["overview"] : ["overview", "logs", "details", "errors", "leaderboard", "savings", "insights"];
   const activeTab = tabFromUrl && allowedTabs.includes(tabFromUrl) ? tabFromUrl : "overview";
 
   const handleTabChange = (value) => {
@@ -55,8 +58,8 @@ function UsageContent() {
   };
 
   return (
-    <div className={`grid min-w-0 grid-cols-1 gap-6 px-1 sm:px-0 ${apiKeyLogin ? "" : "lg:grid-cols-[220px_minmax(0,1fr)]"}`}>
-      {!apiKeyLogin && (
+    <div className={`grid min-w-0 grid-cols-1 gap-6 px-1 sm:px-0 ${keySession ? "" : "lg:grid-cols-[220px_minmax(0,1fr)]"}`}>
+      {!keySession && (
       <aside className="min-w-0">
         <SegmentedControl
           options={[

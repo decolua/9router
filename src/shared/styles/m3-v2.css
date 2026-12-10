@@ -438,16 +438,16 @@ html.materialyou body .neo-sidebar input {
    NO BLACK PASS, no black surface anywhere, tonal ink instead
    ============================================================ */
 html.materialyou {
-  --v2-shadow-tone: 0 1px 2px rgba(45, 66, 32, 0.10), 0 2px 6px 2px rgba(45, 66, 32, 0.06);
+  --v2-shadow-tone: 0 1px 2px rgba(0, 0, 0, 0.06), 0 2px 6px 2px rgba(0, 0, 0, 0.04);
   --neo-shadow: var(--v2-shadow-tone);
-  --neo-ink: #1a2a12;
-  --v2-ink: #1a2a12;
-  --md-on-surface: #1a2a12;
-  --md-on-background: #1a2a12;
-  --color-text: #1a2a12;
-  --color-text-main: #1a2a12;
-  --md-outline: #7b8672;
-  --md-outline-variant: #d7e2cb;
+  --neo-ink: #0a0a0a;
+  --v2-ink: #0a0a0a;
+  --md-on-surface: #0a0a0a;
+  --md-on-background: #0a0a0a;
+  --color-text: #0a0a0a;
+  --color-text-main: #0a0a0a;
+  --md-outline: #d1d5db;
+  --md-outline-variant: #e5e7eb;
 }
 
 /* one shadow type only, and it is tonal lavender, never black */
@@ -650,7 +650,7 @@ html.materialyou [class~="bg-surface"][class*="rounded"]:not(input):not(select):
 html.materialyou [class*="md-surface-container"]:not(input):not(select):not(textarea):not(button):not(a) {
   background-color: #ffffff !important;
   background-image: linear-gradient(162deg, #ffffff 0%, #fafdf6 44%, #eef7e4 100%) !important;
-  border: 1px solid #e6efda !important;
+  border: 1px solid var(--color-border) !important;
   border-radius: var(--v2-r-panel) !important;
   box-shadow: none !important;
 }
@@ -1766,7 +1766,7 @@ html.materialyou .auth-card,
 html.materialyou .v2-banner {
   background-color: #ffffff !important;
   background-image: linear-gradient(162deg, #ffffff 0%, #fafdf6 44%, #eef7e4 100%) !important;
-  border: 1px solid #e6efda !important;
+  border: 1px solid var(--color-border) !important;
   box-shadow: none !important;
 }
 
@@ -1819,7 +1819,7 @@ html.materialyou body .v2-banner,
 html.materialyou body [class*="md-surface-container"]:not(input):not(select):not(textarea):not(button):not(a) {
   background-color: #ffffff !important;
   background-image: linear-gradient(162deg, #ffffff 0%, #fafdf6 44%, #eef7e4 100%) !important;
-  border: 1px solid #e6efda !important;
+  border: 1px solid var(--color-border) !important;
   box-shadow: none !important;
 }
 html.materialyou body .neo-panel .neo-panel,
@@ -2272,342 +2272,3 @@ html.materialyou.dark :is(button, .neo-button):is([class~="bg-brand-500"], [clas
 }
 
 
-/* ==================================================================
-   FRACTURED PLATE SYSTEM (v6)
-   ------------------------------------------------------------------
-   Cards stop being plain rounded rectangles. Each sheet is cut:
-   two hard chamfers, one stepped notch and a hairline crack that
-   runs out of the cut corner. The plate is painted on ::before with
-   clip-path, so the element itself is NOT clipped -> dropdowns,
-   tooltips and popovers keep escaping the card normally.
-   Zero borders. Zero shadows. Shape does the work.
-   ================================================================== */
-html.materialyou {
-  --cut: 11px;
-  --cut-b: 21px;
-  --cut-notch: 6px;
-  --fracture-ink: color-mix(in srgb, var(--md-primary) 46%, transparent);
-  --crack-1: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='120' viewBox='0 0 200 120' fill='none'%3E%3Ccircle cx='114.9' cy='28.3' r='3.3' fill='%2378a052' opacity='0.32'/%3E%3Ccircle cx='94.0' cy='77.0' r='1.7' fill='%2378a052' opacity='0.12'/%3E%3Ccircle cx='61.1' cy='80.0' r='1.7' fill='%2378a052' opacity='0.33'/%3E%3Ccircle cx='20.9' cy='28.1' r='1.4' fill='%2378a052' opacity='0.28'/%3E%3Ccircle cx='75.4' cy='57.1' r='1.9' fill='%2378a052' opacity='0.24'/%3E%3Ccircle cx='82.3' cy='29.7' r='2.1' fill='%2378a052' opacity='0.15'/%3E%3Ccircle cx='28.4' cy='93.6' r='2.7' fill='%2378a052' opacity='0.25'/%3E%3Ccircle cx='170.4' cy='49.0' r='2.0' fill='%2378a052' opacity='0.18'/%3E%3Ccircle cx='82.4' cy='77.6' r='1.2' fill='%2378a052' opacity='0.19'/%3E%3C/svg%3E");
-  --crack-2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='120' viewBox='0 0 200 120' fill='none'%3E%3Ccircle cx='35.3' cy='72.1' r='1.6' fill='%2378a052' opacity='0.26'/%3E%3Ccircle cx='119.8' cy='48.0' r='2.6' fill='%2378a052' opacity='0.22'/%3E%3Ccircle cx='16.0' cy='63.1' r='2.6' fill='%2378a052' opacity='0.21'/%3E%3Ccircle cx='169.8' cy='84.5' r='2.0' fill='%2378a052' opacity='0.12'/%3E%3Ccircle cx='31.6' cy='92.3' r='2.7' fill='%2378a052' opacity='0.23'/%3E%3Ccircle cx='89.3' cy='60.1' r='1.7' fill='%2378a052' opacity='0.21'/%3E%3Ccircle cx='34.7' cy='72.6' r='2.6' fill='%2378a052' opacity='0.25'/%3E%3Ccircle cx='53.3' cy='17.6' r='1.9' fill='%2378a052' opacity='0.25'/%3E%3Ccircle cx='101.8' cy='85.8' r='2.1' fill='%2378a052' opacity='0.17'/%3E%3Ccircle cx='175.0' cy='25.4' r='1.7' fill='%2378a052' opacity='0.22'/%3E%3Ccircle cx='124.2' cy='53.0' r='2.4' fill='%2378a052' opacity='0.18'/%3E%3Ccircle cx='131.0' cy='100.4' r='3.0' fill='%2378a052' opacity='0.24'/%3E%3Ccircle cx='94.5' cy='106.5' r='2.2' fill='%2378a052' opacity='0.24'/%3E%3C/svg%3E");
-  --crack-3: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='120' viewBox='0 0 200 120' fill='none'%3E%3Ccircle cx='188.1' cy='55.5' r='2.8' fill='%2378a052' opacity='0.27'/%3E%3Ccircle cx='47.5' cy='16.1' r='2.5' fill='%2378a052' opacity='0.09'/%3E%3Ccircle cx='78.3' cy='100.5' r='3.1' fill='%2378a052' opacity='0.09'/%3E%3Ccircle cx='23.1' cy='31.1' r='3.0' fill='%2378a052' opacity='0.07'/%3E%3Ccircle cx='49.4' cy='19.2' r='1.5' fill='%2378a052' opacity='0.21'/%3E%3Ccircle cx='41.8' cy='50.6' r='2.8' fill='%2378a052' opacity='0.26'/%3E%3Ccircle cx='84.4' cy='89.8' r='2.5' fill='%2378a052' opacity='0.29'/%3E%3Ccircle cx='53.8' cy='46.4' r='2.5' fill='%2378a052' opacity='0.32'/%3E%3Ccircle cx='121.8' cy='57.4' r='1.8' fill='%2378a052' opacity='0.14'/%3E%3Ccircle cx='47.7' cy='110.6' r='3.2' fill='%2378a052' opacity='0.31'/%3E%3Ccircle cx='105.3' cy='81.7' r='1.9' fill='%2378a052' opacity='0.19'/%3E%3C/svg%3E");
-  --crack-4: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='120' viewBox='0 0 200 120' fill='none'%3E%3Ccircle cx='184.6' cy='98.7' r='2.8' fill='%2378a052' opacity='0.12'/%3E%3Ccircle cx='68.8' cy='82.2' r='3.0' fill='%2378a052' opacity='0.06'/%3E%3Ccircle cx='38.7' cy='101.1' r='1.5' fill='%2378a052' opacity='0.24'/%3E%3Ccircle cx='68.7' cy='75.1' r='3.1' fill='%2378a052' opacity='0.22'/%3E%3Ccircle cx='80.0' cy='41.5' r='2.6' fill='%2378a052' opacity='0.24'/%3E%3Ccircle cx='83.4' cy='56.5' r='2.4' fill='%2378a052' opacity='0.13'/%3E%3Ccircle cx='41.1' cy='67.1' r='1.4' fill='%2378a052' opacity='0.23'/%3E%3Ccircle cx='155.5' cy='94.1' r='1.8' fill='%2378a052' opacity='0.18'/%3E%3Ccircle cx='177.9' cy='44.4' r='3.4' fill='%2378a052' opacity='0.12'/%3E%3Ccircle cx='162.7' cy='12.3' r='2.7' fill='%2378a052' opacity='0.29'/%3E%3Ccircle cx='108.8' cy='73.8' r='3.2' fill='%2378a052' opacity='0.34'/%3E%3Ccircle cx='41.0' cy='62.4' r='1.3' fill='%2378a052' opacity='0.17'/%3E%3Ccircle cx='34.7' cy='24.7' r='2.6' fill='%2378a052' opacity='0.08'/%3E%3Ccircle cx='36.3' cy='9.0' r='3.0' fill='%2378a052' opacity='0.13'/%3E%3Ccircle cx='21.3' cy='72.6' r='2.8' fill='%2378a052' opacity='0.24'/%3E%3Ccircle cx='108.7' cy='63.6' r='2.8' fill='%2378a052' opacity='0.15'/%3E%3Ccircle cx='163.0' cy='80.2' r='3.1' fill='%2378a052' opacity='0.31'/%3E%3C/svg%3E");
-  --crack-5: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='120' viewBox='0 0 200 120' fill='none'%3E%3Ccircle cx='169.6' cy='44.3' r='2.9' fill='%2378a052' opacity='0.33'/%3E%3Ccircle cx='65.4' cy='87.9' r='1.9' fill='%2378a052' opacity='0.11'/%3E%3Ccircle cx='72.1' cy='86.1' r='1.5' fill='%2378a052' opacity='0.24'/%3E%3Ccircle cx='72.6' cy='25.6' r='2.1' fill='%2378a052' opacity='0.17'/%3E%3Ccircle cx='92.7' cy='99.6' r='3.2' fill='%2378a052' opacity='0.12'/%3E%3Ccircle cx='189.8' cy='71.6' r='3.3' fill='%2378a052' opacity='0.29'/%3E%3Ccircle cx='104.7' cy='34.1' r='3.2' fill='%2378a052' opacity='0.34'/%3E%3Ccircle cx='123.0' cy='20.1' r='3.0' fill='%2378a052' opacity='0.27'/%3E%3C/svg%3E");
-  --crack-6: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='120' viewBox='0 0 200 120' fill='none'%3E%3Ccircle cx='138.8' cy='101.7' r='1.2' fill='%2378a052' opacity='0.32'/%3E%3Ccircle cx='159.1' cy='13.9' r='3.0' fill='%2378a052' opacity='0.29'/%3E%3Ccircle cx='42.5' cy='109.0' r='2.0' fill='%2378a052' opacity='0.19'/%3E%3Ccircle cx='128.3' cy='79.8' r='2.8' fill='%2378a052' opacity='0.14'/%3E%3Ccircle cx='97.1' cy='22.3' r='1.8' fill='%2378a052' opacity='0.2'/%3E%3Ccircle cx='21.7' cy='44.3' r='3.0' fill='%2378a052' opacity='0.11'/%3E%3Ccircle cx='87.8' cy='11.9' r='2.8' fill='%2378a052' opacity='0.09'/%3E%3Ccircle cx='41.4' cy='85.5' r='2.2' fill='%2378a052' opacity='0.21'/%3E%3Ccircle cx='120.1' cy='59.7' r='2.1' fill='%2378a052' opacity='0.1'/%3E%3Ccircle cx='34.2' cy='29.2' r='1.7' fill='%2378a052' opacity='0.15'/%3E%3Ccircle cx='172.1' cy='30.2' r='1.5' fill='%2378a052' opacity='0.14'/%3E%3Ccircle cx='32.3' cy='94.2' r='3.3' fill='%2378a052' opacity='0.27'/%3E%3Ccircle cx='183.4' cy='65.2' r='2.2' fill='%2378a052' opacity='0.17'/%3E%3Ccircle cx='128.1' cy='32.9' r='2.4' fill='%2378a052' opacity='0.17'/%3E%3Ccircle cx='131.0' cy='98.6' r='2.6' fill='%2378a052' opacity='0.1'/%3E%3C/svg%3E");
-  --crack: var(--crack-1);
-  --plate-a: polygon(0 var(--cut), var(--cut) 0, calc(100% - 10px) 0, 100% 10px, 100% 44%, calc(100% - var(--cut-notch)) 47%, 100% 50%, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 20px 100%, 0 calc(100% - 20px));
-  --plate-b: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - 20px), calc(100% - 20px) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 44%, var(--cut-notch) 47%, 0 50%);
-  --plate-flat: var(--plate-a);
-  --panel-plate: linear-gradient(150deg, #ffffff 0%, #fbfdf7 56%, #f1f8e7 100%);
-}
-html.materialyou.dark {
-  --panel-plate: linear-gradient(150deg, #1b2217 0%, #171d14 56%, #12180f 100%);
-  --fracture-ink: color-mix(in srgb, var(--md-primary) 62%, transparent);
-  --crack-1: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='120' viewBox='0 0 200 120' fill='none'%3E%3Ccircle cx='20.3' cy='41.9' r='1.2' fill='%239ec47a' opacity='0.14'/%3E%3Ccircle cx='146.5' cy='80.2' r='2.2' fill='%239ec47a' opacity='0.27'/%3E%3Ccircle cx='91.0' cy='97.9' r='2.5' fill='%239ec47a' opacity='0.1'/%3E%3Ccircle cx='112.3' cy='57.6' r='2.4' fill='%239ec47a' opacity='0.12'/%3E%3Ccircle cx='135.9' cy='27.6' r='1.9' fill='%239ec47a' opacity='0.13'/%3E%3Ccircle cx='57.1' cy='26.8' r='2.9' fill='%239ec47a' opacity='0.25'/%3E%3Ccircle cx='13.6' cy='67.9' r='1.4' fill='%239ec47a' opacity='0.24'/%3E%3Ccircle cx='83.0' cy='64.0' r='2.9' fill='%239ec47a' opacity='0.28'/%3E%3Ccircle cx='133.6' cy='38.5' r='1.4' fill='%239ec47a' opacity='0.22'/%3E%3C/svg%3E");
-  --crack-2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='120' viewBox='0 0 200 120' fill='none'%3E%3Ccircle cx='148.6' cy='75.1' r='2.1' fill='%239ec47a' opacity='0.12'/%3E%3Ccircle cx='132.5' cy='108.8' r='2.1' fill='%239ec47a' opacity='0.3'/%3E%3Ccircle cx='14.6' cy='62.9' r='1.6' fill='%239ec47a' opacity='0.2'/%3E%3Ccircle cx='120.5' cy='97.0' r='2.4' fill='%239ec47a' opacity='0.3'/%3E%3Ccircle cx='68.1' cy='21.4' r='2.2' fill='%239ec47a' opacity='0.26'/%3E%3Ccircle cx='138.3' cy='11.8' r='1.7' fill='%239ec47a' opacity='0.13'/%3E%3Ccircle cx='94.8' cy='97.6' r='1.8' fill='%239ec47a' opacity='0.07'/%3E%3Ccircle cx='173.2' cy='98.4' r='2.9' fill='%239ec47a' opacity='0.07'/%3E%3Ccircle cx='56.0' cy='26.4' r='3.2' fill='%239ec47a' opacity='0.09'/%3E%3Ccircle cx='31.5' cy='30.9' r='2.9' fill='%239ec47a' opacity='0.12'/%3E%3Ccircle cx='188.9' cy='40.0' r='2.6' fill='%239ec47a' opacity='0.11'/%3E%3Ccircle cx='61.7' cy='98.0' r='3.4' fill='%239ec47a' opacity='0.13'/%3E%3Ccircle cx='72.3' cy='14.0' r='1.6' fill='%239ec47a' opacity='0.17'/%3E%3C/svg%3E");
-  --crack-3: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='120' viewBox='0 0 200 120' fill='none'%3E%3Ccircle cx='24.7' cy='95.6' r='2.5' fill='%239ec47a' opacity='0.12'/%3E%3Ccircle cx='151.5' cy='69.8' r='3.0' fill='%239ec47a' opacity='0.23'/%3E%3Ccircle cx='141.1' cy='88.6' r='2.0' fill='%239ec47a' opacity='0.09'/%3E%3Ccircle cx='173.2' cy='20.2' r='2.4' fill='%239ec47a' opacity='0.34'/%3E%3Ccircle cx='72.5' cy='35.2' r='2.0' fill='%239ec47a' opacity='0.12'/%3E%3Ccircle cx='146.0' cy='39.0' r='1.4' fill='%239ec47a' opacity='0.23'/%3E%3Ccircle cx='55.7' cy='26.6' r='1.2' fill='%239ec47a' opacity='0.29'/%3E%3Ccircle cx='77.5' cy='70.4' r='2.3' fill='%239ec47a' opacity='0.3'/%3E%3Ccircle cx='20.4' cy='73.9' r='3.0' fill='%239ec47a' opacity='0.14'/%3E%3Ccircle cx='87.8' cy='43.0' r='1.9' fill='%239ec47a' opacity='0.32'/%3E%3Ccircle cx='50.1' cy='84.7' r='1.3' fill='%239ec47a' opacity='0.28'/%3E%3C/svg%3E");
-  --crack-4: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='120' viewBox='0 0 200 120' fill='none'%3E%3Ccircle cx='81.0' cy='16.9' r='2.5' fill='%239ec47a' opacity='0.1'/%3E%3Ccircle cx='96.7' cy='42.5' r='2.7' fill='%239ec47a' opacity='0.1'/%3E%3Ccircle cx='186.0' cy='15.5' r='1.3' fill='%239ec47a' opacity='0.25'/%3E%3Ccircle cx='189.1' cy='97.6' r='3.0' fill='%239ec47a' opacity='0.1'/%3E%3Ccircle cx='44.5' cy='38.6' r='1.7' fill='%239ec47a' opacity='0.11'/%3E%3Ccircle cx='64.0' cy='47.2' r='1.9' fill='%239ec47a' opacity='0.29'/%3E%3Ccircle cx='161.5' cy='22.0' r='2.3' fill='%239ec47a' opacity='0.26'/%3E%3Ccircle cx='14.5' cy='106.2' r='2.4' fill='%239ec47a' opacity='0.19'/%3E%3Ccircle cx='82.4' cy='101.8' r='2.4' fill='%239ec47a' opacity='0.18'/%3E%3Ccircle cx='183.4' cy='27.1' r='2.2' fill='%239ec47a' opacity='0.32'/%3E%3Ccircle cx='162.3' cy='89.0' r='3.1' fill='%239ec47a' opacity='0.1'/%3E%3Ccircle cx='131.8' cy='60.6' r='3.4' fill='%239ec47a' opacity='0.33'/%3E%3Ccircle cx='80.7' cy='92.1' r='2.0' fill='%239ec47a' opacity='0.17'/%3E%3Ccircle cx='140.3' cy='99.8' r='2.9' fill='%239ec47a' opacity='0.11'/%3E%3Ccircle cx='20.1' cy='106.1' r='2.4' fill='%239ec47a' opacity='0.22'/%3E%3Ccircle cx='137.2' cy='106.1' r='2.8' fill='%239ec47a' opacity='0.23'/%3E%3Ccircle cx='91.8' cy='79.7' r='2.8' fill='%239ec47a' opacity='0.22'/%3E%3C/svg%3E");
-  --crack-5: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='120' viewBox='0 0 200 120' fill='none'%3E%3Ccircle cx='87.9' cy='83.4' r='2.4' fill='%239ec47a' opacity='0.2'/%3E%3Ccircle cx='160.5' cy='31.4' r='3.3' fill='%239ec47a' opacity='0.21'/%3E%3Ccircle cx='26.2' cy='84.7' r='1.7' fill='%239ec47a' opacity='0.33'/%3E%3Ccircle cx='133.8' cy='29.1' r='3.3' fill='%239ec47a' opacity='0.15'/%3E%3Ccircle cx='183.4' cy='8.6' r='1.9' fill='%239ec47a' opacity='0.24'/%3E%3Ccircle cx='59.0' cy='42.8' r='1.4' fill='%239ec47a' opacity='0.23'/%3E%3Ccircle cx='163.8' cy='39.7' r='2.7' fill='%239ec47a' opacity='0.21'/%3E%3Ccircle cx='136.6' cy='111.5' r='2.4' fill='%239ec47a' opacity='0.16'/%3E%3C/svg%3E");
-  --crack-6: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='120' viewBox='0 0 200 120' fill='none'%3E%3Ccircle cx='9.6' cy='39.7' r='2.8' fill='%239ec47a' opacity='0.3'/%3E%3Ccircle cx='172.8' cy='109.1' r='1.6' fill='%239ec47a' opacity='0.13'/%3E%3Ccircle cx='105.0' cy='75.6' r='1.6' fill='%239ec47a' opacity='0.27'/%3E%3Ccircle cx='58.5' cy='78.6' r='2.6' fill='%239ec47a' opacity='0.15'/%3E%3Ccircle cx='86.1' cy='79.2' r='2.4' fill='%239ec47a' opacity='0.14'/%3E%3Ccircle cx='180.6' cy='43.9' r='1.9' fill='%239ec47a' opacity='0.09'/%3E%3Ccircle cx='182.5' cy='80.4' r='2.7' fill='%239ec47a' opacity='0.2'/%3E%3Ccircle cx='42.8' cy='9.4' r='2.4' fill='%239ec47a' opacity='0.29'/%3E%3Ccircle cx='190.2' cy='17.8' r='1.3' fill='%239ec47a' opacity='0.08'/%3E%3Ccircle cx='36.3' cy='86.3' r='2.7' fill='%239ec47a' opacity='0.29'/%3E%3Ccircle cx='79.1' cy='25.7' r='3.1' fill='%239ec47a' opacity='0.34'/%3E%3Ccircle cx='29.7' cy='14.0' r='1.4' fill='%239ec47a' opacity='0.15'/%3E%3Ccircle cx='129.0' cy='80.1' r='1.7' fill='%239ec47a' opacity='0.11'/%3E%3Ccircle cx='106.6' cy='109.8' r='3.4' fill='%239ec47a' opacity='0.08'/%3E%3Ccircle cx='28.7' cy='11.9' r='2.4' fill='%239ec47a' opacity='0.19'/%3E%3C/svg%3E");
-  --crack: var(--crack-1);
-}
-
-/* the plate: background lives here, never on the element */
-html.materialyou body .neo-panel::before,
-html.materialyou body [data-neo-card="true"]::before,
-html.materialyou body .auth-card::before,
-html.materialyou main [class*="rounded-[var(--r-card)]"]:not(input):not(select):not(textarea)::before {
-  content: "" !important;
-  display: block !important;
-  position: absolute !important;
-  inset: 0 !important;
-  z-index: -1 !important;
-  border-radius: 0 !important;
-  background-color: var(--md-surface, #ffffff) !important;
-  background-image: var(--crack), var(--panel-plate) !important;
-  background-size: 200px 120px, auto !important;
-  background-position: 0 0, 0 0 !important;
-  background-repeat: repeat, no-repeat !important;
-  clip-path: var(--plate-a) !important;
-  -webkit-mask-image: none !important;
-  mask-image: none !important;
-  opacity: 1 !important;
-  transform: none !important;
-  pointer-events: none !important;
-  transition: background-image .3s ease, clip-path .3s ease !important;
-}
-
-/* stagger the cut so a grid never repeats the same silhouette */
-html.materialyou body .neo-panel:nth-child(even)::before,
-html.materialyou body [data-neo-card="true"]:nth-child(even)::before,
-html.materialyou main [class*="rounded-[var(--r-card)]"]:nth-child(even)::before {
-  clip-path: var(--plate-b) !important;
-  background-position: left 0 bottom 0, 0 0 !important;
-}
-
-/* element: stripped to a bare shell */
-html.materialyou body .neo-panel,
-html.materialyou body [data-neo-card="true"],
-html.materialyou body .auth-card,
-html.materialyou main [class*="rounded-[var(--r-card)]"]:not(input):not(select):not(textarea) {
-  position: relative !important;
-  isolation: isolate !important;
-  background-color: transparent !important;
-  background-image: none !important;
-  border: 0 !important;
-  outline: 0 !important;
-  box-shadow: none !important;
-  border-radius: 0 !important;
-}
-
-/* hover: the crack brightens, plate warms up, no lift, no shadow */
-html.materialyou body .neo-panel:hover::before,
-html.materialyou body [data-neo-card="true"]:hover::before,
-html.materialyou body .auth-card:hover::before,
-html.materialyou main [class*="rounded-[var(--r-card)]"]:hover::before {
-  filter: brightness(1.015) saturate(1.03);
-}
-html.materialyou.dark body .neo-panel:hover::before,
-html.materialyou.dark body [data-neo-card="true"]:hover::before,
-html.materialyou.dark body .auth-card:hover::before,
-html.materialyou.dark main [class*="rounded-[var(--r-card)]"]:hover::before {
-  filter: brightness(1.06) saturate(1.04);
-}
-
-/* inner insets keep their own plate but with a smaller cut, no stroke */
-html.materialyou body .neo-panel .neo-panel::before,
-html.materialyou body .neo-inset::before,
-html.materialyou body .card-soft::before {
-  --plate-a: polygon(0 12px, 12px 0, calc(100% - 12px) 0, 100% 12px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px));
-  --plate-b: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
-  background-image: var(--v2-flat-inset) !important;
-  background-size: auto !important;
-  background-position: 0 0 !important;
-}
-html.materialyou body .neo-inset,
-html.materialyou body .card-soft {
-  position: relative !important;
-  isolation: isolate !important;
-  background: transparent !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  border-radius: 0 !important;
-}
-
-/* ---------------------------------------------------------------
-   THE BANNER, a cut slab, not a rounded pill. Chamfered on the
-   top-left and bottom-right with a stepped bite out of the right
-   edge, plus a fracture that follows the cut. Pure 2D.
-   --------------------------------------------------------------- */
-html.materialyou main .v2-banner {
-  position: relative !important;
-  isolation: isolate !important;
-  background: transparent !important;
-  background-image: none !important;
-  border: 0 !important;
-  outline: 0 !important;
-  box-shadow: none !important;
-  border-radius: 0 !important;
-  padding: 20px 24px 20px 24px !important;
-  margin-bottom: var(--v2-gap) !important;
-  overflow: visible !important;
-}
-html.materialyou main .v2-banner::before {
-  content: "" !important;
-  display: block !important;
-  position: absolute !important;
-  inset: 0 !important;
-  z-index: -1 !important;
-  background-color: #ffffff !important;
-  background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='180' viewBox='0 0 220 180' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M220 4L176 26L160 14L136 44L108 52L100 82L68 96L56 126L20 148L0 176' stroke='%236f9a48' stroke-width='1.2' opacity='.42'/%3E%3Cpath d='M176 26L168 56L142 66' stroke='%236f9a48' stroke-width='1' opacity='.3'/%3E%3Cpath d='M136 44L126 20' stroke='%236f9a48' stroke-width='1' opacity='.24'/%3E%3C/svg%3E"),
-    var(--v2-flat-banner) !important;
-  background-size: 200px 120px, auto !important;
-  background-position: 0 0, 0 0 !important;
-  background-repeat: repeat, no-repeat !important;
-  clip-path: polygon(0 0, calc(100% - var(--cut-b)) 0, 100% var(--cut-b), 100% 38%, calc(100% - 8px) 41%, 100% 44%, 100% 100%, 24px 100%, 0 calc(100% - 24px)) !important;
-  -webkit-mask-image: none !important;
-  mask-image: none !important;
-  pointer-events: none !important;
-  opacity: 1 !important;
-  transform: none !important;
-}
-/* the banner gets one fracture tick along the cut, drawn as a hairline */
-html.materialyou main .v2-banner::after {
-  content: "" !important;
-  display: block !important;
-  position: absolute !important;
-  top: 0 !important;
-  right: 0 !important;
-  width: var(--cut-b) !important;
-  height: var(--cut-b) !important;
-  border-radius: 0 !important;
-  background-image: radial-gradient(circle at 34% 30%, var(--fracture-ink) 0 2.2px, transparent 2.8px), radial-gradient(circle at 72% 62%, var(--fracture-ink) 0 1.4px, transparent 1.9px), radial-gradient(circle at 46% 84%, var(--fracture-ink) 0 1.1px, transparent 1.6px) !important;
-  background-color: transparent !important;
-  background-repeat: no-repeat !important;
-  opacity: .55 !important;
-  pointer-events: none !important;
-  z-index: 0 !important;
-}
-
-/* ---------------------------------------------------------------
-   TEXT INTEGRITY, nothing gets sliced, clipped or wrapped wrong
-   --------------------------------------------------------------- */
-html.materialyou main :is(h1, h2, h3, h4, h5, h6, p, span, label, li, td, th, dd, dt, small, a, button, div) {
-  overflow-wrap: break-word;
-  word-break: normal;
-  hyphens: none;
-}
-html.materialyou main :is(h1, h2, h3, h4, h5, h6) { text-wrap: balance; }
-html.materialyou main p { text-wrap: pretty; }
-
-/* kill every clamp + ellipsis: full text always visible */
-html.materialyou main :is(.truncate, [class*="truncate"]):not(input):not(select):not(textarea) {
-  overflow: visible !important;
-  text-overflow: clip !important;
-  white-space: normal !important;
-  max-width: none !important;
-}
-html.materialyou main [class*="line-clamp-"] {
-  -webkit-line-clamp: unset !important;
-  line-clamp: unset !important;
-  -webkit-box-orient: initial !important;
-  overflow: visible !important;
-  max-height: none !important;
-}
-/* mono/code blobs wrap instead of scrolling out of the card */
-html.materialyou main :is(pre, code, .neo-code, [class*="font-mono"]) {
-  white-space: pre-wrap !important;
-  overflow-wrap: anywhere !important;
-  word-break: break-word !important;
-}
-/* flex children shrink instead of forcing their parent to clip */
-html.materialyou main :is(.neo-panel, [data-neo-card="true"], .v2-banner) :is(div, span, p, h1, h2, h3, h4) {
-  min-width: 0;
-}
-
-
-/* compact tool buttons: icon + long label must never be clipped */
-html.materialyou main :is(button, a.neo-button)[class~="h-9"],
-html.materialyou main :is(button, a)[class*="h-9"][class*="neo-button"] {
-  padding-inline: 6px !important;
-  gap: 2px !important;
-  letter-spacing: 0 !important;
-}
-html.materialyou main :is(button, a.neo-button)[class~="h-9"] {
-  font-size: 11.5px !important;
-}
-html.materialyou main :is(button, a)[class*="neo-button"] > span:first-child.material-symbols-outlined {
-  flex: 0 0 auto;
-}
-
-
-/* v6 hard-lock: id-level specificity so no earlier card rule can repaint
-   the shell (a white fill on the element would cover the fractured plate) */
-html.materialyou body .neo-panel:not(#nx1):not(#nx2):not(#nx3),
-html.materialyou body [data-neo-card="true"]:not(#nx1):not(#nx2):not(#nx3),
-html.materialyou body .auth-card:not(#nx1):not(#nx2):not(#nx3),
-html.materialyou main .v2-banner:not(#nx1):not(#nx2):not(#nx3),
-html.materialyou main [class*="rounded-[var(--r-card)]"]:not(input):not(select):not(textarea):not(#nx1):not(#nx2):not(#nx3) {
-  background-color: transparent !important;
-  background-image: none !important;
-  border: 0 !important;
-  outline: 0 !important;
-  box-shadow: none !important;
-  border-radius: 0 !important;
-  position: relative !important;
-  isolation: isolate !important;
-  overflow: visible !important;
-}
-
-html.materialyou body .neo-panel:not(#nx1):not(#nx2):not(#nx3)::before,
-html.materialyou body [data-neo-card="true"]:not(#nx1):not(#nx2):not(#nx3)::before,
-html.materialyou body .auth-card:not(#nx1):not(#nx2):not(#nx3)::before,
-html.materialyou main .v2-banner:not(#nx1):not(#nx2):not(#nx3)::before,
-html.materialyou main [class*="rounded-[var(--r-card)]"]:not(input):not(select):not(textarea):not(#nx1):not(#nx2):not(#nx3)::before {
-  content: "" !important;
-  display: block !important;
-  position: absolute !important;
-  inset: 0 !important;
-  z-index: -1 !important;
-  background-color: var(--md-surface, #ffffff) !important;
-  background-image: var(--crack), var(--panel-plate) !important;
-  background-size: 200px 120px, auto !important;
-  background-position: 0 0, 0 0 !important;
-  background-repeat: repeat, no-repeat !important;
-  clip-path: var(--plate-a) !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  border-radius: 0 !important;
-  opacity: 1 !important;
-  filter: none !important;
-  -webkit-mask-image: none !important;
-  mask-image: none !important;
-  pointer-events: none !important;
-}
-
-/* the banner plate: wider chamfer + stepped bite on the right edge */
-html.materialyou main .v2-banner:not(#nx1):not(#nx2):not(#nx3)::before {
-  background-image: var(--crack), var(--v2-flat-banner) !important;
-  background-size: 200px 120px, auto !important;
-  background-position: 0 0, 0 0 !important;
-  clip-path: polygon(0 0, calc(100% - var(--cut-b)) 0, 100% var(--cut-b), 100% 38%, calc(100% - 8px) 41%, 100% 44%, 100% 100%, 24px 100%, 0 calc(100% - 24px)) !important;
-}
-
-/* alternating silhouette */
-html.materialyou body .neo-panel:nth-child(even):not(#nx1):not(#nx2):not(#nx3)::before,
-html.materialyou body [data-neo-card="true"]:nth-child(even):not(#nx1):not(#nx2):not(#nx3)::before,
-html.materialyou main [class*="rounded-[var(--r-card)]"]:nth-child(even):not(#nx1):not(#nx2):not(#nx3)::before {
-  clip-path: var(--plate-b) !important;
-  background-position: left 0 bottom 0, 0 0 !important;
-}
-
-
-/* v6b: the big hero / composer / info sheets that use their own radii */
-html.materialyou main [class*="rounded-[26px]"]:not(button):not(a):not(input):not(select):not(textarea):not(#nx4):not(#nx5):not(#nx6),
-html.materialyou main [class*="rounded-xl"][class*="bg-black/"]:not(button):not(a):not(input):not(select):not(textarea):not(#nx4):not(#nx5):not(#nx6) {
-  background-color: transparent !important;
-  background-image: none !important;
-  border: 0 !important;
-  outline: 0 !important;
-  box-shadow: none !important;
-  border-radius: 0 !important;
-  position: relative !important;
-  isolation: isolate !important;
-  overflow: visible !important;
-}
-
-html.materialyou main [class*="rounded-[26px]"]:not(button):not(a):not(input):not(select):not(textarea):not(#nx4):not(#nx5):not(#nx6)::before,
-html.materialyou main [class*="rounded-xl"][class*="bg-black/"]:not(button):not(a):not(input):not(select):not(textarea):not(#nx4):not(#nx5):not(#nx6)::before {
-  content: "" !important;
-  display: block !important;
-  position: absolute !important;
-  inset: 0 !important;
-  z-index: -1 !important;
-  background-color: var(--md-surface, #ffffff) !important;
-  background-image: var(--crack), var(--panel-plate) !important;
-  background-size: 200px 120px, auto !important;
-  background-position: 0 0, 0 0 !important;
-  background-repeat: repeat, no-repeat !important;
-  clip-path: var(--plate-a) !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  border-radius: 0 !important;
-  opacity: 1 !important;
-  pointer-events: none !important;
-  -webkit-mask-image: none !important;
-  mask-image: none !important;
-}
-
-/* corner decoration clip layer: decorative circles must never paint outside the card */
-html.materialyou main .v2-corner-clip {
-  position: absolute !important;
-  inset: 0 !important;
-  overflow: hidden !important;
-  border-radius: inherit !important;
-  pointer-events: none !important;
-  z-index: 0 !important;
-  background: none !important;
-  border: 0 !important;
-}
-html.materialyou main .v2-corner-clip::before,
-html.materialyou main .v2-corner-clip::after { content: none !important; display: none !important; }

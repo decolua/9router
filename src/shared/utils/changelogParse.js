@@ -1,15 +1,15 @@
 // Shared changelog markdown parsing for the Changelog page and the modal.
 
 export const CATEGORY_META = {
-  Features: { icon: "auto_awesome", tint: "rgba(155,163,177,0.14)", color: "#c8cdd6" },
-  Fixes: { icon: "task_alt", tint: "rgba(155,163,177,0.12)", color: "#c8cdd6" },
-  Internal: { icon: "experiment", tint: "rgba(155,163,177,0.10)", color: "#a7adb6" },
-  Removed: { icon: "delete_sweep", tint: "rgba(155,163,177,0.10)", color: "#a7adb6" },
-  Changed: { icon: "tune", tint: "rgba(155,163,177,0.10)", color: "#a7adb6" },
-  UI: { icon: "palette", tint: "rgba(155,163,177,0.10)", color: "#a7adb6" },
-  Performance: { icon: "speed", tint: "rgba(155,163,177,0.10)", color: "#a7adb6" },
-  Security: { icon: "verified_user", tint: "rgba(155,163,177,0.10)", color: "#a7adb6" },
-  Docs: { icon: "library_books", tint: "rgba(155,163,177,0.10)", color: "#a7adb6" },
+  Features: { icon: "auto_awesome", tint: "#f6dfb2", color: "#7a3d05" },
+  Fixes: { icon: "task_alt", tint: "#dbe5d3", color: "#2f5b34" },
+  Internal: { icon: "experiment", tint: "#ece4cf", color: "#6b5a2a" },
+  Removed: { icon: "delete_sweep", tint: "#f3d6d0", color: "#8f2d1c" },
+  Changed: { icon: "tune", tint: "#efe8d6", color: "#514b3c" },
+  UI: { icon: "palette", tint: "#f6dfb2", color: "#7a3d05" },
+  Performance: { icon: "speed", tint: "#dbe5d3", color: "#2f5b34" },
+  Security: { icon: "verified_user", tint: "#f3d6d0", color: "#8f2d1c" },
+  Docs: { icon: "library_books", tint: "#ece4cf", color: "#6b5a2a" },
 };
 
 export function formatHead(title) {
@@ -60,4 +60,37 @@ export function parseChangelog(md) {
     }
   }
   return sections;
+}
+
+// Sections that share one release stamp are folded together, then sorted so a
+// date never appears twice even when it was edited between newer releases.
+export function mergeChangelog(sections) {
+  const out = [];
+  const byKey = new Map();
+  for (const section of sections) {
+    const key = section.title.replace(/·.*$/, "").trim();
+    let group = byKey.get(key);
+    if (!group) {
+      const { label, date } = formatHead(section.title);
+      group = { key, titles: [], label, rest: date, cats: [], changes: 0 };
+      byKey.set(key, group);
+      out.push(group);
+    }
+    group.titles.push(section.title);
+    for (const cat of section.cats) {
+      let target = group.cats.find((c) => c.name === cat.name);
+      if (!target) {
+        target = { name: cat.name, items: [] };
+        group.cats.push(target);
+      }
+      target.items.push(...cat.items);
+      group.changes += cat.items.length;
+    }
+  }
+  return out.sort((a, b) => {
+    const da = (a.key.match(/\d{4}-\d{2}-\d{2}/) || [""])[0];
+    const db = (b.key.match(/\d{4}-\d{2}-\d{2}/) || [""])[0];
+    if (da && db) return db.localeCompare(da);
+    return 0;
+  });
 }

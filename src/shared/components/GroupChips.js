@@ -72,6 +72,7 @@ export default function GroupChips({
       </button>
 
       <div className="group-new-pill">
+        <span className="material-symbols-outlined group-new-icon">create_new_folder</span>
         <input
           value={draft}
           onChange={(e) => setDraft(e.target.value)}

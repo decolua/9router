@@ -1801,3 +1801,70 @@ html.materialyou .picker-v3 .grid > button > span:first-child {
 html.materialyou .picker-v3 .grid > button[aria-pressed="true"] > span:first-child {
   background: #cfd4dc !important; color: #10131b !important;
 }
+
+/* contrast pass: one step brighter than the glass so no label melts into it */
+html.materialyou {
+  --color-text-main: #f4f6f9 !important;
+  --color-text-muted: #b4bbc6 !important;
+  --color-text-secondary: #c3c9d3 !important;
+  --color-border-subtle: rgba(255, 255, 255, 0.12) !important;
+}
+html.materialyou main,
+html.materialyou header,
+html.materialyou [role="dialog"] { color: #e9ecf1; }
+html.materialyou main .text-text-muted,
+html.materialyou header .text-text-muted { color: #b4bbc6 !important; }
+html.materialyou main .text-primary,
+html.materialyou header .text-primary,
+html.materialyou [role="dialog"] .text-primary { color: #dbe0e8 !important; }
+html.materialyou main .text-text-main,
+html.materialyou header .text-text-main { color: #f4f6f9 !important; }
+html.materialyou main .placeholder\:text-text-muted::placeholder { color: rgba(233,236,241,0.48) !important; }
+html.materialyou .upd-notes li,
+html.materialyou .rd-hint,
+html.materialyou .sk-hint { color: #b4bbc6 !important; }
+
+/* tinted status labels: lift the dark-on-dark 600 shades */
+html.materialyou main .text-emerald-600,
+html.materialyou main .text-emerald-700 { color: #6ee7b7 !important; }
+html.materialyou main .text-amber-600,
+html.materialyou main .text-amber-700 { color: #fcd34d !important; }
+html.materialyou main .text-blue-500,
+html.materialyou main .text-blue-600,
+html.materialyou main .text-blue-700 { color: #93c5fd !important; }
+html.materialyou main .text-rose-600,
+html.materialyou main .text-red-500,
+html.materialyou main .text-red-600 { color: #fca5a5 !important; }
+html.materialyou main .text-violet-600,
+html.materialyou main .text-purple-600 { color: #c4b5fd !important; }
+html.materialyou main .text-cyan-600 { color: #67e8f9 !important; }
+
+/* buttons: even silent ones keep an edge so they never melt into the card */
+html.materialyou main .neo-button { border: 1px solid rgba(255,255,255,0.10) !important; }
+html.materialyou main .neo-button:disabled { opacity: 0.45 !important; }
+html.materialyou main .neo-button .material-symbols-outlined { color: currentColor; }
+html.materialyou main .neo-button[class*="bg-transparent"] { border-color: transparent !important; }
+html.materialyou main .neo-button[class*="bg-transparent"]:hover { background: rgba(255,255,255,0.06) !important; color: #f4f6f9 !important; }
+html.materialyou main .neo-button[class*="bg-transparent"] .material-symbols-outlined { color: #b4bbc6; }
+html.materialyou main .neo-button[class*="bg-transparent"]:hover .material-symbols-outlined { color: #f4f6f9; }
+html.materialyou main .neo-button[class*="bg-danger"] { color: #1a0b0b !important; }
+html.materialyou main .neo-button[class*="bg-success"] { color: #06140c !important; }
+
+/* every floating layer blurs what is behind it */
+html.materialyou .fixed.inset-0 {
+  -webkit-backdrop-filter: blur(18px) saturate(130%) !important;
+  backdrop-filter: blur(18px) saturate(130%) !important;
+}
+html.materialyou .fixed.inset-0:has([role="dialog"]),
+html.materialyou .sk-overlay,
+html.materialyou .rd-overlay,
+html.materialyou .dlg-overlay,
+html.materialyou .group-manage-overlay {
+  background-color: rgba(6, 8, 12, 0.4) !important;
+}
+
+/* centered dialogs blur the page itself; bell and app menus never match this */
+html.materialyou body:has([role="dialog"]) main {
+  filter: blur(6px) saturate(115%);
+  transition: filter .18s ease;
+}

@@ -5,10 +5,10 @@ import { usePathname } from "next/navigation";
 import { useNotificationStore } from "@/store/notificationStore";
 import Sidebar from "../Sidebar";
 import Header from "../Header";
-import PageBanner from "../PageBanner";
 import WelcomeModal from "../WelcomeModal";
 import UpdateBanner from "../UpdateBanner";
 import DialogHost from "../DialogHost";
+import PageTips from "../PageTips";
 
 function getToastStyle(type) {
   if (type === "success") {
@@ -136,11 +136,11 @@ export default function DashboardLayout({ children }) {
           {/* Header lives inside the scroll container so it scrolls away with the page
               instead of staying pinned above the content. */}
           <Header key={pathname} onMenuClick={() => setSidebarOpen(true)} />
+          <PageTips />
           <div className={`${pathname === "/dashboard/basic-chat" ? "flex-1 w-full h-full flex flex-col" : "mx-auto w-full max-w-[88rem]"}`}>
             {/* Banner lives inside the scroll container: it scrolls with the page
                 and inherits this page's padding, instead of floating above it.
                 Hidden in fullscreen chat, where a full-width block breaks flow. */}
-            {pathname === "/dashboard/basic-chat" ? null : <PageBanner />}
             {pathname === "/dashboard/basic-chat" ? null : <UpdateBanner />}
             {children}
           </div>

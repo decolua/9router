@@ -123,7 +123,7 @@ html.materialyou main a.lp2-btn--sm {
 html.materialyou .lp2-btn--fill,
 html.materialyou main a.lp2-btn--fill,
 html.materialyou main button.lp2-btn--fill {
-  background: #9ba3b1 !important;
+  background: var(--color-brand-500) !important;
   color: #ffffff !important;
   border: 0 !important;
   box-shadow: 0 10px 26px -14px rgba(155, 163, 177, 0.7) !important;
@@ -314,3 +314,64 @@ html.materialyou .lp-root .lp2-cta {
   background-size: 200px 200px, cover !important;
   -webkit-tap-highlight-color: transparent !important;
 }
+
+/* Hand-drawn pass: paper, ink and marker, loaded with the landing bundle last. */
+.lp-root {
+  --md-surface: #f6f1e4 !important;
+  --md-surface-container-low: #f6f1e4 !important;
+  --md-surface-container: #fdfaf1 !important;
+  --md-surface-container-high: #f4eedd !important;
+  --md-surface-container-highest: #efe8d6 !important;
+  --md-surface-container-lowest: #fffdf5 !important;
+  --md-on-surface: #221f1a !important;
+  --md-on-surface-variant: #514b3c !important;
+  --md-primary: #b3400f !important;
+  --md-on-primary: #ffffff !important;
+  --md-primary-container: #f2c14e !important;
+  --md-on-primary-container: #221f1a !important;
+  --md-outline: #2b2720 !important;
+  --color-text: #221f1a !important;
+  --color-text-main: #221f1a !important;
+  color: #221f1a !important;
+}
+.lp-root, .lp-root * { color: #221f1a; }
+.lp-root h1, .lp-root h2, .lp-root h3 { font-family: "Caveat", "Segoe Print", cursive !important; }
+.lp-root .lp2-card, .lp-root .lp2-card-high, .lp-root .lp-t1, .lp-root .lp-t2, .lp-root .lp-t3 {
+  background: #fdfaf1 !important;
+  border: 2px solid #2b2720 !important;
+  border-radius: 14px 7px 16px 8px / 8px 16px 7px 14px !important;
+  box-shadow: 3px 3px 0 rgba(43,39,32,.16) !important;
+  background-image: none !important;
+}
+.lp-root .lp2-dim { color: #514b3c !important; }
+.lp-root .lp2-ink { color: #221f1a !important; }
+.lp-root .lp2-chip {
+  background: #fffdf5 !important; border: 1.5px dashed #2b2720 !important; color: #221f1a !important;
+  border-radius: 8px 4px 9px 5px / 5px 9px 4px 8px !important;
+}
+.lp-root .lp2-btn {
+  background: #fdfaf1 !important; border: 2px solid #2b2720 !important; color: #221f1a !important;
+  border-radius: 10px 5px 12px 6px / 6px 12px 5px 10px !important;
+  box-shadow: 2px 2px 0 rgba(43,39,32,.85) !important;
+  font-family: "Patrick Hand", system-ui, sans-serif !important;
+}
+.lp-root .lp2-btn--fill { background: #f2c14e !important; }
+.lp-root .lp2-btn--soft { background: #f4eedd !important; }
+.lp-root .lp2-field, .lp-root .lp2-field input, .lp-root code, .lp-root pre {
+  background: #fffdf5 !important; border: 2px solid #2b2720 !important; color: #221f1a !important;
+  border-radius: 9px 5px 10px 6px / 6px 10px 5px 9px !important;
+}
+.lp-root .lp2-btn, .lp-root .lp2-btn--soft, .lp-root .lp2-btn--text, .lp-root .lp2-btn--fill,
+.lp-root .lp2-eyebrow, .lp-root .lp2-tint, .lp-root .lp2-dim, .lp-root .lp2-chip,
+.lp-root .lp2-navlink, .lp-root .lp2-field, .lp-root .lp2-field input, .lp-root code,
+.lp-root .lp2-card, .lp-root .lp2-card-high, .lp-root .lp-t1, .lp-root .lp-t2, .lp-root .lp-t3 {
+  color: #221f1a !important;
+}
+.lp-root .lp2-btn { background: #fdfaf1 !important; border: 2px solid #2b2720 !important; }
+.lp-root .lp2-btn--fill { background: #f2c14e !important; }
+.lp-root .lp2-btn--soft { background: #f4eedd !important; }
+html.materialyou main .lp-root a, html.materialyou main .lp-root button,
+html.materialyou main .lp-root a.lp2-btn--soft, html.materialyou main .lp-root a.lp2-btn--paper,
+html.materialyou main .lp-root button.lp2-btn--soft, html.materialyou main .lp-root .lp2-tint,
+.lp-root a, .lp-root button, .lp-root .lp2-tint { color: #221f1a !important; }
+html.materialyou main .lp-root a.lp2-btn--fill, html.materialyou main .lp-root button.lp2-btn--fill { background: #f2c14e !important; }

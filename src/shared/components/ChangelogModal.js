@@ -4,10 +4,15 @@ import { useEffect, useMemo, useState } from "react";
 import PropTypes from "prop-types";
 import Modal from "./Modal";
 import Button from "./Button";
-import { CATEGORY_META, formatHead, parseChangelog } from "@/shared/utils/changelogParse";
+import { CATEGORY_META, mergeChangelog, parseChangelog } from "@/shared/utils/changelogParse";
 
 // Release notes modal. Same visual language as the Changelog page: one glass
 // card per release, category pills, complete bullets. Nothing is summarised.
+
+function versionTag(key) {
+  const m = String(key || "").match(/(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : key;
+}
 
 export default function ChangelogModal({ isOpen, onClose }) {
   const [sources, setSources] = useState(null);
@@ -25,7 +30,7 @@ export default function ChangelogModal({ isOpen, onClose }) {
   }, [isOpen]);
 
   const md = active === "serenhope" ? sources?.custom : sources?.official;
-  const sections = useMemo(() => parseChangelog(md), [md]);
+  const sections = useMemo(() => mergeChangelog(parseChangelog(md)), [md]);
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Changelog" showTrafficLights={false} size="xl" footer={null}>
@@ -55,17 +60,17 @@ export default function ChangelogModal({ isOpen, onClose }) {
 
         <div className="flex max-h-[62vh] flex-col gap-3 overflow-y-auto pr-1">
           {sections.map((section, i) => {
-            const { label, date } = formatHead(section.title);
+            const { label, rest } = section;
             return (
-              <div key={section.title + i} className="neo-panel rounded-[18px] bg-surface p-3">
+              <div key={section.key + i} className="neo-panel rounded-[18px] bg-surface p-3">
                 <div className="flex items-center gap-3 pb-2">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-2 text-text-muted">
                     <span className="material-symbols-outlined text-[18px]">event</span>
                   </span>
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-text-main">{label}</p>
+                    <p className="text-sm font-semibold text-text-main">v{versionTag(section.key)}</p>
                     <p className="text-xs text-text-muted">
-                      {date || `${section.cats.reduce((n, c) => n + c.items.length, 0)} changes`}
+                      {`${label} · ${section.changes} changes${section.titles.length > 1 ? ` · ${section.titles.length} entries merged` : ""}`}
                     </p>
                   </div>
                 </div>

@@ -431,10 +431,6 @@ export default function ProvidersPage() {
     <PageShell className="provider-surface">
       <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[minmax(17rem,0.85fr)_minmax(0,3fr)] lg:items-start">
         <aside className="flex min-w-0 flex-col gap-5">
-      <div className="neo-panel rounded-[var(--r-card)] bg-surface p-4 shadow-[var(--elev-1)]">
-        <p className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-primary">UPSTREAMS / 02</p>
-        <p className="mt-1 text-sm leading-relaxed text-text-muted">Manage provider connections, availability and custom endpoints.</p>
-      </div>
       <div className="flex items-center justify-between gap-3 neo-panel rounded-[var(--r-card)] bg-surface p-4 shadow-[var(--elev-1)]">
         <span className="text-xs font-bold uppercase tracking-wide">Connection status</span>
         <select

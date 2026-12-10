@@ -1,0 +1,26 @@
+/* Material token names used by some components, mapped onto the stock decolua
+   palette. No shapes, no elevation rules: the components keep the plain
+   Tailwind look that ships with decolua/9router. */
+html.materialyou {
+  --md-primary: var(--color-brand-500);
+  --md-on-primary: #ffffff;
+  --md-primary-container: var(--color-brand-100);
+  --md-on-primary-container: var(--color-brand-900);
+  --md-on-primary-container: var(--color-text-main);
+  --md-secondary-container: var(--color-surface-2);
+  --md-on-secondary-container: var(--color-text-main);
+  --md-tertiary-container: var(--color-surface-2);
+  --md-on-tertiary-container: var(--color-text-main);
+  --md-surface: var(--color-bg);
+  --md-surface-container-lowest: var(--color-surface);
+  --md-surface-container-low: var(--color-bg-alt);
+  --md-surface-container: var(--color-surface-2);
+  --md-surface-container-high: var(--color-surface-3);
+  --md-on-surface: var(--color-text-main);
+  --md-on-surface-variant: var(--color-text-muted);
+  --md-outline: #d1d5db;
+  --md-outline-variant: var(--color-border);
+  --md-elev-1: var(--shadow-soft, 0 1px 2px rgba(0,0,0,0.04));
+  --md-elev-2: 0 4px 14px rgba(0,0,0,0.08);
+  --md-elev-3: 0 12px 32px rgba(0,0,0,0.12);
+}

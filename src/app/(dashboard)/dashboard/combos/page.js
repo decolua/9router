@@ -377,7 +377,6 @@ export default function CombosPage() {
       {/* Header */}
       <div className="contents">
         <div className="min-w-0 neo-panel rounded-[var(--r-card)] bg-surface p-4 shadow-[var(--elev-1)] lg:col-start-1 lg:row-start-1">
-          <p className="mb-2 font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-primary">COMBO ROUTING / 01</p>
           <p className="mt-1 text-sm leading-relaxed text-text-muted">
             Group models under one name, then pick a strategy per combo:
           </p>

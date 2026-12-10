@@ -36,8 +36,11 @@ const useThemeStore = create((set) => ({
 export function applyTheme(_theme = THEME_ID) {
   if (typeof window === "undefined") return;
   const root = document.documentElement;
-  root.classList.remove("dark", "glass", "brutalist", "neobrutalism");
+  root.classList.remove("glass", "brutalist", "neobrutalism");
   root.classList.add(THEME_ID);
+  // paper palette: keep the document on the light scheme
+  root.classList.remove("dark");
+  root.style.colorScheme = "light";
 }
 
 export default useThemeStore;

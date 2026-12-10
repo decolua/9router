@@ -7,8 +7,14 @@
    that ordering - only the layer - so right after tailwindcss is just tidy. */
 @import "../shared/styles/chrome.css";
 @import "../shared/styles/provider-console.css";
-/* Mocha theme: replaces the Material You stylesheets. */
-@import "../shared/styles/mocha.css";
+/* Stock decolua theme: tokens only, no Material You shape layer. */
+@import "../shared/styles/md-tokens.css";
+/* Surfaces this fork added, styled with the same tokens. */
+@import "../shared/styles/custom-pages.css";
+/* Fresh system: palette, spacing and component shapes for every surface. */
+@import "../shared/styles/fresh-theme.css";
+/* Hand-drawn sketch layer: paper, ink and marker, loaded last so it wins. */
+@import "../shared/styles/handdrawn.css";
 /* Icon font comes from the material-symbols package; declared here instead of importing
    the package stylesheet because its unlayered .material-symbols-outlined rule would
    outrank every Tailwind text-[..] utility and pin all icons to 24px.

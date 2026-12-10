@@ -21,6 +21,8 @@ export default function SkillsPage() {
   const [url, setUrl] = useState("");
   const [content, setContent] = useState("");
   const [loaded, setLoaded] = useState(false);
+  const [repoSkills, setRepoSkills] = useState([]);
+  const [repoMeta, setRepoMeta] = useState(null);
   const [attach, setAttach] = useState(null);
   const [attachPick, setAttachPick] = useState([]);
 
@@ -62,6 +64,15 @@ export default function SkillsPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) { setError(data.error || "Could not load that link"); setLoaded(false); return; }
+      if (Array.isArray(data.skills) && data.skills.length) {
+        setRepoSkills(data.skills);
+        setRepoMeta({ repo: data.repo, branch: data.branch });
+        setContent(data.skills[0].content || "");
+        setLoaded(true);
+        return;
+      }
+      setRepoSkills([]);
+      setRepoMeta(null);
       setContent(data.content || "");
       setLoaded(true);
     } finally {
@@ -101,7 +112,7 @@ export default function SkillsPage() {
 
   const reset = () => {
     setName(""); setUrl(""); setContent(""); setLoaded(false); setFileName("");
-    setSource("file"); setError("");
+    setSource("file"); setError(""); setRepoSkills([]); setRepoMeta(null);
   };
 
   const close = () => { reset(); setOpen(false); };
@@ -110,12 +121,36 @@ export default function SkillsPage() {
     setBusy(true);
     setError("");
     try {
+      if (source === "github" && repoSkills.length) {
+        for (const s of repoSkills) {
+          const res = await fetch("/api/skills", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              name: s.name,
+              content: s.content,
+              models: [],
+              sourceType: "github",
+              sourceUrl: s.url,
+            }),
+          });
+          if (!res.ok) {
+            const data = await res.json().catch(() => ({}));
+            setError(data.error || `Could not import ${s.name}`);
+            await load();
+            return;
+          }
+        }
+        close();
+        await load();
+        return;
+      }
       const res = await fetch("/api/skills", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name,
-          content: source === "text" || source === "file" ? content : "",
+          content: source === "github" && content ? content : source === "text" || source === "file" ? content : "",
           models: [],
           sourceType: source,
           sourceUrl: source === "github" ? url : "",
@@ -136,7 +171,9 @@ export default function SkillsPage() {
     await load();
   };
 
-  const canSave = name.trim() && (source === "github" ? !!url.trim() && loaded : !!content.trim());
+  const canSave = source === "github"
+    ? repoSkills.length > 0 || (!!name.trim() && !!url.trim() && loaded && !!content.trim())
+    : !!name.trim() && !!content.trim();
 
   return (
     <div className="sk-root">
@@ -156,7 +193,12 @@ export default function SkillsPage() {
 
             <div className="sk-field">
               <label>Skill name</label>
-              <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Senior reviewer" />
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder={repoSkills.length ? "Names come from each SKILL.md" : "e.g. Senior reviewer"}
+                disabled={repoSkills.length > 0}
+              />
             </div>
 
             <div className="sk-field">
@@ -194,9 +236,27 @@ export default function SkillsPage() {
                   <input
                     value={url}
                     onChange={(e) => { setUrl(e.target.value); setLoaded(false); }}
-                    placeholder="https://github.com/user/repo/blob/main/skill.md"
+                    placeholder="https://github.com/obra/superpowers"
                   />
                   <Button size="sm" variant="secondary" icon="download" onClick={loadFromGithub} loading={busy} disabled={!url.trim()}>Load</Button>
+                </div>
+              )}
+
+              {source === "github" && repoSkills.length > 0 && (
+                <div className="sk-found">
+                  <p className="sk-found-head">
+                    <span className="material-symbols-outlined">folder_open</span>
+                    {repoSkills.length} skill{repoSkills.length === 1 ? "" : "s"} in {repoMeta?.repo || "that repository"}
+                    {repoMeta?.branch ? ` (${repoMeta.branch})` : ""}
+                  </p>
+                  <ul>
+                    {repoSkills.map((s) => (
+                      <li key={s.path}>
+                        <span className="sk-found-name">{s.name}</span>
+                        <span className="sk-found-path">{s.path}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               )}
 
@@ -209,11 +269,17 @@ export default function SkillsPage() {
                 />
               )}
 
-              {source !== "text" && loaded && content && (
-                <pre className="sk-preview-box">{content.slice(0, 4000)}{content.length > 4000 ? "\n…" : ""}</pre>
+              {source !== "text" && !repoSkills.length && loaded && content && (
+                <pre className="«redacted:sk-…»">{content.slice(0, 4000)}{content.length > 4000 ? "\n…" : ""}</pre>
               )}
               <p className="sk-hint">
-                {source === "text" ? `${content.length} characters` : loaded ? `${content.length} characters loaded, read only` : "Content appears here after loading"}
+                {source === "text"
+                  ? `${content.length} characters`
+                  : repoSkills.length
+                    ? "Every SKILL.md and skills.md in the repository is imported, one skill each"
+                    : loaded
+                      ? `${content.length} characters loaded, read only`
+                      : "Content appears here after loading"}
               </p>
             </div>
 
@@ -221,7 +287,9 @@ export default function SkillsPage() {
 
             <div className="sk-actions">
               <Button size="sm" variant="ghost" onClick={close}>Cancel</Button>
-              <Button size="sm" icon="save" onClick={submit} loading={busy} disabled={!canSave}>Save skill</Button>
+              <Button size="sm" icon="save" onClick={submit} loading={busy} disabled={!canSave}>
+                {repoSkills.length ? `Import ${repoSkills.length} skills` : "Save skill"}
+              </Button>
             </div>
           </div>
         </div>

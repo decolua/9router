@@ -267,7 +267,7 @@ export default function TranslatorPage() {
                         setContent(step.id, v || "");
                         if (step.id === 1) detectMeta(v || "");
                       }}
-                      theme="vs-dark"
+                      theme="vs"
                       options={EDITOR_OPTIONS}
                     />
                   </div>

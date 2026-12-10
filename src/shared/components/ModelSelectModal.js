@@ -235,6 +235,7 @@ export default function ModelSelectModal({
 
   const { getCaps, getComboCaps } = useModelCaps();
   const [searchQuery, setSearchQuery] = useState("");
+  const [tab, setTab] = useState("all");
   const [combos, setCombos] = useState([]);
   const [providerNodes, setProviderNodes] = useState([]);
   const [customModels, setCustomModels] = useState([]);
@@ -1086,10 +1087,18 @@ export default function ModelSelectModal({
         </div>
       )}
 
+        <div className="pk-tabs">
+          {[["all", "All"], ["providers", "Providers"], ["custom", "Custom"]].map(([id, label]) => (
+            <button key={id} type="button" className={tab === id ? "is-active" : ""} onClick={() => setTab(id)}>
+              {label}
+            </button>
+          ))}
+        </div>
+
         {/* Model options stay as readable rows so long IDs do not disappear into tiny chips. */}
         <div className="max-h-[min(62vh,560px)] space-y-4 overflow-y-auto pr-1">
         {/* Combos section - always first */}
-        {filteredCombos.length > 0 && (
+        {tab !== "providers" && filteredCombos.length > 0 && (
           <div>
             <div className="flex items-center gap-1.5 mb-1.5 sticky top-0 bg-surface py-0.5">
               <span className="material-symbols-outlined text-primary text-[14px]">stacks</span>
@@ -1118,7 +1127,7 @@ export default function ModelSelectModal({
         )}
 
         {/* Custom model sections, one per group */}
-        {studioGroups.map(([groupName, groupModels]) => (
+        {studioGroups.filter(() => tab !== "providers").map(([groupName, groupModels]) => (
           <div key={groupName || "__ungrouped"}>
             <button
               type="button"
@@ -1171,7 +1180,7 @@ export default function ModelSelectModal({
         ))}
 
         {/* Provider models */}
-        {Object.entries(filteredGroups).map(([providerId, group]) => {
+        {Object.entries(filteredGroups).filter(() => tab !== "custom").map(([providerId, group]) => {
           const wildcardValue = `${group.alias || providerId}/*`;
           const isWildcardAdded = allowProviderWildcard && addedModelValues.includes(wildcardValue);
 
@@ -1195,6 +1204,9 @@ export default function ModelSelectModal({
                 </span>
                 <span className="prov-head-name">{group.name}</span>
                 <span className="prov-head-count">{group.models.length}</span>
+                <span className="prov-head-selected">
+                  {isWildcardAdded ? "all selected" : `${group.models.filter((m) => addedModelValues.includes(m.value)).length} selected`}
+                </span>
                 {allowProviderWildcard && (
                   <span className={`prov-check ${isWildcardAdded ? "is-on" : ""}`}>
                     {isWildcardAdded && <span className="material-symbols-outlined">check</span>}
@@ -1265,6 +1277,16 @@ export default function ModelSelectModal({
           </div>
         )}
       </div>
+
+      <div className="pk-foot">
+        <span className="pk-foot-count">{addedModelValues.length} selected</span>
+        <div className="pk-foot-chips">
+          {addedModelValues.slice(0, 4).map((v) => <span key={v}>{v}</span>)}
+          {addedModelValues.length > 4 && <span>+{addedModelValues.length - 4}</span>}
+        </div>
+        <button type="button" className="pk-done" onClick={() => { onClose(); setSearchQuery(""); }}>Done</button>
+      </div>
+
     </Modal>
   );
 }

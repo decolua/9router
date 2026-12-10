@@ -1,88 +1,29 @@
-# 2026-12-08 · 7 changes
-
-## Fixes
-- **API Keys**: editing a key on mobile carried no group value, so saving moved it out of its folder, the editor now seeds the current group
-- **Model Studio**: an update that did not mention group reset it to empty, the route now keeps the stored group unless the form sends one
-- **Model Studio**: bulk group changes were rejected as a non numeric field, so moving a model to another folder failed, group is treated as text again
-- **Model Studio**: names with spaces are accepted again by the create form, the dialog route and the bulk rename check, instead of failing on a normal name
-- **Cards**: the crack texture is gone, every card now carries a light scribble pattern instead
+# 2026-12-09 · 12 changes
 
 ## Features
-- **Groups**: creating and moving with names that contain spaces was verified end to end, for API keys and for models
-
-## Internal
-- **Settings**: version stays on today's date, 08.12.2026, this section describes the grouping and name fixes
-
----
-
-# 2026-12-08 · 3 changes
+- **Skill Studio**: importing from GitHub now takes a whole repository, not just one file
+  - paste `https://github.com/owner/repo` (or a `/tree/branch/dir` link) and every `SKILL.md` and `skills.md` inside it is discovered, named from its frontmatter or folder, listed in the dialog and imported in one press
+  - single file and blob links keep working as before; the reader follows the default branch, skips `node_modules`, and reads `GITHUB_TOKEN` when set
 
 ## Fixes
-- **Glass**: every card keeps its frosted backdrop, the blur was declared without the Safari prefix and silently dropped on some browsers
-- **Glass**: floating dialogs keep a translucent panel with a 26px backdrop blur and a 12px blurred overlay, readable without turning into a solid plate
+- **Theme**: the root still carried a `dark` class beside the paper theme, so dark tokens leaked through and cards on Usage and Model Studio read as black or grey
+  - both entry points now apply only the light theme and set `color-scheme: light`
+- **Colors**: the info tone was a blue `#1A5378`, now a warm brown `#7A4A12`; pure black borders and labels map to the ink tokens
+- **Translator**: the code editor used the dark Monaco theme, it now renders on the light theme
+- **Providers**: the sidebar rule also matched `<aside>` columns inside pages, so "Connection status" and "Custom Providers" grew a paper tint and a long black border on the right, page asides are now plain again
+- **Model Studio**: the New group field drew its own box and line inside the pill, the input is now bare text inside the group control
+- **Login**: five decorative SVG strands drew lines across the background while landing and dashboard had none, they are hidden so every page shares the same paper
+- **Dialogs**: prompt and confirm messages are centred in the dialog column
+- **Landing**: the terminal is drawn in the same sketch style as the rest of the page, the dashed rule above the top bar is gone and the earlier spacing rhythm is restored
+- **Welcome**: the release banner, step rows and category badges use the paper palette instead of the old dark surfaces
+- **Icons**: the orange disc behind page tip icons is removed, the glyphs take the accent ink on their own
 
 ## Internal
-- **Settings**: version stays on today's date, 08.12.2026, this section describes the glass pass
+- **Settings**: package version reads 09.12.2026
 
 ---
 
-# 2026-12-08 · 2 changes
-
-## Fixes
-- **Update notice**: back to an in flow banner above the content instead of a centered dialog, so it scrolls with the page and never blocks the screen
-  - keeps the glass card, version chip, release notes and the Update now and GitHub actions
-
-## Internal
-- **Settings**: version stays on today's date, 08.12.2026, this section describes the banner revert
-
----
-
-# 2026-12-08 · 5 changes
-
-## Fixes
-- **Model picker**: the dialog now has an opaque dark panel with a blurred backdrop, the glass cards behind it no longer bleed through and hide the list
-- **Model picker**: one tap on a provider row turns on its provider/* wildcard immediately, the corner checkbox flips and every model below shows as selected
-- **Model picker**: tapping the provider again clears the wildcard, no repeated presses or per model clicking
-
-## Features
-- **Model picker**: new models from a selected provider are covered automatically because the stored value is a wildcard, this holds for API key scopes and Skill Studio bindings
-
-## Internal
-- **Settings**: version stays on today's date, 08.12.2026, this section describes the picker release
-
----
-
-# 2026-12-08 · 6 changes
-
-## Features
-- **Backup**: every kv scope is exported verbatim now, not just pricing and model aliases, so scopes such as freeCatalogSync survive a restore
-- **Backup**: the log and history tables ride along too, covering security events, access events, request details, error logs, notifications and settings history
-- **Backup**: meta counters are carried under a safe allowlist, skills and lifetime request totals included, while schemaVersion and appVersion stay server owned
-
-## Fixes
-- **Backup**: both the full importer and the progressive importer restore the catch all payload, so a roundtrip leaves the database identical
-
-## Internal
-- **Settings**: version stays on today's date, 08.12.2026, the changelog section differentiates the release
-
----
-
-# 2026-12-08 · 4 changes
-
-## Features
-- **Backup**: the database export now carries the API key group, access flags and monthly cost fields, so a restore brings keys back into the same folders
-- **Backup**: Skill Studio packs ride along with the settings section, they used to be left out because they live in the meta table
-
-## Fixes
-- **Backup**: importing a backup no longer drops group membership or access settings, both the full and the progressive importer write the fields again
-
-## Internal
-- **Settings**: the package version now always follows the calendar date, YY.MM.YYYY, even when several releases land on the same day
-
----
-
-# 2026-12-18 · 5 changes
-
+# 2026-12-09 · 61 changes
 ## Fixes
 - **Dialogs**: the custom confirm and prompt host was mounted inside the desktop sidebar, so on phones the dialog rendered hidden and Delete or Rename looked like it closed the sheet without doing anything
   - the host now lives at the layout root and every dialog is visible at all widths
@@ -96,9 +37,6 @@
 - **Settings**: package version and build stamp moved to 18.12.2026
 
 ---
-
-# 2026-12-17 · 2 changes
-
 ## Features
 - **Groups**: every New group control was restyled to match the glass language
   - the inline creator in the API keys and Model Studio group bar is now a soft pill with a rounded add button
@@ -108,9 +46,6 @@
 - **Settings**: package version and build stamp moved to 17.12.2026
 
 ---
-
-# 2026-12-16 · 2 changes
-
 ## Features
 - **Model Studio**: the search field moved into the Model library card, directly under the Create model button, so both controls live in one place
 
@@ -121,9 +56,6 @@
 - **Settings**: package version and build stamp moved to 16.12.2026
 
 ---
-
-# 2026-12-15 · 2 changes
-
 ## Fixes
 - **Chrome**: the page only blurs behind centered dialogs now, the bell and the six-dot menu open as plain floating panels without dimming or blurring the content
   - centered dialogs keep their own backdrop blur, so nothing else on screen gets filtered
@@ -132,9 +64,6 @@
 - **Settings**: package version and build stamp moved to 15.12.2026
 
 ---
-
-# 2026-12-14 · 3 changes
-
 ## Features
 - **Model Studio**: search and the create action now share one toolbar row instead of stacking
   - the search field sits on the left and a compact add button sits beside it, on desktop and mobile
@@ -147,9 +76,6 @@
 - **Settings**: package version and build stamp moved to 14.12.2026
 
 ---
-
-# 2026-12-13 · 5 changes
-
 ## Features
 - **Update notice**: now a centered dialog with the page blurred behind it, matching every other modal, instead of a small card in the corner
   - keeps the version chip, release notes and Update now and GitHub actions
@@ -165,9 +91,6 @@
 - **Settings**: package version and build stamp moved to 13.12.2026
 
 ---
-
-# 2026-12-12 · 2 changes
-
 ## Fixes
 - **Changelog**: the page rendered all 98 release sections at once, which could stall the tab on slow devices
   - it now opens the newest five with a Load older releases button and a showing X of Y counter
@@ -176,9 +99,6 @@
 - **Settings**: package version and build stamp moved to 12.12.2026
 
 ---
-
-# 2026-12-11 · 10 changes
-
 ## Features
 - **Media Providers**: the section root now redirects to Web Search instead of returning a 404
 - **Settings**: the pricing page moved inside the dashboard shell so it keeps the sidebar and header
@@ -196,9 +116,6 @@
 - **Settings**: package version and build stamp moved to 11.12.2026
 
 ---
-
-# 2026-12-10 · 6 changes
-
 ## Features
 - **Groups**: moving an API key or a custom model to a group now opens a centered sheet instead of an in-card dropdown
   - the sheet lists every group, marks the current one, and offers New group and Remove from group
@@ -214,9 +131,6 @@
 - **Settings**: package version and build stamp moved to 10.12.2026
 
 ---
-
-# 2026-12-09 · 11 changes
-
 ## Features
 - **Skill Studio**: creation now lives in a floating modal with source specific inputs, local file and GitHub link load read only previews, pasted text stays editable
 - **Skill Studio**: model binding moved out of the create form, every card has an Attach models button that opens the same picker used for allowed models
@@ -236,8 +150,72 @@
 
 ---
 
-# 2026-12-08 · 5 changes
+# 2026-12-08 · 36 changes
+## Fixes
+- **API Keys**: editing a key on mobile carried no group value, so saving moved it out of its folder, the editor now seeds the current group
+- **Model Studio**: an update that did not mention group reset it to empty, the route now keeps the stored group unless the form sends one
+- **Model Studio**: bulk group changes were rejected as a non numeric field, so moving a model to another folder failed, group is treated as text again
+- **Model Studio**: names with spaces are accepted again by the create form, the dialog route and the bulk rename check, instead of failing on a normal name
+- **Cards**: the crack texture is gone, every card now carries a light scribble pattern instead
 
+## Features
+- **Groups**: creating and moving with names that contain spaces was verified end to end, for API keys and for models
+
+## Internal
+- **Settings**: version stays on today's date, 08.12.2026, this section describes the grouping and name fixes
+
+---
+## Fixes
+- **Glass**: every card keeps its frosted backdrop, the blur was declared without the Safari prefix and silently dropped on some browsers
+- **Glass**: floating dialogs keep a translucent panel with a 26px backdrop blur and a 12px blurred overlay, readable without turning into a solid plate
+
+## Internal
+- **Settings**: version stays on today's date, 08.12.2026, this section describes the glass pass
+
+---
+## Fixes
+- **Update notice**: back to an in flow banner above the content instead of a centered dialog, so it scrolls with the page and never blocks the screen
+  - keeps the glass card, version chip, release notes and the Update now and GitHub actions
+
+## Internal
+- **Settings**: version stays on today's date, 08.12.2026, this section describes the banner revert
+
+---
+## Fixes
+- **Model picker**: the dialog now has an opaque dark panel with a blurred backdrop, the glass cards behind it no longer bleed through and hide the list
+- **Model picker**: one tap on a provider row turns on its provider/* wildcard immediately, the corner checkbox flips and every model below shows as selected
+- **Model picker**: tapping the provider again clears the wildcard, no repeated presses or per model clicking
+
+## Features
+- **Model picker**: new models from a selected provider are covered automatically because the stored value is a wildcard, this holds for API key scopes and Skill Studio bindings
+
+## Internal
+- **Settings**: version stays on today's date, 08.12.2026, this section describes the picker release
+
+---
+## Features
+- **Backup**: every kv scope is exported verbatim now, not just pricing and model aliases, so scopes such as freeCatalogSync survive a restore
+- **Backup**: the log and history tables ride along too, covering security events, access events, request details, error logs, notifications and settings history
+- **Backup**: meta counters are carried under a safe allowlist, skills and lifetime request totals included, while schemaVersion and appVersion stay server owned
+
+## Fixes
+- **Backup**: both the full importer and the progressive importer restore the catch all payload, so a roundtrip leaves the database identical
+
+## Internal
+- **Settings**: version stays on today's date, 08.12.2026, the changelog section differentiates the release
+
+---
+## Features
+- **Backup**: the database export now carries the API key group, access flags and monthly cost fields, so a restore brings keys back into the same folders
+- **Backup**: Skill Studio packs ride along with the settings section, they used to be left out because they live in the meta table
+
+## Fixes
+- **Backup**: importing a backup no longer drops group membership or access settings, both the full and the progressive importer write the fields again
+
+## Internal
+- **Settings**: the package version now always follows the calendar date, YY.MM.YYYY, even when several releases land on the same day
+
+---
 ## Features
 - **Skill Studio**: creation now opens in a floating modal with a blurred backdrop, closing on Esc or an outside click
   - Local file mode is upload only, the file content shows as a read-only preview
@@ -255,8 +233,7 @@
 
 ---
 
-# 2026-12-07 · 18 changes
-
+# 2026-12-07 · 25 changes
 ## Features
 - **Changelog**: dedicated full page at /dashboard/changelog, opened from the Change Log popup
   - every release renders as an expandable glass card with date, change count and category pills
@@ -292,8 +269,7 @@
 
 ---
 
-# 2026-12-06 · 15 changes
-
+# 2026-12-06 · 21 changes
 ## Features
 - **Request Debug**: new full request capture page under Debug
   - every chat/completions call routed through 9router is recorded with redacted inbound headers, complete body (system prompt, messages, tools, sampling params) and upstream response, streams included
@@ -323,8 +299,7 @@
 
 ---
 
-# 2026-12-04 · 1 change
-
+# 2026-12-04 · 5 changes
 ## Internal
 - **Changelog**: merge duplicate day sections + fix drift in self-check
   - CHANGELOG.md carried 394 dated headings for only 91 distinct days (worst: 2026-10-24 with 27 blocks, 2026-10-20 with 25), because every generator run appended a fresh block instead of extending the day's.
@@ -335,7 +310,6 @@
 ---
 
 # 2026-12-03 · 7 changes
-
 ## Features
 - **Auth**: scope M3 login surface so global normalizers cannot flatten it
 - **Landing**: drop hero stat trio, derive unified endpoint from page origin
@@ -351,8 +325,7 @@
 
 ---
 
-# 2026-12-02 · 22 changes
-
+# 2026-12-02 · 28 changes
 ## Features
 - **Landing**: fx-free rebuild with a fully new section structure
   - drop LandingFX/ScrollFX/SmoothScroll/FlowAnimation/HowItWorks + landing-fx.css new landing.css surface system (lp2-*), radius 26px, zero borders/shadows hero centered w/ inline endpoint console, timeline+terminal ...
@@ -389,8 +362,7 @@
 
 ---
 
-# 2026-12-01 · 19 changes
-
+# 2026-12-01 · 32 changes
 ## Features
 - **Bulk**: full create-parity bulk edit for custom models and API keys
   - model bulk: per-model rename (Model name), Owned by, Context window, input/output multipliers model bulk route: allow rename-only calls, keep display name in sync on rename custom model form: drop Display name; ...
@@ -431,8 +403,7 @@
 
 ---
 
-# 2026-11-30 · 6 changes
-
+# 2026-11-30 · 11 changes
 ## Features
 - **General**: spend caps, insights, metrics, replay, snippets; drop Test Connection buttons
 - **CLI tools**: mirror provider service kinds and connection count in model picker headers
@@ -452,8 +423,7 @@
 
 ---
 
-# 2026-11-29 · 15 changes
-
+# 2026-11-29 · 27 changes
 ## Features
 - **Providers**: add 14 free-tier providers with matching logo tiles
   - Registers AtlasCloud, Cheaperinference, DeepInfra, Experiential, Lightning AI, NaraRoute, Novita AI, Opper, OrcaRouter, Scaleway, W&B Inference, Wafer, xKiro and ZenMux; asset dir bumped to /providers/v9 and novita pl...
@@ -492,7 +462,6 @@
 ---
 
 # 2026-11-28 · 13 changes
-
 ## Features
 - **Providers**: drop Meta AI WhatsApp bridge provider; fix(endpoint): keep access keys and request gate side by side
 - **Auth**: show factory default password on login page until a password is set
@@ -515,7 +484,6 @@
 ---
 
 # 2026-11-27 · 19 changes
-
 ## Features
 - **Bridge**: let the dashboard unlink a WhatsApp session Pairing from the grid existed, but a linked install had no way back: the card only showed the endpoint. Add a guarded 'Link a different number' button that DELETEs the stored device, and skip the delete when pairing never produced a device row (Logout already removes it on success).
 - **Bridge**: pair Meta AI from the dashboard with a WhatsApp code Add a `linker` to the WhatsApp bridge so pairing state lives next to the chat path instead of inside it: POST /v1/pairing takes a phone number, calls whatsmeow PairPhone once the socket is up and returns the 8-character code, GET /v1/pairing reports unpaired/code/linked. Only `PairSuccess` and `Connected` with a stored device ID flip the linker to linked, so the provider is never reported ready before WhatsApp accepts the code; chat requests answer 503 while unlinked. Forward pairing through `/api/bridge/[id]/pairing` with a fixed per-provider
@@ -546,7 +514,6 @@
 ---
 
 # 2026-11-26 · 31 changes
-
 ## Features
 - Rebuilt the notification panel as a neo-brutalist sheet: lilac masthead with an Inbox title, hard border and offset ink shadow, a fixed filter rail, and rows that read as separate blocks instead of a flat list.
 - Restyled the background-run toasts to match the same language, with a colored header strip, inline status label, and a capped scroll area so long runs no longer push the page.
@@ -587,7 +554,6 @@
 ---
 
 # 2026-11-24 · 10 changes
-
 ## Features
 - Rebuilt the login and limited-access screens as a high-contrast access checkpoint, with a responsive layout, clearer credential choices, and keyboard-visible controls while preserving password, API key, SSO, password-change, rate-limit, error, and sign-out flows.
 - Made the heading reflect a required password change and exposed the password/API-key selector as an accessible control group.
@@ -607,7 +573,6 @@
 ---
 
 # 2026-11-23 · 2 changes
-
 ## Fixes
 - Fixed DeepSeek Web model routing so Flash uses Default mode, Pro and Reasoner use Expert, and Reasoner and R1 aliases enable thinking.
 - Matched the landing-page header and footer logos to the existing donut image used in the dashboard sidebar.
@@ -615,7 +580,6 @@
 ---
 
 # 2026-11-22 · 13 changes
-
 ## Features
 - Added the currently listed Chutes models, MiniMax Code Global models, documented Recraft image models, Runway video generation, Stable Diffusion Flash, and Voyage embedding IDs that remain API-accessible.
 - Added regression coverage for all six Antigravity account-listed model IDs, checking that the catalog exposes them and the final routed model name matches the account-listed ID after thinking suffix handling.
@@ -634,7 +598,6 @@
 ---
 
 # 2026-11-21 · 21 changes
-
 ## Features
 - Updated Gemini Web Cookie with the Hydrogen, Neon, and Carbon models supported by its current web endpoint mappings, while retaining Flash Lite and supported thinking variants.
 - Kept legacy model requests working and stopped inferring unsupported Gemini IDs as the default Flash route.
@@ -665,7 +628,6 @@
 ---
 
 # 2026-11-20 · 18 changes
-
 ## Improvements
 - Recast the previous dark brutalist pass as a full neobrutalist system: warm paper canvas, ink-black outlines, coral/lime/lilac color blocks, hard offset shadows, and tactile press states.
 - Rebuilt shared visual tokens and global treatments across the dashboard and public landing page, including its hero, feature tiles, terminal panel, routing diagram, and footer; added a mobile-friendly flow diagram.
@@ -689,7 +651,6 @@
 ---
 
 # 2026-11-11 · 17 changes
-
 ## Fixes
 - **Proxy Harvester Freeze & Deadlock**: Fixed multiple critical bugs causing the auto-harvester daemon to stall and freeze indefinitely: Replaced graceful `await dispatcher.close()` with immediate `dispatcher.destroy()` in `probeProxy`, preventing hanging on half-open or unresponsive proxy tunnels. Used explicit `undiciFetch` with bound connect timeout (`connect: { timeout: timeoutMs }`) instead of Next.js's patched fetch. Added fallback timer to `tcpPrecheck` so dropped TCP SYN packets by remote firewalls immediately resolve as dead within 800ms. Replaced chunk-based `Promise.all` with a sliding worker pool (`runWithPool`), eliminating head-of-line blocking by slow straggler proxies. Reordered proxy feeds to prioritize high-yield active feeds (`monosans`, `sunny9577`, `vakhov`), discovering live proxies in seconds. Reset `_inCycle` state on manual stop so the worker can always be restarted cleanly.
 - **OpenCode CLI Mode Singleton Daemon**: Instead of cold-booting `opencode run` one-shot per request (which took 15–20 seconds due to Bun runtime extraction and Git directory scanning), OpenCode CLI mode now leverages a persistent singleton daemon (`opencode serve`) running in an isolated workspace with session caching. Response latency drops to ~1.5s with zero 429 rate limit blocks and strict memory safety (~310 MB fixed RSS).
@@ -714,7 +675,6 @@
 ---
 
 # 2026-11-10 · 20 changes
-
 ## Fixes
 - DeepAI Free no longer claims capabilities it does not have. Its endpoint is text-only: vision, web search and a native reasoning channel were advertised because the model names (claude-haiku, gpt-luna...) matched generic patterns, and reasoning parameters sent upstream are ignored. The catalog now reports text + tool calling only, so combos and capability routing stop sending image or search requests there.
 - **DeepAI Free tool calling works.** The endpoint is text-only, so a client that sent `tools` got prose back with `finish_reason: stop` and agents looped or gave up. The executor now folds the tool catalogue into the conversation (schema first, highest-priority reminder on the latest turn), flattens assistant `tool_calls` and `tool` results into readable turns, and parses the reply's tool_call block back into standard OpenAI `tool_calls` with `finish_reason: "tool_calls"` - streaming and non-streaming. Tool results round-trip, so a multi-step agent loop actually runs.
@@ -744,7 +704,6 @@
 ---
 
 # 2026-11-09 · 6 changes
-
 ## Fixes
 - Pool proxies frequently terminate TLS with broken or MITM certificates, so proxied requests died as 502 CERTIFICATE_VERIFY_FAILED before reaching the gate. Proxied wreq-js sessions now run with certificate verification disabled; the direct session keeps full verification.
 - Live probe: two fresh pool proxies reached the upstream (429 FreeUsageLimitError) instead of failing the handshake.
@@ -760,7 +719,6 @@
 ---
 
 # 2026-11-07 · 19 changes
-
 ## Fixes
 - Proxy pools were unusable on the free lane: a configured proxy forced the Undici/OpenSSL path, the upstream answered 403 FreeTierError, and proxyFetch replayed direct, discarding the pool. The executor now resolves the effective proxy itself, disables the outer proxy path, and hands the proxy to the wreq-js impersonating client.
 - opencodeTlsClient caches one TLS session per proxy (wreq-js locks the proxy per session). Live probes from 12 different egress IPs all cleared the TLS gate.
@@ -789,7 +747,6 @@
 ---
 
 # 2026-11-06 · 12 changes
-
 ## Improvements
 - The stream no longer prints the small provider/channel chip and resolved-model arrow under each model name — each row now shows just the model, matching the previous compact style. Column header renamed `Model & Channel` → `Model`.
 - Fetched the Runcrate brand mark from runcrate.ai (favicon) and shipped it as a transparent `public/providers/runcrate.png` (256px) — the provider previously fell back to the `RC` text fallback in the logo tile.
@@ -809,7 +766,6 @@
 ---
 
 # 2026-11-04 · 24 changes
-
 ## Fixes
 - The bell now carries every long operation — batch testing, backup/import, bulk key imports, Codex/Grok accounts import, Qoder/Cline model imports and proxy import — while the operator clicks around and switches menus. The feature was already wired across all six surfaces; several tests that guard it could not run because they read files from `process.cwd()` (the tests dir) instead of the repo root, and a couple asserted removed patterns.
 - **Test paths anchored to the repo root** (`resolve(__dirname, "../..")`) in `bell-all-loading`, `bell-done`, `notification-links`, `model-import`, `dashboard-six`, `shutdown-gate`, `context-install` and `update-banner-anim` — previously all failed at collection with `ENOENT`.
@@ -843,7 +799,6 @@
 ---
 
 # 2026-11-03 · 9 changes
-
 ## Internal
 - **System One URL Normalization**: Added `buildSystemoneUrl()`: a saved host override is now joined with the registry `path` without doubling an existing `/v1` or `/v1/systemone` segment. Restricted the `x-opencode-session` header to the OpenCode lanes (`opencode`, `opencode-zen`) — other System One providers no longer receive a foreign client session id.
 - **Lazy Runtime (published-build fix, upstream `e70ea24d`)**: Resolves `createRequire` through a runtime `import()` with `webpackIgnore`, anchors npm to a generated manifest inside the runtime dir, and turns a partially-extracted install into an actionable error instead of a silent failure.
@@ -858,7 +813,6 @@
 ---
 
 # 2026-11-02 · 13 changes
-
 ## Features
 - **Remove Unused Quota Check**: Removed the unused `Quota check` toggle and `/credits` quota path input from both `AddCompatibleModal` and `EditCompatibleNodeModal`.
 - **Fix Custom Provider "Import from /models"**: Automatically resolve base URL from the provider node when connection-specific base URL is empty. Added support for proxy routing (`resolveConnectionProxyConfig` + `proxyAwareFetch`) when importing models for custom OpenAI and Anthropic compatible providers. Normalized diverse response structures (`data`, `models`, or bare array) so models are correctly parsed and imported into the custom catalog.
@@ -881,7 +835,6 @@
 ---
 
 # 2026-11-01 · 9 changes
-
 ## Features
 - **Remove Z.ai Web Cookie Provider (`zai-web`)**: Removed `zai-web` provider registry, executor, browser transport, and unit tests cleanly. Purged all references in UI modals, test utils, probe budgets, and settings repos.
 - **Add DeepSeek Web Cookie Provider (`deepseek-web`)**: Registered `deepseek-web` under the Web Cookie category with full SHA3-256 / DeepSeekHashV1 PoW challenge solver and SSE parser. Added native support for DeepSeek chat, reasoning, Flash, and Pro model families. Added OpenAI-compatible tool calling bridge support (`deepseekWebToolBridge.js`) and in-page toggle banner with dynamic DB settings integration. Added connection testing, validation routes, and UI session credential placeholders (`userToken`).
@@ -902,7 +855,6 @@
 ---
 
 # 2026-10-29 · 61 changes
-
 ## Features
 - **Removed Custom Plugins system and menu.** The Custom Plugins sidebar navigation, route page, mark badges, and runtime interceptors have been completely removed for streamlined production stability.
 - **Web Cookie Provider Tool Calling Banner.** All web-cookie providers (e.g. Gemini Web) now feature an in-page banner card allowing users to toggle OpenAI-compatible tool calling support on or off per provider.
@@ -975,7 +927,6 @@
 ---
 
 # 2026-10-28 · 20 changes
-
 ## Features
 - **Custom models — bulk edit**: Model Studio rows have a checkbox, and selecting more than one raises a toolbar with **Select all** / **Clear** / **Bulk edit**. The dialog writes input multiplier, output multiplier and context window to every selected model in one call (`PATCH /api/model-editor/bulk`). Only those three fields are accepted - the callable name is the model id clients send and the target decides which upstream answers, so neither is re-pointed by a bulk action. Models that disappeared between the tick and the Apply are reported back and dropped from the selection instead of failing the call.
 - **Custom models — duplicate icon**: the row's duplicate button now matches the API-key copy button (same padding, hover tint and 14px glyph) instead of its own larger style.
@@ -1005,7 +956,6 @@
 ---
 
 # 2026-10-27 · 27 changes
-
 ## Features
 - **Ollama**: add `ollama-local` TTS provider serving the Phonon family (15 tags, 38 preset voices), normalizing the requested format to wav/pcm, falling back to an installed tag and the `default` voice, and wrapping raw PCM in a WAV header so the dashboard can preview it.
 - **Ollama**: add `ollama-local` embedding adapter for `/v1/embeddings`, normalizing a saved host that carries a `/v1` or `/v1/embeddings` suffix and sending a bearer token only when an API key is configured; catalog the 14 embedding model families with their dimensions.
@@ -1044,7 +994,6 @@
 ---
 
 # 2026-10-25 · 9 changes
-
 ## Improvements
 - **newer OpenCode Free lane Built-in Channel Polish + Stale Pool Recovery:** Renamed the built-in proxy option and connection to **`proxy by: t.me/abcseren`** (replacing the verbose "Built-in Proxy (Residential Channel …)" label) in the dropdown, the auth connection name, and the card footer link. Added an animated **gold shimmer** treatment (`text-gold-shimmer`) on the `proxy by: t.me/abcseren` text: the select label renders transparent while a shimmering gold gradient overlay sits on top; the footer Channel link uses the same effect. **Fixed stale proxy-pool id regression:** a saved `providerStrategies[<provider>].proxyPoolId` pointing at a deleted pool made the `Proxy Source` select silently point at nothing (no options selected, no built-in channel active). The card now validates the saved id against the current pool list and falls back to the provider default; the auth service fails newer OpenCode lane over to the built-in residential channel instead of degrading to unproxied direct mode when the configured pool no longer exists. **Fixed `/api/models` 500 error** (`ReferenceError: tdEnabled is not defined`) left over from the plugin rename — the studio-capabilities branch now reads the unified `adaptiveThinking` plugin config instead of the removed `thinkDeeper`/`jsonGuard` settings.
 - **newer OpenCode Free lane Flexible Proxy Selector (Built-in, Direct, or Custom Pools):** Restored full proxy selection flexibility on newer OpenCode Free lane detail page (`/dashboard/providers/opencode-v2`). Added seamless **Proxy Source** dropdown allowing users to select: 1. **Built-in Proxy**: Automated residential broadband rotation channel (`t.me/abcseren`) to avoid cloud 403 `FreeTierError`. 2. **None (direct / unproxied)**: Standard direct connection. 3. **Custom Proxy Pools**: User's configured proxy pools from Proxy Pools dashboard, with optional round-robin or random rotation. Aligned auth service (`auth.js`) and executor (`opencode-v2.js`) to honor the selected proxy source dynamically.
@@ -1059,7 +1008,6 @@
 ---
 
 # 2026-10-24 · 32 changes
-
 ## Improvements
 - **Fix Syntax Errors in API Route Imports:** Repositioned `export const dynamic = "force-dynamic"` to follow multiline import blocks in `src/app/api/models/availability/route.js`, `src/app/api/oauth/zed/import/route.js`, and `src/app/api/cli-tools/grok-build-settings/route.js`, fixing syntax errors ("cannot import as reserved word") during Webpack and Bun compilation.
 - **Remove Redundant 'use server' Directives in API Route Handlers:** Removed `"use server"` directive from 24 API route files under `src/app/api/cli-tools/` and `src/app/api/tunnel/`. In Next.js App Router, `"use server"` designates React Server Actions (which disallow non-function exports like `export const dynamic = "force-dynamic"`). Route handlers run server-side by default and do not use Server Action directives.
@@ -1097,7 +1045,6 @@
 ---
 
 # 2026-10-23 · 37 changes
-
 ## Fixes
 - **Fixed suggested model chips not rising to active list for legacy OpenCode lane and the newer lane.** Removed built-in model exclusion on OpenCode providers in `getProviderCustomModelRows` so clicking `(+)` immediately adds and displays the model in the top active section.
 - **Accurate Model Tier Badges and chip preview.** Fixed custom model rows incorrectly passing `isFree={false}` that caused free models to display as `PAID`. OpenCode and free tier models now retain their green `FREE` badge. Both suggested free chips and other models now render tier badges before and after addition.
@@ -1144,7 +1091,6 @@
 ---
 
 # 2026-10-21 · 10 changes
-
 ## Fixes
 - **The provider page now agrees with the model picker about what it lists.** The model picker offered all 13 free OpenCode models, but the provider page dropped `jev-free` because its registry entry carries the `kind: "systemone"` lane and the page's llm-only filter (`!k || k === "llm"`) treated that as a media kind with its own page - the free System One model was visible in one screen and invisible in the other, paid `jev` chip included while the free one was not. `systemone` is now kept alongside `llm` in the provider page filter, and `tests/unit/provider-model-catalogue.test.js` (6 cases) pins the filter so a future lane cannot silently drift again.
 - **The upstream smoke-test id no longer shows up as a chip.** OpenCode's live catalogue carries a placeholder id literally named `test`, and since the panel started listing "Other models" straight from the catalogue it appeared next to real models as junk. The opencode filter now drops placeholder ids alongside the known-dead one before anything reaches the panel.
@@ -1162,7 +1108,6 @@
 ---
 
 # 2026-10-20 · 41 changes
-
 ## Fixes
 - **Wording**: the USD notice read `$2.30 of $2.50 spent used.` — dollars are spent, not used. Each kind now owns its sentence (`… tokens used.`, `… calls used.`, `… spent.`) instead of one template with a noun swapped in, and a test rejects `spen[dt] used` so the phrasing cannot come back.
 - **The long progress bar inside dialogs is gone; the bell owns it**: opening *Download Backup* and starting an export dropped a full-width card ("Preparing backup / Exporting database") over the form, with a scrim, covering the fields it was supposed to sit beside — and the same run was already in the bell through the task store, so the dialog showed a second, worse copy of one job. The card is removed from `DownloadBackupModal`, `BulkImportGrokCliModal`, `BulkImportCodexModal` and `AddApiKeyModal`; progress now lives only in the bell, while each dialog keeps its own busy state on the action button (`Download Backup`, `Importing…`, `Saving…`).
@@ -1213,7 +1158,6 @@
 ---
 
 # 2026-10-19 · 6 changes
-
 ## Fixes
 - Fix proxy egress falling back to direct host IP on 403 FreeTierError or proxy failures, preventing host main IP leaks to upstream abuse detection gates.
 - **A deploy no longer leaves the browser showing the previous build**: Next marks prerendered pages `Cache-Control: s-maxage=31536000, stale-while-revalidate`, which is a CDN directive — it leaves the browser free to heuristically cache the HTML using `Last-Modified`. Rendered HTML is not content-addressed: it names the chunk hashes of the build that produced it, so a cached page from before a deploy points at files this build no longer ships and the user sees stale screens (or chunks that 404) until a hard refresh. `custom-server.js` now intercepts `setHeader` for document requests and rewrites a long-lived `s-maxage` cache-control into `public, max-age=0, must-revalidate`, so every HTML load revalidates and picks up the new chunk names. Hashed assets under `/_next/static` keep `max-age=31536000, immutable`, and API responses keep whatever Next's own `no-store` says — only the document rewrite changed. Verified on production: `/login`, `/landing` report `max-age=0, must-revalidate`, the webpack chunk still reports `immutable`, `/api/version` still reports `no-store`.
@@ -1227,7 +1171,6 @@
 ---
 
 # 2026-10-18 · 24 changes
-
 ## Fixes
 - **`npm run build && npm start` (and the `bun run build:bun` / `bun run start:bun` path) no longer answers 503 `guard unavailable`**: Next.js output-file tracing only copies modules that reached the webpack page/API graph, so the modules `custom-server.js` loads **by absolute path** — `scripts/auth-guard-hooks.mjs`, `src/dashboardGuard.js`, `src/lib/db/repos/securityLogRepo.js`, `src/lib/auth/dashboardSession.js`, `src/shared/services/telegramBackup.js`, `src/sse/services/backgroundTokenRefresh.js` — were absent from `.next/standalone/`. `getGuardModule()` correctly failed closed with 503 instead of serving. Only `assemble.sh` staged that tree, so anything that did not run it (the `npm`/`bun` scripts) started a server that refused every request. `scripts/copy-standalone-assets.mjs` (the `postbuild` hook) now stages `src/` and `scripts/` into the standalone tree the same way, and a unit test pins it. The guard is not weakened: the modules are present, so the auth and peer checks actually run.
 - **`custom-server.js` resolves the app root instead of assuming `__dirname`**: a new `APP_ROOT`/`appPath()` pair probes `__dirname`, then two levels up, then one level up, and falls back to `__dirname`. Repo checkout and the systemd standalone layout (where `src/` sits beside the wrapper) resolve to the same directory as before; a packaged layout with the wrapper nested one level down now finds its source tree instead of silently failing the guard. `server.js` next to the wrapper is still looked up relative to the wrapper, which is correct for every layout.
@@ -1261,7 +1204,6 @@
 ---
 
 # 2026-10-17 · 5 changes
-
 ## Features
 - **All dashboard loading flows consolidated into the notification bell**: Every long-running operation in the dashboard is now wired to the central task store instead of living only as isolated or floating corner widgets: Provider batch tests ("Test All" for OAuth, Free tier, API key, and individual provider connections) now surface in the bell with live status, running indicator, and a 30s Completed row. Profile database and backup actions (export database, import database with progress tracking, saving auto-backup configuration, and test backups) now sync directly to the notification bell. Bulk import dialogs (Codex accounts, Grok CLI accounts, and multi-key API key imports) register with the bell task store so progress and completion are announced globally across the app.
 
@@ -1274,7 +1216,6 @@
 ---
 
 # 2026-10-16 · 31 changes
-
 ## Features
 - **Model import shows in the notification bell**: "Importing models" was a local dialog that lived only on the provider page, so closing the tab lost the run and nothing else in the dashboard knew it existed. It now registers as a long task like every other operation - visible in the bell while it runs, with a Completed row when it ends.
 - **Finished runs stay visible in the bell**: a completed long task keeps its row for 30 seconds, marked `Completed` in green, before it retires itself - so a finished import is announced instead of vanishing silently.
@@ -1315,7 +1256,6 @@
 ---
 
 # 2026-10-15 · 47 changes
-
 ## Features
 - **Gemini Argon** is now available on the `gemini`, `vertex` and `antigravity` providers, including 1M-token context, thinking control and global Vertex routing -Custom
 - **Nous Research** joins the provider list with OAuth login and a free tier -Custom
@@ -1372,7 +1312,6 @@
 ---
 
 # 2026-10-14 · 56 changes
-
 ## Fixes
 - **OpenCode Free big-pickle removed & forced Bearer public**: big-pickle was retired from OpenCode free tier and returned 403 FreeTierError during provider tests. Dropped big-pickle from free model filters and ensured upstream Authorization header always uses "Bearer public" without leaking 9router user API keys -Custom
 - **OpenCode Free 403 FreeTierError bypassed**: upstream updated its anti-abuse gate, migrating free-tier endpoints to `/inference/v1/...`, enforcing official client UAs (`opencode/latest/cli`), requiring canonical tool fingerprints (`read` and `shell`), and sending `x-opencode-session-id`, `x-session-affinity`, `x-session-id`, and `x-opencode-project: global`. Verified live with cat-jam-free, nemotron-lightning-free, and longcat-preview-free returning 200 OK -Custom
@@ -1438,7 +1377,6 @@
 ---
 
 # 2026-10-12 · 2 changes
-
 ## Fixes
 - **Usage**: the overview sparkline under each metric card is gone - the numbers stay in one centred row. `/api/usage/sparks` still feeds the activity heatmap.
 
@@ -1448,7 +1386,6 @@
 ---
 
 # 2026-10-11 · 19 changes
-
 ## Fixes
 - **Theme**: glass and dark draw every surface from the theme tokens; leftover solid slabs (white OpenAI button, opaque black log viewport, zinc-bordered usage cards, gray tooltip, gray badge dot, chat bubble hex, console-log line numbers, unknown-tool badge, native checkbox borders, manual-update dialog, footer icons) now follow the active theme, verified by screenshot in both themes
 - **Models**: hide orphan compatible groups from the model picker, so a deleted OpenAI/Anthropic Compatible node no longer opens a raw `OpenAI Compatible (xxxxxxxx)` heading full of dead rows
@@ -1475,7 +1412,6 @@
 ---
 
 # 2026-10-10 · 9 changes
-
 ## Fixes
 - **Marks**: stop old ligatures on model rows; one-surface welcome dialog
 - **Plugins**: neutral tiles with saturated glyph marks
@@ -1492,7 +1428,6 @@
 ---
 
 # 2026-10-09 · 9 changes
-
 ## Fixes
 - **Changelog**: stop the merge of two same-day releases from printing one bullet twice, and fold repeated scope prefixes into a single heading
 - **Changelog**: group entries by scope
@@ -1509,7 +1444,6 @@
 ---
 
 # 2026-10-07 · 5 changes
-
 ## Fixes
 - **Security log**: stop probe signatures from swallowing sign-in events
 - **UI**: scroll the update banner with the page and use English copy in the error inbox
@@ -1522,14 +1456,12 @@
 ---
 
 # 2026-10-05 · 1 change
-
 ## Fixes
 - **Auth**: refuse shutdown and live-update for API key sessions; hide the controls too
 
 ---
 
 # 2026-10-04 · 25 changes
-
 ## Fixes
 - **Auth**: fail closed when the dashboard guard cannot run
 - **Dashboard**: accept combo names in PRD Builder
@@ -1562,7 +1494,6 @@
 ---
 
 # 2026-10-03 · 16 changes
-
 ## Fixes
 - **Models**: honor .env PORT on start and persist free model catalogues
 - **Combo**: combo pills report the real window instead of the 200k default
@@ -1586,7 +1517,6 @@
 ---
 
 # 2026-10-02 · 18 changes
-
 ## Fixes
 - **Auth**: enforce the dashboard guard in custom-server because Next middleware is Edge-only
 - **Dev**: isolate dev build to .next-dev on localhost:20128 so dev runs stop corrupting the production .next
@@ -1612,7 +1542,6 @@
 ---
 
 # 2026-10-01 · 20 changes
-
 ## Fixes
 - **Backup**: stop invalid-password error during import by polling with a token
 - **Keys**: show created keys to their creator session everywhere, label creators by name
@@ -1640,7 +1569,6 @@
 ---
 
 # 2026-09-30 · 12 changes
-
 ## Fixes
 - **Import**: show bulk import progress overlay and block closing the modal while a bulk add/import loop is running, split large codex/grok payloads into batches of 20
 - **Logging**: dedupe repeated auth-failure log lines per source/ip/key prefix so a misconfigured polling client no longer floods the log, 401 responses still sent
@@ -1660,7 +1588,6 @@
 ---
 
 # 2026-09-29 · 11 changes
-
 ## Fixes
 - **Build**: drop unknown webpack flag from the build script for next
 - **Build**: pin `@types/react-dom` to existing 18.x to fix Railway install
@@ -1681,7 +1608,6 @@
 ---
 
 # 2026-09-28 · 64 changes
-
 ## Features
 - **An API-key holder can see their own token allowance.** A card above the overview numbers shows the key's name, tokens used against its limit, what is left, the percentage, and a running countdown to the next reset. `/api/usage/api-keys` already narrowed its result to the session's key, so nothing about any other key reaches the browser: the endpoint needed no change, and neither did any permission. An unlimited key shows its usage and no bar or countdown rather than a broken empty one.
 - **An API-key session stops requesting the provider list.** The two requests behind the map were the only consumer of that state, so a session that never renders the map no longer makes them.
@@ -1755,7 +1681,6 @@
 ---
 
 # 2026-09-27 · 29 changes
-
 ## Features
 - **Permissions are locked for API key sessions**: signing in to the dashboard with an API key now disables the whole permissions block instead of only hiding the "manage API keys" row. The four checkboxes are inert, the value shown is the default with only View usage on, and a note explains that changing permissions needs the dashboard password. This applies to both the create form and the edit form, and the value sent to the API is forced to the default so stale form state cannot slip through.
 - **Sub-keys created by an API key session no longer inherit permissions**: key creation and key editing now write the default permission set for an API-key session instead of clamping the request to what the caller already holds. A key that can create keys can no longer mint one that manages keys, so the escalation chain stops there. Session by dashboard password is unaffected and keeps full control.
@@ -1794,7 +1719,6 @@
 ---
 
 # 2026-09-26 · 50 changes
-
 ## Features
 - **The large provider batch is withdrawn**: the set that added 304+ providers on top of this fork is gone again. Around 240 registry entries, 48 executors and the supporting services and utilities that only existed for them were removed, and the two that stayed in the tree are now unreferenced. The providers this fork had before that batch are untouched, so OpenCode Zen, CodeBuddy Intl, Qoder CN, Devin CLI, Grok CLI, DeepSeek Web, Gemini Web and Kimi Web all still work exactly as before.
 - **Alias resolution stays**: the indirection that maps a registry id, an alias and every secondary alias onto one provider key is kept, because the model lookup helpers read through it and the entries that remain use it.
@@ -1854,7 +1778,6 @@
 ---
 
 # 2026-09-25 · 3 changes
-
 ## Fixes
 - **Usage calculation accuracy for Today and 24h periods**: fixed an issue where selecting Today or 24h incorrectly overlaid up to 60 days of historical daily aggregates onto the current stats, causing token counts to jump from 1M to over 1B. Historical daily data before the cutoff date is no longer added into Today and 24h metrics.
 - **Model Leaderboard period filter**: fixed Leaderboard route ignoring Today and All Time filters and defaulting to 7 days.
@@ -1863,7 +1786,6 @@
 ---
 
 # 2026-09-23 · 10 changes
-
 ## Features
 - **Gemini Web (Cookie) provider**: added `gemini-web` under Web Cookie Providers, next to the existing DeepSeek entry. Paste `__Secure-1PSID` (plus `__Secure-1PSIDTS`) from gemini.google.com cookies; the cookie is verified against the live session page before saving. Requests run over plain HTTP to the internal StreamGenerate endpoint, no browser needed, with multi-turn history folded into one prompt.
 - **Kimi Web (Cookie) provider**: added `kimi-web` under Web Cookie Providers. Paste `access_token` from www.kimi.ai localStorage; validation probes the account endpoint before saving. Requests speak the Connect-RPC chat protocol with automatic refresh_token exchange on 401, reasoning deltas surfaced as `reasoning_content`, and Kimi model families.
@@ -1883,7 +1805,6 @@
 ---
 
 # 2026-09-22 · 16 changes
-
 ## Fixes
 - **Translator**: map Claude `refusal` stop_reason to `content_filter` and surface explanation; strip replayed reasoning fields for Groq, Mistral, and Cerebras (#4220)
 - **Antigravity**: drop requestType `agent` to avoid false 429 `RESOURCE_EXHAUSTED`; separate weekly and short-window (5-hour) quotas and deduplicate dashboard rows
@@ -1907,7 +1828,6 @@
 ---
 
 # 2026-09-20 · 6 changes
-
 ## Features
 - **API Key Usage page**: a new dashboard page under Usage that shows one card per generated key. Each card carries a quota progress bar (used versus limit, amber past 80 percent, red when exhausted), the next reset time computed from the key's interval and anchor, request, token and cost totals aggregated from the usage history, the error rate, rate-limit settings, expiry state, and an expandable per-model breakdown of the key's most used models. An auto-refresh toggle re-polls every ten seconds, and usage left behind by deleted keys is grouped into a single "Deleted keys" card so history is never lost.
 - **Automatic Backup restored**: brought back the scheduled backup feature with its full settings dialog on the 9Router Settings page. Configure a Telegram bot (bot token plus numeric owner chat id) or a GitHub token and repository, pick an interval (24 hours, 7 days, 30 days, or custom), then save. The scheduler sends the backup file automatically on the chosen interval, a live countdown shows when the next backup fires, and Send Test Backup runs a one-off backup through the password dialog. The export/import plumbing was re-integrated on top of the current selective backup system: Automatic Backup now exports all sections, and old partial or full backups remain fully import-compatible.
@@ -1921,7 +1841,6 @@
 ---
 
 # 2026-09-19 · 9 changes
-
 ## Features
 - **New plugin: Speed Mode**: a fourth Custom Plugin that makes selected models answer instantly instead of reasoning. It injects a direct-answer system instruction and forces a thinking "none" intent, which the unified thinking pipeline converts into each provider's native disable format (OpenAI `reasoning_effort`, Claude `thinking: disabled`, Gemini budget 0, Qwen `enable_thinking: false`, and so on). Claude-native requests set the disable flag in the Anthropic shape so native passthrough never sends an unknown field. Selected models get a cyan bolt badge in the model lists and the plugin picker, managed exactly like the existing plugins on the Custom Plugins page.
 - **Simplify backup section picker**: removed the "Select All" and "Lightweight Only" quick actions from the Download Backup dialog; sections are now picked with the individual checkboxes only.
@@ -1938,7 +1857,6 @@
 ---
 
 # 2026-09-18 · 19 changes
-
 ## Features
 - **DeepSeek Web (Cookie) Provider**: added `deepseek-web` under the Web Cookie Providers category (positioned between Free Tier and API Key providers). Supports web session token auth (`userToken` from `chat.deepseek.com`), streaming responses, and reasoning content (`<think>`) for models: `deepseek-chat`, `deepseek-reasoner`, `deepseek-flash`, `deepseek-pro`, `deepseek-reasoner`, `deepseek`, and `deepseek`.
 - **Remove Automatic Backup**: decommissioned the scheduled automatic background backup feature and modal to keep the app lightweight, retaining the standard manual Download Backup and Import Backup tools.
@@ -1967,7 +1885,6 @@
 ---
 
 # 2026-09-17 · 10 changes
-
 ## Features
 - **Uncensored Output Plugin Updates**: renamed the third plugin to *Uncensored Output* and updated its icon to an emerald/red key off (`key_off`) badge. Added fallback model matching across requested, routed, and full model identifiers so plugin directives reliably inject into System prompts.
 - **Header "Visit On GitHub" Button**: enhanced the GitHub repository link button in the top right header to display a clear "Visit On GitHub" text label next to the GitHub logo.
@@ -1985,7 +1902,6 @@
 ---
 
 # 2026-09-16 · 15 changes
-
 ## Features
 - **Top-positioned logo in provider creation/edit dialogs**: the custom provider Logo upload field is moved to the very top before the Name field across custom compatible and embedding forms.
 - **Edit custom provider logo**: the edit modal for compatible nodes now includes the logo picker and saves logo updates directly.
@@ -2008,7 +1924,6 @@
 ---
 
 # 2026-09-14 · 4 changes
-
 ## Features
 - **The Telegram owner id is now strictly numeric**: the Automatic Backup dialog only accepts digits (non-digits are filtered out while typing, the server rejects anything else with a clear message), since bot sends require the numeric owner id and the "@username" style hint was misleading.
 - **UI copy cleaned of decorative dashes**: status, hint and placeholder strings across the Automatic Backup dialog now use plain punctuation, and the few misaligned indent lines the previous feature commits introduced in the profile page were normalized to the file's existing style.
@@ -2018,7 +1933,6 @@
 ---
 
 # 2026-09-13 · 21 changes
-
 ## Features
 - **A key's allowed models now also decide what it can see**: `GET /v1/models` (and `/v1/models/{kind}`, `/v1/models/{provider}/{model}`) answers through the same patterns the request gate uses, so a key limited to `claude-fable` lists exactly that one model instead of advertising names it would refuse with `403`.
 - **The two Workshop tools are named after what they do**: **Compare Models** runs one prompt across models side by side, and **Custom Models & Editor** is where those extra model names live.
@@ -2049,7 +1963,6 @@
 ---
 
 # 2026-09-12 · 26 changes
-
 ## Features
 - **Time-to-first-token is measured**: each battle card reports first token, total time, tokens and cost, and the result table gains a First token column with its own badge.
 - **Battles can be stopped**: the run button turns into Stop while anything is in flight, and a cancelled card keeps its partial answer labelled as stopped instead of showing a red failure.
@@ -2083,7 +1996,6 @@
 ---
 
 # 2026-09-11 · 15 changes
-
 ## Features
 - **MoonshotAI logo is reliable**: compatible nodes created from the MoonshotAI button are tagged with a brand, and that tag (not just the name) now picks the `moonshot-ai.png` logo on cards, the detail page, and its colors.
 - **No password nagging**: the tunnel/endpoint page no longer warns about the default dashboard password or blocks activation over it - the tunnel turns on as-is.
@@ -2106,7 +2018,6 @@
 ---
 
 # 2026-09-10 · 35 changes
-
 ## Features
 - **Model Studio (was Model Editor)**: pick any connected model (built-in, custom provider or compatible) and give it your own callable name, display name, context window and injected system prompt, which then resolves in chat, `/v1/models`, and every model picker.
 - **Model Battle (was Model Arena)**: Side-by-side comparison now supports up to 4 contenders, estimated cost per run, and a **Final Result** board - fastest / cheapest / longest badges, plus a manual "My pick" so quality is decided by you, not a judge model.
@@ -2151,7 +2062,6 @@
 ---
 
 # 2026-09-07 · 6 changes
-
 ## Features
 - **API Key Quota & Limits**: Add token limit per API Key with real-time usage tracking and HTTP 429 (`API key token limit exceeded`) response upon quota exhaustion.
 - **Dynamic Auto Reset Interval**: periodic usage resets (`5h`, `7d`, `14d`, `30d`, or custom like `10h`) become selectable whenever `tokenLimit > 0`.
@@ -2163,7 +2073,6 @@
 ---
 
 # 2026-09-05 · 16 changes
-
 ## Fixes
 - **Claude**: normalize adaptive auto effort (`output_config.effort`) (#3792)
 - **Antigravity**: prevent Google anti-abuse rate limits during multi-account refresh (#3813)
@@ -2187,7 +2096,6 @@
 ---
 
 # 2026-09-03 · 21 changes
-
 ## Fixes
 - **Security**: close SSRF guard bypasses in `ssrfGuard.js` (alternate IPv6 encodings, hostname trailing dots, wildcard DNS resolution check, safe redirect handling) (#3714)
 - **Model markers**: strip the `[1m]` context marker Claude Code appends to model names (`claude-opus[1m]`) preventing model resolution failures (#3690)
@@ -2216,7 +2124,6 @@
 ---
 
 # 2026-08-29 · 34 changes
-
 ## Fixes
 - **Claude Code**: add Claude Fable and advertise Claude Code in both the request header and billing identity; use its permanent adaptive-thinking mode with `output_config.effort`
 - **Stream**: record usage when a client closes on the terminal event - the Responses API has no [DONE] sentinel, so codex closed the socket on `response.completed` and cancelled the reader before flush() ran its usage side effects; the tail now lives in a once-guarded finalizeStream(). Also stop logging a disconnect for every completed Responses call
@@ -2258,7 +2165,6 @@
 ---
 
 # 2026-08-14 · 29 changes
-
 ## Fixes
 - **Docker**: ship `sql.js` in the image so the pure-JS DB fallback can start - file tracing carried the package's JS without `dist/sql-wasm.wasm`, so a container with no native driver aborted with ENOENT and never got a database (#3248)
 - **Usage**: read Gemini `usageMetadata` out of the antigravity `{ response }` envelope - every non-streaming antigravity request logged `IN 0 | OUT 0` (#3260)
@@ -2297,7 +2203,6 @@
 ---
 
 # 2026-08-05 · 36 changes
-
 ## Fixes
 - **Providers**: remove Qwen (OAuth flow stopped working reliably)
 - **Passthrough**: detect codex-tui/Codex Desktop as native Codex client - they were falling through to the translator and losing fields like `reasoning.summary`
@@ -2341,7 +2246,6 @@
 ---
 
 # 2026-07-30 · 25 changes
-
 ## Fixes
 - **Refresh**: rotate `refresh_token` between retry attempts
 - **Kiro**: canonicalize tool history and route API keys correctly
@@ -2374,7 +2278,6 @@
 ---
 
 # 2026-07-20 · 12 changes
-
 ## Fixes
 - **DB**: resolve better-sqlite3 parameter binding crash
 - **Translator**: pass `service_tier` through OpenAI → Responses conversion
@@ -2394,7 +2297,6 @@
 ---
 
 # 2026-07-16 · 20 changes
-
 ## Features
 - **Perf**: skip inactive background services on startup
 
@@ -2424,7 +2326,6 @@
 ---
 
 # 2026-07-10 · 26 changes
-
 ## Features
 - **i18n(zh-CN)**: complete Chinese translations for all UI strings (#2436)
 - **API**: caching for tunnel and version status endpoints
@@ -2460,7 +2361,6 @@
 ---
 
 # 2026-07-07 · 13 changes
-
 ## Fixes
 - **Thinking**: strip `(level)` suffix from upstream `body.model` so providers no longer reject requests
 - **Translator**: preserve developer instructions in openai-responses conversion (#2434)
@@ -2481,7 +2381,6 @@
 ---
 
 # 2026-07-03 · 16 changes
-
 ## Fixes
 - **Usage**: dedupe streaming request-details log entries - Qin Li
 - **Claude**: drop foreign thinking signatures in passthrough - decolua
@@ -2505,7 +2404,6 @@
 ---
 
 # 2026-06-29 · 15 changes
-
 ## Fixes
 - **Responses**: handle response.done terminal events (#2142) - rifuki
 - **Headroom**: skip unsafe responses tool history (#2132) - Sutarto Jordan Chrisfivo
@@ -2528,7 +2426,6 @@
 ---
 
 # 2026-06-26 · 30 changes
-
 ## Fixes
 - Provider thinking compatibility (DeepSeek/Gemini) - Mink Nguyen
 - Stop double-counting streaming usage at source - decolua
@@ -2566,7 +2463,6 @@
 ---
 
 # 2026-06-21 · 12 changes
-
 ## Fixes
 - **MiniMax**: enable vision capability
 - **Headroom**: support Docker sidecar proxy
@@ -2586,7 +2482,6 @@
 ---
 
 # 2026-06-20 · 10 changes
-
 ## Fixes
 - **Anthropic-compatible validation**: use POST /v1/messages (GET /models not spec, false "invalid" for valid keys)
 - **CLI tools**: tolerate JSONC configs in all 8 settings routes (opencode, openclaw, kilo, droid, cowork, copilot, claude, cline)
@@ -2604,7 +2499,6 @@
 ---
 
 # 2026-06-18 · 5 changes
-
 ## Fixes
 - **Kiro**: honor thinking effort budgets
 - **AG/Kiro/Xiaomi**: provider fixes
@@ -2615,7 +2509,6 @@
 ---
 
 # 2026-06-17 · 15 changes
-
 ## Fixes
 - **Claude**: stop hammering the OAuth usage endpoint - cache resetAt, throttle quota refresh to 3 min, cool down after a 429 (chat unaffected)
 - **Usage logs always empty**: missing `await` on `getAdapter()` in `getRecentLogs` made `/api/usage/logs` & `/api/usage/request-logs` return nothing
@@ -2638,7 +2531,6 @@
 ---
 
 # 2026-06-13 · 23 changes
-
 ## Fixes
 - Security: re-auth on DB export/import + SSRF guard on web fetch
 - Auth: real client IP rate-limiting + remote default-password guard
@@ -2669,7 +2561,6 @@
 ---
 
 # 2026-06-06 · 19 changes
-
 ## Features
 - Dashboard: reorganize menu actions across sidebar/header/profile
 - Translator: add data-driven coverage, bug-exposing cases, and real provider smoke tests
@@ -2698,7 +2589,6 @@
 ---
 
 # 2026-05-29 · 8 changes
-
 ## Features
 - Codex: trim sunset models, keep the supported GPT and Codex model families, and add GPT Mini
 - volcengine-ark: refresh model list (add DeepSeek-Flash/Pro, drop EOL entries)
@@ -2716,7 +2606,6 @@
 ---
 
 # 2026-05-26 · 16 changes
-
 ## Features
 - Lower stream stall timeout from 60s → 35s for faster hang detection
 - Refactor Tunnel into dedicated Cloudflare and Tailscale manager modules
@@ -2742,7 +2631,6 @@
 ---
 
 # 2026-05-21 · 6 changes
-
 ## Fixes
 - OAuth: fix login flow on Windows
 - Tailscale: fix connection status on Windows (#1300)
@@ -2756,7 +2644,6 @@
 ---
 
 # 2026-05-18 · 11 changes
-
 ## Features
 - Gemini CLI: refresh the engine
 - Re-hide `qwen` (OAuth EOL) and `iflow` (not ready) providers
@@ -2777,7 +2664,6 @@
 ---
 
 # 2026-05-17 · 7 changes
-
 ## Fixes
 - openclaw: normalize agent.model object form `{primary, fallbacks}` before .startsWith → fix TypeError & 'not configured' status (#1216)
 - Usage Details pagination: stay inside mobile viewport <640px (#1218)
@@ -2792,7 +2678,6 @@
 ---
 
 # 2026-05-16 · 14 changes
-
 ## Features
 - Add modalities (input/output) to model configuration for OpenCode
 - Fix tray hide-to-tray: keep current process alive instead of spawning detached child (fixes macOS NSStatusItem ghost icon)
@@ -2816,6 +2701,5 @@
 ---
 
 # 2026-05-15 · 1 change
-
 ## Improvements
 - Tunnel public URL changed - old tunnel links no longer work, please reconnect to get the new URL
