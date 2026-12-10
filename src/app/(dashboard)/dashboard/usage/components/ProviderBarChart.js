@@ -91,7 +91,7 @@ export default function ProviderBarChart({ byProvider }) {
               }}
               formatter={(value) => [fmt(value), label]}
             />
-            <Bar dataKey={viewMode} radius={[4, 4, 0, 0]} isAnimationActive={false}>
+            <Bar dataKey={viewMode} radius={[4, 4, 0, 0]} maxBarSize={48} isAnimationActive={false}>
               {chartData.map((_, i) => (
                 <Cell key={i} fill={COLORS[i % COLORS.length]} fillOpacity={0.85} />
               ))}

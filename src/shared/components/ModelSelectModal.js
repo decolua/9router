@@ -10,6 +10,7 @@ import { getModelsByProviderId, getModelKind } from "@/shared/constants/models";
 import { OAUTH_PROVIDERS, APIKEY_PROVIDERS, FREE_PROVIDERS, FREE_TIER_PROVIDERS, AI_PROVIDERS, isOpenAICompatibleProvider, isAnthropicCompatibleProvider, getProviderAlias } from "@/shared/constants/providers";
 import { parseSearchQuery, matchesSearch } from "@/shared/utils/modelSearchFilter";
 import { getDeactivatedProviderIds } from "@/shared/utils/connectionStatus";
+import { translate } from "@/i18n/runtime";
 import { NO_AUTH_PROVIDER_IDS, LIVE_CATALOG_PROVIDERS, TYPED_KINDS, buildStandardProviderModels } from "@/shared/utils/selectableModels";
 
 // Provider order: OAuth first, then Free Tier, then API Key (matches dashboard/providers)
@@ -649,9 +650,9 @@ export default function ModelSelectModal({
         {!closeOnSelect && visibleModels.length > 0 && (
           <div className="flex items-center justify-between px-1 text-[11px] text-text-muted">
             <span className="flex items-center gap-1.5">
-              <span>{visibleModels.length} models</span>
+              <span>{visibleModels.length} {translate("models")}</span>
               {addedModelValues.length > 0 && (
-                <span className="text-primary font-medium">({addedModelValues.length} selected)</span>
+                <span className="text-primary font-medium">({addedModelValues.length} {translate("selected")})</span>
               )}
             </span>
             <div className="flex items-center gap-1.5">
@@ -662,7 +663,7 @@ export default function ModelSelectModal({
                   className="px-2 py-0.5 rounded text-[11px] font-medium bg-brand-500/10 text-primary hover:bg-brand-500/20 transition-colors cursor-pointer"
                   title="Select all filtered models"
                 >
-                  Select All ({visibleUnadded.length})
+                  {translate("Select All")} ({visibleUnadded.length})
                 </button>
               )}
               {visibleAdded.length > 0 && (
@@ -672,7 +673,7 @@ export default function ModelSelectModal({
                   className="px-2 py-0.5 rounded text-[11px] font-medium bg-border/40 text-text-muted hover:text-text-main hover:bg-border/60 transition-colors cursor-pointer"
                   title="Deselect all filtered models"
                 >
-                  Deselect All ({visibleAdded.length})
+                  {translate("Deselect All")} ({visibleAdded.length})
                 </button>
               )}
             </div>
@@ -738,7 +739,7 @@ export default function ModelSelectModal({
                   <button
                     type="button"
                     onClick={() => handleSelect({ value: wildcardValue, name: wildcardValue })}
-                    title={isWildcardAdded ? `Click to remove wildcard ${wildcardValue}` : `Click to allow all models from ${group.name} (${wildcardValue})`}
+                    title={isWildcardAdded ? `${translate("Click to remove wildcard")} ${wildcardValue}` : `${translate("Click to allow all models from")} ${group.name} (${wildcardValue})`}
                     className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium transition-all cursor-pointer border ${
                       isWildcardAdded
                         ? "bg-brand-500/10 text-primary border-brand-500/40 shadow-2xs hover:bg-brand-500/90"

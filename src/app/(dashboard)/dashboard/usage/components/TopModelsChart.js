@@ -98,7 +98,7 @@ export default function TopModelsChart({ byModel }) {
               }}
               formatter={(value) => [fmt(value), label]}
             />
-            <Bar dataKey={viewMode} radius={[0, 4, 4, 0]} isAnimationActive={false}>
+            <Bar dataKey={viewMode} radius={[0, 4, 4, 0]} maxBarSize={28} isAnimationActive={false}>
               {chartData.map((_, i) => (
                 <Cell key={i} fill={COLORS[i % COLORS.length]} fillOpacity={0.85} />
               ))}

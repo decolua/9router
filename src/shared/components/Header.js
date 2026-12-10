@@ -319,7 +319,7 @@ export default function Header({ onMenuClick, showMenuButton = true }) {
             className="hidden sm:flex h-9 items-center max-w-[220px] px-3 rounded-full lg-inset text-xs text-text-muted truncate"
             title={displayName}
           >
-            <span aria-hidden="true" className="material-symbols-outlined text-[14px] mr-1.5 text-primary">person</span>
+            <span aria-hidden="true" className="material-symbols-outlined mr-1.5 text-primary" style={{ fontSize: "14px" }}>person</span>
             <span className="truncate">{displayName}</span>
             <span className="ml-2 shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">
               {loginMethod}
@@ -333,7 +333,7 @@ export default function Header({ onMenuClick, showMenuButton = true }) {
           className="hidden sm:flex h-9 items-center gap-1.5 px-3.5 rounded-full lg-inset text-sm font-medium text-text-muted transition-colors hover:text-text-main"
           aria-label="Donate"
         >
-          <span aria-hidden="true" className="material-symbols-outlined text-[18px] text-brand-500">volunteer_activism</span>
+          <span aria-hidden="true" className="material-symbols-outlined text-brand-500" style={{ fontSize: "18px" }}>volunteer_activism</span>
           <span className="hidden sm:inline">Donate</span>
         </button>
         <div className="flex h-9 items-center gap-0.5 rounded-full lg-inset p-0.5">
@@ -357,7 +357,7 @@ function HeaderSearch() {
 
   return (
     <div className="relative w-[160px] sm:w-[220px]">
-      <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-text-muted text-[18px] pointer-events-none">
+      <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none" style={{ fontSize: "18px" }}>
         search
       </span>
       <input
@@ -375,7 +375,7 @@ function HeaderSearch() {
           className="absolute right-1 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-main p-0.5 rounded"
           aria-label="Clear search"
         >
-          <span className="material-symbols-outlined text-[16px]">close</span>
+          <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>close</span>
         </button>
       )}
     </div>

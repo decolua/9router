@@ -115,7 +115,7 @@ export default function HeaderMenu({ onLogout }) {
           aria-expanded={isOpen}
           aria-controls="app-menu"
         >
-          <span aria-hidden="true" className="material-symbols-outlined text-[18px]">grid_view</span>
+          <span aria-hidden="true" className="material-symbols-outlined" style={{ fontSize: "18px" }}>grid_view</span>
         </button>
 
         {isOpen && (

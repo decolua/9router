@@ -111,7 +111,7 @@ export default function Sidebar({ onClose }) {
 
   return (
     <>
-      <aside aria-label="Sidebar" className="flex w-72 flex-col lg-glass-strong rounded-[28px] overflow-hidden transition-colors duration-300 h-full">
+      <aside aria-label="Sidebar" className="flex w-72 flex-col lg-glass-strong lg-pane rounded-[28px] overflow-hidden transition-colors duration-300 h-full">
         {/* Traffic lights */}
         <div className="flex items-center gap-2 px-5 pt-4 pb-1.5">
           <div className="w-3 h-3 rounded-full bg-[#FF5F56]" />

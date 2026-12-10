@@ -1,5 +1,6 @@
 /* source() sets scan base to src/ for both webpack + Turbopack; auto-detection still skips binaries + gitignore */
 @import "tailwindcss" source("../../");
+@import "material-symbols/outlined.css" layer(base);
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -344,24 +345,23 @@ input, textarea {
 
 /* Material Symbols */
 @layer base {
-  .material-symbols-outlined { font-size: 24px; }
-}
-
-.material-symbols-outlined {
-  font-family: 'Material Symbols Outlined', sans-serif;
-  font-weight: normal;
-  font-style: normal;
-  line-height: 1;
-  letter-spacing: normal;
-  text-transform: none;
-  display: inline-block;
-  white-space: nowrap;
-  word-wrap: normal;
-  direction: ltr;
-  font-feature-settings: 'liga';
-  -webkit-font-feature-settings: 'liga';
-  -webkit-font-smoothing: antialiased;
-  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  .material-symbols-outlined {
+    font-family: 'Material Symbols Outlined', sans-serif;
+    font-weight: normal;
+    font-style: normal;
+    font-size: 24px;
+    line-height: 1;
+    letter-spacing: normal;
+    text-transform: none;
+    display: inline-block;
+    white-space: nowrap;
+    word-wrap: normal;
+    direction: ltr;
+    font-feature-settings: 'liga';
+    -webkit-font-feature-settings: 'liga';
+    -webkit-font-smoothing: antialiased;
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  }
 }
 
 /* Native selects: one arrow position and inset for every control. */
@@ -669,6 +669,12 @@ button:disabled,
   box-shadow: var(--lg-shadow), inset 0 1px 0 var(--lg-edge);
 }
 
+/* Panes share the card tone, just a touch more transparent. */
+.lg-pane {
+  background-color: color-mix(in srgb, var(--lg-surface-tint) 88%, transparent);
+  background-image: none;
+}
+
 .lg-glass-clear {
   background-color: var(--lg-tint-clear);
   background-image: var(--lg-sheen-soft);
@@ -707,9 +713,9 @@ button:disabled,
   position: relative;
   isolation: isolate;
   background-image:
-    radial-gradient(72% 58% at 8% -6%, rgba(229, 106, 74, 0.20), transparent 62%),
-    radial-gradient(64% 54% at 102% 2%, rgba(125, 211, 252, 0.17), transparent 58%),
-    radial-gradient(56% 46% at 52% 110%, rgba(255, 199, 179, 0.18), transparent 62%),
+    radial-gradient(72% 58% at 8% -6%, rgba(125, 211, 252, 0.17), transparent 62%),
+    radial-gradient(64% 54% at 102% 2%, rgba(255, 255, 255, 0.55), transparent 58%),
+    radial-gradient(56% 46% at 52% 110%, rgba(196, 181, 253, 0.14), transparent 62%),
     url("/backgrounds/wallpaper.svg"),
     linear-gradient(155deg, #fbfbfa 0%, #f4f4f2 58%, #f7f7f5 100%);
   background-repeat: no-repeat, no-repeat, no-repeat, repeat, no-repeat;
@@ -717,8 +723,8 @@ button:disabled,
 }
 .dark .lg-stage {
   background-image:
-    radial-gradient(90% 70% at 12% -8%, rgba(229, 106, 74, 0.18), transparent 60%),
-    radial-gradient(80% 62% at 100% 0%, rgba(99, 102, 241, 0.16), transparent 55%),
+    radial-gradient(90% 70% at 12% -8%, rgba(99, 102, 241, 0.16), transparent 60%),
+    radial-gradient(80% 62% at 100% 0%, rgba(255, 255, 255, 0.06), transparent 55%),
     radial-gradient(70% 55% at 45% 112%, rgba(45, 212, 191, 0.10), transparent 62%),
     url("/backgrounds/wallpaper-dark.svg"),
     linear-gradient(160deg, #1c1c1e 0%, #1a1a1a 60%, #18181a 100%);
@@ -745,7 +751,7 @@ button:disabled,
 }
 :root:not(.dark) .lg-stage::before {
   background:
-    radial-gradient(720px 560px at 18% 12%, rgba(229, 106, 74, 0.10), transparent 62%),
+    radial-gradient(720px 560px at 18% 12%, rgba(125, 211, 252, 0.08), transparent 62%),
     radial-gradient(640px 480px at 84% 80%, rgba(125, 211, 252, 0.08), transparent 66%),
     radial-gradient(520px 400px at 52% 46%, rgba(255, 255, 255, 0.45), transparent 62%);
   opacity: 0.8;
@@ -790,21 +796,21 @@ button:disabled,
 }
 .lg-blob-1 {
   width: 42rem; height: 42rem; top: -14rem; left: -10rem;
-  background: radial-gradient(circle, rgba(229, 106, 74, 0.26), transparent 65%);
+  background: radial-gradient(circle, rgba(125, 211, 252, 0.22), transparent 65%);
   animation: lg-drift-a 34s ease-in-out infinite alternate;
 }
 .lg-blob-2 {
   width: 38rem; height: 38rem; top: -10rem; right: -12rem;
-  background: radial-gradient(circle, rgba(125, 211, 252, 0.22), transparent 65%);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.45), transparent 65%);
   animation: lg-drift-b 40s ease-in-out infinite alternate;
 }
 .lg-blob-3 {
   width: 40rem; height: 40rem; top: 30%; left: 44%;
-  background: radial-gradient(circle, rgba(255, 199, 179, 0.20), transparent 65%);
+  background: radial-gradient(circle, rgba(125, 211, 252, 0.16), transparent 65%);
   animation: lg-drift-c 46s ease-in-out infinite alternate;
 }
-.dark .lg-blob-1 { background: radial-gradient(circle, rgba(229, 106, 74, 0.24), transparent 65%); }
-.dark .lg-blob-2 { background: radial-gradient(circle, rgba(99, 102, 241, 0.22), transparent 65%); }
+.dark .lg-blob-1 { background: radial-gradient(circle, rgba(129, 140, 248, 0.16), transparent 65%); }
+.dark .lg-blob-2 { background: radial-gradient(circle, rgba(255, 255, 255, 0.05), transparent 65%); }
 .dark .lg-blob-3 { background: radial-gradient(circle, rgba(45, 212, 191, 0.14), transparent 65%); opacity: 0.45; }
 
 @keyframes lg-drift-a {
@@ -1178,13 +1184,27 @@ html.lg-sidebar-open .lg-scroll-region {
   .lg-stage .lg-btn,
   .lg-stage .lg-nav-item,
   .lg-stage header button,
-  .lg-stage select {
+  .lg-stage select,
+  .lg-stage input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="hidden"]):not([type="file"]),
+  .lg-stage textarea {
     min-height: 44px;
   }
   .lg-stage a.lg-nav-item {
     display: flex;
     align-items: center;
   }
+}
+
+/* Compact buttons keep their visual height on touch; ::after restores the target. */
+.lg-stage .lg-btn.lg-btn-compact {
+  position: relative;
+  height: 2.25rem;
+  min-height: 2.25rem;
+}
+.lg-stage .lg-btn.lg-btn-compact::after {
+  content: "";
+  position: absolute;
+  inset: -0.25rem 0;
 }
 
 /* ------------------------------------------------------------

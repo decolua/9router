@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Modal from "./Modal";
 import Button from "./Button";
 import Badge from "./Badge";
+import { translate } from "@/i18n/runtime";
 
 const QUICK_THRESHOLDS = [60, 70, 75, 80, 85, 90];
 
@@ -74,7 +75,7 @@ export default function SmartPolicyModal({
     {
       id: "custom",
       title: "Custom Threshold",
-      badge: `Adaptive ≥${threshold}%`,
+      badge: `${translate("Adaptive")} ≥${threshold}%`,
       badgeVariant: "default",
       icon: "tune",
       desc: "Configure your own confidence threshold required to trigger a model switch.",
@@ -85,7 +86,7 @@ export default function SmartPolicyModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={`Router Policy — ${comboName || "Combo"}`}
+      title={`${translate("Router Policy")} — ${comboName || translate("Combo")}`}
       size="lg"
     >
       <div className="flex flex-col gap-4">

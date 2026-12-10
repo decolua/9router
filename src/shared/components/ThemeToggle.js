@@ -30,9 +30,10 @@ export default function ThemeToggle({ className, variant = "default" }) {
     >
       <span
         className={cn(
-          "material-symbols-outlined text-[18px]",
+          "material-symbols-outlined",
           variant === "card" && "transition-transform duration-300 group-hover:rotate-12"
         )}
+        style={{ fontSize: "18px" }}
       >
         {isDark ? "light_mode" : "dark_mode"}
       </span>

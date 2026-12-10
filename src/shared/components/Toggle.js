@@ -39,7 +39,8 @@ export default function Toggle({
         disabled={disabled}
         onClick={handleClick}
         className={cn(
-          "lg-btn relative inline-flex shrink-0 cursor-pointer rounded-full",
+          "relative inline-flex shrink-0 cursor-pointer rounded-full",
+          "before:absolute before:-inset-2.5 before:content-['']",
           "transition-all duration-300 [transition-timing-function:var(--lg-ease-spring)]",
           "focus:outline-none focus:ring-2 focus:ring-brand-500/30",
           checked ? "bg-brand-600" : "lg-inset",
