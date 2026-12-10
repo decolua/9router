@@ -309,13 +309,23 @@ describe("CodexExecutor tool normalization", () => {
   it.each([
     { model: "gpt-6.2-sol", lite: true },
     { model: "gpt-6.2-astra", lite: false },
-  ])("sanitizes uniqueItems in serialized outbound tools for $model", ({ model, lite }) => {
+  ])("sanitizes unsupported schema constraints in serialized outbound tools for $model", ({ model, lite }) => {
     const executor = new CodexExecutor();
+    const patterns = {
+      scriptName: "^(?!\\.\\.?$)[a-z0-9-]+$",
+      lookahead: "^(?=abc)abc$",
+      lookbehind: "(?<=prefix)suffix$",
+      negativeLookbehind: "(?<!prefix)suffix$",
+      escaped: "^\\(?=literal$",
+      characterClass: "^[(?=!<]+$",
+      compatible: "^(?:abc|def)$",
+    };
     const sourceParameters = {
       type: "object",
       properties: {
         targets: { type: "array", items: { type: "string" }, uniqueItems: true },
         uniqueItems: { type: "boolean", default: { uniqueItems: true } },
+        ...Object.fromEntries(Object.entries(patterns).map(([name, pattern]) => [name, { type: "string", pattern, minLength: 1 }])),
       },
       required: ["targets"],
     };
@@ -344,5 +354,12 @@ describe("CodexExecutor tool normalization", () => {
     expect(parsed[0].parameters.properties.targets).toEqual({ type: "array", items: { type: "string" } });
     expect(parsed[0].parameters.properties.uniqueItems).toEqual({ type: "boolean", default: { uniqueItems: true } });
     expect(sourceParameters.properties.targets.uniqueItems).toBe(true);
+    for (const name of ["scriptName", "lookahead", "lookbehind", "negativeLookbehind"]) {
+      expect(parsed[0].parameters.properties[name]).toEqual({ type: "string", minLength: 1 });
+      expect(sourceParameters.properties[name].pattern).toBe(patterns[name]);
+    }
+    for (const name of ["escaped", "characterClass", "compatible"]) {
+      expect(parsed[0].parameters.properties[name].pattern).toBe(patterns[name]);
+    }
   });
 });
