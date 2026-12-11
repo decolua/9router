@@ -37,6 +37,11 @@ import {
   registerZedSession,
   getZedSessionStatus,
   clearZedSession,
+  startGoogleAiPlanProxy,
+  stopGoogleAiPlanProxy,
+  registerGoogleAiPlanSession,
+  getGoogleAiPlanSessionStatus,
+  clearGoogleAiPlanSession,
   startXiaomiMimoProxy,
   stopXiaomiMimoProxy,
   registerXiaomiMimoSession,
@@ -181,8 +186,13 @@ export async function GET(request, { params }) {
         const result = await startXiaomiMimoProxy();
         return NextResponse.json(result);
       }
+      if (provider === "google-ai-plan") {
+        // RFC 8252 loopback redirect on a random 127.0.0.1 port.
+        const result = await startGoogleAiPlanProxy();
+        return NextResponse.json(result);
+      }
       if (!["codex", "xai"].includes(provider)) {
-        return NextResponse.json({ error: "Proxy only supported for codex/xai/trae/windsurf/zed" }, { status: 400 });
+        return NextResponse.json({ error: "Proxy only supported for codex/xai/trae/windsurf/zed/xiaomi-mimo/google-ai-plan" }, { status: 400 });
       }
       const appPort = searchParams.get("app_port");
       if (!appPort) {
@@ -215,10 +225,15 @@ export async function GET(request, { params }) {
       else if (provider === "xai") session = getXaiSessionStatus(state);
       else if (provider === "codex") session = getCodexSessionStatus(state);
       else if (provider === "xiaomi-mimo") session = getXiaomiMimoSessionStatus(state);
-      else return NextResponse.json({ error: "Poll only supported for codex/xai/trae/windsurf/zed/xiaomi-mimo" }, { status: 400 });
+      else if (provider === "google-ai-plan") session = getGoogleAiPlanSessionStatus(state);
+      else return NextResponse.json({ error: "Poll only supported for codex/xai/trae/windsurf/zed/xiaomi-mimo/google-ai-plan" }, { status: 400 });
       if (!session) return NextResponse.json({ status: "unknown" });
       if (session.status === "done" || session.status === "error") {
-        const payload = { ...session };
+        // The proxy already persisted (or failed) the exchange — only the id,
+        // status and error are useful to the modal, never the verifier.
+        const payload = provider === "google-ai-plan"
+          ? { status: session.status, connectionId: session.connectionId, email: session.email, error: session.error }
+          : { ...session };
         if (provider === "xiaomi-mimo") {
           // Unlike the others this does not auto-exchange server-side, so a
           // finished session must survive until the client POSTs /exchange —
@@ -233,6 +248,7 @@ export async function GET(request, { params }) {
         else if (provider === "windsurf") clearWindsurfSession(state);
         else if (provider === "zed") clearZedSession(state);
         else if (provider === "xai") clearXaiSession(state);
+        else if (provider === "google-ai-plan") clearGoogleAiPlanSession(state);
         else clearCodexSession(state);
         return NextResponse.json(payload);
       }
@@ -246,7 +262,8 @@ export async function GET(request, { params }) {
       else if (provider === "xai") stopXaiProxy();
       else if (provider === "codex") stopCodexProxy();
       else if (provider === "xiaomi-mimo") stopXiaomiMimoProxy();
-      else return NextResponse.json({ error: "Proxy only supported for codex/xai/trae/windsurf/zed/xiaomi-mimo" }, { status: 400 });
+      else if (provider === "google-ai-plan") stopGoogleAiPlanProxy();
+      else return NextResponse.json({ error: "Proxy only supported for codex/xai/trae/windsurf/zed/xiaomi-mimo/google-ai-plan" }, { status: 400 });
       return NextResponse.json({ success: true });
     }
 
@@ -394,7 +411,15 @@ export async function POST(request, { params }) {
       if (provider === "trae") ok = registerTraeSession({ state });
       else if (provider === "windsurf") ok = registerWindsurfSession({ state });
       else if (provider === "zed") ok = registerZedSession({ state, codeVerifier: body?.codeVerifier, systemId: body?.systemId });
-      else return NextResponse.json({ error: "register-session only supported for trae/windsurf/zed" }, { status: 400 });
+      else if (provider === "google-ai-plan") {
+        ok = registerGoogleAiPlanSession({
+          state,
+          codeVerifier: body?.codeVerifier,
+          redirectUri: body?.redirectUri,
+          reconnectConnectionId: body?.reconnectConnectionId,
+        });
+      }
+      else return NextResponse.json({ error: "register-session only supported for trae/windsurf/zed/google-ai-plan" }, { status: 400 });
       return NextResponse.json({ success: ok });
     }
 

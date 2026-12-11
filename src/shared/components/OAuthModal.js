@@ -7,7 +7,7 @@ import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 
 // Providers using the dynamic-port local callback proxy.
 // Browser OAuth: popup → auto callback → auto exchange → poll-status.
-const PROXY_OAUTH_PROVIDERS = new Set(["trae", "windsurf", "zed"]);
+const PROXY_OAUTH_PROVIDERS = new Set(["trae", "windsurf", "zed", "google-ai-plan"]);
 
 // Providers offering a paste-token fallback (import-token flow).
 // UX warns if the IDE (which issues the token) is not installed.
@@ -226,6 +226,8 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
     // 2. Build the authorize URL with redirect_uri = proxy callback URL.
     const authorizeUrl = new URL(`/api/oauth/${providerId}/authorize`, window.location.origin);
     authorizeUrl.searchParams.set("redirect_uri", startData.callbackUrl);
+    // Reconnect replaces an existing grant and needs a fresh refresh token.
+    if (reconnectConnectionId) authorizeUrl.searchParams.set("force_consent", "1");
     const authRes = await fetch(authorizeUrl);
     const authData = await authRes.json();
     if (!authRes.ok) {
@@ -242,6 +244,10 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
     const regBody = { state: authData.state };
     if (authData.codeVerifier) regBody.codeVerifier = authData.codeVerifier;
     if (authData.systemId) regBody.systemId = authData.systemId;
+    // The loopback proxy exchanges server-side, so it needs the exact redirect
+    // URI and (for re-login) the connection to update in place.
+    if (authData.redirectUri) regBody.redirectUri = authData.redirectUri;
+    if (reconnectConnectionId) regBody.reconnectConnectionId = reconnectConnectionId;
     const regRes = await fetch(`/api/oauth/${providerId}/register-session`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -263,7 +269,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
     setStep("waiting");
     popupRef.current = window.open(authData.authUrl, "oauth_popup", "width=600,height=700");
     if (!popupRef.current) setStep("input"); // popup blocked → fall back to manual paste
-  }, [stopOwnedProxy]);
+  }, [stopOwnedProxy, reconnectConnectionId]);
 
   // Start OAuth flow (plain function by design: it is only invoked from the
   // open effect via ref and from user actions, so memoization would only add
@@ -539,7 +545,9 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
     if (callbackProcessedRef.current) return;
     let cancelled = false;
     const POLL_INTERVAL_MS = 1500;
-    const MAX_ATTEMPTS = 200; // ~5 minutes
+    // Google's consent/plan-upgrade screen can run past 5 minutes; its proxy
+    // keeps the listener for 10, so poll at least that long.
+    const MAX_ATTEMPTS = pollProvider === "google-ai-plan" ? 400 : 200;
     let attempts = 0;
 
     const tick = async () => {
@@ -682,17 +690,32 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
 
       // Trae/Windsurf/Zed proxy flow fallback (popup blocked): paste the full callback URL
       if (PROXY_OAUTH_PROVIDERS.has(provider) && input) {
+        let manualCode = input;
+        let manualState = authData?.state;
+        // Google's loopback URL carries a plain code (not a provider-specific
+        // payload), so pull it out instead of forwarding the whole URL.
+        if (provider === "google-ai-plan" && input.includes("://")) {
+          const callback = new URL(input);
+          const callbackError = callback.searchParams.get("error");
+          if (callbackError) {
+            throw new Error(callback.searchParams.get("error_description") || callbackError);
+          }
+          manualCode = callback.searchParams.get("code") || "";
+          manualState = callback.searchParams.get("state") || manualState;
+          if (!manualCode) throw new Error("No authorization code found in URL");
+        }
         const res = await fetch(`/api/oauth/${provider}/exchange`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            code: input,
-            state: authData?.state,
+            code: manualCode,
+            state: manualState,
             // Zed manual fallback needs the same attempt material as the
             // automatic path (redirectUri + RSA verifier + system_id).
             ...(authData?.redirectUri ? { redirectUri: authData.redirectUri } : {}),
             ...(authData?.codeVerifier ? { codeVerifier: authData.codeVerifier } : {}),
             ...(authData?.systemId ? { systemId: authData.systemId } : {}),
+            ...(reconnectConnectionId ? { reconnectConnectionId } : {}),
           }),
         });
         const data = await res.json();

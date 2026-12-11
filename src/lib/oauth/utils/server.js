@@ -971,3 +971,184 @@ export function stopXiaomiMimoProxy() {
   xiaomiMimoSessions.clear();
 }
 
+// ───────────────────────────────────────────────────────────────────────────
+// Google AI Ultra plan proxy — dynamic loopback port on 127.0.0.1.
+// RFC 8252 loopback redirect: Google's Desktop client accepts any 127.0.0.1
+// port, so the sign-in never depends on the dashboard's origin or on relaying
+// the code back through postMessage/localStorage. The proxy exchanges the code
+// and saves the connection server-side, then renders the result page.
+// ───────────────────────────────────────────────────────────────────────────
+
+let googleAiPlanProxyServer = null;
+let googleAiPlanProxyTimeout = null;
+let googleAiPlanProxyPort = null;
+const GOOGLE_AI_PLAN_CALLBACK_PATH = "/oauth2callback";
+// Consent (and an optional plan-upgrade checkout) can take several minutes.
+const GOOGLE_AI_PLAN_PROXY_TIMEOUT_MS = 600000;
+const googleAiPlanSessions = new Map();
+
+export function registerGoogleAiPlanSession({ state, codeVerifier, redirectUri, reconnectConnectionId }) {
+  if (!state || !codeVerifier || !redirectUri) return false;
+  // Only the loopback URL this listener owns may be exchanged: the redirect URI
+  // is echoed verbatim to Google's token endpoint.
+  const expectedRedirect = googleAiPlanProxyPort
+    ? `http://127.0.0.1:${googleAiPlanProxyPort}${GOOGLE_AI_PLAN_CALLBACK_PATH}`
+    : null;
+  if (!expectedRedirect || redirectUri !== expectedRedirect) return false;
+  // Attempts reduce with TTL pruning; the map must outlive the listener stop so
+  // the modal can still poll the final status after the proxy exchanges.
+  const now = Date.now();
+  for (const [key, entry] of googleAiPlanSessions) {
+    if (now - entry.createdAt > GOOGLE_AI_PLAN_PROXY_TIMEOUT_MS) googleAiPlanSessions.delete(key);
+  }
+  googleAiPlanSessions.set(state, {
+    codeVerifier,
+    redirectUri,
+    reconnectConnectionId: reconnectConnectionId || null,
+    status: "pending",
+    createdAt: Date.now(),
+  });
+  return true;
+}
+
+export function getGoogleAiPlanSessionStatus(state) {
+  return googleAiPlanSessions.get(state) || null;
+}
+
+export function clearGoogleAiPlanSession(state) {
+  googleAiPlanSessions.delete(state);
+}
+
+/** Reconnect: refresh the stored tokens in place, keeping id/name/priority. */
+async function saveGoogleAiPlanReconnect(connectionId, tokenData) {
+  const { getProviderConnectionById, updateProviderConnection } = await import("@/models");
+  const existing = await getProviderConnectionById(connectionId);
+  if (!existing || existing.provider !== "google-ai-plan") {
+    throw new Error("Connection to reconnect not found for this provider");
+  }
+  const { providerSpecificData, expiresAt, ...tokenFields } = tokenData;
+  const fresh = Object.fromEntries(Object.entries(tokenFields).filter(([, v]) => v != null));
+  const updated = await updateProviderConnection(existing.id, {
+    ...fresh,
+    expiresAt: expiresAt || null,
+    // Same reset the generic reconnect path applies after a fresh exchange.
+    testStatus: "active",
+    ...(providerSpecificData
+      ? { providerSpecificData: { ...(existing.providerSpecificData || {}), ...providerSpecificData } }
+      : {}),
+  });
+  return updated || existing;
+}
+
+export function startGoogleAiPlanProxy() {
+  return new Promise((resolve) => {
+    if (googleAiPlanProxyServer) {
+      if (googleAiPlanProxyTimeout) clearTimeout(googleAiPlanProxyTimeout);
+      googleAiPlanProxyTimeout = setTimeout(() => stopGoogleAiPlanProxy(), GOOGLE_AI_PLAN_PROXY_TIMEOUT_MS);
+      resolve({
+        success: true,
+        port: googleAiPlanProxyPort,
+        callbackUrl: `http://127.0.0.1:${googleAiPlanProxyPort}${GOOGLE_AI_PLAN_CALLBACK_PATH}`,
+      });
+      return;
+    }
+
+    const server = http.createServer(async (req, res) => {
+      const url = new URL(req.url, "http://localhost");
+      if (url.pathname !== GOOGLE_AI_PLAN_CALLBACK_PATH && url.pathname !== "/callback") {
+        res.writeHead(404);
+        res.end("Not found");
+        return;
+      }
+
+      const code = url.searchParams.get("code");
+      const state = url.searchParams.get("state");
+      const errorParam = url.searchParams.get("error");
+      const session = state ? googleAiPlanSessions.get(state) : null;
+
+      // A stray prefetch or a superseded attempt must not settle the live flow.
+      if (!session) {
+        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+        res.end(renderCodexResultPage(false, "No active Google AI Ultra sign-in for this callback. Start the sign-in again."));
+        return;
+      }
+      // Anti-CSRF: genuine redirects are top-level navigations and carry no Origin.
+      if (!isLoopbackOrigin(req.headers.origin)) {
+        res.writeHead(403, { "Content-Type": "text/html; charset=utf-8" });
+        res.end(renderCodexResultPage(false, "Cross-origin callback rejected"));
+        return;
+      }
+      // A reload/stray hit after the exchange must not replay a spent code and
+      // flip the settled session to "error".
+      if (session.status === "done") {
+        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+        res.end(renderCodexResultPage(true, "Sign-in already completed. You can close this window."));
+        return;
+      }
+
+      try {
+        if (errorParam) throw new Error(url.searchParams.get("error_description") || errorParam);
+        if (!code) throw new Error("No authorization code received");
+
+        const { exchangeTokens } = await import("../providers.js");
+        const { createProviderConnection } = await import("@/models");
+
+        const tokenData = await exchangeTokens(
+          "google-ai-plan",
+          code,
+          session.redirectUri,
+          session.codeVerifier,
+          state
+        );
+        const expiresAt = tokenData.expiresIn
+          ? new Date(Date.now() + tokenData.expiresIn * 1000).toISOString()
+          : null;
+        const connection = session.reconnectConnectionId
+          ? await saveGoogleAiPlanReconnect(session.reconnectConnectionId, { ...tokenData, expiresAt })
+          : await createProviderConnection({
+              provider: "google-ai-plan",
+              authType: "oauth",
+              ...tokenData,
+              expiresAt,
+              testStatus: "active",
+            });
+
+        session.status = "done";
+        session.connectionId = connection.id;
+        session.email = connection.email;
+        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+        res.end(renderCodexResultPage(true, "You can close this window."));
+        stopGoogleAiPlanProxy();
+      } catch (err) {
+        // Keep listening: a retry reuses this listener, and the modal close or
+        // the idle timeout bounds it when the user gives up.
+        session.status = "error";
+        session.error = err.message;
+        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+        res.end(renderCodexResultPage(false, err.message));
+      }
+    });
+
+    server.on("error", (err) => {
+      resolve({ success: false, reason: err.message });
+    });
+
+    server.listen(0, "127.0.0.1", () => {
+      googleAiPlanProxyServer = server;
+      googleAiPlanProxyPort = server.address().port;
+      googleAiPlanProxyTimeout = setTimeout(() => stopGoogleAiPlanProxy(), GOOGLE_AI_PLAN_PROXY_TIMEOUT_MS);
+      resolve({
+        success: true,
+        port: googleAiPlanProxyPort,
+        callbackUrl: `http://127.0.0.1:${googleAiPlanProxyPort}${GOOGLE_AI_PLAN_CALLBACK_PATH}`,
+      });
+    });
+  });
+}
+
+export function stopGoogleAiPlanProxy() {
+  if (googleAiPlanProxyTimeout) { clearTimeout(googleAiPlanProxyTimeout); googleAiPlanProxyTimeout = null; }
+  if (googleAiPlanProxyServer) { googleAiPlanProxyServer.close(); googleAiPlanProxyServer = null; }
+  googleAiPlanProxyPort = null;
+}
+
