@@ -16,6 +16,13 @@ import { ROLE, OPENAI_BLOCK, RESPONSES_ITEM } from "../schema/index.js";
 
 const MAX_TOOL_NAME_LEN = 128;
 
+function flattenFunctionChoice(choice) {
+  const name = choice?.type === OPENAI_BLOCK.FUNCTION ? choice.function?.name : undefined;
+  return typeof name === "string" && name.trim()
+    ? { type: OPENAI_BLOCK.FUNCTION, name: name.trim().slice(0, MAX_TOOL_NAME_LEN) }
+    : choice;
+}
+
 /**
  * Convert OpenAI Responses API request to OpenAI Chat Completions format
  */
@@ -337,6 +344,7 @@ export function openaiToOpenAIResponsesRequest(model, body, stream, credentials)
     stream: true,
     store: false
   };
+  const translateChatOptions = credentials?.runtimeTransport?.translateChatOptions;
 
   // Extract system message as instructions
   let hasSystemMessage = false;
@@ -344,6 +352,10 @@ export function openaiToOpenAIResponsesRequest(model, body, stream, credentials)
 
   for (const msg of messages) {
     if (msg.role === ROLE.SYSTEM || msg.role === ROLE.DEVELOPER) {
+      if (translateChatOptions) {
+        result.input.push({ type: RESPONSES_ITEM.MESSAGE, role: msg.role, content: extractInstructionsText(msg.content) });
+        continue;
+      }
       // Use the first instruction-bearing message as instructions.
       // OpenAI recommends role="developer" for GPT-5/Codex as the system-level prompt.
       if (!hasSystemMessage) {
@@ -421,7 +433,7 @@ export function openaiToOpenAIResponsesRequest(model, body, stream, credentials)
   }
 
   // If no system message, leave instructions empty (will be filled by executor)
-  if (!hasSystemMessage) {
+  if (!hasSystemMessage && !translateChatOptions) {
     result.instructions = "";
   }
 
@@ -437,11 +449,31 @@ export function openaiToOpenAIResponsesRequest(model, body, stream, credentials)
           name: name.slice(0, MAX_TOOL_NAME_LEN),
           description: String(tool.function.description || ""),
           parameters: normalizeToolParameters(tool.function.parameters),
-          strict: tool.function.strict
+          strict: translateChatOptions ? tool.function.strict ?? false : tool.function.strict
         };
       }
       return tool;
     }).filter(Boolean);
+  }
+
+  if (translateChatOptions) {
+    const choice = body.tool_choice;
+    if (choice?.type === "allowed_tools" && Array.isArray(choice.allowed_tools?.tools)) {
+      result.tool_choice = {
+        type: choice.type,
+        mode: choice.allowed_tools.mode,
+        tools: choice.allowed_tools.tools.map(flattenFunctionChoice),
+      };
+    } else if (choice !== undefined) {
+      result.tool_choice = flattenFunctionChoice(choice);
+    }
+    if (typeof body.parallel_tool_calls === "boolean") result.parallel_tool_calls = body.parallel_tool_calls;
+    const format = body.response_format;
+    if (format?.type === "json_schema" && format.json_schema) {
+      result.text = { format: { ...format.json_schema, type: "json_schema" } };
+    } else if (format?.type === "json_object" || format?.type === "text") {
+      result.text = { format };
+    }
   }
 
   // Pass through other relevant fields

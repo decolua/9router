@@ -5,6 +5,7 @@
 import { getCapabilitiesForModel } from "../../providers/capabilities.js";
 import { getThinkingLevels } from "../../providers/thinkingLevels.js";
 import { PROVIDERS } from "../../providers/index.js";
+import { getOpenAIThinkingLevels } from "../../providers/models/openai.js";
 import { LEVEL_TO_BUDGET, budgetToLevel, effortToBudget, effortToThinkingLevel } from "./thinking.js";
 
 // Map a target wire-format to its native thinking format (when capability has none).
@@ -480,7 +481,32 @@ export function applyThinking(targetFormat, model, body, provider = null, intent
   // comes back at all; keep what the client asked for instead of resetting it.
   // An OpenAI-shaped client's ask arrives via the captured intent instead.
   const display = typeof body.thinking?.display === "string" ? body.thinking.display : intent?.display;
+  const reasoning = provider === "openai" && fmt === "openai-responses" &&
+    body.reasoning && typeof body.reasoning === "object" && !Array.isArray(body.reasoning)
+    ? body.reasoning
+    : null;
   stripAll(body);
+  if (reasoning) body.reasoning = reasoning;
+  if (provider === "openai") {
+    if (cfg.mode === "auto") {
+      if (body.reasoning) {
+        const { effort, ...options } = body.reasoning;
+        if (Object.keys(options).length) body.reasoning = options;
+        else delete body.reasoning;
+      }
+      return body;
+    }
+    const apiLevels = getOpenAIThinkingLevels(cleanModel);
+    if (apiLevels && (cfg.mode === "none" || cfg.level === "minimal") && !apiLevels.includes(cfg.mode === "none" ? "none" : "minimal")) {
+      const level = apiLevels.find(value => value !== "none");
+      applyFormat(fmt, body, { mode: "level", level }, caps, supportedLevels, display, cleanModel);
+      return body;
+    }
+    if (cfg.mode === "none" && fmt === "openai-responses") {
+      body.reasoning = { ...body.reasoning, effort: "none" };
+      return body;
+    }
+  }
   applyFormat(fmt, body, cfg, caps, supportedLevels, display, cleanModel, isOpenAICompatibleNode(provider));
   return body;
 }

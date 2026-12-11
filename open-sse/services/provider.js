@@ -143,14 +143,13 @@ export function getTargetFormat(provider, credentials = null) {
   return config.format || "openai";
 }
 
-// Resolve which transport to use for a provider given the client sourceFormat.
-// Multi-endpoint providers (transport.transports[]) pick the entry matching sourceFormat
-// to avoid lossy translation; falls back to the default transport when no match.
-export function resolveTransport(provider, sourceFormat) {
+// Request policies can select a transport before matching the client's wire format.
+export function resolveTransport(provider, sourceFormat, request = null) {
   const config = PROVIDERS[provider];
   const transports = config?.transports;
   if (!Array.isArray(transports) || !transports.length) return null;
-  return transports.find(t => t.format === sourceFormat) || null;
+  const selected = request && transports.find(t => t.selectForRequest?.({ sourceFormat, ...request }));
+  return selected || transports.find(t => !t.selectForRequest && t.format === sourceFormat) || null;
 }
 
 // Check if last message is from user
