@@ -100,6 +100,31 @@ describe("Codex SSE bootstrap buffering", () => {
     expect(base).toHaveBeenCalledTimes(1);
   });
 
+  // Wire order captured on 2026-12-11 when Codex queued the request for ~30s: SSE keep-alive comments,
+  // then a `keepalive` data event, then response.metadata and the in-stream overload. Treating the
+  // keepalive event as output committed an empty 200 after the wait.
+  it("fails over when keep-alive comments and a keepalive event precede the overload", async () => {
+    const executor = new CodexExecutor();
+    const keepAliveComment = ": keep-alive\n\n";
+    const keepaliveEvent = sseFrame("keepalive", { type: "keepalive", sequence_number: 2 });
+    const metadata = sseFrame("response.metadata", {
+      type: "response.metadata",
+      sequence_number: 3,
+      response_id: "resp_1",
+      metadata: { openai_chatgpt_moderation_metadata: { prompt: {}, generation: {}, tool_call: {}, tool_response: {} } },
+    });
+    const base = mockUpstream(sseResponse(
+      created, inProgress,
+      keepAliveComment, keepAliveComment, keepAliveComment, keepAliveComment, keepAliveComment,
+      keepaliveEvent, metadata, overload, failedOverload,
+    ));
+
+    const { response } = await executor.execute(ARGS);
+
+    expect(response.status).toBe(503);
+    expect(base).toHaveBeenCalledTimes(1);
+  });
+
   it("recognizes an overload that shares a chunk with response.created", async () => {
     const executor = new CodexExecutor();
     mockUpstream(sseResponse(created + overload));
