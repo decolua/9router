@@ -4,6 +4,7 @@ import { formatRetryAfter, checkFallbackError, isModelLockActive, buildModelLock
 import { MAX_RATE_LIMIT_COOLDOWN_MS } from "open-sse/config/errorConfig.js";
 import { getAzureDeploymentPool } from "open-sse/providers/azureDeployment.js";
 import { resolveProviderId, FREE_PROVIDERS } from "@/shared/constants/providers.js";
+import { evaluateQuota } from "./quotaGuard.js";
 import { getAntigravityQuotaCache, getAntigravityModelQuota } from "./antigravityQuota.js";
 import { recoverCodexRateLimitLocks } from "./codexQuotaRecovery.js";
 import { recoverClaudeRateLimitLocks, isClaudeUsageAvailable } from "./claudeQuotaRecovery.js";
@@ -146,7 +147,22 @@ async function selectProviderCredentials(provider, excludeConnectionIds = null, 
       return true;
     });
 
-    log.debug("AUTH", `${provider} | available: ${availableConnections.length}/${connections.length}`);
+    // Filter out accounts paused due to low remaining quota (safety buffer).
+    // evaluateQuota is fail-open: a missing/erroring quota read never pauses an
+    // account, so this only drops accounts we can actually confirm are below threshold.
+    const quotaChecked = await Promise.all(
+      availableConnections.map(async (c) => {
+        const q = await evaluateQuota(c);
+        if (q.paused) {
+          log.info("AUTH", `${provider} | ${c.id?.slice(0, 8)} skipped: quota paused (window below per-window threshold)`);
+          return null;
+        }
+        return c;
+      })
+    );
+    const routedConnections = quotaChecked.filter(Boolean);
+
+    log.debug("AUTH", `${provider} | available: ${routedConnections.length}/${connections.length}`);
     connections.forEach(c => {
       const excluded = excludeSet.has(c.id);
       const locked = isModelLockActive(c, model);
@@ -156,8 +172,9 @@ async function selectProviderCredentials(provider, excludeConnectionIds = null, 
       }
     });
 
-    if (availableConnections.length === 0) {
-      // Find earliest persistent lock or lazy Antigravity quota-cache reset for retry timing.
+    if (routedConnections.length === 0) {
+      // Find earliest persistent lock, quota-pause, or lazy Antigravity
+      // quota-cache reset for retry timing.
       const lockedConns = connections.filter(c => isModelLockActive(c, model));
       const expiries = lockedConns.map(c => getEarliestModelLockUntil(c)).filter(Boolean);
       if (isAntigravity && model && antigravityQuotaCache) {
@@ -192,7 +209,7 @@ async function selectProviderCredentials(provider, excludeConnectionIds = null, 
     let connection;
     // Pin to preferred connection if specified and available
     if (preferredConnectionId) {
-      connection = availableConnections.find((c) => c.id === preferredConnectionId);
+      connection = routedConnections.find((c) => c.id === preferredConnectionId);
       if (connection) {
         log.info("AUTH", `${provider} | pinned to ${connection.id?.slice(0, 8)} (${connection.name || connection.email || "unnamed"})`);
       }
@@ -203,7 +220,7 @@ async function selectProviderCredentials(provider, excludeConnectionIds = null, 
       const stickyLimit = providerOverride.stickyRoundRobinLimit || settings.stickyRoundRobinLimit || 3;
 
       // Sort by lastUsed (most recent first) to find current candidate
-      const byRecency = [...availableConnections].sort((a, b) => {
+      const byRecency = [...routedConnections].sort((a, b) => {
         if (!a.lastUsedAt && !b.lastUsedAt) return (a.priority || 999) - (b.priority || 999);
         if (!a.lastUsedAt) return 1;
         if (!b.lastUsedAt) return -1;
@@ -223,7 +240,7 @@ async function selectProviderCredentials(provider, excludeConnectionIds = null, 
         });
       } else {
         // Pick the least recently used (excluding current if possible)
-        const sortedByOldest = [...availableConnections].sort((a, b) => {
+        const sortedByOldest = [...routedConnections].sort((a, b) => {
           if (!a.lastUsedAt && !b.lastUsedAt) return (a.priority || 999) - (b.priority || 999);
           if (!a.lastUsedAt) return -1;
           if (!b.lastUsedAt) return 1;
@@ -240,7 +257,7 @@ async function selectProviderCredentials(provider, excludeConnectionIds = null, 
       }
     } else {
       // Default: fill-first (already sorted by priority in getProviderConnections)
-      connection = availableConnections[0];
+      connection = routedConnections[0];
     }
 
     const resolvedProxy = await resolveConnectionProxyConfig(connection.providerSpecificData || {});
