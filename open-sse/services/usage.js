@@ -19,6 +19,7 @@ import { getCodeBuddyCnUsage, getCodeBuddyIntlUsage } from "./usage/codebuddy-cn
 import { getGrokCliUsage } from "./usage/grok-cli.js";
 import { getKimiUsage } from "./usage/kimi.js";
 import { getDeepseekUsage } from "./usage/deepseek.js";
+import { getRefuselessUsage, isRefuselessConnection } from "./usage/refuseless.js";
 import { getOpenCodeGoUsage } from "./usage/opencode-go.js";
 import { getOpenCodeZenUsage } from "./usage/opencode-zen.js";
 import { getGroqUsage } from "./usage/groq.js";
@@ -102,7 +103,8 @@ export async function getUsageForProvider(connection, proxyOptions = null, optio
     ...(projectId ? { projectId } : {}),
   };
 
-  const handler = USAGE_HANDLERS[provider];
+  const handler = USAGE_HANDLERS[provider]
+    || (isRefuselessConnection(connection) ? getRefuselessUsage : null);
   if (!handler) return { message: `Usage API not implemented for ${provider}` };
   return await handler({
     provider,

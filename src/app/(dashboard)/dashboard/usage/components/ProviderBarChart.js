@@ -24,7 +24,7 @@ export default function ProviderBarChart({ byProvider }) {
     if (!byProvider) return [];
     return Object.entries(byProvider)
       .map(([id, data]) => ({
-        name: id,
+        name: data.providerName || id,
         tokens: (data.promptTokens || 0) + (data.completionTokens || 0),
         requests: data.requests || 0,
       }))
