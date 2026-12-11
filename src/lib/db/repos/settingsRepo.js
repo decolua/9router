@@ -1,5 +1,6 @@
 import { getAdapter } from "../driver.js";
 import { parseJson, stringifyJson } from "../helpers/jsonCol.js";
+import { normalizeAdvertisedModelsConfig } from "@/shared/utils/advertisedModels.js";
 
 const DEFAULT_MITM_ROUTER_BASE = "http://localhost:20128";
 const DEFAULT_HEADROOM_URL = process.env.HEADROOM_URL || "http://localhost:8787";
@@ -69,6 +70,8 @@ const DEFAULT_SETTINGS = {
   pxpipeTimeoutMs: 15000,
   // Per-provider user header overrides applied at dispatch: { [providerId]: { headers: {..} } }
   providerOverrides: {},
+  // Controls what the /v1/models endpoint advertises and per-model token limit overrides
+  advertisedModels: { mode: "all", models: [], overrides: {} },
 };
 
 async function readRaw() {
@@ -103,6 +106,7 @@ export function mergeWithDefaults(raw) {
       }
     }
   }
+  merged.advertisedModels = normalizeAdvertisedModelsConfig(merged.advertisedModels);
   return merged;
 }
 

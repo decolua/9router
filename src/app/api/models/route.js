@@ -1,16 +1,40 @@
 import { NextResponse } from "next/server";
-import { getModelAliases, setModelAlias, getCustomModels } from "@/models";
+import * as modelsDb from "@/models";
 import { getDisabledModels } from "@/lib/disabledModelsDb";
 import { AI_MODELS } from "@/shared/constants/config";
 import { getProviderAlias, ALIAS_TO_ID } from "@/shared/constants/providers";
 import { getCapabilitiesForModel } from "open-sse/providers/capabilities.js";
 import { getThinkingLevels } from "open-sse/providers/thinkingLevels.js";
+import { lookupModelLimitOverride, normalizeAdvertisedOverrides } from "@/shared/utils/advertisedModels";
 
 // GET /api/models - Get models with aliases
 export async function GET() {
   try {
-    const modelAliases = await getModelAliases();
+    const modelAliases = await modelsDb.getModelAliases();
     const disabled = await getDisabledModels();
+    let limitOverrides = {};
+    try {
+      const getSettingsFn = modelsDb.getSettings;
+      if (typeof getSettingsFn === "function") {
+        const settings = await getSettingsFn();
+        limitOverrides = normalizeAdvertisedOverrides(settings?.advertisedModels?.overrides);
+      }
+    } catch {
+      // Settings unavailable or partial mock — skip overrides
+    }
+    const applyLimitOverride = (caps, ...keys) => {
+      for (const k of keys) {
+        const ov = lookupModelLimitOverride(limitOverrides, k);
+        if (ov) {
+          return {
+            ...caps,
+            ...(Number.isFinite(ov.contextWindow) ? { contextWindow: ov.contextWindow } : {}),
+            ...(Number.isFinite(ov.maxOutput) ? { maxOutput: ov.maxOutput } : {}),
+          };
+        }
+      }
+      return caps;
+    };
 
     const models = AI_MODELS
       .filter((m) => {
@@ -32,13 +56,13 @@ export async function GET() {
           // Same per-model set /v1/models already publishes, so CLI-tool cards can
           // seed thinking levels instead of guessing them (Pi, opencode).
           ...(Array.isArray(thinkingLevels) && thinkingLevels.length > 0 ? { thinking_levels: thinkingLevels } : {}),
-          caps: {
+          caps: applyLimitOverride({
             vision: c.vision,
             search: c.search,
             reasoning: c.reasoning,
             contextWindow: c.contextWindow,
             maxOutput: c.maxOutput,
-          },
+          }, routedModel, fullModel),
         };
       });
 
@@ -53,7 +77,7 @@ export async function GET() {
     // provider-scoped entries and falls back to the generic patterns.
     const seenFull = new Set(models.map((m) => m.fullModel));
     const seenRouted = new Set(models.map((m) => m.routedModel));
-    const customModels = (await getCustomModels()).filter((m) => {
+    const customModels = (await modelsDb.getCustomModels()).filter((m) => {
       if (!m?.id || (m.kind || m.type || "llm") !== "llm") return false;
       if (seenRouted.has(`${m.providerAlias}/${m.id}`)) return false;
       return !seenFull.has(`${m.providerAlias}/${m.id}`);
@@ -71,14 +95,14 @@ export async function GET() {
         routedModel: fullModel,
         alias: modelAliases[fullModel] || m.id,
         ...(Array.isArray(thinkingLevels) && thinkingLevels.length > 0 ? { thinking_levels: thinkingLevels } : {}),
-        caps: {
+        caps: applyLimitOverride({
           vision: c.vision,
           search: c.search,
           reasoning: c.reasoning,
           contextWindow: c.contextWindow,
           maxOutput: c.maxOutput,
           ...(m.caps || {}),
-        },
+        }, fullModel),
       });
     }
 
@@ -99,7 +123,7 @@ export async function PUT(request) {
       return NextResponse.json({ error: "Model and alias required" }, { status: 400 });
     }
 
-    const modelAliases = await getModelAliases();
+    const modelAliases = await modelsDb.getModelAliases();
 
     // Check if alias already exists for different model
     const existingModel = Object.entries(modelAliases).find(
@@ -111,7 +135,7 @@ export async function PUT(request) {
     }
 
     // Update alias
-    await setModelAlias(model, alias);
+    await modelsDb.setModelAlias(model, alias);
 
     return NextResponse.json({ success: true, model, alias });
   } catch (error) {
