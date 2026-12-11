@@ -44,6 +44,20 @@ function capForClaudeBlock(block) {
   return null;
 }
 
+// Includes history: the stripper also processes earlier turns.
+const some = (items, predicate) => Array.isArray(items) && items.some(predicate);
+
+export function hasModalityInput(body) {
+  return some(body.messages, (message) =>
+    some(message?.content, (block) => capForOpenAIBlock(block) || capForClaudeBlock(block)) ||
+    message?.images?.length || message?.attachments?.length || message?.experimental_attachments?.length
+  ) || some(body.input, (item) =>
+    some(item?.content, (block) => block?.type === "input_image" || block?.type === "input_file")
+  ) || some(body.request?.contents || body.contents, (item) =>
+    some(item?.parts, (part) => capForMime(part?.inlineData?.mimeType || part?.fileData?.mimeType))
+  );
+}
+
 // Filter an array of content blocks; drop unsupported, inject one placeholder per kind.
 // isLast = block belongs to the current user turn (picks the explanatory placeholder).
 function filterBlocks(blocks, capOf, caps, removed, isLast) {
