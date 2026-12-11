@@ -361,11 +361,11 @@ async function handleSingleModelChat(body, modelStr, clientRawRequest = null, re
 
     if (result.success) return result.response;
 
-    // A request-scoped Claude failure (model-level 429, entitlement refusal,
+    // A request-scoped Claude failure (ambiguous model 429, entitlement refusal,
     // transport error) belongs to this request. Rotating accounts or cooling
     // the credential down would evict a healthy connection.
     const claudeError = provider === "claude"
-      ? classifyClaudeError(result.status, result.error, result.response?.headers)
+      ? classifyClaudeError(result.status, result.error, result.response?.headers, result.upstreamErrorCode)
       : null;
     if (claudeError?.requestScoped) return result.response;
 
