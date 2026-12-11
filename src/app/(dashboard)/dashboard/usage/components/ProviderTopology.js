@@ -18,6 +18,10 @@ import { getProviderIconSrc, markProviderIconMissing } from "@/shared/utils/prov
 const FE_ACTIVE_TIMEOUT_MS = 60000;
 const FE_ACTIVE_TICK_MS = 1000;
 
+// Energy orbs + electric sparks along active edges
+const KAME_PARTICLE_COUNT = 6;
+const SPARK_COUNT = 5;
+
 function getProviderConfig(providerId) {
   return AI_PROVIDERS[providerId] || { color: "#6b7280", name: providerId };
 }
@@ -32,9 +36,10 @@ function ProviderNode({ data }) {
   const [imgError, setImgError] = useState(false);
   return (
     <div
-      className="flex items-center gap-2.5 px-4 py-2.5 rounded-[14px] border bg-surface transition-colors"
+      className="flex items-center gap-2.5 px-4 py-2.5 rounded-[14px] border bg-surface transition-[border-color,box-shadow] duration-300"
       style={{
         borderColor: active ? color : "var(--color-border)",
+        boxShadow: active ? `0 0 0 3px ${color}18, 0 0 22px ${color}38` : "none",
         minWidth: "150px",
       }}
     >
@@ -73,7 +78,12 @@ function ProviderNode({ data }) {
       <span className="sr-only">{active ? "Active" : "Idle"}</span>
 
       {/* Active indicator */}
-      {active && <span className="relative inline-flex h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: color }} />}
+      {active && (
+        <span className="relative flex h-2 w-2 shrink-0">
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-60" style={{ backgroundColor: color }} />
+          <span className="relative inline-flex h-2 w-2 rounded-full" style={{ backgroundColor: color }} />
+        </span>
+      )}
     </div>
   );
 }
@@ -88,9 +98,12 @@ function RouterNode({ data }) {
   return (
     <div
       className={`relative z-[1] flex items-center justify-center px-5 py-3 rounded-[16px] border min-w-[130px] ${
-        powering ? "border-primary bg-primary/10" : "border-border bg-surface"
+        powering
+          ? "topology-router-core border-primary bg-gradient-to-br from-primary/25 via-amber-400/20 to-cyan-400/25"
+          : "border-border bg-surface"
       }`}
     >
+      {powering && <span aria-hidden className="topology-router-aura" />}
       <Handle type="source" position={Position.Top} id="top" className="!bg-transparent !border-0 !w-0 !h-0" />
       <Handle type="source" position={Position.Bottom} id="bottom" className="!bg-transparent !border-0 !w-0 !h-0" />
       <Handle type="source" position={Position.Left} id="left" className="!bg-transparent !border-0 !w-0 !h-0" />
@@ -99,15 +112,15 @@ function RouterNode({ data }) {
       <img
         src="/favicon.svg"
         alt="9Router"
-        className="w-6 h-6 mr-2"
+        className={`w-6 h-6 mr-2 ${powering ? "topology-router-icon" : ""}`}
         loading="lazy"
         decoding="async"
       />
-      <span className={`text-sm font-bold ${powering ? "text-primary" : "text-text-main"}`}>
+      <span className={`text-sm font-bold ${powering ? "topology-router-label text-primary" : "text-text-main"}`}>
         9Router
       </span>
       {data.activeCount > 0 && (
-        <span className="ml-2 px-1.5 py-0.5 rounded-full bg-brand-600 text-white text-xs font-bold tabular-nums">
+        <span className="topology-router-badge ml-2 px-1.5 py-0.5 rounded-full bg-brand-600 text-white text-xs font-bold tabular-nums">
           {data.activeCount}
         </span>
       )}
@@ -119,7 +132,7 @@ RouterNode.propTypes = {
   data: PropTypes.object.isRequired,
 };
 
-// Active: electric kame beam (multi-layer stroke + sparks). Idle/last/error: solid BaseEdge.
+// Active: soft glass glow + flowing light. Idle/last/error: solid BaseEdge.
 function TopologyEdge({
   id,
   sourceX,
@@ -129,6 +142,7 @@ function TopologyEdge({
   sourcePosition,
   targetPosition,
   style = {},
+  data,
 }) {
   const [edgePath] = getBezierPath({
     sourceX,
@@ -138,7 +152,93 @@ function TopologyEdge({
     targetY,
     targetPosition,
   });
-  return <BaseEdge id={id} path={edgePath} style={{ ...style, stroke: style.stroke || "var(--color-border)" }} />;
+  const active = !!data?.active;
+  const stroke = style.stroke || "var(--color-border)";
+  const gradientId = `topology-gradient-${id}`;
+  const filterId = `topology-electric-${id}`;
+
+  if (!active) {
+    return <BaseEdge id={id} path={edgePath} style={{ ...style, stroke }} />;
+  }
+
+  return (
+    <g className="topology-edge-electric">
+      <defs>
+        <linearGradient
+          id={gradientId}
+          gradientUnits="userSpaceOnUse"
+          x1={sourceX}
+          y1={sourceY}
+          x2={targetX}
+          y2={targetY}
+        >
+          <stop offset="0%" stopColor="var(--color-primary)" />
+          <stop offset="55%" stopColor="#fbbf24" />
+          <stop offset="100%" stopColor="#22d3ee" />
+        </linearGradient>
+        <filter id={filterId} x="-40%" y="-40%" width="180%" height="180%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="2" result="noise">
+            <animate attributeName="baseFrequency" values="0.8;1.4;0.8" dur="0.25s" repeatCount="indefinite" />
+          </feTurbulence>
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="3.5" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </defs>
+      {/* Outer electric halo */}
+      <path
+        d={edgePath}
+        fill="none"
+        stroke={`url(#${gradientId})`}
+        strokeWidth={11}
+        strokeOpacity={0.38}
+        strokeLinecap="round"
+        filter={`url(#${filterId})`}
+        className="topology-edge-halo"
+      />
+      {/* Mid plasma */}
+      <path
+        d={edgePath}
+        fill="none"
+        stroke={`url(#${gradientId})`}
+        strokeWidth={5}
+        strokeOpacity={0.9}
+        strokeLinecap="round"
+        filter={`url(#${filterId})`}
+        className="topology-edge-plasma"
+      />
+      {/* Hot white core */}
+      <BaseEdge
+        id={id}
+        path={edgePath}
+        style={{ stroke: "#f8fafc", strokeWidth: 2.4, opacity: 1 }}
+        className="topology-edge-kame"
+      />
+      {/* Energy orbs */}
+      {Array.from({ length: KAME_PARTICLE_COUNT }, (_, i) => (
+        <circle
+          key={`${id}-p-${i}`}
+          r={i % 2 === 0 ? 4 : 2.5}
+          fill={i % 3 === 0 ? "#fde047" : i % 3 === 1 ? "#67e8f9" : "#fff"}
+          opacity={0.95}
+          style={{ filter: "drop-shadow(0 0 4px #22d3ee)" }}
+        >
+          <animateMotion dur={`${0.4 + i * 0.08}s`} repeatCount="indefinite" path={edgePath} begin={`${i * 0.09}s`} />
+        </circle>
+      ))}
+      {/* Electric sparks */}
+      {Array.from({ length: SPARK_COUNT }, (_, i) => (
+        <circle key={`${id}-s-${i}`} r={1.8} fill="#e0f2fe" opacity={0}>
+          <animate
+            attributeName="opacity"
+            values="0;1;0;0;1;0"
+            dur={`${0.35 + (i % 3) * 0.1}s`}
+            begin={`${i * 0.07}s`}
+            repeatCount="indefinite"
+          />
+          <animateMotion dur={`${0.28 + i * 0.05}s`} repeatCount="indefinite" path={edgePath} begin={`${i * 0.11}s`} />
+        </circle>
+      ))}
+    </g>
+  );
 }
 
 TopologyEdge.propTypes = {
@@ -190,7 +290,7 @@ function buildLayout(providers, activeSet, lastSet, errorSet) {
 
   const edgeStyle = (active, last, error) => {
     if (error) return { stroke: "#ef4444", strokeWidth: 2.5, opacity: 0.9 };
-    if (active) return { stroke: "#22d3ee", strokeWidth: 3, opacity: 1 };
+    if (active) return { stroke: "#22d3ee", strokeWidth: 3.5, opacity: 1 };
     if (last) return { stroke: "#f59e0b", strokeWidth: 2, opacity: 0.8 };
     return { stroke: "var(--color-border)", strokeWidth: 1, opacity: 0.6 };
   };
@@ -364,7 +464,7 @@ export default function ProviderTopology({ providers = [], activeRequests = [], 
         </ReactFlow>
       )}
       <div className="mt-2 flex flex-wrap items-center gap-3 px-1 text-[11px] text-text-muted">
-        <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-4 rounded-full bg-cyan-400" />Active</span>
+        <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-4 rounded-full bg-gradient-to-r from-primary to-cyan-400" />Active</span>
         <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-4 rounded-full bg-amber-500" />Last</span>
         <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-4 rounded-full bg-red-500" />Error</span>
         <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-4 rounded-full bg-border" />Idle</span>

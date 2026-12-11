@@ -530,6 +530,99 @@ button:disabled,
   background: var(--color-bg-alt);
 }
 
+/* Topology: router surge pulse + electric edge beam */
+@keyframes topology-router-pulse {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow:
+      0 0 10px color-mix(in srgb, var(--color-primary) 70%, transparent),
+      0 0 24px color-mix(in srgb, var(--color-primary) 40%, transparent),
+      0 0 36px rgba(34, 211, 238, 0.45),
+      inset 0 0 12px rgba(255, 255, 255, 0.18);
+  }
+  50% {
+    transform: scale(1.06);
+    box-shadow:
+      0 0 16px color-mix(in srgb, var(--color-primary) 95%, transparent),
+      0 0 30px color-mix(in srgb, var(--color-primary) 60%, transparent),
+      0 0 48px rgba(34, 211, 238, 0.65),
+      inset 0 0 16px rgba(255, 255, 255, 0.3);
+  }
+}
+@keyframes topology-router-charge {
+  0%, 100% { opacity: 0.45; transform: scale(0.94); }
+  50% { opacity: 0.95; transform: scale(1.05); }
+}
+@keyframes topology-router-icon-shake {
+  0%, 100% { transform: rotate(0deg) scale(1); filter: drop-shadow(0 0 2px #fbbf24); }
+  25% { transform: rotate(-5deg) scale(1.1); filter: drop-shadow(0 0 7px #fbbf24); }
+  75% { transform: rotate(5deg) scale(1.1); filter: drop-shadow(0 0 7px #22d3ee); }
+}
+@keyframes topology-router-label-flicker {
+  0%, 100% { text-shadow: 0 0 6px color-mix(in srgb, var(--color-primary) 55%, transparent), 0 0 12px rgba(34, 211, 238, 0.45); }
+  50% { text-shadow: 0 0 10px #fff, 0 0 20px #fbbf24; }
+}
+@keyframes topology-edge-dash {
+  to { stroke-dashoffset: -36; }
+}
+@keyframes topology-edge-flicker {
+  0%, 100% { opacity: 0.85; }
+  40% { opacity: 1; }
+  55% { opacity: 0.55; }
+  70% { opacity: 1; }
+}
+.topology-router-core {
+  animation: topology-router-pulse 0.75s ease-in-out infinite;
+  border-color: color-mix(in srgb, var(--color-primary) 70%, #fbbf24) !important;
+}
+.topology-router-aura {
+  position: absolute;
+  inset: -12px;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 20px;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--color-primary) 60%, transparent),
+    rgba(251, 191, 36, 0.38) 45%,
+    rgba(34, 211, 238, 0.3) 72%,
+    transparent 100%
+  );
+  filter: blur(9px);
+  animation: topology-router-charge 0.75s ease-in-out infinite;
+}
+.topology-router-icon {
+  animation: topology-router-icon-shake 0.45s ease-in-out infinite;
+}
+.topology-router-label {
+  animation: topology-router-label-flicker 0.7s ease-in-out infinite;
+}
+.topology-router-badge {
+  box-shadow: 0 0 10px #fbbf24, 0 0 16px rgba(34, 211, 238, 0.6);
+}
+.topology-edge-kame {
+  stroke-dasharray: 8 6;
+  animation: topology-edge-dash 0.22s linear infinite;
+}
+.topology-edge-halo {
+  animation: topology-edge-flicker 0.18s steps(2) infinite;
+}
+.topology-edge-plasma {
+  stroke-dasharray: 14 10;
+  animation: topology-edge-dash 0.18s linear infinite, topology-edge-flicker 0.22s steps(3) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .topology-router-core,
+  .topology-router-aura,
+  .topology-router-icon,
+  .topology-router-label,
+  .topology-edge-kame,
+  .topology-edge-halo,
+  .topology-edge-plasma {
+    animation: none !important;
+  }
+}
+
 /* Changelog markdown body */
 .changelog-body h1 {
   font-size: 1.4rem;
