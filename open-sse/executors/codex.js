@@ -13,6 +13,8 @@ import { DEFAULT_RETRY_CONFIG, HTTP_STATUS, resolveRetryEntry } from "../config/
 import { dbg } from "../utils/debugLog.js";
 import { resolveSessionId } from "../utils/sessionManager.js";
 import { stripCodexUnsupportedPatterns } from "../utils/codexToolSchema.js";
+import { readResponsesJsonChunk, ResponsesJsonIdleTimeoutError } from "../utils/responsesJsonIdleTimeout.js";
+import { errorResponse } from "../utils/error.js";
 
 // SSE error patterns inside 200-OK bodies. Some retry same account first; capacity rotates accounts.
 const CODEX_SSE_RETRY_PATTERNS = ["server_is_overloaded", "service_unavailable_error"];
@@ -367,7 +369,11 @@ export class CodexExecutor extends BaseExecutor {
     let attempt = 0;
     while (true) {
       const result = await super.execute(args);
-      const peek = await this._peekSseTransientError(result.response);
+      const peek = await this._peekSseTransientError(result.response, args.clientRequestedStreaming === false);
+      if (peek.timeoutError) {
+        result.response = errorResponse(HTTP_STATUS.GATEWAY_TIMEOUT, peek.timeoutError.message);
+        return result;
+      }
       if (!peek.matched) {
         // Replace body with re-assembled stream (prefix bytes already read + rest)
         if (peek.replacementBody) {
@@ -402,9 +408,9 @@ export class CodexExecutor extends BaseExecutor {
   }
 
   // Peek first N bytes of SSE body to detect upstream transient errors.
-  // Returns { matched, message, accountFallback, startupOverload, replacementBody }.
+  // Returns the peek result, or { timeoutError } if a buffered JSON request stalls.
   // Caller must use replacementBody when no error matched (original body has been read).
-  async _peekSseTransientError(response) {
+  async _peekSseTransientError(response, buffersJson = false) {
     if (!response || !response.ok || !response.body) return { matched: null, message: null, accountFallback: false, startupOverload: false, replacementBody: null };
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
@@ -421,7 +427,7 @@ export class CodexExecutor extends BaseExecutor {
     let startupOverload = false;
     try {
       while (text.length < CODEX_SSE_PEEK_BYTES) {
-        const { done, value } = await reader.read();
+        const { done, value } = await (isSse && buffersJson ? readResponsesJsonChunk(reader) : reader.read());
         if (done) {
           if (isSse) {
             const tail = bootstrapState.pending + decoder.decode();
@@ -473,6 +479,10 @@ export class CodexExecutor extends BaseExecutor {
         if (CODEX_SSE_USER_OUTPUT_PATTERNS.some(p => lowerText.includes(p))) break;
       }
     } catch (e) {
+      if (e instanceof ResponsesJsonIdleTimeoutError) {
+        reader.releaseLock();
+        return { timeoutError: e };
+      }
       dbg("CODEX", `peek read error: ${e.message}`);
     }
 
@@ -500,7 +510,7 @@ export class CodexExecutor extends BaseExecutor {
         } catch (e) { controller.error(e); }
       },
       cancel(reason) {
-        try { upstreamReader?.cancel(reason); } catch { /* noop */ }
+        return upstreamReader?.cancel(reason);
       },
     });
     return { matched: null, message: null, accountFallback: false, startupOverload: false, replacementBody };
