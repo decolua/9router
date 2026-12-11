@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Card, Button, Input, Modal, Toggle, ConfirmModal } from "@/shared/components";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
-import { getCurrentLocale, onLocaleChange } from "@/i18n/runtime";
+import { getCurrentLocale, onLocaleChange, translate } from "@/i18n/runtime";
 import {
   WENYAN_LOCALES,
   CAVEMAN_LEVELS,
@@ -47,6 +47,7 @@ export default function TokenSaverClient() {
   const [ponytailLevel, setPonytailLevel] = useState("full");
   const [customPromptEnabled, setCustomPromptEnabled] = useState(false);
   const [customPrompt, setCustomPrompt] = useState("");
+  const [reaAllowEnabled, setReaAllowEnabled] = useState(false);
   const [pxpipeEnabled, setPxpipeEnabled] = useState(false);
   const [pxpipeMinChars, setPxpipeMinChars] = useState(25000);
   const [pxpipeStatus, setPxpipeStatus] = useState({
@@ -298,7 +299,7 @@ export default function TokenSaverClient() {
     // Warn about the heavy ~1GB torch download before installing [ml].
     if (pendingExtras.includes("ml")) {
       setExtrasConfirm({
-        title: "Install [ml]",
+        title: `${translate("Install")} [ml]`,
         message: "[ml] downloads ~1 GB (torch + huggingface-hub). Continue?",
         confirmText: "Install",
         variant: "primary",
@@ -311,8 +312,8 @@ export default function TokenSaverClient() {
 
   const handleRemoveExtra = useCallback((extra) => {
     setExtrasConfirm({
-      title: `Remove [${extra}]`,
-      message: `Remove [${extra}] and its packages?`,
+      title: `${translate("Remove")} [${extra}]`,
+      message: `${translate("Remove")} [${extra}] ${translate("and its packages?")}`,
       confirmText: "Remove",
       variant: "danger",
       onConfirm: () => removeExtraConfirmed(extra),
@@ -363,6 +364,11 @@ export default function TokenSaverClient() {
 
   const handleCustomPromptBlur = () => {
     patchSetting({ customPrompt });
+  };
+
+  const handleReaAllowEnabled = (value) => {
+    setReaAllowEnabled(value);
+    patchSetting({ reaAllowEnabled: value });
   };
 
   const refreshPxpipeStatus = useCallback(async () => {
@@ -443,6 +449,7 @@ export default function TokenSaverClient() {
           setPonytailLevel(data.ponytailLevel || "full");
           setCustomPromptEnabled(!!data.customPromptEnabled);
           setCustomPrompt(data.customPrompt || "");
+          setReaAllowEnabled(!!data.reaAllowEnabled);
           setPxpipeEnabled(!!data.pxpipeEnabled);
           if (typeof data.pxpipeMinChars === "number") setPxpipeMinChars(data.pxpipeMinChars);
           refreshHeadroomStatus();
@@ -575,7 +582,7 @@ export default function TokenSaverClient() {
                   return (
                     <div
                       key={extra}
-                      className="flex items-center gap-1.5 text-xs px-2 py-1 rounded border border-success/40 bg-success/5 text-text"
+                      className="flex items-center gap-1.5 text-xs px-2 py-1 rounded border border-success/40 bg-success/5 text-text-main"
                       title={extraTitle}
                     >
                       <Toggle
@@ -590,7 +597,7 @@ export default function TokenSaverClient() {
                         onClick={() => handleRemoveExtra(extra)}
                         disabled={removingExtra === extra}
                         className="ml-1 text-error underline hover:opacity-80 disabled:opacity-50"
-                        title={`Uninstall [${extra}]`}
+                        title={`${translate("Uninstall")} [${extra}]`}
                       >
                         {removingExtra === extra ? "Uninstalling…" : "Uninstall"}
                       </button>
@@ -627,7 +634,7 @@ export default function TokenSaverClient() {
                 >
                   {extrasActionLoading
                     ? "Installing…"
-                    : `Install [proxy,${pendingExtras.join(",")}]`}
+                    : `${translate("Install")} [proxy,${pendingExtras.join(",")}]`}
                 </button>
               )}
             </div>
@@ -677,10 +684,12 @@ export default function TokenSaverClient() {
                   {visibleCavemanLevels.map((lvl) => (
                     <button
                       key={lvl.id}
+                      type="button"
+                      aria-pressed={cavemanLevel === lvl.id}
                       onClick={() => handleCavemanLevel(lvl.id)}
-                      className={`px-3 py-1.5 rounded text-xs font-medium border transition-colors ${
+                      className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
                         cavemanLevel === lvl.id
-                          ? "bg-primary text-white border-primary"
+                          ? "bg-primary/10 text-primary border-primary/40"
                           : "bg-transparent border-border text-text-muted hover:bg-surface-2"
                       }`}
                       title={lvl.desc}
@@ -728,10 +737,12 @@ export default function TokenSaverClient() {
                   {PONYTAIL_LEVELS.map((lvl) => (
                     <button
                       key={lvl.id}
+                      type="button"
+                      aria-pressed={ponytailLevel === lvl.id}
                       onClick={() => handlePonytailLevel(lvl.id)}
-                      className={`px-3 py-1.5 rounded text-xs font-medium border transition-colors ${
+                      className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
                         ponytailLevel === lvl.id
-                          ? "bg-primary text-white border-primary"
+                          ? "bg-primary/10 text-primary border-primary/40"
                           : "bg-transparent border-border text-text-muted hover:bg-surface-2"
                       }`}
                       title={lvl.desc}
@@ -785,6 +796,30 @@ export default function TokenSaverClient() {
             </p>
           </div>
         )}
+        <div className="flex items-center justify-between pt-4 mt-4 border-t border-border gap-4 flex-wrap">
+          <div className="min-w-0 flex-1">
+            <p className="font-medium">
+              REA allow{" "}
+              <a
+                href="https://github.com/morluto/rea"
+                target="_blank"
+                rel="noreferrer"
+                className="text-xs font-normal text-primary underline hover:opacity-80"
+              >
+                morluto/rea
+              </a>
+            </p>
+            <p className="text-sm text-text-muted">
+              Replaces the built-in security-policy paragraphs with REA
+              reverse-engineering guidance and injects it into requests that
+              carry none
+            </p>
+          </div>
+          <Toggle
+            checked={reaAllowEnabled}
+            onChange={() => handleReaAllowEnabled(!reaAllowEnabled)}
+          />
+        </div>
         {/* PXPIPE hidden from UI — experimental, not exposed to users yet */}
         {false && (
         <div className="flex items-center justify-between pt-4 mt-4 border-t border-border gap-4 flex-wrap">
@@ -931,6 +966,10 @@ export default function TokenSaverClient() {
                   {copied ? "Copied" : "Copy"}
                 </Button>
               </div>
+              <p className="text-sm text-text-muted">
+                If pip reports an externally managed Python environment, install with{" "}
+                <code>{`pipx install "headroom-ai[proxy]"`}</code>.
+              </p>
             </div>
           )}
           {headroomActionError && (

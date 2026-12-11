@@ -22,7 +22,12 @@
 // does not grant calling a member directly by name — that needs its own entry.
 // The check runs before any credential lookup, so a denied request never
 // touches a provider account.
-import { getApiKeyByKey } from "@/lib/db/repos/apiKeysRepo.js";
+//
+// The same context enforces per-key limits on ANY key (restricted or not): an
+// expired key gets 401, a key over its USD/token limit gets 429. Both carry
+// x-should-retry:false so SDK clients do not hammer a hard limit.
+import { getApiKeyByKey, getApiKeyPeriodUsage } from "@/lib/db/repos/apiKeysRepo.js";
+import { isKeyExpired, keyLimitStatus, formatLimitAmount } from "@/shared/utils/keyLimits.js";
 import { getCombos } from "@/lib/db/repos/combosRepo.js";
 import { getModelInfo, getComboModels } from "./model.js";
 import { resolveProviderId } from "@/shared/constants/providers.js";
@@ -61,21 +66,55 @@ export function extractClientApiKey(request) {
   }
 }
 
+// OpenAI-compatible error body that Anthropic SDKs also parse (`type: "error"`).
+function keyLimitResponse(status, type, code, message, retryAfterSec) {
+  const headers = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "x-should-retry": "false" };
+  if (retryAfterSec) headers["retry-after"] = String(retryAfterSec);
+  return new Response(JSON.stringify({ type: "error", error: { type, code, message } }), { status, headers });
+}
+
+/** 401 when the key is expired, 429 when it is over its limit, else null. */
+export async function checkKeyLimits(record, now = new Date()) {
+  const name = record.name || record.id;
+  if (isKeyExpired(record, now)) {
+    log.warn("AUTH", `key-limits: key "${name}" expired at ${record.expiresAt}`);
+    return keyLimitResponse(HTTP_STATUS.UNAUTHORIZED, "authentication_error", "key_expired",
+      `API key "${name}" expired at ${record.expiresAt}.`);
+  }
+  if (!record.limit) return null;
+  const status = keyLimitStatus(record, await getApiKeyPeriodUsage(record.key, record.limit.reset, now), now);
+  if (!status.blocked) return null;
+  const { type, value, reset } = record.limit;
+  const period = reset === "never" ? "total" : reset;
+  const used = formatLimitAmount(type, status.used);
+  log.warn("AUTH", `key-limits: key "${name}" used ${used} of its ${period} limit ${formatLimitAmount(type, value)}`);
+  const tail = status.resetsAt ? ` Resets at ${status.resetsAt}.` : " Raise the limit in the dashboard to continue.";
+  const retryAfterSec = status.resetsAt ? Math.max(1, Math.ceil((new Date(status.resetsAt) - now) / 1000)) : null;
+  return keyLimitResponse(HTTP_STATUS.RATE_LIMITED, "rate_limit_error", "quota_exceeded",
+    `API key "${name}" reached its ${period} limit of ${formatLimitAmount(type, value)} (${used} used).${tail}`, retryAfterSec);
+}
+
 /**
  * Access context for the request's key, or null when the request is
- * unrestricted (no key, unknown key, or a key whose access is unrestricted).
- * Keys are only authenticated elsewhere (middleware / requireApiKey); this only
- * decides what an identified key may call.
+ * unrestricted and within limits (no key, unknown key, or an unrestricted key
+ * that is neither expired nor over its limit). `denied` is the limit Response
+ * every enforce* gate returns first. Keys are only authenticated elsewhere
+ * (middleware / requireApiKey); this decides what an identified key may call.
  */
 export async function getKeyAccessContext(request) {
   const apiKey = extractClientApiKey(request);
   if (!apiKey) return null;
   const record = await getApiKeyByKey(apiKey);
-  if (!record?.access?.restricted) return null;
+  if (!record) return null;
+  const denied = await checkKeyLimits(record);
+  const restricted = !!record.access?.restricted;
+  if (!restricted && !denied) return null;
   return {
     keyId: record.id,
     keyName: record.name || record.id,
-    allow: record.access.allow || [],
+    restricted,
+    denied,
+    allow: record.access?.allow || [],
     _sets: null,
   };
 }
@@ -122,6 +161,8 @@ export function keyAccessDeniedResponse(ctx, requested) {
  */
 export async function enforceKeyAccess(ctx, requested) {
   if (!ctx) return null;
+  if (ctx.denied) return ctx.denied;
+  if (!ctx.restricted) return null;
   if (typeof requested !== "string" || !requested) return keyAccessDeniedResponse(ctx, String(requested ?? ""));
   const sets = await getAllowSets(ctx);
   const comboModels = await getComboModels(requested);
@@ -139,6 +180,8 @@ export async function enforceKeyAccess(ctx, requested) {
  */
 export async function enforceKeyAccessResolved(ctx, requested, provider, model) {
   if (!ctx) return null;
+  if (ctx.denied) return ctx.denied;
+  if (!ctx.restricted) return null;
   const label = requested || (provider ? `${provider}/${model ?? ""}` : "");
   if (!provider || !model) return keyAccessDeniedResponse(ctx, label);
   const sets = await getAllowSets(ctx);
@@ -151,6 +194,8 @@ export async function enforceKeyAccessResolved(ctx, requested, provider, model) 
  */
 export async function enforceKeyAccessProvider(ctx, requested, comboModels) {
   if (!ctx) return null;
+  if (ctx.denied) return ctx.denied;
+  if (!ctx.restricted) return null;
   if (typeof requested !== "string" || !requested) return keyAccessDeniedResponse(ctx, String(requested ?? ""));
   const sets = await getAllowSets(ctx);
   const allowed = comboModels
@@ -166,7 +211,7 @@ export async function enforceKeyAccessProvider(ctx, requested, comboModels) {
  * model just shortens the fallback list, so combo failover is unaffected.
  */
 export async function filterAdapterModels(ctx, augmented, original) {
-  if (!ctx || !Array.isArray(augmented)) return augmented;
+  if (!ctx?.restricted || !Array.isArray(augmented)) return augmented;
   const keep = new Set(original || []);
   const out = [];
   for (const m of augmented) {
@@ -178,7 +223,7 @@ export async function filterAdapterModels(ctx, augmented, original) {
 
 /** /v1/models: a restricted key sees only the combos and models it may call. */
 export async function filterModelsListForKey(ctx, list) {
-  if (!ctx || !Array.isArray(list)) return list;
+  if (!ctx?.restricted || !Array.isArray(list)) return list;
   const sets = await getAllowSets(ctx);
   const out = [];
   for (const entry of list) {

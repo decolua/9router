@@ -5,6 +5,7 @@ import { Card } from "@/shared/components";
 import { getProviderAlias, isCustomEmbeddingProvider } from "@/shared/constants/providers";
 import { getModelsByProviderId, getModelKind } from "@/shared/constants/models";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
+import { INPUT_TYPE_VALUES, DEFAULT_INPUT_TYPE } from "open-sse/config/embeddingParams.js";
 import { Row } from "./exampleShared";
 
 const DEFAULT_RESPONSE_EXAMPLE = `{
@@ -24,8 +25,13 @@ export function EmbeddingExampleCard({ providerId, customAlias }) {
   const embeddingModels = isCustom ? [] : getModelsByProviderId(providerId).filter((m) => getModelKind(m) === "embedding");
 
   const [selectedModel, setSelectedModel] = useState(embeddingModels[0]?.id ?? "");
+  const selectedModelObj = embeddingModels.find((m) => m.id === selectedModel);
+  // Models that declare extra params (e.g. NVIDIA's asymmetric embedding models
+  // require `input_type`) — the row only shows for those.
+  const allowedParams = Array.isArray(selectedModelObj?.params) ? selectedModelObj.params : [];
   const [input, setInput] = useState("The quick brown fox jumps over the lazy dog");
   const [dimensions, setDimensions] = useState("");
+  const [inputType, setInputType] = useState(DEFAULT_INPUT_TYPE);
   const [apiKey, setApiKey] = useState("");
   const [useTunnel, setUseTunnel] = useState(false);
   const [localEndpoint, setLocalEndpoint] = useState("");
@@ -56,6 +62,7 @@ export function EmbeddingExampleCard({ providerId, customAlias }) {
     const body = { model: modelFull, input: input.trim() };
     const dim = Number(dimensions);
     if (dimensions && Number.isFinite(dim) && dim > 0) body.dimensions = dim;
+    if (allowedParams.includes("input_type")) body.input_type = inputType;
     return body;
   };
 
@@ -145,7 +152,7 @@ export function EmbeddingExampleCard({ providerId, customAlias }) {
                 onClick={() => setUseTunnel((v) => !v)}
                 title={useTunnel ? "Using tunnel" : "Using local"}
                 className={`flex items-center gap-1 text-xs px-2 py-1.5 rounded-lg border shrink-0 transition-colors ${
-                  useTunnel ? "border-primary/40 bg-primary/10 text-primary" : "border-border text-text-muted hover:text-primary"
+                  useTunnel ? "border-brand-500/40 bg-brand-500/10 text-primary" : "border-border text-text-muted hover:text-primary"
                 }`}
               >
                 <span className="material-symbols-outlined text-[14px]">wifi_tethering</span>
@@ -186,6 +193,21 @@ export function EmbeddingExampleCard({ providerId, customAlias }) {
           </div>
         </Row>
 
+        {/* Input type — only for models that declare it (asymmetric embedding models) */}
+        {allowedParams.includes("input_type") && (
+          <Row label="Input Type">
+            <select
+              value={inputType}
+              onChange={(e) => setInputType(e.target.value)}
+              className="w-full px-3 py-1.5 text-sm border border-border rounded-lg bg-background focus:outline-none focus:border-primary"
+            >
+              {INPUT_TYPE_VALUES.map((v) => (
+                <option key={v} value={v}>{v}</option>
+              ))}
+            </select>
+          </Row>
+        )}
+
         {/* Dimensions (optional) — truncate embedding vector length */}
         <Row label="Dimensions">
           <input
@@ -213,7 +235,7 @@ export function EmbeddingExampleCard({ providerId, customAlias }) {
               <button
                 onClick={handleRun}
                 disabled={running || !input.trim() || !modelFull}
-                className="flex w-full sm:w-auto items-center justify-center gap-1.5 px-3 py-1 rounded-lg bg-primary text-white text-xs font-medium hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex w-full sm:w-auto items-center justify-center gap-1.5 px-3 py-1 rounded-lg bg-[#e56a4a] text-white text-xs font-medium hover:bg-[#c24a2f] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <span className="material-symbols-outlined text-[14px]" style={running ? { animation: "spin 1s linear infinite" } : undefined}>
                   play_arrow

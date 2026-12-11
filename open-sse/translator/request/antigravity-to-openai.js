@@ -5,6 +5,7 @@ import { encodeDataUri } from "../concerns/image.js";
 import { ROLE, GEMINI_ROLE, OPENAI_BLOCK } from "../schema/index.js";
 import { budgetToEffort } from "../concerns/thinking.js";
 import { collapseTextParts } from "../concerns/message.js";
+import { AntigravityInlineDataError } from "../errors.js";
 
 // Convert Antigravity request to OpenAI format
 // Antigravity body: { project, model, userAgent, requestType, requestId, request: { contents, systemInstruction, tools, toolConfig, generationConfig, sessionId } }
@@ -149,14 +150,27 @@ function convertContent(content) {
       textParts.push({ type: OPENAI_BLOCK.TEXT, text: part.text });
     }
 
-    // Inline data (images)
+    // Inline data (text or images)
     if (part.inlineData) {
-      textParts.push({
-        type: OPENAI_BLOCK.IMAGE_URL,
-        image_url: {
-          url: encodeDataUri(part.inlineData.mimeType, part.inlineData.data)
+      const { mimeType, data } = part.inlineData;
+      const mime = typeof mimeType === "string" ? mimeType.split(";")[0].trim().toLowerCase() : "";
+      const isText = mime.startsWith("text/") || mime === "application/json" || mime.endsWith("+json")
+        || mime === "application/xml" || mime.endsWith("+xml") || mime === "application/yaml" || mime === "application/x-yaml";
+
+      if (typeof data !== "string") throw new AntigravityInlineDataError("Invalid inline data payload");
+      if (mime.startsWith("image/")) {
+        textParts.push({ type: OPENAI_BLOCK.IMAGE_URL, image_url: { url: encodeDataUri(mime, data) } });
+      } else if (isText) {
+        try {
+          const charset = /;\s*charset\s*=\s*"?([^";\s]+)/i.exec(mimeType)?.[1] || "utf-8";
+          const bytes = Uint8Array.from(atob(data), (char) => char.charCodeAt(0));
+          textParts.push({ type: OPENAI_BLOCK.TEXT, text: new TextDecoder(charset, { fatal: true }).decode(bytes) });
+        } catch {
+          throw new AntigravityInlineDataError("Invalid inline text data or charset");
         }
-      });
+      } else {
+        throw new AntigravityInlineDataError("Unsupported inline data media type");
+      }
     }
 
     // Function call

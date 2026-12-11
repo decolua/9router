@@ -218,7 +218,7 @@ export default function WebLoginButton({ providerId, onConnected, size = "sm" })
                     disabled={busy}
                     onClick={() => pickProfile(name)}
                     className={`flex items-center gap-2 rounded border border-accent/30 bg-sidebar p-2 text-left text-sm transition-colors focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50 ${
-                      selected ? "border-primary ring-1 ring-primary" : "hover:border-accent/60"
+                      selected ? "border-brand-500 ring-1 ring-primary" : "hover:border-accent/60"
                     }`}
                   >
                     <span className="material-symbols-outlined text-[18px] text-text-muted">{profileIcon(name)}</span>
@@ -235,13 +235,13 @@ export default function WebLoginButton({ providerId, onConnected, size = "sm" })
           {phase !== "idle" && (
             <div className="rounded border border-accent/20 bg-sidebar/50 p-3">
               {phase === "success" ? (
-                <div className="flex items-center gap-2 text-sm font-medium text-green-400">
+                <div className="flex items-center gap-2 text-sm font-medium text-green-600 dark:text-green-400">
                   <span className="material-symbols-outlined text-[18px]">check_circle</span>
                   ✓ {message || translate("Connection saved")}
                 </div>
               ) : phase === "error" ? (
                 <div className="flex flex-col gap-1">
-                  <div className="flex items-center gap-2 text-sm font-medium text-yellow-400">
+                  <div className="flex items-center gap-2 text-sm font-medium text-amber-600 dark:text-amber-400">
                     <span className="material-symbols-outlined text-[18px]">error</span>
                     {translate("Login failed")}
                   </div>
@@ -256,7 +256,7 @@ export default function WebLoginButton({ providerId, onConnected, size = "sm" })
                       <li
                         key={stage.key}
                         className={`flex items-center gap-2 text-sm ${
-                          done ? "text-green-400" : active ? "text-primary" : "text-text-muted opacity-50"
+                          done ? "text-green-600 dark:text-green-400" : active ? "text-primary" : "text-text-muted opacity-50"
                         }`}
                       >
                         <span className={`material-symbols-outlined text-[18px] ${active ? "animate-pulse" : ""}`}>
