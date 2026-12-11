@@ -15,6 +15,7 @@ export function buildMaps(models) {
     if (!m.caps) continue;
     if (m.fullModel) byFull[m.fullModel] = m.caps;
     if (m.routedModel) byFull[m.routedModel] = m.caps;
+    if (m.prefixedModel) byFull[m.prefixedModel] = m.caps;
     if (m.model) byId[m.model] = m.caps;
   }
   return { byFull, byId };

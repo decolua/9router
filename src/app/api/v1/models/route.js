@@ -29,7 +29,7 @@ import { resolveConnectionProxyConfig } from "@/lib/network/connectionProxy";
 import { capabilitiesFromServiceKind, getCapabilitiesForModel, aggregateComboCapabilities } from "open-sse/providers/capabilities.js";
 import { getThinkingLevels } from "open-sse/providers/thinkingLevels.js";
 import { getAzureDeploymentPool } from "open-sse/providers/azureDeployment.js";
-import { applyModelLimitsToCaps, modelLimitsForOpenAI, withoutModelLimits } from "@/shared/utils/modelTokenLimits";
+import { applyModelLimitsToCaps, hasModelLimits, modelLimitsForOpenAI } from "@/shared/utils/modelTokenLimits";
 
 // Qoder shares one live resolver across intl (qoder) and CN (qoder-cn); the
 // credentials carry the provider id so qoderModels picks the right region's
@@ -61,6 +61,9 @@ const ALIAS_TO_PROVIDER_ID = {
   ...ALIAS_TO_ID,
 };
 
+// A trailing thinking-level override like "(max)" is not part of the model id.
+const stripThinkingSuffix = (seat) => seat.replace(/\([^()]+\)\s*$/, "").trim();
+
 function comboSeatCapabilities(seat) {
   const slash = seat.indexOf("/");
   if (slash <= 0) return null;
@@ -68,7 +71,7 @@ function comboSeatCapabilities(seat) {
   // Strip a trailing thinking-level override like "(max)" or "(high)" before the
   // capability lookup — it is not part of the model id. Otherwise the lookup
   // misses the provider-scoped catalog entry and falls through to a default.
-  const model = seat.slice(slash + 1).replace(/\([^()]+\)\s*$/, "").trim();
+  const model = stripThinkingSuffix(seat.slice(slash + 1));
   return getCapabilitiesForModel(ALIAS_TO_PROVIDER_ID[alias] || alias, model);
 }
 
@@ -383,7 +386,7 @@ function comboMatchesKinds(combo, kindFilter) {
 // treated as a literal model and publishes the 200k floor. Expand nested
 // names (cycle-guarded) so the published window is the true min across the
 // whole chain.
-function comboSeatLimits(combo, combosByName, visiting = new Set()) {
+function comboSeatLimits(combo, combosByName, seatCapabilities, visiting = new Set()) {
   const name = typeof combo?.name === "string" ? combo.name : null;
   if (name) {
     if (visiting.has(name)) return { contextWindow: undefined, maxOutput: undefined };
@@ -399,13 +402,13 @@ function comboSeatLimits(combo, combosByName, visiting = new Set()) {
       if (slash <= 0) {
         const nested = combosByName.get(seat);
         if (nested) {
-          const nestedLimits = comboSeatLimits(nested, combosByName, visiting);
+          const nestedLimits = comboSeatLimits(nested, combosByName, seatCapabilities, visiting);
           if (Number.isFinite(nestedLimits.contextWindow)) contextWindow = Math.min(contextWindow, nestedLimits.contextWindow);
           if (Number.isFinite(nestedLimits.maxOutput)) maxOutput = Math.min(maxOutput, nestedLimits.maxOutput);
           continue;
         }
       }
-      const caps = comboSeatCapabilities(seat) || getCapabilitiesForModel(null, seat);
+      const caps = seatCapabilities(seat) || getCapabilitiesForModel(null, seat);
       if (Number.isFinite(caps?.contextWindow)) contextWindow = Math.min(contextWindow, caps.contextWindow);
       if (Number.isFinite(caps?.maxOutput)) maxOutput = Math.min(maxOutput, caps.maxOutput);
     }
@@ -424,10 +427,41 @@ function withLlmMetadata(entry, caps) {
   return { ...entry, capabilities: caps, ...modelLimitsForOpenAI({ caps }) };
 }
 
-function customModelCaps(customModel, fallbackCaps, useLimitFallback) {
-  if (!customModel) return fallbackCaps;
-  const base = useLimitFallback ? fallbackCaps : withoutModelLimits(fallbackCaps);
-  return applyModelLimitsToCaps({ ...base, ...(customModel.caps || {}) }, customModel);
+// Combo seats resolve through the static tables, which know nothing about the
+// limits a user saved. Returns a seat resolver that applies those on top. Rows
+// are stored under the provider id, or its alias, while a seat is spelled with
+// the alias or the prefix of a user-defined node, so index every spelling.
+function seatCapabilitiesWithSavedLimits(customModels, connections) {
+  const prefixesByProvider = new Map();
+  for (const conn of connections) {
+    const prefix = conn?.providerSpecificData?.prefix;
+    if (typeof prefix !== "string" || !prefix.trim()) continue;
+    if (!prefixesByProvider.has(conn.provider)) prefixesByProvider.set(conn.provider, new Set());
+    prefixesByProvider.get(conn.provider).add(prefix.trim());
+  }
+
+  const customBySeat = new Map();
+  for (const custom of customModels) {
+    if (!custom?.id || !custom.providerAlias || !hasModelLimits(custom)) continue;
+    if ((getModelKind(custom) || LLM_KIND) !== LLM_KIND) continue;
+    const providerId = ALIAS_TO_PROVIDER_ID[custom.providerAlias] || custom.providerAlias;
+    const spellings = [
+      custom.providerAlias,
+      providerId,
+      PROVIDER_ID_TO_ALIAS[providerId],
+      getProviderAlias(providerId),
+      ...(prefixesByProvider.get(providerId) || []),
+    ];
+    for (const spelling of spellings) {
+      if (spelling) customBySeat.set(`${spelling}/${String(custom.id).trim()}`, custom);
+    }
+  }
+
+  return (seat) => {
+    const caps = comboSeatCapabilities(seat);
+    if (!caps) return caps;
+    return applyModelLimitsToCaps(caps, customBySeat.get(stripThinkingSuffix(seat)));
+  };
 }
 
 /**
@@ -522,6 +556,8 @@ export async function buildModelsList(kindFilter, options = {}) {
   // Lookup map so aggregateComboCapabilities can recursively resolve nested combos
   const comboByName = Object.fromEntries(combos.map((c) => [c.name, c.models]));
 
+  const seatCapabilities = seatCapabilitiesWithSavedLimits(customModels, connections);
+
   // Combos first (filtered by kind). Web combos expose `kind` so AI knows search vs fetch.
   for (const combo of combos) {
     if (!comboMatchesKinds(combo, kindFilter)) continue;
@@ -533,13 +569,13 @@ export async function buildModelsList(kindFilter, options = {}) {
     if (combo.kind === "webSearch" || combo.kind === "webFetch") {
       entry.kind = combo.kind;
     } else {
-      const comboCaps = aggregateComboCapabilities(combo.models, comboByName, comboSeatCapabilities);
+      const comboCaps = aggregateComboCapabilities(combo.models, comboByName, seatCapabilities);
       if (comboCaps) entry.capabilities = comboCaps;
       // Any seat can serve the request, so the only window a combo can promise is
       // its smallest. Combo entries were the only models on this endpoint that
       // published no limits at all, which leaves a client to guess from the name —
       // and it guesses high (see the snake_case note on the per-provider path).
-      const { contextWindow, maxOutput } = comboSeatLimits(combo, combosByName);
+      const { contextWindow, maxOutput } = comboSeatLimits(combo, combosByName, seatCapabilities);
       if (Number.isFinite(contextWindow)) entry.context_length = contextWindow;
       if (Number.isFinite(maxOutput)) entry.max_completion_tokens = maxOutput;
     }
@@ -555,7 +591,7 @@ export async function buildModelsList(kindFilter, options = {}) {
         if (!kindFilter.includes(modelKind(model))) continue;
         if (isDisabled(alias, model.id) || isDisabled(providerId, model.id)) continue;
         const customModel = customModels.find((item) =>
-          item?.providerAlias === alias && item.id === model.id && (item.kind || item.type || LLM_KIND) === LLM_KIND
+          (item?.providerAlias === alias || item?.providerAlias === providerId) && item.id === model.id && (item.kind || item.type || LLM_KIND) === LLM_KIND
         );
         const entry = {
           id: `${alias}/${model.id}`,
@@ -564,7 +600,7 @@ export async function buildModelsList(kindFilter, options = {}) {
         };
         const caps = getCapabilitiesForModel(providerId, model.id);
         models.push(modelKind(model) === LLM_KIND
-          ? withLlmMetadata(entry, customModelCaps(customModel, caps, true))
+          ? withLlmMetadata(entry, applyModelLimitsToCaps(caps, customModel))
           : { ...entry, capabilities: caps });
       }
     }
@@ -579,11 +615,8 @@ export async function buildModelsList(kindFilter, options = {}) {
       const modelId = String(customModel.id).trim();
       if (!modelId) continue;
 
-      const caps = customModelCaps(
-        customModel,
-        getCapabilitiesForModel(providerAlias, modelId),
-        false,
-      );
+      const providerId = ALIAS_TO_PROVIDER_ID[providerAlias] || providerAlias;
+      const caps = applyModelLimitsToCaps(getCapabilitiesForModel(providerId, modelId), customModel);
       models.push(withLlmMetadata({
         id: `${providerAlias}/${modelId}`,
         object: "model",
@@ -622,7 +655,6 @@ export async function buildModelsList(kindFilter, options = {}) {
       const staticModelKindById = new Map(
         providerModels.map((m) => [m.id, modelKind(m)])
       );
-      const staticModelIds = new Set(providerModels.map((m) => m.id));
       let liveModelKindById = new Map();
       let liveById = new Map();
 
@@ -773,7 +805,8 @@ export async function buildModelsList(kindFilter, options = {}) {
         }
         const customModel = customModelById.get(modelId);
         if (customModel && (kind === LLM_KIND || allowAsLlm)) {
-          caps = customModelCaps(customModel, caps || getCapabilitiesForModel(providerId, modelId, catalogProvider), staticModelIds.has(modelId));
+          // Limits saved for this model win over the live and static ones.
+          caps = applyModelLimitsToCaps(caps || getCapabilitiesForModel(providerId, modelId, catalogProvider), customModel);
         }
         if (caps) model.capabilities = caps;
         // Token limits under the snake_case names the OpenAI/OpenRouter
@@ -789,7 +822,7 @@ export async function buildModelsList(kindFilter, options = {}) {
           // Live-catalog and service-kind capabilities are usually partial
           // (often just { tools: true }), so fill the gaps from the static
           // table rather than emitting null and leaving clients to guess.
-          if ((!Number.isFinite(contextWindow) || !Number.isFinite(maxOutput)) && !staticCaps && !customModel) {
+          if ((!Number.isFinite(contextWindow) || !Number.isFinite(maxOutput)) && !staticCaps) {
             staticCaps = getCapabilitiesForModel(providerId, modelId, catalogProvider);
             if (!Number.isFinite(contextWindow)) contextWindow = staticCaps.contextWindow;
             if (!Number.isFinite(maxOutput)) maxOutput = staticCaps.maxOutput;

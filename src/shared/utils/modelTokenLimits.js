@@ -6,6 +6,7 @@ const CONTEXT_KEYS = [
   "maxInputTokens",
   "inputTokenLimit",
   "max_context_window_tokens",
+  "max_model_len",
   "context_window",
   "context",
 ];
@@ -104,9 +105,8 @@ export function applyModelLimitsToCaps(fallbackCaps = {}, explicit = {}) {
   return { ...fallbackCaps, ...normalizeModelLimits(explicit) };
 }
 
-export function withoutModelLimits(caps = {}) {
-  const { contextWindow: _contextWindow, maxOutput: _maxOutput, ...rest } = caps || {};
-  return rest;
+export function hasModelLimits(model) {
+  return Object.keys(normalizeModelLimits(model)).length > 0;
 }
 
 export function normalizeDiscoveredModel(model) {

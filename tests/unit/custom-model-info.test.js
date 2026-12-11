@@ -7,6 +7,7 @@ vi.mock("@/lib/localDb", () => ({
   getProviderConnections: mocks.getProviderConnections,
 }));
 
+const { DEFAULT_CAPABILITIES } = await import("open-sse/providers/capabilities.js");
 const { GET } = await import("../../src/app/api/v1/models/info/route.js");
 
 describe("custom model info metadata", () => {
@@ -34,7 +35,7 @@ describe("custom model info metadata", () => {
     });
   });
 
-  it("does not invent limits for an unknown custom model", async () => {
+  it("keeps the resolved defaults for a custom model saved without limits", async () => {
     mocks.getCustomModels.mockResolvedValue([
       { providerAlias: "provider-a", id: "unknown-custom", type: "llm" },
     ]);
@@ -42,10 +43,8 @@ describe("custom model info metadata", () => {
     const response = await GET(new Request("https://router.test/v1/models/info?id=provider-a/unknown-custom"));
     const body = await response.json();
     expect(response.status).toBe(200);
-    expect(body).not.toHaveProperty("context_length");
-    expect(body).not.toHaveProperty("max_output_tokens");
-    expect(body.capabilities).not.toHaveProperty("contextWindow");
-    expect(body.capabilities).not.toHaveProperty("maxOutput");
+    expect(body.context_length).toBe(DEFAULT_CAPABILITIES.contextWindow);
+    expect(body.max_output_tokens).toBe(DEFAULT_CAPABILITIES.maxOutput);
   });
 
   it("resolves a configured prefix while retaining provider-id storage", async () => {

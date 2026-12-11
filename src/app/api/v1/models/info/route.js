@@ -3,7 +3,7 @@ import { AI_PROVIDERS, ALIAS_TO_ID } from "@/shared/constants/providers";
 import { getModelKind } from "@/shared/constants/models";
 import { getCustomModels, getProviderConnections } from "@/lib/localDb";
 import { getCapabilitiesForModel } from "open-sse/providers/capabilities.js";
-import { applyModelLimitsToCaps, modelLimitsForOpenAI, withoutModelLimits } from "@/shared/utils/modelTokenLimits";
+import { applyModelLimitsToCaps, modelLimitsForOpenAI } from "@/shared/utils/modelTokenLimits";
 
 const KIND_ENDPOINT = {
   llm: "/v1/chat/completions",
@@ -85,11 +85,9 @@ async function lookup(fullId, requestedKind) {
 
   if (customModel) {
     const kind = getModelKind(customModel, "llm");
-    const fallback = getCapabilitiesForModel(providerId, modelId);
-    const caps = applyModelLimitsToCaps({
-      ...(m ? fallback : withoutModelLimits(fallback)),
-      ...(customModel.caps || {}),
-    }, customModel);
+    const caps = kind === "llm"
+      ? applyModelLimitsToCaps(getCapabilitiesForModel(providerId, modelId), customModel)
+      : null;
     return buildInfo({ alias, providerId, model: customModel, kind, providerInfo, caps });
   }
   if (m) {
