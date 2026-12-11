@@ -1576,7 +1576,7 @@ export default function ProviderDetailPage() {
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-2">
               {connections.length > 0 && proxyPools.length > 0 && (
                 <Button
-                  size="md"
+                  size="sm"
                   variant="secondary"
                   icon="lan"
                   onClick={() => setShowBulkProxyModal(true)}
@@ -1588,7 +1588,7 @@ export default function ProviderDetailPage() {
                 <>
                   {selectedConnectionIds.length > 0 && (
                     <Button
-                      size="md"
+                      size="sm"
                       variant="secondary"
                       icon="delete"
                       onClick={handleBulkDelete}
@@ -1598,17 +1598,17 @@ export default function ProviderDetailPage() {
                     </Button>
                   )}
                   <Button
-                    size="md"
+                    size="sm"
                     variant="secondary"
                     icon="sync"
                     onClick={handleRunOneByOneTest}
                     disabled={oneByOneRunning}
                   >
-                    {oneByOneRunning ? "Testing Connection One-by-One..." : "Test Connection One-by-One"}
+                    {oneByOneRunning ? "Testing One-by-One..." : "Test One-by-One"}
                   </Button>
                   {oneByOneRunning && (
                     <Button
-                      size="md"
+                      size="sm"
                       variant="ghost"
                       icon="stop"
                       onClick={handleStopOneByOneTest}
@@ -1621,14 +1621,14 @@ export default function ProviderDetailPage() {
               )}
               {/* Round Robin toggle */}
               <div className="flex h-9 flex-wrap items-center gap-2">
-                <span className="text-xs text-text-muted font-medium">Round Robin</span>
+                <span className="text-[11px] text-text-muted font-medium">Round Robin</span>
                 <Toggle
                   checked={providerStrategy === "round-robin"}
                   onChange={handleRoundRobinToggle}
                 />
                 {providerStrategy === "round-robin" && (
                   <div className="flex items-center gap-1.5">
-                    <span className="text-xs text-text-muted">Sticky:</span>
+                    <span className="text-[11px] text-text-muted">Sticky:</span>
                     <input
                       type="number"
                       min={1}
@@ -1822,20 +1822,28 @@ export default function ProviderDetailPage() {
       <Card>
         <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
-            <h2 className="text-lg font-semibold">
+            <h2 className="flex h-9 items-center text-lg font-semibold">
               {"Available Models"}
             </h2>
             {providerThinkingLevels && (
-              <select
-                value={thinkingMode}
-                onChange={(e) => handleThinkingModeChange(e.target.value)}
-                title="Appends (level) suffix to copied model names"
-                className="rounded-md border border-border bg-background px-2 py-1 text-xs focus:border-primary focus:outline-none"
-              >
-                {providerThinkingLevels.map((opt) => (
-                  <option key={opt} value={opt}>{`Thinking: ${opt.charAt(0).toUpperCase() + opt.slice(1)}`}</option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  value={thinkingMode}
+                  onChange={(e) => handleThinkingModeChange(e.target.value)}
+                  title="Appends (level) suffix to copied model names"
+                  className="h-9 cursor-pointer appearance-none rounded-[14px] lg-inset pl-3 pr-8 text-sm text-text-main focus:outline-none"
+                >
+                  {providerThinkingLevels.map((opt) => (
+                    <option key={opt} value={opt}>{`Thinking: ${opt.charAt(0).toUpperCase() + opt.slice(1)}`}</option>
+                  ))}
+                </select>
+                <span
+                  aria-hidden="true"
+                  className="material-symbols-outlined pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[18px] text-text-muted"
+                >
+                  expand_more
+                </span>
+              </div>
             )}
           </div>
           {!isCompatible && (() => {
