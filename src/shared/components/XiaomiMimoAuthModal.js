@@ -190,7 +190,7 @@ export default function XiaomiMimoAuthModal({ isOpen, onSuccess, onClose }) {
 
   // The server-login card, shown in both the found and not-found states
   const renderServerLogin = () => (
-    <div className="bg-card p-3 rounded-lg border border-border flex flex-col gap-2">
+    <div className="bg-surface p-3 rounded-lg border border-border flex flex-col gap-2">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1.5">
           <span className="material-symbols-outlined text-primary text-base">login</span>
@@ -276,7 +276,7 @@ export default function XiaomiMimoAuthModal({ isOpen, onSuccess, onClose }) {
             ) : (
               <div className="bg-green-50 dark:bg-green-900/20 p-3 rounded-lg border border-green-200 dark:border-green-800">
                 <div className="flex gap-2.5 items-start">
-                  <span className="material-symbols-outlined text-green-600 dark:text-green-400 text-lg mt-0.5">
+                  <span className="material-symbols-outlined text-green-700 dark:text-green-400 text-lg mt-0.5">
                     check_circle
                   </span>
                   <div className="text-sm text-green-800 dark:text-green-200">
@@ -309,7 +309,7 @@ export default function XiaomiMimoAuthModal({ isOpen, onSuccess, onClose }) {
                 <div className="w-full border-t border-border" />
               </div>
               <div className="relative flex justify-center text-xs text-text-muted">
-                <span className="bg-card px-2">or</span>
+                <span className="bg-surface px-2">or</span>
               </div>
             </div>
 
@@ -322,7 +322,7 @@ export default function XiaomiMimoAuthModal({ isOpen, onSuccess, onClose }) {
           <div className="flex flex-col gap-3">
             <div className="bg-amber-50 dark:bg-amber-900/20 p-3 rounded-lg border border-amber-200 dark:border-amber-800">
               <div className="flex gap-2.5 items-start">
-                <span className="material-symbols-outlined text-amber-600 dark:text-amber-400 text-lg mt-0.5">info</span>
+                <span className="material-symbols-outlined text-amber-700 dark:text-amber-400 text-lg mt-0.5">info</span>
                 <div className="text-sm text-amber-800 dark:text-amber-200">
                   <p className="font-medium">No local Desktop credentials found</p>
                   <p className="text-xs mt-0.5 opacity-80">
@@ -344,8 +344,8 @@ export default function XiaomiMimoAuthModal({ isOpen, onSuccess, onClose }) {
 
         {/* Cluster selection sub-modal */}
         {showClusterModal && (
-          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
-            <div className="relative w-full max-w-sm bg-surface border border-border-subtle rounded-[14px] shadow-2xl p-5 flex flex-col gap-3.5 animate-in zoom-in-95 duration-150">
+          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 lg-scrim fade-in">
+            <div role="dialog" aria-modal="true" aria-label="Select account cluster" tabIndex={-1} className="relative w-full max-w-sm lg-glass-strong rounded-[28px] p-5 flex flex-col gap-3.5 lg-materialize">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <span className="material-symbols-outlined text-primary text-lg">public</span>
@@ -354,7 +354,8 @@ export default function XiaomiMimoAuthModal({ isOpen, onSuccess, onClose }) {
                 <button
                   type="button"
                   onClick={() => setShowClusterModal(false)}
-                  className="text-text-muted hover:text-text-primary p-1 rounded-md transition-colors cursor-pointer"
+                  aria-label="Close cluster selection"
+                  className="text-text-muted hover:text-text-primary p-2 rounded-full transition-colors cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-lg">close</span>
                 </button>

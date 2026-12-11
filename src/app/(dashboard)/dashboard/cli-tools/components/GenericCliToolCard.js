@@ -580,8 +580,8 @@ export default function GenericCliToolCard({
               <div className="flex flex-col gap-2">
                 {/* Endpoint (selector) */}
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-center sm:gap-2">
-                  <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">Select Endpoint</span>
-                  <span className="material-symbols-outlined hidden text-text-muted text-[14px] sm:inline">arrow_forward</span>
+                  <span className="text-xs font-medium text-text-muted sm:text-right">Select Endpoint</span>
+                  <span className="material-symbols-outlined hidden text-text-muted sm:inline" style={{ fontSize: "14px" }}>arrow_forward</span>
                   <BaseUrlSelect
                     value={customBaseUrl || getEffectiveBaseUrl()}
                     onChange={setCustomBaseUrl}
@@ -597,9 +597,9 @@ export default function GenericCliToolCard({
                 {/* Current configured */}
                 {currentBaseUrl ? (
                   <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr_auto] sm:items-center sm:gap-2">
-                    <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">Current</span>
-                    <span className="material-symbols-outlined hidden text-text-muted text-[14px] sm:inline">arrow_forward</span>
-                    <span className="min-w-0 truncate rounded bg-surface/40 px-2 py-2 text-xs text-text-muted sm:py-1.5">
+                    <span className="text-xs font-medium text-text-muted sm:text-right">Current</span>
+                    <span className="material-symbols-outlined hidden text-text-muted sm:inline" style={{ fontSize: "14px" }}>arrow_forward</span>
+                    <span className="flex h-9 min-w-0 items-center truncate rounded-full px-3 text-xs text-text-muted lg-inset">
                       {currentBaseUrl}
                     </span>
                   </div>
@@ -607,18 +607,18 @@ export default function GenericCliToolCard({
 
                 {/* API Key */}
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr_auto] sm:items-center sm:gap-2">
-                  <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">API Key</span>
-                  <span className="material-symbols-outlined hidden text-text-muted text-[14px] sm:inline">arrow_forward</span>
+                  <span className="text-xs font-medium text-text-muted sm:text-right">API Key</span>
+                  <span className="material-symbols-outlined hidden text-text-muted sm:inline" style={{ fontSize: "14px" }}>arrow_forward</span>
                   <ApiKeySelect value={selectedApiKey} onChange={setSelectedApiKey} apiKeys={apiKeys} cloudEnabled={cloudEnabled} />
                 </div>
 
                 {/* Models selector cho Pi (multi-models) */}
                 {tool.id === "pi" && (
-                  <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-start sm:gap-2">
-                    <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm mt-1">Models</span>
-                    <span className="material-symbols-outlined hidden text-text-muted text-[14px] sm:inline mt-1.5">arrow_forward</span>
+                  <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-center sm:gap-2">
+                    <span className="text-xs font-medium text-text-muted sm:text-right">Models</span>
+                    <span className="material-symbols-outlined hidden text-text-muted sm:inline" style={{ fontSize: "14px" }}>arrow_forward</span>
                     <div className="flex-1 flex flex-col gap-2">
-                      <div className="flex flex-wrap gap-1.5 min-h-[36px] p-2 bg-surface rounded border border-border">
+                      <div className="flex flex-wrap items-center gap-1.5 min-h-9 px-3 py-1.5 lg-inset rounded-[18px]">
                         {selectedModels.length === 0 ? (
                           <span className="text-xs text-text-muted italic">No models selected. Add models to use in Pi.</span>
                         ) : (
@@ -627,14 +627,14 @@ export default function GenericCliToolCard({
                             return (
                               <div
                                 key={modelId}
-                                className="flex w-full flex-wrap items-center gap-1.5 rounded border border-border bg-bg-secondary px-2 py-1 text-xs text-text-main"
+                                className="flex w-full flex-wrap items-center gap-1.5 rounded-[14px] lg-inset px-3 py-1.5 text-xs text-text-main"
                               >
                                 <span className="min-w-0 flex-1 basis-40 truncate">{modelId}</span>
                                 <select
                                   value={caps.contextWindow}
                                   onChange={(e) => setModelCap(modelId, "contextWindow", e.target.value)}
                                   title="Context window"
-                                  className="shrink-0 rounded border border-border bg-surface px-1 py-0.5 text-[11px] focus:outline-none focus:ring-1 focus:ring-primary/50"
+                                  className="lg-select-compact shrink-0 rounded-full border border-border bg-surface px-2 py-0.5 text-[11px] focus:outline-none focus:ring-1 focus:ring-primary/50"
                                 >
                                   {capOptions(PI_CONTEXT_WINDOWS, caps.contextWindow).map((n) => (
                                     <option key={n} value={n}>{formatTokens(n)} ctx</option>
@@ -644,7 +644,7 @@ export default function GenericCliToolCard({
                                   value={caps.maxTokens}
                                   onChange={(e) => setModelCap(modelId, "maxTokens", e.target.value)}
                                   title="Max output tokens"
-                                  className="rounded border border-border bg-surface px-1 py-0.5 text-[11px] focus:outline-none focus:ring-1 focus:ring-primary/50"
+                                  className="lg-select-compact rounded-full border border-border bg-surface px-2 py-0.5 text-[11px] focus:outline-none focus:ring-1 focus:ring-primary/50"
                                 >
                                   {capOptions(PI_MAX_TOKENS, caps.maxTokens).map((n) => (
                                     <option key={n} value={n}>{formatTokens(n)} out</option>
@@ -654,7 +654,7 @@ export default function GenericCliToolCard({
                                   value={piInputHasImage(caps) ? "text+image" : "text"}
                                   onChange={(e) => setModelInput(modelId, e.target.value)}
                                   title="Model input"
-                                  className="rounded border border-border bg-surface px-1 py-0.5 text-[11px] focus:outline-none focus:ring-1 focus:ring-primary/50"
+                                  className="lg-select-compact rounded-full border border-border bg-surface px-2 py-0.5 text-[11px] focus:outline-none focus:ring-1 focus:ring-primary/50"
                                 >
                                   <option value="text">Text</option>
                                   <option value="text+image">Text+Vision</option>
@@ -663,7 +663,7 @@ export default function GenericCliToolCard({
                                   value={caps.reasoning ? "on" : "off"}
                                   onChange={(e) => setModelReasoning(modelId, e.target.value === "on")}
                                   title="Thinking support"
-                                  className="rounded border border-border bg-surface px-1 py-0.5 text-[11px] focus:outline-none focus:ring-1 focus:ring-primary/50"
+                                  className="lg-select-compact rounded-full border border-border bg-surface px-2 py-0.5 text-[11px] focus:outline-none focus:ring-1 focus:ring-primary/50"
                                 >
                                   <option value="off">No thinking</option>
                                   <option value="on">Thinking</option>
@@ -687,7 +687,7 @@ export default function GenericCliToolCard({
                                           onClick={() => toggleThinkingLevel(modelId, level)}
                                           title={enabled ? `${level}: supported` : `${level}: unsupported`}
                                           className={`rounded border px-1 py-0.5 text-[10px] ${
-                                            enabled ? "border-primary text-primary" : "border-border text-text-muted hover:text-text-main"
+                                            enabled ? "border-brand-500 text-primary" : "border-border text-text-muted hover:text-text-main"
                                           }`}
                                         >
                                           {level}
@@ -739,32 +739,32 @@ export default function GenericCliToolCard({
                 {/* Model (one model for other tools except omp) */}
                 {tool.id !== "omp" && tool.id !== "pi" && (
                   <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr_auto] sm:items-center sm:gap-2">
-                    <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">Model</span>
-                    <span className="material-symbols-outlined hidden text-text-muted text-[14px] sm:inline">arrow_forward</span>
+                    <span className="text-xs font-medium text-text-muted sm:text-right">Model</span>
+                    <span className="material-symbols-outlined hidden text-text-muted sm:inline" style={{ fontSize: "14px" }}>arrow_forward</span>
                     <div className="relative w-full min-w-0">
                       <input
                         type="text"
                         value={selectedModel}
                         onChange={(e) => setSelectedModel(e.target.value)}
                         placeholder="provider/model-id"
-                        className="w-full min-w-0 pl-2 pr-7 py-2 bg-surface rounded border border-border text-xs focus:outline-none focus:ring-1 focus:ring-primary/50 sm:py-1.5"
+                        className="h-9 w-full min-w-0 rounded-full pl-3 pr-8 text-xs text-text-main lg-inset focus:outline-none focus:ring-2 focus:ring-brand-500/25"
                       />
                       {selectedModel && (
                         <button
                           onClick={() => setSelectedModel("")}
-                          className="absolute right-1 top-1/2 -translate-y-1/2 p-0.5 text-text-muted hover:text-red-500 rounded transition-colors"
+                          className="absolute right-2 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-red-500/10 hover:text-red-500"
                           title="Clear"
                         >
-                          <span className="material-symbols-outlined text-[14px]">close</span>
+                          <span className="material-symbols-outlined" style={{ fontSize: "14px" }}>close</span>
                         </button>
                       )}
                     </div>
                     <button
                       onClick={() => setModalOpen(true)}
                       disabled={!activeProviders?.length}
-                      className={`w-full sm:w-auto rounded border px-2 py-2 text-xs transition-colors sm:py-1.5 whitespace-nowrap sm:shrink-0 ${
+                      className={`h-9 w-full whitespace-nowrap rounded-full px-3 text-xs transition-colors sm:w-auto sm:shrink-0 ${
                         activeProviders?.length
-                          ? "bg-surface border-border text-text-main hover:border-primary cursor-pointer"
+                          ? "lg-inset text-text-main hover:border-brand-500 cursor-pointer"
                           : "opacity-50 cursor-not-allowed border-border"
                       }`}
                     >

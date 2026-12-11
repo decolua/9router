@@ -69,7 +69,7 @@ export default function DefaultToolCard({ toolId, tool, isExpanded, onToggle, ba
           disabled={!hasActiveProviders}
           className={`shrink-0 px-3 py-2 rounded-lg border text-sm transition-colors ${
             hasActiveProviders
-              ? "bg-bg-secondary border-border text-text-main hover:border-primary cursor-pointer"
+              ? "bg-bg-secondary border-border text-text-main hover:border-brand-500 cursor-pointer"
               : "opacity-50 cursor-not-allowed border-border"
           }`}
         >
@@ -159,7 +159,7 @@ export default function DefaultToolCard({ toolId, tool, isExpanded, onToggle, ba
               {item.step}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="font-medium text-text">{item.title}</p>
+              <p className="font-medium text-text-main">{item.title}</p>
               {item.desc && <p className="text-sm text-text-muted mt-0.5">{item.desc}</p>}
               {item.type === "apiKeySelector" && renderApiKeySelector()}
               {item.type === "modelSelector" && renderModelSelector()}

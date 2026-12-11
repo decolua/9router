@@ -43,6 +43,15 @@ export default {
       header: "Authorization",
       scheme: "bearer",
     },
+    quirks: {
+      // The chat lane streams thinking under the OpenRouter-style alias
+      // `delta.reasoning` (verified live 2026-12-09 on deepseek-v4.1-flash:
+      // 9 reasoning chunks, 0 reasoning_content), while /v1/responses returns
+      // native reasoning items. Without the lift, passthrough OpenAI clients see
+      // no thinking block on the chat lane. Additive and a no-op when the
+      // upstream already sends reasoning_content.
+      reasoningAliasFields: true,
+    },
     // Time-to-headers grows with prompt size: measured 2s (empty), 7s (150 KB), 11–37s
     // (800 KB / 262 tools), and 20–55s TTFT on live ~400k-token cached sessions. The global
     // 60s header timeout aborted the slow tail, then the default 502 policy (3 retries × 3s)

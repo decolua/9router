@@ -3,6 +3,7 @@ import { AntigravityAcpExecutor } from "./antigravity-acp.js";
 import { AzureExecutor } from "./azure.js";
 import { BedrockExecutor } from "./bedrock.js";
 import { GeminiCLIExecutor } from "./gemini-cli.js";
+import { GoogleAiPlanExecutor } from "./google-ai-plan.js";
 import { GithubExecutor } from "./github.js";
 import { IFlowExecutor } from "./iflow.js";
 import { QoderExecutor } from "./qoder.js";
@@ -34,14 +35,18 @@ import TraeExecutor from "./trae.js";
 import ZedExecutor from "./zed.js";
 import WindsurfExecutor from "./windsurf.js";
 import { DefaultExecutor } from "./default.js";
+import { ClaudeExecutor } from "./claude.js";
 import { MinimaxCodeExecutor } from "./minimax-code.js";
 import { DevinCliExecutor } from "./devin-cli.js";
+import { MistralExecutor } from "./mistral.js";
 
 const executors = {
   antigravity: new AntigravityExecutor(),
   "antigravity-acp": new AntigravityAcpExecutor(),
   azure: new AzureExecutor(),
+  claude: new ClaudeExecutor(),
   "gemini-cli": new GeminiCLIExecutor(),
+  "google-ai-plan": new GoogleAiPlanExecutor(),
   github: new GithubExecutor(),
   iflow: new IFlowExecutor(),
   qoder: new QoderExecutor(),
@@ -82,6 +87,7 @@ const executors = {
   "minimax-code": new MinimaxCodeExecutor("minimax-code"),
   "minimax-code-global": new MinimaxCodeExecutor("minimax-code-global"),
   "devin-cli": new DevinCliExecutor(),
+  mistral: new MistralExecutor(),
   bedrock: new BedrockExecutor(),
   br: new BedrockExecutor(), // Alias for bedrock
   // Second Bedrock entry for xAI's Grok, which speaks OpenAI Chat Completions rather than the
@@ -109,6 +115,7 @@ export { AntigravityAcpExecutor } from "./antigravity-acp.js";
 export { AzureExecutor } from "./azure.js";
 export { BedrockExecutor } from "./bedrock.js";
 export { GeminiCLIExecutor } from "./gemini-cli.js";
+export { GoogleAiPlanExecutor } from "./google-ai-plan.js";
 export { GithubExecutor } from "./github.js";
 export { IFlowExecutor } from "./iflow.js";
 export { QoderExecutor } from "./qoder.js";
@@ -139,3 +146,4 @@ export { default as TraeExecutor } from "./trae.js";
 export { default as ZedExecutor } from "./zed.js";
 export { default as WindsurfExecutor } from "./windsurf.js";
 export { DevinCliExecutor } from "./devin-cli.js";
+export { MistralExecutor } from "./mistral.js";
