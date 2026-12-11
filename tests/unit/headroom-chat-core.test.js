@@ -421,3 +421,36 @@ describe("handleChatCore Headroom diagnostics", () => {
     }));
   });
 });
+
+describe("compatible upstream image metadata", () => {
+  it.each([
+    ["glm-5.3-flash-abliterated", true, "image_url"],
+    ["gpt-4o", false, "text"],
+  ])("forwards the declared image behavior for %s", async (model, vision, blockType) => {
+    const baseUrl = "https://fixture.invalid/v1";
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({
+      data: [{ id: model, vision, reasoning_efforts: ["low", "high", "max"] }],
+    })));
+    executeMock.mockResolvedValue({
+      response: Response.json({
+        id: "fixture", object: "chat.completion",
+        choices: [{ message: { role: "assistant", content: "ok" }, finish_reason: "stop", index: 0 }],
+      }),
+    });
+    try {
+      await handleChatCore({
+        body: { model, stream: false, reasoning_effort: "max",
+          messages: [{ role: "user", content: [{ type: "image_url", image_url: { url: "data:image/png;base64,AAAA" } }] }],
+        },
+        modelInfo: { provider: "openai-compatible-chat-fixture", model },
+        credentials: { apiKey: "test-key", connectionId: model, providerSpecificData: { baseUrl } },
+        connectionId: model,
+      });
+      const { body } = executeMock.mock.lastCall[0];
+      expect(body.messages[0].content[0].type).toBe(blockType);
+      expect(body.reasoning_effort).toBe("max");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});

@@ -1,16 +1,25 @@
 import { NextResponse } from "next/server";
 import { getModelAliases, setModelAlias, getCustomModels } from "@/models";
+import { getProviderConnections } from "@/lib/localDb";
+import { loadLiveRouteModels } from "@/lib/modelCatalog/liveRoutes.js";
+import { resolveCatalogThinkingLevels } from "open-sse/services/providerModelCatalog.js";
 import { getDisabledModels } from "@/lib/disabledModelsDb";
 import { AI_MODELS } from "@/shared/constants/config";
 import { getProviderAlias, ALIAS_TO_ID } from "@/shared/constants/providers";
 import { getCapabilitiesForModel } from "open-sse/providers/capabilities.js";
-import { getThinkingLevels } from "open-sse/providers/thinkingLevels.js";
+
 
 // GET /api/models - Get models with aliases
 export async function GET() {
   try {
     const modelAliases = await getModelAliases();
     const disabled = await getDisabledModels();
+    const customRows = await getCustomModels();
+    const routes = [
+      ...AI_MODELS.map((m) => `${getProviderAlias(m.provider) || m.provider}/${m.model}`),
+      ...customRows.map((m) => `${m.providerAlias}/${m.id}`),
+    ];
+    const liveModel = await loadLiveRouteModels(await getProviderConnections(), routes);
 
     const models = AI_MODELS
       .filter((m) => {
@@ -22,8 +31,9 @@ export async function GET() {
         const fullModel = `${m.provider}/${m.model}`;
         const providerAlias = getProviderAlias(m.provider) || m.provider;
         const routedModel = `${providerAlias}/${m.model}`;
-        const c = getCapabilitiesForModel(m.provider, m.model);
-        const thinkingLevels = getThinkingLevels(m.provider, m.model);
+        const live = liveModel(routedModel);
+        const c = live?.capabilities ?? getCapabilitiesForModel(m.provider, m.model);
+        const thinkingLevels = resolveCatalogThinkingLevels(m.provider, m.model, c, live?.metadata);
         return {
           ...m,
           fullModel,
@@ -32,13 +42,7 @@ export async function GET() {
           // Same per-model set /v1/models already publishes, so CLI-tool cards can
           // seed thinking levels instead of guessing them (Pi, opencode).
           ...(Array.isArray(thinkingLevels) && thinkingLevels.length > 0 ? { thinking_levels: thinkingLevels } : {}),
-          caps: {
-            vision: c.vision,
-            search: c.search,
-            reasoning: c.reasoning,
-            contextWindow: c.contextWindow,
-            maxOutput: c.maxOutput,
-          },
+          caps: c,
         };
       });
 
@@ -53,7 +57,7 @@ export async function GET() {
     // provider-scoped entries and falls back to the generic patterns.
     const seenFull = new Set(models.map((m) => m.fullModel));
     const seenRouted = new Set(models.map((m) => m.routedModel));
-    const customModels = (await getCustomModels()).filter((m) => {
+    const customModels = customRows.filter((m) => {
       if (!m?.id || (m.kind || m.type || "llm") !== "llm") return false;
       if (seenRouted.has(`${m.providerAlias}/${m.id}`)) return false;
       return !seenFull.has(`${m.providerAlias}/${m.id}`);
@@ -61,8 +65,9 @@ export async function GET() {
     for (const m of customModels) {
       const fullModel = `${m.providerAlias}/${m.id}`;
       const providerId = ALIAS_TO_ID[m.providerAlias] || m.providerAlias;
-      const c = getCapabilitiesForModel(providerId, m.id);
-      const thinkingLevels = getThinkingLevels(providerId, m.id);
+      const live = liveModel(fullModel);
+      const c = { ...getCapabilitiesForModel(providerId, m.id), ...m.caps, ...live?.metadata.capabilities };
+      const thinkingLevels = resolveCatalogThinkingLevels(providerId, m.id, c, live?.metadata);
       models.push({
         provider: m.providerAlias,
         model: m.id,
@@ -71,14 +76,7 @@ export async function GET() {
         routedModel: fullModel,
         alias: modelAliases[fullModel] || m.id,
         ...(Array.isArray(thinkingLevels) && thinkingLevels.length > 0 ? { thinking_levels: thinkingLevels } : {}),
-        caps: {
-          vision: c.vision,
-          search: c.search,
-          reasoning: c.reasoning,
-          contextWindow: c.contextWindow,
-          maxOutput: c.maxOutput,
-          ...(m.caps || {}),
-        },
+        caps: c,
       });
     }
 
