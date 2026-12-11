@@ -92,7 +92,93 @@ function openAICompletionToResponses(responseBody, customToolNames = null) {
 }
 
 /**
- * Translate non-streaming response body from provider format → OpenAI format.
+ * Convert an OpenAI Responses API non-streaming body into the OpenAI Chat
+ * Completions shape (the pivot format). Responses upstreams normally stream
+ * and are folded by handleForcedSSEToJson, but a JSON body can still land
+ * here (executor answered JSON, or the SSE fold declined) — without this
+ * the raw Responses object leaked to clients verbatim (#3462). A body that
+ * is already Chat Completions shaped (e.g. assembled by
+ * parseSSEToOpenAIResponse) passes through untouched.
+ */
+function responsesToOpenAICompletion(responseBody) {
+  if (!responseBody || responseBody.choices || !Array.isArray(responseBody.output)) return responseBody;
+
+  let textContent = "", reasoningContent = "";
+  const toolCalls = [];
+  for (const item of responseBody.output) {
+    if (item?.type === RESPONSES_ITEM.REASONING) {
+      for (const s of item.summary || []) {
+        if (s?.type === RESPONSES_ITEM.SUMMARY_TEXT && typeof s.text === "string") reasoningContent += s.text;
+      }
+    } else if (item?.type === RESPONSES_ITEM.MESSAGE) {
+      for (const part of item.content || []) {
+        if ((part?.type === RESPONSES_ITEM.OUTPUT_TEXT || part?.type === "text") && typeof part.text === "string") textContent += part.text;
+      }
+    } else if (item?.type === RESPONSES_ITEM.FUNCTION_CALL) {
+      toolCalls.push({
+        id: item.call_id || item.id || `call_${toolCalls.length}`,
+        type: "function",
+        function: { name: item.name || "", arguments: typeof item.arguments === "string" ? item.arguments : JSON.stringify(item.arguments || {}) }
+      });
+    } else if (item?.type === RESPONSES_ITEM.CUSTOM_TOOL_CALL) {
+      toolCalls.push({
+        id: item.call_id || item.id || `call_${toolCalls.length}`,
+        type: "function",
+        function: { name: item.name || "", arguments: JSON.stringify({ input: item.input ?? "" }) }
+      });
+    }
+  }
+
+  const message = { role: ROLE.ASSISTANT, content: textContent || (toolCalls.length > 0 ? null : "") };
+  if (reasoningContent) message.reasoning_content = reasoningContent;
+  if (toolCalls.length > 0) message.tool_calls = toolCalls;
+
+  const usage = responseBody.usage || {};
+  // input_tokens EXCLUDES cached tokens on cache-capable upstreams; fold the
+  // cache counters in so prompt_tokens reflects the real prompt (same
+  // rationale as the SSE fold in sseToJsonHandler.js).
+  const promptTokens = (usage.input_tokens || usage.prompt_tokens || 0)
+    + (usage.cache_read_input_tokens || usage.cached_tokens || 0)
+    + (usage.cache_creation_input_tokens || 0);
+  const completionTokens = usage.output_tokens || usage.completion_tokens || 0;
+
+  const result = {
+    id: responseBody.id || `chatcmpl-${Date.now()}`,
+    object: "chat.completion",
+    created: responseBody.created_at || responseBody.created || Math.floor(Date.now() / 1000),
+    model: responseBody.model || "unknown",
+    choices: [{ index: 0, message, finish_reason: toolCalls.length > 0 ? "tool_calls" : "stop" }]
+  };
+  if (usage.input_tokens !== undefined || usage.output_tokens !== undefined || usage.prompt_tokens !== undefined || usage.completion_tokens !== undefined) {
+    result.usage = {
+      prompt_tokens: promptTokens,
+      completion_tokens: completionTokens,
+      total_tokens: usage.total_tokens || promptTokens + completionTokens
+    };
+  }
+  return result;
+}
+
+/**
+ * Final hop: a body already in OpenAI Chat Completions shape → the client's
+ * format. Every provider-format branch in translateNonStreamingResponse
+ * pivots through the Chat Completions shape; without this hop the branches
+ * that build that shape (Gemini family, Claude, Ollama, Responses) handed
+ * it to Claude clients verbatim, so POST /v1/messages with stream:false
+ * returned an OpenAI body and broke format-strict clients (#3462). Bodies
+ * that are not Chat Completions shaped pass through untouched.
+ */
+function toClientFormat(openAIBody, sourceFormat, customToolNames = null) {
+  if (!openAIBody?.choices?.[0]) return openAIBody;
+  if (sourceFormat === FORMATS.CLAUDE) return openAICompletionToClaudeMessage(openAIBody);
+  if (sourceFormat === FORMATS.OPENAI_RESPONSES) return openAICompletionToResponses(openAIBody, customToolNames);
+  return openAIBody;
+}
+
+/**
+ * Translate non-streaming response body from provider format → client format.
+ * Provider formats first pivot into the OpenAI Chat Completions shape, then
+ * toClientFormat performs the final hop into the client's format.
  */
 export function translateNonStreamingResponse(responseBody, targetFormat, sourceFormat, customToolNames = null) {
   if (targetFormat === sourceFormat) return responseBody;
@@ -109,7 +195,7 @@ export function translateNonStreamingResponse(responseBody, targetFormat, source
   // Gemini / Antigravity
   if (targetFormat === FORMATS.GEMINI || targetFormat === FORMATS.ANTIGRAVITY || targetFormat === FORMATS.GEMINI_CLI || targetFormat === FORMATS.VERTEX) {
     const response = responseBody.response || responseBody;
-    if (!response?.candidates?.[0]) return responseBody;
+    if (!response?.candidates?.[0]) return toClientFormat(responseBody, sourceFormat, customToolNames);
 
     const candidate = response.candidates[0];
     const content = candidate.content;
@@ -164,7 +250,7 @@ export function translateNonStreamingResponse(responseBody, targetFormat, source
         result.usage.completion_tokens_details = { reasoning_tokens: usage.thoughtsTokenCount };
       }
     }
-    return result;
+    return toClientFormat(result, sourceFormat, customToolNames);
   }
 
   // Claude
@@ -177,8 +263,9 @@ export function translateNonStreamingResponse(responseBody, targetFormat, source
     // or if it has content as a non-array value (likely a different non-Claude format).
     // Some providers (e.g. xiaomi-tokenplan) return OpenAI-format responses even when
     // the request was translated to Claude format — the targetFormat is Claude but the
-    // actual response is OpenAI-native and needs no further translation.
-    if (responseBody.choices || (responseBody.content && !Array.isArray(responseBody.content))) return responseBody;
+    // actual response is OpenAI-native, so it skips the Claude→OpenAI rebuild below
+    // (the client hop in toClientFormat still applies for non-OpenAI clients).
+    if (responseBody.choices || (responseBody.content && !Array.isArray(responseBody.content))) return toClientFormat(responseBody, sourceFormat, customToolNames);
 
     let textContent = "", thinkingContent = "";
     const toolCalls = [];
@@ -220,12 +307,19 @@ export function translateNonStreamingResponse(responseBody, targetFormat, source
         total_tokens: (responseBody.usage.input_tokens || 0) + (responseBody.usage.output_tokens || 0)
       };
     }
-    return result;
+    return toClientFormat(result, sourceFormat, customToolNames);
   }
 
   // Ollama
   if (targetFormat === FORMATS.OLLAMA) {
-    return ollamaBodyToOpenAI(responseBody);
+    return toClientFormat(ollamaBodyToOpenAI(responseBody), sourceFormat, customToolNames);
+  }
+
+  // OpenAI Responses — a JSON body from a Responses upstream lands here when
+  // the executor answered JSON or the forced-streaming fold declined; pivot
+  // it through Chat Completions so the client hop above applies (#3462).
+  if (targetFormat === FORMATS.OPENAI_RESPONSES) {
+    return toClientFormat(responsesToOpenAICompletion(responseBody), sourceFormat, customToolNames);
   }
 
   return responseBody;
