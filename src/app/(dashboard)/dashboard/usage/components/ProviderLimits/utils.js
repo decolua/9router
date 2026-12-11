@@ -890,17 +890,27 @@ export function parseQuotaData(provider, data) {
         break;
 
       default:
-        // Generic fallback for unknown providers
+        // Generic fallback for unknown providers (including custom
+        // OpenAI-compatible nodes such as Refuseless).
         if (data.quotas) {
           Object.entries(data.quotas).forEach(([name, quota]) => {
             normalizedQuotas.push({
               name: quota.name || name,
               used: quota.used || 0,
               total: quota.total || 0,
+              remainingPercentage: quota.remainingPercentage,
               percentage: quota.percentage,
               colorPercentage: quota.colorPercentage,
               percentageIsUsed: quota.percentageIsUsed === true,
               resetAt: quota.resetAt || null,
+              isCreditBalance: quota.isCreditBalance === true,
+              currency: quota.currency || null,
+              unit: quota.unit || null,
+              available: quota.available,
+              balance: quota.balance,
+              reserved: quota.reserved,
+              keyLimit: quota.keyLimit,
+              message: quota.message || null,
               emptyMessage: quota.emptyMessage || null,
             });
           });

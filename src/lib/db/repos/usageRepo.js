@@ -359,7 +359,7 @@ export async function getUsageStats(period = "all") {
   const connectionMap = {};
   for (const c of allConnections) connectionMap[c.id] = c.name || c.email || c.id;
 
-  const providerNodeNameMap = {};
+  const providerNodeNameMap = Object.create(null);
   try {
     const nodes = await getProviderNodes();
     for (const n of nodes) if (n.id && n.name) providerNodeNameMap[n.id] = n.name;
@@ -668,6 +668,9 @@ export async function getUsageStats(period = "all") {
     }
   }
 
+  for (const [provider, totals] of Object.entries(stats.byProvider)) {
+    if (providerNodeNameMap[provider]) totals.providerName = providerNodeNameMap[provider];
+  }
   stats.totalRequests = Object.values(stats.byProvider).reduce((sum, p) => sum + (p.requests || 0), 0);
   return stats;
 }
