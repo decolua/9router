@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { deleteApiKey, getApiKeyById, updateApiKey } from "@/lib/localDb";
 import { validateKeyAccessInput } from "@/shared/utils/keyAccess.js";
+import { validateKeyLimitInput } from "@/shared/utils/keyLimits.js";
 import { API_KEY_NAME_MAX_LENGTH, API_KEY_NOTE_MAX_LENGTH } from "@/shared/constants/apiKeys.js";
 
 // GET /api/keys/[id] - Get single key
@@ -57,6 +58,9 @@ export async function PUT(request, { params }) {
       if (!checked.ok) return NextResponse.json({ error: checked.error }, { status: 400 });
       updateData.access = checked.value;
     }
+    const limits = validateKeyLimitInput(body);
+    if (!limits.ok) return NextResponse.json({ error: limits.error }, { status: 400 });
+    Object.assign(updateData, limits.value);
 
     const updated = await updateApiKey(id, updateData);
 
