@@ -131,3 +131,12 @@ export function modelLimitsForOpenAI(model = {}) {
       : {}),
   };
 }
+
+export function formatTokenLimit(n) {
+  if (!n) return "-";
+  if (n >= 1000000) {
+    const m = n / 1000000;
+    return `${Number.isInteger(m) ? m : m.toFixed(1)}M`;
+  }
+  return `${Math.round(n / 1000)}k`;
+}

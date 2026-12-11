@@ -1094,8 +1094,8 @@ function getRemoteCaps(provider, catalogProvider, model, baseModel = model) {
 // table-resolved result. Strictly additive: a capability already true stays
 // true, and a false one only flips when an outside source positively declares
 // support.
-function refine(base, catalogProvider, model, provider) {
-  const result = { ...DEFAULT_CAPABILITIES, ...base };
+function refine(base, catalogProvider, model, provider, defaults) {
+  const result = { ...defaults, ...base };
 
   const source = getCatalogSource();
   if (source) {
@@ -1165,8 +1165,22 @@ function isCommandCodeTextOnly(model) {
   }
   return false;
 }
+
 export function getCapabilitiesForModel(provider, model, catalogProvider = provider) {
-  if (!model) return { ...DEFAULT_CAPABILITIES };
+  return resolveCapabilities(provider, model, catalogProvider, DEFAULT_CAPABILITIES);
+}
+
+const UNKNOWN_LIMITS = { ...DEFAULT_CAPABILITIES, contextWindow: null, maxOutput: null };
+
+// Limits some source really states for this model; null where
+// getCapabilitiesForModel would answer with the DEFAULT_CAPABILITIES floor.
+export function getKnownLimitsForModel(provider, model, catalogProvider = provider) {
+  const { contextWindow, maxOutput } = resolveCapabilities(provider, model, catalogProvider, UNKNOWN_LIMITS);
+  return { contextWindow, maxOutput };
+}
+
+function resolveCapabilities(provider, model, catalogProvider, defaults) {
+  if (!model) return { ...defaults };
 
   // Canonical exact lookup strips vendor prefix: "anthropic/claude-opus-4.7" -> "claude-opus-4.7".
   const baseModel = model.includes("/") ? model.split("/").pop() : model;
@@ -1185,14 +1199,14 @@ export function getCapabilitiesForModel(provider, model, catalogProvider = provi
     if (providerCaps?.[model] || providerCaps?.[baseModel]) {
       const entry = providerCaps[model] || providerCaps[baseModel];
       return applyDeclaredCaps(
-        { ...DEFAULT_CAPABILITIES, ...entry },
+        { ...defaults, ...entry },
         provider,
         catalogProvider,
         model
       );
     }
     const result = {
-      ...DEFAULT_CAPABILITIES,
+      ...defaults,
       reasoning: true,
       thinkingFormat: "commandcode",
       thinkingEffortSupported: true,
@@ -1214,7 +1228,7 @@ export function getCapabilitiesForModel(provider, model, catalogProvider = provi
     const remoteCaps = getRemoteCaps(provider, catalogProvider, model, baseModel);
     if (remoteCaps) {
       return applyDeclaredCaps(
-        { ...DEFAULT_CAPABILITIES, ...remoteCaps },
+        { ...defaults, ...remoteCaps },
         provider,
         catalogProvider,
         model
@@ -1228,7 +1242,7 @@ export function getCapabilitiesForModel(provider, model, catalogProvider = provi
     const providerEntry = providerCaps?.[model] || providerCaps?.[baseModel];
     if (providerEntry) {
       return applyDeclaredCaps(
-        { ...DEFAULT_CAPABILITIES, ...providerEntry },
+        { ...defaults, ...providerEntry },
         provider,
         catalogProvider,
         model
@@ -1240,7 +1254,7 @@ export function getCapabilitiesForModel(provider, model, catalogProvider = provi
   //    deltas still apply. Step 1 above still short-circuits.
   const normalizedModel = baseModel.replace(/^glm-(\d+)-(\d+)(?=-|$)/i, "glm-$1.$2");
   const exact = MODEL_CAPABILITIES[baseModel] || MODEL_CAPABILITIES[model] || MODEL_CAPABILITIES[normalizedModel];
-  if (exact) return refine(exact, catalogProvider, model, provider);
+  if (exact) return refine(exact, catalogProvider, model, provider, defaults);
 
   // 3. Pattern match (first match wins), refined by catalog + name heuristic
   const patternModel = normalizedModel.replace(/[\s_]+/g, "-");
@@ -1250,12 +1264,12 @@ export function getCapabilitiesForModel(provider, model, catalogProvider = provi
       matchPattern(pattern, model) ||
       (patternModel !== normalizedModel && matchPattern(pattern, patternModel))
     ) {
-      return refine(caps, catalogProvider, model, provider);
+      return refine(caps, catalogProvider, model, provider, defaults);
     }
   }
 
   // 4. Floor
-  return refine(null, catalogProvider, model, provider);
+  return refine(null, catalogProvider, model, provider, defaults);
 }
 
 // Gemini 4 (Hydrogen/Carbon/Argon) drops sampling params and requires functionResponse-last merged user turns.
