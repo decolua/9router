@@ -1,8 +1,9 @@
 // Ensure proxyFetch is loaded to patch globalThis.fetch
 import "open-sse/index.js";
 
-import { getProviderConnectionById } from "@/lib/localDb";
+import { getProviderConnectionById, updateProviderConnection } from "@/lib/localDb";
 import { consumeClaudeResetGrant } from "open-sse/services/usage.js";
+import { buildClearModelLocksUpdate } from "open-sse/services/accountFallback.js";
 import { resolveConnectionProxyConfig } from "@/lib/network/connectionProxy";
 import { refreshAndUpdateCredentials } from "../route.js";
 
@@ -30,7 +31,19 @@ export async function POST(request, { params }) {
     ({ connection } = await refreshAndUpdateCredentials(connection, false, proxyOptions));
     const result = await consumeClaudeResetGrant(connection.accessToken, grantId, proxyOptions);
 
-    if (result.ok) return Response.json(result);
+    if (result.ok) {
+      try {
+        // A consumed reset grant frees the Claude windows immediately; drop the
+        // stored model locks so requests do not wait for the old reset deadline.
+        await updateProviderConnection(connection.id, {
+          testStatus: "active",
+          ...buildClearModelLocksUpdate(connection),
+        });
+      } catch (error) {
+        console.warn(`[Claude Reset] failed to clear local locks: ${error.message}`);
+      }
+      return Response.json(result);
+    }
     const status = result.status >= 400 && result.status < 500 ? result.status : 409;
     return Response.json({ ...result, message: result.message || `Reset not applied: ${result.reason || result.result || "unknown"}` }, { status });
   } catch (error) {

@@ -2,7 +2,7 @@ import fs from "fs";
 import path from "path";
 import os from "os";
 import crypto from "crypto";
-import { execSync, exec, spawn } from "child_process";
+import { execSync, execFileSync, exec, spawn } from "child_process";
 import { promisify } from "util";
 import { execWithPassword } from "@/mitm/dns/dnsConfig";
 import { DATA_DIR } from "@/lib/dataDir.js";
@@ -513,7 +513,10 @@ async function ensureUserOwnedDir(dir) {
 /** Check if running daemon uses TUN mode (Funnel TLS requires TUN). */
 function isDaemonTunMode() {
   try {
-    const ps = execSync(`pgrep -af "tailscaled.*${TAILSCALE_SOCKET}"`, { encoding: "utf8", timeout: 2000 }).trim();
+    // No shell: execSync(string) runs via /bin/sh -c, whose own command line
+    // contains the pattern, so pgrep matched the wrapper itself and this
+    // probe never came back empty on dash systems (#5988).
+    const ps = execFileSync("pgrep", ["-af", `tailscaled.*${TAILSCALE_SOCKET}`], { encoding: "utf8", timeout: 2000 }).trim();
     if (!ps) return null;
     return !ps.includes("--tun=userspace-networking");
   } catch { return null; }
