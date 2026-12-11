@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import PropTypes from "prop-types";
-import { Button } from "@/shared/components";
+import { Button, CapacityBadges } from "@/shared/components";
 import { getProviderCustomModelRows } from "@/shared/utils/providerCustomModels";
-function CompatibleModelRow({ modelId, fullModel, copied, onCopy, onDeleteAlias, onTest, testStatus, isTesting }) {
+import ModelLimits from "./ModelLimits";
+
+function CompatibleModelRow({ modelId, fullModel, caps, limits, copied, onCopy, onDeleteAlias, onTest, testStatus, isTesting }) {
   const borderColor = testStatus === "ok"
     ? "border-green-500/40"
     : testStatus === "error"
@@ -27,7 +29,7 @@ function CompatibleModelRow({ modelId, fullModel, copied, onCopy, onDeleteAlias,
       </span>
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium truncate">{modelId}</p>
-        <div className="flex items-center gap-1 mt-1">
+        <div className="flex flex-wrap items-center gap-1 mt-1">
           <code className="text-xs text-text-muted font-mono bg-sidebar px-1.5 py-0.5 rounded">{fullModel}</code>
           <div className="relative group/btn">
             <button
@@ -58,6 +60,8 @@ function CompatibleModelRow({ modelId, fullModel, copied, onCopy, onDeleteAlias,
               </span>
             </div>
           )}
+          <CapacityBadges caps={caps} className="ml-1" />
+          <ModelLimits caps={caps} limits={limits} className="text-[10px] text-text-muted" />
         </div>
       </div>
       <button
@@ -71,8 +75,10 @@ function CompatibleModelRow({ modelId, fullModel, copied, onCopy, onDeleteAlias,
   );
 }
 
-export default function CompatibleModelsSection({ providerStorageAlias, providerDisplayAlias, modelAliases, customModels, copied, onCopy, onDeleteAlias, onAddCustomModel, onDeleteCustomModel, connections, isAnthropic }) {
+export default function CompatibleModelsSection({ providerStorageAlias, providerDisplayAlias, modelAliases, customModels, copied, onCopy, onDeleteAlias, onAddCustomModel, onDeleteCustomModel, connections, isAnthropic, getCaps, getLimits }) {
   const [newModel, setNewModel] = useState("");
+  const [contextWindow, setContextWindow] = useState("");
+  const [maxOutput, setMaxOutput] = useState("");
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
   const [testingModelId, setTestingModelId] = useState(null);
@@ -113,8 +119,13 @@ export default function CompatibleModelsSection({ providerStorageAlias, provider
 
     setAdding(true);
     try {
-      await onAddCustomModel(modelId);
+      await onAddCustomModel(modelId, {
+        ...(contextWindow ? { contextWindow: Number(contextWindow) } : {}),
+        ...(maxOutput ? { maxOutput: Number(maxOutput) } : {}),
+      });
       setNewModel("");
+      setContextWindow("");
+      setMaxOutput("");
     } catch (error) {
       console.log("Error adding model:", error);
     } finally {
@@ -145,7 +156,7 @@ export default function CompatibleModelsSection({ providerStorageAlias, provider
         const modelId = model.id || model.name || model.model;
         if (!modelId) continue;
         if (allModels.some((entry) => entry.id === modelId)) continue;
-        await onAddCustomModel(modelId);
+        await onAddCustomModel(modelId, model.caps);
         importedCount += 1;
       }
       if (importedCount === 0) {
@@ -167,7 +178,7 @@ export default function CompatibleModelsSection({ providerStorageAlias, provider
       </p>
 
       <div className="flex items-end gap-2 flex-wrap">
-        <div className="flex-1 min-w-[240px]">
+        <div className="min-w-[200px] flex-[2] max-sm:basis-full">
           <label htmlFor="new-compatible-model-input" className="text-xs text-text-muted mb-1 block">Model ID</label>
           <input
             id="new-compatible-model-input"
@@ -179,10 +190,38 @@ export default function CompatibleModelsSection({ providerStorageAlias, provider
             className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-background focus:outline-none focus:border-primary"
           />
         </div>
-        <Button size="sm" icon="add" onClick={handleAdd} disabled={!newModel.trim() || adding}>
+        <div className="min-w-[130px] flex-1 sm:max-w-[170px]">
+          <label htmlFor="compatible-model-context-window" className="text-xs text-text-muted mb-1 block">Context window</label>
+          <input
+            id="compatible-model-context-window"
+            type="number"
+            min="1"
+            step="1"
+            value={contextWindow}
+            onChange={(event) => setContextWindow(event.target.value)}
+            onKeyDown={(event) => event.key === "Enter" && handleAdd()}
+            placeholder="Optional, in tokens"
+            className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-background focus:outline-none focus:border-primary"
+          />
+        </div>
+        <div className="min-w-[130px] flex-1 sm:max-w-[170px]">
+          <label htmlFor="compatible-model-max-output" className="text-xs text-text-muted mb-1 block">Maximum output</label>
+          <input
+            id="compatible-model-max-output"
+            type="number"
+            min="1"
+            step="1"
+            value={maxOutput}
+            onChange={(event) => setMaxOutput(event.target.value)}
+            onKeyDown={(event) => event.key === "Enter" && handleAdd()}
+            placeholder="Optional, in tokens"
+            className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-background focus:outline-none focus:border-primary"
+          />
+        </div>
+        <Button icon="add" onClick={handleAdd} disabled={!newModel.trim() || adding}>
           {adding ? "Adding..." : "Add"}
         </Button>
-        <Button size="sm" variant="secondary" icon="download" onClick={handleImport} disabled={!canImport || importing}>
+        <Button variant="secondary" icon="download" onClick={handleImport} disabled={!canImport || importing}>
           {importing ? "Importing..." : "Import from /models"}
         </Button>
       </div>
@@ -195,11 +234,13 @@ export default function CompatibleModelsSection({ providerStorageAlias, provider
 
       {allModels.length > 0 && (
         <div className="flex flex-col gap-3">
-          {allModels.map(({ id, alias, source }) => (
+          {allModels.map(({ id, alias, source, caps }) => (
             <CompatibleModelRow
               key={`${source}-${providerStorageAlias}/${id}`}
               modelId={id}
               fullModel={`${providerDisplayAlias}/${id}`}
+              caps={{ ...getCaps(`${providerStorageAlias}/${id}`), ...caps }}
+              limits={getLimits(`${providerStorageAlias}/${id}`)}
               copied={copied}
               onCopy={onCopy}
               onDeleteAlias={() => source === "custom" ? onDeleteCustomModel(id) : onDeleteAlias(alias)}
@@ -229,4 +270,6 @@ CompatibleModelsSection.propTypes = {
     isActive: PropTypes.bool,
   })).isRequired,
   isAnthropic: PropTypes.bool,
+  getCaps: PropTypes.func.isRequired,
+  getLimits: PropTypes.func.isRequired,
 };

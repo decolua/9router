@@ -20,6 +20,7 @@ import { resolveMiniMaxModels } from "open-sse/services/minimaxModels.js";
 import { getCapabilitiesForModel } from "open-sse/providers/capabilities.js";
 import { getThinkingLevels } from "open-sse/providers/thinkingLevels.js";
 import codexProvider from "open-sse/providers/registry/codex.js";
+import { normalizeDiscoveredModels } from "@/shared/utils/modelTokenLimits";
 
 /**
  * Fill in what the provider omitted, in the field names the pickers already read.
@@ -654,7 +655,7 @@ export async function GET(request, { params }) {
       }
 
       const data = await response.json();
-      const models = data.data || data.models || [];
+      const models = normalizeDiscoveredModels(data.data || data.models || []);
 
       return NextResponse.json({
         provider: connection.provider,
@@ -695,7 +696,7 @@ export async function GET(request, { params }) {
       }
 
       const data = await response.json();
-      const models = data.data || data.models || [];
+      const models = normalizeDiscoveredModels(data.data || data.models || []);
 
       return NextResponse.json({
         provider: connection.provider,
@@ -721,7 +722,7 @@ export async function GET(request, { params }) {
       return NextResponse.json({
         provider: connection.provider,
         connectionId: connection.id,
-        models: withModelCapabilities(connection.provider, result.models),
+        models: withModelCapabilities(connection.provider, normalizeDiscoveredModels(result.models)),
         ...(result.warning ? { warning: result.warning } : {})
       });
     }
@@ -766,7 +767,7 @@ export async function GET(request, { params }) {
     }
 
     const data = await response.json();
-    const models = config.parseResponse(data);
+    const models = normalizeDiscoveredModels(config.parseResponse(data));
 
     return NextResponse.json({
       provider: connection.provider,

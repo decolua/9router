@@ -1,23 +1,28 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { getCapabilitiesForModel } from "open-sse/providers/capabilities.js";
+import { getCapabilitiesForModel, getKnownLimitsForModel } from "open-sse/providers/capabilities.js";
 import { ALIAS_TO_ID } from "@/shared/constants/providers";
 
 // Module cache: one /api/models fetch shared by every useModelCaps instance.
-let cache = null; // { byFull, byId } | null
+let cache = null; // { byFull, byId, limitsByFull } | null
 let inflight = null;
 
-function buildMaps(models) {
+export function buildMaps(models) {
   const byFull = {};
   const byId = {};
+  const limitsByFull = {};
   for (const m of models || []) {
     if (!m.caps) continue;
     if (m.fullModel) byFull[m.fullModel] = m.caps;
     if (m.routedModel) byFull[m.routedModel] = m.caps;
+    if (m.prefixedModel) byFull[m.prefixedModel] = m.caps;
     if (m.model) byId[m.model] = m.caps;
+    for (const key of [m.fullModel, m.routedModel, m.prefixedModel]) {
+      if (key && m.limits) limitsByFull[key] = m.limits;
+    }
   }
-  return { byFull, byId };
+  return { byFull, byId, limitsByFull };
 }
 
 function loadModelCaps() {
@@ -32,7 +37,7 @@ function loadModelCaps() {
     })
     .catch(() => {
       // Keep null so a later mount can retry
-      return { byFull: {}, byId: {} };
+      return { byFull: {}, byId: {}, limitsByFull: {} };
     })
     .finally(() => { inflight = null; });
   return inflight;
@@ -46,9 +51,11 @@ function loadModelCaps() {
 export function resolveCaps(byFull, byId, key) {
   if (!key) return null;
   if (byFull[key]) return byFull[key];
-  const bare = key.includes("/") ? key.slice(key.indexOf("/") + 1) : key;
-  if (byId[bare]) return byId[bare];
-  const alias = key.includes("/") ? key.slice(0, key.indexOf("/")) : null;
+  const qualified = key.includes("/");
+  const bare = qualified ? key.slice(key.indexOf("/") + 1) : key;
+  // Do not leak custom limits from another provider with the same model ID.
+  if (!qualified && byId[bare]) return byId[bare];
+  const alias = qualified ? key.slice(0, key.indexOf("/")) : null;
   const provider = alias ? (ALIAS_TO_ID[alias] || alias) : null;
   const c = getCapabilitiesForModel(provider, bare);
   return {
@@ -60,14 +67,25 @@ export function resolveCaps(byFull, byId, key) {
   };
 }
 
+// Token limits of a "provider/model" string; null fields mean nothing states them
+// (getCaps answers with the generic defaults there).
+export function resolveLimits(limitsByFull, key) {
+  if (!key) return null;
+  if (limitsByFull[key]) return limitsByFull[key];
+  const slash = key.indexOf("/");
+  const alias = slash === -1 ? null : key.slice(0, slash);
+  return getKnownLimitsForModel(alias ? (ALIAS_TO_ID[alias] || alias) : null, key.slice(slash + 1));
+}
+
 export function useModelCaps() {
   const [byFull, setByFull] = useState(() => cache?.byFull || {});
   const [byId, setById] = useState(() => cache?.byId || {});
+  const [limitsByFull, setLimitsByFull] = useState(() => cache?.limitsByFull || {});
 
   useEffect(() => {
     let alive = true;
     const sync = (maps) => {
-      if (alive) { setByFull(maps.byFull); setById(maps.byId); }
+      if (alive) { setByFull(maps.byFull); setById(maps.byId); setLimitsByFull(maps.limitsByFull); }
     };
     if (cache) {
       sync(cache);
@@ -91,5 +109,7 @@ export function useModelCaps() {
     [byFull, byId],
   );
 
-  return { getCaps };
+  const getLimits = useCallback((key) => resolveLimits(limitsByFull, key), [limitsByFull]);
+
+  return { getCaps, getLimits };
 }
