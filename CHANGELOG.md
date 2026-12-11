@@ -1,3 +1,8 @@
+# Unreleased
+
+## Fixes
+- **OpenCode Go**: omit `stop` when forwarding requests to Muse Ember 1.1 Free so the upstream accepts clients that send stop sequences.
+
 # v0.5.131 (2026-12-09)
 
 ## Features
