@@ -187,7 +187,7 @@ export default function Sidebar({ onClose }) {
           ))}
 
           {/* System section */}
-          <div className="pt-2 mt-1 space-y-0.5">
+          <div className="pt-4 mt-2 space-y-0.5">
             <p className="px-3 text-[11px] font-semibold text-text-muted uppercase tracking-wider mb-1.5">
               System
             </p>

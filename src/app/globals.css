@@ -606,6 +606,8 @@ button:disabled,
     inset 0 -1px 0 rgba(255, 255, 255, 0.65);
   --lg-glow: rgba(229, 106, 74, 0.20);
   --lg-surface-tint: rgba(255, 255, 255, 0.78);
+  --lg-pane-tint: rgba(255, 255, 255, 0.70);
+  --lg-pane-flow-tint: rgba(255, 255, 255, 0.40);
   --lg-surface-border: rgba(15, 23, 42, 0.07);
   --lg-surface-border-hover: rgba(15, 23, 42, 0.11);
   --lg-edge: rgba(255, 255, 255, 0.38);
@@ -641,6 +643,8 @@ button:disabled,
     inset 0 -1px 0 rgba(255, 255, 255, 0.08);
   --lg-glow: rgba(229, 106, 74, 0.26);
   --lg-surface-tint: rgba(44, 44, 46, 0.84);
+  --lg-pane-tint: rgba(44, 44, 46, 0.70);
+  --lg-pane-flow-tint: rgba(44, 44, 46, 0.40);
   --lg-surface-border: rgba(255, 255, 255, 0.045);
   --lg-surface-border-hover: rgba(255, 255, 255, 0.075);
   --lg-edge: rgba(255, 255, 255, 0.10);
@@ -669,9 +673,15 @@ button:disabled,
   box-shadow: var(--lg-shadow), inset 0 1px 0 var(--lg-edge);
 }
 
-/* Panes share the card tone, just a touch more transparent. */
+/* Panes share the card tone, just sheer enough to read as clear glass. */
 .lg-pane {
-  background-color: color-mix(in srgb, var(--lg-surface-tint) 88%, transparent);
+  background-color: var(--lg-pane-tint);
+  background-image: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.lg-pane-flow {
+  background-color: var(--lg-pane-flow-tint);
   background-image: none;
 }
 
@@ -713,17 +723,16 @@ button:disabled,
   position: relative;
   isolation: isolate;
   background-image:
-    radial-gradient(72% 58% at 8% -6%, rgba(125, 211, 252, 0.17), transparent 62%),
     radial-gradient(64% 54% at 102% 2%, rgba(255, 255, 255, 0.55), transparent 58%),
     radial-gradient(56% 46% at 52% 110%, rgba(196, 181, 253, 0.14), transparent 62%),
     url("/backgrounds/wallpaper.svg"),
     linear-gradient(155deg, #fbfbfa 0%, #f4f4f2 58%, #f7f7f5 100%);
-  background-repeat: no-repeat, no-repeat, no-repeat, repeat, no-repeat;
-  background-size: auto, auto, auto, 460px 460px, auto;
+  background-repeat: no-repeat, no-repeat, repeat, no-repeat;
+  background-size: auto, auto, 460px 460px, auto;
 }
 .dark .lg-stage {
   background-image:
-    radial-gradient(90% 70% at 12% -8%, rgba(99, 102, 241, 0.16), transparent 60%),
+    radial-gradient(90% 70% at 12% -8%, rgba(255, 176, 92, 0.15), transparent 60%),
     radial-gradient(80% 62% at 100% 0%, rgba(255, 255, 255, 0.06), transparent 55%),
     radial-gradient(70% 55% at 45% 112%, rgba(45, 212, 191, 0.10), transparent 62%),
     url("/backgrounds/wallpaper-dark.svg"),
@@ -751,7 +760,6 @@ button:disabled,
 }
 :root:not(.dark) .lg-stage::before {
   background:
-    radial-gradient(720px 560px at 18% 12%, rgba(125, 211, 252, 0.08), transparent 62%),
     radial-gradient(640px 480px at 84% 80%, rgba(125, 211, 252, 0.08), transparent 66%),
     radial-gradient(520px 400px at 52% 46%, rgba(255, 255, 255, 0.45), transparent 62%);
   opacity: 0.8;
@@ -796,7 +804,7 @@ button:disabled,
 }
 .lg-blob-1 {
   width: 42rem; height: 42rem; top: -14rem; left: -10rem;
-  background: radial-gradient(circle, rgba(125, 211, 252, 0.22), transparent 65%);
+  background: none;
   animation: lg-drift-a 34s ease-in-out infinite alternate;
 }
 .lg-blob-2 {
@@ -809,7 +817,7 @@ button:disabled,
   background: radial-gradient(circle, rgba(125, 211, 252, 0.16), transparent 65%);
   animation: lg-drift-c 46s ease-in-out infinite alternate;
 }
-.dark .lg-blob-1 { background: radial-gradient(circle, rgba(129, 140, 248, 0.16), transparent 65%); }
+.dark .lg-blob-1 { background: radial-gradient(circle, rgba(255, 170, 84, 0.15), transparent 65%); }
 .dark .lg-blob-2 { background: radial-gradient(circle, rgba(255, 255, 255, 0.05), transparent 65%); }
 .dark .lg-blob-3 { background: radial-gradient(circle, rgba(45, 212, 191, 0.14), transparent 65%); opacity: 0.45; }
 
@@ -950,7 +958,7 @@ button:disabled,
 @media (max-width: 768px) {
   .lg-blob { filter: blur(52px); opacity: 0.45; }
   .lg-glass { -webkit-backdrop-filter: blur(16px) saturate(160%); backdrop-filter: blur(16px) saturate(160%); }
-  .lg-glass-strong { -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%); }
+  .lg-glass-strong:not(.lg-pane) { -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%); }
 }
 
 /* Unlayered material states (tailwind utilities can't override these) */
