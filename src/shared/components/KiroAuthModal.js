@@ -473,7 +473,7 @@ export default function KiroAuthModal({ isOpen, onMethodSelect, onClose }) {
             {/* Auto-detecting state */}
             {autoDetecting && (
               <div className="text-center py-6">
-                <div className="size-16 mx-auto mb-4 rounded-full bg-primary/10 flex items-center justify-center">
+                <div className="size-16 mx-auto mb-4 rounded-full bg-brand-500/10 flex items-center justify-center">
                   <span className="material-symbols-outlined text-3xl text-primary animate-spin">
                     progress_activity
                   </span>

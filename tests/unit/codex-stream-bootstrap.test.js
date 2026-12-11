@@ -81,6 +81,25 @@ describe("Codex SSE bootstrap buffering", () => {
     expect(base).toHaveBeenCalledTimes(1);
   });
 
+  // Wire order captured from chatgpt.com/backend-api/codex/responses on 2026-12-10: Codex sends a
+  // response.metadata event before the in-stream overload. Committing the stream on it handed
+  // clients an empty 200 instead of failing over.
+  it("fails over when the overload follows response.metadata", async () => {
+    const executor = new CodexExecutor();
+    const metadata = sseFrame("response.metadata", {
+      type: "response.metadata",
+      sequence_number: 2,
+      response_id: "resp_1",
+      metadata: { openai_chatgpt_moderation_metadata: { prompt: {}, generation: {}, tool_call: {}, tool_response: {} } },
+    });
+    const base = mockUpstream(sseResponse(created, inProgress, metadata, overload, failedOverload));
+
+    const { response } = await executor.execute(ARGS);
+
+    expect(response.status).toBe(503);
+    expect(base).toHaveBeenCalledTimes(1);
+  });
+
   it("recognizes an overload that shares a chunk with response.created", async () => {
     const executor = new CodexExecutor();
     mockUpstream(sseResponse(created + overload));
@@ -202,22 +221,42 @@ describe("Codex SSE bootstrap buffering", () => {
   });
 });
 
+// With one eligible account (often the last one left after the others failed over on the same
+// overload), forwarding the overload in-stream reached clients as an empty 200. The handshake is
+// held here too, and an overload is retried on the same account before a 503 is returned.
 describe("Codex stream release with a single eligible account", () => {
-  it("releases at the first event and forwards a later overload in-stream", async () => {
+  it("retries the same account on an overload after the handshake and returns the retry's stream", async () => {
     const executor = new CodexExecutor();
-    const base = mockUpstream(sseResponse(created, inProgress, overload));
+    executor.config = { ...executor.config, retry: { 503: { attempts: 2, delayMs: 0 } } };
+    const base = vi.spyOn(BaseExecutor.prototype, "execute")
+      .mockResolvedValueOnce({ response: sseResponse(created, inProgress, overload) })
+      .mockResolvedValueOnce({ response: sseResponse(created, inProgress, outputAdded, completed) });
 
     const { response } = await executor.execute(SINGLE_ACCOUNT_ARGS);
     const body = await response.text();
 
     expect(response.status).toBe(200);
-    expect(body).toContain("response.created");
-    expect(body).toContain("server_is_overloaded");
-    expect(base).toHaveBeenCalledTimes(1);
+    expect(body).toContain("response.output_item.added");
+    expect(body).not.toContain("server_is_overloaded");
+    expect(base).toHaveBeenCalledTimes(2);
+  });
+
+  it("returns 503, not an empty 200 stream, when every same-account retry is overloaded", async () => {
+    const executor = new CodexExecutor();
+    executor.config = { ...executor.config, retry: { 503: { attempts: 1, delayMs: 0 } } };
+    const base = vi.spyOn(BaseExecutor.prototype, "execute")
+      .mockResolvedValueOnce({ response: sseResponse(created, inProgress, overload) })
+      .mockResolvedValueOnce({ response: sseResponse(created, inProgress, failedOverload) });
+
+    const { response } = await executor.execute(SINGLE_ACCOUNT_ARGS);
+
+    expect(response.status).toBe(503);
+    expect(base).toHaveBeenCalledTimes(2);
   });
 
   it("still fails over when the overload is the first event", async () => {
     const executor = new CodexExecutor();
+    executor.config = { ...executor.config, retry: { 503: { attempts: 0, delayMs: 0 } } };
     const base = mockUpstream(sseResponse(overload));
 
     const { response } = await executor.execute(SINGLE_ACCOUNT_ARGS);

@@ -1,3 +1,5 @@
+import { OPENCODE_CONSOLE_OAUTH } from "../shared.js";
+
 export default {
   id: "opencode-go",
   priority: 210,
@@ -13,11 +15,14 @@ export default {
     textIcon: "OC",
     website: "https://opencode.ai/auth",
     notice: {
-      text: "OpenCode Go subscription: $5/mo (then 10/mo). Access to Kimi, GLM, Qwen, MiMo, MiniMax models.",
+      text: "OpenCode Go subscription: $5/mo (then 10/mo). Sign in with your OpenCode Console account or paste an API key.",
       apiKeyUrl: "https://opencode.ai/auth",
     },
   },
   category: "apikey",
+  authModes: ["oauth", "apikey"],
+  hasOAuth: true,
+  oauth: OPENCODE_CONSOLE_OAUTH,
   transport: {
     baseUrl: "https://opencode.ai/inference/go/openai/v1/chat/completions",
     headers: {},

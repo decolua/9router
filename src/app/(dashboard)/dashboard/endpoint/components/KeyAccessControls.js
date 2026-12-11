@@ -8,7 +8,7 @@ import { useState } from "react";
 import PropTypes from "prop-types";
 import { Toggle, ModelSelectModal } from "@/shared/components";
 
-export default function KeyAccessControls({ apiKey, onChange, onRequestRestrict }) {
+export default function KeyAccessControls({ apiKey, onChange, onRequestRestrict, inline = false }) {
   const access = apiKey.access || { restricted: false, allow: [] };
   const [pickerOpen, setPickerOpen] = useState(false);
   const [activeProviders, setActiveProviders] = useState([]);
@@ -34,7 +34,7 @@ export default function KeyAccessControls({ apiKey, onChange, onRequestRestrict 
   const remove = (value) => setAllow(access.allow.filter((e) => e !== value));
 
   return (
-    <div className="mt-2" data-testid="key-access">
+    <div className={inline ? "" : "mt-2"} data-testid="key-access">
       <Toggle
         size="sm"
         checked={access.restricted}
@@ -47,7 +47,7 @@ export default function KeyAccessControls({ apiKey, onChange, onRequestRestrict 
             <span className="text-xs text-orange-500">No combos or models allowed — this key can call nothing.</span>
           )}
           {access.allow.map((entry) => (
-            <span key={entry} className="flex items-center gap-1 rounded-xl border border-primary/30 bg-primary/10 px-2 py-0.5 font-mono text-xs text-text-main">
+            <span key={entry} className="flex items-center gap-1 rounded-xl border border-brand-500/30 bg-brand-500/10 px-2 py-0.5 font-mono text-xs text-text-main">
               {entry}
               <button
                 onClick={() => remove(entry)}
@@ -61,7 +61,7 @@ export default function KeyAccessControls({ apiKey, onChange, onRequestRestrict 
           ))}
           <button
             onClick={openPicker}
-            className="flex items-center gap-0.5 rounded-xl border border-dashed border-black/10 px-2 py-0.5 text-xs font-medium text-primary hover:border-primary/50 dark:border-white/10"
+            className="flex items-center gap-0.5 rounded-xl border border-dashed border-black/10 px-2 py-0.5 text-xs font-medium text-primary hover:border-brand-500/50 dark:border-white/10"
           >
             <span className="material-symbols-outlined leading-none" style={{ fontSize: "14px" }}>add</span>
             Add combo or model
@@ -93,4 +93,5 @@ KeyAccessControls.propTypes = {
   }).isRequired,
   onChange: PropTypes.func.isRequired,
   onRequestRestrict: PropTypes.func.isRequired,
+  inline: PropTypes.bool,
 };
