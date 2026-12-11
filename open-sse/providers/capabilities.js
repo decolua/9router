@@ -261,6 +261,9 @@ const DEVIN_CLI_GPT_CAPS = { vision: true, reasoning: true, search: true, thinki
  * Provider-specific capability overrides. Keyed by provider alias/id.
  */
 export const PROVIDER_CAPABILITIES = {
+  minimax: {
+    "MiniMax-M4": { tools: true, vision: true, reasoning: true, thinkingFormat: "claude-adaptive", thinkingCanDisable: false, contextWindow: 1000000, maxOutput: 262144 },
+  },
   // Native /v1/models resolves latest to Large 4 (2026-11-13); older Large IDs and resellers keep their own limits.
   "mistral": {
     "mistral-large-latest": { vision: true, contextWindow: 1048576 },
@@ -330,6 +333,10 @@ export const PROVIDER_CAPABILITIES = {
   // deepseek-v4.1-flash-free: the backend rejects requests above ~330k prompt
   // tokens (issue #5097). Cap the published context window at 330000 so clients
   // (VS Code Copilot etc.) compact correctly instead of hard-failing mid-session.
+  // The unversioned alias tracks the newest Flash-Lite (3.5 today), which only *gemini* would match (no thinking)
+  "google-ai-plan": {
+    "gemini-flash-lite-latest": { vision: true, audioInput: true, videoInput: true, reasoning: true, search: true, thinkingFormat: "gemini-level", thinkingCanDisable: false, contextWindow: 1048576, maxOutput: 65536 },
+  },
   "opencode": {
     "mimo-v2.6-flash-free": { vision: true, audioInput: true, videoInput: true, reasoning: true, thinkingFormat: "openai", thinkingCanDisable: true, contextWindow: 1048576, maxOutput: 131072 },
     "deepseek-v4.1-flash-free": { vision: true, reasoning: true, thinkingFormat: "deepseek", contextWindow: 330000, maxOutput: 128000 },
@@ -534,6 +541,7 @@ PROVIDER_CAPABILITIES.cx = PROVIDER_CAPABILITIES.codex;
 PROVIDER_CAPABILITIES.dv = PROVIDER_CAPABILITIES["devin-cli"];
 PROVIDER_CAPABILITIES.devin = PROVIDER_CAPABILITIES["devin-cli"];
 // The global mcode site serves the same catalog — share the capability table.
+PROVIDER_CAPABILITIES["minimax-cn"] = PROVIDER_CAPABILITIES.minimax;
 PROVIDER_CAPABILITIES["minimax-code-global"] = PROVIDER_CAPABILITIES["minimax-code"];
 // SenseNova intl: limits from token.sensenova.ai/v1/models (context_length 262144,
 // max_output_length 65536, text+image in, reasoning) — below the CN 1M window, so

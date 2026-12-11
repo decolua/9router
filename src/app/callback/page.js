@@ -89,7 +89,7 @@ function CallbackContent() {
       <div className="text-center p-8 max-w-md">
         {status === "processing" && (
           <>
-            <div className="size-16 mx-auto mb-4 rounded-full bg-primary/10 flex items-center justify-center">
+            <div className="size-16 mx-auto mb-4 rounded-full bg-brand-500/10 flex items-center justify-center">
               <span className="material-symbols-outlined text-3xl text-primary animate-spin">progress_activity</span>
             </div>
             <h1 className="text-xl font-semibold mb-2">Processing...</h1>
@@ -137,7 +137,7 @@ export default function CallbackPage() {
     <Suspense fallback={
       <div className="min-h-screen flex items-center justify-center bg-bg">
         <div className="text-center p-8">
-          <div className="size-16 mx-auto mb-4 rounded-full bg-primary/10 flex items-center justify-center">
+          <div className="size-16 mx-auto mb-4 rounded-full bg-brand-500/10 flex items-center justify-center">
             <span className="material-symbols-outlined text-3xl text-primary animate-spin">progress_activity</span>
           </div>
           <p className="text-text-muted">Loading...</p>

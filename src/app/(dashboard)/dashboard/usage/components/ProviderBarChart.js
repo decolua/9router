@@ -39,16 +39,20 @@ export default function ProviderBarChart({ byProvider }) {
     <Card className="flex min-w-0 flex-col gap-3 p-3 sm:p-4">
       <div className="flex items-center justify-between gap-2">
         <span className="text-sm font-semibold text-text-muted uppercase tracking-wide">By Provider</span>
-        <div className="grid grid-cols-2 items-center gap-1 rounded-lg border border-border bg-bg-subtle p-1">
+        <div className="grid grid-cols-2 items-center gap-1 rounded-full lg-inset p-1">
           <button
+            type="button"
+            aria-pressed={viewMode === "tokens"}
             onClick={() => setViewMode("tokens")}
-            className={`px-2.5 py-0.5 rounded-md text-xs font-medium transition-colors ${viewMode === "tokens" ? "bg-primary text-white shadow-sm" : "text-text-muted hover:text-text hover:bg-bg-hover"}`}
+            className={`px-2.5 py-0.5 rounded-full text-xs font-medium transition-colors ${viewMode === "tokens" ? "bg-[#e56a4a] text-white shadow-sm" : "text-text-muted hover:text-text-main hover:bg-surface-2"}`}
           >
             Tokens
           </button>
           <button
+            type="button"
+            aria-pressed={viewMode === "requests"}
             onClick={() => setViewMode("requests")}
-            className={`px-2.5 py-0.5 rounded-md text-xs font-medium transition-colors ${viewMode === "requests" ? "bg-primary text-white shadow-sm" : "text-text-muted hover:text-text hover:bg-bg-hover"}`}
+            className={`px-2.5 py-0.5 rounded-full text-xs font-medium transition-colors ${viewMode === "requests" ? "bg-[#e56a4a] text-white shadow-sm" : "text-text-muted hover:text-text-main hover:bg-surface-2"}`}
           >
             Requests
           </button>
@@ -60,13 +64,13 @@ export default function ProviderBarChart({ byProvider }) {
       ) : (
         <ResponsiveContainer width="100%" height={180}>
           <BarChart data={chartData} margin={{ top: 4, right: 8, left: 0, bottom: 4 }}>
-            <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.1} vertical={false} />
+            <CartesianGrid stroke="var(--color-border)" strokeDasharray="3 3" strokeOpacity={0.6} vertical={false} />
             <XAxis
               dataKey="name"
               tick={{ fontSize: 10, fill: "currentColor", fillOpacity: 0.6 }}
               tickLine={false}
               axisLine={false}
-              interval={0}
+              interval="preserveStartEnd"
               tickFormatter={(v) => v.length > 10 ? v.slice(0, 10) + "…" : v}
             />
             <YAxis
@@ -78,14 +82,16 @@ export default function ProviderBarChart({ byProvider }) {
             />
             <Tooltip
               contentStyle={{
-                backgroundColor: "var(--color-bg)",
+                backgroundColor: "var(--color-surface)",
                 border: "1px solid var(--color-border)",
-                borderRadius: "8px",
+                borderRadius: "12px",
+                boxShadow: "var(--lg-shadow)",
                 fontSize: "12px",
+                color: "var(--color-text-main)",
               }}
               formatter={(value) => [fmt(value), label]}
             />
-            <Bar dataKey={viewMode} radius={[4, 4, 0, 0]}>
+            <Bar dataKey={viewMode} radius={[4, 4, 0, 0]} maxBarSize={48} isAnimationActive={false}>
               {chartData.map((_, i) => (
                 <Cell key={i} fill={COLORS[i % COLORS.length]} fillOpacity={0.85} />
               ))}
