@@ -14,11 +14,9 @@ export default {
     color: "#4285F4",
     website: "https://ai.dev/connect",
     notice: {
-      text: "Requires an active Google AI Ultra plan. Requests follow the Gemini API Unpaid Services terms (Google may use and review prompts); avoid confidential code.",
+      text: "Connects through OpenCode's Google sign-in (Google may show OpenCode on the consent screen). Requires an active Google AI Ultra plan; requests follow the Gemini API Unpaid Services terms (Google may use and review prompts), so avoid confidential code.",
       signupUrl: "https://ai.dev/ultra",
     },
-    deprecated: true,
-    deprecationNotice: "RISK_NOTICE",
   },
   category: "oauth",
   transport: {

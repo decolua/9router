@@ -333,6 +333,10 @@ export const PROVIDER_CAPABILITIES = {
   // deepseek-v4.1-flash-free: the backend rejects requests above ~330k prompt
   // tokens (issue #5097). Cap the published context window at 330000 so clients
   // (VS Code Copilot etc.) compact correctly instead of hard-failing mid-session.
+  // The unversioned alias tracks the newest Flash-Lite (3.5 today), which only *gemini* would match (no thinking)
+  "google-ai-plan": {
+    "gemini-flash-lite-latest": { vision: true, audioInput: true, videoInput: true, reasoning: true, search: true, thinkingFormat: "gemini-level", thinkingCanDisable: false, contextWindow: 1048576, maxOutput: 65536 },
+  },
   "opencode": {
     "mimo-v2.6-flash-free": { vision: true, audioInput: true, videoInput: true, reasoning: true, thinkingFormat: "openai", thinkingCanDisable: true, contextWindow: 1048576, maxOutput: 131072 },
     "deepseek-v4.1-flash-free": { vision: true, reasoning: true, thinkingFormat: "deepseek", contextWindow: 330000, maxOutput: 128000 },
