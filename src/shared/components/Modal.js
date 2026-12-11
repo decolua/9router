@@ -85,6 +85,8 @@ export default function Modal({
   closeOnOverlay = true,
   showTrafficLights = true,
   className,
+  // Opt-in full-viewport shell: no header/title/close chrome, no padded body.
+  immersive = false,
 }) {
   const panelRef = useRef(null);
   const sizes = {
@@ -98,6 +100,20 @@ export default function Modal({
   useDialogBehavior({ isOpen, onClose, panelRef });
 
   if (!isOpen) return null;
+
+  if (immersive) {
+    return (
+      <div className="fixed inset-0 z-50 bg-surface fade-in">
+        <div
+          className="absolute inset-0"
+          onClick={closeOnOverlay ? onClose : undefined}
+        />
+        <div className="relative h-full w-full">
+          {children}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
