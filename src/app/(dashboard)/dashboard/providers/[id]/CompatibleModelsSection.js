@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import PropTypes from "prop-types";
-import { Button } from "@/shared/components";
+import { Button, CapacityBadges } from "@/shared/components";
 import { getProviderCustomModelRows } from "@/shared/utils/providerCustomModels";
-function CompatibleModelRow({ modelId, fullModel, caps, copied, onCopy, onDeleteAlias, onTest, testStatus, isTesting }) {
+import ModelLimits from "./ModelLimits";
+
+function CompatibleModelRow({ modelId, fullModel, caps, limits, copied, onCopy, onDeleteAlias, onTest, testStatus, isTesting }) {
   const borderColor = testStatus === "ok"
     ? "border-green-500/40"
     : testStatus === "error"
@@ -27,7 +29,7 @@ function CompatibleModelRow({ modelId, fullModel, caps, copied, onCopy, onDelete
       </span>
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium truncate">{modelId}</p>
-        <div className="flex items-center gap-1 mt-1">
+        <div className="flex flex-wrap items-center gap-1 mt-1">
           <code className="text-xs text-text-muted font-mono bg-sidebar px-1.5 py-0.5 rounded">{fullModel}</code>
           <div className="relative group/btn">
             <button
@@ -58,14 +60,9 @@ function CompatibleModelRow({ modelId, fullModel, caps, copied, onCopy, onDelete
               </span>
             </div>
           )}
+          <CapacityBadges caps={caps} className="ml-1" />
+          <ModelLimits caps={caps} limits={limits} className="text-[10px] text-text-muted" />
         </div>
-        {(caps?.contextWindow || caps?.maxOutput) && (
-          <p className="mt-1 text-[10px] text-text-muted">
-            {caps.contextWindow ? `${caps.contextWindow.toLocaleString()} context` : ""}
-            {caps.contextWindow && caps.maxOutput ? " · " : ""}
-            {caps.maxOutput ? `${caps.maxOutput.toLocaleString()} max output` : ""}
-          </p>
-        )}
       </div>
       <button
         onClick={onDeleteAlias}
@@ -78,7 +75,7 @@ function CompatibleModelRow({ modelId, fullModel, caps, copied, onCopy, onDelete
   );
 }
 
-export default function CompatibleModelsSection({ providerStorageAlias, providerDisplayAlias, modelAliases, customModels, copied, onCopy, onDeleteAlias, onAddCustomModel, onDeleteCustomModel, connections, isAnthropic }) {
+export default function CompatibleModelsSection({ providerStorageAlias, providerDisplayAlias, modelAliases, customModels, copied, onCopy, onDeleteAlias, onAddCustomModel, onDeleteCustomModel, connections, isAnthropic, getCaps, getLimits }) {
   const [newModel, setNewModel] = useState("");
   const [contextWindow, setContextWindow] = useState("");
   const [maxOutput, setMaxOutput] = useState("");
@@ -181,7 +178,7 @@ export default function CompatibleModelsSection({ providerStorageAlias, provider
       </p>
 
       <div className="flex items-end gap-2 flex-wrap">
-        <div className="flex-1 min-w-[240px]">
+        <div className="min-w-[200px] flex-[2] max-sm:basis-full">
           <label htmlFor="new-compatible-model-input" className="text-xs text-text-muted mb-1 block">Model ID</label>
           <input
             id="new-compatible-model-input"
@@ -193,16 +190,7 @@ export default function CompatibleModelsSection({ providerStorageAlias, provider
             className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-background focus:outline-none focus:border-primary"
           />
         </div>
-        <Button size="sm" icon="add" onClick={handleAdd} disabled={!newModel.trim() || adding}>
-          {adding ? "Adding..." : "Add"}
-        </Button>
-        <Button size="sm" variant="secondary" icon="download" onClick={handleImport} disabled={!canImport || importing}>
-          {importing ? "Importing..." : "Import from /models"}
-        </Button>
-      </div>
-
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div>
+        <div className="min-w-[130px] flex-1 sm:max-w-[170px]">
           <label htmlFor="compatible-model-context-window" className="text-xs text-text-muted mb-1 block">Context window</label>
           <input
             id="compatible-model-context-window"
@@ -211,11 +199,12 @@ export default function CompatibleModelsSection({ providerStorageAlias, provider
             step="1"
             value={contextWindow}
             onChange={(event) => setContextWindow(event.target.value)}
+            onKeyDown={(event) => event.key === "Enter" && handleAdd()}
             placeholder="Optional, in tokens"
             className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-background focus:outline-none focus:border-primary"
           />
         </div>
-        <div>
+        <div className="min-w-[130px] flex-1 sm:max-w-[170px]">
           <label htmlFor="compatible-model-max-output" className="text-xs text-text-muted mb-1 block">Maximum output</label>
           <input
             id="compatible-model-max-output"
@@ -224,10 +213,17 @@ export default function CompatibleModelsSection({ providerStorageAlias, provider
             step="1"
             value={maxOutput}
             onChange={(event) => setMaxOutput(event.target.value)}
+            onKeyDown={(event) => event.key === "Enter" && handleAdd()}
             placeholder="Optional, in tokens"
             className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-background focus:outline-none focus:border-primary"
           />
         </div>
+        <Button icon="add" onClick={handleAdd} disabled={!newModel.trim() || adding}>
+          {adding ? "Adding..." : "Add"}
+        </Button>
+        <Button variant="secondary" icon="download" onClick={handleImport} disabled={!canImport || importing}>
+          {importing ? "Importing..." : "Import from /models"}
+        </Button>
       </div>
 
       {!canImport && (
@@ -243,7 +239,8 @@ export default function CompatibleModelsSection({ providerStorageAlias, provider
               key={`${source}-${providerStorageAlias}/${id}`}
               modelId={id}
               fullModel={`${providerDisplayAlias}/${id}`}
-              caps={caps}
+              caps={{ ...getCaps(`${providerStorageAlias}/${id}`), ...caps }}
+              limits={getLimits(`${providerStorageAlias}/${id}`)}
               copied={copied}
               onCopy={onCopy}
               onDeleteAlias={() => source === "custom" ? onDeleteCustomModel(id) : onDeleteAlias(alias)}
@@ -273,4 +270,6 @@ CompatibleModelsSection.propTypes = {
     isActive: PropTypes.bool,
   })).isRequired,
   isAnthropic: PropTypes.bool,
+  getCaps: PropTypes.func.isRequired,
+  getLimits: PropTypes.func.isRequired,
 };

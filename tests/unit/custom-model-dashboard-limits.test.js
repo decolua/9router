@@ -47,6 +47,19 @@ describe("/api/models saved limits", () => {
     expect(caps.contextWindow).toBe(200000);
   });
 
+  it("reports no limits where only the defaults would answer", async () => {
+    mocks.getCustomModels.mockResolvedValue([
+      { providerAlias: NODE, id: "m", type: "llm" },
+      { providerAlias: NODE, id: "half", type: "llm", caps: { contextWindow: 131072 } },
+      { providerAlias: NODE, id: "gpt-6.1-sol", type: "llm" },
+    ]);
+    const models = await list();
+    const limits = (id) => models.find((m) => m.fullModel === `${NODE}/${id}`).limits;
+    expect(limits("m")).toEqual({ contextWindow: null, maxOutput: null });
+    expect(limits("half")).toEqual({ contextWindow: 131072, maxOutput: null });
+    expect(limits("gpt-6.1-sol")).toEqual({ contextWindow: 1050000, maxOutput: 128000 });
+  });
+
   it("does not read the nodes when no model needs them", async () => {
     mocks.getCustomModels.mockResolvedValue([{ providerAlias: "cmc", id: "m", type: "llm" }]);
     await list();

@@ -3,7 +3,7 @@ import { getModelAliases, setModelAlias, getCustomModels, getProviderNodes } fro
 import { getDisabledModels } from "@/lib/disabledModelsDb";
 import { AI_MODELS } from "@/shared/constants/config";
 import { getProviderAlias, ALIAS_TO_ID, isOpenAICompatibleProvider, isAnthropicCompatibleProvider } from "@/shared/constants/providers";
-import { getCapabilitiesForModel } from "open-sse/providers/capabilities.js";
+import { getCapabilitiesForModel, getKnownLimitsForModel } from "open-sse/providers/capabilities.js";
 import { getThinkingLevels } from "open-sse/providers/thinkingLevels.js";
 import { applyModelLimitsToCaps } from "@/shared/utils/modelTokenLimits";
 
@@ -56,6 +56,7 @@ export async function GET() {
             contextWindow: c.contextWindow,
             maxOutput: c.maxOutput,
           }, custom),
+          limits: applyModelLimitsToCaps(getKnownLimitsForModel(m.provider, m.model), custom),
         };
       });
 
@@ -99,6 +100,7 @@ export async function GET() {
           maxOutput: c.maxOutput,
           ...(m.caps || {}),
         }, m),
+        limits: applyModelLimitsToCaps(getKnownLimitsForModel(providerId, m.id), m),
       });
     }
 
