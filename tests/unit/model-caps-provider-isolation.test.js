@@ -21,4 +21,18 @@ describe("dashboard model capability ownership", () => {
       maxOutput: 7890,
     });
   });
+
+  it("finds a user-defined provider's model by its prefix", () => {
+    const maps = buildMaps([
+      {
+        fullModel: "openai-compatible-chat-1/shared-id",
+        routedModel: "openai-compatible-chat-1/shared-id",
+        prefixedModel: "mynode/shared-id",
+        model: "shared-id",
+        caps: { contextWindow: 123456, maxOutput: 7890 },
+      },
+    ]);
+
+    expect(resolveCaps(maps.byFull, maps.byId, "mynode/shared-id")).toMatchObject({ contextWindow: 123456 });
+  });
 });

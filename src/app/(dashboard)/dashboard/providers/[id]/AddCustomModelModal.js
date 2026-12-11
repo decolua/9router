@@ -157,32 +157,34 @@ export default function AddCustomModelModal({ isOpen, providerAlias, providerDis
           />
         )}
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div>
-            <label className="text-sm font-medium mb-1.5 block">Context window</label>
-            <input
-              type="number"
-              min="1"
-              step="1"
-              value={contextWindow}
-              onChange={(e) => setContextWindow(e.target.value)}
-              placeholder="Optional, in tokens"
-              className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-background focus:outline-none focus:border-primary"
-            />
+        {modelType === "llm" && (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="text-sm font-medium mb-1.5 block">Context window</label>
+              <input
+                type="number"
+                min="1"
+                step="1"
+                value={contextWindow}
+                onChange={(e) => setContextWindow(e.target.value)}
+                placeholder="Optional, in tokens"
+                className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-background focus:outline-none focus:border-primary"
+              />
+            </div>
+            <div>
+              <label className="text-sm font-medium mb-1.5 block">Maximum output</label>
+              <input
+                type="number"
+                min="1"
+                step="1"
+                value={maxOutput}
+                onChange={(e) => setMaxOutput(e.target.value)}
+                placeholder="Optional, in tokens"
+                className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-background focus:outline-none focus:border-primary"
+              />
+            </div>
           </div>
-          <div>
-            <label className="text-sm font-medium mb-1.5 block">Maximum output</label>
-            <input
-              type="number"
-              min="1"
-              step="1"
-              value={maxOutput}
-              onChange={(e) => setMaxOutput(e.target.value)}
-              placeholder="Optional, in tokens"
-              className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-background focus:outline-none focus:border-primary"
-            />
-          </div>
-        </div>
+        )}
 
         {/* Test result */}
         {testStatus === "ok" && (

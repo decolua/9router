@@ -1,11 +1,20 @@
 import { NextResponse } from "next/server";
-import { getModelAliases, setModelAlias, getCustomModels } from "@/models";
+import { getModelAliases, setModelAlias, getCustomModels, getProviderNodes } from "@/models";
 import { getDisabledModels } from "@/lib/disabledModelsDb";
 import { AI_MODELS } from "@/shared/constants/config";
-import { getProviderAlias, ALIAS_TO_ID } from "@/shared/constants/providers";
+import { getProviderAlias, ALIAS_TO_ID, isOpenAICompatibleProvider, isAnthropicCompatibleProvider } from "@/shared/constants/providers";
 import { getCapabilitiesForModel } from "open-sse/providers/capabilities.js";
 import { getThinkingLevels } from "open-sse/providers/thinkingLevels.js";
-import { applyModelLimitsToCaps, withoutModelLimits } from "@/shared/utils/modelTokenLimits";
+import { applyModelLimitsToCaps } from "@/shared/utils/modelTokenLimits";
+
+// Models of a user-defined provider are stored under its node id but used under
+// its prefix (combo seats, CLI tools), so callers need both spellings.
+async function getNodePrefixes(customModels) {
+  const isNode = (m) => isOpenAICompatibleProvider(m.providerAlias) || isAnthropicCompatibleProvider(m.providerAlias);
+  if (!customModels.some((m) => m.providerAlias && isNode(m))) return new Map();
+  const nodes = await getProviderNodes();
+  return new Map(nodes.filter((n) => n?.prefix).map((n) => [n.id, n.prefix]));
+}
 
 // GET /api/models - Get models with aliases
 export async function GET() {
@@ -66,7 +75,9 @@ export async function GET() {
       if (seenRouted.has(`${m.providerAlias}/${m.id}`)) return false;
       return !seenFull.has(`${m.providerAlias}/${m.id}`);
     });
+    const nodePrefixes = await getNodePrefixes(customModels);
     for (const m of customModels) {
+      const prefix = nodePrefixes.get(m.providerAlias);
       const fullModel = `${m.providerAlias}/${m.id}`;
       const providerId = ALIAS_TO_ID[m.providerAlias] || m.providerAlias;
       const c = getCapabilitiesForModel(providerId, m.id);
@@ -77,13 +88,15 @@ export async function GET() {
         name: m.name || m.id,
         fullModel,
         routedModel: fullModel,
+        ...(prefix ? { prefixedModel: `${prefix}/${m.id}` } : {}),
         alias: modelAliases[fullModel] || m.id,
         ...(Array.isArray(thinkingLevels) && thinkingLevels.length > 0 ? { thinking_levels: thinkingLevels } : {}),
         caps: applyModelLimitsToCaps({
-          ...withoutModelLimits(c),
           vision: c.vision,
           search: c.search,
           reasoning: c.reasoning,
+          contextWindow: c.contextWindow,
+          maxOutput: c.maxOutput,
           ...(m.caps || {}),
         }, m),
       });
