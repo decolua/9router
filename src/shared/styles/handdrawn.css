@@ -843,3 +843,157 @@ html.materialyou main aside {
   border: 0 !important;
   box-shadow: none !important;
 }
+
+/* ---------- bulk edit (Endpoint keys + Model Studio) ----------
+   The bk-* sheet lived only in mocha.css, which is no longer imported, so the
+   switches collapsed to 0x0 and nothing in the dialog could be clicked.
+   Redrawn on the paper palette: ink borders, cream fields, amber when on. */
+html.materialyou .bk-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+html.materialyou .bk-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+html.materialyou .bk-kicker {
+  margin: 0;
+  font: 600 10px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #8a3a08;
+}
+html.materialyou .bk-title {
+  margin: 5px 0 0;
+  font-size: 19px;
+  font-weight: 700;
+  color: #221f1a;
+}
+html.materialyou .bk-sub {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: #514b3c;
+}
+html.materialyou .bk-count {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f4eedd;
+  border: 1.5px solid #2b2720;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: #514b3c;
+}
+html.materialyou .bk-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+@media (min-width: 640px) {
+  html.materialyou .bk-grid { grid-template-columns: 1fr 1fr; }
+}
+html.materialyou .bk-field {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1.5px solid rgba(43, 39, 32, 0.35);
+  border-radius: 11px 6px 12px 7px / 7px 12px 6px 11px;
+  background: #fffdf5;
+  transition: background-color .15s ease, border-color .15s ease;
+}
+html.materialyou .bk-field.is-on {
+  border-color: #2b2720;
+  background: #fff8e4;
+  box-shadow: 2px 2px 0 rgba(43, 39, 32, 0.15);
+}
+html.materialyou .bk-field-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+html.materialyou .bk-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #221f1a;
+}
+html.materialyou .bk-note {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: #6b6454;
+}
+html.materialyou .bk-switch {
+  flex: none;
+  width: 38px;
+  height: 22px;
+  margin-top: 2px;
+  border-radius: 999px;
+  background: #e9e0c9;
+  border: 1.5px solid #2b2720;
+  position: relative;
+  cursor: pointer;
+  padding: 0;
+}
+html.materialyou .bk-switch span {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #6b6454;
+  transition: transform .16s ease, background-color .16s ease;
+}
+html.materialyou .bk-switch.is-on { background: #f2c14e; }
+html.materialyou .bk-switch.is-on span {
+  transform: translateX(16px);
+  background: #221f1a;
+}
+html.materialyou .bk-input,
+html.materialyou .bk-textarea {
+  width: 100%;
+  border: 2px solid #2b2720;
+  border-radius: 9px 5px 10px 6px / 6px 10px 5px 9px;
+  background: #fffdf5;
+  color: #221f1a;
+  font-size: 13px;
+  padding: 7px 9px;
+  outline: none;
+}
+html.materialyou .bk-input:disabled,
+html.materialyou .bk-textarea:disabled { opacity: .45; }
+html.materialyou .bk-textarea {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  resize: vertical;
+  min-height: 70px;
+}
+html.materialyou .bk-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border: 1.5px solid #2b2720;
+  border-radius: 8px 4px 9px 5px / 5px 9px 4px 8px;
+  background: #fdfaf1;
+  color: #221f1a;
+  font: 500 11px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+html.materialyou .bk-error {
+  margin: 0; padding: 6px 10px; font-size: 12.5px; color: #8f2d1c;
+  background: #f7ded8; border: 1.5px dashed #8f2d1c; border-radius: 8px;
+}
+html.materialyou .bk-foot {
+  display: flex; justify-content: flex-end; gap: 8px;
+  padding-top: 10px; border-top: 1.5px dashed rgba(43,39,32,.35);
+}
+/* end bulk edit sheet */

@@ -1,3 +1,11 @@
+# 2026-12-11 · materialyou bulk-edit sheet
+
+## Features
+- **MaterialYou bulk-edit sheet**: 154 lines of `html.materialyou` styles in `src/shared/styles/handdrawn.css`, drawn for the Endpoint keys + Model Studio bulk edit
+  - shell, head, kicker, title, sub and a `bk-count` chip (`#f4eedd` on `#2b2720`, 999px pill)
+  - responsive grid: one column, two at ≥640px
+  - fields with an `is-on` state (`#fff8e4` on `#2b2720`), inputs and mono textareas with vertical resize, a toggle switch, chips, error notes and a footer
+
 # 2026-12-10 · 12 changes
 
 ## Features
