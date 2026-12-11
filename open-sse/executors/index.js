@@ -1,4 +1,5 @@
 import { AntigravityExecutor } from "./antigravity.js";
+import { AntigravityAcpExecutor } from "./antigravity-acp.js";
 import { AzureExecutor } from "./azure.js";
 import { BedrockExecutor } from "./bedrock.js";
 import { GeminiCLIExecutor } from "./gemini-cli.js";
@@ -41,6 +42,7 @@ import { MistralExecutor } from "./mistral.js";
 
 const executors = {
   antigravity: new AntigravityExecutor(),
+  "antigravity-acp": new AntigravityAcpExecutor(),
   azure: new AzureExecutor(),
   claude: new ClaudeExecutor(),
   "gemini-cli": new GeminiCLIExecutor(),
@@ -109,6 +111,7 @@ export function hasSpecializedExecutor(provider) {
 
 export { BaseExecutor } from "./base.js";
 export { AntigravityExecutor } from "./antigravity.js";
+export { AntigravityAcpExecutor } from "./antigravity-acp.js";
 export { AzureExecutor } from "./azure.js";
 export { BedrockExecutor } from "./bedrock.js";
 export { GeminiCLIExecutor } from "./gemini-cli.js";

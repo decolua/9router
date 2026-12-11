@@ -3,6 +3,7 @@ import p0 from "./alicode-intl.js";
 import p1 from "./alicode.js";
 import p2 from "./anthropic.js";
 import p3 from "./antigravity.js";
+import p3b from "./antigravity-acp.js";
 import p4 from "./assemblyai.js";
 import p5 from "./aws-polly.js";
 import p6 from "./azure.js";
@@ -159,6 +160,7 @@ export default [
   p1,
   p2,
   p3,
+  p3b,
   p4,
   p5,
   p6,
