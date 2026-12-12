@@ -21,6 +21,7 @@ import ConnectionRow from "./ConnectionRow";
 import AddApiKeyModal from "./AddApiKeyModal";
 import EditCompatibleNodeModal from "./EditCompatibleNodeModal";
 import AddCustomModelModal from "./AddCustomModelModal";
+import ModelAliasSection from "./ModelAliasSection";
 import BulkImportCodexModal from "./BulkImportCodexModal";
 import BulkImportGrokCliModal from "./BulkImportGrokCliModal";
 import CustomConfigCard from "./CustomConfigCard";
@@ -1902,6 +1903,15 @@ export default function ProviderDetailPage() {
         )}
         {renderModelsSection()}
       </Card>
+
+      <ModelAliasSection
+        providerStorageAlias={providerStorageAlias}
+        providerId={providerId}
+        modelAliases={modelAliases}
+        copied={copied}
+        onCopy={copy}
+        onChanged={fetchAliases}
+      />
 
       {bulkActionModal}
 
