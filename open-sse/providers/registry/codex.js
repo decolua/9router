@@ -2,7 +2,7 @@ import { withCodexReviewModels } from "../models/helpers.js";
 
 // Codex CLI version seen by OpenAI's backend — single source for the Version /
 // User-Agent identity headers. Bump when the installed codex CLI is upgraded.
-const CODEX_CLI_VERSION = "0.167.1";
+const CODEX_CLI_VERSION = "0.177.1";
 const GPT_6_LITE_THINKING_LEVELS = ["low", "medium", "high", "xhigh", "max"];
 
 export default {
@@ -53,6 +53,9 @@ export default {
     },
   },
   models: [
+    // GPT 6.3 needs a Codex client identity >= 0.177.0 (older versions get model_not_found).
+    { id: "gpt-6.3-astra", name: "GPT 6.3 Astra", responsesLite: true, thinkingLevels: GPT_6_LITE_THINKING_LEVELS },
+    { id: "gpt-6.3-astra[1m]", name: "GPT 6.3 Astra (extended context)", upstreamModelId: "gpt-6.3-astra", responsesLite: true, thinkingLevels: GPT_6_LITE_THINKING_LEVELS },
     // GPT 6.2 needs a Codex client identity >= 0.166.0 (the backend rejects older versions).
     { id: "gpt-6.2-sol", name: "GPT 6.2 Sol", responsesLite: true, thinkingLevels: GPT_6_LITE_THINKING_LEVELS },
     { id: "gpt-6.2-sol[1m]", name: "GPT 6.2 Sol (extended context)", upstreamModelId: "gpt-6.2-sol", responsesLite: true, thinkingLevels: GPT_6_LITE_THINKING_LEVELS },
