@@ -12,6 +12,12 @@ import {
   decodeMcpArgs,
 } from "../utils/cursorProtobuf.js";
 import { buildCursorHeaders } from "../utils/cursorChecksum.js";
+import {
+  cursorConnectTrailerError,
+  cursorSessionNeedsRefresh,
+  isEncryptedCursorSecret,
+  refreshCursorSession,
+} from "../utils/cursorSession.js";
 import { resolveCursorModels, resolveAutoModelSelection } from "../services/cursorModels.js";
 import { estimateUsage } from "../utils/usageTracking.js";
 import { SSE_DONE, SSE_HEADERS } from "../utils/sseConstants.js";
@@ -186,7 +192,7 @@ function extractAgentString(message, field) {
   return value ? Buffer.from(value).toString("utf8") : "";
 }
 
-function decodeAgentFrames(buffer, onFrame) {
+function decodeAgentFrames(buffer, onFrame, onTrailer) {
   let pending = Buffer.from(buffer || []);
   while (pending.length >= 5) {
     const flags = pending[0];
@@ -197,7 +203,12 @@ function decodeAgentFrames(buffer, onFrame) {
     if (flags & COMPRESS_FLAG.GZIP) {
       payload = zlib.gunzipSync(payload);
     }
-    if (!(flags & COMPRESS_FLAG.TRAILER)) onFrame(payload);
+    if (flags & COMPRESS_FLAG.TRAILER) {
+      const trailer = cursorConnectTrailerError(payload);
+      if (trailer) onTrailer?.(trailer);
+      continue;
+    }
+    onFrame(payload);
   }
   return pending;
 }
@@ -822,6 +833,7 @@ export class CursorExecutor extends BaseExecutor {
     const created = Math.floor(Date.now() / 1000);
     const composerModel = isComposerModel(model);
     let pending = Buffer.alloc(0);
+    let protocolError = null;
     let finished = false;
     let thinkingAcc = "";
     let emittedVisible = 0;
@@ -843,6 +855,7 @@ export class CursorExecutor extends BaseExecutor {
         flushThinkingFallback(onEvent);
         finished = true;
         if (emittedText) onEvent({ type: "done" });
+        else if (protocolError) onEvent({ type: "error", value: protocolError.message, auth: protocolError.auth });
         else onEvent({ type: "error", value: "Cursor AgentService returned an empty turn" });
       };
       try {
@@ -942,7 +955,7 @@ export class CursorExecutor extends BaseExecutor {
                 }
               }
             }
-          });
+          }, (trailer) => { protocolError = trailer; });
         }
         if (!finished) finishTurn();
       } finally {
@@ -958,6 +971,7 @@ export class CursorExecutor extends BaseExecutor {
       emittedText = false;
       thinkingAcc = "";
       emittedVisible = 0;
+      protocolError = null;
       pending = Buffer.alloc(0);
       await consume(onEvent);
       return { sawContent: emittedText };
@@ -984,7 +998,7 @@ export class CursorExecutor extends BaseExecutor {
           if (event.type === "error") turnError = event;
           else wrapped(event);
         });
-        if (turnError && shouldRetryEmptyTurn(originalMessages.length) && !outputStarted && attempt < CURSOR_EMPTY_TURN_MAX_RETRIES && !requestController.signal.aborted) {
+        if (turnError && !turnError.auth && shouldRetryEmptyTurn(originalMessages.length) && !outputStarted && attempt < CURSOR_EMPTY_TURN_MAX_RETRIES && !requestController.signal.aborted) {
           attempt++;
           log?.info?.("CURSOR", `empty_turn on ${originalMessages.length}-message session; retry ${attempt}/${CURSOR_EMPTY_TURN_MAX_RETRIES} with tail-only frame`);
           workingMessages = tailOnlyCursorMessages(originalMessages);
@@ -1007,6 +1021,7 @@ export class CursorExecutor extends BaseExecutor {
       let content = "";
       let reasoning = "";
       let agentError = null;
+      let agentAuth = false;
       const toolCalls = [];
       let finishReason = "stop";
       await runWithRetry((event) => {
@@ -1020,13 +1035,16 @@ export class CursorExecutor extends BaseExecutor {
           });
           finishReason = "tool_calls";
         }
-        else if (event.type === "error") agentError = event.value;
+        else if (event.type === "error") {
+          agentError = event.value;
+          agentAuth = !!event.auth;
+        }
         else if (event.type === "done" && event.finishReason) finishReason = event.finishReason;
       });
       if (agentError) {
         return {
           response: new Response(JSON.stringify({ error: { message: agentError, type: "api_error" } }), {
-            status: HTTP_STATUS.BAD_REQUEST,
+            status: agentAuth ? HTTP_STATUS.UNAUTHORIZED : HTTP_STATUS.BAD_REQUEST,
             headers: { "Content-Type": "application/json" },
           }),
           url,
@@ -1111,7 +1129,28 @@ export class CursorExecutor extends BaseExecutor {
     };
   }
 
+  sessionFailure(body, message, status) {
+    return {
+      response: new Response(JSON.stringify({
+        error: { message, type: status === HTTP_STATUS.UNAUTHORIZED ? "auth_error" : "invalid_request_error", code: "" },
+      }), { status, headers: { "Content-Type": "application/json" } }),
+      url: `${PROVIDER_OAUTH.cursor?.agentEndpoint || ""}${AGENT_RUN_PATH}`,
+      headers: {},
+      transformedBody: body,
+    };
+  }
+
   async execute({ model, body, stream, credentials, signal, log, proxyOptions = null }) {
+    if (isEncryptedCursorSecret(credentials?.accessToken)) {
+      return this.sessionFailure(
+        body,
+        "Cursor access token is still encrypted at rest (cursor-safe-storage). Import the decrypted session.",
+        HTTP_STATUS.BAD_REQUEST,
+      );
+    }
+    if (cursorSessionNeedsRefresh(credentials)) {
+      return this.sessionFailure(body, "Cursor session expired", HTTP_STATUS.UNAUTHORIZED);
+    }
     if (isAgentCapableRequest(body)) {
       try {
         return await this.executeAgent({ model, body, stream, credentials, signal, log, proxyOptions });
@@ -1553,8 +1592,29 @@ export class CursorExecutor extends BaseExecutor {
     });
   }
 
-  async refreshCredentials() {
-    return null;
+  async refreshCredentials(credentials, log) {
+    const psd = credentials?.providerSpecificData || {};
+    const refreshed = await refreshCursorSession({
+      refreshToken: credentials?.refreshToken,
+      dpopJwk: psd.dpopJwk,
+      proxyOptions: psd.connectionProxyUrl ? {
+        connectionProxyEnabled: psd.connectionProxyEnabled !== false,
+        connectionProxyUrl: psd.connectionProxyUrl,
+        connectionNoProxy: psd.connectionNoProxy,
+        strictProxy: psd.strictProxy === true,
+      } : null,
+    });
+    if (!refreshed?.accessToken) {
+      if (refreshed?.error) log?.warn?.("CURSOR", `session refresh failed: ${refreshed.error}`);
+      return null;
+    }
+    // Leave providerSpecificData untouched. It holds the DPoP key, and the
+    // request-time proxy fields must not be written back onto the connection.
+    return {
+      accessToken: refreshed.accessToken,
+      refreshToken: refreshed.refreshToken,
+      expiresIn: refreshed.expiresIn,
+    };
   }
 }
 
