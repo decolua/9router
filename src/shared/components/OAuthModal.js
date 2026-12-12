@@ -305,6 +305,8 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
         "nous",
         "opencode-go",
         "opencode-zen",
+        "workbuddy",
+        "opendesign-go",
       ];
       if (deviceCodeProviders.includes(provider)) {
         setIsDeviceCode(true);
@@ -351,6 +353,8 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
           ? { _zcodePollToken: data._zcodePollToken }
           : (provider === "minimax-code" || provider === "minimax-code-global")
           ? { _minimaxPollByUser: data._minimaxPollByUser }
+          : provider === "opendesign-go"
+          ? { _deviceSecret: data._deviceSecret }
           : null;
         startPolling(
           // MiniMax's device-code variant returns no device_code: the token
@@ -373,6 +377,8 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
       let redirectUri;
       if (provider === "codex") {
         redirectUri = "http://localhost:1455/auth/callback";
+      } else if (provider === "chatgpt") {
+        redirectUri = "http://127.0.0.1:1456/auth/callback";
       } else if (provider === "xai") {
         redirectUri = "http://127.0.0.1:56121/callback";
       } else {
@@ -431,11 +437,41 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
         }
       }
 
-      setAuthData({ ...data, redirectUri, codexServerSide, xaiServerSide });
+      // ChatGPT: fixed-port loopback proxy (port 1456). The token exchange needs
+      // the client_id ChatGPT issues on the redirect, so the proxy completes it.
+      let chatgptServerSide = false;
+      if (provider === "chatgpt") {
+        try {
+          const proxyUrl = new URL(`/api/oauth/chatgpt/start-proxy`, window.location.origin);
+          proxyUrl.searchParams.set("state", data.state);
+          proxyUrl.searchParams.set("code_verifier", data.codeVerifier);
+          proxyUrl.searchParams.set("redirect_uri", redirectUri);
+          proxyUrl.searchParams.set("nonce", data.nonce || "");
+          if (reconnectConnectionId) proxyUrl.searchParams.set("reconnect_connection_id", reconnectConnectionId);
+          const proxyRes = await fetch(proxyUrl.toString());
+          const proxyData = await proxyRes.json();
+          chatgptServerSide = !!proxyData.serverSide;
+          if (!chatgptServerSide) {
+            // A listener without a registered session can never complete; free the port.
+            fetch("/api/oauth/chatgpt/stop-proxy").catch(() => {});
+          }
+          if (!proxyData.success) {
+            throw new Error(
+              proxyData.reason === "port_busy"
+                ? "Port 1456 in use; close the conflicting process and retry"
+                : proxyData.reason || "Could not start the ChatGPT callback server"
+            );
+          }
+        } catch (e) {
+          if (e?.message) throw e;
+        }
+      }
+
+      setAuthData({ ...data, redirectUri, codexServerSide, xaiServerSide, chatgptServerSide });
 
       // Take ownership of server-side proxies so close stops them exactly once
       // (replaces the per-provider stop branches; same behavior, one ledger).
-      if ((provider === "codex" && codexProxyActive) || (provider === "xai" && xaiProxyActive)) {
+      if ((provider === "codex" && codexProxyActive) || (provider === "xai" && xaiProxyActive) || (provider === "chatgpt" && chatgptServerSide)) {
         flowRef.current.proxyStarted = true;
         flowRef.current.proxyProvider = provider;
         flowRef.current.stopSent = false;
@@ -465,7 +501,13 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
         if (!popupRef.current) {
           setStep("input");
         }
-      } else if (!isLocalhost || provider === "codex" || provider === "xai") {
+      } else if (provider === "chatgpt" && chatgptServerSide) {
+        setStep("waiting");
+        popupRef.current = window.open(data.authUrl, "oauth_popup", "width=600,height=700");
+        if (!popupRef.current) {
+          setStep("input");
+        }
+      } else if (!isLocalhost || provider === "codex" || provider === "xai" || provider === "chatgpt") {
         // Non-localhost or proxy failed: manual input mode
         setStep("input");
         window.open(data.authUrl, "_blank");
@@ -538,9 +580,11 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
       ? "codex"
       : authData?.xaiServerSide
         ? "xai"
-        : authData?.proxyProvider
-          ? authData.proxyProvider
-          : null;
+        : authData?.chatgptServerSide
+          ? "chatgpt"
+          : authData?.proxyProvider
+            ? authData.proxyProvider
+            : null;
     if (!pollProvider || !authData?.state) return;
     if (callbackProcessedRef.current) return;
     let cancelled = false;
@@ -687,6 +731,38 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
       }
 
       const input = callbackUrl.trim();
+
+      // ChatGPT (SIWC): the callback carries the issued client_id the token
+      // exchange must reuse; the server-side proxy normally consumes this.
+      if (provider === "chatgpt" && input.includes("://")) {
+        const callback = new URL(input);
+        const callbackError = callback.searchParams.get("error");
+        if (callbackError) {
+          throw new Error(callback.searchParams.get("error_description") || callbackError);
+        }
+        const code = callback.searchParams.get("code") || "";
+        if (!code) throw new Error("No authorization code found in URL");
+        const res = await fetch("/api/oauth/chatgpt/exchange", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            code,
+            state: callback.searchParams.get("state") || authData?.state,
+            redirectUri: authData?.redirectUri,
+            codeVerifier: authData?.codeVerifier,
+            meta: {
+              clientId: callback.searchParams.get("client_id") || undefined,
+              nonce: authData?.nonce,
+            },
+            ...(reconnectConnectionId ? { reconnectConnectionId } : {}),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+        setStep("success");
+        onSuccessRef.current?.();
+        return;
+      }
 
       // Trae/Windsurf/Zed proxy flow fallback (popup blocked): paste the full callback URL
       if (PROXY_OAUTH_PROVIDERS.has(provider) && input) {

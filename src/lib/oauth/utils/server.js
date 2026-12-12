@@ -1,6 +1,7 @@
 import http from "http";
 import { URL } from "url";
 import { CODEX_CONFIG, TRAE_CONFIG, WINDSURF_CONFIG, ZED_HOSTED_CONFIG } from "../constants/oauth.js";
+import { CHATGPT_FIXED_PORT } from "open-sse/config/chatgpt.js";
 
 // Loopback origin guard for local callback proxies.
 // Legit OAuth redirects are top-level navigations (no `Origin` header); a cross-site
@@ -1152,3 +1153,201 @@ export function stopGoogleAiPlanProxy() {
   googleAiPlanProxyPort = null;
 }
 
+
+// ───────────────────────────────────────────────────────────────────────────
+// ChatGPT (SIWC) fixed-port proxy on 127.0.0.1:1456
+// The authorize redirect must be a loopback /auth/callback, and the token
+// exchange needs the client_id ChatGPT issues in that redirect.
+// ───────────────────────────────────────────────────────────────────────────
+
+let chatgptProxyServer = null;
+let chatgptProxyTimeout = null;
+const CHATGPT_PROXY_TIMEOUT_MS = 300000; // 5 minutes
+const CHATGPT_PROXY_PORT = CHATGPT_FIXED_PORT;
+const chatgptPendingExchanges = new Map();
+
+// OpenAI issues this host's ChatGPT client id (oaiapp_…) only on the callback.
+// A failed code exchange must not lose it: the next sign-in has to reuse the
+// registration instead of starting another dynamic one.
+const CHATGPT_CLIENT_ID_RE = /^oaiapp_[A-Za-z0-9_-]+$/;
+let chatgptIssuedClientId = "";
+
+export function rememberChatGptClientId(clientId) {
+  if (typeof clientId === "string" && CHATGPT_CLIENT_ID_RE.test(clientId)) chatgptIssuedClientId = clientId;
+  return chatgptIssuedClientId;
+}
+
+export function getChatGptClientId() {
+  return chatgptIssuedClientId;
+}
+
+export function registerChatGptSession({ state, codeVerifier, redirectUri, nonce, reconnectConnectionId }) {
+  if (!state || !codeVerifier || !redirectUri || !nonce) return false;
+  const cutoff = Date.now() - CHATGPT_PROXY_TIMEOUT_MS;
+  for (const [key, entry] of chatgptPendingExchanges) {
+    if (entry.createdAt < cutoff) chatgptPendingExchanges.delete(key);
+  }
+  chatgptPendingExchanges.set(state, {
+    codeVerifier,
+    redirectUri,
+    nonce,
+    reconnectConnectionId: reconnectConnectionId || null,
+    status: "pending",
+    createdAt: Date.now(),
+  });
+  // A reused listener keeps the original deadline; restart it for this attempt.
+  if (chatgptProxyServer && chatgptProxyTimeout) {
+    clearTimeout(chatgptProxyTimeout);
+    chatgptProxyTimeout = setTimeout(() => stopChatGptProxy(), CHATGPT_PROXY_TIMEOUT_MS);
+  }
+  return true;
+}
+
+export function getChatGptSessionStatus(state) {
+  return chatgptPendingExchanges.get(state) || null;
+}
+
+export function clearChatGptSession(state) {
+  chatgptPendingExchanges.delete(state);
+}
+
+export function stopChatGptProxy() {
+  if (chatgptProxyTimeout) {
+    clearTimeout(chatgptProxyTimeout);
+    chatgptProxyTimeout = null;
+  }
+  if (chatgptProxyServer) {
+    chatgptProxyServer.close();
+    chatgptProxyServer = null;
+  }
+}
+
+export function startChatGptProxy() {
+  return new Promise((resolve) => {
+    if (chatgptProxyServer) {
+      resolve({ success: true });
+      return;
+    }
+
+    const server = http.createServer(async (req, res) => {
+      const url = new URL(req.url, "http://localhost");
+      if (url.pathname !== "/auth/callback" && url.pathname !== "/callback") {
+        res.writeHead(404);
+        res.end("Not found");
+        return;
+      }
+
+      const code = url.searchParams.get("code");
+      const state = url.searchParams.get("state");
+      // A returning sign-in may omit the issued id; fall back to this host's registration.
+      const clientId = url.searchParams.get("client_id") || getChatGptClientId();
+      const errorParam = url.searchParams.get("error");
+      const session = state ? chatgptPendingExchanges.get(state) : null;
+
+      // Keep the issued registration even if this exchange fails.
+      if (clientId) rememberChatGptClientId(clientId);
+
+      if (!session) {
+        res.writeHead(400, { "Content-Type": "text/html; charset=utf-8" });
+        res.end(renderCodexResultPage(false, "This sign-in expired or was not started here. Start again."));
+        return;
+      }
+
+      let keepListening = false;
+      try {
+        if (errorParam) throw new Error(url.searchParams.get("error_description") || errorParam);
+        if (!code) throw new Error("No authorization code received");
+
+        const { exchangeTokens } = await import("../providers.js");
+        const { createProviderConnection, getProviderConnectionById, updateProviderConnection } = await import("@/models");
+
+        const tokenData = await exchangeTokens(
+          "chatgpt",
+          code,
+          session.redirectUri,
+          session.codeVerifier,
+          state,
+          { clientId, nonce: session.nonce }
+        );
+        const expiresAt = tokenData.expiresIn
+          ? new Date(Date.now() + tokenData.expiresIn * 1000).toISOString()
+          : null;
+        const testStatus = tokenData.isActive === false ? "unavailable" : "active";
+
+        // Reconnect updates the existing row so its id/name/priority survive.
+        let connection = null;
+        if (session.reconnectConnectionId) {
+          const existing = await getProviderConnectionById(session.reconnectConnectionId);
+          if (existing?.provider === "chatgpt") {
+            // Drop empty values so a sign-in without an email does not blank the stored one.
+            const fresh = Object.fromEntries(Object.entries(tokenData).filter(([, value]) => value != null));
+            connection = await updateProviderConnection(existing.id, {
+              ...fresh,
+              expiresAt,
+              testStatus,
+              providerSpecificData: {
+                ...(existing.providerSpecificData || {}),
+                ...(tokenData.providerSpecificData || {}),
+              },
+            });
+          }
+        }
+        if (!connection) {
+          connection = await createProviderConnection({
+            provider: "chatgpt",
+            authType: "oauth",
+            ...tokenData,
+            expiresAt,
+            testStatus,
+          });
+        }
+
+        session.status = "done";
+        session.connectionId = connection.id;
+        session.email = connection.email;
+        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+        res.end(renderCodexResultPage(true, "You can close this window."));
+      } catch (err) {
+        // A one-time code can expire or be spent after the registration
+        // succeeded. OpenAI's own SDK repeats the authorization once with the
+        // issued client id, so send the browser into a fresh attempt instead of
+        // failing outright.
+        if (err?.code === "invalid_grant" && !session.retried && clientId) {
+          try {
+            const { generateAuthData } = await import("../providers.js");
+            const next = await generateAuthData("chatgpt", session.redirectUri, { clientId });
+            // Keep the original state so the modal keeps polling the attempt it
+            // started; only the verifier and nonce are renewed.
+            const authUrl = new URL(next.authUrl);
+            authUrl.searchParams.set("state", state);
+            session.codeVerifier = next.codeVerifier;
+            session.nonce = next.nonce;
+            session.retried = true;
+            keepListening = true;
+            res.writeHead(302, { Location: authUrl.toString() });
+            res.end();
+            return;
+          } catch {
+            // The retry could not be prepared; surface the original failure.
+          }
+        }
+        session.status = "error";
+        session.error = err.message;
+        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+        res.end(renderCodexResultPage(false, err.message));
+      } finally {
+        if (!keepListening) stopChatGptProxy();
+      }
+    });
+
+    server.listen(CHATGPT_PROXY_PORT, "127.0.0.1", () => {
+      chatgptProxyServer = server;
+      chatgptProxyTimeout = setTimeout(() => stopChatGptProxy(), CHATGPT_PROXY_TIMEOUT_MS);
+      resolve({ success: true, callbackUrl: `http://127.0.0.1:${CHATGPT_PROXY_PORT}/auth/callback` });
+    });
+
+    server.on("error", (err) => {
+      resolve({ success: false, reason: err.code === "EADDRINUSE" ? "port_busy" : err.message });
+    });
+  });
+}
