@@ -119,7 +119,7 @@ cache prefix every time.
   how it answers history — run `node scripts/fork/check-claude-cli-ack-replay.mjs` with
   `CLI_CLAUDE_BIN` pointing at the image's binary. It needs no account.
 - Run that check whenever `CLAUDE_CODE_VERSION` moves. It passes on 2.1.330 (Linux, the
-  image's version when this was written) and 2.1.333 (Windows). On Node 20.18 give it
+  image's version when this was written), 2.1.333 and 2.1.346 (Windows, 33/33). On Node 20.18 give it
   `NODE_OPTIONS=--experimental-detect-module`.
 - `--session-id` is passed next to `--no-session-persistence`, one id per conversation, so
   nothing is stored; it keeps the environment message stable if the account has feature flags on.
