@@ -9,6 +9,8 @@ export const OPENAI_BLOCK = {
   AUDIO_URL: "audio_url",
   FILE: "file",
   FUNCTION: "function",
+  WEB_SEARCH: "web_search",
+  WEB_SEARCH_PREVIEW: "web_search_preview",
 };
 
 // CommandCode native content blocks.

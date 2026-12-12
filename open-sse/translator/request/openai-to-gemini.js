@@ -20,7 +20,7 @@ import {
 } from "../formats/gemini.js";
 import { deriveSessionId, toNumericSessionId } from "../../utils/sessionManager.js";
 import { ROLE, GEMINI_ROLE, OPENAI_BLOCK, CLAUDE_BLOCK } from "../schema/index.js";
-import { isGemini4Model } from "../../providers/capabilities.js";
+import { isGemini4Model, supportsGeminiToolCombination } from "../../providers/capabilities.js";
 
 // Sanitize function names for Gemini API.
 // Gemini requires: starts with [a-zA-Z_], followed by [a-zA-Z0-9_.:\-], max 64 chars.
@@ -311,8 +311,22 @@ function openaiToGeminiBase(model, body, stream, signature = DEFAULT_THINKING_AG
 }
 
 // OpenAI -> Gemini (standard API)
-export function openaiToGeminiRequest(model, body, stream, credentials = null) {
-  return openaiToGeminiBase(model, body, stream, DEFAULT_THINKING_AG_SIGNATURE, credentials?._clientSessionId);
+export function openaiToGeminiRequest(model, body, stream, credentials = null, { allowToolCombination = true } = {}) {
+  const result = openaiToGeminiBase(model, body, stream, DEFAULT_THINKING_AG_SIGNATURE, credentials?._clientSessionId);
+  const searchRequested = body.tool_choice !== "none" && (
+    (body.web_search_options != null && typeof body.web_search_options === "object") ||
+    (Array.isArray(body.tools) && body.tools.some((tool) => (
+      tool?.type === OPENAI_BLOCK.WEB_SEARCH || tool?.type === OPENAI_BLOCK.WEB_SEARCH_PREVIEW
+    )))
+  );
+  if (searchRequested) {
+    const hasFunctions = Boolean(result.tools?.length);
+    if (!hasFunctions || (allowToolCombination && supportsGeminiToolCombination(model))) {
+      result.tools = [...(result.tools || []), { googleSearch: {} }];
+      if (hasFunctions) result.toolConfig = { includeServerSideToolInvocations: true };
+    }
+  }
+  return result;
 }
 
 // OpenAI -> Gemini CLI (Cloud Code Assist)

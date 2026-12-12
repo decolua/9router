@@ -35,7 +35,8 @@ function postProcessForVertex(body) {
 }
 
 export function openaiToVertexRequest(model, body, stream, credentials) {
-  const gemini = openaiToGeminiRequest(model, body, stream, credentials);
+  // Vertex GenerateContent does not support combining search and function tools.
+  const gemini = openaiToGeminiRequest(model, body, stream, credentials, { allowToolCombination: false });
   return postProcessForVertex(gemini);
 }
 
