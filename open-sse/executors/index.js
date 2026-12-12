@@ -8,6 +8,7 @@ import { IFlowExecutor } from "./iflow.js";
 import { QoderExecutor } from "./qoder.js";
 import { KiroExecutor } from "./kiro.js";
 import { KimchiExecutor } from "./kimchi.js";
+import { KimiExecutor } from "./kimi.js";
 import { CodexExecutor } from "./codex.js";
 import { ChatGptExecutor } from "./chatgpt.js";
 import { CursorExecutor } from "./cursor.js";
@@ -52,6 +53,7 @@ const executors = {
   "qoder-cn": new QoderExecutor("qoder-cn"),
   kiro: new KiroExecutor(),
   kimchi: new KimchiExecutor(),
+  kimi: new KimiExecutor(),
   codex: new CodexExecutor(),
   chatgpt: new ChatGptExecutor(),
   cursor: new CursorExecutor(),
@@ -120,6 +122,7 @@ export { IFlowExecutor } from "./iflow.js";
 export { QoderExecutor } from "./qoder.js";
 export { KiroExecutor } from "./kiro.js";
 export { KimchiExecutor } from "./kimchi.js";
+export { KimiExecutor } from "./kimi.js";
 export { CodexExecutor } from "./codex.js";
 export { ChatGptExecutor } from "./chatgpt.js";
 export { CursorExecutor } from "./cursor.js";
