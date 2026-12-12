@@ -19,7 +19,6 @@ import { resolveCommandCodeModels } from "open-sse/services/commandcodeModels.js
 import { resolveMiniMaxModels } from "open-sse/services/minimaxModels.js";
 import { getCapabilitiesForModel } from "open-sse/providers/capabilities.js";
 import { getThinkingLevels } from "open-sse/providers/thinkingLevels.js";
-import { WORKBUDDY_CLIENT_HEADERS } from "open-sse/config/workbuddy.js";
 import codexProvider from "open-sse/providers/registry/codex.js";
 
 /**
@@ -132,35 +131,6 @@ const getStaticProviderModels = (providerId) =>
     id: model.id,
     name: model.name || model.id,
   }));
-
-// WorkBuddy publishes no /models route; its authenticated /v3/config carries
-// the account's catalog under `data.models` (array or id-keyed object).
-const MEDIA_ONLY_TAGS = new Set(["text-to-image", "image-to-image", "text-to-video", "image-to-video"]);
-
-const isMediaOnlyModel = (item) => {
-  const tags = item?.tags;
-  if (!Array.isArray(tags) || tags.length === 0) return false;
-  return tags.every((tag) => typeof tag === "string" && MEDIA_ONLY_TAGS.has(tag));
-};
-
-const normalizeWorkbuddyModels = (data) => {
-  const inner = data?.data && typeof data.data === "object" ? data.data : {};
-  const payload = inner.models ?? data?.models;
-  const items = Array.isArray(payload)
-    ? payload
-    : payload && typeof payload === "object"
-      ? Object.entries(payload).map(([id, value]) => ({ id, ...(value || {}) }))
-      : [];
-
-  return items
-    .filter((item) => item && typeof item === "object" && !isMediaOnlyModel(item))
-    .map((item) => {
-      const id = item.id || item.model;
-      if (!id) return null;
-      return { id, name: item.name || item.displayName || id };
-    })
-    .filter(Boolean);
-};
 
 // Generic custom resolver for OAuth providers that need refresh-on-401 + token persist.
 // Receives a `fetchFn(token)` and returns parsed models or throws.
@@ -290,15 +260,6 @@ const PROVIDER_MODELS_CONFIG = {
       parseFn: parseCodexModels,
       errorLabel: "Failed to fetch Codex models"
     })
-  },
-  workbuddy: {
-    // The official CLI's authenticated config carries the live roster.
-    url: "https://www.workbuddy.ai/v3/config",
-    method: "GET",
-    headers: { "Content-Type": "application/json", ...WORKBUDDY_CLIENT_HEADERS },
-    authHeader: "Authorization",
-    authPrefix: "Bearer ",
-    parseResponse: normalizeWorkbuddyModels,
   },
   antigravity: {    // Live per-account catalog. fetchAvailableModels returns an object map
     // { models: { "<id>": { displayName, maxTokens, ... } } }.

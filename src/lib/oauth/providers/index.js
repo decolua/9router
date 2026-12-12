@@ -7,7 +7,6 @@ import { extractCodexAccountInfo, fetchKiroProfileArn } from "../providerHelpers
 import claude from "./claude.js";
 import codex from "./codex.js";
 import chatgpt from "./chatgpt.js";
-import workbuddy from "./workbuddy.js";
 import xai from "./xai.js";
 import grokCli from "./grok-cli.js";
 import muse from "./muse.js";
@@ -43,7 +42,6 @@ const PROVIDERS = {
   claude,
   codex,
   chatgpt,
-  workbuddy,
   xai,
   "grok-cli": grokCli,
   muse,

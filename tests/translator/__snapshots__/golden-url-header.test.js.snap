@@ -1853,55 +1853,6 @@ exports[`GOLDEN buildHeaders (default executor providers) > volcengine-ark → h
 }
 `;
 
-exports[`GOLDEN buildHeaders (default executor providers) > workbuddy → headers (apiKey / oauth) 1`] = `
-{
-  "apiKey": {
-    "Accept": "text/event-stream",
-    "Authorization": "Bearer <TOK>",
-    "Content-Type": "application/json",
-    "User-Agent": "WorkBuddy/5.5.6",
-    "X-Agent-Intent": "craft",
-    "X-Agent-Purpose": "conversation",
-    "X-Agent-Type": "main",
-    "X-Domain": "www.workbuddy.ai",
-    "X-IDE-Name": "WorkBuddy",
-    "X-IDE-Type": "WorkBuddy",
-    "X-IDE-Version": "5.5.6",
-    "X-Product": "SaaS",
-    "X-Requested-With": "XMLHttpRequest",
-  },
-  "nonStream": {
-    "Authorization": "Bearer <TOK>",
-    "Content-Type": "application/json",
-    "User-Agent": "WorkBuddy/5.5.6",
-    "X-Agent-Intent": "craft",
-    "X-Agent-Purpose": "conversation",
-    "X-Agent-Type": "main",
-    "X-Domain": "www.workbuddy.ai",
-    "X-IDE-Name": "WorkBuddy",
-    "X-IDE-Type": "WorkBuddy",
-    "X-IDE-Version": "5.5.6",
-    "X-Product": "SaaS",
-    "X-Requested-With": "XMLHttpRequest",
-  },
-  "oauth": {
-    "Accept": "text/event-stream",
-    "Authorization": "Bearer <TOK>",
-    "Content-Type": "application/json",
-    "User-Agent": "WorkBuddy/5.5.6",
-    "X-Agent-Intent": "craft",
-    "X-Agent-Purpose": "conversation",
-    "X-Agent-Type": "main",
-    "X-Domain": "www.workbuddy.ai",
-    "X-IDE-Name": "WorkBuddy",
-    "X-IDE-Type": "WorkBuddy",
-    "X-IDE-Version": "5.5.6",
-    "X-Product": "SaaS",
-    "X-Requested-With": "XMLHttpRequest",
-  },
-}
-`;
-
 exports[`GOLDEN buildHeaders (default executor providers) > xai → headers (apiKey / oauth) 1`] = `
 {
   "apiKey": {
@@ -2561,13 +2512,6 @@ exports[`GOLDEN buildUrl (default executor providers) > volcengine-ark → url (
 {
   "nonStream": "https://ark.cn-beijing.volces.com/api/coding/v3/chat/completions",
   "stream": "https://ark.cn-beijing.volces.com/api/coding/v3/chat/completions",
-}
-`;
-
-exports[`GOLDEN buildUrl (default executor providers) > workbuddy → url (stream + non-stream) 1`] = `
-{
-  "nonStream": "https://www.workbuddy.ai/v2/chat/completions",
-  "stream": "https://www.workbuddy.ai/v2/chat/completions",
 }
 `;
 

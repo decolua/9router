@@ -10,7 +10,6 @@ import { KiroExecutor } from "./kiro.js";
 import { KimchiExecutor } from "./kimchi.js";
 import { CodexExecutor } from "./codex.js";
 import { ChatGptExecutor } from "./chatgpt.js";
-import { WorkBuddyExecutor } from "./workbuddy.js";
 import { CursorExecutor } from "./cursor.js";
 import { VertexExecutor } from "./vertex.js";
 import { OpenCodeExecutor } from "./opencode.js";
@@ -55,7 +54,6 @@ const executors = {
   kimchi: new KimchiExecutor(),
   codex: new CodexExecutor(),
   chatgpt: new ChatGptExecutor(),
-  workbuddy: new WorkBuddyExecutor(),
   cursor: new CursorExecutor(),
   cu: new CursorExecutor(), // Alias for cursor
   vertex: new VertexExecutor("vertex"),
@@ -124,7 +122,6 @@ export { KiroExecutor } from "./kiro.js";
 export { KimchiExecutor } from "./kimchi.js";
 export { CodexExecutor } from "./codex.js";
 export { ChatGptExecutor } from "./chatgpt.js";
-export { WorkBuddyExecutor } from "./workbuddy.js";
 export { CursorExecutor } from "./cursor.js";
 export { VertexExecutor } from "./vertex.js";
 export { DefaultExecutor } from "./default.js";

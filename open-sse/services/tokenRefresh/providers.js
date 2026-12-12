@@ -990,38 +990,3 @@ export async function refreshChatgptToken(credentials, log) {
   }
 }
 
-// WorkBuddy (Tencent): the refresh token rides the X-Refresh-Token header.
-export async function refreshWorkbuddyToken(refreshToken, log) {
-  if (!refreshToken) return null;
-  try {
-    const { WORKBUDDY_CLIENT_HEADERS, WORKBUDDY_REFRESH_URL } = await import("../../config/workbuddy.js");
-    const response = await fetch(WORKBUDDY_REFRESH_URL, {
-      method: "POST",
-      headers: {
-        ...WORKBUDDY_CLIENT_HEADERS,
-        "Content-Type": "application/json",
-        Accept: "application/json",
-        "X-Refresh-Token": refreshToken,
-      },
-      body: "{}",
-    });
-    if (!response.ok) {
-      await response.text();
-      log?.warn?.("TOKEN_REFRESH", `WorkBuddy refresh failed (${response.status})`);
-      return null;
-    }
-    const data = await response.json();
-    if (data?.code !== 0 || !data?.data?.accessToken) {
-      log?.warn?.("TOKEN_REFRESH", "WorkBuddy refresh returned no token", { code: data?.code });
-      return null;
-    }
-    return {
-      accessToken: data.data.accessToken,
-      refreshToken: data.data.refreshToken || refreshToken,
-      expiresIn: data.data.expiresIn,
-    };
-  } catch (error) {
-    log?.warn?.("TOKEN_REFRESH", `WorkBuddy refresh error: ${error?.message || error}`);
-    return null;
-  }
-}

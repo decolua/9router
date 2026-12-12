@@ -305,7 +305,6 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
         "nous",
         "opencode-go",
         "opencode-zen",
-        "workbuddy",
         "opendesign-go",
       ];
       if (deviceCodeProviders.includes(provider)) {
