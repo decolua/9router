@@ -1,7 +1,9 @@
 import crypto from "crypto";
 import { BaseExecutor } from "./base.js";
 import { PROVIDERS } from "../config/providers.js";
-import { OAUTH_ENDPOINTS, ANTIGRAVITY_HEADERS, AG_DEFAULT_TOOLS, AG_TOOL_SUFFIX, ANTIGRAVITY_PROMPT_REWRITES, ANTIGRAVITY_DEFAULT_SYSTEM } from "../config/appConstants.js";
+import { getAntigravityIdeUserAgent, refreshAntigravityIdeVersionInBackground } from "../services/antigravityVersion.js";
+import { extractVerificationUrl, isAntigravityVerificationRequired, redactVerificationUrls, VERIFICATION_COOLDOWN_MS } from "../services/antigravityVerification.js";
+import { OAUTH_ENDPOINTS, AG_DEFAULT_TOOLS, AG_TOOL_SUFFIX, ANTIGRAVITY_PROMPT_REWRITES, ANTIGRAVITY_DEFAULT_SYSTEM } from "../config/appConstants.js";
 import { GEMINI_ROLE } from "../translator/schema/roles.js";
 import { HTTP_STATUS, STREAM_FIRST_CHUNK_TIMEOUT_MS } from "../config/runtimeConfig.js";
 import { resolveSessionId, toNumericSessionId } from "../utils/sessionManager.js";
@@ -462,6 +464,21 @@ export class AntigravityExecutor extends BaseExecutor {
         }
       } catch { /* fall through to default */ }
     }
+    // 403 VALIDATION_REQUIRED / RESTRICTED_AGE is a recoverable account-state prompt, not a
+    // ban: keep Google's verification link for the dashboard and park the whole connection
+    // for 24h so it is not retried into the same 403. The link carries a continuation token,
+    // so it travels as a field and is masked in the message.
+    if (response.status === 403 && isAntigravityVerificationRequired(bodyText)) {
+      let message = bodyText;
+      try { message = JSON.parse(bodyText)?.error?.message || bodyText; } catch { /* keep raw text */ }
+      return {
+        status: response.status,
+        message: redactVerificationUrls(String(message)),
+        resetsAtMs: Date.now() + VERIFICATION_COOLDOWN_MS,
+        verificationRequired: true,
+        verificationUrl: extractVerificationUrl(bodyText),
+      };
+    }
     return super.parseError(response, bodyText);
   }
 
@@ -477,15 +494,16 @@ export class AntigravityExecutor extends BaseExecutor {
   // sessionId comes from transformRequest output; base.execute runs transformRequest before
   // buildHeaders, so we read it from instance state cached there (fallback: explicit arg).
   buildHeaders(credentials, stream = true, sessionId = null) {
-    const headers = {
+    // The live hub does not set Accept (the stream is selected by ?alt=sse) and advertises gzip
+    // only; Authorization goes last, as on the native wire. The version follows Google's
+    // release feed, refreshed in the background so this stays synchronous.
+    refreshAntigravityIdeVersionInBackground();
+    return {
       "Content-Type": "application/json",
+      "User-Agent": getAntigravityIdeUserAgent(),
+      "Accept-Encoding": "gzip",
       "Authorization": `Bearer ${credentials.accessToken}`,
-      "User-Agent": this.config.headers?.["User-Agent"] || ANTIGRAVITY_HEADERS["User-Agent"],
     };
-    // This override returns early, so it must re-add what BaseExecutor.buildHeaders adds:
-    // every streaming Antigravity call used to go out without Accept: text/event-stream.
-    if (stream) headers["Accept"] = "text/event-stream";
-    return headers;
   }
 
   transformRequest(model, body, stream, credentials) {

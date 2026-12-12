@@ -1,4 +1,5 @@
 import { getProviderConnectionById, updateProviderConnection } from "@/lib/localDb";
+import { withoutVerificationState } from "@/sse/services/antigravityVerification";
 import { resolveConnectionProxyConfig } from "@/lib/network/connectionProxy";
 import { testProxyUrl } from "@/lib/network/proxyTest";
 import { isOpenAICompatibleProvider, isAnthropicCompatibleProvider, AI_PROVIDERS } from "@/shared/constants/providers";
@@ -1084,6 +1085,14 @@ export async function testSingleConnection(id) {
         ...(connection.providerSpecificData || {}),
         ...result.newTokens.providerSpecificData,
       };
+    }
+  }
+
+  // A passing test means the operator re-verified the account: drop the stale challenge link.
+  if (result.valid && connection.provider === "antigravity" && !updateData.providerSpecificData) {
+    const cleared = withoutVerificationState(connection.providerSpecificData);
+    if (Object.keys(cleared).length !== Object.keys(connection.providerSpecificData || {}).length) {
+      updateData.providerSpecificData = cleared;
     }
   }
 

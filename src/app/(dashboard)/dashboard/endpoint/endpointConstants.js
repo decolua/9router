@@ -30,3 +30,9 @@ export const PONYTAIL_LEVELS = [
   { id: "full", label: "Full", desc: "Ladder enforced: stdlib/native first" },
   { id: "ultra", label: "Ultra", desc: "YAGNI extremist, deletion first" },
 ];
+
+export const ANTISLOP_UI_LEVELS = [
+  { id: "lite", label: "Lite", desc: "Purpose test + no gradient wash / template layouts" },
+  { id: "full", label: "Full", desc: "Adds palette, radius, glass/glow and shadow limits" },
+  { id: "ultra", label: "Ultra", desc: "Compact rule list, strictest limits" },
+];

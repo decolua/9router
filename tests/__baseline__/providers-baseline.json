@@ -29,7 +29,7 @@
     ],
     "format": "antigravity",
     "headers": {
-      "User-Agent": "antigravity/hub/2.33.0 darwin/arm64"
+      "User-Agent": "antigravity/hub/2.38.0 (aidev_client; os_type=darwin; arch=arm64; cl=1036773067)"
     },
     "retry": {
       "429": {
@@ -40,6 +40,9 @@
       },
       "503": {
         "attempts": 3
+      },
+      "504": {
+        "attempts": 0
       }
     },
     "usage": {
@@ -91,14 +94,13 @@
     "urlSuffix": "?beta=true",
     "headers": {
       "Anthropic-Version": "2023-06-01",
-      "Anthropic-Beta": "claude-code-20250219,oauth-2025-04-20,interleaved-thinking-2025-05-14,context-management-2025-06-27,prompt-caching-scope-2026-01-05,advanced-tool-use-2025-11-20,effort-2025-11-24,structured-outputs-2025-12-15,fast-mode-2026-02-01,redact-thinking-2026-02-12,token-efficient-tools-2026-03-28",
+      "Anthropic-Beta": "claude-code-20250219,interleaved-thinking-2025-05-14,context-management-2025-06-27,per-turn-control-2026-07-01,mid-conversation-tool-changes-2026-07-01,inline-tools-2026-09-15,advisor-tool-2026-03-01,thinking-token-count-2026-05-13,advanced-tool-use-2025-11-20,effort-2025-11-24",
       "Anthropic-Dangerous-Direct-Browser-Access": "true",
-      "User-Agent": "claude-cli/2.1.322 (external, sdk-cli)",
+      "User-Agent": "claude-cli/2.1.337 (external, cli)",
       "X-App": "cli",
-      "X-Stainless-Helper-Method": "stream",
       "X-Stainless-Retry-Count": "0",
-      "X-Stainless-Runtime-Version": "v24.14.0",
-      "X-Stainless-Package-Version": "0.80.0",
+      "X-Stainless-Runtime-Version": "v26.12.1",
+      "X-Stainless-Package-Version": "0.128.0",
       "X-Stainless-Runtime": "node",
       "X-Stainless-Lang": "js",
       "X-Stainless-Arch": "arm64",
@@ -107,6 +109,12 @@
     },
     "quirks": {
       "cloakToolsOnOAuth": true
+    },
+    "retry": {
+      "502": {
+        "attempts": 1,
+        "delayMs": 0
+      }
     },
     "auth": {
       "apiKey": {
@@ -1313,11 +1321,6 @@
     "format": "openai",
     "authType": "cookie"
   },
-  "chatgpt-web": {
-    "baseUrl": "https://chatgpt.com",
-    "format": "openai",
-    "authType": "cookie"
-  },
   "uc-web": {
     "baseUrl": "https://internal.chatuncensored.ai",
     "format": "openai",
@@ -1464,8 +1467,10 @@
         "auth": {
           "combined": true,
           "header": "x-api-key",
-          "scheme": "raw"
-        }
+          "scheme": "raw",
+          "anthropicVersion": true
+        },
+        "thinkingFormat": "claude-adaptive"
       },
       {
         "format": "openai-responses",
@@ -1505,5 +1510,10 @@
     "clientId": "680186431664-n77kagmc2shlutibutg718vdv027dpl1.apps.googleusercontent.com",
     "clientSecret": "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",
     "tokenUrl": "https://oauth2.googleapis.com/token"
+  },
+  "claude-cli": {
+    "baseUrl": "claude-cli://stdio",
+    "format": "openai",
+    "forceStream": true
   }
 }

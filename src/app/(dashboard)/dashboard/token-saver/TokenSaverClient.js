@@ -8,6 +8,7 @@ import {
   WENYAN_LOCALES,
   CAVEMAN_LEVELS,
   PONYTAIL_LEVELS,
+  ANTISLOP_UI_LEVELS,
 } from "../endpoint/endpointConstants";
 
 export default function TokenSaverClient() {
@@ -45,6 +46,9 @@ export default function TokenSaverClient() {
   const [cavemanLevel, setCavemanLevel] = useState("full");
   const [ponytailEnabled, setPonytailEnabled] = useState(false);
   const [ponytailLevel, setPonytailLevel] = useState("full");
+  const [antislopUiEnabled, setAntislopUiEnabled] = useState(false);
+  const [antislopUiLevel, setAntislopUiLevel] = useState("lite");
+  const [liteCleanupEnabled, setLiteCleanupEnabled] = useState(false);
   const [customPromptEnabled, setCustomPromptEnabled] = useState(false);
   const [customPrompt, setCustomPrompt] = useState("");
   const [reaAllowEnabled, setReaAllowEnabled] = useState(false);
@@ -357,6 +361,21 @@ export default function TokenSaverClient() {
     patchSetting({ ponytailLevel: level });
   };
 
+  const handleAntislopUiEnabled = (value) => {
+    setAntislopUiEnabled(value);
+    patchSetting({ antislopUiEnabled: value });
+  };
+
+  const handleAntislopUiLevel = (level) => {
+    setAntislopUiLevel(level);
+    patchSetting({ antislopUiLevel: level });
+  };
+
+  const handleLiteCleanupEnabled = (value) => {
+    setLiteCleanupEnabled(value);
+    patchSetting({ liteCleanupEnabled: value });
+  };
+
   const handleCustomPromptEnabled = (value) => {
     setCustomPromptEnabled(value);
     patchSetting({ customPromptEnabled: value });
@@ -447,6 +466,9 @@ export default function TokenSaverClient() {
           setCavemanLevel(data.cavemanLevel || "full");
           setPonytailEnabled(!!data.ponytailEnabled);
           setPonytailLevel(data.ponytailLevel || "full");
+          setAntislopUiEnabled(!!data.antislopUiEnabled);
+          setAntislopUiLevel(data.antislopUiLevel || "lite");
+          setLiteCleanupEnabled(!!data.liteCleanupEnabled);
           setCustomPromptEnabled(!!data.customPromptEnabled);
           setCustomPrompt(data.customPrompt || "");
           setReaAllowEnabled(!!data.reaAllowEnabled);
@@ -764,6 +786,60 @@ export default function TokenSaverClient() {
               onChange={() => handlePonytailEnabled(!ponytailEnabled)}
             />
           </div>
+        </div>
+        <div className="flex items-center justify-between pt-4 mt-4 border-t border-border gap-4 flex-wrap">
+          <div className="min-w-0 flex-1">
+            <p className="font-medium">Antislop UI filter</p>
+            <p className="text-sm text-text-muted">
+              Every visual element must serve a purpose: no default
+              gradients, template layouts, or controls that do nothing
+            </p>
+          </div>
+          <div className="flex items-center gap-3 shrink-0">
+            {antislopUiEnabled && (
+              <div className="flex flex-col items-end gap-1">
+                <div className="flex items-center gap-1.5">
+                  {ANTISLOP_UI_LEVELS.map((lvl) => (
+                    <button
+                      key={lvl.id}
+                      onClick={() => handleAntislopUiLevel(lvl.id)}
+                      className={`px-3 py-1.5 rounded text-xs font-medium border transition-colors ${
+                        antislopUiLevel === lvl.id
+                          ? "bg-primary text-white border-primary"
+                          : "bg-transparent border-border text-text-muted hover:bg-surface-2"
+                      }`}
+                      title={lvl.desc}
+                    >
+                      {lvl.label}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-xs text-primary">
+                  {
+                    ANTISLOP_UI_LEVELS.find((lvl) => lvl.id === antislopUiLevel)
+                      ?.desc
+                  }
+                </p>
+              </div>
+            )}
+            <Toggle
+              checked={antislopUiEnabled}
+              onChange={() => handleAntislopUiEnabled(!antislopUiEnabled)}
+            />
+          </div>
+        </div>
+        <div className="flex items-center justify-between pt-4 mt-4 border-t border-border gap-4 flex-wrap">
+          <div className="min-w-0 flex-1">
+            <p className="font-medium">Lite cleanup</p>
+            <p className="text-sm text-text-muted">
+              Collapse blank-line runs and trailing spaces in what the client
+              sent. Code blocks, model output and tool calls are left alone
+            </p>
+          </div>
+          <Toggle
+            checked={liteCleanupEnabled}
+            onChange={() => handleLiteCleanupEnabled(!liteCleanupEnabled)}
+          />
         </div>
         <div className="flex items-center justify-between pt-4 mt-4 border-t border-border gap-4 flex-wrap">
           <div className="min-w-0 flex-1">
