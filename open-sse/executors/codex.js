@@ -27,6 +27,13 @@ const CODEX_SSE_HANDSHAKE_EVENT_TYPES = new Set([
   "response.created", "response.in_progress", "response.metadata", "codex.rate_limits", "codex.response.metadata",
 ]);
 const CODEX_SSE_BOOTSTRAP_MAX_EVENTS = 16;
+// While a request waits in Codex's queue it sends `: keep-alive` comments (about every 6s) and
+// `keepalive` data events. These heartbeats carry no output and do not count toward
+// CODEX_SSE_BOOTSTRAP_MAX_EVENTS: counting them released the stream after a ~79s wait, before the
+// overload arrived. The hold is bounded by time instead, kept below the 5-minute request timeout
+// some clients use. Past either limit the stream is released untouched.
+const CODEX_SSE_HEARTBEAT_EVENT_TYPES = new Set(["keepalive"]);
+const CODEX_SSE_BOOTSTRAP_MAX_WAIT_MS = 4 * 60 * 1000;
 const CODEX_SSE_USER_OUTPUT_PATTERNS = [
   "event: response.output_text.delta",
   "event: response.function_call_arguments.delta",
@@ -232,9 +239,9 @@ function codexOverloadPattern(errorBody) {
     || null;
 }
 
-// Classify a buffered frame: comment (no data yet), handshake (no generated output),
-// overload (rotate account), terminal (non-overload failure, forwarded in-stream),
-// or output (commit the stream).
+// Classify a buffered frame: comment (no data yet), heartbeat (queue keepalive event),
+// handshake (no generated output), overload (rotate account), terminal (non-overload failure,
+// forwarded in-stream), or output (commit the stream).
 function classifyCodexBootstrapFrame(frame) {
   const lines = frame.split("\n");
   const dataLines = lines.filter((line) => line.startsWith("data:"));
@@ -254,6 +261,7 @@ function classifyCodexBootstrapFrame(frame) {
     if (matched) return { kind: "overload", matched, message: extractSseErrorMessage(frame, matched) };
     return { kind: "terminal" };
   }
+  if (CODEX_SSE_HEARTBEAT_EVENT_TYPES.has(eventType)) return { kind: "heartbeat" };
   if (CODEX_SSE_HANDSHAKE_EVENT_TYPES.has(eventType)) return { kind: "handshake" };
   return { kind: "output" };
 }
@@ -421,6 +429,7 @@ export class CodexExecutor extends BaseExecutor {
     const bootstrapState = { pending: "" };
     let text = "";
     let bufferedHandshakes = 0;
+    const holdStartedAt = Date.now();
     let matched = null;
     let message = null;
     let accountFallback = false;
@@ -457,9 +466,14 @@ export class CodexExecutor extends BaseExecutor {
               release = true;
               break;
             }
-            if (classified.kind === "comment" || classified.kind === "handshake") {
-              // Bound the uncommitted window; past the limit the stream is released untouched.
-              if (++bufferedHandshakes > CODEX_SSE_BOOTSTRAP_MAX_EVENTS) {
+            if (classified.kind === "comment" || classified.kind === "heartbeat" || classified.kind === "handshake") {
+              // Bound the uncommitted window; past either limit the stream is released untouched.
+              // Queue heartbeats only count against the time limit.
+              if (classified.kind === "handshake" && ++bufferedHandshakes > CODEX_SSE_BOOTSTRAP_MAX_EVENTS) {
+                release = true;
+                break;
+              }
+              if (Date.now() - holdStartedAt > CODEX_SSE_BOOTSTRAP_MAX_WAIT_MS) {
                 release = true;
                 break;
               }
