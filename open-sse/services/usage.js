@@ -87,6 +87,13 @@ const USAGE_HANDLERS = {
   cursor: (c) => getCursorUsage(c.accessToken, c.providerSpecificData, c.proxyOptions),
   // OAuth WorkOS JWT (workos: prefix) or plain ClinePass API key — same usage-limits URL.
   clinepass: (c) => getClinepassUsage(c.accessToken, c.apiKey, c.proxyOptions),
+  // These upstreams publish no quota endpoint for third-party clients.
+  chatgpt: () => ({
+    message: "OpenAI exposes no quota API for Sign in with ChatGPT. Check plan usage at https://chatgpt.com/settings/usage.",
+  }),
+  workbuddy: () => ({
+    message: "WorkBuddy publishes no usage endpoint for third-party clients.",
+  }),
 };
 
 // Qoder intl/CN share one usage path: PATs must be exchanged to a job token
