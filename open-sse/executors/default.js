@@ -348,7 +348,10 @@ export class DefaultExecutor extends BaseExecutor {
       clinepass: () => this.refreshCline(credentials.refreshToken, proxyOptions),
       kimi: () => this.refreshKimi(credentials, proxyOptions),
       "kimi-coding": () => this.refreshKimi(credentials, proxyOptions),
-      kilocode: () => this.refreshKilocode(credentials.refreshToken, proxyOptions)
+      kilocode: () => this.refreshKilocode(credentials.refreshToken, proxyOptions),
+      // Console device grant is JSON, declared by oauth.refresh.encoding
+      "opencode-go": () => this.refreshFromGrant(credentials, proxyOptions),
+      "opencode-zen": () => this.refreshFromGrant(credentials, proxyOptions)
     };
 
     const refresher = refreshers[this.provider];

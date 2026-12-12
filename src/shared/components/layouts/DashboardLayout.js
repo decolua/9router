@@ -9,7 +9,7 @@ import Header from "../Header";
 function getToastStyle(type) {
   if (type === "success") {
     return {
-      wrapper: "border-green-500/30 bg-green-500/10 text-green-600 dark:text-green-400",
+      wrapper: "border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400",
       icon: "check_circle",
     };
   }
@@ -21,7 +21,7 @@ function getToastStyle(type) {
   }
   if (type === "warning") {
     return {
-      wrapper: "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400",
+      wrapper: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400",
       icon: "warning",
     };
   }
@@ -55,15 +55,33 @@ export default function DashboardLayout({ children }) {
     }
   }, []);
 
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    document.documentElement.classList.add("lg-sidebar-open");
+    const handleEscape = (event) => {
+      if (event.key === "Escape") setSidebarOpen(false);
+    };
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.documentElement.classList.remove("lg-sidebar-open");
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [sidebarOpen]);
+
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-bg">
-      <div className="fixed top-4 right-4 z-[80] flex w-[min(92vw,380px)] flex-col gap-2">
+    <div className="flex h-dvh w-full overflow-hidden bg-bg lg-stage lg-app-shell">
+      <div className="lg-ambient" aria-hidden="true">
+        <span className="lg-blob lg-blob-1" />
+        <span className="lg-blob lg-blob-2" />
+        <span className="lg-blob lg-blob-3" />
+      </div>
+      <div className="lg-toast-region fixed z-[80] flex w-[min(92vw,380px)] flex-col gap-2">
         {notifications.map((n) => {
           const style = getToastStyle(n.type);
           return (
             <div
               key={n.id}
-              className={`rounded-lg border px-3 py-2 shadow-lg backdrop-blur-sm ${style.wrapper}`}
+              className={`lg-toast lg-materialize rounded-[18px] border px-3.5 py-2.5 ${style.wrapper}`}
             >
               <div className="flex items-start gap-2">
                 <span className="material-symbols-outlined text-[18px] leading-5">{style.icon}</span>
@@ -89,31 +107,30 @@ export default function DashboardLayout({ children }) {
       {/* Mobile sidebar overlay */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/20 lg:hidden"
+          aria-hidden="true"
+          className="fixed inset-0 z-40 lg-scrim lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
 
       {/* Sidebar - Desktop */}
-      <div className="hidden lg:flex">
+      <div className="hidden lg:flex p-3 pr-0">
         <Sidebar />
       </div>
 
       {/* Sidebar - Mobile */}
       <div
-        className={`fixed inset-y-0 left-0 z-50 transform lg:hidden transition-transform duration-300 ease-in-out ${
-          sidebarOpen ? "translate-x-0" : "-translate-x-full"
+        className={`lg-mobile-sidebar fixed inset-y-0 left-0 z-50 p-3 transform lg:hidden transition-transform duration-500 [transition-timing-function:var(--lg-ease-spring)] ${
+          sidebarOpen ? "translate-x-0" : "-translate-x-[110%]"
         }`}
       >
         <Sidebar onClose={() => setSidebarOpen(false)} />
       </div>
 
       {/* Main content */}
-      <main className="flex flex-col flex-1 h-full min-w-0 relative transition-colors duration-300 isolate">
-        {/* Faint grid background */}
-        <div className="landing-grid absolute inset-0 pointer-events-none -z-10" aria-hidden="true" />
-        <Header key={pathname} onMenuClick={() => setSidebarOpen(true)} />
-        <div className={`flex-1 overflow-y-auto custom-scrollbar ${pathname === "/dashboard/basic-chat" ? "" : "p-6 lg:p-10"} ${pathname === "/dashboard/basic-chat" ? "flex flex-col overflow-hidden" : ""}`}>
+      <main className="flex flex-col flex-1 h-full min-w-0 relative transition-colors duration-300 isolate p-3">
+        <Header onMenuClick={() => setSidebarOpen(true)} />
+        <div className={`lg-scroll-region flex-1 overflow-y-auto custom-scrollbar ${pathname === "/dashboard/basic-chat" ? "" : "px-2 pb-8 pt-4 lg:px-4 lg:pt-5"} ${pathname === "/dashboard/basic-chat" ? "flex flex-col overflow-hidden" : ""}`}>
           <div className={`${pathname === "/dashboard/basic-chat" ? "flex-1 w-full h-full flex flex-col" : "max-w-7xl mx-auto"}`}>{children}</div>
         </div>
       </main>

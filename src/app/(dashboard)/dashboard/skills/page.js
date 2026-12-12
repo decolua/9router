@@ -13,11 +13,13 @@ function CopyButton({ value, label = "Copy link" }) {
   const { copied, copy } = useCopyToClipboard(2000);
   return (
     <button
+      type="button"
       onClick={() => copy(value)}
-      className="px-2 py-1 rounded-md bg-primary text-white text-[11px] font-medium hover:bg-primary/90 transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1"
+      aria-label={`${label}: ${value}`}
+      className="px-2.5 py-1.5 rounded-full border border-border bg-surface-2 text-text-main text-[11px] font-medium hover:bg-surface-3 transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1"
       title={value}
     >
-      <span className="material-symbols-outlined text-[12px]">
+      <span aria-hidden="true" className="material-symbols-outlined text-[12px]">
         {copied ? "check" : "content_copy"}
       </span>
       {copied ? "Copied!" : label}
@@ -29,14 +31,14 @@ function SkillRow({ skill }) {
   const url = getSkillRawUrl(skill.id);
   return (
     <div
-      className={`flex items-start gap-3 p-4 rounded-[14px] border shadow-[var(--shadow-soft)] transition-colors ${
+      className={`lg-surface flex items-start gap-3 p-4 rounded-[14px] border transition-colors ${
         skill.isEntry
           ? "border-brand-500/40 bg-brand-500/5"
-          : "border-border-subtle bg-surface hover:bg-surface-2"
+          : "border-border-subtle hover:bg-surface-2"
       }`}
     >
       <div
-        className={`size-9 rounded-lg flex items-center justify-center shrink-0 ${
+        className={`size-9 rounded-[10px] flex items-center justify-center shrink-0 ${
           skill.isEntry ? "bg-primary text-white" : "bg-primary/10 text-primary"
         }`}
       >

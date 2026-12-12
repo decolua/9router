@@ -12,8 +12,8 @@ export function toProviderConnectionResponse(connection) {
   }
 
   // Credentials that live inside providerSpecificData must never reach the client.
-  const { sessionToken, opendesignControlKey, ...providerSpecificData } = connection.providerSpecificData;
-  if (!usesAwsCredentialForm(connection.provider) && opendesignControlKey === undefined) {
+  const { sessionToken, opendesignControlKey, dpopJwk, ...providerSpecificData } = connection.providerSpecificData;
+  if (!usesAwsCredentialForm(connection.provider) && opendesignControlKey === undefined && dpopJwk === undefined) {
     return safe;
   }
 
