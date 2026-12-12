@@ -66,7 +66,7 @@ export default function ModelAliasSection({ providerStorageAlias, providerId, mo
       <div className="mb-4">
         <h2 className="text-lg font-semibold">Aliases</h2>
         <p className="mt-1 text-sm text-text-muted">
-          A client calls the alias. The request is sent as this provider&apos;s model.
+          A client calls the alias. Use a bare name, or prefix/model-id when the prefix is not a provider. The request is sent as this provider&apos;s model.
         </p>
       </div>
 
@@ -79,7 +79,7 @@ export default function ModelAliasSection({ providerStorageAlias, providerId, mo
             value={alias}
             onChange={(e) => setAlias(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleAdd()}
-            placeholder="short-name"
+            placeholder="prefix/model-id"
             className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
           />
         </div>

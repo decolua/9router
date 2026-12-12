@@ -1,6 +1,17 @@
 import { NextResponse } from "next/server";
 import { getModelAliases, setModelAlias, deleteModelAlias } from "@/models";
 import { validateModelAlias } from "@/shared/utils/modelAlias";
+import REGISTRY from "open-sse/providers/registry/index.js";
+
+function reservedProviderPrefixes() {
+  const prefixes = new Set();
+  for (const entry of REGISTRY) {
+    prefixes.add(entry.id);
+    if (entry.alias) prefixes.add(entry.alias);
+    for (const alias of entry.aliases || []) prefixes.add(alias);
+  }
+  return prefixes;
+}
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +30,7 @@ export async function GET() {
 export async function PUT(request) {
   try {
     const body = await request.json();
-    const parsed = validateModelAlias(body?.alias, body?.model);
+    const parsed = validateModelAlias(body?.alias, body?.model, reservedProviderPrefixes());
     if (parsed.error) {
       return NextResponse.json({ error: parsed.error }, { status: 400 });
     }
