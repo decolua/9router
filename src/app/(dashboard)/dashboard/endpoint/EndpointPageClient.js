@@ -1072,14 +1072,23 @@ const scopedModelPatterns =
   const currentAllowedModels = (target) =>
     parseAllowedModelsList(target === "create" ? newKeyAllowedModels : target === "edit" ? editAllowedModels : "");
 
+  // Functional updates: the modal fires many onSelect calls in one tick
+  // (provider group-header click, "Select all"), and a closure read would give
+  // every call the same stale list, so only the last model would survive.
   const addAllowedModel = (target, modelVal) => {
-    const list = currentAllowedModels(target);
-    if (!modelVal || list.includes(modelVal)) return;
-    setAllowedModelsList(target, [...list, modelVal]);
+    if (!modelVal) return;
+    const setter = target === "create" ? setNewKeyAllowedModels : setEditAllowedModels;
+    setter((prev) => {
+      const list = parseAllowedModelsList(prev);
+      if (list.includes(modelVal)) return prev;
+      return [...list, modelVal].join(", ");
+    });
   };
 
   const removeAllowedModel = (target, modelVal) => {
-    setAllowedModelsList(target, currentAllowedModels(target).filter((m) => m !== modelVal));
+    if (!modelVal) return;
+    const setter = target === "create" ? setNewKeyAllowedModels : setEditAllowedModels;
+    setter((prev) => parseAllowedModelsList(prev).filter((m) => m !== modelVal).join(", ") || "*");
   };
 
   // The picker modal serves whichever form opened it, so it routes by pickerTarget.

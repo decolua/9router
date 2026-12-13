@@ -1,3 +1,12 @@
+# 2026-12-12 · 3 changes
+
+## Fixes
+- **Model picker multi-select**: clicking a provider header (or "Select all") now selects every model of that provider at once; previously only the last model survived, because `addAllowedModel`/`removeAllowedModel` in `src/app/(dashboard)/dashboard/endpoint/EndpointPageClient.js` read the allowlist from the render closure and each call in one tick overwrote the previous one. Both now use functional `setState` so batched calls chain off the latest state.
+- **Factory password no longer leaks through public URLs**: `/api/auth/status` advertises `defaultPassword` only to loopback requests (localhost/127.0.0.1/::1); through a tunnel or LAN host the field is null. The bootstrap hint on the login page keeps working locally, and once a real password is stored the hint disappears as before.
+
+## Chores
+- **Hardened local run**: the dashboard is served through `custom-server.js` (production mode, port 20128) so the auth guard actually loads — a bare `next dev` never loads it. `.env` now carries `JWT_SECRET` and `INITIAL_PASSWORD`; `/dashboard` redirects to `/login` and unauthenticated `/api/keys` returns 401. A Cloudflare quick tunnel is wired for external access.
+
 # 2026-12-11 · materialyou bulk-edit sheet
 
 ## Features

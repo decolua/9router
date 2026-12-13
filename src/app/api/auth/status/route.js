@@ -8,9 +8,16 @@ import { isSamlConfigured } from "@/lib/auth/saml.js";
 import { getDashboardAuthSession, getDefaultPassword } from "@/lib/auth/dashboardSession";
 import { firstAllowedPage, normalizePermissions, FULL_PERMISSIONS, DEFAULT_PERMISSIONS } from "@/lib/auth/permissionPaths";
 
-export async function GET() {
+export async function GET(request) {
   try {
     const settings = await getSettings();
+    // Factory-password hint below is only advertised to loopback requests; a
+    // public tunnel or LAN host must never see the bootstrap credential.
+    const requestHost = (request?.headers?.get("host") || "").toLowerCase();
+    const hostName = requestHost.startsWith("[")
+      ? requestHost.slice(1, requestHost.indexOf("]"))
+      : requestHost.split(":")[0];
+    const isLoopbackRequest = ["localhost", "127.0.0.1", "::1"].includes(hostName);
     const cookieStore = await cookies();
     const session = await getDashboardAuthSession(cookieStore.get("auth_token")?.value);
     const requireLogin = settings.requireLogin !== false;
@@ -54,7 +61,9 @@ export async function GET() {
       // Factory password is only still valid while no password has been stored.
       // Once a real hash exists the hint disappears so the login page never
       // advertises a credential that no longer opens the door.
-      defaultPassword: settings.password ? null : getDefaultPassword(),
+      // Once a real hash exists the hint disappears, and through a public
+      // tunnel or LAN host it is never advertised in the first place.
+      defaultPassword: settings.password || !isLoopbackRequest ? null : getDefaultPassword(),
       displayName,
       loginMethod,
       authenticated: !!session,
