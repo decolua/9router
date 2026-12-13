@@ -1,16 +1,32 @@
 import { NextResponse } from "next/server";
-import { getModelAliases, setModelAlias, getCustomModels } from "@/models";
+import { getModelAliases, setModelAlias, getCustomModels, getProviderNodes } from "@/models";
 import { getDisabledModels } from "@/lib/disabledModelsDb";
 import { AI_MODELS } from "@/shared/constants/config";
-import { getProviderAlias, ALIAS_TO_ID } from "@/shared/constants/providers";
-import { getCapabilitiesForModel } from "open-sse/providers/capabilities.js";
+import { getProviderAlias, ALIAS_TO_ID, isOpenAICompatibleProvider, isAnthropicCompatibleProvider } from "@/shared/constants/providers";
+import { getCapabilitiesForModel, getKnownLimitsForModel } from "open-sse/providers/capabilities.js";
 import { getThinkingLevels } from "open-sse/providers/thinkingLevels.js";
+import { applyModelLimitsToCaps } from "@/shared/utils/modelTokenLimits";
+
+// Models of a user-defined provider are stored under its node id but used under
+// its prefix (combo seats, CLI tools), so callers need both spellings.
+async function getNodePrefixes(customModels) {
+  const isNode = (m) => isOpenAICompatibleProvider(m.providerAlias) || isAnthropicCompatibleProvider(m.providerAlias);
+  if (!customModels.some((m) => m.providerAlias && isNode(m))) return new Map();
+  const nodes = await getProviderNodes();
+  return new Map(nodes.filter((n) => n?.prefix).map((n) => [n.id, n.prefix]));
+}
 
 // GET /api/models - Get models with aliases
 export async function GET() {
   try {
     const modelAliases = await getModelAliases();
     const disabled = await getDisabledModels();
+    const allCustomModels = await getCustomModels();
+    const customByFullModel = new Map(
+      allCustomModels
+        .filter((m) => m?.providerAlias && m?.id && (m.kind || m.type || "llm") === "llm")
+        .map((m) => [`${m.providerAlias}/${m.id}`, m]),
+    );
 
     const models = AI_MODELS
       .filter((m) => {
@@ -24,6 +40,7 @@ export async function GET() {
         const routedModel = `${providerAlias}/${m.model}`;
         const c = getCapabilitiesForModel(m.provider, m.model);
         const thinkingLevels = getThinkingLevels(m.provider, m.model);
+        const custom = customByFullModel.get(fullModel) || customByFullModel.get(routedModel);
         return {
           ...m,
           fullModel,
@@ -32,13 +49,14 @@ export async function GET() {
           // Same per-model set /v1/models already publishes, so CLI-tool cards can
           // seed thinking levels instead of guessing them (Pi, opencode).
           ...(Array.isArray(thinkingLevels) && thinkingLevels.length > 0 ? { thinking_levels: thinkingLevels } : {}),
-          caps: {
+          caps: applyModelLimitsToCaps({
             vision: c.vision,
             search: c.search,
             reasoning: c.reasoning,
             contextWindow: c.contextWindow,
             maxOutput: c.maxOutput,
-          },
+          }, custom),
+          limits: applyModelLimitsToCaps(getKnownLimitsForModel(m.provider, m.model), custom),
         };
       });
 
@@ -53,12 +71,14 @@ export async function GET() {
     // provider-scoped entries and falls back to the generic patterns.
     const seenFull = new Set(models.map((m) => m.fullModel));
     const seenRouted = new Set(models.map((m) => m.routedModel));
-    const customModels = (await getCustomModels()).filter((m) => {
+    const customModels = allCustomModels.filter((m) => {
       if (!m?.id || (m.kind || m.type || "llm") !== "llm") return false;
       if (seenRouted.has(`${m.providerAlias}/${m.id}`)) return false;
       return !seenFull.has(`${m.providerAlias}/${m.id}`);
     });
+    const nodePrefixes = await getNodePrefixes(customModels);
     for (const m of customModels) {
+      const prefix = nodePrefixes.get(m.providerAlias);
       const fullModel = `${m.providerAlias}/${m.id}`;
       const providerId = ALIAS_TO_ID[m.providerAlias] || m.providerAlias;
       const c = getCapabilitiesForModel(providerId, m.id);
@@ -69,16 +89,18 @@ export async function GET() {
         name: m.name || m.id,
         fullModel,
         routedModel: fullModel,
+        ...(prefix ? { prefixedModel: `${prefix}/${m.id}` } : {}),
         alias: modelAliases[fullModel] || m.id,
         ...(Array.isArray(thinkingLevels) && thinkingLevels.length > 0 ? { thinking_levels: thinkingLevels } : {}),
-        caps: {
+        caps: applyModelLimitsToCaps({
           vision: c.vision,
           search: c.search,
           reasoning: c.reasoning,
           contextWindow: c.contextWindow,
           maxOutput: c.maxOutput,
           ...(m.caps || {}),
-        },
+        }, m),
+        limits: applyModelLimitsToCaps(getKnownLimitsForModel(providerId, m.id), m),
       });
     }
 
