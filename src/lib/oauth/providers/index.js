@@ -82,8 +82,14 @@ export { extractCodexAccountInfo, fetchKiroProfileArn };
  * Get provider handler
  */
 export function getProvider(name) {
-  // Legacy kimi-coding → kimi (dual-auth merge)
-  const key = name === "kimi-coding" ? "kimi" : name;
+  // Legacy kimi-coding → kimi (dual-auth merge). freebuff-code/fbcode are the
+  // dash/short aliases the executors map and the model picker use — the OAuth
+  // registry only knows the bare id, so remap them here or every Connect click
+  // 500s with "Unknown provider: freebuff-code".
+  const key =
+    name === "kimi-coding" ? "kimi"
+    : name === "freebuff-code" || name === "fbcode" ? "freebuffcode"
+    : name;
   const provider = PROVIDERS[key];
   if (!provider) {
     throw new Error(`Unknown provider: ${name}`);

@@ -1,4 +1,4 @@
-# 2026-12-13 · 4 changes
+# 2026-12-13 · 5 changes
 
 ## Features
 - **Host statistics panel on the Endpoint page**: RAM used/free, storage used/free with usage bars, CPU utilization (delta-sampled per poll), load average, uptime, and the router process itself (RSS, heap, Node version). Backed by `GET /api/host-stats` (password sessions only — an API-key session does not carry infra visibility); the card polls every 10 seconds (`src/app/api/host-stats/route.js`, `endpoint/components/HostStatsCard.js`).
@@ -7,6 +7,7 @@
 ## Fixes
 - **API key groups now survive database backups**: the group registry moved from browser localStorage (`9router.apiKeyGroups`) into the DB (`kv` scope `apiKeyGroups`), served by `GET/PUT /api/keys/groups` with a one-time localStorage migration on first dashboard load. Export/import round trips now carry groups and their members together instead of keeping only the group names.
 - **Bare model id routing for `fbcode`**: the dashboard picker sends the unprefixed id, which prefix-inference silently routed to `openai`. Registered `freebuff-code`/`fbcode` model aliases in the `modelAliases` store so the bare form resolves to `freebuffcode/freebuff-code`.
+- **FreeBuff Code OAuth Connect 500'd with "Unknown provider: freebuff-code"**: the executors map registers the dash alias `freebuff-code` (and the picker uses the short `fbcode`), but the OAuth registry only knows the bare id `freebuffcode`, so `getProvider` threw on every Connect/poll call. `getProvider` now remaps `freebuff-code`/`fbcode` → `freebuffcode`, same treatment as the `kimi-coding` legacy alias (`src/lib/oauth/providers/index.js`).
 
 # 2026-12-12 · 3 changes
 
