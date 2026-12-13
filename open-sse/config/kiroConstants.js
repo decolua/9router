@@ -48,6 +48,8 @@ export function resolveDefaultProfileArn(authMethod) {
 }
 
 export const KIRO_THINKING_BUDGET_DEFAULT = 16000;
+/** Kiro rejects or ignores a thinking budget above this ceiling. */
+export const KIRO_THINKING_BUDGET_MAX = 32000;
 
 /**
  * Anthropic date-suffixed snapshot id, e.g. `claude-sonnet-4-5-20250929`.
@@ -295,10 +297,25 @@ export function buildKiroAdditionalModelRequestFields(body, effortPath = "output
     // Mirrors Kiro CLI/KAS buildEffortRequestFields("reasoning") for GPT.
     return { reasoning: { effort } };
   }
-  // Mirrors Kiro CLI/KAS buildEffortRequestFields("output_config").
+  // A caller that set output_config chose KAS effort tiers explicitly, so keep
+  // that wire shape. An OpenAI-shaped caller can only say reasoning_effort, and
+  // Kiro streams no reasoning content for effort alone (only for an enabled
+  // budget), so translate that shape into the budget form.
+  const fromOpenAiShape =
+    body?.reasoning_effort !== undefined ||
+    (typeof body?.reasoning === "object" && body?.reasoning?.effort !== undefined);
+  if (!fromOpenAiShape) {
+    return {
+      thinking: { type: "adaptive", display: "summarized" },
+      output_config: { effort },
+    };
+  }
+  const budget = effortToBudget(effort) ?? KIRO_THINKING_BUDGET_DEFAULT;
   return {
-    thinking: { type: "adaptive", display: "summarized" },
-    output_config: { effort },
+    thinking: {
+      type: "enabled",
+      budget_tokens: Math.max(1, Math.min(KIRO_THINKING_BUDGET_MAX, budget)),
+    },
   };
 }
 
@@ -437,7 +454,7 @@ export function resolveKiroModel(model) {
  * @param {number} [budget=KIRO_THINKING_BUDGET_DEFAULT]
  */
 export function buildThinkingSystemPrefix(budget = KIRO_THINKING_BUDGET_DEFAULT) {
-  const safeBudget = Math.max(1, Math.min(32000, Number(budget) || KIRO_THINKING_BUDGET_DEFAULT));
+  const safeBudget = Math.max(1, Math.min(KIRO_THINKING_BUDGET_MAX, Number(budget) || KIRO_THINKING_BUDGET_DEFAULT));
   return `<thinking_mode>enabled</thinking_mode>\n<max_thinking_length>${safeBudget}</max_thinking_length>`;
 }
 
