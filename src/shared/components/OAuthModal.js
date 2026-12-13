@@ -940,6 +940,14 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
         )}
 
         {/* Device Code Flow - Waiting */}
+        {step === "waiting" && isDeviceCode && !deviceData && (
+          <div className="flex items-center justify-center gap-2 px-3 py-6 text-sm text-text-muted">
+            <span className="material-symbols-outlined text-base text-primary animate-spin">
+              autorenew
+            </span>
+            Starting the device login (this can take up to 30 seconds)…
+          </div>
+        )}
         {step === "waiting" && isDeviceCode && deviceData && (
           <>
             <div className="text-center py-4">
