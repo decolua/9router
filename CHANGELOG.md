@@ -1,6 +1,7 @@
-# 2026-12-13 · 3 changes
+# 2026-12-13 · 4 changes
 
 ## Features
+- **Host statistics panel on the Endpoint page**: RAM used/free, storage used/free with usage bars, CPU utilization (delta-sampled per poll), load average, uptime, and the router process itself (RSS, heap, Node version). Backed by `GET /api/host-stats` (password sessions only — an API-key session does not carry infra visibility); the card polls every 10 seconds (`src/app/api/host-stats/route.js`, `endpoint/components/HostStatsCard.js`).
 - **FreeBuff Code provider (`fbcode`)**: routes chat through the freebuff CLI coding agent installed on the host. OAuth device flow is driven by the CLI's own login (`freebuff login` over a pty — approve the URL in the browser, re-auth by clicking Connect again); each chat request opens the TUI session, submits the prompt, extracts the reply and closes the session immediately so wallet hours stop draining (`open-sse/executors/freebuff-code.js`, `src/lib/oauth/providers/freebuffcode.js`, registry `freebuff-code.js`, logo `public/providers/v10/freebuffcode.png`).
 
 ## Fixes

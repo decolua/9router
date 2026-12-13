@@ -11,6 +11,7 @@ import PropTypes from "prop-types";
 import { Card, Button, Input, Select, Modal, CardSkeleton, Toggle, ConfirmModal, ModelSelectModal, SegmentedControl, GroupPickerModal } from "@/shared/components";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import { nextResetAt, formatDuration } from "@/shared/utils/interval";
+import HostStatsCard from "./components/HostStatsCard";
 import { useNow } from "@/shared/hooks/useNow";
 import { resolveRouterOrigin } from "@/shared/utils/publicOrigin";
 import {
@@ -1474,6 +1475,8 @@ const scopedModelPatterns =
           </div>
         </div>
       </section>
+      {/* Host statistics (RAM / storage / CPU / uptime) */}
+      <HostStatsCard />
       {/* Endpoint Card */}
       <Card>
         <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
