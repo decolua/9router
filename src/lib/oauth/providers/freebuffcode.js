@@ -1,45 +1,50 @@
-// FreeBuff Code OAuth — device flow backed by the freebuff CLI itself.
+// FreeBuff Code OAuth — pure HTTP device flow (no CLI needed to log in).
 //
-// The CLI's own login IS a device flow: `freebuff login` prints
-// https://freebuff.com/login?auth_code=...&cli_flow=... and waits until the
-// user approves in the browser, then stores credentials on the host
-// (~/.config/manicode/). This module drives that flow over a pty
-// (`script -qfc "freebuff login" /dev/null`) and maps its completion into the
-// standard device-code contract:
-//   requestDeviceCode → capture + return the login URL
-//   pollToken         → "authorization_pending" while waiting, success once
-//                       the output shows "✓ Logged in as <name> (<email>)"
-// The issued access_token is a marker ("freebuff-cli-managed") — the chat
-// executor talks to the CLI binary, which uses its own stored credentials.
-import { spawn } from "node:child_process";
-import { mkdtempSync, existsSync } from "node:fs";
-import { tmpdir } from "node:os";
+// Reverse-engineered from the freebuff CLI's open source tree (the CLI is a
+// rebrand of CodebuffAI/codebuff; see cli/src/login/login-flow.ts and
+// cli/src/utils/codebuff-api.ts there). The CLI's own login is NOT a standard
+// OAuth device grant — it is two plain HTTP calls against the web app:
+//   1. POST /api/auth/cli/code { fingerprintId }
+//        → { loginUrl (freebuff.com/login?auth_code=...), fingerprintHash,
+//            expiresAt, expiresInMs }
+//   2. GET  /api/auth/cli/status?fingerprintId=&fingerprintHash=&expiresAt=
+//        → 401 while the browser approval is pending; 200 { user } once the
+//          user approves, where user = { id, email, name, authToken, ... }
+// This module maps that onto 9router's standard device-code contract:
+//   requestDeviceCode → POST /code, return the login URL
+//   pollToken         → "authorization_pending" until /status answers with a
+//                       user, then surface the real authToken.
+// On success we ALSO write the CLI's credentials.json (~/.config/manicode/)
+// exactly like the CLI's own saveUserCredentials does, so the CLI-backed chat
+// executor keeps working without running `freebuff login` manually. The chat
+// executor still needs the CLI binary on the host; the login itself no longer
+// does (this is what makes the OAuth step work on any host, e.g. Railway).
+import { randomUUID, randomBytes } from "node:crypto";
+import { mkdirSync, writeFileSync, renameSync } from "node:fs";
+import { homedir } from "node:os";
 import { join } from "node:path";
 
-const BINARY_CANDIDATES = [
-  "/data/home/.config/manicode/freebuff",
-  `${process.env.HOME || "/data/home"}/.config/manicode/freebuff`,
-  "freebuff",
-];
-const LOGIN_URL_MARKER = "https://freebuff.com/login?auth_code=";
-const LOGIN_URL_TIMEOUT_MS = 60000;
-const LOGIN_MAX_AGE_MS = 600000;
+const FREEBUFF_WEB_URL = process.env.FREEBUFF_WEB_URL || "https://freebuff.com";
+// The CLI stores its credentials in a fixed directory (launcher.js:
+// path.join(homeDir, '.config', 'manicode')). Honor an override for tests.
+const CLI_CONFIG_DIR =
+  process.env.FREEBUFF_CONFIG_DIR || join(homedir(), ".config", "manicode");
+const LOGIN_MAX_AGE_MS = 60 * 60 * 1000; // server grants a 1h code lifetime
 
-// deviceCode → { child, exited, getOutput }
+// deviceCode → { fingerprintId, fingerprintHash, expiresAt, startedAt }
 const pendingLogins = new Map();
 
-function resolveBinary() {
-  for (const candidate of BINARY_CANDIDATES) {
-    if (candidate === "freebuff" || existsSync(candidate)) return candidate;
-  }
-  return null;
-}
-
-function stripAnsi(text) {
-  return String(text ?? "")
-    .replace(/\x1b\][^\x07\x1b]*(\x07|\x1b\\)/g, "")
-    .replace(/\x1b\[[0-9;?]*[a-zA-Z]/g, "")
-    .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, "");
+// Mirrors the CLI's writeCredentialsFileAtomic: temp file + rename so a crash
+// mid-write can never leave a truncated credentials.json behind.
+function writeCliCredentials(user) {
+  const dir = CLI_CONFIG_DIR;
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const target = join(dir, "credentials.json");
+  const tmp = `${target}.tmp-${process.pid}-${Date.now()}`;
+  writeFileSync(tmp, `${JSON.stringify({ default: user }, null, 2)}\n`, {
+    mode: 0o600,
+  });
+  renameSync(tmp, target);
 }
 
 const freebuffcode = {
@@ -47,64 +52,49 @@ const freebuffcode = {
   flowType: "device_code",
 
   requestDeviceCode: async () => {
-    const binary = resolveBinary();
-    if (!binary) {
-      throw new Error("freebuff CLI not found on host — install with `npm i -g freebuff`");
-    }
-    const child = spawn("script", ["-qfc", `${binary} login`, "/dev/null"], {
-      cwd: mkdtempSync(join(tmpdir(), "freebuff-login-")),
-      env: process.env,
-      stdio: ["pipe", "pipe", "pipe"],
+    // Same shape as the CLI's legacy fallback fingerprint: the server only
+    // needs the id to be consistent between /code and /status for one flow.
+    const fingerprintId = `codebuff-cli-${randomBytes(6).toString("base64url").substring(0, 8)}`;
+    const res = await fetch(`${FREEBUFF_WEB_URL}/api/auth/cli/code`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fingerprintId }),
     });
-    let output = "";
-    child.stdout.on("data", (c) => { output += c.toString("utf8"); });
-    child.stderr.on("data", (c) => { output += c.toString("utf8"); });
-    const deviceCode = crypto.randomUUID();
-    const session = { child, exited: false, getOutput: () => output };
-    child.on("exit", () => { session.exited = true; });
-    // A spawn failure (ENOENT on `script`, etc.) emits "error", not "exit" —
-    // without this the wait loop would spin until the timeout instead of
-    // failing fast with the reason.
-    child.on("error", (err) => {
-      session.exited = true;
-      session.spawnError = err?.message || String(err);
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data?.loginUrl) {
+      throw new Error(
+        `freebuff login-code request failed (HTTP ${res.status})${data?.error ? `: ${data.error}` : ""}`,
+      );
+    }
+
+    const deviceCode = randomUUID();
+    pendingLogins.set(deviceCode, {
+      fingerprintId: data.fingerprintId ?? fingerprintId,
+      fingerprintHash: data.fingerprintHash,
+      expiresAt: data.expiresAt,
+      startedAt: Date.now(),
     });
-    pendingLogins.set(deviceCode, session);
 
-    const debugTail = () => {
-      const tail = stripAnsi(output).trim().slice(-400);
-      return session.spawnError
-        ? `${session.spawnError}${tail ? ` — CLI output: ${tail}` : ""}`
-        : tail || "(no output)";
-    };
-
-    const start = Date.now();
-    while (!stripAnsi(output).includes(LOGIN_URL_MARKER)) {
-      if (session.exited) {
-        pendingLogins.delete(deviceCode);
-        throw new Error(`freebuff login exited before printing a login URL — ${debugTail()}`);
-      }
-      if (Date.now() - start > LOGIN_URL_TIMEOUT_MS) {
-        pendingLogins.delete(deviceCode);
-        try { child.kill("SIGKILL"); } catch {}
-        throw new Error(`freebuff login did not print a login URL in time — CLI output: ${debugTail()}`);
-      }
-      await new Promise((resolve) => setTimeout(resolve, 300));
+    // cli_flow mirrors the CLI's attribution param (login-flow.ts
+    // withCliLoginFlow); harmless without it, kept for parity.
+    let verificationUrl = data.loginUrl;
+    if (!verificationUrl.includes("cli_flow=")) {
+      try {
+        const url = new URL(verificationUrl);
+        url.searchParams.set("cli_flow", deviceCode);
+        verificationUrl = url.toString();
+      } catch {}
     }
 
-    const url = stripAnsi(output).match(/https:\/\/freebuff\.com\/login\?auth_code=[A-Za-z0-9_-]+&cli_flow=[a-f0-9-]+/)?.[0];
-    if (!url) {
-      pendingLogins.delete(deviceCode);
-      try { child.kill("SIGKILL"); } catch {}
-      throw new Error("freebuff login URL could not be parsed");
-    }
-    session.url = url;
     return {
       device_code: deviceCode,
       user_code: "",
-      verification_uri: url,
-      verification_uri_complete: url,
-      expires_in: Math.round(LOGIN_MAX_AGE_MS / 1000),
+      verification_uri: verificationUrl,
+      verification_uri_complete: verificationUrl,
+      expires_in: Math.min(
+        Math.round((data.expiresInMs ?? LOGIN_MAX_AGE_MS) / 1000),
+        Math.round(LOGIN_MAX_AGE_MS / 1000),
+      ),
     };
   },
 
@@ -113,31 +103,68 @@ const freebuffcode = {
     if (!session) {
       return { ok: true, data: { error: "access_denied", error_description: "Login session expired or unknown — start again." } };
     }
-    if (Date.now() - (session.startedAt ?? (session.startedAt = Date.now())) > LOGIN_MAX_AGE_MS) {
+    if (Date.now() - session.startedAt > LOGIN_MAX_AGE_MS) {
       pendingLogins.delete(deviceCode);
-      try { session.child.kill("SIGKILL"); } catch {}
       return { ok: true, data: { error: "access_denied", error_description: "Login window expired — start again." } };
     }
 
-    const text = stripAnsi(session.getOutput());
-    const loggedIn = text.match(/✓ Logged in as (.*?) \(([^)]+)\)/);
-    if (loggedIn) {
-      pendingLogins.delete(deviceCode);
-      try { session.child.kill("SIGKILL"); } catch {}
+    const query = new URLSearchParams({
+      fingerprintId: session.fingerprintId,
+      fingerprintHash: session.fingerprintHash ?? "",
+      expiresAt: String(session.expiresAt ?? ""),
+    });
+    let res;
+    try {
+      res = await fetch(`${FREEBUFF_WEB_URL}/api/auth/cli/status?${query}`);
+    } catch (err) {
       return {
         ok: true,
         data: {
-          access_token: "freebuff-cli-managed",
-          email: loggedIn[2].trim(),
-          displayName: loggedIn[1].trim(),
+          error: "authorization_pending",
+          error_description: `Network error while polling freebuff (${err?.message || err}) — will retry.`,
         },
       };
     }
-    if (session.exited) {
-      pendingLogins.delete(deviceCode);
-      return { ok: true, data: { error: "access_denied", error_description: "Login ended without success — start again." } };
+
+    if (res.ok) {
+      const data = await res.json().catch(() => null);
+      const user = data?.user;
+      if (user && typeof user === "object" && user.authToken) {
+        pendingLogins.delete(deviceCode);
+        // Write the CLI's credentials.json so the CLI-backed chat executor
+        // finds a logged-in account without ever running `freebuff login`.
+        // Best-effort: the connection itself already carries the real token.
+        try {
+          writeCliCredentials({
+            id: user.id,
+            email: user.email,
+            name: user.name ?? "",
+            authToken: user.authToken,
+            fingerprintId: session.fingerprintId,
+            fingerprintHash: session.fingerprintHash,
+          });
+        } catch (err) {
+          console.warn("[oauth] freebuffcode: could not write CLI credentials:", err?.message || err);
+        }
+        return {
+          ok: true,
+          data: {
+            access_token: user.authToken,
+            email: user.email,
+            displayName: user.name || user.email,
+          },
+        };
+      }
     }
-    return { ok: true, data: { error: "authorization_pending", error_description: "Waiting for you to approve the login in the browser." } };
+
+    // 401 (or any non-success) while waiting = keep polling, same as the CLI.
+    return {
+      ok: true,
+      data: {
+        error: "authorization_pending",
+        error_description: "Waiting for you to approve the login in the browser.",
+      },
+    };
   },
 
   mapTokens: (data) => ({

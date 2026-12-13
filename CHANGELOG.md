@@ -1,7 +1,8 @@
-# 2026-12-13 · 5 changes
+# 2026-12-13 · 6 changes
 
 ## Features
 - **Host statistics panel on the Endpoint page**: RAM used/free, storage used/free with usage bars, CPU utilization (delta-sampled per poll), load average, uptime, and the router process itself (RSS, heap, Node version). Backed by `GET /api/host-stats` (password sessions only — an API-key session does not carry infra visibility); the card polls every 10 seconds (`src/app/api/host-stats/route.js`, `endpoint/components/HostStatsCard.js`).
+- **FreeBuff Code OAuth now works without the CLI (pure HTTP device flow)**: the freebuff CLI turned out to be a rebrand of the open-source CodebuffAI CLI, so its login could be reimplemented directly: `POST /api/auth/cli/code` issues the login URL, `GET /api/auth/cli/status` answers 401 while the browser approval is pending and then returns the user with a real `authToken`. The provider no longer spawns `freebuff login` over a pty, so the Connect flow works on any host (e.g. a Railway container without the binary); the real session token is stored on the connection and the CLI's `credentials.json` is written atomically on success so the CLI-backed chat executor keeps working unchanged (`src/lib/oauth/providers/freebuffcode.js`). Chat itself still requires the CLI binary on the host.
 - **FreeBuff Code provider (`fbcode`)**: routes chat through the freebuff CLI coding agent installed on the host. OAuth device flow is driven by the CLI's own login (`freebuff login` over a pty — approve the URL in the browser, re-auth by clicking Connect again); each chat request opens the TUI session, submits the prompt, extracts the reply and closes the session immediately so wallet hours stop draining (`open-sse/executors/freebuff-code.js`, `src/lib/oauth/providers/freebuffcode.js`, registry `freebuff-code.js`, logo `public/providers/v10/freebuffcode.png`).
 
 ## Fixes
