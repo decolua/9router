@@ -22,7 +22,7 @@ const BINARY_CANDIDATES = [
   "freebuff",
 ];
 const LOGIN_URL_MARKER = "https://freebuff.com/login?auth_code=";
-const LOGIN_URL_TIMEOUT_MS = 30000;
+const LOGIN_URL_TIMEOUT_MS = 60000;
 const LOGIN_MAX_AGE_MS = 600000;
 
 // deviceCode → { child, exited, getOutput }
@@ -62,18 +62,32 @@ const freebuffcode = {
     const deviceCode = crypto.randomUUID();
     const session = { child, exited: false, getOutput: () => output };
     child.on("exit", () => { session.exited = true; });
+    // A spawn failure (ENOENT on `script`, etc.) emits "error", not "exit" —
+    // without this the wait loop would spin until the timeout instead of
+    // failing fast with the reason.
+    child.on("error", (err) => {
+      session.exited = true;
+      session.spawnError = err?.message || String(err);
+    });
     pendingLogins.set(deviceCode, session);
+
+    const debugTail = () => {
+      const tail = stripAnsi(output).trim().slice(-400);
+      return session.spawnError
+        ? `${session.spawnError}${tail ? ` — CLI output: ${tail}` : ""}`
+        : tail || "(no output)";
+    };
 
     const start = Date.now();
     while (!stripAnsi(output).includes(LOGIN_URL_MARKER)) {
       if (session.exited) {
         pendingLogins.delete(deviceCode);
-        throw new Error("freebuff login exited before printing a login URL");
+        throw new Error(`freebuff login exited before printing a login URL — ${debugTail()}`);
       }
       if (Date.now() - start > LOGIN_URL_TIMEOUT_MS) {
         pendingLogins.delete(deviceCode);
         try { child.kill("SIGKILL"); } catch {}
-        throw new Error("freebuff login did not print a login URL in time");
+        throw new Error(`freebuff login did not print a login URL in time — CLI output: ${debugTail()}`);
       }
       await new Promise((resolve) => setTimeout(resolve, 300));
     }
