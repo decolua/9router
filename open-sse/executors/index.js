@@ -41,6 +41,7 @@ import { UcWebExecutor } from "./uc-web.js";
 import { ChatGptWebExecutor } from "./chatgpt-web.js";
 import { ArenaAIExecutor } from "./arena-ai.js";
 import { KimiWebExecutor } from "./kimi-web.js";
+import { FreebuffCodeExecutor } from "./freebuff-code.js";
 import { FreePiExecutor } from "./freepi.js";
 import { AwsQuickExecutor } from "./aws-quick.js";
 import { JetBrainsExecutor } from "./jetbrains.js";
@@ -136,6 +137,9 @@ const executors = {
   "kweb": new KimiWebExecutor(),
   "kimi-web": new KimiWebExecutor(), // legacy alias, no dashes in canonical id
   "kimi-cookie": new KimiWebExecutor(),
+  freebuffcode: new FreebuffCodeExecutor(),
+  fbcode: new FreebuffCodeExecutor(), // short prefix
+  "freebuff-code": new FreebuffCodeExecutor(), // dash alias
   freepi: new FreePiExecutor(),
   "aq": new AwsQuickExecutor(),
   "aws-quick": new AwsQuickExecutor(), // legacy alias, no dashes in canonical id
@@ -196,6 +200,7 @@ export { UcWebExecutor } from "./uc-web.js";
 export { ChatGptWebExecutor } from "./chatgpt-web.js";
 export { ArenaAIExecutor } from "./arena-ai.js";
 export { KimiWebExecutor } from "./kimi-web.js";
+export { FreebuffCodeExecutor } from "./freebuff-code.js";
 export { FreePiExecutor } from "./freepi.js";
 export { AwsQuickExecutor } from "./aws-quick.js";
 export { JetBrainsExecutor } from "./jetbrains.js";

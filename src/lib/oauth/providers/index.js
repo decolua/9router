@@ -34,6 +34,7 @@ import minimaxCode from "./minimax-code.js";
 import minimaxCodeGlobal from "./minimax-code-global.js";
 import nous from "./nous.js";
 import freepi from "./freepi.js";
+import freebuffcode from "./freebuffcode.js";
 import jetbrains from "./jetbrains.js";
 
 // Provider configurations
@@ -68,6 +69,7 @@ const PROVIDERS = {
   "mmg": minimaxCodeGlobal,
   nous,
   freepi,
+  freebuffcode,
   jetbrains,
 };
 

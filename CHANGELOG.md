@@ -1,3 +1,11 @@
+# 2026-12-13 · 2 changes
+
+## Features
+- **FreeBuff Code provider (`fbcode`)**: routes chat through the freebuff CLI coding agent installed on the host. OAuth device flow is driven by the CLI's own login (`freebuff login` over a pty — approve the URL in the browser, re-auth by clicking Connect again); each chat request opens the TUI session, submits the prompt, extracts the reply and closes the session immediately so wallet hours stop draining (`open-sse/executors/freebuff-code.js`, `src/lib/oauth/providers/freebuffcode.js`, registry `freebuff-code.js`, logo `public/providers/v10/freebuffcode.png`).
+
+## Fixes
+- **Bare model id routing for `fbcode`**: the dashboard picker sends the unprefixed id, which prefix-inference silently routed to `openai`. Registered `freebuff-code`/`fbcode` model aliases in the `modelAliases` store so the bare form resolves to `freebuffcode/freebuff-code`.
+
 # 2026-12-12 · 3 changes
 
 ## Fixes
