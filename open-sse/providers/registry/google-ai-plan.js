@@ -26,6 +26,10 @@ export default {
     headers: {
       "User-Agent": GOOGLE_AI_PLAN_USER_AGENT,
     },
+    // Per-model allowance read; stays on v1alpha while chat goes through v1beta
+    usage: {
+      quotaBaseUrl: "https://generativelanguage.googleapis.com/v1alpha/models",
+    },
     // Admitted requests are charged even when they fail: two retries for transient errors;
     // 403 retries only the provisioning refusal (executor computeRetryDelay vetoes others)
     retry: {
@@ -34,6 +38,9 @@ export default {
       "503": { attempts: 2, delayMs: 2000 },
       "504": { attempts: 2, delayMs: 2000 },
     },
+  },
+  features: {
+    usage: true,
   },
   models: [
     { id: "gemini-4-hydrogen", name: "Gemini 4 Hydrogen" },

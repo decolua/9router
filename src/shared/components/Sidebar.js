@@ -309,7 +309,7 @@ export default function Sidebar({ onClose }) {
               rel="noreferrer"
               onClick={onClose}
               className={cn(
-                "lg-nav-item flex items-center gap-3 px-3.5 py-1.5 rounded-full transition-all group w-full",
+                "lg-nav-item flex items-center gap-3 px-3 py-1.5 rounded-full transition-all group w-full",
                 "text-text-muted hover:text-text-main"
               )}
             >
@@ -329,7 +329,7 @@ export default function Sidebar({ onClose }) {
               rel="noreferrer"
               onClick={onClose}
               className={cn(
-                "lg-nav-item flex items-center gap-3 px-3.5 py-1.5 rounded-full transition-all group w-full",
+                "lg-nav-item flex items-center gap-3 px-3 py-1.5 rounded-full transition-all group w-full",
                 "text-text-muted hover:text-text-main"
               )}
             >
