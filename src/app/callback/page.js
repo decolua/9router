@@ -72,7 +72,13 @@ function CallbackContent() {
       console.log("localStorage failed:", e);
     }
 
-    if (!(code || token || error)) {
+    // An error callback settles the flow too: never show "success" for it.
+    if (error) {
+      setTimeout(() => setStatus("error"), 0);
+      return;
+    }
+
+    if (!(code || token)) {
       setTimeout(() => setStatus("manual"), 0);
       return;
     }
@@ -105,6 +111,18 @@ function CallbackContent() {
             <h1 className="text-xl font-semibold mb-2">Authorization Successful!</h1>
             <p className="text-text-muted">
               {status === "success" ? "This window will close automatically..." : "You can close this tab now."}
+            </p>
+          </>
+        )}
+
+        {status === "error" && (
+          <>
+            <div className="size-16 mx-auto mb-4 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
+              <span className="material-symbols-outlined text-3xl text-red-600">error</span>
+            </div>
+            <h1 className="text-xl font-semibold mb-2">Authorization Failed</h1>
+            <p className="text-text-muted break-words">
+              {searchParams.get("error_description") || searchParams.get("error") || "The authorization was not completed."}
             </p>
           </>
         )}
