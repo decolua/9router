@@ -16,6 +16,31 @@ import { ROLE, OPENAI_BLOCK, RESPONSES_ITEM } from "../schema/index.js";
 
 const MAX_TOOL_NAME_LEN = 128;
 
+// Codex emits reasoning effort "disabled" in configuration_update history items
+// (thinking-off). Strict Responses upstreams (e.g. cx/gpt-6.3-astra) only accept
+// none|low|medium|high|xhigh|max — "disabled" 400s the whole request.
+function normalizeReasoningEffort(effort) {
+  return effort === "disabled" ? "none" : effort;
+}
+
+function sanitizeDisabledReasoningEffort(reasoning) {
+  if (reasoning && typeof reasoning === "object" && !Array.isArray(reasoning) && reasoning.effort === "disabled") {
+    return { ...reasoning, effort: "none" };
+  }
+  return reasoning;
+}
+
+function sanitizeResponsesInputEfforts(input) {
+  if (!Array.isArray(input)) return input;
+  return input.map((item) => {
+    if (item && typeof item === "object" && item.reasoning) {
+      const reasoning = sanitizeDisabledReasoningEffort(item.reasoning);
+      if (reasoning !== item.reasoning) return { ...item, reasoning };
+    }
+    return item;
+  });
+}
+
 /**
  * Convert OpenAI Responses API request to OpenAI Chat Completions format
  */
@@ -244,7 +269,7 @@ export function openaiResponsesToOpenAIRequest(model, body, stream, credentials)
   delete result.prompt_cache_key;
   delete result.store;
   if (typeof result.reasoning?.effort === "string") {
-    result.reasoning_effort = result.reasoning.effort;
+    result.reasoning_effort = normalizeReasoningEffort(result.reasoning.effort);
   }
   delete result.reasoning;
   delete result.client_metadata;
@@ -321,7 +346,8 @@ function buildReasoningInputItem(msg) {
 export function openaiToOpenAIResponsesRequest(model, body, stream, credentials) {
   // Body already in Responses API format (e.g. Cursor CLI calling /chat/completions with input[])
   if (body.input) {
-    const out = { ...body, model, stream: true };
+    const out = { ...body, model, stream: true, input: sanitizeResponsesInputEfforts(body.input) };
+    out.reasoning = sanitizeDisabledReasoningEffort(out.reasoning);
     if (out.max_output_tokens === undefined) {
       if (out.max_completion_tokens !== undefined) out.max_output_tokens = out.max_completion_tokens;
       else if (out.max_tokens !== undefined) out.max_output_tokens = out.max_tokens;
@@ -454,8 +480,8 @@ export function openaiToOpenAIResponsesRequest(model, body, stream, credentials)
     result.max_output_tokens = body.max_tokens;
   }
   if (body.top_p !== undefined) result.top_p = body.top_p;
-  if (body.reasoning !== undefined) result.reasoning = body.reasoning;
-  if (body.reasoning_effort !== undefined) result.reasoning = { effort: body.reasoning_effort, summary: "auto" };
+  if (body.reasoning !== undefined) result.reasoning = sanitizeDisabledReasoningEffort(body.reasoning);
+  if (body.reasoning_effort !== undefined) result.reasoning = { effort: normalizeReasoningEffort(body.reasoning_effort), summary: "auto" };
   if (body.service_tier !== undefined) result.service_tier = body.service_tier;
   if (body.prompt_cache_key !== undefined) result.prompt_cache_key = body.prompt_cache_key;
 
