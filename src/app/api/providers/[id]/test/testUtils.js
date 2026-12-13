@@ -8,6 +8,7 @@ import { ANTIGRAVITY_IDE_USER_AGENT } from "open-sse/providers/shared.js";
 import { GOOGLE_AI_PLAN_USER_AGENT } from "open-sse/providers/registry/google-ai-plan.js";
 import { probeBedrockCredentials } from "open-sse/executors/bedrock.js";
 import { resolveOllamaLocalHost, PROVIDERS } from "open-sse/config/providers.js";
+import { createKimiApiKeyProbe, isKimiApiKeyAccepted } from "open-sse/services/kimi.js";
 import { proxyAwareFetch } from "open-sse/utils/proxyFetch.js";
 import { buildKiroIdentityHeaders } from "open-sse/shared/kiroIdentity.js";
 import { CODEX_CLI_VERSION } from "open-sse/config/appConstants.js";
@@ -72,6 +73,11 @@ const OAUTH_TEST_CONFIG = {
     authHeader: "Authorization",
     authPrefix: "Bearer ",
     extraHeaders: { Accept: "application/json", "User-Agent": GOOGLE_AI_PLAN_USER_AGENT },
+    // A model outside the account's plan answers 400 "not supported for
+    // per-user quota" — it still proves the token authenticated, so don't mark
+    // the whole connection failed when Hydrogen isn't offered.
+    acceptStatuses: [400],
+    acceptBodyPattern: /not supported for per-user quota|aren't supported for this request|isn't supported for this request/i,
     refreshable: true,
   },
   github: {
@@ -215,7 +221,10 @@ const OAUTH_TEST_CONFIG = {
 export function classifyOAuthProbeResult(res, config, bodyText = "") {
   if (!res) return { valid: false, error: "No response", soft: false };
   const status = res.status;
-  const accepted = res.ok || (config?.acceptStatuses && config.acceptStatuses.includes(status));
+  // acceptBodyPattern keeps a configured acceptStatus honest: the status only
+  // counts as auth-proof when the body says why (e.g. a model the plan lacks).
+  const bodyAccepted = !config?.acceptBodyPattern || config.acceptBodyPattern.test(bodyText || "");
+  const accepted = res.ok || (config?.acceptStatuses && config.acceptStatuses.includes(status) && bodyAccepted);
   if (!accepted) {
     if (status === 401) return { valid: false, error: "Token invalid or revoked", soft: false };
     if (status === 403) return { valid: false, error: "Access denied", soft: false };
@@ -755,12 +764,9 @@ async function testApiKeyConnection(connection, effectiveProxy = null) {
         return { valid, error: valid ? null : "Invalid API key" };
       }
       case "kimi": {
-        const res = await fetchWithConnectionProxy("https://api.kimi.com/coding/v1/messages", {
-          method: "POST",
-          headers: { "x-api-key": connection.apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-          body: JSON.stringify({ model: "kimi-latest", max_tokens: 1, messages: [{ role: "user", content: "test" }] }),
-        }, effectiveProxy);
-        const valid = res.status !== 401 && res.status !== 403;
+        const probe = createKimiApiKeyProbe(connection.apiKey);
+        const res = await fetchWithConnectionProxy(probe.url, probe.options, effectiveProxy);
+        const valid = isKimiApiKeyAccepted(res.status);
         return { valid, error: valid ? null : "Invalid API key" };
       }
       case "alicode":
