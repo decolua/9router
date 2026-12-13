@@ -1,0 +1,91 @@
+@import url("https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Jost:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;0,800;1,500;1,600&display=swap");
+@import "tailwindcss";
+
+@theme {
+  --color-ivory: #faf5e9;
+  --color-cream: #f4ecda;
+  --color-sand: #e9dec4;
+  --color-pine-950: #06231a;
+  --color-pine-900: #0b3d2c;
+  --color-pine-800: #10503a;
+  --color-pine-700: #16684c;
+  --color-pine-600: #1e7a5a;
+  --color-sage: #9db89a;
+  --color-sage-light: #dce7d4;
+  --color-gold: #c6a15b;
+  --color-gold-light: #e3c98f;
+  --color-gold-deep: #9c7a34;
+  --font-display: "Playfair Display", Georgia, serif;
+  --font-arabic: "Amiri", serif;
+  --font-body: "Jost", system-ui, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--color-ivory);
+}
+
+section[id] {
+  scroll-margin-top: 76px;
+}
+
+::selection {
+  background: var(--color-gold);
+  color: var(--color-pine-950);
+}
+
+/* Islamic eight-point star geometric pattern */
+.pattern-star {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23C6A15B' stroke-opacity='0.14'%3E%3Crect x='16' y='16' width='32' height='32'/%3E%3Crect x='16' y='16' width='32' height='32' transform='rotate(45 32 32)'/%3E%3Ccircle cx='32' cy='32' r='3'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.pattern-star-light {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23E3C98F' stroke-opacity='0.10'%3E%3Crect x='16' y='16' width='32' height='32'/%3E%3Crect x='16' y='16' width='32' height='32' transform='rotate(45 32 32)'/%3E%3Ccircle cx='32' cy='32' r='3'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.animate-marquee {
+  animation: marquee 32s linear infinite;
+}
+
+@keyframes floaty {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-12px);
+  }
+}
+.animate-floaty {
+  animation: floaty 6s ease-in-out infinite;
+}
+
+@keyframes spin-slow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.animate-spin-slow {
+  animation: spin-slow 45s linear infinite;
+}
+
+/* Scroll reveal */
+.reveal {
+  opacity: 0;
+  transform: translateY(30px);
+  transition:
+    opacity 0.8s ease,
+    transform 0.8s ease;
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
