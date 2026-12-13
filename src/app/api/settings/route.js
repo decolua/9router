@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getSettings, updateSettings } from "@/lib/localDb";
 import { applyOutboundProxyEnv } from "@/lib/network/outboundProxy";
 import { resetComboRotation } from "open-sse/services/combo.js";
+import { validateAdvertisedModelsInput } from "@/shared/utils/advertisedModels";
 import bcrypt from "bcryptjs";
 
 export const dynamic = "force-dynamic";
@@ -74,6 +75,14 @@ export async function PATCH(request) {
       if (!body.oidcClientSecret || !String(body.oidcClientSecret).trim()) {
         delete body.oidcClientSecret;
       }
+    }
+
+    if (Object.prototype.hasOwnProperty.call(body, "advertisedModels")) {
+      const checked = validateAdvertisedModelsInput(body.advertisedModels);
+      if (!checked.ok) {
+        return NextResponse.json({ error: checked.error }, { status: 400 });
+      }
+      body.advertisedModels = checked.value;
     }
 
     const settings = await updateSettings(body);
