@@ -7,9 +7,8 @@ import { CSS } from "@dnd-kit/utilities";
 import { restrictToVerticalAxis, restrictToParentElement } from "@dnd-kit/modifiers";
 import { Card, Button, Modal, Input, CardSkeleton, ModelSelectModal, ConfirmModal, CapacityBadges, Select, Toggle, Badge, SmartPolicyModal } from "@/shared/components";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
-import { useModelCaps } from "@/shared/hooks/useModelCaps";
-import { aggregateComboCapabilities } from "open-sse/providers/capabilities.js";
-import { resolveProviderId, AI_PROVIDERS } from "@/shared/constants/providers";
+import { aggregateComboCapabilities, getCapabilitiesForModel } from "open-sse/providers/capabilities.js";
+import { resolveProviderId, AI_PROVIDERS, ALIAS_TO_ID } from "@/shared/constants/providers";
 import { translate } from "@/i18n/runtime";
 
 // Validate combo name: only a-z, A-Z, 0-9, -, _
@@ -75,13 +74,31 @@ export default function CombosPage() {
   const [activeProviders, setActiveProviders] = useState([]);
   const [comboStrategies, setComboStrategies] = useState({});
   const [capacityAdapter, setCapacityAdapter] = useState(EMPTY_CAPACITY_ADAPTER);
-  const { getCaps } = useModelCaps();
   const [confirmState, setConfirmState] = useState(null);
   const [presetLoading, setPresetLoading] = useState(null); // "cursor" | "claude" | null
   const [selectedIds, setSelectedIds] = useState([]);
   const [bulkBusy, setBulkBusy] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  // Server-resolved caps for the model ids this page actually references. The
+  // synced models.dev catalog lives server-side only, so resolving in the browser
+  // (getCapabilitiesForModel) would miss catalog-only limits and report the
+  // generic floor. Ask the server for just these ids instead of the whole catalog.
+  const [modelCaps, setModelCaps] = useState({});
   const { copied, copy } = useCopyToClipboard();
+
+  // Local, catalog-less fallback for the brief window before the fetch lands (or
+  // if it fails). Known models resolve correctly from the static tables; ones
+  // whose limits only exist in the catalog show the floor until replaced.
+  function getModelCaps(fullId) {
+    if (!fullId) return null;
+    const resolved = modelCaps[fullId];
+    if (resolved) return resolved;
+    const slash = fullId.indexOf("/");
+    const alias = slash === -1 ? null : fullId.slice(0, slash);
+    const model = slash === -1 ? fullId : fullId.slice(slash + 1);
+    const provider = alias ? (ALIAS_TO_ID[alias] || alias) : null;
+    return getCapabilitiesForModel(provider, model);
+  }
 
   useEffect(() => {
     fetchData();
@@ -211,6 +228,48 @@ export default function CombosPage() {
       setLoading(false);
     }
   };
+
+  // Collect every model id referenced by the loaded combos (including nested
+  // combo members and the capacity-adapter pools) and resolve their caps
+  // server-side, where the synced catalog is available. Re-runs whenever the
+  // combo set or adapter changes so an edit or refresh never leaves stale caps.
+  useEffect(() => {
+    const comboByName = new Map(combos.map((c) => [c.name, c]));
+    const ids = new Set();
+    const collect = (models) => {
+      for (const m of models || []) {
+        if (typeof m !== "string") continue;
+        ids.add(m);
+        // A bare name that names another combo is a nested member.
+        if (!m.includes("/") && comboByName.has(m)) {
+          for (const inner of comboByName.get(m).models || []) {
+            if (typeof inner === "string") ids.add(inner);
+          }
+        }
+      }
+    };
+    for (const combo of combos) collect(combo.models);
+    for (const entry of Object.values(capacityAdapter || {})) collect(entry?.models);
+    // Nothing referenced: leave the existing map alone. Stale entries are never
+    // read, since getModelCaps only looks up ids a combo still names.
+    if (ids.size === 0) return undefined;
+
+    let cancelled = false;
+    fetch("/api/models/caps", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids: [...ids] }),
+    })
+      .then(async (res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data?.caps) return;
+        setModelCaps(data.caps);
+      })
+      .catch((error) => {
+        console.log("Error fetching model caps:", error);
+      });
+    return () => { cancelled = true; };
+  }, [combos, capacityAdapter]);
 
   const handleSetCapacityAdapter = async (next) => {
     setCapacityAdapter(next);
@@ -572,7 +631,7 @@ export default function CombosPage() {
                 <ComboCard
                   key={combo.id}
                   combo={combo}
-                  getCaps={getCaps}
+                  getCaps={getModelCaps}
                   comboByName={comboByName}
                   activeProviders={activeProviders}
                   copied={copied}
@@ -595,7 +654,7 @@ export default function CombosPage() {
         capacityAdapter={capacityAdapter}
         onChange={handleSetCapacityAdapter}
         activeProviders={activeProviders}
-        getCaps={getCaps}
+        getCaps={getModelCaps}
       />
 
       {/* Create Modal - Use key to force remount and reset state */}
@@ -675,9 +734,9 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
   const routerModel = strategy.routerModel || "";
   const isFusion = current === "fusion";
   const isSmart = current === "smart";
-  // The synced catalog is server-only, so resolving here would fall back to the
-  // generic patterns and under-report the limits. getCaps carries the server's
-  // answer for /api/models.
+  // The synced catalog is server-only, so getCaps carries the server-resolved
+  // caps for these ids (fetched from /api/models/caps); without them the local
+  // fallback would report the generic patterns' floor.
   const comboCaps = aggregateComboCapabilities(combo.models, comboByName, getCaps);
 
   return (
@@ -904,7 +963,7 @@ function CapacityAdapterSection({ capacityAdapter, onChange, activeProviders, ge
             entry={capacityAdapter[cap.key] || EMPTY_CAP_ENTRY}
             onChange={(entry) => onChange({ ...capacityAdapter, [cap.key]: entry })}
             activeProviders={activeProviders}
-            getCaps={getCaps}
+            getCaps={getModelCaps}
           />
         ))}
       </div>
