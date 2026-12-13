@@ -1103,15 +1103,55 @@ const scopedModelPatterns =
   };
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem("9router.apiKeyGroups");
-      if (raw) setGroupRegistry(JSON.parse(raw) || []);
-    } catch {}
+    // Groups live in the DB (kv scope "apiKeyGroups", carried by DB backups);
+    // the old localStorage registry migrates up once, then is dropped.
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/keys/groups", { cache: "no-store" });
+        if (!res.ok) throw new Error(`groups ${res.status}`);
+        const data = await res.json();
+        const serverGroups = Array.isArray(data.groups) ? data.groups : [];
+        let localGroups = [];
+        try {
+          const raw = localStorage.getItem("9router.apiKeyGroups");
+          localGroups = raw ? JSON.parse(raw) || [] : [];
+        } catch {}
+        // One-time migration: only an EMPTY server registry adopts the browser
+        // list, so a stale browser cache can never resurrect deleted groups.
+        if (!serverGroups.length && localGroups.length) {
+          if (!cancelled) setGroupRegistry([...localGroups].sort());
+          await fetch("/api/keys/groups", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ groups: localGroups }),
+          }).catch(() => {});
+          localStorage.removeItem("9router.apiKeyGroups");
+          return;
+        }
+        if (!cancelled) setGroupRegistry(serverGroups);
+      } catch {
+        // Server unreachable — fall back to the browser cache if present.
+        try {
+          const raw = localStorage.getItem("9router.apiKeyGroups");
+          if (raw && !cancelled) setGroupRegistry(JSON.parse(raw) || []);
+        } catch {}
+      }
+    })();
+    return () => { cancelled = true; };
   }, []);
 
   const persistGroups = (list) => {
     setGroupRegistry(list);
-    try { localStorage.setItem("9router.apiKeyGroups", JSON.stringify(list)); } catch {}
+    // Server is the source of truth (DB backups carry the kv scope);
+    // localStorage stays as an offline fallback cache only.
+    fetch("/api/keys/groups", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ groups: list }),
+    }).catch(() => {
+      try { localStorage.setItem("9router.apiKeyGroups", JSON.stringify(list)); } catch {}
+    });
   };
 
   const createGroup = async () => {
