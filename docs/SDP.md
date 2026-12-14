@@ -401,3 +401,23 @@
   - Host VPS: `/home/vnot/utils/9router-updater/webhook.py`, `/home/vnot/utils/9router-updater/ai_resolver.py`, `/home/vnot/utils/9router-updater/.env`
 - **Status saat ini:** Selesai (Verifikasi AI Resolver lulus; siap merge ke `vnot-production`, push ke `my9routerfork`, dan rebuild container).
 - **Catatan untuk AI selanjutnya (Handoff Note):** Selalu pastikan perubahan di VPS produksi di-push ke `my9routerfork/vnot-production` agar *fast-forward pull* Stage 2 selalu mulus. Bind mount `./data:/app/data` tetap utuh.
+
+### 2026-12-14 — QwenCloud Regional (`sk-ws-`) + Media Providers (Image & Video)
+- **Tugas:**
+  1. Memperbaiki validasi & routing QwenCloud agar mendukung API key regional/workspace `sk-ws-...` (`ap-southeast-1.maas.qwencloudapi.com`) selain `sk-sp-...` (`token-plan`) dan `dashscope-intl.aliyuncs.com`.
+  2. Menambahkan dukungan **Media Providers → Image** (`qwen-image-3.0`, `z-image-turbo`, `wan2.7-image-pro`) dan **Media Providers → Video** (`happyhorse-1.1-t2v`) untuk QwenCloud.
+- **File yang diubah/dibuat:**
+  - `open-sse/providers/qwencloudHost.js` *(baru)*
+  - `open-sse/executors/qwencloud.js` *(baru)*
+  - `open-sse/handlers/imageProviders/qwencloud.js` *(baru)*
+  - `open-sse/handlers/videoProviders/qwencloud.js` *(baru)*
+  - `open-sse/providers/registry/qwencloud.js`
+  - `open-sse/executors/index.js`
+  - `open-sse/handlers/imageProviders/index.js`
+  - `open-sse/handlers/videoProviders/index.js`
+  - `src/app/api/providers/validate/route.js`
+  - `src/app/api/providers/[id]/test/testUtils.js`
+  - `docs/qwencloud-media-regional/README.md` *(baru)*
+  - `docs/SDP.md`
+- **Status saat ini:** Selesai (Unit test lulus; siap merge ke `vnot-production`, push ke `my9routerfork`, dan rebuild container).
+- **Catatan untuk AI selanjutnya (Handoff Note):** Pastikan branch `vnot-production` selalu di-push ke `my9routerfork` setelah perubahan. Volume `./data:/app/data` tetap terjaga utuh.
