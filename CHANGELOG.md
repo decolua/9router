@@ -1,3 +1,13 @@
+# 2026-12-14 · 4 changes
+
+## Features
+- **FreeBuff Code chat via direct HTTP — no CLI needed (Railway-ready)**: the full free-mode chat chain was mapped from the open-source CLI source and a MITM capture of the real TUI: `POST /api/v1/agent-runs` (START, agent `base3-free-catalog`) mints a run, `POST /api/v1/chat/completions` (OpenAI-compatible, gzipped, Ed25519 device-signed) streams the answer, then FINISH. The gating `freebuff_instance_id` claim is minted via a multi-session session admission, persisted in `~/.config/manicode/freebuff-claim.json` and reused; on 428 the executor re-mints a claim and retries once. The new `open-sse/executors/freebuff-code-http.js` is the primary path in FreebuffCodeExecutor with the CLI TUI kept as fallback, so fbcode works on hosts without the binary (e.g. Railway containers).
+- **FreeBuff Code tool calling**: the HTTP executor accepts standard OpenAI `tools`/`tool_choice` — caller tools replace the CLI's own set in the body, `assistant.tool_calls` and `role: "tool"` results ride the conversation verbatim, SSE `delta.tool_calls` + `finish_reason` are forwarded in stream mode, and non-stream mode assembles indexed tool-call fragments into a `finish_reason: "tool_calls"` message. If the upstream fingerprint gate refuses the caller-tools body (403), the executor retries once with the untouched CLI template so plain chat never breaks.
+
+## Fixes
+- **OAuth modal showed a blank card while a device-code request was pending**: the modal rendered nothing between the device-code request and its answer (up to the 30s upstream wait), so providers like `fbcode` showed an empty white card instead of a status; a "Starting the device login…" spinner state now covers the wait (`src/shared/components/OAuthModal.js`).
+- **FreeBuff Code device-login diagnostics**: the login URL wait was extended to 60s for slow/first-run CLI starts, timeout and exit errors now include the CLI's actual output (so `freebuff: not found` is visible instead of a bare timeout), and a spawn failure fails fast instead of spinning until the timeout (`src/lib/oauth/providers/freebuffcode.js`).
+
 # 2026-12-13 · 6 changes
 
 ## Features
