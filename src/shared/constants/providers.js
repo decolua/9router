@@ -54,7 +54,7 @@ export const FREE_PROVIDERS = byCategory("free");
 // group). Providers are filed under oauth/apikey/free by how they authenticate.
 export const UNAUTH_PROVIDER_IDS = [
   "mimocode", "opencode", "gfree",
-  "dv", "mmfree", "oc2",
+  "dv", "mmfree", "oc2", "kfree",
   "coqui", "edgetts", "googletts", "localdevice", "searxng", "tortoise", "fpsearch",
 ];
 export const UNAUTH_PROVIDERS = Object.fromEntries(

@@ -91,6 +91,14 @@ export const FILTERS = {
       .filter((m) => typeof m?.id === "string" && m.id.trim() !== "")
       .map((m) => ({ id: m.id, name: m.name || m.id })),
 
+  // Kilo Gateway catalogue ({ data: [{ id, isFree, context_length, ... }] }) —
+  // the gateway itself marks free rows; keep the kilo-auto routers too.
+  "kilo-free": (models) =>
+    (Array.isArray(models) ? models : [])
+      .filter((m) => typeof m?.id === "string" && (m.isFree === true || m.id.endsWith(":free") || m.id.startsWith("kilo-auto/")))
+      .map((m) => ({ id: m.id, name: m.name || m.id, contextLength: m.context_length, isFree: true }))
+      .sort((a, b) => (b.contextLength || 0) - (a.contextLength || 0)),
+
   // Go subscription catalogue - every /models id is selectable; the endpoint lane
   // per model is resolved by the family regex (see open-sse/providers/models/helpers.js)
   "ocg": (models) =>

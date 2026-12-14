@@ -184,6 +184,7 @@ import p183 from "./ccode.js";
 import p184 from "./gemini-free.js";
 import p185 from "./freepi-search.js";
 import p187 from "./freebuff-code.js";
+import p188 from "./kilo-free.js";
 
 export default [
   p0,
@@ -371,4 +372,5 @@ export default [
   p184,
   p185,
   p187,
+  p188,
 ];
