@@ -425,12 +425,24 @@ export const PATTERN_PRICING = [
   { pattern: "grok-*",          pricing: { input: 0.50,  output: 2.00,  cached: 0.25,  reasoning: 3.00,   cache_creation: 0.50  } },
 ];
 
+// Compiled glob regexes, keyed by pattern. Patterns come from the static pricing /
+// capability / thinking tables (a bounded set), never from request input, so the
+// cache cannot grow without bound. Compiling on every call made GET /api/models
+// rebuild hundreds of thousands of regexes per request (115 capability patterns x
+// 2 forms x caps/limits/thinking x every registry model), blocking the event loop.
+const PATTERN_REGEX_CACHE = new Map();
+
 /**
  * Match a model ID against a glob pattern (* = wildcard). Case-insensitive:
  * registry ids mix casing (e.g. "MiniMax-M2.5" vs "minimax-m2.5").
  */
 export function matchPattern(pattern, model) {
-  const regex = new RegExp("^" + pattern.split("*").map(s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(".*") + "$", "i");
+  let regex = PATTERN_REGEX_CACHE.get(pattern);
+  if (!regex) {
+    // No "g"/"y" flag: .test() stays stateless, so a shared instance is safe.
+    regex = new RegExp("^" + pattern.split("*").map(s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(".*") + "$", "i");
+    PATTERN_REGEX_CACHE.set(pattern, regex);
+  }
   return regex.test(model);
 }
 
