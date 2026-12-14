@@ -66,7 +66,7 @@ function ValueCells({ item, viewMode, isSummary = false }) {
         {isSummary && item.outputCost === undefined ? "—" : fmtCost(item.outputCost)}
       </td>
       <td className={`${CELL} text-right`}>
-        <span className="inline-flex items-center rounded-full border border-primary/15 bg-primary/10 px-2.5 py-0.5 text-[13px] font-semibold text-primary">
+        <span className="text-[13px] font-semibold text-warning">
           {fmtCost(item.totalCost || item.cost)}
         </span>
       </td>
