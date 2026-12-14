@@ -187,6 +187,8 @@ const ENDPOINT_COLUMNS = [
   { field: "lastUsed", label: "Last", align: "right" },
 ];
 
+const MIN_ACTIVITY_FLASH_MS = 120;
+
 const TABLE_OPTIONS = [
   { value: "model", label: "Usage by Model" },
   { value: "account", label: "Usage by Account" },
@@ -210,7 +212,10 @@ export default function UsageStats({ period: periodProp, setPeriod: setPeriodPro
   const sortBy = searchParams.get("sortBy") || "rawModel";
   const sortOrder = searchParams.get("sortOrder") || "asc";
 
-  const [stats, setStats] = useState(null);
+  const [periodStats, setPeriodStats] = useState(null);
+  const [liveStats, setLiveStats] = useState(null);
+  const [activeProviders, setActiveProviders] = useState([]);
+  const stats = useMemo(() => periodStats && { ...periodStats, ...liveStats }, [periodStats, liveStats]);
   const [loading, setLoading] = useState(true);
   const [fetching, setFetching] = useState(false);
   const [tableView, setTableView] = useState("model");
@@ -218,7 +223,6 @@ export default function UsageStats({ period: periodProp, setPeriod: setPeriodPro
   const [providers, setProviders] = useState([]);
   const [periodLocal, setPeriodLocal] = useState("today");
   const isInitialLoad = useRef(true);
-  const hasLoadedStats = useRef(false);
   const period = periodProp ?? periodLocal;
   const setPeriod = setPeriodProp ?? setPeriodLocal;
 
@@ -269,8 +273,7 @@ export default function UsageStats({ period: periodProp, setPeriod: setPeriodPro
       .then((r) => r.ok ? r.json() : null)
       .then((data) => {
         if (data) {
-          hasLoadedStats.current = true;
-          setStats((prev) => ({ ...prev, ...data }));
+          setPeriodStats(data);
         }
       })
       .catch(() => {})
@@ -280,33 +283,64 @@ export default function UsageStats({ period: periodProp, setPeriod: setPeriodPro
       });
   }, [period]);
 
-  // SSE connection - real-time updates for activeRequests + recentRequests only
+  // Keep live activity independent of slower period requests.
   useEffect(() => {
     const es = new EventSource("/api/usage/stream");
+    const visibleUntil = new Map();
+    let timer;
+
+    // Let a start and stop delivered in the same paint produce one short flash.
+    const showActivity = (active) => {
+      clearTimeout(timer);
+      const now = performance.now();
+      let next = Infinity;
+      for (const id of active) {
+        if (!visibleUntil.has(id)) visibleUntil.set(id, now + MIN_ACTIVITY_FLASH_MS);
+      }
+      for (const [id, until] of visibleUntil) {
+        if (active.has(id)) continue;
+        if (until <= now) visibleUntil.delete(id);
+        else next = Math.min(next, until);
+      }
+      setActiveProviders([...visibleUntil.keys()]);
+      if (next < Infinity) timer = setTimeout(() => showActivity(active), next - now);
+    };
+
+    es.addEventListener("activity", (event) => {
+      try {
+        const providers = JSON.parse(event.data);
+        if (Array.isArray(providers) && providers.every((id) => typeof id === "string")) {
+          showActivity(new Set(providers));
+        }
+      } catch (err) {
+        console.error("[SSE CLIENT] Invalid activity:", err);
+      }
+    });
 
     es.onmessage = (e) => {
       try {
         const data = JSON.parse(e.data);
-        // Always merge only real-time fields, never overwrite full stats from REST
-        setStats((prev) => {
-          if (!prev) return prev;
-          return {
-            ...prev,
-            activeRequests: data.activeRequests,
-            recentRequests: data.recentRequests,
-            errorProvider: data.errorProvider,
-            pending: data.pending,
-          };
+        setLiveStats({
+          recentRequests: data.recentRequests,
+          errorProvider: data.errorProvider,
+          pending: data.pending,
         });
-        if (hasLoadedStats.current) setLoading(false);
       } catch (err) {
         console.error("[SSE CLIENT] parse error:", err);
       }
     };
 
-    es.onerror = () => setLoading(false);
+    es.onerror = () => {
+      clearTimeout(timer);
+      visibleUntil.clear();
+      setActiveProviders([]);
+      setLiveStats((prev) => ({ ...prev, pending: {}, errorProvider: "" }));
+    };
 
-    return () => es.close();
+    return () => {
+      clearTimeout(timer);
+      es.close();
+    };
   }, []);
 
   const toggleSort = useCallback((tableType, field) => {
@@ -437,7 +471,25 @@ export default function UsageStats({ period: periodProp, setPeriod: setPeriodPro
     }
   }, [stats, tableView, sortBy, sortOrder]);
 
-  if (!stats && !loading) return <div className="text-text-muted">Failed to load usage statistics.</div>;
+  const livePanel = (
+    <div className="grid min-w-0 grid-cols-1 items-stretch gap-2 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
+      <ProviderTopology
+        providers={providers}
+        activeProviders={activeProviders}
+        errorProvider={liveStats?.errorProvider ?? periodStats?.errorProvider ?? ""}
+      />
+      <RecentRequests requests={liveStats?.recentRequests ?? periodStats?.recentRequests ?? []} />
+    </div>
+  );
+
+  if (!stats && !loading) {
+    return (
+      <div className="flex min-w-0 flex-col gap-6">
+        <div className="text-text-muted">Failed to load usage statistics.</div>
+        {livePanel}
+      </div>
+    );
+  }
 
   const spinner = (
     <div className="flex items-center justify-center py-12 text-text-muted">
@@ -472,17 +524,7 @@ export default function UsageStats({ period: periodProp, setPeriod: setPeriodPro
       {loading ? spinner : <OverviewCards stats={stats} />}
 
       {/* Provider topology + Recent Requests */}
-      {loading ? spinner : (
-        <div className="grid min-w-0 grid-cols-1 items-stretch gap-2 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
-          <ProviderTopology
-            providers={providers}
-            activeRequests={stats.activeRequests || []}
-            lastProvider={stats.recentRequests?.[0]?.provider || ""}
-            errorProvider={stats.errorProvider || ""}
-          />
-          <RecentRequests requests={stats.recentRequests || []} />
-        </div>
-      )}
+      {loading && !providers.length ? spinner : livePanel}
 
       {/* Token / Cost chart - sync period */}
       {loading ? spinner : <UsageChart period={period} />}
