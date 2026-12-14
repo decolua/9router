@@ -6,9 +6,9 @@ export const USAGE_VALUE_COLUMNS = {
     { field: "totalTokens", label: "Total" },
   ],
   costs: [
-    { field: "promptTokens", label: "Input" },
+    { field: "inputCost", label: "Input" },
     { field: "cachedCost", label: "Cached" },
-    { field: "completionTokens", label: "Output" },
+    { field: "outputCost", label: "Output" },
     { field: "cost", label: "Total" },
   ],
 };
@@ -81,6 +81,27 @@ export function groupDataByKey(data, keyField) {
   return Object.values(groups);
 }
 
+function compareValues(valA, valB, sortOrder) {
+  const missA = valA === null || valA === undefined;
+  const missB = valB === null || valB === undefined;
+  if (missA || missB) {
+    if (missA && missB) return 0;
+    return (missA ? -1 : 1) * (sortOrder === "asc" ? 1 : -1);
+  }
+  if (typeof valA === "string") valA = valA.toLowerCase();
+  if (typeof valB === "string") valB = valB.toLowerCase();
+  if (valA < valB) return sortOrder === "asc" ? -1 : 1;
+  if (valA > valB) return sortOrder === "asc" ? 1 : -1;
+  return 0;
+}
+
 export function buildUsageGroups(dataMap, pendingMap, sortBy, sortOrder, keyField) {
-  return groupDataByKey(sortData(dataMap, pendingMap, sortBy, sortOrder), keyField);
+  const groups = groupDataByKey(sortData(dataMap, pendingMap, sortBy, sortOrder), keyField);
+  if (sortBy === keyField) {
+    return groups.sort((a, b) => compareValues(a.groupKey, b.groupKey, sortOrder));
+  }
+  if (groups.length && Object.hasOwn(groups[0].summary, sortBy)) {
+    return groups.sort((a, b) => compareValues(a.summary[sortBy], b.summary[sortBy], sortOrder));
+  }
+  return groups;
 }
