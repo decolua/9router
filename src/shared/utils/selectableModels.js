@@ -70,6 +70,48 @@ export const liveModelCaps = (model) => {
   };
 };
 
+export const TYPED_KINDS = new Set(["image", "tts", "stt", "embedding", "imageToText", "systemone"]);
+
+export function buildStandardProviderModels({ alias, hardcodedModels, customModels, modelAliases, kindFilter }) {
+  const typed = TYPED_KINDS.has(kindFilter);
+  const catalog = typed
+    ? hardcodedModels.filter((m) => getModelKind(m) === kindFilter)
+    : hardcodedModels;
+  const catalogIds = new Set(catalog.map((m) => m.id));
+  // Aliases carry no kind. In the chat picker, providers with a catalog only
+  // expose aliases whose name is the model ID (the old Add Model pattern).
+  const aliasModels = typed ? [] : Object.entries(modelAliases).flatMap(([name, value]) => {
+    if (!value.startsWith(`${alias}/`)) return [];
+    const id = value.slice(alias.length + 1);
+    if (catalogIds.has(id) || (catalog.length > 0 && name !== id)) return [];
+    return [{ id, name, value, isCustom: true }];
+  });
+
+  const aliasIds = new Set(aliasModels.map((m) => m.id));
+  const registeredModels = customModels
+    .filter((m) => m.providerAlias === alias && !catalogIds.has(m.id) && !aliasIds.has(m.id))
+    .filter((m) => !typed || getModelKind(m) === kindFilter)
+    .map((m) => ({ id: m.id, name: m.name || m.id, value: `${alias}/${m.id}`, kind: getModelKind(m), isCustom: true }));
+
+  const merged = [
+    ...applyQoderModelNames(catalog, customModels, alias).map((m) => ({
+      id: m.id, name: m.name, value: `${alias}/${m.id}`, kind: getModelKind(m), caps: liveModelCaps(m),
+    })),
+    ...aliasModels,
+    ...registeredModels,
+  ];
+  const seen = new Set();
+  const unique = merged.filter((m) => {
+    if (seen.has(m.value)) return false;
+    seen.add(m.value);
+    return true;
+  });
+
+  if (kindFilter) return unique;
+  // A custom typed model (for example imageToText) may also be a valid chat target.
+  return unique.filter((m) => m.isCustom || !m.kind || m.kind === "llm");
+}
+
 export const ALL_PROVIDERS = { ...OAUTH_PROVIDERS, ...FREE_PROVIDERS, ...FREE_TIER_PROVIDERS, ...APIKEY_PROVIDERS };
 
 const asArray = (value) => (Array.isArray(value) ? value : []);
@@ -115,20 +157,8 @@ export function buildModelGroups({
 
   // Kinds where the provider IS the model (no per-model selection needed)
   const PROVIDER_AS_MODEL_KINDS = new Set(["webSearch", "webFetch"]);
-  // Kinds that map directly to model.type field
-  const TYPED_KINDS = new Set(["image", "tts", "stt", "embedding", "imageToText", "systemone"]);
   // For these kinds, providers without hardcoded models can still be picked (provider-as-model fallback)
   const ALLOW_PROVIDER_FALLBACK_KINDS = new Set(["tts", "image", "webFetch"]);
-
-  // Filter a models[] array by kindFilter (keep only matching kind)
-  const filterByKind = (models) => {
-    // No kindFilter means the LLM selector. Keep custom models visible because
-    // user-added models may have typed capabilities (for example imageToText)
-    // while still being valid chat/combo targets.
-    if (!kindFilter) return models.filter((m) => m.isPlaceholder || m.isCustom || !getModelKind(m) || getModelKind(m) === "llm");
-    if (!TYPED_KINDS.has(kindFilter)) return models;
-    return models.filter((m) => m.isPlaceholder || getModelKind(m) === kindFilter);
-  };
 
   // Get all active provider IDs from connections (filtered by kindFilter if set)
   const activeConnectionIds = filteredActiveProviders.map(p => p.provider);
@@ -299,40 +329,9 @@ export function buildModelGroups({
       const hardcodedModels = liveModels.length > 0
         ? liveModels
         : getModelsByProviderId(providerId);
-      const hardcodedIds = new Set(hardcodedModels.map((m) => m.id));
-
-      // Custom models: if no hardcoded models (e.g. openrouter), show all aliases for this provider
-      // Otherwise only show aliases where aliasName === modelId ("Add Model" button pattern)
-      const hasHardcoded = hardcodedModels.length > 0;
-      const customAliasModels = Object.entries(modelAliasesSafe)
-        .filter(([aliasName, fullModel]) =>
-          fullModel.startsWith(`${alias}/`) &&
-          (hasHardcoded ? aliasName === fullModel.replace(`${alias}/`, "") : true) &&
-          !hardcodedIds.has(fullModel.replace(`${alias}/`, ""))
-        )
-        .map(([aliasName, fullModel]) => {
-          const modelId = fullModel.replace(`${alias}/`, "");
-          return { id: modelId, name: aliasName, value: fullModel, isCustom: true };
-        });
-
-      // Custom models registered via /api/models/custom (provider "Add Model" button)
-      const customAliasIds = new Set(customAliasModels.map((m) => m.id));
-      const customRegisteredModels = customModelsSafe
-        .filter((m) => m.providerAlias === alias && !hardcodedIds.has(m.id) && !customAliasIds.has(m.id))
-        .map((m) => ({ id: m.id, name: m.name || m.id, value: `${alias}/${m.id}`, isCustom: true }));
-
-      const merged = [
-        ...applyQoderModelNames(hardcodedModels, customModelsSafe, alias).map((m) => ({ id: m.id, name: m.name, value: `${alias}/${m.id}`, kind: getModelKind(m), caps: liveModelCaps(m) })),
-        ...customAliasModels,
-        ...customRegisteredModels,
-      ];
-      // Dedupe by value (alias may equal hardcoded id, causing React key collision)
-      const seen = new Set();
-      let allModels = filterByKind(merged.filter((m) => {
-        if (seen.has(m.value)) return false;
-        seen.add(m.value);
-        return true;
-      }));
+      let allModels = buildStandardProviderModels({
+        alias, hardcodedModels, customModels: customModelsSafe, modelAliases: modelAliasesSafe, kindFilter,
+      });
 
       // Provider-as-model fallback: providers that support the kind but have no hardcoded models
       // can still be picked (value = providerAlias). Skips embedding (always needs model).
