@@ -5,8 +5,10 @@ import { isOpenAICompatibleProvider, isAnthropicCompatibleProvider, AI_PROVIDERS
 import { getDefaultModel } from "open-sse/config/providerModels.js";
 import { probeDesearchApiKey } from "open-sse/services/desearch.js";
 import { ANTIGRAVITY_IDE_USER_AGENT } from "open-sse/providers/shared.js";
+import { GOOGLE_AI_PLAN_USER_AGENT } from "open-sse/providers/registry/google-ai-plan.js";
 import { probeBedrockCredentials } from "open-sse/executors/bedrock.js";
 import { resolveOllamaLocalHost, PROVIDERS } from "open-sse/config/providers.js";
+import { createKimiApiKeyProbe, isKimiApiKeyAccepted } from "open-sse/services/kimi.js";
 import { proxyAwareFetch } from "open-sse/utils/proxyFetch.js";
 import { buildKiroIdentityHeaders } from "open-sse/shared/kiroIdentity.js";
 import { CODEX_CLI_VERSION } from "open-sse/config/appConstants.js";
@@ -30,6 +32,7 @@ import {
   CLINE_CONFIG,
   KILOCODE_CONFIG,
   KIMCHI_CONFIG,
+  OPENCODE_CONSOLE_CONFIG,
 } from "@/lib/oauth/constants/oauth";
 import { buildClineHeaders } from "@/shared/utils/clineAuth";
 import { hasWebIdentityProbe, fetchWebIdentity } from "open-sse/services/webIdentity.js";
@@ -61,6 +64,20 @@ const OAUTH_TEST_CONFIG = {
     method: "GET",
     authHeader: "Authorization",
     authPrefix: "Bearer ",
+    refreshable: true,
+  },
+  "google-ai-plan": {
+    // Plan quota lookup: proves the per-user quota grant without spending the allowance
+    url: "https://generativelanguage.googleapis.com/v1alpha/models/gemini-4-hydrogen:getUsagePerUserQuota",
+    method: "GET",
+    authHeader: "Authorization",
+    authPrefix: "Bearer ",
+    extraHeaders: { Accept: "application/json", "User-Agent": GOOGLE_AI_PLAN_USER_AGENT },
+    // A model outside the account's plan answers 400 "not supported for
+    // per-user quota" — it still proves the token authenticated, so don't mark
+    // the whole connection failed when Hydrogen isn't offered.
+    acceptStatuses: [400],
+    acceptBodyPattern: /not supported for per-user quota|aren't supported for this request|isn't supported for this request/i,
     refreshable: true,
   },
   github: {
@@ -175,6 +192,24 @@ const OAUTH_TEST_CONFIG = {
     refreshable: true,
     useApiKey: true,
   },
+  // OpenCode Go / Zen — Console member endpoint proves the device-grant token is live
+  // without spending inference quota.
+  "opencode-go": {
+    url: `${OPENCODE_CONSOLE_CONFIG.server}/api/user`,
+    method: "GET",
+    authHeader: "Authorization",
+    authPrefix: "Bearer ",
+    extraHeaders: { Accept: "application/json", "User-Agent": OPENCODE_CONSOLE_CONFIG.userAgent },
+    refreshable: true,
+  },
+  "opencode-zen": {
+    url: `${OPENCODE_CONSOLE_CONFIG.server}/api/user`,
+    method: "GET",
+    authHeader: "Authorization",
+    authPrefix: "Bearer ",
+    extraHeaders: { Accept: "application/json", "User-Agent": OPENCODE_CONSOLE_CONFIG.userAgent },
+    refreshable: true,
+  },
 };
 
 /**
@@ -186,7 +221,10 @@ const OAUTH_TEST_CONFIG = {
 export function classifyOAuthProbeResult(res, config, bodyText = "") {
   if (!res) return { valid: false, error: "No response", soft: false };
   const status = res.status;
-  const accepted = res.ok || (config?.acceptStatuses && config.acceptStatuses.includes(status));
+  // acceptBodyPattern keeps a configured acceptStatus honest: the status only
+  // counts as auth-proof when the body says why (e.g. a model the plan lacks).
+  const bodyAccepted = !config?.acceptBodyPattern || config.acceptBodyPattern.test(bodyText || "");
+  const accepted = res.ok || (config?.acceptStatuses && config.acceptStatuses.includes(status) && bodyAccepted);
   if (!accepted) {
     if (status === 401) return { valid: false, error: "Token invalid or revoked", soft: false };
     if (status === 403) return { valid: false, error: "Access denied", soft: false };
@@ -288,7 +326,15 @@ async function refreshOAuthToken(connection) {
       return { accessToken: data.access_token, expiresIn: data.expires_in, refreshToken: data.refresh_token || refreshToken };
     }
 
-    if (provider === "codex" || provider === "grok-cli" || provider === "xai" || provider === "nous") {
+    if (
+      provider === "codex" ||
+      provider === "google-ai-plan" ||
+      provider === "grok-cli" ||
+      provider === "xai" ||
+      provider === "nous" ||
+      provider === "opencode-go" ||
+      provider === "opencode-zen"
+    ) {
       return await refreshProviderCredentials(provider, connection, console);
     }
 
@@ -718,12 +764,9 @@ async function testApiKeyConnection(connection, effectiveProxy = null) {
         return { valid, error: valid ? null : "Invalid API key" };
       }
       case "kimi": {
-        const res = await fetchWithConnectionProxy("https://api.kimi.com/coding/v1/messages", {
-          method: "POST",
-          headers: { "x-api-key": connection.apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-          body: JSON.stringify({ model: "kimi-latest", max_tokens: 1, messages: [{ role: "user", content: "test" }] }),
-        }, effectiveProxy);
-        const valid = res.status !== 401 && res.status !== 403;
+        const probe = createKimiApiKeyProbe(connection.apiKey);
+        const res = await fetchWithConnectionProxy(probe.url, probe.options, effectiveProxy);
+        const valid = isKimiApiKeyAccepted(res.status);
         return { valid, error: valid ? null : "Invalid API key" };
       }
       case "alicode":

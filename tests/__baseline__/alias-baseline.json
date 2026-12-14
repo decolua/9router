@@ -141,7 +141,9 @@
     "qc": "qwencloud",
     "qctp": "qwencloud",
     "qwencloud": "qwencloud",
-    "qwen-cloud": "qwencloud"
+    "qwen-cloud": "qwencloud",
+    "gaip": "google-ai-plan",
+    "google-ai-plan": "google-ai-plan"
   },
   "idToAlias": {
     "agnes": "agnes",
@@ -203,6 +205,7 @@
     "gitlab": "gitlab",
     "glm": "glm",
     "glm-cn": "glm-cn",
+    "google-ai-plan": "gaip",
     "google-pse": "gpse",
     "google-tts": "google-tts",
     "grok-cli": "gcli",
@@ -336,6 +339,7 @@
     "fal-ai",
     "featherless",
     "fireworks",
+    "gaip",
     "gc",
     "gcli",
     "gemini",

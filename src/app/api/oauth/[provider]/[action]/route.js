@@ -37,11 +37,23 @@ import {
   registerZedSession,
   getZedSessionStatus,
   clearZedSession,
+  startGoogleAiPlanProxy,
+  stopGoogleAiPlanProxy,
+  registerGoogleAiPlanSession,
+  getGoogleAiPlanSessionStatus,
+  clearGoogleAiPlanSession,
   startXiaomiMimoProxy,
   stopXiaomiMimoProxy,
   registerXiaomiMimoSession,
   getXiaomiMimoSessionStatus,
   clearXiaomiMimoSession,
+  startChatGptProxy,
+  stopChatGptProxy,
+  registerChatGptSession,
+  getChatGptSessionStatus,
+  getChatGptClientId,
+  rememberChatGptClientId,
+  clearChatGptSession,
 } from "@/lib/oauth/utils/server";
 import { detectIdeInstalled } from "@/lib/oauth/utils/ideDetect";
 import { ZED_HOSTED_CONFIG } from "@/lib/oauth/constants/oauth";
@@ -107,6 +119,18 @@ async function saveOAuthConnection(provider, data, reconnectConnectionId) {
   });
 }
 
+// ChatGPT keeps this host's registration on the connection; a stored id lets a
+// fresh sign-in reuse it instead of registering yet another client.
+async function savedChatGptClientId() {
+  try {
+    const connections = await getProviderConnections({ provider: "chatgpt" });
+    const saved = connections.find((c) => /^oaiapp_[A-Za-z0-9_-]+$/.test(c?.providerSpecificData?.clientId || ""));
+    return saved?.providerSpecificData?.clientId || "";
+  } catch {
+    return "";
+  }
+}
+
 /**
  * Dynamic OAuth API Route
  * Handles: authorize, exchange, device-code, poll
@@ -156,6 +180,12 @@ export async function GET(request, { params }) {
       if (provider === "zed") {
         try { const p = new URL(redirectUri).port; if (p) meta.nativeAppPort = p; } catch { /* ignore */ }
       }
+      // ChatGPT: sign in with this host's issued registration when one is known;
+      // a new dynamic registration is only the first-time path.
+      if (provider === "chatgpt" && !meta.clientId) {
+        const known = getChatGptClientId() || await savedChatGptClientId();
+        if (known) meta.clientId = known;
+      }
       const authData = await generateAuthData(provider, redirectUri, Object.keys(meta).length ? meta : undefined);
       return NextResponse.json(authData);
     }
@@ -181,8 +211,27 @@ export async function GET(request, { params }) {
         const result = await startXiaomiMimoProxy();
         return NextResponse.json(result);
       }
+      if (provider === "chatgpt") {
+        const result = await startChatGptProxy();
+        let serverSide = false;
+        if (result.success) {
+          serverSide = registerChatGptSession({
+            state: searchParams.get("state"),
+            codeVerifier: searchParams.get("code_verifier"),
+            redirectUri: searchParams.get("redirect_uri"),
+            nonce: searchParams.get("nonce"),
+            reconnectConnectionId: searchParams.get("reconnect_connection_id"),
+          });
+        }
+        return NextResponse.json({ ...result, serverSide });
+      }
+      if (provider === "google-ai-plan") {
+        // RFC 8252 loopback redirect on a random 127.0.0.1 port.
+        const result = await startGoogleAiPlanProxy();
+        return NextResponse.json(result);
+      }
       if (!["codex", "xai"].includes(provider)) {
-        return NextResponse.json({ error: "Proxy only supported for codex/xai/trae/windsurf/zed" }, { status: 400 });
+        return NextResponse.json({ error: "Proxy only supported for codex/xai/chatgpt/trae/windsurf/zed/xiaomi-mimo/google-ai-plan" }, { status: 400 });
       }
       const appPort = searchParams.get("app_port");
       if (!appPort) {
@@ -214,11 +263,17 @@ export async function GET(request, { params }) {
       else if (provider === "zed") session = getZedSessionStatus(state);
       else if (provider === "xai") session = getXaiSessionStatus(state);
       else if (provider === "codex") session = getCodexSessionStatus(state);
+      else if (provider === "chatgpt") session = getChatGptSessionStatus(state);
       else if (provider === "xiaomi-mimo") session = getXiaomiMimoSessionStatus(state);
-      else return NextResponse.json({ error: "Poll only supported for codex/xai/trae/windsurf/zed/xiaomi-mimo" }, { status: 400 });
+      else if (provider === "google-ai-plan") session = getGoogleAiPlanSessionStatus(state);
+      else return NextResponse.json({ error: "Poll only supported for codex/xai/trae/windsurf/zed/xiaomi-mimo/google-ai-plan" }, { status: 400 });
       if (!session) return NextResponse.json({ status: "unknown" });
       if (session.status === "done" || session.status === "error") {
-        const payload = { ...session };
+        // The proxy already persisted (or failed) the exchange — only the id,
+        // status and error are useful to the modal, never the verifier.
+        const payload = provider === "google-ai-plan" || provider === "chatgpt"
+          ? { status: session.status, connectionId: session.connectionId, email: session.email, error: session.error }
+          : { ...session };
         if (provider === "xiaomi-mimo") {
           // Unlike the others this does not auto-exchange server-side, so a
           // finished session must survive until the client POSTs /exchange —
@@ -233,6 +288,8 @@ export async function GET(request, { params }) {
         else if (provider === "windsurf") clearWindsurfSession(state);
         else if (provider === "zed") clearZedSession(state);
         else if (provider === "xai") clearXaiSession(state);
+        else if (provider === "google-ai-plan") clearGoogleAiPlanSession(state);
+        else if (provider === "chatgpt") clearChatGptSession(state);
         else clearCodexSession(state);
         return NextResponse.json(payload);
       }
@@ -245,8 +302,10 @@ export async function GET(request, { params }) {
       else if (provider === "zed") stopZedProxy();
       else if (provider === "xai") stopXaiProxy();
       else if (provider === "codex") stopCodexProxy();
+      else if (provider === "chatgpt") stopChatGptProxy();
       else if (provider === "xiaomi-mimo") stopXiaomiMimoProxy();
-      else return NextResponse.json({ error: "Proxy only supported for codex/xai/trae/windsurf/zed/xiaomi-mimo" }, { status: 400 });
+      else if (provider === "google-ai-plan") stopGoogleAiPlanProxy();
+      else return NextResponse.json({ error: "Proxy only supported for codex/xai/trae/windsurf/zed/xiaomi-mimo/google-ai-plan" }, { status: 400 });
       return NextResponse.json({ success: true });
     }
 
@@ -292,6 +351,9 @@ export async function GET(request, { params }) {
         "muse",
         "glm",
         "nous",
+        "opencode-go",
+        "opencode-zen",
+        "opendesign-go",
       ];
       let deviceData;
       if (noPkceDeviceProviders.includes(provider)) {
@@ -392,7 +454,15 @@ export async function POST(request, { params }) {
       if (provider === "trae") ok = registerTraeSession({ state });
       else if (provider === "windsurf") ok = registerWindsurfSession({ state });
       else if (provider === "zed") ok = registerZedSession({ state, codeVerifier: body?.codeVerifier, systemId: body?.systemId });
-      else return NextResponse.json({ error: "register-session only supported for trae/windsurf/zed" }, { status: 400 });
+      else if (provider === "google-ai-plan") {
+        ok = registerGoogleAiPlanSession({
+          state,
+          codeVerifier: body?.codeVerifier,
+          redirectUri: body?.redirectUri,
+          reconnectConnectionId: body?.reconnectConnectionId,
+        });
+      }
+      else return NextResponse.json({ error: "register-session only supported for trae/windsurf/zed/google-ai-plan" }, { status: 400 });
       return NextResponse.json({ success: ok });
     }
 
@@ -493,6 +563,55 @@ export async function POST(request, { params }) {
         }
       }
 
+      // ChatGPT (SIWC): a pasted callback belongs to the attempt that started
+      // it, so its verifier and nonce come from the server-side session — never
+      // from the page that happens to submit the paste. A pasted raw token
+      // (eyJ…) skips this and falls through to the access-token path below.
+      if (provider === "chatgpt" && !(typeof code === "string" && code.startsWith("eyJ") && code.includes("."))) {
+        const session = state ? getChatGptSessionStatus(state) : null;
+        if (!session) {
+          return NextResponse.json(
+            { error: "This ChatGPT sign-in expired or was already completed. Start sign-in again." },
+            { status: 400 }
+          );
+        }
+        if (session.status === "done") {
+          return NextResponse.json({
+            success: true,
+            connection: { id: session.connectionId, provider, email: session.email },
+          });
+        }
+        if (!code) {
+          return NextResponse.json({ error: "No authorization code received" }, { status: 400 });
+        }
+        // Keep the issued registration even when the exchange below fails.
+        if (meta?.clientId) rememberChatGptClientId(meta.clientId);
+        const tokenData = await exchangeTokens(provider, code, session.redirectUri, session.codeVerifier, state, {
+          ...(meta || {}),
+          clientId: meta?.clientId || getChatGptClientId() || undefined,
+          nonce: session.nonce,
+        });
+        const connection = await saveOAuthConnection(provider, {
+          provider,
+          authType: "oauth",
+          ...tokenData,
+          expiresAt: tokenData.expiresIn ? new Date(Date.now() + tokenData.expiresIn * 1000).toISOString() : null,
+          testStatus: tokenData.isActive === false ? "unavailable" : "active",
+        }, reconnectConnectionId);
+        session.status = "done";
+        session.connectionId = connection.id;
+        session.email = connection.email;
+        return NextResponse.json({
+          success: true,
+          connection: {
+            id: connection.id,
+            provider: connection.provider,
+            email: connection.email,
+            displayName: connection.displayName,
+          },
+        });
+      }
+
       // Detect if "code" is actually a raw JWT access token (starts with eyJ)
       if (code && code.startsWith("eyJ") && code.includes(".")) {
         const { extractCodexAccountInfo } = await import("@/lib/oauth/providers");
@@ -579,7 +698,7 @@ export async function POST(request, { params }) {
       }
 
       // Providers that don't use PKCE for device code
-      const noPkceProviders = ["github", "kimi", "kimi-coding", "kilocode", "codebuddy-cn", "codebuddy-intl", "glm", "nous"];
+      const noPkceProviders = ["github", "kimi", "kimi-coding", "kilocode", "codebuddy-cn", "codebuddy-intl", "glm", "nous", "opencode-go", "opencode-zen", "opendesign-go"];
       let result;
       if (noPkceProviders.includes(provider)) {
         // kimi needs extraData._kimiDeviceId for stable X-Msh-Device-Id (CLIProxyAPI parity)

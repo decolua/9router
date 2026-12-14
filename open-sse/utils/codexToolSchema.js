@@ -4,6 +4,7 @@
 // Schema keywords/patterns:
 // - `pattern` values using Unicode property escapes (`\p{...}` / `\P{...}`),
 //   which fail Codex's regex engine with 400 Invalid schema ... is not a 'regex'
+// - `pattern` values using lookahead or lookbehind (#6040)
 // - `uniqueItems`, which Codex's schema validator rejects
 //
 // The request is deterministically malformed for this provider, so every
@@ -12,8 +13,8 @@
 //
 // Scope guardrail (#3667): this is NOT a global schema sanitizer. Providers
 // that support these constraints keep them untouched — the strip runs only on
-// the Codex dispatch path, removing only `pattern` strings containing Unicode
-// property escapes and `uniqueItems`. Everything else in the schema (including
+// the Codex dispatch path, removing only the unsupported constraints above.
+// Everything else in the schema (including
 // valid patterns, `default`/`enum` data, and map keys) passes through unchanged.
 
 // `\p{...}` / `\P{...}` with an odd number of preceding backslashes — an even
@@ -22,6 +23,24 @@ const UNICODE_PROPERTY_ESCAPE = /(^|[^\\])(\\\\)*\\[pP]\{/;
 
 export function hasUnicodePropertyEscape(pattern) {
   return typeof pattern === "string" && UNICODE_PROPERTY_ESCAPE.test(pattern);
+}
+
+function hasLookaround(pattern) {
+  if (typeof pattern !== "string") return false;
+  let inCharacterClass = false;
+  for (let i = 0; i < pattern.length; i++) {
+    const char = pattern[i];
+    if (char === "\\") {
+      i++;
+    } else if (inCharacterClass) {
+      if (char === "]") inCharacterClass = false;
+    } else if (char === "[") {
+      inCharacterClass = true;
+    } else if (char === "(" && /^\(\?<?[=!]/.test(pattern.slice(i, i + 4))) {
+      return true;
+    }
+  }
+  return false;
 }
 
 // Copy-on-write walk: returns the original reference when nothing changed, so
@@ -45,7 +64,7 @@ function stripNode(node, stats) {
   let changed = false;
   const next = {};
   for (const [key, value] of Object.entries(node)) {
-    if ((key === "pattern" && hasUnicodePropertyEscape(value)) || key === "uniqueItems") {
+    if ((key === "pattern" && (hasUnicodePropertyEscape(value) || hasLookaround(value))) || key === "uniqueItems") {
       stats.removed++;
       changed = true;
       continue;
@@ -73,8 +92,8 @@ function stripNode(node, stats) {
   return changed ? next : node;
 }
 
-// Remove only the unsupported `pattern` (`\p{...}`) and `uniqueItems`
-// constraints Codex's validator rejects, while preserving schema maps and data.
+// Remove the unsupported constraints Codex's validator rejects while preserving
+// schema maps and data.
 // Returns the same reference when the schema is already compatible.
 export function stripCodexUnsupportedPatterns(schema, stats = { removed: 0 }) {
   return stripNode(schema, stats);
