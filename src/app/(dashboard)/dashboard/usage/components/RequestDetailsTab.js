@@ -83,6 +83,8 @@ function CollapsibleSection({ title, children, defaultOpen = false, icon = null 
   );
 }
 
+const DEFAULT_FILTERS = { provider: "", startDate: "", endDate: "", nonZero: false };
+
 export default function RequestDetailsTab() {
   const [details, setDetails] = useState([]);
   const [pagination, setPagination] = useState({
@@ -96,11 +98,7 @@ export default function RequestDetailsTab() {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [providers, setProviders] = useState([]);
   const [providerNameCache, setProviderNameCache] = useState(null);
-  const [filters, setFilters] = useState({
-    provider: "",
-    startDate: "",
-    endDate: ""
-  });
+  const [filters, setFilters] = useState(DEFAULT_FILTERS);
 
   const fetchProviders = useCallback(async () => {
     try {
@@ -115,7 +113,7 @@ export default function RequestDetailsTab() {
     }
   }, []);
 
-  const fetchDetails = useCallback(async () => {
+  const fetchDetails = useCallback(async (signal) => {
     setLoading(true);
     try {
       const params = new URLSearchParams({
@@ -125,16 +123,18 @@ export default function RequestDetailsTab() {
       if (filters.provider) params.append("provider", filters.provider);
       if (filters.startDate) params.append("startDate", filters.startDate);
       if (filters.endDate) params.append("endDate", filters.endDate);
+      if (filters.nonZero) params.append("nonZero", "1");
 
-      const res = await fetch(`/api/usage/request-details?${params}`);
+      const res = await fetch(`/api/usage/request-details?${params}`, { signal });
       const data = await res.json();
+      if (signal.aborted) return;
 
       setDetails(data.details || []);
-      setPagination(prev => ({ ...prev, ...data.pagination }));
+      setPagination(prev => ({ ...prev, totalBeforeNonZero: undefined, ...data.pagination }));
     } catch (error) {
-      console.error("Failed to fetch request details:", error);
+      if (!signal.aborted) console.error("Failed to fetch request details:", error);
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
   }, [pagination.page, pagination.pageSize, filters]);
 
@@ -143,7 +143,9 @@ export default function RequestDetailsTab() {
   }, [fetchProviders]);
 
   useEffect(() => {
-    fetchDetails();
+    const controller = new AbortController();
+    fetchDetails(controller.signal);
+    return () => controller.abort();
   }, [fetchDetails]);
 
   const handleViewDetail = (detail) => {
@@ -159,8 +161,9 @@ export default function RequestDetailsTab() {
     setPagination(prev => ({ ...prev, pageSize: newPageSize, page: 1 }));
   };
 
-  const handleClearFilters = () => {
-    setFilters({ provider: "", startDate: "", endDate: "" });
+  const updateFilters = (nextFilters) => {
+    setFilters(nextFilters);
+    handlePageChange(1);
   };
 
   return (
@@ -172,7 +175,7 @@ export default function RequestDetailsTab() {
             <select
               id="provider-filter"
               value={filters.provider}
-              onChange={(e) => setFilters({ ...filters, provider: e.target.value })}
+              onChange={(e) => updateFilters({ ...filters, provider: e.target.value })}
               className={cn(
                 "h-9 px-3 rounded-full lg-inset",
                 "text-sm text-text-main focus:outline-none focus:ring-2 focus:ring-primary/30",
@@ -194,7 +197,7 @@ export default function RequestDetailsTab() {
               id="start-date-filter"
               type="datetime-local"
               value={filters.startDate}
-              onChange={(e) => setFilters({ ...filters, startDate: e.target.value })}
+              onChange={(e) => updateFilters({ ...filters, startDate: e.target.value })}
               className={cn(
                 "h-9 px-3 rounded-full lg-inset",
                 "w-full min-w-0 text-sm text-text-main focus:outline-none focus:ring-2 focus:ring-primary/30"
@@ -208,7 +211,7 @@ export default function RequestDetailsTab() {
               id="end-date-filter"
               type="datetime-local"
               value={filters.endDate}
-              onChange={(e) => setFilters({ ...filters, endDate: e.target.value })}
+              onChange={(e) => updateFilters({ ...filters, endDate: e.target.value })}
               className={cn(
                 "h-9 px-3 rounded-full lg-inset",
                 "w-full min-w-0 text-sm text-text-main focus:outline-none focus:ring-2 focus:ring-primary/30"
@@ -216,13 +219,20 @@ export default function RequestDetailsTab() {
             />
           </div>
           
-          <div className="flex min-w-0 flex-col gap-2 sm:col-span-2 lg:col-span-1">
-            <span className="hidden text-sm font-medium text-text-main opacity-0 lg:block" aria-hidden="true">Clear</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 self-end sm:col-span-2 lg:col-span-1">
+            <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-text-main">
+              <input
+                type="checkbox"
+                checked={filters.nonZero}
+                onChange={(e) => updateFilters({ ...filters, nonZero: e.target.checked })}
+                className="size-4 accent-primary"
+              />
+              Only non-zero
+            </label>
             <Button 
               variant="ghost" 
-              onClick={handleClearFilters}
-              disabled={!filters.provider && !filters.startDate && !filters.endDate}
-              className="w-full"
+              onClick={() => updateFilters(DEFAULT_FILTERS)}
+              disabled={!filters.provider && !filters.startDate && !filters.endDate && !filters.nonZero}
             >
               Clear Filters
             </Button>
@@ -231,6 +241,11 @@ export default function RequestDetailsTab() {
       </Card>
 
       <Card padding="none">
+        {!loading && filters.nonZero && pagination.totalBeforeNonZero !== undefined && (
+          <p className="border-b border-black/5 px-4 py-3 text-sm text-text-muted dark:border-white/5">
+            Showing {pagination.totalItems.toLocaleString()} of {pagination.totalBeforeNonZero.toLocaleString()} requests
+          </p>
+        )}
         <div className="overflow-x-auto">
           <table className="w-full min-w-[880px]">
             <thead>

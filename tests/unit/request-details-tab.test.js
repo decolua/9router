@@ -31,6 +31,7 @@ beforeAll(async () => {
 });
 
 afterAll(() => {
+  adapter?.close();
   if (tempDir) fs.rmSync(tempDir, { recursive: true, force: true });
   if (originalDataDir === undefined) delete process.env.DATA_DIR;
   else process.env.DATA_DIR = originalDataDir;
@@ -250,5 +251,38 @@ describe("API route contract — validation boundary", () => {
     const body = await res.json();
     expect(Array.isArray(body.details)).toBe(true);
     expect(body.pagination).toMatchObject({ page: 1, pageSize: 20 });
+  });
+
+  it("filters zero-token rows on the server before counting and paging", async () => {
+    const provider = "non-zero-filter-test";
+    const fixtures = [
+      ["outside-date", { prompt_tokens: 4 }],
+      ["input", { prompt_tokens: 0, input_tokens: 4 }],
+      ["output", { completion_tokens: 0, output_tokens: 3 }],
+      ["cached", { cache_read_input_tokens: 2 }],
+      ["created", { cache_creation_input_tokens: 1 }],
+      ["zero", { prompt_tokens: 0, completion_tokens: 0 }],
+      ["missing", undefined],
+      ["malformed", null],
+    ];
+    fixtures.forEach(([id, tokens], index) => {
+      const timestamp = new Date(Date.UTC(2026, 0, index + 1)).toISOString();
+      adapter.run("INSERT INTO requestDetails(id, timestamp, provider, data) VALUES(?, ?, ?, ?)", [
+        id, timestamp, provider, id === "malformed" ? "{" : JSON.stringify({ id, tokens }),
+      ]);
+    });
+
+    const query = `provider=${provider}&startDate=2026-01-02&pageSize=2`;
+    const first = await GET(makeReq(`${query}&nonZero=1`));
+    expect(first.status).toBe(200);
+    const filtered = await first.json();
+    expect(filtered.details.map(({ id }) => id)).toEqual(["created", "cached"]);
+    expect(filtered.pagination).toMatchObject({ totalItems: 4, totalPages: 2, hasNext: true, totalBeforeNonZero: 7 });
+
+    const second = await GET(makeReq(`${query}&nonZero=1&page=2`));
+    expect((await second.json()).details.map(({ id }) => id)).toEqual(["output", "input"]);
+
+    const unfiltered = await GET(makeReq(`${query}&nonZero=0`));
+    expect((await unfiltered.json()).pagination).toMatchObject({ totalItems: 7, totalPages: 4 });
   });
 });
