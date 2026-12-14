@@ -123,12 +123,12 @@ export default function UsageChart({ period = "7d" }) {
               formatter={(value) => [cfg.formatter(value), cfg.label]}
             />
             <Area
-              type="monotone"
+              type="stepAfter"
               dataKey={cfg.dataKey}
               stroke={cfg.color}
               strokeWidth={2}
               fill={`url(#${cfg.gradId})`}
-              dot={false}
+              dot={data.length === 1 ? { r: 3 } : false}
               activeDot={{ r: 4 }}
               isAnimationActive={false}
             />
