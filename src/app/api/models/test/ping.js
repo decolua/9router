@@ -1,4 +1,5 @@
 import { getApiKeys } from "@/lib/localDb";
+import { isRestrictedKeyModelAllowed } from "@/sse/services/keyAccess.js";
 import { resolveProviderId } from "@/shared/constants/providers.js";
 import { getModelMeta } from "open-sse/config/providerModels.js";
 import { unwrapClineEnvelope } from "open-sse/shared/clineEnvelope.js";
@@ -40,14 +41,23 @@ function createSilentWavFile() {
   return new Blob([buffer], { type: "audio/wav" });
 }
 
-async function getInternalHeaders() {
+async function getInternalHeaders(model) {
   let apiKey = null;
   try {
     const keys = await getApiKeys();
     // Prefer an unrestricted key so a dashboard model test is not refused just
     // because the first key happens to be restricted.
-    const activeKeys = keys.filter((k) => k.isActive !== false);
-    apiKey = (activeKeys.find((k) => !k.access?.restricted) || activeKeys[0])?.key || null;
+    const activeKeys = keys.filter((k) => k.isActive !== false && k.key);
+    const unrestricted = activeKeys.find((k) => !k.access?.restricted);
+    apiKey = (unrestricted || activeKeys[0])?.key || null;
+    if (!unrestricted) {
+      for (const key of activeKeys) {
+        if (await isRestrictedKeyModelAllowed({ allow: key.access.allow || [] }, model)) {
+          apiKey = key.key;
+          break;
+        }
+      }
+    }
   } catch {}
 
   const headers = { "Content-Type": "application/json" };
@@ -57,7 +67,7 @@ async function getInternalHeaders() {
 }
 
 export async function pingModelByKind(model, kind, baseUrl = `http://127.0.0.1:${process.env.PORT || UPDATER_CONFIG.appPort}`) {
-  const headers = await getInternalHeaders();
+  const headers = await getInternalHeaders(model);
   const start = Date.now();
 
   if (kind === "embedding") {
