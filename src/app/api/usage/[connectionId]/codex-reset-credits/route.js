@@ -7,17 +7,14 @@ import { buildClearModelLocksUpdate } from "open-sse/services/accountFallback.js
 import { resolveConnectionProxyConfig } from "@/lib/network/connectionProxy";
 import { refreshAndUpdateCredentials } from "../route.js";
 
-const AUTH_EXPIRED_PATTERNS = ["expired", "authentication", "unauthorized", "401", "re-authorize"];
+const AUTH_EXPIRED_PATTERNS = ["token expired", "expired token", "token_expired", "authentication", "unauthorized", "401", "re-authorize"];
 
 function isAuthExpiredResult(result) {
+  if (result?.status === 401) return true;
   const values = [result?.message, result?.code, result?.raw?.detail, result?.raw?.error]
     .filter(Boolean)
     .map((value) => String(value).toLowerCase());
   return values.some((value) => AUTH_EXPIRED_PATTERNS.some((pattern) => value.includes(pattern)));
-}
-
-function isAuthExpiredError(error) {
-  return isAuthExpiredResult({ message: error?.message });
 }
 
 function getResponseForConsumeResult(result, redeemRequestId) {
@@ -36,7 +33,7 @@ function getResponseForConsumeResult(result, redeemRequestId) {
       code: "no_credit",
       reset: false,
       windows_reset: result.windowsReset,
-      message: "No Codex reset credits available.",
+      message: "The selected Codex reset credit is no longer available. Review the reset credit list before trying again.",
     }, { status: 409 });
   }
 
@@ -95,6 +92,34 @@ async function refreshCodexConnection(connection, proxyOptions) {
   }
 }
 
+async function loadResetCredits(connection, isOAuth, proxyOptions) {
+  try {
+    const result = await getCodexRateLimitResetCredits(connection.accessToken, proxyOptions, connection.providerSpecificData);
+    return { connection, result };
+  } catch (error) {
+    if (!isOAuth || !connection.refreshToken || !isAuthExpiredResult(error)) throw error;
+    const refreshed = await refreshAndUpdateCredentials(connection, true, proxyOptions);
+    const result = await getCodexRateLimitResetCredits(
+      refreshed.connection.accessToken, proxyOptions, refreshed.connection.providerSpecificData,
+    );
+    return { connection: refreshed.connection, result };
+  }
+}
+
+function getEarliestExpiringCreditId(credits) {
+  const now = Date.now();
+  let earliest = Infinity;
+  let creditId;
+  for (const credit of credits) {
+    const expiry = Date.parse(credit.expiresAt);
+    if (credit.status === "available" && credit.id && expiry > now && expiry < earliest) {
+      earliest = expiry;
+      creditId = credit.id;
+    }
+  }
+  return creditId;
+}
+
 export async function GET(_request, { params }) {
   let connection;
   try {
@@ -110,16 +135,7 @@ export async function GET(_request, { params }) {
       connection = refreshed.connection;
     }
 
-    let result;
-    try {
-      result = await getCodexRateLimitResetCredits(connection.accessToken, proxyOptions, connection.providerSpecificData);
-    } catch (fetchError) {
-      if (!isOAuth || !connection.refreshToken || !isAuthExpiredError(fetchError)) throw fetchError;
-      const retryResult = await refreshAndUpdateCredentials(connection, true, proxyOptions);
-      connection = retryResult.connection;
-      result = await getCodexRateLimitResetCredits(connection.accessToken, proxyOptions, connection.providerSpecificData);
-    }
-
+    const { result } = await loadResetCredits(connection, isOAuth, proxyOptions);
     return Response.json(result);
   } catch (error) {
     const provider = connection?.provider ?? "unknown";
@@ -128,7 +144,7 @@ export async function GET(_request, { params }) {
   }
 }
 
-export async function POST(request, { params }) {
+export async function POST(_request, { params }) {
   let connection;
   try {
     const { connectionId } = await params;
@@ -143,15 +159,32 @@ export async function POST(request, { params }) {
       connection = refreshed.connection;
     }
 
-    // Server-generated redeem id prevents client-controlled replay
-    const redeemRequestId = crypto.randomUUID();
-    let consumeResult = await consumeCodexRateLimitResetCredit(connection.accessToken, redeemRequestId, proxyOptions);
+    const loaded = await loadResetCredits(connection, isOAuth, proxyOptions);
+    connection = loaded.connection;
+    const creditId = getEarliestExpiringCreditId(loaded.result.credits);
+    if (!creditId) {
+      return Response.json({
+        code: "no_credit",
+        reset: false,
+        windows_reset: 0,
+        message: loaded.result.availableCount > 0
+          ? "No available Codex reset credit has a usable ID and expiration. Review the reset credit list."
+          : "No Codex reset credits available.",
+      }, { status: 409 });
+    }
 
-    if (isOAuth && isAuthExpiredResult(consumeResult) && connection.refreshToken) {
+    // The request ID and selected credit stay the same on an authentication retry.
+    const redeemRequestId = crypto.randomUUID();
+    const consume = (conn) => consumeCodexRateLimitResetCredit(conn.accessToken, redeemRequestId, proxyOptions, {
+      creditId, providerSpecificData: conn.providerSpecificData,
+    });
+    let consumeResult = await consume(connection);
+
+    if (isOAuth && !consumeResult.noCredit && isAuthExpiredResult(consumeResult) && connection.refreshToken) {
       try {
         const retryResult = await refreshAndUpdateCredentials(connection, true, proxyOptions);
         connection = retryResult.connection;
-        consumeResult = await consumeCodexRateLimitResetCredit(connection.accessToken, redeemRequestId, proxyOptions);
+        consumeResult = await consume(connection);
       } catch (retryError) {
         console.warn(`[Codex Reset Credits] force refresh failed: ${retryError.message}`);
       }
