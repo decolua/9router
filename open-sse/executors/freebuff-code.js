@@ -213,6 +213,25 @@ export class FreebuffCodeExecutor extends BaseExecutor {
 
     const id = `chatcmpl-freebuff-${Date.now()}`;
     const queuedAt = Date.now();
+
+    // Primary path: direct HTTP against the freebuff backend (no CLI binary —
+    // works on any host, Railway included). Needs the CLI state files, which
+    // the OAuth flow writes (credentials.json + device-key.json + claim).
+    try {
+      const http = await import("./freebuff-code-http.js");
+      const result = await http.runHttpChat({ messages, stream, accessToken: credentials?.accessToken, signal, log });
+      log?.info?.("FREEBUFF-CODE", `http chat took ${Math.round((Date.now() - queuedAt) / 1000)}s total`);
+      // For streamed responses, run the FINISH hook when the stream drains.
+      if (result.finish && stream === true) {
+        const drained = result.response.clone();
+        void drained.text().then(() => result.finish()).catch(() => {});
+      }
+      return { response: result.response, url: "freebuff-http", headers: {}, transformedBody: body };
+    } catch (httpErr) {
+      log?.info?.("FREEBUFF-CODE", `http path failed (${httpErr?.message || httpErr}) — falling back to the CLI`);
+      // fall through to the CLI path
+    }
+
     try {
       const response = await enqueue(() => runTuiSession(prompt.trim(), signal, log));
       log?.info?.("FREEBUFF-CODE", `session took ${Math.round((Date.now() - queuedAt) / 1000)}s total`);
