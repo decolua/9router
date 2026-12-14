@@ -428,3 +428,15 @@
   - `open-sse/handlers/imageProviders/qwencloud.js`: Menangani `size: "auto"` (diabaikan untuk `qwen-image-3.0`/`wan2.7-image-pro`, default `1024*1024` untuk `z-image-turbo`) dan tidak memaksa `prompt_extend: true` saat tidak diminta agar probe cepat (~4 detik).
   - `src/app/api/models/test/ping.js`: Menambahkan cabang `kind === "video"` yang memanggil `/api/v1/videos/generations` alih-alih jatuh ke `/api/v1/chat/completions`.
 - **Status saat ini:** Selesai (Commit, push ke `my9routerfork`, dan rebuild container).
+
+### 2026-12-14 — Media Example Card: Video Auto-Polling, Watermark `example`, & Full-Size Popup Lightbox
+- **Tugas:**
+  1. Menambahkan *auto-polling* otomatis untuk job video asinkron di kolom `Example` sehingga preview `<video>` dan tombol Download langsung muncul begitu render selesai.
+  2. Mengganti watermark pada hasil Example menjadi teks `"example"` (menonaktifkan watermark bawaan upstream saat mode Example aktif dan membakar/menampilkan teks `"example"` pada preview, popup, serta hasil unduhan gambar Binary/Base64).
+  3. Memperkecil ukuran preview di UI menjadi thumbnail ergonomis dan menambahkan popup lightbox ukuran asli (100% *native resolution* + toggle *Fit Layar*).
+- **File yang diubah/dibuat:**
+  - `src/app/(dashboard)/dashboard/media-providers/[kind]/[id]/components/ExampleMediaPreview.js` *(baru — terisolasi untuk minim konflik Opsi D)*
+  - `src/app/(dashboard)/dashboard/media-providers/[kind]/[id]/components/GenericExampleCard.js`
+  - `src/app/(dashboard)/dashboard/media-providers/[kind]/[id]/components/exampleShared.js`
+  - `docs/SDP.md`
+- **Status saat ini:** Selesai (Commit, push ke `my9routerfork`, dan rebuild container).

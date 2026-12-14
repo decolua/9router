@@ -6,6 +6,7 @@ import { AI_PROVIDERS, MEDIA_PROVIDER_KINDS, getProviderAlias, resolveProviderId
 import { getModelsByProviderId, getModelKind } from "@/shared/constants/models";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import { Row, KIND_EXAMPLE_CONFIG } from "./exampleShared";
+import { ExampleMediaPreview, useVideoAutoPoll } from "./ExampleMediaPreview";
 
 const CLOUDFLARE_TEST_IMAGE_URL = "https://pub-1fb693cb11cc46b2b2f656f51e015a2c.r2.dev/dog.png";
 const CLOUDFLARE_TEST_MASK_URL = "https://pub-1fb693cb11cc46b2b2f656f51e015a2c.r2.dev/dog-mask.png";
@@ -78,6 +79,7 @@ export function GenericExampleCard({ providerId, kind }) {
   const [binaryImageUrl, setBinaryImageUrl] = useState("");
   const [running, setRunning] = useState(false);
   const [error, setError] = useState("");
+  const videoPoller = useVideoAutoPoll();
   const [connections, setConnections] = useState([]);
   const [pinnedConnectionId, setPinnedConnectionId] = useState("");
   const { copied: copiedCurl, copy: copyCurl } = useCopyToClipboard();
@@ -167,6 +169,7 @@ export function GenericExampleCard({ providerId, kind }) {
 
   const handleRun = async () => {
     if (!input.trim() || !modelFull) return;
+    videoPoller.stopPolling();
     setRunning(true);
     setError("");
     setResult(null);
@@ -179,7 +182,12 @@ export function GenericExampleCard({ providerId, kind }) {
       if (apiKey) headers["Authorization"] = `Bearer ${apiKey}`;
       if (pinnedConnectionId) headers["x-connection-id"] = pinnedConnectionId;
       if (useStreaming) headers["Accept"] = "text/event-stream";
-      const body = { ...requestBody, model: modelFull };
+      // Disable upstream provider watermark on Example runs so our clean "example" watermark is used instead
+      const body = {
+        ...requestBody,
+        model: modelFull,
+        ...(kind === "image" && extraValues.watermark === true ? { watermark: false } : {}),
+      };
       const res = await fetch(`/api${apiPathWithQuery}`, {
         method: kindConfig.endpoint.method,
         headers,
@@ -237,6 +245,22 @@ export function GenericExampleCard({ providerId, kind }) {
         const data = await res.json();
         const latencyMs = Date.now() - start;
         setResult({ data, latencyMs });
+
+        // Auto-poll async video jobs until render completes so preview + Download appear automatically
+        if (kind === "video" && videoPoller.isPendingVideoJob(data)) {
+          const jobId = data.request_id || data.id;
+          const connId = res.headers.get("x-9router-connection-id") || pinnedConnectionId;
+          videoPoller.startPolling({
+            jobId,
+            providerId,
+            apiKey,
+            connectionId: connId,
+            startTime: start,
+            onUpdate: (nextRes) => setResult(nextRes),
+            onComplete: (finalRes) => setResult(finalRes),
+            onError: (errMsg) => setError(errMsg),
+          });
+        }
       }
     } catch (e) {
       setError(e.message || "Network error");
@@ -619,46 +643,21 @@ export function GenericExampleCard({ providerId, kind }) {
               </button>
             )}
           </div>
-          {kind === "image" && (binaryImageUrl || result?.data?.data?.[0]) && (
-            <div className="mb-2">
-              <div className="flex items-center justify-end mb-1.5">
-                <a
-                  href={binaryImageUrl || (result?.data?.data?.[0]?.b64_json ? `data:image/png;base64,${result.data.data[0].b64_json}` : result?.data?.data?.[0]?.url || "")}
-                  download="image.png"
-                  className="inline-flex items-center gap-1 text-xs text-text-muted hover:text-primary transition-colors"
-                >
-                  <span className="material-symbols-outlined text-[14px]">download</span>
-                  Download
-                </a>
-              </div>
-              <img
-                src={binaryImageUrl || (result?.data?.data?.[0]?.b64_json ? `data:image/png;base64,${result.data.data[0].b64_json}` : result?.data?.data?.[0]?.url)}
-                alt="Generated"
-                className="max-w-full rounded-lg border border-border"
-              loading="lazy"
-              decoding="async"
-              />
-            </div>
-          )}
-          {kind === "video" && videoUrl && (
-            <div className="mb-2">
-              <div className="flex items-center justify-end mb-1.5">
-                <a
-                  href={videoUrl}
-                  download="video.mp4"
-                  className="inline-flex items-center gap-1 text-xs text-text-muted hover:text-primary transition-colors"
-                >
-                  <span className="material-symbols-outlined text-[14px]">download</span>
-                  Download
-                </a>
-              </div>
-              <video
-                controls
-                src={videoUrl}
-                className="max-w-full rounded-lg border border-border"
-              />
-            </div>
-          )}
+          <ExampleMediaPreview
+            kind={kind}
+            imageUrl={
+              binaryImageUrl ||
+              (result?.data?.data?.[0]?.b64_json
+                ? `data:image/png;base64,${result.data.data[0].b64_json}`
+                : result?.data?.data?.[0]?.url || "")
+            }
+            videoUrl={videoUrl || ""}
+            applyExampleWatermark={kind === "video" ? true : extraValues.watermark !== false}
+            polling={videoPoller.polling}
+            pollStatus={videoPoller.pollStatus}
+            elapsedSec={videoPoller.elapsedSec}
+            onStopPolling={videoPoller.stopPolling}
+          />
           <pre className="bg-sidebar rounded-lg px-3 py-2.5 text-xs font-mono text-text-main overflow-x-auto whitespace-pre-wrap break-all opacity-70">
             {result ? resultJson : exConfig.defaultResponse}
           </pre>
