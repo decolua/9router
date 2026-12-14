@@ -219,7 +219,15 @@ export class FreebuffCodeExecutor extends BaseExecutor {
     // the OAuth flow writes (credentials.json + device-key.json + claim).
     try {
       const http = await import("./freebuff-code-http.js");
-      const result = await http.runHttpChat({ messages, stream, accessToken: credentials?.accessToken, signal, log });
+      const result = await http.runHttpChat({
+        messages,
+        tools: Array.isArray(body?.tools) ? body.tools : undefined,
+        toolChoice: body?.tool_choice,
+        stream,
+        accessToken: credentials?.accessToken,
+        signal,
+        log,
+      });
       log?.info?.("FREEBUFF-CODE", `http chat took ${Math.round((Date.now() - queuedAt) / 1000)}s total`);
       // For streamed responses, run the FINISH hook when the stream drains.
       if (result.finish && stream === true) {

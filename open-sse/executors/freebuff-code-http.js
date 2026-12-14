@@ -183,7 +183,7 @@ async function finishRun(state, runId, signal) {
   } catch { /* best-effort */ }
 }
 
-function buildBody(row, messages, runId, stream, claim) {
+function buildBody(row, messages, runId, stream, claim, tools, toolChoice) {
   const md = {
     freebuff_instance_id: claim,
     freebuff_multi_session: template.metadataStatics.freebuff_multi_session,
@@ -208,18 +208,38 @@ function buildBody(row, messages, runId, stream, claim) {
     messages: [template.systemMessage, ...messages],
     codebuff_metadata: md,
     provider: { data_collection: "deny" },
-    tools: template.tools,
-    tool_choice: template.toolChoice,
+    // Caller-supplied tools replace the CLI's own set (whose handlers do not
+    // exist on this host); chat-only requests keep the captured CLI tools so
+    // the body stays byte-shaped like the CLI's.
+    tools: tools?.length ? tools : template.tools,
+    tool_choice: toolChoice ?? template.toolChoice,
     stream,
   };
 }
 
 // Map 9router chat messages onto the wire format the CLI uses
 // (user content as text-part arrays, assistant as plain strings).
+// Tool-calling round-trips pass through in standard OpenAI shapes:
+// assistant.tool_calls and role:'tool' results ride the body verbatim.
 function mapMessages(messages) {
   const out = [];
   for (const m of messages) {
     if (!m || typeof m !== "object") continue;
+    if (m.role === "tool") {
+      const text = typeof m.content === "string"
+        ? m.content
+        : Array.isArray(m.content) ? m.content.map((p) => p?.text || "").join("\n") : "";
+      out.push({ role: "tool", tool_call_id: m.tool_call_id, content: text });
+      continue;
+    }
+    if (m.role === "assistant" && Array.isArray(m.tool_calls) && m.tool_calls.length) {
+      out.push({
+        role: "assistant",
+        content: typeof m.content === "string" ? m.content : "",
+        tool_calls: m.tool_calls,
+      });
+      continue;
+    }
     const text = typeof m.content === "string"
       ? m.content
       : Array.isArray(m.content) ? m.content.map((p) => p?.text || "").join("\n") : "";
@@ -258,11 +278,20 @@ function sseTransform(upstreamBody, model, id) {
             if (data === "[DONE]") continue;
             let parsed;
             try { parsed = JSON.parse(data); } catch { continue; }
-            const delta = parsed?.choices?.[0]?.delta;
-            const text = typeof delta?.content === "string" ? delta.content : "";
-            if (text) {
+            const choice = parsed?.choices?.[0];
+            const delta = choice?.delta ?? {};
+            // Forward text, tool-call fragments and the finish reason as-is so
+            // the caller's agent loop can run the tools and continue.
+            if (typeof delta.content === "string" && delta.content) {
               started = true;
-              push(`data: ${chunk({ content: text })}\n\n`);
+              push(`data: ${chunk({ content: delta.content })}\n\n`);
+            }
+            if (Array.isArray(delta.tool_calls) && delta.tool_calls.length) {
+              started = true;
+              push(`data: ${chunk({ tool_calls: delta.tool_calls })}\n\n`);
+            }
+            if (choice?.finish_reason) {
+              push(`data: ${chunk({}, choice.finish_reason)}\n\n`);
             }
           }
         }
@@ -280,7 +309,7 @@ function sseTransform(upstreamBody, model, id) {
 
 // --- executor entry ---
 
-export async function runHttpChat({ messages, stream, accessToken, signal, log }) {
+export async function runHttpChat({ messages, tools, toolChoice, stream, accessToken, signal, log }) {
   const creds = loadCredentials(accessToken);
   if (!creds) throw new Error("freebuff credentials not found — connect FreeBuff Code first (OAuth writes them)");
   const state = { ...creds, ...(await loadOrCreateDeviceKey(creds.authToken, creds.userId)) };
@@ -309,7 +338,9 @@ export async function runHttpChat({ messages, stream, accessToken, signal, log }
   const runId = await startRun(state, signal);
   log?.info?.("FREEBUFF-CODE-HTTP", `run ${runId.slice(0, 8)} model ${row.displayName}`);
 
-  const wire = buildBody(row, mapMessages(messages), runId, stream === true, claim);
+  // Caller tools replace the CLI's set; if the fingerprint gate refuses that
+  // body (403), retry once with the untouched CLI template (text-only).
+  const wire = buildBody(row, mapMessages(messages), runId, stream === true, claim, tools, toolChoice);
   let plain = JSON.stringify(wire);
   let gz = zlib.gzipSync(Buffer.from(plain));
   const id = `chatcmpl-freebuff-${Date.now()}`;
@@ -323,20 +354,20 @@ export async function runHttpChat({ messages, stream, accessToken, signal, log }
     "x-freebuff-client-version": CLIENT_VERSION,
     "x-freebuff-sse-gzip-recovery": "1",
   };
-  const sendCompletions = () =>
+  const sendCompletions = (bodyGz) =>
     fetch(`${BASE}/api/v1/chat/completions`, {
       method: "POST",
       headers: {
         ...baseHeaders,
         "accept-encoding": "gzip, deflate, br",
         "content-encoding": "gzip",
-        ...deviceHeaders(state.key, state.keyId, "POST", "/api/v1/chat/completions", gz, cat.fetchId),
+        ...deviceHeaders(state.key, state.keyId, "POST", "/api/v1/chat/completions", bodyGz, cat.fetchId),
       },
-      body: gz,
+      body: bodyGz,
       signal,
     });
 
-  let res = await sendCompletions();
+  let res = await sendCompletions(gz);
   // 428 = the claim is unknown/expired server-side. Mint a fresh claim via a
   // multi-session admission (consumes one daily freebucks slot) and retry once.
   if (res.status === 428) {
@@ -347,7 +378,14 @@ export async function runHttpChat({ messages, stream, accessToken, signal, log }
     wire.codebuff_metadata.freebuff_instance_id = claim;
     plain = JSON.stringify(wire);
     gz = zlib.gzipSync(Buffer.from(plain));
-    res = await sendCompletions();
+    res = await sendCompletions(gz);
+  }
+  // Gate refused the caller-tools body: fall back to the CLI's own template.
+  if (res.status === 403 && tools?.length) {
+    log?.info?.("FREEBUFF-CODE-HTTP", "gate refused caller tools — retrying text-only with the CLI template");
+    const fallbackWire = buildBody(row, mapMessages(messages), runId, stream === true, claim);
+    const fallbackGz = zlib.gzipSync(Buffer.from(JSON.stringify(fallbackWire)));
+    res = await sendCompletions(fallbackGz);
   }
   log?.info?.("FREEBUFF-CODE-HTTP", `completions HTTP ${res.status}`);
 
@@ -371,21 +409,46 @@ export async function runHttpChat({ messages, stream, accessToken, signal, log }
   await finishRun(state, runId, null).catch(() => {});
   let content = "";
   let usage = { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 };
+  let finishReason = "stop";
+  // Assemble streamed tool_calls the standard OpenAI way: fragments arrive
+  // indexed, arguments concatenated across chunks.
+  const toolCallsById = new Map();
+  const toolCallOrder = [];
   try {
     for (const line of text.split("\n")) {
       if (!line.startsWith("data:")) continue;
       const data = line.slice(5).trim();
       if (!data || data === "[DONE]") continue;
       const parsed = JSON.parse(data);
-      const delta = parsed?.choices?.[0]?.delta;
+      const choice = parsed?.choices?.[0];
+      const delta = choice?.delta ?? {};
       if (typeof delta?.content === "string") content += delta.content;
+      for (const tc of Array.isArray(delta?.tool_calls) ? delta.tool_calls : []) {
+        const slot = tc.index ?? 0;
+        const key = tc.id || `${slot}`;
+        if (!toolCallsById.has(key)) {
+          toolCallsById.set(key, { index: slot, id: tc.id ?? undefined, type: "function", function: { name: "", arguments: "" } });
+          toolCallOrder.push(key);
+        }
+        const entry = toolCallsById.get(key);
+        if (tc.id) entry.id = tc.id;
+        if (tc.function?.name) entry.function.name += tc.function.name;
+        if (typeof tc.function?.arguments === "string") entry.function.arguments += tc.function.arguments;
+      }
+      if (choice?.finish_reason) finishReason = choice.finish_reason;
       if (parsed?.usage) usage = parsed.usage;
     }
   } catch { content = text.slice(0, 4000); }
+  const toolCalls = toolCallOrder.map((k) => {
+    const t = toolCallsById.get(k);
+    return { id: t.id || `call_${randomUUID().slice(0, 8)}`, type: "function", function: { name: t.function.name, arguments: t.function.arguments } };
+  });
+  const message = { role: "assistant", content: content || (toolCalls.length ? "" : "(FreeBuff returned an empty response)") };
+  if (toolCalls.length) message.tool_calls = toolCalls;
   return {
     response: new Response(JSON.stringify({
       id, object: "chat.completion", created: Math.floor(Date.now() / 1000), model: row.displayName || "freebuff-code",
-      choices: [{ index: 0, message: { role: "assistant", content: content || "(FreeBuff returned an empty response)" }, finish_reason: "stop" }],
+      choices: [{ index: 0, message, finish_reason: toolCalls.length ? "tool_calls" : finishReason }],
       usage,
     }), { status: 200, headers: { "Content-Type": "application/json" } }),
     finish: null,
