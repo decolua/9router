@@ -26,7 +26,12 @@ export const WEB_COOKIE_PROVIDERS = new Set(["gweb", "dsw"]);
  * probe mid-rotation and paint a working model red with
  * "The operation was aborted due to timeout".
  */
-export const SLOW_FALLBACK_PROVIDERS = new Set(["opencode", "ocg", "ocz"]);
+export const SLOW_FALLBACK_PROVIDERS = new Set(["opencode", "ocg", "ocz",
+  // Kilo Gateway free tier: kilo-auto/* rotates several upstream free providers
+  // before answering (39s observed) and individual :free models queue up too,
+  // so the 15s REST budget aborts every probe mid-rotation.
+  "kfree",
+]);
 
 /** Default per-probe budget for ordinary REST providers (fail fast). */
 export const PROBE_TIMEOUT_MS = 15000;

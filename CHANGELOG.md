@@ -1,4 +1,4 @@
-# 2026-12-14 · 5 changes
+# 2026-12-14 · 6 changes
 
 ## Features
 - **Kilo Free provider (`kfree`) — anonymous Kilo Gateway models, no signup**: answers the OmniRoute issue #4019 pattern. Verified live that `api.kilo.ai/api/gateway/chat/completions` serves `:free` models and the `kilo-auto/*` routers with no Authorization header at all, and `/api/gateway/models` is public and self-marks free rows (`isFree`). New no-auth provider on the free shelf (`open-sse/providers/registry/kilo-free.js`, executor `open-sse/executors/kilo-free.js`, listed in `UNAUTH_PROVIDER_IDS`) with a live catalogue filter (`kilo-free` in `src/app/api/providers/suggested-models/filters.js`) so the model list tracks the gateway's rotation; static fallback seeded from the verified live list. Paid models still need a key via the `kgw` provider.
@@ -6,6 +6,7 @@
 - **FreeBuff Code tool calling**: the HTTP executor accepts standard OpenAI `tools`/`tool_choice` — caller tools replace the CLI's own set in the body, `assistant.tool_calls` and `role: "tool"` results ride the conversation verbatim, SSE `delta.tool_calls` + `finish_reason` are forwarded in stream mode, and non-stream mode assembles indexed tool-call fragments into a `finish_reason: "tool_calls"` message. If the upstream fingerprint gate refuses the caller-tools body (403), the executor retries once with the untouched CLI template so plain chat never breaks.
 
 ## Fixes
+- **Kilo Free model tests timed out**: the probe budget for ordinary REST providers is 15s, but the Kilo Gateway free tier rotates several upstream providers before answering (`kilo-auto/free` measured at 36-39s). `kfree` now rides the slow-fallback budget (120s) like the opencode free tier (`src/app/api/models/test/probeBudget.js`); verified all free models pass the test route end-to-end.
 - **OAuth modal showed a blank card while a device-code request was pending**: the modal rendered nothing between the device-code request and its answer (up to the 30s upstream wait), so providers like `fbcode` showed an empty white card instead of a status; a "Starting the device login…" spinner state now covers the wait (`src/shared/components/OAuthModal.js`).
 - **FreeBuff Code device-login diagnostics**: the login URL wait was extended to 60s for slow/first-run CLI starts, timeout and exit errors now include the CLI's actual output (so `freebuff: not found` is visible instead of a bare timeout), and a spawn failure fails fast instead of spinning until the timeout (`src/lib/oauth/providers/freebuffcode.js`).
 
