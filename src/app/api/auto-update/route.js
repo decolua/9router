@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
 
+const TERMINAL_STATUSES = new Set(['success', 'error', 'conflict']);
+
 export async function GET() {
   try {
     const statusFile = path.join(process.cwd(), 'data', 'update-status.json');
@@ -9,7 +11,7 @@ export async function GET() {
       const content = fs.readFileSync(statusFile, 'utf8');
       const data = JSON.parse(content);
       // Treat terminal states older than 2 minutes as idle
-      if ((data.status === 'success' || data.status === 'error' || data.status === 'conflict') && data.timestamp && (Date.now() - data.timestamp > 120000)) {
+      if (TERMINAL_STATUSES.has(data.status) && data.timestamp && (Date.now() - data.timestamp > 120000)) {
         return NextResponse.json({ status: 'idle' });
       }
       return NextResponse.json(data);
@@ -20,25 +22,43 @@ export async function GET() {
   }
 }
 
-export async function POST(req) {
+export async function POST() {
   try {
     const webhookUrl = process.env.WEBHOOK_UPDATE_URL || 'http://100.70.118.53:9099/webhook-update_9router';
-    const webhookToken = process.env.WEBHOOK_UPDATE_TOKEN || 'router9-secure-update-key-2026';
+    const webhookToken = process.env.WEBHOOK_UPDATE_TOKEN;
+
+    if (!webhookToken) {
+      return NextResponse.json(
+        { success: false, message: 'WEBHOOK_UPDATE_TOKEN is not configured in environment.' },
+        { status: 500 }
+      );
+    }
 
     const res = await fetch(webhookUrl, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${webhookToken}`
-      }
+        'Authorization': `Bearer ${webhookToken}`,
+      },
+      signal: AbortSignal.timeout(15000),
     });
 
+    const payload = await res.json().catch(() => ({}));
     if (res.ok) {
-      return NextResponse.json({ success: true, message: 'Update triggered in background' });
-    } else {
-      return NextResponse.json({ success: false, message: 'Webhook failed' }, { status: 500 });
+      return NextResponse.json({
+        success: true,
+        message: payload.message || 'Update triggered in background',
+      });
     }
+
+    return NextResponse.json(
+      {
+        success: false,
+        message: payload.message || payload.error || `Webhook failed (HTTP ${res.status})`,
+      },
+      { status: res.status >= 400 && res.status < 600 ? res.status : 500 }
+    );
   } catch (error) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    return NextResponse.json({ success: false, message: error.message, error: error.message }, { status: 500 });
   }
 }
