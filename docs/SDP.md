@@ -421,3 +421,10 @@
   - `docs/SDP.md`
 - **Status saat ini:** Selesai (Unit test lulus; siap merge ke `vnot-production`, push ke `my9routerfork`, dan rebuild container).
 - **Catatan untuk AI selanjutnya (Handoff Note):** Pastikan branch `vnot-production` selalu di-push ke `my9routerfork` setelah perubahan. Volume `./data:/app/data` tetap terjaga utuh.
+
+### 2026-12-14 — Fix QwenCloud Image `size: "auto"` & Video Model Test Probe
+- **Tugas:** Memperbaiki error `[400]: Invalid size format: auto` pada Example Card image QwenCloud dan error `url error` saat tombol Test diklik pada model video `qc/happyhorse-1.1-t2v`.
+- **Penyelesaian:**
+  - `open-sse/handlers/imageProviders/qwencloud.js`: Menangani `size: "auto"` (diabaikan untuk `qwen-image-3.0`/`wan2.7-image-pro`, default `1024*1024` untuk `z-image-turbo`) dan tidak memaksa `prompt_extend: true` saat tidak diminta agar probe cepat (~4 detik).
+  - `src/app/api/models/test/ping.js`: Menambahkan cabang `kind === "video"` yang memanggil `/api/v1/videos/generations` alih-alih jatuh ke `/api/v1/chat/completions`.
+- **Status saat ini:** Selesai (Commit, push ke `my9routerfork`, dan rebuild container).

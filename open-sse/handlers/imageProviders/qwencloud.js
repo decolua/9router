@@ -7,6 +7,9 @@ import { resolveQwencloudBaseHost } from "../../providers/qwencloudHost.js";
 function normalizeSize(size, model) {
   if (typeof size === "string" && size.trim()) {
     const trimmed = size.trim();
+    if (trimmed.toLowerCase() === "auto") {
+      return model === "z-image-turbo" ? "1024*1024" : undefined;
+    }
     // DashScope uses "*" separator (e.g. "1024*1024"), while wan2.7-image-pro also accepts "1K" / "2K" / "4K"
     return /^\d+x\d+$/i.test(trimmed) ? trimmed.replace(/x/i, "*") : trimmed;
   }
@@ -48,8 +51,6 @@ export default {
 
     if (body.prompt_extend !== undefined) {
       parameters.prompt_extend = Boolean(body.prompt_extend);
-    } else if (model === "qwen-image-3.0") {
-      parameters.prompt_extend = true;
     } else if (model === "z-image-turbo") {
       parameters.prompt_extend = false;
     }
