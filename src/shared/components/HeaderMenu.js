@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import PropTypes from "prop-types";
 import ChangelogModal from "./ChangelogModal";
 import { ConfirmModal } from "./Modal";
+import { AutoUpdateConfirmModal } from "./AutoUpdateController";
 
 function MenuItem({ icon, label, onClick, trailing, danger }) {
   return (
@@ -40,9 +41,6 @@ export default function HeaderMenu({ onLogout }) {
   const [updateOpen, setUpdateOpen] = useState(false);
   const [shutdownOpen, setShutdownOpen] = useState(false);
   const [isShuttingDown, setIsShuttingDown] = useState(false);
-  const [isUpdating, setIsUpdating] = useState(false);
-  const [updateStatusText, setUpdateStatusText] = useState("");
-  const [updateError, setUpdateError] = useState(null);
   const menuRef = useRef(null);
   const menuPanelRef = useRef(null);
   const triggerRef = useRef(null);
@@ -159,71 +157,8 @@ export default function HeaderMenu({ onLogout }) {
       </div>
 
       <ChangelogModal isOpen={changelogOpen} onClose={() => setChangelogOpen(false)} />
-      
-      <ConfirmModal
-        isOpen={updateOpen}
-        onClose={() => {
-          if (!isUpdating) {
-            setUpdateOpen(false);
-            setUpdateError(null);
-            setUpdateStatusText("");
-          }
-        }}
-        onConfirm={async () => {
-          if (isUpdating) return;
-          if (updateError) {
-            setUpdateError(null);
-            setUpdateOpen(false);
-            return;
-          }
-          setIsUpdating(true);
-          setUpdateError(null);
-          setUpdateStatusText("Memulai proses update di latar belakang...");
-          try {
-            await fetch("/api/auto-update", { method: "POST" });
-            const startTime = Date.now();
-            const pollTimer = setInterval(async () => {
-              try {
-                const res = await fetch("/api/auto-update");
-                if (res.ok) {
-                  const data = await res.json();
-                  if (data.status === "updating" || data.status === "building") {
-                    setUpdateStatusText(data.message || "Sedang memproses pembaruan...");
-                  } else if (data.status === "conflict" || data.status === "error") {
-                    clearInterval(pollTimer);
-                    setIsUpdating(false);
-                    setUpdateError(data.message || "Pembaruan gagal dijalankan.");
-                  } else if (data.status === "success") {
-                    clearInterval(pollTimer);
-                    setUpdateStatusText("Pembaruan selesai! Memuat ulang...");
-                    setTimeout(() => window.location.reload(), 2000);
-                  }
-                }
-              } catch {}
-              if (Date.now() - startTime > 300000) {
-                clearInterval(pollTimer);
-                setIsUpdating(false);
-                setUpdateError("Batas waktu update (5 menit) terlampaui.");
-              }
-            }, 2500);
-          } catch (e) {
-            setIsUpdating(false);
-            setUpdateError("Gagal menghubungi server: " + e.message);
-          }
-        }}
-        title={updateError ? "Pembaruan Gagal" : "Update 9Router"}
-        message={
-          updateError
-            ? updateError
-            : isUpdating
-              ? updateStatusText || "Memperbarui kode dan container Docker di latar belakang... Mohon tunggu."
-              : "Tindakan ini akan menarik branch master terbaru dan melakukan build container Docker di latar belakang secara otomatis. Lanjutkan?"
-        }
-        confirmText={updateError ? "Tutup" : isUpdating ? "Memproses..." : "Mulai Update"}
-        cancelText={isUpdating || updateError ? "" : "Batal"}
-        variant={updateError ? "danger" : "primary"}
-        loading={isUpdating}
-      />
+
+      <AutoUpdateConfirmModal isOpen={updateOpen} onClose={() => setUpdateOpen(false)} />
 
       <ConfirmModal
         isOpen={shutdownOpen}

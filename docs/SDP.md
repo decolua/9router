@@ -384,3 +384,20 @@
   - `docs/SDP.md`
 - **Status saat ini:** Selesai (Commit merge & Rebuild container produksi).
 - **Catatan untuk AI selanjutnya (Handoff Note):** Branch `vnot-production` kini berada di atas upstream `v0.6.2`. Tombol Update bekerja sesuai desain proteksi konflik (menampilkan daftar file konflik dengan jelas di modal). Bind mount `./data:/app/data` tetap terjaga utuh.
+
+### 2026-12-14 — Implementasi Opsi D Auto-Update (Staging Sync + AI Auto-Resolve `premium` + Fork-First Deploy)
+- **Tugas:**
+  1. Mengisolasi komponen UI Auto-Update agar *conflict surface* pada `HeaderMenu.js` dan `Sidebar.js` turun >85%, sekaligus mempertahankan banner `↑ New version available` + tombol `Update now`.
+  2. Membangun pipeline **Opsi D** di `/home/vnot/utils/9router-updater/` (*Staging Sync* dari `decolua/9router` → *AI Auto-Resolve* model `premium` + *Docker Build Verification Gate* → *Push* ke `vnot-programming/9router` → *Fast-Forward Pull* & *Build* lokal di VPS `/home/vnot/docker/9router`).
+  3. Menyinkronkan cabang `vnot-production` dan `feat/opsi-d-auto-update` ke fork `vnot-programming/9router`.
+- **File yang diubah/dibuat:**
+  - `src/shared/components/AutoUpdateController.js` *(baru)*
+  - `src/shared/components/HeaderMenu.js`
+  - `src/shared/components/Sidebar.js`
+  - `src/app/api/auto-update/route.js`
+  - `open-sse/providers/registry/cloudflare-ai.js`
+  - `docs/opsi-d-auto-update/README.md` *(baru)*
+  - `docs/SDP.md`
+  - Host VPS: `/home/vnot/utils/9router-updater/webhook.py`, `/home/vnot/utils/9router-updater/ai_resolver.py`, `/home/vnot/utils/9router-updater/.env`
+- **Status saat ini:** Selesai (Verifikasi AI Resolver lulus; siap merge ke `vnot-production`, push ke `my9routerfork`, dan rebuild container).
+- **Catatan untuk AI selanjutnya (Handoff Note):** Selalu pastikan perubahan di VPS produksi di-push ke `my9routerfork/vnot-production` agar *fast-forward pull* Stage 2 selalu mulus. Bind mount `./data:/app/data` tetap utuh.
