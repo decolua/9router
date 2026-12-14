@@ -56,9 +56,9 @@ export default {
   // `<baseUrl>/<provider>/<providerModelId>` — see open-sse/handlers/imageProviders/huggingface.js.
   // `modelMap` resolves a Hub model id to the provider-resolved id the router expects.
   // A plain string value is the provider path. Image-to-image models use
-  // `{ path, task: "image-to-image" }`: their payload differs — the source image goes in
-  // `inputs` and the prompt under `parameters.prompt`. See
-  // https://huggingface.co/docs/inference-providers/tasks/image-to-image
+  // `{ path, task: "image-to-image", imageField? }`. Every path here is fal-ai, which takes
+  // its own JSON (prompt, image_size, and the source image as `image_urls` or, with
+  // imageField "image_url", a single URL) — see open-sse/handlers/imageProviders/huggingface.js.
   // Only providers the router actually forwards to are listed: replicate, wavespeed and
   // deepinfra appear in the Hub's inferenceProviderMapping but reject router traffic with
   // "Model not supported by provider <name>".
@@ -68,7 +68,7 @@ export default {
       "black-forest-labs/FLUX.1-schnell": "fal-ai/fal-ai/flux/schnell",
       "black-forest-labs/FLUX.1-dev": "fal-ai/fal-ai/flux/dev",
       "black-forest-labs/FLUX.1-Krea-dev": "fal-ai/fal-ai/flux/krea",
-      "black-forest-labs/FLUX.1-Kontext-dev": { path: "fal-ai/fal-ai/flux-kontext/dev", task: "image-to-image" },
+      "black-forest-labs/FLUX.1-Kontext-dev": { path: "fal-ai/fal-ai/flux-kontext/dev", task: "image-to-image", imageField: "image_url" },
       "black-forest-labs/FLUX.2-dev": { path: "fal-ai/fal-ai/flux-2/edit", task: "image-to-image" },
       "black-forest-labs/FLUX.2-klein-9B": { path: "fal-ai/fal-ai/flux-2/klein/9b/edit", task: "image-to-image" },
       "black-forest-labs/FLUX.2-klein-4B": { path: "fal-ai/fal-ai/flux-2/klein/4b/distilled/edit", task: "image-to-image" },

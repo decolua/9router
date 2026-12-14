@@ -366,3 +366,21 @@
   - `docs/SDP.md`
 - **Status saat ini:** Selesai (Rebuild & Verifikasi).
 - **Catatan untuk AI selanjutnya (Handoff Note):** Branch `vnot-production` kini berbasis `v0.5.123`. Webhook updater kini kebal terhadap issue permission file status. Bind mount `./data:/app/data` terjaga utuh.
+
+### 2026-12-14 — Upstream Sync to v0.6.2 & Auto-Update Strategy Analysis
+- **Tugas:**
+  1. Menyelesaikan konflik git saat sinkronisasi pembaruan resmi upstream ke `v0.6.2` (commit `467e8ed7`).
+  2. Menganalisis alur kerja tombol Update (`/home/vnot/utils/9router-updater/webhook.py`), arsitektur deployment (`/home/vnot/docker/9router`), serta menyusun strategi jangka panjang agar tombol Update minim konflik.
+- **Konflik yang Diselesaikan:**
+  - `package.json`: Menyelaraskan versi ke `"0.6.2"` dan membersihkan duplikasi kunci `"name"` dari merge sebelumnya.
+  - `src/app/(dashboard)/dashboard/providers/[id]/AddApiKeyModal.js`: Mempertahankan import `translate` (untuk Cloudflare Terms Agreement) bersamaan dengan import baru upstream (`nextConnectionName`, `AzureDeploymentPoolFields`, `parseAzureDeploymentNames`).
+  - `src/shared/components/HeaderMenu.js`: Menghapus `useTheme()` yang telah dihapus upstream dari menu header sembari mempertahankan state `isUpdating`, `updateStatusText`, dan `updateError`.
+  - `src/shared/components/Sidebar.js`: Mengadopsi `createPortal(..., document.body)` dan styling `lg-scrim` dari upstream pada overlay status update/error.
+- **File yang diubah/dibuat:**
+  - `package.json`
+  - `src/app/(dashboard)/dashboard/providers/[id]/AddApiKeyModal.js`
+  - `src/shared/components/HeaderMenu.js`
+  - `src/shared/components/Sidebar.js`
+  - `docs/SDP.md`
+- **Status saat ini:** Selesai (Commit merge & Rebuild container produksi).
+- **Catatan untuk AI selanjutnya (Handoff Note):** Branch `vnot-production` kini berada di atas upstream `v0.6.2`. Tombol Update bekerja sesuai desain proteksi konflik (menampilkan daftar file konflik dengan jelas di modal). Bind mount `./data:/app/data` tetap terjaga utuh.

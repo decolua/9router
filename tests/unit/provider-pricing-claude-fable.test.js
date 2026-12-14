@@ -7,6 +7,6 @@ describe("Claude Fable pricing", () => {
   });
 
   it("prices Fable 5.1 at $10/$50 instead of the generic claude-* fallback", () => {
-    expect(getPricingForModel("claude", "claude-fable-5-1")).toMatchObject({ input: 10, output: 50, cached: 1, cache_creation: 12.5 });
+    expect(getPricingForModel("claude", "claude-fable-5-1")).toMatchObject({ input: 10, output: 50, cached: 0.25, cache_creation: 12.5 });
   });
 });

@@ -341,7 +341,9 @@ export function openaiToGeminiCLIRequest(model, body, stream, credentials = null
 
 // Wrap Gemini CLI format in Cloud Code wrapper
 function wrapInCloudCodeEnvelope(model, geminiCLI, credentials = null, isAntigravity = false) {
-  const projectId = credentials?.projectId || generateProjectId();
+  // Antigravity must never carry a made-up project: the executor rejects an empty one with
+  // an actionable 422 instead of letting Google answer with a delayed 429.
+  const projectId = credentials?.projectId || (isAntigravity ? "" : generateProjectId());
 
   const envelope = {
     project: projectId,
@@ -377,7 +379,8 @@ function wrapInCloudCodeEnvelope(model, geminiCLI, credentials = null, isAntigra
 
 // Wrap Claude format in Cloud Code envelope for Antigravity
 function wrapInCloudCodeEnvelopeForClaude(model, claudeRequest, credentials = null, signature = DEFAULT_THINKING_AG_SIGNATURE) {
-  const projectId = credentials?.projectId || generateProjectId();
+  // No fabricated project for Antigravity — the executor fails fast on an empty one.
+  const projectId = credentials?.projectId || "";
 
   const envelope = {
     project: projectId,

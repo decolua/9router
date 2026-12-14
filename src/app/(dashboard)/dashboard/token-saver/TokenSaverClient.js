@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Card, Button, Input, Modal, Toggle, ConfirmModal } from "@/shared/components";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
-import { getCurrentLocale, onLocaleChange } from "@/i18n/runtime";
+import { getCurrentLocale, onLocaleChange, translate } from "@/i18n/runtime";
 import {
   WENYAN_LOCALES,
   CAVEMAN_LEVELS,
@@ -299,7 +299,7 @@ export default function TokenSaverClient() {
     // Warn about the heavy ~1GB torch download before installing [ml].
     if (pendingExtras.includes("ml")) {
       setExtrasConfirm({
-        title: "Install [ml]",
+        title: `${translate("Install")} [ml]`,
         message: "[ml] downloads ~1 GB (torch + huggingface-hub). Continue?",
         confirmText: "Install",
         variant: "primary",
@@ -312,8 +312,8 @@ export default function TokenSaverClient() {
 
   const handleRemoveExtra = useCallback((extra) => {
     setExtrasConfirm({
-      title: `Remove [${extra}]`,
-      message: `Remove [${extra}] and its packages?`,
+      title: `${translate("Remove")} [${extra}]`,
+      message: `${translate("Remove")} [${extra}] ${translate("and its packages?")}`,
       confirmText: "Remove",
       variant: "danger",
       onConfirm: () => removeExtraConfirmed(extra),
@@ -582,7 +582,7 @@ export default function TokenSaverClient() {
                   return (
                     <div
                       key={extra}
-                      className="flex items-center gap-1.5 text-xs px-2 py-1 rounded border border-success/40 bg-success/5 text-text"
+                      className="flex items-center gap-1.5 text-xs px-2 py-1 rounded border border-success/40 bg-success/5 text-text-main"
                       title={extraTitle}
                     >
                       <Toggle
@@ -597,7 +597,7 @@ export default function TokenSaverClient() {
                         onClick={() => handleRemoveExtra(extra)}
                         disabled={removingExtra === extra}
                         className="ml-1 text-error underline hover:opacity-80 disabled:opacity-50"
-                        title={`Uninstall [${extra}]`}
+                        title={`${translate("Uninstall")} [${extra}]`}
                       >
                         {removingExtra === extra ? "Uninstalling…" : "Uninstall"}
                       </button>
@@ -634,7 +634,7 @@ export default function TokenSaverClient() {
                 >
                   {extrasActionLoading
                     ? "Installing…"
-                    : `Install [proxy,${pendingExtras.join(",")}]`}
+                    : `${translate("Install")} [proxy,${pendingExtras.join(",")}]`}
                 </button>
               )}
             </div>
@@ -684,10 +684,12 @@ export default function TokenSaverClient() {
                   {visibleCavemanLevels.map((lvl) => (
                     <button
                       key={lvl.id}
+                      type="button"
+                      aria-pressed={cavemanLevel === lvl.id}
                       onClick={() => handleCavemanLevel(lvl.id)}
-                      className={`px-3 py-1.5 rounded text-xs font-medium border transition-colors ${
+                      className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
                         cavemanLevel === lvl.id
-                          ? "bg-primary text-white border-primary"
+                          ? "bg-primary/10 text-primary border-primary/40"
                           : "bg-transparent border-border text-text-muted hover:bg-surface-2"
                       }`}
                       title={lvl.desc}
@@ -735,10 +737,12 @@ export default function TokenSaverClient() {
                   {PONYTAIL_LEVELS.map((lvl) => (
                     <button
                       key={lvl.id}
+                      type="button"
+                      aria-pressed={ponytailLevel === lvl.id}
                       onClick={() => handlePonytailLevel(lvl.id)}
-                      className={`px-3 py-1.5 rounded text-xs font-medium border transition-colors ${
+                      className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
                         ponytailLevel === lvl.id
-                          ? "bg-primary text-white border-primary"
+                          ? "bg-primary/10 text-primary border-primary/40"
                           : "bg-transparent border-border text-text-muted hover:bg-surface-2"
                       }`}
                       title={lvl.desc}
@@ -962,6 +966,10 @@ export default function TokenSaverClient() {
                   {copied ? "Copied" : "Copy"}
                 </Button>
               </div>
+              <p className="text-sm text-text-muted">
+                If pip reports an externally managed Python environment, install with{" "}
+                <code>{`pipx install "headroom-ai[proxy]"`}</code>.
+              </p>
             </div>
           )}
           {headroomActionError && (

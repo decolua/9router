@@ -4,10 +4,13 @@ import { homedir } from "os";
 import { join } from "path";
 import { execFile } from "child_process";
 import { promisify } from "util";
+import { decodeStoredDpopKey, isEncryptedCursorSecret, unwrapCursorStoredSession } from "open-sse/utils/cursorSession.js";
 
 const execFileAsync = promisify(execFile);
 
 const ACCESS_TOKEN_KEYS = ["cursorAuth/accessToken", "cursorAuth/token"];
+const REFRESH_TOKEN_KEY = "cursorAuth/refreshToken";
+const DPOP_KEY = "cursorAuth/dpopKey";
 const MACHINE_ID_KEYS = [
   "storage.serviceMachineId",
   "storage.machineId",
@@ -109,8 +112,10 @@ function extractTokensViaBetterSqlite(dbPath) {
     if (raw) { machineId = normalize(raw); break; }
   }
 
+  const refreshToken = normalize(query(REFRESH_TOKEN_KEY));
+  const dpopKey = query(DPOP_KEY);
   db.close();
-  return { accessToken, machineId };
+  return { accessToken, refreshToken, dpopKey, machineId };
 }
 
 /**
@@ -166,7 +171,48 @@ async function extractTokensViaCLI(dbPath) {
     }
   }
 
-  return { accessToken, machineId };
+  let refreshToken = null;
+  let dpopKey = null;
+  try { refreshToken = normalize(await query(`SELECT value FROM itemTable WHERE key='${REFRESH_TOKEN_KEY}' LIMIT 1`)); } catch { /* optional */ }
+  try { dpopKey = await query(`SELECT value FROM itemTable WHERE key='${DPOP_KEY}' LIMIT 1`); } catch { /* optional */ }
+
+  return { accessToken, refreshToken, dpopKey, machineId };
+}
+
+async function readCursorSafeStoragePassword() {
+  const { stdout } = await execFileAsync("security", [
+    "find-generic-password",
+    "-s", "Cursor Safe Storage",
+    "-a", "Cursor",
+    "-w",
+  ], { timeout: 20000 });
+  const password = stdout.trim();
+  if (!password) throw new Error("Cursor Safe Storage keychain item is empty");
+  return password;
+}
+
+function cursorImportPayload(tokens) {
+  return {
+    found: true,
+    accessToken: tokens.accessToken,
+    machineId: tokens.machineId,
+    ...(tokens.refreshToken ? { refreshToken: tokens.refreshToken } : {}),
+    ...(tokens.dpopJwk ? { dpopJwk: tokens.dpopJwk } : {}),
+  };
+}
+
+async function revealCursorSession(tokens) {
+  const encrypted = isEncryptedCursorSecret(tokens.accessToken) || isEncryptedCursorSecret(tokens.refreshToken);
+  if (!encrypted) {
+    let dpopJwk = null;
+    try { dpopJwk = decodeStoredDpopKey(tokens.dpopKey); } catch { dpopJwk = null; }
+    return { ...tokens, dpopJwk };
+  }
+  if (process.platform !== "darwin") {
+    throw new Error("This Cursor login is encrypted at rest. Decrypt it on the Mac that holds the Cursor Safe Storage keychain item.");
+  }
+  const password = await readCursorSafeStoragePassword();
+  return unwrapCursorStoredSession(tokens, password);
 }
 
 /**
@@ -219,31 +265,24 @@ export async function GET() {
     }
 
     // Strategy 1: better-sqlite3 (bundled — no external tools required)
+    // Strategy 2: sqlite3 CLI. A decrypt or keychain failure is returned as-is;
+    // it is not a missing database driver.
+    let extracted = null;
     try {
-      const tokens = extractTokensViaBetterSqlite(dbPath);
-      if (tokens.accessToken && tokens.machineId) {
-        return NextResponse.json({
-          found: true,
-          accessToken: tokens.accessToken,
-          machineId: tokens.machineId,
-        });
-      }
+      extracted = extractTokensViaBetterSqlite(dbPath);
     } catch {
-      // Native bindings unavailable — try CLI fallback
+      extracted = null;
     }
-
-    // Strategy 2: sqlite3 CLI
-    try {
-      const tokens = await extractTokensViaCLI(dbPath);
-      if (tokens.accessToken && tokens.machineId) {
-        return NextResponse.json({
-          found: true,
-          accessToken: tokens.accessToken,
-          machineId: tokens.machineId,
-        });
+    if (!extracted?.accessToken) {
+      try {
+        extracted = await extractTokensViaCLI(dbPath);
+      } catch {
+        extracted = null;
       }
-    } catch {
-      // sqlite3 CLI not available either
+    }
+    if (extracted?.accessToken && extracted?.machineId) {
+      const tokens = await revealCursorSession(extracted);
+      return NextResponse.json(cursorImportPayload(tokens));
     }
 
     // Strategy 3: ask user to paste manually

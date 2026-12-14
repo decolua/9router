@@ -1,10 +1,11 @@
 import { Buffer } from "node:buffer";
+import { decodePcmAudio, MAX_AUDIO_SECONDS } from "./codexSttAudio.js";
 
 // Gemini Live API realtime STT transport.
 //
 // The REST generateContent path (sttCore.transcribeGemini) only transcribes
 // whole files inline. The Live API's `:bidiGenerateContent` WebSocket is the
-// streaming counterpart: audio goes up as realtimeInput mediaChunks and the
+// streaming counterpart: audio goes up as realtimeInput.audio and the
 // server pushes incremental `serverContent.inputTranscription` events back.
 // This module owns the socket lifecycle only — envelope/response shaping
 // stays in sttCore so the engine's single STT exit shape is preserved.
@@ -15,19 +16,18 @@ import { Buffer } from "node:buffer";
 //
 // Transport behavior:
 //   - Node >= 22 global WebSocket (undici). No new dependency.
-//   - Live API expects low-latency PCM; other containers are forwarded with
-//     their declared MIME unchanged (provider-side rejection is surfaced).
+//   - Live API expects PCM, so uploaded containers are decoded before opening a session.
 //   - Text accumulation is append-only over inputTranscription segments and
 //     ends on serverContent.turnComplete (or graceful close with partial text).
 //   - Transcription deltas are kept per-frame (chunks[]) so sttCore can shape
-//     verbose_json segments without fabricating timestamps. goAway advisements
-//     rotate the socket once per call: setup replay + byte-offset resume.
+//     verbose_json segments without fabricating timestamps.
 
 const SETUP_TIMEOUT_MS = 10_000;  // open → setupComplete
 const TURN_TIMEOUT_MS = 60_000;   // audio streamed → turnComplete
 const MAX_TIMEOUT_MS = 300_000;   // clamp ceiling for client-supplied lifecycle knobs
 const CHUNK_BYTES = 16_384;       // ~0.5s of 16-bit 16kHz mono PCM
-const GOAWAY_RECONNECTS = 1;      // socket rotations honoured per call
+const SAMPLE_RATE = 16_000;
+const PCM_MIME = `audio/pcm;rate=${SAMPLE_RATE}`;
 
 class GeminiLiveError extends Error {
   constructor(message, status) {
@@ -37,14 +37,13 @@ class GeminiLiveError extends Error {
   }
 }
 
-// REST base (https://host/v1beta/models) → Live WS base
-// (wss://host/ws/api/v1beta/models), then the bidiGenerateContent endpoint.
-function toLiveWsUrl(baseUrl, model, token) {
+function toLiveWsUrl(baseUrl, token) {
   const url = new URL(baseUrl);
   url.protocol = "wss:";
-  if (!url.pathname.startsWith("/ws/")) url.pathname = `/ws/api${url.pathname}`;
-  const base = url.toString().replace(/\/+$/, "");
-  return `${base}/${encodeURIComponent(model)}:bidiGenerateContent?key=${encodeURIComponent(token || "")}`;
+  url.pathname = "/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent";
+  url.search = "";
+  url.searchParams.set("key", token);
+  return url.href;
 }
 
 // Bind socket events supporting BOTH handler styles: addEventListener
@@ -91,12 +90,18 @@ function firstNumberField(formData, key, fallback) {
  *   incremental inputTranscription deltas (sttCore shapes verbose_json from them).
  * @throws {GeminiLiveError} with .status for the sttCore error envelope.
  */
-export async function transcribeGeminiLive({ cfg, file, model, token, formData, mimeType }) {
+export async function transcribeGeminiLive({ cfg, file, model, token, formData, mimeType, signal }) {
   const WS = globalThis.WebSocket;
   if (!WS) throw new GeminiLiveError("Gemini Live transport needs global WebSocket (Node >= 22)", 502);
 
-  const buf = Buffer.from(await file.arrayBuffer());
-  if (!buf.length) throw new GeminiLiveError("Empty audio file", 400);
+  if (!file.size) throw new GeminiLiveError("Empty audio file", 400);
+  const rawPcm = mimeType?.replace(/\s/g, "").toLowerCase() === PCM_MIME;
+  if (rawPcm && (file.size % 2 || file.size > MAX_AUDIO_SECONDS * SAMPLE_RATE * 2)) {
+    throw new GeminiLiveError("Invalid PCM audio length", 400);
+  }
+  const buf = rawPcm
+    ? Buffer.from(await file.arrayBuffer())
+    : await decodePcmAudio(file, signal, SAMPLE_RATE);
 
   const instruction = firstStringField(formData, "prompt") || "Transcribe the spoken audio verbatim.";
   const language = firstStringField(formData, "language");
@@ -107,18 +112,16 @@ export async function transcribeGeminiLive({ cfg, file, model, token, formData, 
   const instructionOverride = firstStringField(formData, "system_instruction");
   const systemText = instructionOverride
     || (language ? `${instruction} Language: ${language}.` : instruction);
-  const wsUrl = toLiveWsUrl(cfg.baseUrl, model, token);
+  const wsUrl = toLiveWsUrl(cfg.baseUrl, token);
+  const transcriptionOnly = model.startsWith("gemini-3.5-transcribe-live");
 
   return await new Promise((resolve, reject) => {
     let text = "";
     const chunks = [];        // raw inputTranscription deltas, shaped by sttCore
     let settled = false;
     let timer = null;
-    let goAwayTimer = null;
     let ws = null;
-    let generation = 0;       // socket identity: superseded closes never settle
-    let sentBytes = 0;        // audio prefix already handed to the live socket
-    let goAwayReconnects = GOAWAY_RECONNECTS;
+    let setupComplete = false;
 
     const arm = (ms, message) => {
       if (timer) clearTimeout(timer);
@@ -126,7 +129,7 @@ export async function transcribeGeminiLive({ cfg, file, model, token, formData, 
     };
     const shutdown = () => {
       if (timer) { clearTimeout(timer); timer = null; }
-      if (goAwayTimer) { clearTimeout(goAwayTimer); goAwayTimer = null; }
+      signal?.removeEventListener("abort", onAbort);
       // ws is null until the first open() dials (and stays null when the
       // constructor throws) — fail() runs shutdown() on that path.
       if (!ws) return;
@@ -146,6 +149,7 @@ export async function transcribeGeminiLive({ cfg, file, model, token, formData, 
       shutdown();
       reject(err);
     };
+    const onAbort = () => fail(new GeminiLiveError("Transcription cancelled", 504));
     const send = (frame) => {
       if (ws.readyState !== WS.OPEN) return false;
       try {
@@ -156,44 +160,20 @@ export async function transcribeGeminiLive({ cfg, file, model, token, formData, 
       return true;
     };
 
-    // Streams every byte not yet sent, then the flushing text turn. After a
-    // goAway rotation this resumes from sentBytes — no audio re-upload.
-    const streamAudioAndPrompt = () => {
-      for (let off = sentBytes; off < buf.length; off += CHUNK_BYTES) {
+    const streamAudio = () => {
+      for (let off = 0; off < buf.length; off += CHUNK_BYTES) {
         const mediaChunk = buf.subarray(off, off + CHUNK_BYTES).toString("base64");
-        if (!send({ realtimeInput: { mediaChunks: [{ mimeType, data: mediaChunk }] } })) {
+        if (!send({ realtimeInput: { audio: { mimeType: PCM_MIME, data: mediaChunk } } })) {
           fail(new GeminiLiveError("Gemini Live socket closed while streaming audio", 502));
           return;
         }
-        sentBytes = Math.min(off + CHUNK_BYTES, buf.length);
       }
-      // Final user turn: flushes the recognizer and yields turnComplete.
-      send({ clientContent: { turns: [{ parts: [{ text: systemText }] }], turnComplete: true } });
-    };
-
-    // goAway: the server names the instant it will force-close this socket.
-    // Graceful play = rotate BEFORE the deadline: retire the live socket,
-    // dial a fresh one, replay setup, resume audio from sentBytes — text and
-    // chunks survive the hop. Once the advisory budget is spent a later
-    // goAway is left to the close path, which settles on partial transcript.
-    const scheduleGoAwayReconnect = (goAway) => {
-      if (settled || goAwayTimer || goAwayReconnects <= 0) return;
-      const deadline = Date.parse(typeof goAway?.time === "string" ? goAway.time : "");
-      const delay = Number.isFinite(deadline)
-        ? Math.max(0, Math.min(deadline - Date.now(), setupTimeoutMs))
-        : 0;
-      goAwayTimer = setTimeout(() => {
-        goAwayTimer = null;
-        if (settled) return;
-        goAwayReconnects--;
-        generation++;
-        try { ws?.close(1000); } catch { /* deadline crossed mid-flight — re-dial anyway */ }
-        open();
-      }, delay);
+      if (!send({ realtimeInput: { audioStreamEnd: true } })) {
+        fail(new GeminiLiveError("Gemini Live socket closed before audio ended", 502));
+      }
     };
 
     const open = () => {
-      const gen = ++generation;
       try {
         ws = new WS(wsUrl);
       } catch {
@@ -202,21 +182,18 @@ export async function transcribeGeminiLive({ cfg, file, model, token, formData, 
       }
       bindSocket(ws, {
         onOpen: () => {
-          if (settled || gen !== generation) return;
-          arm(setupTimeoutMs, "Gemini Live timed out waiting for setupComplete");
-          send({
+          if (settled) return;
+          if (!send({
             setup: {
               model: `models/${model}`,
-              generationConfig: {
-                responseModalities: ["TEXT"],
-                inputAudioTranscription: {},
-              },
-              systemInstruction: { parts: [{ text: systemText }] },
+              generationConfig: { responseModalities: [transcriptionOnly ? "TEXT" : "AUDIO"] },
+              inputAudioTranscription: {},
+              ...(!transcriptionOnly && { systemInstruction: { parts: [{ text: systemText }] } }),
             },
-          });
+          })) fail(new GeminiLiveError("Gemini Live setup could not be sent", 502));
         },
         onMessage: (ev) => {
-          if (settled || gen !== generation) return;
+          if (settled) return;
           const frame = parseFrame(ev?.data);
           if (!frame) return;
 
@@ -225,13 +202,15 @@ export async function transcribeGeminiLive({ cfg, file, model, token, formData, 
             fail(new GeminiLiveError(`Gemini Live error${e.status ? ` (${e.status})` : ""}: ${e.message || "unknown"}`, 502));
             return;
           }
-          if (frame.goAway) {
-            scheduleGoAwayReconnect(frame.goAway);
+          if (frame.setupComplete && !setupComplete) {
+            setupComplete = true;
+            arm(turnTimeoutMs, "Gemini Live transcription timed out");
+            streamAudio();
             return;
           }
 
           const sc = frame.serverContent;
-          if (!sc) return;
+          if (!setupComplete || !sc) return;
 
           const delta = typeof sc.inputTranscription?.text === "string" ? sc.inputTranscription.text : "";
           // Trim before testing: a padding-only frame carries no transcript and
@@ -241,26 +220,23 @@ export async function transcribeGeminiLive({ cfg, file, model, token, formData, 
             chunks.push(delta);
           }
 
-          if (sc.setupComplete) {
-            arm(turnTimeoutMs, "Gemini Live transcription timed out");
-            streamAudioAndPrompt();
-            return;
-          }
           if (sc.turnComplete) succeed();
         },
         onError: () => {
-          if (settled || gen !== generation) return;
           fail(new GeminiLiveError("Gemini Live websocket connection failed", 502));
         },
         onClose: (ev) => {
-          if (settled || gen !== generation) return;
+          if (settled) return;
           // Partial transcript beats a hard error on graceful close; silence is one.
-          if (text.trim()) succeed();
+          if (ev?.code === 1000 && text.trim()) succeed();
           else fail(new GeminiLiveError(`Gemini Live socket closed before completion${ev?.code ? ` (code ${ev.code})` : ""}`, 502));
         },
       });
     };
 
+    if (signal?.aborted) return onAbort();
+    signal?.addEventListener("abort", onAbort, { once: true });
+    arm(setupTimeoutMs, "Gemini Live timed out waiting for setupComplete");
     open();
   });
 }
