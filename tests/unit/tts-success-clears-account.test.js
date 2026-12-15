@@ -67,7 +67,7 @@ describe("TTS account state", () => {
     mocks.getSettings.mockResolvedValue({ requireApiKey: false });
     mocks.getModelInfo.mockResolvedValue({ provider: "fish-audio", model: "s2.1-pro-free" });
     mocks.getComboModels.mockResolvedValue(null);
-    mocks.getKeyAccessContext.mockResolvedValue({});
+    mocks.getKeyAccessContext.mockResolvedValue(null);
     mocks.enforceKeyAccess.mockResolvedValue(null);
     mocks.getProviderCredentials.mockResolvedValue({
       apiKey: "fish-test-key",

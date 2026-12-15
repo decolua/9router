@@ -85,6 +85,7 @@ export default function Modal({
   closeOnOverlay = true,
   showTrafficLights = true,
   className,
+  zIndex = "z-50",
 }) {
   const panelRef = useRef(null);
   const sizes = {
@@ -100,7 +101,7 @@ export default function Modal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className={cn("fixed inset-0 flex items-center justify-center p-4", zIndex)}>
       {/* Overlay */}
       <div
         className="absolute inset-0 lg-scrim fade-in"

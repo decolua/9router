@@ -181,10 +181,24 @@ export async function getRequestDetails(filter = {}) {
   const offset = (page - 1) * pageSize;
 
   const rows = db.all(
-    `SELECT data FROM requestDetails ${where} ORDER BY timestamp DESC LIMIT ? OFFSET ?`,
+    `SELECT page.data, page.connectionId, c.name AS accountName
+       FROM (
+         SELECT id, data, connectionId, timestamp FROM requestDetails
+         ${where} ORDER BY timestamp DESC, id DESC LIMIT ? OFFSET ?
+       ) AS page
+       LEFT JOIN providerConnections AS c ON c.id = page.connectionId
+       ORDER BY page.timestamp DESC, page.id DESC`,
     [...params, pageSize, offset]
   );
-  const details = rows.map((r) => parseJson(r.data, {}));
+  const details = rows.map((r) => {
+    const detail = parseJson(r.data, null);
+    if (!detail) return {};
+    return {
+      ...detail,
+      connectionId: r.connectionId ?? null,
+      accountName: r.accountName?.trim() || null,
+    };
+  });
 
   return {
     details,

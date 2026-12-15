@@ -151,6 +151,39 @@ describe("backupDbLite — excludes requestDetails, keeps critical data", () => 
   });
 });
 
+describe("request details account attribution", () => {
+  it("uses the recorded connection on each page and retains unresolvable rows", async () => {
+    const first = await db.createProviderConnection({
+      provider: "openai", authType: "apikey", name: "Account A", apiKey: "synthetic-secret-a",
+    });
+    const second = await db.createProviderConnection({
+      provider: "openai", authType: "apikey", name: "Account B", apiKey: "synthetic-secret-b",
+    });
+    const timestamp = "2026-01-01T00:00:00.000Z";
+    for (const [id, connectionId] of [
+      ["account-a", first.id], ["account-b", second.id], ["account-missing", "deleted-connection"], ["account-none", null],
+    ]) {
+      adapter.run(
+        `INSERT INTO requestDetails(id, timestamp, provider, model, connectionId, status, data) VALUES(?, ?, ?, ?, ?, ?, ?)`,
+        [id, timestamp, "openai", "account-fixture", connectionId, "success",
+          JSON.stringify({ id, timestamp, connectionId: "not-authoritative" })]
+      );
+    }
+
+    const page1 = await db.getRequestDetails({ model: "account-fixture", page: 1, pageSize: 2 });
+    const page2 = await db.getRequestDetails({ model: "account-fixture", page: 2, pageSize: 2 });
+    expect(page1.pagination.totalItems).toBe(4);
+    expect(page1.details.map(({ connectionId, accountName }) => [connectionId, accountName]))
+      .toEqual([[null, null], ["deleted-connection", null]]);
+    expect(page2.details.map(({ connectionId, accountName }) => [connectionId, accountName]))
+      .toEqual([[second.id, "Account B"], [first.id, "Account A"]]);
+    expect(JSON.stringify(page2)).not.toContain("synthetic-secret");
+    const filtered = await db.getRequestDetails({ connectionId: first.id, model: "account-fixture" });
+    expect(filtered.details).toHaveLength(1);
+    expect(filtered.details[0].accountName).toBe("Account A");
+  });
+});
+
 describe("getDistinctProviders — providers route (no full-row parse)", () => {
   it("returns unique provider list without parsing data blobs", async () => {
     await saveDetail({ id: "dp-1", provider: "openai", model: "m", status: "ok", tokens: {}, request: {}, response: {} });
