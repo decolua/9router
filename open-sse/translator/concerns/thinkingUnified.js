@@ -435,7 +435,7 @@ function applyFormat(fmt, body, cfg, caps, supportedLevels, display, model = "",
       // Kiro thinking handled via system-tag injection in openai-to-kiro.js; no body field here.
       break;
     case "commandcode": {
-      // Native CLI sends reasoning_effort inside params of the /alpha/generate envelope.
+      // Native CLI sends reasoning_effort inside params of the /v1/generate envelope.
       if (!body.params || typeof body.params !== "object") body.params = {};
       if (none && canDisable) {
         delete body.params.reasoning_effort;

@@ -227,7 +227,7 @@
     "format": "openai"
   },
   "commandcode": {
-    "baseUrl": "https://api.commandcode.ai/alpha/generate",
+    "baseUrl": "https://api.commandcode.ai/v1/generate",
     "format": "commandcode",
     "forceStream": true,
     "headers": {

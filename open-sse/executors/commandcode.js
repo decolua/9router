@@ -5,7 +5,7 @@ import { commandCodeToOpenAIResponse } from "../translator/response/commandcode-
 import { SSE_DONE } from "../utils/sseConstants.js";
 
 /**
- * CommandCodeExecutor — talks to https://api.commandcode.ai/alpha/generate
+ * CommandCodeExecutor — talks to https://api.commandcode.ai/v1/generate
  *
  * Auth: Bearer <user_xxx> API key (stored as the connection's apiKey).
  * Sends the official CLI's header set (shared/commandCodeHeaders.js); `x-session-id`

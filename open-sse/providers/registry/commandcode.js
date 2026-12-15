@@ -19,7 +19,7 @@ export default {
   },
   category: "apikey",
   transport: {
-    baseUrl: "https://api.commandcode.ai/alpha/generate",
+    baseUrl: "https://api.commandcode.ai/v1/generate",
     format: "commandcode",
     forceStream: true,
     // Static identity headers of command-code@1.96.1 buildCommandAuthHeaders().
