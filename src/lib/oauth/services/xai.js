@@ -23,6 +23,27 @@ const BASE64_BLOCK_SIZE = 4;
 
 let cachedDiscovery = null;
 
+// #2737: route token/discovery calls through proxyAwareFetch so refresh works
+// in proxy-only egress (env HTTPS_PROXY / DB outboundProxyUrl). Lazy import +
+// direct fallback mirrors src/lib/mimoLoginSession.js: this module also runs
+// in the standalone CLI entrypoint where open-sse may be unavailable.
+// ponytail: no per-connection proxy threading (refresh has no session here);
+// env/DB proxy from proxyAwareFetch covers the reported failure. Add a
+// proxyOptions parameter if connection-level proxies must reach refresh.
+let _pafPromise = null;
+export async function xaiFetch(url, init) {
+  try {
+    _pafPromise ??= import("../../../../open-sse/utils/proxyFetch.js")
+      .then((m) => m.proxyAwareFetch)
+      .catch(() => null);
+    const paf = await _pafPromise;
+    if (paf) return await paf(url, init);
+  } catch {
+    _pafPromise = null; // allow retry on next call
+  }
+  return fetch(url, init);
+}
+
 export function validateOAuthEndpoint(rawUrl, field) {
   const value = String(rawUrl || "").trim();
   if (!value) throw new Error(`xai discovery ${field} is empty`);
@@ -53,7 +74,7 @@ export async function discoverEndpoints() {
   if (cachedDiscovery) return cachedDiscovery;
 
   try {
-    const res = await fetch(XAI_CONFIG.discoveryUrl, {
+    const res = await xaiFetch(XAI_CONFIG.discoveryUrl, {
       headers: { Accept: "application/json" },
     });
     if (res.ok) {
@@ -127,7 +148,7 @@ export class XaiService extends OAuthService {
    * xAI is a public PKCE client — no client_secret.
    */
   async exchangeXaiCode({ tokenUrl, code, redirectUri, codeVerifier }) {
-    const res = await fetch(tokenUrl, {
+    const res = await xaiFetch(tokenUrl, {
       method: "POST",
       headers: {
         "Content-Type": "application/x-www-form-urlencoded",
@@ -154,7 +175,7 @@ export class XaiService extends OAuthService {
    */
   async refreshAccessToken(refreshToken) {
     const { tokenUrl } = await discoverEndpoints();
-    const res = await fetch(tokenUrl, {
+    const res = await xaiFetch(tokenUrl, {
       method: "POST",
       headers: {
         "Content-Type": "application/x-www-form-urlencoded",
