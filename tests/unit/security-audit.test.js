@@ -12,7 +12,7 @@ const REPO_ROOT = fileURLToPath(new URL("../..", import.meta.url));
 describe("AUDIT-002: API key masking", () => {
   it("source should contain maskApiKey function", () => {
     const source = fs.readFileSync(
-      path.resolve(REPO_ROOT, "src/lib/db/repos/usageRepo.js"),
+      path.resolve(REPO_ROOT, "src/lib/db/helpers/apiKeyRef.js"),
       "utf-8"
     );
     expect(source).toContain("function maskApiKey");

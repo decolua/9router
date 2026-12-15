@@ -12,7 +12,7 @@ export async function GET() {
     const keys = await getApiKeys();
     // Current-period usage for the dashboard meter; only keys with a limit/expiry.
     for (const k of keys) {
-      const usage = k.limit ? await getApiKeyPeriodUsage(k.key, k.limit.reset) : null;
+      const usage = k.limit ? await getApiKeyPeriodUsage(k.id, k.limit.reset) : null;
       k.limitStatus = keyLimitStatus(k, usage);
     }
     return NextResponse.json({ keys });

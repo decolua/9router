@@ -82,7 +82,7 @@ export async function checkKeyLimits(record, now = new Date()) {
       `API key "${name}" expired at ${record.expiresAt}.`);
   }
   if (!record.limit) return null;
-  const status = keyLimitStatus(record, await getApiKeyPeriodUsage(record.key, record.limit.reset, now), now);
+  const status = keyLimitStatus(record, await getApiKeyPeriodUsage(record.id, record.limit.reset, now), now);
   if (!status.blocked) return null;
   const { type, value, reset } = record.limit;
   const period = reset === "never" ? "total" : reset;
