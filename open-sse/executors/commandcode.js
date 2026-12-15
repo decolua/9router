@@ -4,6 +4,16 @@ import { buildCommandCodeHeaders } from "../shared/commandCodeHeaders.js";
 import { commandCodeToOpenAIResponse } from "../translator/response/commandcode-to-openai.js";
 import { SSE_DONE } from "../utils/sseConstants.js";
 
+// When params.system is blank, upstream injects the Command Code CLI's own agent
+// prompt (~7.5k tokens, plus config.workingDir/date/OS) into the conversation.
+// Any non-blank value suppresses it; whitespace is not enough (Kimi answers 400).
+export const NEUTRAL_SYSTEM_PROMPT = ".";
+
+function isBlankSystem(system) {
+  if (Array.isArray(system)) return !system.some((block) => !isBlankSystem(block?.text ?? block));
+  return typeof system !== "string" || !system.trim();
+}
+
 /**
  * CommandCodeExecutor — talks to https://api.commandcode.ai/v1/generate
  *
@@ -25,6 +35,7 @@ export class CommandCodeExecutor extends BaseExecutor {
     if (!body || typeof body !== "object") return body || {};
     if (body.params) {
       body.params.stream = true;
+      if (isBlankSystem(body.params.system)) body.params.system = NEUTRAL_SYSTEM_PROMPT;
     } else {
       body.stream = true;
     }
