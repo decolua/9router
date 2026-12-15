@@ -95,6 +95,10 @@ const LOCAL_ONLY_PATHS = [
 
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
 
+const LOCAL_ALLOWED_NETWORKS = process.env.LOCAL_ALLOWED_NETWORKS
+  ? process.env.LOCAL_ALLOWED_NETWORKS.split(",").map((n) => n.trim()).filter(Boolean)
+  : [];
+
 // Accepts a Host header, a URL hostname or a raw socket address. Splitting on the first
 // colon only works for IPv4 and would reduce every IPv6 form to "", so a dual-stack
 // listener handing back ::ffff:127.0.0.1 would not read as loopback.
@@ -138,6 +142,52 @@ export function isLocalRequest(request) {
   return true;
 }
 
+function parseCIDR(cidr) {
+  const [ip, prefix] = cidr.split("/");
+  const prefixLen = parseInt(prefix, 10);
+  if (!ip || isNaN(prefixLen) || prefixLen < 0 || prefixLen > 32) return null;
+  const parts = ip.split(".").map((p) => parseInt(p, 10));
+  if (parts.length !== 4 || parts.some((p) => isNaN(p) || p < 0 || p > 255)) return null;
+  const ipNum = (parts[0] << 24) | (parts[1] << 16) | (parts[2] << 8) | parts[3];
+  const mask = prefixLen === 0 ? 0 : ~((1 << (32 - prefixLen)) - 1);
+  return { ipNum, mask };
+}
+
+function ipToNumber(ip) {
+  const parts = ip.split(".").map((p) => parseInt(p, 10));
+  if (parts.length !== 4 || parts.some((p) => isNaN(p) || p < 0 || p > 255)) return null;
+  return (parts[0] << 24) | (parts[1] << 16) | (parts[2] << 8) | parts[3];
+}
+
+function isIpInCIDR(ip, cidr) {
+  const cidrData = parseCIDR(cidr);
+  if (!cidrData) return false;
+  const ipNum = ipToNumber(ip);
+  if (ipNum === null) return false;
+  return (ipNum & cidrData.mask) === (cidrData.ipNum & cidrData.mask);
+}
+
+function isIpInAllowedNetworks(ip) {
+  if (!ip || LOCAL_ALLOWED_NETWORKS.length === 0) return false;
+  return LOCAL_ALLOWED_NETWORKS.some((cidr) => isIpInCIDR(ip, cidr));
+}
+
+function getRequestIp(request) {
+  const forwarded = request.headers.get("x-forwarded-for");
+  if (forwarded) {
+    const ips = forwarded.split(",").map((ip) => ip.trim());
+    if (ips[0]) return ips[0];
+  }
+  const realIp = request.headers.get("x-real-ip");
+  if (realIp) return realIp;
+  const host = request.headers.get("host");
+  if (host) {
+    const hostname = host.split(":")[0];
+    if (!LOOPBACK_HOSTS.has(hostname)) return hostname;
+  }
+  return null;
+}
+
 function isPublicLlmApi(pathname) {
   return PUBLIC_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
@@ -168,6 +218,9 @@ async function canAccessLocalOnlyRoute(request) {
   if (await hasValidCliToken(request)) return true;
   // Browser on host: loopback Host + Origin (blocks tunnel/CSRF) + auth (JWT or requireLogin=false)
   if (isLocalRequest(request) && await isAuthenticated(request)) return true;
+  // Check if request IP is in allowed networks
+  const requestIp = getRequestIp(request);
+  if (requestIp && isIpInAllowedNetworks(requestIp) && await isAuthenticated(request)) return true;
   return false;
 }
 
