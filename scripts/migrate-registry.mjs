@@ -14,7 +14,12 @@ import { dirname, join } from "node:path";
 import { createRequire } from "node:module";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const REGISTRY_DIR = __dirname; // script lives in registry/
+// The registry entries live under `open-sse/providers/registry`; this script
+// lives in `scripts/`. It used to read `__dirname`, which pointed at `scripts/`
+// — the only `.js` there is `translate-readme.js`, so running it would import
+// that as a provider entry and rewrite every file it found. Resolved from this
+// file rather than from `process.cwd()` so the script works from any directory.
+const REGISTRY_DIR = join(__dirname, "..", "open-sse", "providers", "registry");
 const DRY = process.argv.includes("--dry");
 
 // *Config.models field → kind value
