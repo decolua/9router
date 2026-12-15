@@ -1,3 +1,8 @@
+# Unreleased
+
+## Features
+- **Lintas AI**: add the `lintas` provider — an Indonesian AI workspace that serves chat, tool calls and vision behind one [OI]-compatible endpoint. Connects through OAuth (`authorization_code` + PKCE `S256`, public client) rather than an API key: the dashboard opens Lintas AI's consent screen, the exchange returns a one-hour access token and a ninety-day rotating refresh token, and both live on the connection row like any other OAuth provider. The catalogue is read live from `/v1/models` with `passthroughModels` on, so a model added there appears without a release. Both origins come from `LINTAS_API_BASE` / `LINTAS_WEB_BASE`, so a self-hosted deployment on other ports works without editing the entry.
+
 # v0.6.3 (2026-12-15)
 
 ## Features

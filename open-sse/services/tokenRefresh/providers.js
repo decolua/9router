@@ -57,6 +57,13 @@ const REFRESH_PROFILES = {
     dedupKey: "kimi",
     extraHeaders: (creds) => buildKimiHeaders(creds?.providerSpecificData?.deviceId),
   },
+  lintas: {
+    // Public client: the refresh token is the credential and there is no secret
+    // to send. The token endpoint refuses a request that carries one, so this is
+    // not a preference — sending it would fail the refresh.
+    dedupKey: "lintas",
+    includeClientSecret: false,
+  },
 };
 
 function resolveRefreshUrl(provider, config, profile) {

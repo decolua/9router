@@ -215,6 +215,10 @@ export const WINDSURF_CONFIG = {
 // refresh grant).
 export const GLM_OAUTH_CONFIG = { ...PROVIDER_OAUTH["glm"] };
 
+// Lintas AI — public client + PKCE. The config comes from the registry entry so
+// the two cannot disagree about the client id or the token URL.
+export const LINTAS_OAUTH_CONFIG = { ...PROVIDER_OAUTH["lintas"] };
+
 // OpenCode Console device sign-in — shared by OpenCode Go and OpenCode Zen.
 export const OPENCODE_CONSOLE_CONFIG = { ...PROVIDER_OAUTH["opencode-go"] };
 
