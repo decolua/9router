@@ -35,6 +35,17 @@ export function prepareChatGptRequest(model, source) {
   const body = { ...(source || {}), model, store: false, stream: true };
   for (const key of Object.keys(body)) if (key.startsWith("_")) delete body[key];
   for (const key of OMIT_FIELDS) delete body[key];
+  // The Responses API nests effort under reasoning.effort and rejects a top-level
+  // reasoning_effort (400 "Unsupported parameter"). Claude Code and other
+  // Chat-style clients send the top-level field, so move it.
+  if (body.reasoning_effort !== undefined) {
+    const effort = body.reasoning_effort;
+    delete body.reasoning_effort;
+    if (typeof effort === "string" && effort && effort !== "none") {
+      const current = isRecord(body.reasoning) ? body.reasoning : {};
+      if (!current.effort) body.reasoning = { ...current, effort: effort === "max" ? "xhigh" : effort };
+    }
+  }
 
   const input = typeof body.input === "string"
     ? [{ role: "user", content: body.input }]
