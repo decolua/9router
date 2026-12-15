@@ -134,7 +134,12 @@ export function buildOnStreamComplete({ provider, model, connectionId, apiKey, r
       ttft: ttftAt ? ttftAt - requestStartTime : Date.now() - requestStartTime,
       total: Date.now() - requestStartTime
     };
-    const safeContent = contentObj?.content || "[Empty streaming response]";
+    let safeContent = contentObj?.content;
+    if (!safeContent) {
+      if (contentObj?.hasToolCalls) safeContent = "[Streaming tool calls]";
+      else if (contentObj?.hasOutputText) safeContent = "[Streaming text not captured]";
+      else safeContent = "[Empty streaming response]";
+    }
     const safeThinking = contentObj?.thinking || null;
 
     saveRequestDetail(buildRequestDetail({
