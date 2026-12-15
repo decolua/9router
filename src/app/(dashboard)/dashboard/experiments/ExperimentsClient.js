@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { Card, Toggle, PageShell } from "@/shared/components";
+import { Card, Toggle, PageShell, ModelSelectModal } from "@/shared/components";
 import { useNotificationStore } from "@/store/notificationStore";
 
 export default function ExperimentsClient() {
@@ -12,17 +12,26 @@ export default function ExperimentsClient() {
   const [saving, setSaving] = useState(false);
   const [vbEnabled, setVbEnabled] = useState(false);
   const [vbPairs, setVbPairs] = useState([]);
+  const [vbPicker, setVbPicker] = useState(null); // { index, field: "primary" | "eyes" }
+  const [modelAliases, setModelAliases] = useState({});
   const addNotification = useNotificationStore((state) => state.addNotification);
 
   const loadSettings = useCallback(async () => {
     try {
-      const res = await fetch("/api/settings", { cache: "no-store" });
+      const [res, aliasRes] = await Promise.all([
+        fetch("/api/settings", { cache: "no-store" }),
+        fetch("/api/models/alias", { cache: "no-store" }),
+      ]);
       if (res.ok) {
         const data = await res.json();
         setHideError(Boolean(data.hideError));
         setAutoPrune(Boolean(data.autoPruneDeadEnabled));
         setVbEnabled(Boolean(data.visionBridge?.enabled));
         setVbPairs(Array.isArray(data.visionBridge?.pairs) ? data.visionBridge.pairs : []);
+      }
+      if (aliasRes.ok) {
+        const aData = await aliasRes.json();
+        setModelAliases(aData.aliases || {});
       }
     } catch (err) {
       console.error("Failed to load settings:", err);
@@ -260,19 +269,27 @@ export default function ExperimentsClient() {
                 <div className="flex flex-col gap-2 mt-3 min-w-0">
                   {vbPairs.map((pair, index) => (
                     <div key={index} className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center min-w-0">
-                      <input
-                        value={pair.primary || ""}
-                        onChange={(e) => handleVbPairChange(index, "primary", e.target.value)}
-                        placeholder="Primary model (blind) e.g. wameta/auto"
-                        className="min-w-0 flex-1 h-9 px-3 rounded-lg border border-border bg-surface-2 text-sm font-mono text-text-main focus:outline-none focus:border-primary/50"
-                      />
+                      <button
+                        type="button"
+                        onClick={() => setVbPicker({ index, field: "primary" })}
+                        title="Click to choose the primary model"
+                        className="min-w-0 flex-1 h-9 px-3 rounded-lg border border-border bg-surface-2 text-sm font-mono text-left text-text-main hover:border-primary/50 truncate flex items-center justify-between gap-2 disabled:opacity-50"
+                        disabled={saving || loading}
+                      >
+                        <span className={pair.primary ? "" : "text-text-muted"}>{pair.primary || "Primary model (blind) — click to choose"}</span>
+                        <span className="material-symbols-outlined text-[16px] text-text-muted shrink-0">search</span>
+                      </button>
                       <span className="hidden sm:block material-symbols-outlined text-text-muted text-[18px] shrink-0">arrow_forward</span>
-                      <input
-                        value={pair.eyes || ""}
-                        onChange={(e) => handleVbPairChange(index, "eyes", e.target.value)}
-                        placeholder="Eyes model (vision) e.g. anthropic/claude-haiku-5.5"
-                        className="min-w-0 flex-1 h-9 px-3 rounded-lg border border-border bg-surface-2 text-sm font-mono text-text-main focus:outline-none focus:border-primary/50"
-                      />
+                      <button
+                        type="button"
+                        onClick={() => setVbPicker({ index, field: "eyes" })}
+                        title="Click to choose the eyes model"
+                        className="min-w-0 flex-1 h-9 px-3 rounded-lg border border-border bg-surface-2 text-sm font-mono text-left text-text-main hover:border-primary/50 truncate flex items-center justify-between gap-2 disabled:opacity-50"
+                        disabled={saving || loading}
+                      >
+                        <span className={pair.eyes ? "" : "text-text-muted"}>{pair.eyes || "Eyes model (vision) — click to choose"}</span>
+                        <span className="material-symbols-outlined text-[16px] text-text-muted shrink-0">search</span>
+                      </button>
                       <button
                         type="button"
                         onClick={() => handleVbRemovePair(index)}
@@ -305,6 +322,19 @@ export default function ExperimentsClient() {
             </div>
           </div>
         </Card>
+
+        {vbPicker && (
+          <ModelSelectModal
+            isOpen
+            onClose={() => setVbPicker(null)}
+            onSelect={(modelObj) => {
+              handleVbPairChange(vbPicker.index, vbPicker.field, modelObj?.value || "");
+              setVbPicker(null);
+            }}
+            modelAliases={modelAliases}
+            title={vbPicker.field === "primary" ? "Choose primary model (blind)" : "Choose eyes model (vision)"}
+          />
+        )}
       </div>
     </PageShell>
   );
