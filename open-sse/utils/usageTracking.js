@@ -3,6 +3,7 @@
  */
 
 import { FORMATS } from "../translator/formats.js";
+import { getCacheWriteTokens, getIncludedCacheTokens } from "../translator/concerns/usage.js";
 
 // Legacy per-chunk usage console line; off by default (superseded by "📊 done")
 const DEBUG_USAGE = process.env.LOG_USAGE_VERBOSE === "1";
@@ -132,6 +133,7 @@ export function normalizeUsage(usage) {
   assignNumber("cache_creation_1h_input_tokens", usage?.cache_creation_1h_input_tokens ?? usage?.cache_creation?.ephemeral_1h_input_tokens);
   assignNumber("cached_tokens", usage?.cached_tokens);
   assignNumber("reasoning_tokens", usage?.reasoning_tokens);
+  if (usage.estimated === true) normalized.estimated = true;
 
   // Preserve nested details objects for OpenAI format forwarding
   if (usage?.prompt_tokens_details && typeof usage.prompt_tokens_details === "object") {
@@ -172,7 +174,7 @@ export function canonicalizeUsage(usage) {
   // (buildUsage()'s OpenAI-forwarding format) when the top-level field is
   // absent, so callers that pass a buildUsage() object through don't silently
   // drop cache_creation.
-  const cacheCreation = num(usage.cache_creation_input_tokens ?? usage.prompt_tokens_details?.cache_creation_tokens);
+  const cacheCreation = num(getCacheWriteTokens(usage));
 
   let prompt = num(usage.prompt_tokens ?? usage.input_tokens);
   let cached;
@@ -185,16 +187,14 @@ export function canonicalizeUsage(usage) {
   // Guard on the absence of `cached_tokens`: our own canonical output always
   // sets that key (even to 0), so re-running canonicalizeUsage on an already-
   // folded result takes the passthrough branch instead of folding again.
-  if (usage.cached_tokens === undefined &&
+  const includedCache = getIncludedCacheTokens(usage);
+  if (includedCache == null &&
       (usage.cache_read_input_tokens !== undefined || usage.cache_creation_input_tokens !== undefined)) {
     cached = num(usage.cache_read_input_tokens);
     prompt = prompt + cached + cacheCreation;
   } else {
     // OpenAI/Gemini path (or already-canonical input): prompt already includes cached_tokens.
-    // Mirror the cacheCreation fallback above: buildUsage() only ever emits the
-    // nested prompt_tokens_details.cached_tokens shape, so without this the
-    // cache-read count is silently dropped on every buildUsage()-derived usage.
-    cached = num(usage.cached_tokens ?? usage.prompt_tokens_details?.cached_tokens);
+    cached = num(includedCache);
   }
 
   const result = {
@@ -210,6 +210,7 @@ export function canonicalizeUsage(usage) {
   const cacheCreation1h = Math.min(cacheCreation, num(usage.cache_creation_1h_input_tokens ?? usage.cache_creation?.ephemeral_1h_input_tokens));
   if (cacheCreation1h > 0) result.cache_creation_1h_input_tokens = cacheCreation1h;
   if (reasoning > 0) result.reasoning_tokens = reasoning;
+  if (usage.estimated === true) result.estimated = true;
   return result;
 }
 
@@ -225,6 +226,7 @@ export function hasValidUsage(usage) {
   const tokenFields = [
     "prompt_tokens", "completion_tokens", "total_tokens",  // OpenAI
     "input_tokens", "output_tokens",                        // Claude
+    "cache_read_input_tokens", "cache_creation_input_tokens",
     "promptTokenCount", "candidatesTokenCount"              // Gemini
   ];
 
@@ -235,6 +237,26 @@ export function hasValidUsage(usage) {
   }
 
   return false;
+}
+
+// Both OpenAI wire formats include reads and writes in the input count.
+// Some compatible endpoints send Claude-style field names on an OpenAI
+// payload. Mark even a write-only prompt as inclusive before canonicalizing.
+export function extractOpenAIUsage(usage) {
+  const read = getIncludedCacheTokens(usage) ?? usage.cache_read_input_tokens;
+  const write = getCacheWriteTokens(usage);
+  return normalizeUsage({
+    prompt_tokens: usage.prompt_tokens ?? usage.input_tokens ?? 0,
+    completion_tokens: usage.completion_tokens ?? usage.output_tokens ?? 0,
+    cached_tokens: read ?? (write != null ? 0 : undefined),
+    cache_creation_input_tokens: write,
+    // Responses output_tokens already includes its reasoning breakdown. Keep
+    // that breakdown nested instead of adding a second billable token count.
+    reasoning_tokens: usage.completion_tokens_details?.reasoning_tokens ?? usage.reasoning_tokens,
+    prompt_tokens_details: usage.prompt_tokens_details ?? usage.input_tokens_details,
+    completion_tokens_details: usage.completion_tokens_details ?? usage.output_tokens_details,
+    estimated: usage.estimated,
+  });
 }
 
 /**
@@ -260,7 +282,8 @@ export function extractUsage(chunk) {
   // Claude format (message_delta event)
   if (chunk.type === "message_delta" && chunk.usage && typeof chunk.usage === "object") {
     return normalizeUsage({
-      prompt_tokens: chunk.usage.input_tokens || 0,
+      // Missing input is different from an explicit zero on a cache hit.
+      prompt_tokens: chunk.usage.input_tokens,
       completion_tokens: chunk.usage.output_tokens || 0,
       cache_read_input_tokens: chunk.usage.cache_read_input_tokens,
       cache_creation_input_tokens: chunk.usage.cache_creation_input_tokens,
@@ -268,29 +291,15 @@ export function extractUsage(chunk) {
     });
   }
 
-  // OpenAI Responses API format (response.completed or response.done)
-  if ((chunk.type === "response.completed" || chunk.type === "response.done") && chunk.response?.usage && typeof chunk.response.usage === "object") {
-    const usage = chunk.response.usage;
-    const cachedTokens = usage.input_tokens_details?.cached_tokens;
-    return normalizeUsage({
-      prompt_tokens: usage.input_tokens || usage.prompt_tokens || 0,
-      completion_tokens: usage.output_tokens || usage.completion_tokens || 0,
-      cached_tokens: cachedTokens,
-      reasoning_tokens: usage.output_tokens_details?.reasoning_tokens,
-      prompt_tokens_details: cachedTokens ? { cached_tokens: cachedTokens } : undefined
-    });
+  // Some Responses endpoints put the event name only in the SSE event line.
+  if ((!chunk.type || chunk.type === "response.completed" || chunk.type === "response.done") &&
+      chunk.response?.usage && typeof chunk.response.usage === "object") {
+    return extractOpenAIUsage(chunk.response.usage);
   }
 
   // OpenAI format (also covers DeepSeek which uses prompt_cache_hit_tokens)
   if (chunk.usage && typeof chunk.usage === "object" && chunk.usage.prompt_tokens !== undefined) {
-    return normalizeUsage({
-      prompt_tokens: chunk.usage.prompt_tokens,
-      completion_tokens: chunk.usage.completion_tokens || 0,
-      cached_tokens: chunk.usage.prompt_tokens_details?.cached_tokens || chunk.usage.prompt_cache_hit_tokens,
-      reasoning_tokens: chunk.usage.completion_tokens_details?.reasoning_tokens,
-      prompt_tokens_details: chunk.usage.prompt_tokens_details,
-      completion_tokens_details: chunk.usage.completion_tokens_details
-    });
+    return extractOpenAIUsage(chunk.usage);
   }
 
   // Gemini format (Antigravity)
@@ -336,8 +345,8 @@ export function mergeUsage(prev, next) {
   if (!prev) return next || null;
   if (!next) return prev;
   const merged = { ...prev };
-  const nextHasCache = next.cache_read_input_tokens != null || next.cache_creation_input_tokens != null;
-  const prevHasCache = prev.cache_read_input_tokens != null || prev.cache_creation_input_tokens != null;
+  const nextHasCache = next.cache_read_input_tokens > 0 || next.cache_creation_input_tokens > 0;
+  const prevHasCache = prev.cache_read_input_tokens > 0 || prev.cache_creation_input_tokens > 0;
   const preferNextInput = nextHasCache && !prevHasCache && next.prompt_tokens != null;
   for (const [k, v] of Object.entries(next)) {
     // typeof NaN === "number" — guard with Number.isFinite so one malformed
@@ -384,7 +393,8 @@ export function estimateOutputTokens(contentLength) {
 }
 
 /**
- * Format usage object based on target format
+ * Format an unbuffered estimate. The context buffer belongs only on the
+ * client-facing response, never in the counters used for cost and limits.
  * @param {number} inputTokens - Input/prompt tokens
  * @param {number} outputTokens - Output/completion tokens
  * @param {string} targetFormat - Target format from FORMATS
@@ -392,20 +402,16 @@ export function estimateOutputTokens(contentLength) {
 export function formatUsage(inputTokens, outputTokens, targetFormat) {
   // Claude format uses input_tokens/output_tokens
   if (targetFormat === FORMATS.CLAUDE) {
-    return addBufferToUsage({ 
-      input_tokens: inputTokens, 
-      output_tokens: outputTokens, 
-      estimated: true 
-    });
+    return { input_tokens: inputTokens, output_tokens: outputTokens, estimated: true };
   }
 
   // Default: OpenAI format (works for openai, gemini, responses, etc.)
-  return addBufferToUsage({
+  return {
     prompt_tokens: inputTokens,
     completion_tokens: outputTokens,
     total_tokens: inputTokens + outputTokens,
     estimated: true
-  });
+  };
 }
 
 /**
