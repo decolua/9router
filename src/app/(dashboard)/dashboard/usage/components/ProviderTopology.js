@@ -15,8 +15,8 @@ import { AI_PROVIDERS } from "@/shared/constants/providers";
 import { getProviderIconSrc, markProviderIconMissing } from "@/shared/utils/providerIcon";
 
 // Energy orbs + electric sparks along active edges
-const KAME_PARTICLE_COUNT = 6;
-const SPARK_COUNT = 5;
+const KAME_PARTICLE_COUNT = 3;
+const SPARK_COUNT = 2;
 
 function getProviderConfig(providerId) {
   return AI_PROVIDERS[providerId] || { color: "#6b7280", name: providerId };
@@ -88,6 +88,20 @@ ProviderNode.propTypes = {
   data: PropTypes.object.isRequired,
 };
 
+function usePrefersReducedMotion() {
+  const [reduced, setReduced] = useState(false);
+
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReduced(query.matches);
+    update();
+    query.addEventListener?.("change", update);
+    return () => query.removeEventListener?.("change", update);
+  }, []);
+
+  return reduced;
+}
+
 // Center 9Router node — pulse/glow on card only (no expanding rings)
 function RouterNode({ data }) {
   const powering = (data.activeCount || 0) > 0;
@@ -149,9 +163,9 @@ function TopologyEdge({
     targetPosition,
   });
   const active = !!data?.active;
+  const reduceMotion = !!data?.reduceMotion;
   const stroke = style.stroke || "var(--color-border)";
   const gradientId = `topology-gradient-${id}`;
-  const filterId = `topology-electric-${id}`;
 
   if (!active) {
     return <BaseEdge id={id} path={edgePath} style={{ ...style, stroke }} />;
@@ -172,23 +186,16 @@ function TopologyEdge({
           <stop offset="55%" stopColor="#fbbf24" />
           <stop offset="100%" stopColor="#22d3ee" />
         </linearGradient>
-        <filter id={filterId} x="-40%" y="-40%" width="180%" height="180%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="2" result="noise">
-            <animate attributeName="baseFrequency" values="0.8;1.4;0.8" dur="0.25s" repeatCount="indefinite" />
-          </feTurbulence>
-          <feDisplacementMap in="SourceGraphic" in2="noise" scale="3.5" xChannelSelector="R" yChannelSelector="G" />
-        </filter>
       </defs>
-      {/* Outer electric halo */}
+      {/* Outer glow */}
       <path
         d={edgePath}
         fill="none"
         stroke={`url(#${gradientId})`}
-        strokeWidth={11}
-        strokeOpacity={0.38}
+        strokeWidth={10}
+        strokeOpacity={0.32}
         strokeLinecap="round"
-        filter={`url(#${filterId})`}
-        className="topology-edge-halo"
+        className={reduceMotion ? undefined : "topology-edge-halo"}
       />
       {/* Mid plasma */}
       <path
@@ -198,41 +205,43 @@ function TopologyEdge({
         strokeWidth={5}
         strokeOpacity={0.9}
         strokeLinecap="round"
-        filter={`url(#${filterId})`}
-        className="topology-edge-plasma"
+        className={reduceMotion ? undefined : "topology-edge-plasma"}
       />
       {/* Hot white core */}
       <BaseEdge
         id={id}
         path={edgePath}
         style={{ stroke: "#f8fafc", strokeWidth: 2.4, opacity: 1 }}
-        className="topology-edge-kame"
+        className={reduceMotion ? undefined : "topology-edge-kame"}
       />
-      {/* Energy orbs */}
-      {Array.from({ length: KAME_PARTICLE_COUNT }, (_, i) => (
-        <circle
-          key={`${id}-p-${i}`}
-          r={i % 2 === 0 ? 4 : 2.5}
-          fill={i % 3 === 0 ? "#fde047" : i % 3 === 1 ? "#67e8f9" : "#fff"}
-          opacity={0.95}
-          style={{ filter: "drop-shadow(0 0 4px #22d3ee)" }}
-        >
-          <animateMotion dur={`${0.4 + i * 0.08}s`} repeatCount="indefinite" path={edgePath} begin={`${i * 0.09}s`} />
-        </circle>
-      ))}
-      {/* Electric sparks */}
-      {Array.from({ length: SPARK_COUNT }, (_, i) => (
-        <circle key={`${id}-s-${i}`} r={1.8} fill="#e0f2fe" opacity={0}>
-          <animate
-            attributeName="opacity"
-            values="0;1;0;0;1;0"
-            dur={`${0.35 + (i % 3) * 0.1}s`}
-            begin={`${i * 0.07}s`}
-            repeatCount="indefinite"
-          />
-          <animateMotion dur={`${0.28 + i * 0.05}s`} repeatCount="indefinite" path={edgePath} begin={`${i * 0.11}s`} />
-        </circle>
-      ))}
+      {!reduceMotion && (
+        <>
+          {/* Energy orbs */}
+          {Array.from({ length: KAME_PARTICLE_COUNT }, (_, i) => (
+            <circle
+              key={`${id}-p-${i}`}
+              r={i % 2 === 0 ? 4 : 2.5}
+              fill={i % 3 === 0 ? "#fde047" : i % 3 === 1 ? "#67e8f9" : "#fff"}
+              opacity={0.95}
+            >
+              <animateMotion dur={`${0.4 + i * 0.08}s`} repeatCount="indefinite" path={edgePath} begin={`${i * 0.09}s`} />
+            </circle>
+          ))}
+          {/* Electric sparks */}
+          {Array.from({ length: SPARK_COUNT }, (_, i) => (
+            <circle key={`${id}-s-${i}`} r={1.8} fill="#e0f2fe" opacity={0}>
+              <animate
+                attributeName="opacity"
+                values="0;1;0;0;1;0"
+                dur={`${0.35 + (i % 3) * 0.1}s`}
+                begin={`${i * 0.07}s`}
+                repeatCount="indefinite"
+              />
+              <animateMotion dur={`${0.28 + i * 0.05}s`} repeatCount="indefinite" path={edgePath} begin={`${i * 0.11}s`} />
+            </circle>
+          ))}
+        </>
+      )}
     </g>
   );
 }
@@ -253,7 +262,7 @@ const nodeTypes = { provider: ProviderNode, router: RouterNode };
 const edgeTypes = { topology: TopologyEdge };
 
 // Place N nodes evenly along an ellipse around the router center.
-function buildLayout(providers, activeSet, errorSet) {
+function buildLayout(providers, activeSet, errorSet, reduceMotion = false) {
   const nodeW = 180;
   const nodeH = 30;
   const routerW = 120;
@@ -336,7 +345,7 @@ function buildLayout(providers, activeSet, errorSet) {
       target: nodeId,
       targetHandle,
       animated: false,
-      data: { active },
+      data: { active, reduceMotion },
       style: edgeStyle(active, error),
     });
   });
@@ -345,11 +354,12 @@ function buildLayout(providers, activeSet, errorSet) {
 }
 
 export default function ProviderTopology({ providers = [], activeProviders = [], errorProvider = "" }) {
+  const reduceMotion = usePrefersReducedMotion();
   const { nodes, edges } = useMemo(() => {
     const activeSet = new Set(activeProviders.map((id) => id.toLowerCase()));
     const errorSet = new Set(errorProvider ? [errorProvider.toLowerCase()] : []);
-    return buildLayout(providers, activeSet, errorSet);
-  }, [providers, activeProviders, errorProvider]);
+    return buildLayout(providers, activeSet, errorSet, reduceMotion);
+  }, [providers, activeProviders, errorProvider, reduceMotion]);
 
   // Stable key — only remount when provider list changes
   const providersKey = useMemo(
@@ -369,11 +379,18 @@ export default function ProviderTopology({ providers = [], activeProviders = [],
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
+    let timer;
     const ro = new ResizeObserver(() => {
-      if (rfInstance.current) rfInstance.current.fitView(fitOpts);
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (rfInstance.current) rfInstance.current.fitView(fitOpts);
+      }, 120);
     });
     ro.observe(el);
-    return () => ro.disconnect();
+    return () => {
+      clearTimeout(timer);
+      ro.disconnect();
+    };
   }, []);
 
   // Re-fit when node count/layout changes
