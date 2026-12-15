@@ -19,7 +19,7 @@ const MAX_TOOL_NAME_LEN = 128;
 /**
  * Convert OpenAI Responses API request to OpenAI Chat Completions format
  */
-export function openaiResponsesToOpenAIRequest(model, body, stream, credentials) {
+export function openaiResponsesToOpenAIRequest(model, body, stream, credentials, { targetFormat } = {}) {
   if (!body.input) return body;
 
   const result = { ...body };
@@ -182,9 +182,13 @@ export function openaiResponsesToOpenAIRequest(model, body, stream, credentials)
     ...(Array.isArray(body.tools) ? body.tools : []),
     ...additionalTools,
   ];
+  const supportsNativeSearch = targetFormat === FORMATS.GEMINI || targetFormat === FORMATS.VERTEX;
   if (responseTools.length > 0) {
     result.tools = responseTools
       .map(tool => {
+        if (supportsNativeSearch && (
+          tool.type === OPENAI_BLOCK.WEB_SEARCH || tool.type === OPENAI_BLOCK.WEB_SEARCH_PREVIEW
+        )) return tool;
         // Already in Chat Completions format: { type: "function", function: { name, ... } }
         if (tool.function) return tool;
         // Responses API function/custom tool: { type, name, description, parameters|format }.
