@@ -68,47 +68,93 @@ function stopTextBlock(state, results) {
   state.textBlockStarted = false;
 }
 
+function toClaudeUsage(usage, prevUsage) {
+  if (!usage || typeof usage !== "object") return null;
+
+  const promptTokens = typeof usage.prompt_tokens === "number" ? usage.prompt_tokens : 0;
+  const outputTokens = typeof usage.completion_tokens === "number" ? usage.completion_tokens : 0;
+
+  // Extract cache tokens from OpenAI prompt_tokens_details or DeepSeek prompt_cache_hit_tokens.
+  const cachedTokens = usage.prompt_tokens_details?.cached_tokens ?? usage.prompt_cache_hit_tokens;
+  const cacheCreationTokens = usage.prompt_tokens_details?.cache_creation_tokens;
+  const cacheReadTokens = typeof cachedTokens === "number" ? cachedTokens : 0;
+  const cacheCreateTokens = typeof cacheCreationTokens === "number" ? cacheCreationTokens : 0;
+
+  // Skip zeroed placeholder usage chunks so they cannot overwrite real counts
+  // or trigger early completion before the trailing usage chunk arrives.
+  if (promptTokens <= 0 && outputTokens <= 0 && cacheReadTokens <= 0 && cacheCreateTokens <= 0) {
+    return null;
+  }
+
+  // input_tokens = prompt_tokens - cached_tokens - cache_creation_tokens
+  // Because OpenAI's prompt_tokens includes all prompt-side tokens
+  const inputTokens = Math.max(0, promptTokens - cacheReadTokens - cacheCreateTokens);
+
+  const claudeUsage = {
+    input_tokens: inputTokens,
+    output_tokens: outputTokens
+  };
+
+  if (cacheReadTokens > 0) {
+    claudeUsage.cache_read_input_tokens = cacheReadTokens;
+  }
+
+  if (cacheCreateTokens > 0) {
+    claudeUsage.cache_creation_input_tokens = cacheCreateTokens;
+  }
+
+  const reasoningTokens = usage.completion_tokens_details?.reasoning_tokens
+    ?? prevUsage?.reasoning_tokens;
+  if (typeof reasoningTokens === "number" && reasoningTokens > 0) {
+    claudeUsage.reasoning_tokens = reasoningTokens;
+  }
+
+  return claudeUsage;
+}
+
+function emitTerminal(state, results, stopReason) {
+  if (state.finishReasonSent) return results;
+  const reason = stopReason || state.finishReason || "stop";
+  if (!state.finishReason) state.finishReason = reason;
+  const finalUsage = state.usage || { input_tokens: 0, output_tokens: 0 };
+  results.push({
+    type: "message_delta",
+    delta: { stop_reason: convertFinishReason(reason) },
+    usage: finalUsage
+  });
+  results.push({ type: "message_stop" });
+  state.finishReasonSent = true;
+  state.completionPending = false;
+  return results;
+}
+
 // Convert OpenAI stream chunk to Claude format
 export function openaiToClaudeResponse(chunk, state) {
-  if (!chunk || !chunk.choices?.[0]) return null;
+  if (!chunk) {
+    if (!state.completionPending || state.finishReasonSent) return null;
+    const out = [];
+    emitTerminal(state, out, state.finishReason);
+    return out.length > 0 ? out : null;
+  }
+
+  // Capture usage before the choices guard: OpenAI-compatible upstreams often
+  // send final usage (including prompt_tokens_details.cached_tokens) on a
+  // trailing chunk whose choices array is empty.
+  const claudeUsage = toClaudeUsage(chunk.usage, state.usage);
+  if (claudeUsage) state.usage = claudeUsage;
+
+  if (!chunk.choices?.[0]) {
+    if (state.completionPending && !state.finishReasonSent && claudeUsage) {
+      const out = [];
+      emitTerminal(state, out, state.finishReason);
+      return out.length > 0 ? out : null;
+    }
+    return null;
+  }
 
   const results = [];
   const choice = chunk.choices[0];
   const delta = choice.delta;
-
-  // Track usage from OpenAI chunk if available
-  if (chunk.usage && typeof chunk.usage === "object") {
-    const promptTokens = typeof chunk.usage.prompt_tokens === "number" ? chunk.usage.prompt_tokens : 0;
-    const outputTokens = typeof chunk.usage.completion_tokens === "number" ? chunk.usage.completion_tokens : 0;
-
-    // Extract cache tokens from prompt_tokens_details
-    const cachedTokens = chunk.usage.prompt_tokens_details?.cached_tokens;
-    const cacheCreationTokens = chunk.usage.prompt_tokens_details?.cache_creation_tokens;
-    const cacheReadTokens = typeof cachedTokens === "number" ? cachedTokens : 0;
-    const cacheCreateTokens = typeof cacheCreationTokens === "number" ? cacheCreationTokens : 0;
-
-    // input_tokens = prompt_tokens - cached_tokens - cache_creation_tokens
-    // Because OpenAI's prompt_tokens includes all prompt-side tokens
-    const inputTokens = promptTokens - cacheReadTokens - cacheCreateTokens;
-
-    state.usage = {
-      input_tokens: inputTokens,
-      output_tokens: outputTokens
-    };
-
-    // Add cache_read_input_tokens if present
-    if (cacheReadTokens > 0) {
-      state.usage.cache_read_input_tokens = cacheReadTokens;
-    }
-
-    // Add cache_creation_input_tokens if present
-    if (cacheCreateTokens > 0) {
-      state.usage.cache_creation_input_tokens = cacheCreateTokens;
-    }
-
-    // Note: completion_tokens_details.reasoning_tokens is already included in output_tokens
-    // No need to add separately as Claude expects total output_tokens
-  }
 
   // First chunk - ALWAYS send message_start first
   if (!state.messageStartSent) {
@@ -248,14 +294,17 @@ export function openaiToClaudeResponse(chunk, state) {
     // Mark finish for later usage injection in stream.js
     state.finishReason = choice.finish_reason;
 
-    // Use tracked usage (will be estimated in stream.js if not valid)
-    const finalUsage = state.usage || { input_tokens: 0, output_tokens: 0 };
-    results.push({
-      type: "message_delta",
-      delta: { stop_reason: convertFinishReason(choice.finish_reason) },
-      usage: finalUsage
-    });
-    results.push({ type: "message_stop" });
+    // Direct OpenAI -> Claude streams can receive a trailing choices:[] usage
+    // chunk after finish_reason (either carrying usage for the first time or
+    // populating prompt_tokens_details.cached_tokens). Defer message_delta +
+    // message_stop until that trailer, [DONE], stream flush, or watchdog.
+    // Pivot routes drop the terminal null chunk, so keep finalizing immediately there.
+    const flushReachesUs = state.targetFormat === FORMATS.OPENAI;
+    if (flushReachesUs && !state.finishReasonSent) {
+      state.completionPending = true;
+    } else {
+      emitTerminal(state, results, choice.finish_reason);
+    }
   }
 
   return results.length > 0 ? results : null;

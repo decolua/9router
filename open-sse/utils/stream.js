@@ -137,15 +137,39 @@ export function createSSEStream(options = {}) {
     }
   };
 
-  // Emit the deferred response.completed now — at [DONE], or when the watchdog
-  // below gives up on a usage trailer that never arrives.
+  const isDeferredDirectOpenAI = targetFormat === FORMATS.OPENAI
+    && (sourceFormat === FORMATS.OPENAI_RESPONSES || sourceFormat === FORMATS.CLAUDE);
+  const isCompletionDone = () => Boolean(state?.completedSent || state?.finishReasonSent);
+
+  // Apply finish-chunk usage estimation, buffer, and format filtering consistently
+  // across transform(), deferred [DONE]/watchdog flushes, and stream flush().
+  const applyFinishUsage = (item) => {
+    const isFinishChunk = item.type === "message_delta" || item.choices?.[0]?.finish_reason;
+    if (state?.finishReason && isFinishChunk && !hasValidUsage(item.usage) && totalContentLength > 0) {
+      const estimated = estimateUsage(body, totalContentLength, sourceFormat);
+      item.usage = filterUsageForFormat(estimated, sourceFormat); // Filter + already has buffer
+      state.usage = estimated;
+    } else if (state?.finishReason && isFinishChunk && state.usage) {
+      // Add buffer and filter usage for client (but keep original in state.usage for logging)
+      const buffered = addBufferToUsage(state.usage);
+      item.usage = filterUsageForFormat(buffered, sourceFormat);
+    }
+  };
+
+  // Emit deferred terminal events (response.completed or message_delta +
+  // message_stop) now — at [DONE], or when the watchdog gives up on a trailer.
   const flushPendingCompletion = (controller) => {
     const completed = translateResponse(targetFormat, sourceFormat, null, state);
     for (const item of completed || []) {
       if (item === null || item === undefined) continue;
+      applyFinishUsage(item);
       const output = formatSSE(item, sourceFormat);
       reqLogger?.appendConvertedChunk?.(output);
       controller.enqueue(sharedEncoder.encode(output));
+      if (item.type === CLAUDE_MESSAGE_STOP ||
+          (sourceFormat === FORMATS.OPENAI_RESPONSES && isOpenAIResponsesTerminalEvent(item.event, item.data ?? item))) {
+        onTerminal?.();
+      }
       sseEmittedCount++;
     }
     finalizeStream();
@@ -350,8 +374,7 @@ export function createSSEStream(options = {}) {
           // A direct Chat-to-Responses translation can defer response.completed
           // while waiting for a usage trailer. [DONE] ends that opportunity even
           // if the upstream keeps the HTTP connection open, so finish now.
-          if (targetFormat === FORMATS.OPENAI && sourceFormat === FORMATS.OPENAI_RESPONSES &&
-              state.completionPending && !state.completedSent) {
+          if (isDeferredDirectOpenAI && state.completionPending && !isCompletionDone()) {
             flushPendingCompletion(controller);
           }
 
@@ -448,17 +471,7 @@ export function createSSEStream(options = {}) {
               continue; // Skip this empty chunk
             }
 
-            // Inject estimated usage if finish chunk has no valid usage
-            const isFinishChunk = item.type === "message_delta" || item.choices?.[0]?.finish_reason;
-            if (state.finishReason && isFinishChunk && !hasValidUsage(item.usage) && totalContentLength > 0) {
-              const estimated = estimateUsage(body, totalContentLength, sourceFormat);
-              item.usage = filterUsageForFormat(estimated, sourceFormat); // Filter + already has buffer
-              state.usage = estimated;
-            } else if (state.finishReason && isFinishChunk && state.usage) {
-              // Add buffer and filter usage for client (but keep original in state.usage for logging)
-              const buffered = addBufferToUsage(state.usage);
-              item.usage = filterUsageForFormat(buffered, sourceFormat);
-            }
+            applyFinishUsage(item);
 
             const output = formatSSE(item, sourceFormat);
             reqLogger?.appendConvertedChunk?.(output);
@@ -474,11 +487,10 @@ export function createSSEStream(options = {}) {
         // The completion deferral can outlive the upstream: a broken chat upstream
         // may stall after finish_reason with no usage trailer and no [DONE], holding
         // the connection open. Bound the wait so the client still gets a terminal event.
-        if (targetFormat === FORMATS.OPENAI && sourceFormat === FORMATS.OPENAI_RESPONSES &&
-            state?.completionPending && !state?.completedSent && !completionFlushTimer) {
+        if (isDeferredDirectOpenAI && state?.completionPending && !isCompletionDone() && !completionFlushTimer) {
           completionFlushTimer = setTimeout(() => {
             completionFlushTimer = null;
-            if (state?.completedSent) return;
+            if (isCompletionDone()) return;
             try { flushPendingCompletion(controller); } catch { /* controller already closed */ }
           }, PENDING_COMPLETION_FLUSH_MS);
         }
@@ -571,9 +583,14 @@ export function createSSEStream(options = {}) {
         if (flushed?.length > 0) {
           for (const item of flushed) {
             if (item === null || item === undefined) continue;
+            applyFinishUsage(item);
             const output = formatSSE(item, sourceFormat);
             reqLogger?.appendConvertedChunk?.(output);
             controller.enqueue(sharedEncoder.encode(output));
+            if (item.type === CLAUDE_MESSAGE_STOP ||
+                (sourceFormat === FORMATS.OPENAI_RESPONSES && isOpenAIResponsesTerminalEvent(item.event, item.data ?? item))) {
+              onTerminal?.();
+            }
           }
         }
 
