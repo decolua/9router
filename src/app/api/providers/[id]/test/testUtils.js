@@ -849,6 +849,7 @@ async function testApiKeyConnection(connection, effectiveProxy = null) {
         return { valid: res.ok, error: res.ok ? null : "Invalid API key" };
       }
       case "tokenharbor":
+      case "lunomi":
       case "dahl":
       case "atria":
       case "agnes":

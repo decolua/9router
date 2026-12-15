@@ -1505,5 +1505,10 @@
     "clientId": "680186431664-n77kagmc2shlutibutg718vdv027dpl1.apps.googleusercontent.com",
     "clientSecret": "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",
     "tokenUrl": "https://oauth2.googleapis.com/token"
+  },
+  "lunomi": {
+    "baseUrl": "https://api.lunomi.io/v1/chat/completions",
+    "validateUrl": "https://api.lunomi.io/v1/models",
+    "format": "openai"
   }
 }

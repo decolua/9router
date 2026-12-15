@@ -143,7 +143,8 @@
     "qwencloud": "qwencloud",
     "qwen-cloud": "qwencloud",
     "gaip": "google-ai-plan",
-    "google-ai-plan": "google-ai-plan"
+    "google-ai-plan": "google-ai-plan",
+    "lunomi": "lunomi"
   },
   "idToAlias": {
     "agnes": "agnes",
@@ -225,6 +226,7 @@
     "linkup": "linkup",
     "llm7": "llm7",
     "local-device": "local-device",
+    "lunomi": "lunomi",
     "mimo-free": "mmf",
     "minimax": "minimax",
     "minimax-cn": "minimax-cn",
@@ -363,6 +365,7 @@
     "kr",
     "llm7",
     "local-device",
+    "lunomi",
     "minimax",
     "minimax-cn",
     "mistral",
