@@ -198,6 +198,10 @@ export function translateResponse(targetFormat, sourceFormat, chunk, state) {
     return [restoreToolNames(decloakStreamChunk(chunk, state?.toolNameMap), state?.toolNameMap)];
   }
 
+  // Remember the upstream's own format for response translators that treat raw OpenAI chat differently
+  // from a pivot (openai-to-claude drops late reasoning only for raw OpenAI-chat upstreams).
+  if (state && typeof state === "object" && !state.upstreamFormat) state.upstreamFormat = targetFormat;
+
   let results = [chunk];
   let openaiResults = null; // Store OpenAI intermediate results
 
