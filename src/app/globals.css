@@ -917,8 +917,6 @@ button:disabled,
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
-  /* A full-viewport blend pass is pure compositing cost; flatten it. */
-  .lg-stage::before { mix-blend-mode: normal; opacity: 0.55; }
 }
 @media (prefers-contrast: more) {
   .lg-glass,
@@ -1261,6 +1259,20 @@ html.lg-sidebar-open .lg-scroll-region {
    the material base rules above (same specificity, later order).
    ------------------------------------------------------------ */
 @media (prefers-reduced-transparency: reduce) {
+  /* Keep scrolling over opaque surfaces instead of compositing the stage. */
+  .lg-stage,
+  .dark .lg-stage,
+  .lg-scroll-region {
+    background-color: var(--color-bg);
+    background-image: none;
+  }
+  .lg-stage::before,
+  .lg-stage::after {
+    content: none;
+  }
+  .lg-scroll-region :is(.lg-glass, .lg-glass-strong, .lg-glass-clear, .lg-surface, .lg-elevated):not(:focus-visible) {
+    box-shadow: none;
+  }
   .lg-glass,
   .lg-glass-strong,
   .lg-glass-clear,
