@@ -594,6 +594,13 @@ export function createSSEStream(options = {}) {
           streamDoneSent = true;
         }
 
+        // Chat Completions clients wait for the sentinel. The upstream's own [DONE]
+        // is swallowed by the translate loop, so streamDoneSent says nothing here.
+        if (sourceFormat === FORMATS.OPENAI) {
+          reqLogger?.appendConvertedChunk?.(SSE_DONE);
+          controller.enqueue(sharedEncoder.encode(SSE_DONE));
+        }
+
         finalizeStream();
       } catch (error) {
         console.log("Error in flush:", error);
