@@ -283,9 +283,9 @@ export default function ComboDetailPage() {
             <p className="text-[10px] text-text-muted mt-0.5">Only letters, numbers, -, _ and .</p>
           </div>
           <div className="grid gap-3 md:grid-cols-2">
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-border/60 bg-black/[0.015] p-3 dark:bg-white/[0.02]">
+            <div className="flex min-w-0 items-start justify-between gap-3">
               <div>
-                <p className="text-xs font-medium">Round Robin</p>
+                <p className="flex min-h-6 items-center text-xs font-semibold">Round Robin</p>
                 <p className="mt-2 text-[11px] leading-relaxed text-text-muted">Rotate members across requests. Turn off to try them in order.</p>
               </div>
               <Toggle checked={roundRobin} onChange={handleToggleRoundRobin} />

@@ -774,19 +774,21 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
         </div>
       </div>
 
-      <div className="mt-4 grid grid-cols-1 gap-3 border-t border-border/60 pt-4 md:grid-cols-3">
-        <div className="min-w-0 rounded-xl border border-border/60 bg-black/[0.015] p-3 dark:bg-white/[0.02]">
-          <div className="mb-2 flex min-h-5 items-center text-xs font-medium text-text-main">Routing strategy</div>
-          <Select aria-label={`${t("Routing strategy")}: ${combo.name}`} options={STRATEGY_OPTIONS} value={current}
-            onChange={event => onSetStrategy({ fallbackStrategy: event.target.value })}
-            selectClassName="min-h-10 py-2! text-xs! border-border/60! bg-surface!" />
-          <p className="mt-2 text-[11px] leading-relaxed text-text-muted">{current === "round-robin" ? "Distribute new requests across members." : isSmart ? "Let System One choose the right model." : isFusion ? "Combine answers from multiple models." : "Try the next member when a request fails."}</p>
+      <div className="@container/combo mt-3 border-t border-border pt-3">
+        <div className="grid grid-cols-1 gap-4 @lg/combo:grid-cols-2 @3xl/combo:grid-cols-3">
+          <div className="min-w-0">
+            <div className="mb-1.5 flex min-h-6 items-center text-xs font-semibold text-text-main">Routing strategy</div>
+            <Select aria-label={`${t("Routing strategy")}: ${combo.name}`} options={STRATEGY_OPTIONS} value={current}
+              onChange={event => onSetStrategy({ fallbackStrategy: event.target.value })}
+              selectClassName="min-h-10 py-2! text-xs!" />
+            <p className="mt-2 text-[11px] leading-relaxed text-text-muted">{current === "round-robin" ? "Distribute new requests across members." : isSmart ? "Let System One choose the right model." : isFusion ? "Combine answers from multiple models." : "Try the next member when a request fails."}</p>
+          </div>
+          <AccountFallbackControl comboName={combo.name} value={strategy.accountFallbackMode} onChange={value => onSetStrategy({ accountFallbackMode: value })} />
+          {isSmart || isFusion ? <ComboModelControl comboName={combo.name} isSmart={isSmart} model={isSmart ? routerModel : judge}
+            policyLabel={isSmart ? getSmartPolicyLabel(strategy, t) : null} routerStatus={routerStatus}
+            onSelectAuto={() => onSetStrategy({ [isSmart ? "routerModel" : "judgeModel"]: "" })} onConfigure={section => setShowRoutingSettings(section)}
+          /> : <SessionAffinityControl comboName={combo.name} enabled={strategy.stickySession === true} onChange={value => onSetStrategy({ stickySession: value })} />}
         </div>
-        <AccountFallbackControl comboName={combo.name} value={strategy.accountFallbackMode} onChange={value => onSetStrategy({ accountFallbackMode: value })} />
-        {isSmart || isFusion ? <ComboModelControl comboName={combo.name} isSmart={isSmart} model={isSmart ? routerModel : judge}
-          policyLabel={isSmart ? getSmartPolicyLabel(strategy, t) : null} routerStatus={routerStatus}
-          onSelectAuto={() => onSetStrategy({ [isSmart ? "routerModel" : "judgeModel"]: "" })} onConfigure={section => setShowRoutingSettings(section)}
-        /> : <SessionAffinityControl comboName={combo.name} enabled={strategy.stickySession === true} onChange={value => onSetStrategy({ stickySession: value })} />}
       </div>
 
       {showRoutingSettings && <ComboRoutingSettingsModal combo={combo} strategy={strategy} activeProviders={activeProviders}
@@ -868,7 +870,7 @@ function CapacityAdapterCap({ cap, entry, onChange, activeProviders, getCaps }) 
             <span className="material-symbols-outlined text-primary text-[18px]">{cap.icon}</span>
           </div>
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
               <code className="font-mono text-sm font-medium">{t(cap.label)}</code>
               <span className="text-[10px] text-text-muted">— {cap.desc}</span>
             </div>

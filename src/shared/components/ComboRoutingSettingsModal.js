@@ -60,9 +60,9 @@ export default function ComboRoutingSettingsModal({ combo, strategy, activeProvi
 
   return (
     <Modal isOpen onClose={saving ? () => {} : onClose} title={showPolicy ? t("Conversation policy") : isSmart ? t("Router model") : t("Fusion settings")} size={showPolicy ? "lg" : "md"}
-      footer={<><Button variant="ghost" onClick={onClose} disabled={saving}>{t("Cancel")}</Button><Button onClick={handleSave} loading={saving}>{t("Save changes")}</Button></>}>
-      <div className="flex min-w-0 flex-col gap-5">
-        <p className="text-xs text-text-muted">{t("Settings for")} <span className="font-mono font-medium text-text-main">{combo.name}</span></p>
+      footer={<><Button className="max-sm:px-2!" variant="ghost" onClick={onClose} disabled={saving}>{t("Cancel")}</Button><Button className="max-sm:px-2!" onClick={handleSave} loading={saving}>{t("Save changes")}</Button></>}>
+      <div className="flex min-w-0 flex-col gap-4">
+        <p className="text-xs text-text-muted">{t("Settings for")} <span className="break-all font-mono font-medium text-text-main">{combo.name}</span></p>
         {!showPolicy && <section className="min-w-0 rounded-xl border border-border/60 p-3.5">
           <div className="flex items-center justify-between gap-3">
             <h3 className="flex items-center gap-2 text-sm font-medium"><span aria-hidden="true" className="material-symbols-outlined text-[18px] text-primary">{isSmart ? "psychology" : "gavel"}</span>{isSmart ? t("Router model") : t("Judge model")}</h3>
@@ -77,10 +77,10 @@ export default function ComboRoutingSettingsModal({ combo, strategy, activeProvi
         </section>}
 
         {showPolicy && <section>
-          <div className="mt-3 grid gap-2 sm:grid-cols-2">
-            {POLICIES.map(option => <label key={option.id} className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 transition-colors ${policy === option.id ? "border-primary/60 bg-primary/[0.05]" : "border-border/60 hover:bg-surface-2"}`}>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {POLICIES.map(option => <label key={option.id} className={`flex cursor-pointer items-start gap-2.5 rounded-[14px] border p-3 transition-colors ${policy === option.id ? "border-primary/70 bg-primary/[0.08]" : "border-border/60 hover:bg-surface-2"}`}>
               <input type="radio" name={`routing-policy-${combo.id}`} value={option.id} checked={policy === option.id} onChange={() => setPolicy(option.id)} className="mt-0.5 size-3.5 shrink-0 accent-primary" />
-              <span className="min-w-0"><span className="flex items-center gap-1.5 text-xs font-medium"><span aria-hidden="true" className="material-symbols-outlined text-[15px] text-text-muted">{option.icon}</span>{t(option.title)}</span><span className="mt-1.5 block text-[11px] leading-relaxed text-text-muted">{t(option.description)}</span></span>
+              <span className="min-w-0"><span className="flex items-center gap-1.5 text-xs font-semibold"><span aria-hidden="true" className="material-symbols-outlined text-[15px] text-text-muted">{option.icon}</span>{t(option.title)}</span><span className="mt-1.5 block text-[11px] leading-relaxed text-text-muted">{t(option.description)}</span></span>
             </label>)}
           </div>
           {policy === "custom" && <div className="mt-3"><ConfidenceSlider id={`routing-threshold-${combo.id}`} value={threshold} onChange={setThreshold} /></div>}

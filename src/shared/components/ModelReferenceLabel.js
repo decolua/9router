@@ -11,7 +11,7 @@ export default function ModelReferenceLabel({ value, connections = [] }) {
   return (
     <span data-i18n-skip className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-x-2 gap-y-1">
       <span className="min-w-0 truncate font-mono text-xs" title={model}>{model}</span>
-      {connectionId && <span className="inline-flex max-w-40 shrink-0 items-center gap-1 rounded-md border border-primary/15 bg-primary/8 px-1.5 py-0.5 font-sans text-[11px] font-medium text-primary" title={`${t("Account")}: ${label}`}>
+      {connectionId && <span className="inline-flex max-w-[min(10rem,100%)] items-center gap-1 rounded-md border border-primary/15 bg-primary/8 px-1.5 py-0.5 font-sans text-[11px] font-medium text-brand-800 dark:text-brand-200" title={`${t("Account")}: ${label}`}>
         <span aria-hidden="true" className="material-symbols-outlined text-[13px]">person</span>
         <span className="truncate">{label}</span>
       </span>}

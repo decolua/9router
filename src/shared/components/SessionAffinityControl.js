@@ -7,11 +7,11 @@ import SegmentedControl from "./SegmentedControl";
 export default function SessionAffinityControl({ enabled, onChange, comboName }) {
   const t = useTranslation();
   return (
-    <div className="min-w-0 rounded-xl border border-border/60 bg-black/[0.015] p-3 dark:bg-white/[0.02]">
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <span className="text-xs font-medium text-text-main">{t("Session affinity")}</span>
+    <div className="col-span-full min-w-0 @3xl/combo:col-span-1">
+      <div className="mb-1.5 flex min-h-6 items-center gap-1">
+        <span className="text-xs font-semibold text-text-main">{t("Session affinity")}</span>
         <Tooltip text={t("Sticky sessions retain the successful model and actual account for two hours after the last use. Round-robin distributes new conversations; fallback follows member order. Failed accounts follow the account fallback setting.")}>
-          <button type="button" aria-label={`${t("About session affinity")}: ${comboName}`} className="flex size-5 items-center justify-center rounded text-text-muted transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
+          <button type="button" aria-label={`${t("About session affinity")}: ${comboName}`} className="flex size-6 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-surface-2 hover:text-text-main">
             <span aria-hidden="true" className="material-symbols-outlined text-[15px]">info</span>
           </button>
         </Tooltip>
