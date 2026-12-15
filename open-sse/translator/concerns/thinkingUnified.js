@@ -460,12 +460,12 @@ function applyFormat(fmt, body, cfg, caps, supportedLevels, display, model = "",
 // Mutates and returns body. No-op when model has no reasoning capability.
 // `intent` is a pre-captured config (from captureThinking on the original body);
 // falls back to extracting from the current body when omitted.
-export function applyThinking(targetFormat, model, body, provider = null, intent = undefined) {
+export function applyThinking(targetFormat, model, body, provider = null, intent = undefined, catalogModel = null) {
   if (!body || typeof body !== "object") return body;
 
   const { cleanModel, override } = parseSuffix(model);
   const cfg = override || intent || extractThinking(body);
-  const caps = getCapabilitiesForModel(provider, cleanModel);
+  const caps = { ...getCapabilitiesForModel(provider, cleanModel), ...catalogModel?.capabilities };
 
   // Model cannot reason → strip any stray thinking fields.
   if (!caps.reasoning) {
@@ -474,8 +474,24 @@ export function applyThinking(targetFormat, model, body, provider = null, intent
   }
   if (!cfg) return body;
 
+  // A compatible endpoint can declare its OpenAI effort enums independently
+  // of the model family's native wire format.
+  const wireEfforts = catalogModel?.wireEfforts;
+  if (wireEfforts && ["openai", "openai-responses", "openai-response"].includes(targetFormat)) {
+    const requested = cfg.mode === "none" ? "none" : toLevel(cfg);
+    const effort = wireEfforts.find((level) => (level === "off" ? "none" : level) === requested);
+    const summary = body.reasoning?.summary;
+    stripAll(body);
+    if (targetFormat === "openai") {
+      if (effort) body.reasoning_effort = effort;
+    } else if (effort || summary) {
+      body.reasoning = { ...(effort ? { effort } : {}), ...(summary ? { summary } : {}) };
+    }
+    return body;
+  }
+
   const fmt = resolveFormat(targetFormat, cleanModel, provider);
-  const supportedLevels = getThinkingLevels(provider, cleanModel);
+  const supportedLevels = catalogModel?.thinkingLevels ?? getThinkingLevels(provider, cleanModel);
   // Anthropic's `display` (summarized | omitted) decides whether thinking text
   // comes back at all; keep what the client asked for instead of resetting it.
   // An OpenAI-shaped client's ask arrives via the captured intent instead.
