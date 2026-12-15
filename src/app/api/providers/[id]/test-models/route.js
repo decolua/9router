@@ -41,21 +41,28 @@ export async function POST(request, { params }) {
       return NextResponse.json({ error: "No models configured for this provider" }, { status: 400 });
     }
 
+    // A rejected probe (fetch timeout/network error) fails only that model.
+    // Returned HTTP errors already resolve per-model; rejections must not
+    // discard every other result via the route-level catch (#6135).
+    const probeModel = async (model) => {
+      const start = Date.now();
+      try {
+        const result = await pingModelByKind(`${alias}/${model.id}`, model.kind || model.type || "llm", baseUrl);
+        return { modelId: model.id, name: model.name || model.id, ...result };
+      } catch (error) {
+        const message = error?.message || String(error);
+        const label = error?.name && error.name !== "Error" ? `${error.name}: ${message}` : message;
+        return { modelId: model.id, name: model.name || model.id, ok: false, latencyMs: Date.now() - start, error: label };
+      }
+    };
+
     // Warm up with first model to trigger token refresh (if needed) before parallel calls.
     // This prevents race condition where multiple requests concurrently refresh the same token.
     const [first, ...rest] = models;
-    const firstKind = first.kind || first.type || "llm";
-    const firstResult = await pingModelByKind(`${alias}/${first.id}`, firstKind, baseUrl);
-    const results = [{ modelId: first.id, name: first.name || first.id, ...firstResult }];
+    const results = [await probeModel(first)];
 
     if (rest.length > 0) {
-      const restResults = await Promise.all(
-        rest.map(async (model) => {
-          const result = await pingModelByKind(`${alias}/${model.id}`, model.kind || model.type || "llm", baseUrl);
-          return { modelId: model.id, name: model.name || model.id, ...result };
-        })
-      );
-      results.push(...restResults);
+      results.push(...(await Promise.all(rest.map(probeModel))));
     }
 
     return NextResponse.json({ provider: providerId, connectionId: id, results });
