@@ -35,6 +35,9 @@ export function kiroToOpenAIResponse(chunk, state) {
   // If chunk is already in OpenAI format (from executor transform), return it
   // with the client's tool names restored.
   if (chunk.object === "chat.completion.chunk" && chunk.choices) {
+    // Executor-emitted finish chunk: mark finish so stream.js injects real
+    // usage over a present-but-zero usage instead of trusting it (#6001).
+    if (state && chunk.choices[0]?.finish_reason) state.finishReason = chunk.choices[0].finish_reason;
     if (!state?.toolNameMap?.size) return chunk;
     return {
       ...chunk,
@@ -168,6 +171,13 @@ export function kiroToOpenAIResponse(chunk, state) {
     }
 
     return openaiChunk;
+  }
+
+// Handle metrics events (the counts Kiro actually meters; #6001)
+  if (eventType === "metricsEvent" || data.metricsEvent) {
+    const usage = toOpenAIUsage(data.metricsEvent || data, "kiro");
+    if (usage && (usage.prompt_tokens > 0 || usage.completion_tokens > 0)) state.usage = usage;
+    return null;
   }
 
 // Handle usage events
