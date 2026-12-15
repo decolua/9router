@@ -171,6 +171,22 @@ export async function getRequestDetails(filter = {}) {
   if (filter.startDate) { conds.push("timestamp >= ?"); params.push(new Date(filter.startDate).toISOString()); }
   if (filter.endDate) { conds.push("timestamp <= ?"); params.push(new Date(filter.endDate).toISOString()); }
 
+  let totalBeforeNonZero;
+  if (filter.nonZero) {
+    const baseWhere = conds.length ? `WHERE ${conds.join(" AND ")}` : "";
+    totalBeforeNonZero = db.get(`SELECT COUNT(*) as c FROM requestDetails ${baseWhere}`, params).c;
+    // Older records may have invalid or missing JSON. Count each supported token field.
+    conds.push(`CASE WHEN json_valid(data) THEN (
+      COALESCE(json_extract(data, '$.tokens.prompt_tokens'), 0)
+      + COALESCE(json_extract(data, '$.tokens.input_tokens'), 0)
+      + COALESCE(json_extract(data, '$.tokens.completion_tokens'), 0)
+      + COALESCE(json_extract(data, '$.tokens.output_tokens'), 0)
+      + COALESCE(json_extract(data, '$.tokens.cached_tokens'), 0)
+      + COALESCE(json_extract(data, '$.tokens.cache_read_input_tokens'), 0)
+      + COALESCE(json_extract(data, '$.tokens.cache_creation_input_tokens'), 0)
+    ) > 0 ELSE 0 END`);
+  }
+
   const where = conds.length ? `WHERE ${conds.join(" AND ")}` : "";
   const cntRow = db.get(`SELECT COUNT(*) as c FROM requestDetails ${where}`, params);
   const totalItems = cntRow ? cntRow.c : 0;
@@ -186,10 +202,9 @@ export async function getRequestDetails(filter = {}) {
   );
   const details = rows.map((r) => parseJson(r.data, {}));
 
-  return {
-    details,
-    pagination: { page, pageSize, totalItems, totalPages, hasNext: page < totalPages, hasPrev: page > 1 },
-  };
+  const pagination = { page, pageSize, totalItems, totalPages, hasNext: page < totalPages, hasPrev: page > 1 };
+  if (filter.nonZero) pagination.totalBeforeNonZero = totalBeforeNonZero;
+  return { details, pagination };
 }
 
 export async function getDistinctProviders() {
