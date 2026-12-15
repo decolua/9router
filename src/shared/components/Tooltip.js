@@ -1,14 +1,19 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+
+const SHOW_DELAY_MS = 500;
 
 export default function Tooltip({ text, children, position = "top", color }) {
   const anchorRef = useRef(null);
+  const timerRef = useRef(null);
   const [style, setStyle] = useState(null);
 
+  useEffect(() => () => window.clearTimeout(timerRef.current), []);
+
   // Render via portal + fixed positioning so overflow/scroll ancestors can't clip the bubble
-  const handleMouseEnter = () => {
+  const show = () => {
     const rect = anchorRef.current?.getBoundingClientRect();
     if (!rect) return;
     const midX = rect.left + rect.width / 2;
@@ -23,21 +28,31 @@ export default function Tooltip({ text, children, position = "top", color }) {
     setStyle({ position: "fixed", ...pos });
   };
 
+  const scheduleShow = () => {
+    window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(show, SHOW_DELAY_MS);
+  };
+
+  const hide = () => {
+    window.clearTimeout(timerRef.current);
+    setStyle(null);
+  };
+
   return (
     <div
       ref={anchorRef}
       className="relative inline-flex"
-      onFocus={handleMouseEnter}
-      onBlur={() => setStyle(null)}
-      onKeyDown={(event) => { if (event.key === "Escape") setStyle(null); }}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={() => setStyle(null)}
+      onMouseEnter={scheduleShow}
+      onMouseLeave={hide}
+      onFocus={show}
+      onBlur={hide}
+      onKeyDown={(event) => { if (event.key === "Escape") hide(); }}
     >
       {children}
       {style && createPortal(
         <div
           role="tooltip"
-          className={`pointer-events-none z-[70] w-max max-w-[min(18rem,calc(100vw-24px))] rounded-lg border border-white/10 px-3 py-2 text-xs leading-relaxed shadow-xl text-white whitespace-normal ${color ? "" : "bg-gray-900"}`}
+          className={`pointer-events-none z-[70] w-max max-w-[min(18rem,calc(100vw-24px))] rounded-[10px] border border-white/15 px-2.5 py-1.5 text-[11px] leading-snug text-white whitespace-normal backdrop-blur-xl shadow-[0_10px_30px_-10px_rgba(0,0,0,0.55)] lg-materialize ${color ? "" : "bg-neutral-900/85"}`}
           style={{ ...style, ...(color ? { backgroundColor: color } : {}) }}
         >
           {text}

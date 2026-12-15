@@ -7,9 +7,9 @@ export default function SegmentedControl({
   value,
   onChange,
   size = "md",
+  ariaLabel = "View",
   className,
   variant = "default",
-  ariaLabel,
   asTabs = false,
 }) {
   const panel = variant === "panel";
@@ -24,7 +24,7 @@ export default function SegmentedControl({
       role={asTabs ? "tablist" : "group"}
       aria-label={ariaLabel}
       className={cn(
-        panel ? "flex rounded-lg border border-border/60 bg-surface p-0.5" : "inline-flex items-center p-1 rounded-[10px] overflow-x-auto bg-surface-2",
+        panel ? "flex rounded-lg border border-border/60 bg-surface p-0.5" : "inline-flex items-center p-1 rounded-full overflow-x-auto lg-inset",
         className
       )}
     >
@@ -51,11 +51,11 @@ export default function SegmentedControl({
             event.currentTarget.parentElement.querySelectorAll('[role="tab"]')[next]?.focus();
           } : undefined}
           className={cn(
-            panel ? "flex min-h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40" : "shrink-0 px-4 rounded-[8px] font-medium transition-all",
+            panel ? "flex min-h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40" : "lg-btn shrink-0 px-4 rounded-full font-medium transition-all duration-300 [transition-timing-function:var(--lg-ease-spring)]",
             panel && (size === "sm" ? "px-1.5 text-[11px]" : "px-2 text-xs"),
             !panel && sizes[size],
             value === option.value
-              ? panel ? "bg-primary/12 text-primary shadow-xs" : "bg-surface text-text-main shadow-sm"
+              ? panel ? "bg-primary/12 text-primary shadow-xs" : "lg-segment-active bg-white/90 text-text-main dark:bg-white/12"
               : panel ? "text-text-muted hover:bg-black/5 hover:text-text-main dark:hover:bg-white/5" : "text-text-muted hover:text-text-main"
           )}
         >

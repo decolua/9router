@@ -88,7 +88,7 @@ describe("Account references and permissions", () => {
     expect(await getModelInfo("pinned-alias")).toEqual({ provider: "openai", model: "gpt-4o", connectionId: fx.ids[0] });
   });
   it("a pinned rule denies other accounts and bare requests, and exposes a callable catalog entry", async () => {
-    const ctx = { keyName: "A only", allow: [`openai/gpt-4o@${fx.ids[0]}`] };
+    const ctx = { keyName: "A only", restricted: true, allow: [`openai/gpt-4o@${fx.ids[0]}`] };
     expect(await enforceKeyAccess(ctx, `openai/gpt-4o@${fx.ids[0]}`)).toBeNull();
     expect((await enforceKeyAccess(ctx, `openai/gpt-4o@${fx.ids[1]}`)).status).toBe(403);
     expect((await enforceKeyAccess(ctx, "openai/gpt-4o")).status).toBe(403);
@@ -106,7 +106,7 @@ describe("Account references and permissions", () => {
   });
   it("prefer never expands an account-scoped key on a retry", async () => {
     const selection = await accountSelectionOptions({ provider: "openai", model: "gpt-4o", connectionId: fx.ids[0] }, null, {
-      accountFallbackMode: "prefer", keyAccess: { allow: [`openai/gpt-4o@${fx.ids[0]}`] },
+      accountFallbackMode: "prefer", keyAccess: { restricted: true, allow: [`openai/gpt-4o@${fx.ids[0]}`] },
     });
     expect((await getProviderCredentials("openai", new Set(), "gpt-4o", selection)).connectionId).toBe(fx.ids[0]);
     expect(await getProviderCredentials("openai", new Set([fx.ids[0]]), "gpt-4o", selection)).toBeNull();
@@ -189,6 +189,22 @@ describe("Shared account selection in media handlers", () => {
     fx.connections[1].id = "legacy-account"; fx.attempts = [];
     expect((await run(model, { "x-connection-id": "legacy-account" })).status).toBe(200);
     expect(fx.attempts).toEqual(["legacy-account"]);
+  });
+  it("requires both the selected connection and xAI API-key authentication for speech", async () => {
+    fx.connections.forEach(c => c.provider = "xai");
+    fx.connections[0].authType = "oauth";
+    expect((await handleTts(post(`xai/grok-tts@${fx.ids[0]}`, { input: "test" }))).status).toBe(400);
+    expect(fx.attempts).toEqual([]);
+    expect((await handleTts(post("xai/grok-tts", { input: "test" }))).status).toBe(200);
+    expect(fx.attempts).toEqual([fx.ids[1]]);
+  });
+  it("checks expiry on both combo requests and account-bound video polling", async () => {
+    fx.keys.expired = { id: "expired", expiresAt: "2020-01-01T00:00:00.000Z" };
+    const headers = { Authorization: "Bearer expired", "x-connection-id": fx.ids[1] };
+    expect((await chat(headers)).status).toBe(401);
+    fx.connections.forEach(c => c.provider = "xai");
+    expect((await handleVideoGet(new Request("http://localhost/v1/videos/job", { headers }), "job")).status).toBe(401);
+    expect(fx.attempts).toEqual([]);
   });
   it("video creation and polling stay on the selected account", async () => {
     fx.connections.forEach(c => c.provider = "xai");

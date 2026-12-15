@@ -235,6 +235,7 @@ export async function handleVideoGet(request, requestId) {
   const provider = await resolveGetProvider(request, preferredConnectionId);
 
   const keyAccess = await getKeyAccessContext(request);
+  if (keyAccess?.denied) return keyAccess.denied;
   const allowedConnectionIds = await getProviderAllowedConnectionIds(keyAccess, provider);
   if (allowedConnectionIds && (!allowedConnectionIds.size || (preferredConnectionId && !allowedConnectionIds.has(preferredConnectionId)))) return keyAccessDeniedResponse(keyAccess, "video job");
   const credentials = await getProviderCredentials(provider, null, null, { requiredConnectionId: preferredConnectionId, preferredConnectionId, allowedConnectionIds });

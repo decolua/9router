@@ -386,9 +386,10 @@ export class AntigravityExecutor extends BaseExecutor {
     if (!transformedBody?.project) {
       return errorResponse(
         422,
-        "Missing Google projectId for this Antigravity account: none was found on the connection or in the request. "
-        + "Reconnect OAuth in Providers → Antigravity, or add the Project ID to the connection (the Google account "
-        + "may also need onboarding, or may be required to bring its own GCP project)."
+        "Missing Google projectId for this Antigravity account: automatic onboarding "
+        + "(loadCodeAssist/onboardUser) did not assign a Cloud Code project. Sign in to the Antigravity IDE once "
+        + "with this Google account, or add the Project ID to the connection (Google may require this account "
+        + "to bring its own GCP project)."
       );
     }
     // Answer an identical re-send locally when the upstream already refused it with 429,
