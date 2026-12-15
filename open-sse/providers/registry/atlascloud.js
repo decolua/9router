@@ -7,10 +7,10 @@ export default {
     icon: "cloud_queue",
     color: "#6D5EF5",
     textIcon: "AC",
-    website: "https://www.atlascloud.ai",
+    website: "https://www.atlascloud.ai?utm_source=github&utm_medium=link&utm_campaign=9router",
     notice: {
       text: "OpenAI-compatible gateway. 100+ models (DeepSeek, Kimi, GLM, Qwen, MiniMax, Claude, GPT, Gemini).",
-      apiKeyUrl: "https://console.atlascloud.ai/api-keys",
+      apiKeyUrl: "https://console.atlascloud.ai/api-keys?utm_source=github&utm_medium=link&utm_campaign=9router",
     },
   },
   category: "apikey",
