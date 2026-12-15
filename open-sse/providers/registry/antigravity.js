@@ -94,8 +94,20 @@ export default {
     { id: "claude-sonnet-4-6", name: "Claude Sonnet 4.6 (Thinking)" },
     { id: "claude-opus-4-6-thinking", name: "Claude Opus 4.6 (Thinking)" },
     { id: "gpt-oss-120b-medium", name: "GPT-OSS 120B (Medium)" },
+    // Cloud Code fetchAvailableModels lists these ids with no "(level)" suffix, so each one is sent upstream unchanged.
+    { id: "gemini-4-hydrogen-tiered-xhigh", name: "Gemini 4 Hydrogen Tiered (XHigh)" },
+    { id: "gemini-4-hydrogen-tiered-high", name: "Gemini 4 Hydrogen Tiered (High)" },
+    { id: "gemini-4-hydrogen-sonar", name: "Gemini 4 Hydrogen Sonar" },
+    { id: "gemini-3.8-flash-tiered", name: "Gemini 3.8 Flash" },
+    { id: "gemini-3.5-flash-lite", name: "Gemini 3.5 Flash Lite" },
+    { id: "gemini-3.1-flash-lite", name: "Gemini 3.1 Flash Lite" },
+    { id: "gemini-3-flash", name: "Gemini 3 Flash" },
+    { id: "gemini-2.5-flash", name: "Gemini 2.5 Flash" },
+    { id: "gemini-2.5-flash-lite", name: "Gemini 2.5 Flash Lite" },
+    { id: "gemini-2.5-flash-thinking", name: "Gemini 2.5 Flash Thinking" },
     // Image generation models
     { id: "gemini-3.1-flash-image", name: "Gemini 3.1 Flash (Image)", kind: "image", imageGen: true, capabilities: ["textToImage"] },
+    { id: "gemini-nano-banana-3", name: "Nano Banana 3", kind: "image", imageGen: true, capabilities: ["textToImage"] },
   ],
   oauth: {
     authorizeUrl: "https://accounts.google.com/o/oauth2/v2/auth",

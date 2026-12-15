@@ -57,6 +57,7 @@ import {
 } from "@/lib/oauth/utils/server";
 import { detectIdeInstalled } from "@/lib/oauth/utils/ideDetect";
 import { ZED_HOSTED_CONFIG } from "@/lib/oauth/constants/oauth";
+import { resolveOAuthProxyOptions } from "@/lib/network/oauthProxy";
 
 async function completeXaiManualCode(code, state) {
   const session = state ? getXaiSessionStatus(state) : null;
@@ -663,21 +664,32 @@ export async function POST(request, { params }) {
       // Exchange code for tokens (meta carries provider-specific params, e.g. gitlab clientId/baseUrl).
       // systemId (Zed) is merged into meta so the login attempt's own id is
       // used instead of a freshly prepared one. Ignored by other providers.
+      // Antigravity exchanges the code at Google. That call leaves through the outbound proxy.
+      // A new connection keeps the pool that proxy came from. A reconnect keeps its own pool.
+      const oauthProxy = provider === "antigravity" ? await resolveOAuthProxyOptions() : null;
       const tokenData = await exchangeTokens(provider, code, redirectUri, codeVerifier, state, {
         ...(meta || {}),
         ...(systemId ? { systemId } : {}),
+        ...(provider === "antigravity" ? { oauthProxy } : {}),
       });
 
       // Save to database
-      const connection = await saveOAuthConnection(provider, {
+      const connectionData = {
         provider,
         authType: "oauth",
         ...tokenData,
-        expiresAt: tokenData.expiresIn 
-          ? new Date(Date.now() + tokenData.expiresIn * 1000).toISOString() 
+        expiresAt: tokenData.expiresIn
+          ? new Date(Date.now() + tokenData.expiresIn * 1000).toISOString()
           : null,
         testStatus: "active",
-      }, reconnectConnectionId);
+      };
+      if (!reconnectConnectionId && oauthProxy?.proxyPoolId) {
+        connectionData.providerSpecificData = {
+          ...(tokenData.providerSpecificData || {}),
+          proxyPoolId: oauthProxy.proxyPoolId,
+        };
+      }
+      const connection = await saveOAuthConnection(provider, connectionData, reconnectConnectionId);
 
       return NextResponse.json({ 
         success: true, 
