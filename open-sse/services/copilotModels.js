@@ -75,6 +75,12 @@ function expandCatalog(raw) {
     seen.add(id);
     models.push({ id, name: m.name || id });
   }
+  // Copilot Fusion is a virtual model on /auto, not a row in /models. Expose
+  // it to model pickers when the account catalog is live; the executor routes
+  // it through /auto and /responses.
+  if (models.length > 0 && !seen.has(GITHUB_COPILOT.FUSION_MODEL_ID)) {
+    models.push({ id: GITHUB_COPILOT.FUSION_MODEL_ID, name: "Copilot Fusion" });
+  }
   return models;
 }
 

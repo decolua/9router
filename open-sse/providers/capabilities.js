@@ -316,6 +316,9 @@ export const PROVIDER_CAPABILITIES = {
   // short-circuits the catalog overlay; they match the synced catalog's github entry.
   "github": {
     "claude-haiku-5.5": { vision: true, pdf: true, reasoning: true, search: true, thinkingFormat: "claude-adaptive", contextWindow: 1000000, maxOutput: 128000 },
+    // Fusion picks a concrete free/paid-pool model per turn; advertise the
+    // conservative GPT-6 Luna window (the narrower member of the free pool).
+    "fusion": { vision: true, reasoning: true, search: true, thinkingFormat: "openai", contextWindow: 272000, maxOutput: 128000 },
   },
   // OpenCode Free (oc) — the free lane's MiMo route is OpenRouter-backed and takes
   // the plain OpenAI reasoning_effort enum verbatim (live probe on
