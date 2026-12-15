@@ -1535,5 +1535,37 @@
     "baseUrl": "claude-cli://stdio",
     "format": "openai",
     "forceStream": true
+  },
+  "codebuddy-cli": {
+    "baseUrl": "https://www.codebuddy.ai/v2/chat/completions",
+    "forceStream": true,
+    "thinkingFormat": "openai",
+    "headers": {
+      "User-Agent": "CLI/2.191.3 CodeBuddy/2.191.3",
+      "Accept": "application/json",
+      "X-Product": "SaaS",
+      "X-IDE-Type": "CLI",
+      "X-IDE-Name": "CLI",
+      "X-IDE-Version": "2.191.3",
+      "X-Client-Version": "2.191.3",
+      "X-Client-Product": "CodeBuddy",
+      "X-Requested-With": "XMLHttpRequest",
+      "X-Private-Data": "false",
+      "X-Agent-Intent": "craft",
+      "X-Agent-Type": "main",
+      "X-Agent-Core": "agent-cli",
+      "X-Agent-Purpose": "conversation",
+      "X-Agent-Runtime": "other",
+      "X-Feature-Module": "cli_local"
+    },
+    "auth": {
+      "combined": true,
+      "header": "Authorization",
+      "scheme": "bearer",
+      "hooks": [
+        "codebuddyCliHeaders"
+      ]
+    },
+    "format": "openai"
   }
 }
