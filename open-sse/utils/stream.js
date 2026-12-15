@@ -395,6 +395,13 @@ export function createSSEStream(options = {}) {
           totalContentLength += parsed.choices[0].delta.reasoning_content.length;
           accumulatedThinking += parsed.choices[0].delta.reasoning_content;
         }
+        // Tool calls are output too: without this a tool-only turn estimates as
+        // 0 output tokens when the upstream usage is missing/zero (#6001).
+        if (parsed.choices?.[0]?.delta?.tool_calls) {
+          for (const tc of parsed.choices[0].delta.tool_calls) {
+            totalContentLength += (tc.function?.name?.length || 0) + (tc.function?.arguments?.length || 0);
+          }
+        }
         
         // Gemini format
         if (parsed.candidates?.[0]?.content?.parts) {
@@ -448,16 +455,20 @@ export function createSSEStream(options = {}) {
               continue; // Skip this empty chunk
             }
 
-            // Inject estimated usage if finish chunk has no valid usage
+            // Inject usage on the finish chunk. Real usage (state.usage, merged
+            // from extractUsage above) wins; a present-but-zero item.usage is
+            // NOT valid and must not suppress it (#6001). Only fall back to an
+            // estimate when no real usage was captured at all.
             const isFinishChunk = item.type === "message_delta" || item.choices?.[0]?.finish_reason;
-            if (state.finishReason && isFinishChunk && !hasValidUsage(item.usage) && totalContentLength > 0) {
-              const estimated = estimateUsage(body, totalContentLength, sourceFormat);
-              item.usage = filterUsageForFormat(estimated, sourceFormat); // Filter + already has buffer
-              state.usage = estimated;
-            } else if (state.finishReason && isFinishChunk && state.usage) {
-              // Add buffer and filter usage for client (but keep original in state.usage for logging)
-              const buffered = addBufferToUsage(state.usage);
-              item.usage = filterUsageForFormat(buffered, sourceFormat);
+            if (isFinishChunk && state.finishReason) {
+              if (hasValidUsage(state.usage)) {
+                const buffered = addBufferToUsage(state.usage);
+                item.usage = filterUsageForFormat(buffered, sourceFormat);
+              } else if (!hasValidUsage(item.usage) && totalContentLength > 0) {
+                const estimated = estimateUsage(body, totalContentLength, sourceFormat);
+                item.usage = filterUsageForFormat(estimated, sourceFormat); // Filter + already has buffer
+                state.usage = estimated;
+              }
             }
 
             const output = formatSSE(item, sourceFormat);
