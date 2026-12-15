@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import PropTypes from "prop-types";
-import { Card, Button, Input, Modal, CardSkeleton, Toggle, ConfirmModal, ModelSelectModal } from "@/shared/components";
+import { Card, Button, Input, Modal, CardSkeleton, Toggle, ConfirmModal } from "@/shared/components";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import {
   TUNNEL_BENEFITS,
@@ -18,41 +18,17 @@ import EndpointRow from "./components/EndpointRow";
 import StatusAlert from "./components/StatusAlert";
 import Tooltip from "./components/Tooltip";
 import SecurityWarning from "./components/SecurityWarning";
-import KeyLimitFields, { limitFormFromKey, limitFormError, limitPayloadFromForm } from "./components/KeyLimitFields";
-import { KeyLimitBadge, KeyLimitMeter } from "./components/KeyLimitStatus";
-import { API_KEY_NAME_MAX_LENGTH, API_KEY_NOTE_MAX_LENGTH } from "@/shared/constants/apiKeys.js";
+import KeyEditor from "./components/KeyEditor";
+import { KeyLimitBadge, KeyLimitMeter, KeyScope } from "./components/KeyLimitStatus";
 
 export default function APIPageClient({ machineId }) {
   const [keys, setKeys] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
-  const [newKeyName, setNewKeyName] = useState("");
-  const [newKeyTokenLimit, setNewKeyTokenLimit] = useState("");
-  const [newKeyModelMode, setNewKeyModelMode] = useState("all"); // "all" | "custom"
-  const [newKeyAllowedModels, setNewKeyAllowedModels] = useState([]);
-  const [newKeyCustomPattern, setNewKeyCustomPattern] = useState("");
-  const [showModelSelectForCreate, setShowModelSelectForCreate] = useState(false);
-
-  // Edit Key state
   const [editingKey, setEditingKey] = useState(null);
-  const [editKeyName, setEditKeyName] = useState("");
-  const [editKeyTokenLimit, setEditKeyTokenLimit] = useState("");
-  const [editKeyUsedTokens, setEditKeyUsedTokens] = useState(0);
-  const [resetKeyUsage, setResetKeyUsage] = useState(false);
-  const [editKeyModelMode, setEditKeyModelMode] = useState("all");
-  const [editKeyAllowedModels, setEditKeyAllowedModels] = useState([]);
-  const [editKeyCustomPattern, setEditKeyCustomPattern] = useState("");
-  const [showModelSelectForEdit, setShowModelSelectForEdit] = useState(false);
-  const [savingEdit, setSavingEdit] = useState(false);
-
   const [activeProvidersList, setActiveProvidersList] = useState([]);
-  const [newKeyLimits, setNewKeyLimits] = useState(() => limitFormFromKey(null));
-  const [createError, setCreateError] = useState("");
   const [createdKey, setCreatedKey] = useState(null);
   const [confirmState, setConfirmState] = useState(null);
-  const [editNote, setEditNote] = useState("");
-  const [editError, setEditError] = useState("");
-  const [editLimits, setEditLimits] = useState(() => limitFormFromKey(null));
 
   const [requireApiKey, setRequireApiKey] = useState(false);
   const [requireLogin, setRequireLogin] = useState(true);
@@ -653,134 +629,9 @@ export default function APIPageClient({ machineId }) {
     }
   };
 
-  const formatTokens = (n) => {
-    const num = Number(n) || 0;
-    if (num >= 1000000) return `${(num / 1000000).toFixed(1)}M`;
-    if (num >= 1000) return `${(num / 1000).toFixed(1)}k`;
-    return String(num);
-  };
-
-  const closeAddModal = () => {
+  const closeKeyEditor = () => {
     setShowAddModal(false);
-    setNewKeyName("");
-    setNewKeyTokenLimit("");
-    setNewKeyModelMode("all");
-    setNewKeyAllowedModels([]);
-    setNewKeyCustomPattern("");
-    setNewKeyLimits(limitFormFromKey(null));
-    setCreateError("");
-  };
-
-  const handleCreateKey = async () => {
-    if (!newKeyName.trim()) return;
-    const invalid = limitFormError(newKeyLimits);
-    if (invalid) return setCreateError(invalid);
-
-    try {
-      const tokenLimit = Number(newKeyTokenLimit);
-      if (!Number.isSafeInteger(tokenLimit) || tokenLimit < 0) {
-        return setCreateError("Total token quota must be a non-negative whole number.");
-      }
-      const access = {
-        restricted: newKeyModelMode === "custom",
-        allow: newKeyModelMode === "custom" ? newKeyAllowedModels : [],
-      };
-
-      const res = await fetch("/api/keys", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: newKeyName.trim(),
-          tokenLimit,
-          ...limitPayloadFromForm(newKeyLimits),
-          access,
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-
-      if (res.ok) {
-        setCreatedKey(data.key);
-        await fetchData();
-        closeAddModal();
-      } else {
-        setCreateError(data.error || "Failed to create key");
-      }
-    } catch (error) {
-      console.log("Error creating key:", error);
-      setCreateError("Failed to create key");
-    }
-  };
-
-  const handleOpenEditModal = (key) => {
-    setEditingKey(key);
-    setEditNote(key.note || "");
-    setEditLimits(limitFormFromKey(key));
-    setEditError("");
-    setEditKeyName(key.name || "");
-    setEditKeyTokenLimit(key.tokenLimit ? String(key.tokenLimit) : "");
-    setEditKeyUsedTokens(key.usedTokens || 0);
-    setResetKeyUsage(false);
-    const hasRestrictions = (Array.isArray(key.allowedModels) && key.allowedModels.length > 0) || (key.access?.restricted);
-    setEditKeyModelMode(hasRestrictions ? "custom" : "all");
-    const initialModels = Array.isArray(key.allowedModels) && key.allowedModels.length > 0
-      ? [...key.allowedModels]
-      : (Array.isArray(key.access?.allow) ? [...key.access.allow] : []);
-    setEditKeyAllowedModels(initialModels);
-    setEditKeyCustomPattern("");
-  };
-
-  const handleUpdateKey = async () => {
-    if (!editingKey || !editKeyName.trim() || savingEdit) return;
-    const invalid = limitFormError(editLimits);
-    if (invalid) return setEditError(invalid);
-    setSavingEdit(true);
-    try {
-      const tokenLimit = Number(editKeyTokenLimit);
-      if (!Number.isSafeInteger(tokenLimit) || tokenLimit < 0) {
-        return setEditError("Total token quota must be a non-negative whole number.");
-      }
-      const access = {
-        restricted: editKeyModelMode === "custom",
-        allow: editKeyModelMode === "custom" ? editKeyAllowedModels : [],
-      };
-
-      const res = await fetch(`/api/keys/${editingKey.id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: editKeyName.trim(),
-          note: editNote.trim(),
-          ...limitPayloadFromForm(editLimits),
-          tokenLimit,
-          ...(resetKeyUsage ? { usedTokens: 0 } : {}),
-          access,
-        }),
-      });
-      if (res.ok) {
-        await fetchData();
-        setEditingKey(null);
-      } else {
-        const data = await res.json().catch(() => ({}));
-        setEditError(data.error || "Failed to save key");
-      }
-    } catch (error) {
-      setEditError("Failed to save key");
-      console.log("Error updating key:", error);
-    } finally {
-      setSavingEdit(false);
-    }
-  };
-
-  const handleResetKeyTokens = () => {
-    setConfirmState({
-      title: "Reset Token Usage",
-      message: `Reset used tokens counter for "${editingKey?.name}" to 0?`,
-      onConfirm: async () => {
-        setConfirmState(null);
-        setEditKeyUsedTokens(0);
-        setResetKeyUsage(true);
-      }
-    });
+    setEditingKey(null);
   };
 
   const handleDeleteKey = async (id) => {
@@ -1162,17 +1013,12 @@ export default function APIPageClient({ machineId }) {
                 className={`group grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2 py-3.5 border-b border-black/[0.03] dark:border-white/[0.03] last:border-b-0 ${key.isActive === false ? "opacity-60" : ""}`}
               >
                 <div className="min-w-0">
-                  <div className="flex min-w-0 items-center gap-2">
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
                     <p className="truncate text-sm font-medium">{key.name}</p>
                     {key.isActive === false && (
                       <span className="rounded-full bg-orange-500/10 px-2 py-0.5 text-[10px] font-medium text-orange-600 dark:text-orange-400">Paused</span>
                     )}
-                    {key.tokenLimit > 0 && (key.usedTokens || 0) >= key.tokenLimit && (
-                      <span className="text-[10px] px-1.5 py-0.2 rounded bg-red-500/10 text-red-600 dark:text-red-400 font-medium">
-                        Quota Exceeded
-                      </span>
-                    )}
-                    <KeyLimitBadge status={key.limitStatus} />
+                    <KeyLimitBadge apiKey={key} />
                   </div>
                   <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5">
                     <code className="min-w-0 break-all font-mono text-xs text-text-muted">
@@ -1205,70 +1051,12 @@ export default function APIPageClient({ machineId }) {
                   {key.note && (
                     <p className="mt-1.5 truncate text-xs text-text-muted" title={key.note}>{key.note}</p>
                   )}
-
-                  {/* Token usage and allowed models badges */}
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5 text-xs text-text-muted">
-                    <div className="flex items-center gap-1">
-                      <span className="material-symbols-outlined text-[13px] text-text-muted">toll</span>
-                      <span>
-                        Total tokens: <strong className="text-text-main font-medium">{formatTokens(key.usedTokens || 0)}</strong>
-                        {key.tokenLimit > 0 ? (
-                          <> / {formatTokens(key.tokenLimit)} ({Math.min(100, Math.round(((key.usedTokens || 0) / key.tokenLimit) * 100))}%)</>
-                        ) : (
-                          <span className="text-text-muted font-normal"> (no total cap)</span>
-                        )}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-1">
-                      <span className="material-symbols-outlined text-[13px] text-text-muted">view_in_ar</span>
-                      <span>
-                        Models:{" "}
-                        {((Array.isArray(key.allowedModels) && key.allowedModels.length > 0) || (key.access?.restricted && Array.isArray(key.access?.allow) && key.access.allow.length > 0)) ? (
-                          <button
-                            type="button"
-                            onClick={() => handleOpenEditModal(key)}
-                            className="text-primary font-medium hover:underline cursor-pointer"
-                            title={(key.allowedModels || key.access?.allow || []).join(", ")}
-                          >
-                            {(key.allowedModels?.length || key.access?.allow?.length)} restricted
-                          </button>
-                        ) : key.access?.restricted ? (
-                          <button
-                            type="button"
-                            onClick={() => handleOpenEditModal(key)}
-                            className="text-red-500 font-medium hover:underline cursor-pointer"
-                          >
-                            Blocked (0 allowed)
-                          </button>
-                        ) : (
-                          <span className="text-text-main">All</span>
-                        )}
-                      </span>
-                    </div>
-
-                  </div>
-
-                  {key.tokenLimit > 0 && (
-                    <div className="w-full max-w-xs mt-1.5 h-1.5 bg-black/5 dark:bg-white/5 rounded-full overflow-hidden">
-                      <div
-                        className={`h-full rounded-full transition-all ${
-                          (key.usedTokens || 0) >= key.tokenLimit
-                            ? "bg-red-500"
-                            : ((key.usedTokens || 0) / key.tokenLimit) > 0.8
-                            ? "bg-amber-500"
-                            : "bg-primary"
-                        }`}
-                        style={{ width: `${Math.min(100, Math.round(((key.usedTokens || 0) / key.tokenLimit) * 100))}%` }}
-                      />
-                    </div>
-                  )}
                 </div>
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     aria-label={`Edit API key ${key.name}`}
-                    onClick={() => handleOpenEditModal(key)}
+                    onClick={() => setEditingKey(key)}
                     title="Edit key"
                     className="flex size-8 items-center justify-center rounded-full text-text-muted opacity-100 transition-all hover:bg-black/5 hover:text-primary sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 dark:hover:bg-white/5"
                   >
@@ -1306,7 +1094,8 @@ export default function APIPageClient({ machineId }) {
                   <span className="text-xs text-text-muted">
                     Created {new Date(key.createdAt).toLocaleDateString()}
                   </span>
-                  <KeyLimitMeter status={key.limitStatus} />
+                  <KeyScope apiKey={key} onEdit={() => setEditingKey(key)} />
+                  <KeyLimitMeter apiKey={key} />
                 </div>
               </div>
             ))}
@@ -1314,483 +1103,18 @@ export default function APIPageClient({ machineId }) {
         )}
       </Card>
 
-      {/* Add Key Modal */}
-      <Modal
-        isOpen={showAddModal}
-        size="lg"
-        title="Create API Key"
-        onClose={closeAddModal}
-      >
-        <div className="flex flex-col gap-4">
-          <Input
-            label="Key Name"
-            maxLength={API_KEY_NAME_MAX_LENGTH}
-            required
-            value={newKeyName}
-            onChange={(e) => setNewKeyName(e.target.value)}
-            placeholder="e.g. Production Key, Alice, Dev Agent"
-          />
-
-          <div>
-            <label htmlFor="new-key-quota" className="text-xs text-text-muted block font-medium">Total token quota</label>
-            <Input
-              type="number"
-              id="new-key-quota"
-              name="tokenLimit"
-              inputMode="numeric"
-              step="1"
-              value={newKeyTokenLimit}
-              onChange={(e) => { setNewKeyTokenLimit(e.target.value); setCreateError(""); }}
-              placeholder="Leave empty or 0 for unlimited tokens"
-              min="0"
-            />
-            <p className="text-[11px] text-text-muted mt-1">
-              Independent of the usage limit below. A reset clears only this total counter.
-            </p>
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <label className="text-xs text-text-muted font-medium block">Model Access Permissions</label>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setNewKeyModelMode("all")}
-                className={`flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
-                  newKeyModelMode === "all"
-                    ? "border-primary bg-primary/8 text-primary shadow-xs"
-                    : "border-border bg-surface hover:bg-surface-2 text-text-muted hover:text-text-main"
-                }`}
-              >
-                <span className="material-symbols-outlined text-[18px]">public</span>
-                <div className="min-w-0">
-                  <div className="text-xs font-semibold leading-tight">All Models</div>
-                  <div className="text-[10px] opacity-75 truncate">Full access, no restrictions</div>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setNewKeyModelMode("custom")}
-                className={`flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
-                  newKeyModelMode === "custom"
-                    ? "border-primary bg-primary/8 text-primary shadow-xs"
-                    : "border-border bg-surface hover:bg-surface-2 text-text-muted hover:text-text-main"
-                }`}
-              >
-                <span className="material-symbols-outlined text-[18px]">checklist</span>
-                <div className="min-w-0">
-                  <div className="text-xs font-semibold leading-tight">Specific Models</div>
-                  <div className="text-[10px] opacity-75 truncate">Whitelist / rule restricted</div>
-                </div>
-              </button>
-            </div>
-
-            {newKeyModelMode === "custom" && (
-              <div className="flex flex-col gap-2.5 p-3 rounded-xl bg-surface-2/60 border border-border mt-1">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  icon="checklist"
-                  onClick={async () => {
-                    await fetchData();
-                    setShowModelSelectForCreate(true);
-                  }}
-                  fullWidth
-                  className="justify-center h-9 font-medium text-xs rounded-lg shadow-2xs"
-                >
-                  Select Models from Catalog
-                </Button>
-
-                <div>
-                  <div className="flex items-center gap-1.5">
-                    <div className="relative flex-1">
-                      <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-[16px] text-text-muted pointer-events-none">filter_alt</span>
-                      <input
-                        type="text"
-                        placeholder="Add ID, wildcard, exclusion, or regex (e.g. oc/*, gpt-4o, -haiku)"
-                        value={newKeyCustomPattern}
-                        onChange={(e) => setNewKeyCustomPattern(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" && newKeyCustomPattern.trim()) {
-                            e.preventDefault();
-                            const p = newKeyCustomPattern.trim();
-                            setNewKeyAllowedModels((prev) => (prev.includes(p) ? prev : [...prev, p]));
-                            setNewKeyCustomPattern("");
-                          }
-                        }}
-                        className="w-full h-9 pl-8 pr-3 text-xs bg-surface border border-border rounded-lg placeholder:text-text-muted/60 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/40 font-mono"
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (newKeyCustomPattern.trim()) {
-                          const p = newKeyCustomPattern.trim();
-                          setNewKeyAllowedModels((prev) => (prev.includes(p) ? prev : [...prev, p]));
-                          setNewKeyCustomPattern("");
-                        }
-                      }}
-                      disabled={!newKeyCustomPattern.trim()}
-                      className="h-9 px-3.5 text-xs font-medium rounded-lg bg-primary text-white hover:bg-primary/90 disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer shadow-2xs whitespace-nowrap shrink-0"
-                    >
-                      Add
-                    </button>
-                  </div>
-                  <p className="text-[11px] text-text-muted mt-1 px-0.5">
-                    Supports exact ID (gpt-4o), wildcard (oc/*, *claude*), exclusion (-haiku, !opus), or RegEx (/^claude/i).
-                  </p>
-                </div>
-
-                <div className="flex items-center justify-between text-xs px-0.5">
-                  <span className="text-[11px] font-medium text-text-muted">
-                    Allowed items ({newKeyAllowedModels.length}):
-                  </span>
-                  {newKeyAllowedModels.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setNewKeyAllowedModels([])}
-                      className="text-[11px] text-text-muted hover:text-red-500 transition-colors cursor-pointer"
-                    >
-                      Clear all
-                    </button>
-                  )}
-                </div>
-
-                {newKeyAllowedModels.length === 0 ? (
-                  <div className="flex items-start gap-2 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-xs text-amber-700 dark:text-amber-400">
-                    <span className="material-symbols-outlined text-[15px] mt-0.5 shrink-0">warning</span>
-                    <span className="text-[11px] leading-tight">
-                      No models selected yet. All requests with this key will be rejected until you add at least one model or pattern.
-                    </span>
-                  </div>
-                ) : (
-                  <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto p-1.5 bg-surface rounded-lg border border-border/70">
-                    {newKeyAllowedModels.map((m) => (
-                      <span
-                        key={m}
-                        className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-primary/10 border border-primary/20 rounded-md text-xs font-mono text-primary"
-                      >
-                        <span>{m}</span>
-                        <button
-                          type="button"
-                          onClick={() => setNewKeyAllowedModels(newKeyAllowedModels.filter((x) => x !== m))}
-                          className="text-primary/60 hover:text-red-500 transition-colors cursor-pointer flex items-center justify-center w-3.5 h-3.5"
-                          title="Remove"
-                        >
-                          <span className="material-symbols-outlined text-[13px]">close</span>
-                        </button>
-                      </span>
-                    ))}
-                  </div>
-                )}
-
-                <p className="text-[10px] text-text-muted">
-                  Tip: Supports exact model IDs (<code>gpt-4o</code>), wildcards (<code>oc/*</code>), or sub-patterns (<code>*claude*</code>).
-                </p>
-              </div>
-            )}
-          </div>
-
-          <div className="border-t border-black/5 pt-4 dark:border-white/10">
-            <KeyLimitFields idPrefix="new-key" value={newKeyLimits} onChange={(v) => { setNewKeyLimits(v); setCreateError(""); }} />
-          </div>
-          {createError && <p role="alert" className="text-xs text-red-500">{createError}</p>}
-          <div className="flex gap-2">
-            <Button onClick={handleCreateKey} fullWidth disabled={!newKeyName.trim()}>
-              Create
-            </Button>
-            <Button onClick={closeAddModal} variant="ghost" fullWidth>
-              Cancel
-            </Button>
-          </div>
-        </div>
-      </Modal>
-
-      {/* Edit Key Modal */}
-      <Modal
-        isOpen={!!editingKey}
-        size="lg"
-        title={`Edit API Key: ${editingKey?.name || ""}`}
-        onClose={() => !savingEdit && setEditingKey(null)}
-      >
-        <div className="flex flex-col gap-4">
-          <Input
-            label="Key Name"
-            maxLength={API_KEY_NAME_MAX_LENGTH}
-            required
-            value={editKeyName}
-            onChange={(e) => setEditKeyName(e.target.value)}
-            placeholder="Key Name"
-          />
-
-          <div>
-            <div className="flex items-center justify-between mb-1">
-              <label htmlFor="edit-key-quota" className="text-xs text-text-muted block font-medium">Total token quota</label>
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-text-muted">
-                  Used: <strong className="text-text-main font-semibold">{editKeyUsedTokens.toLocaleString()}</strong> tokens
-                </span>
-                {editKeyUsedTokens > 0 && (
-                  <button
-                    type="button"
-                    onClick={handleResetKeyTokens}
-                    className="text-[11px] text-primary hover:underline font-medium cursor-pointer"
-                  >
-                    Reset Usage
-                  </button>
-                )}
-              </div>
-            </div>
-            <Input
-              type="number"
-              id="edit-key-quota"
-              name="tokenLimit"
-              inputMode="numeric"
-              step="1"
-              value={editKeyTokenLimit}
-              onChange={(e) => { setEditKeyTokenLimit(e.target.value); setEditError(""); }}
-              placeholder="0 or empty for unlimited"
-              min="0"
-            />
-            <p className="text-[11px] text-text-muted mt-1">
-              Independent of the usage limit below. A reset clears only this total counter.
-            </p>
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <label className="text-xs text-text-muted font-medium block">Model Access Permissions</label>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setEditKeyModelMode("all")}
-                className={`flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
-                  editKeyModelMode === "all"
-                    ? "border-primary bg-primary/8 text-primary shadow-xs"
-                    : "border-border bg-surface hover:bg-surface-2 text-text-muted hover:text-text-main"
-                }`}
-              >
-                <span className="material-symbols-outlined text-[18px]">public</span>
-                <div className="min-w-0">
-                  <div className="text-xs font-semibold leading-tight">All Models</div>
-                  <div className="text-[10px] opacity-75 truncate">Full access, no restrictions</div>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setEditKeyModelMode("custom")}
-                className={`flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
-                  editKeyModelMode === "custom"
-                    ? "border-primary bg-primary/8 text-primary shadow-xs"
-                    : "border-border bg-surface hover:bg-surface-2 text-text-muted hover:text-text-main"
-                }`}
-              >
-                <span className="material-symbols-outlined text-[18px]">checklist</span>
-                <div className="min-w-0">
-                  <div className="text-xs font-semibold leading-tight">Specific Models</div>
-                  <div className="text-[10px] opacity-75 truncate">Whitelist / rule restricted</div>
-                </div>
-              </button>
-            </div>
-
-            {editKeyModelMode === "custom" && (
-              <div className="flex flex-col gap-2.5 p-3 rounded-xl bg-surface-2/60 border border-border mt-1">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  icon="checklist"
-                  onClick={async () => {
-                    await fetchData();
-                    setShowModelSelectForEdit(true);
-                  }}
-                  fullWidth
-                  className="justify-center h-9 font-medium text-xs rounded-lg shadow-2xs"
-                >
-                  Select Models from Catalog
-                </Button>
-
-                <div>
-                  <div className="flex items-center gap-1.5">
-                    <div className="relative flex-1">
-                      <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-[16px] text-text-muted pointer-events-none">filter_alt</span>
-                      <input
-                        type="text"
-                        placeholder="Add ID, wildcard, exclusion, or regex (e.g. oc/*, gpt-4o, -haiku)"
-                        value={editKeyCustomPattern}
-                        onChange={(e) => setEditKeyCustomPattern(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" && editKeyCustomPattern.trim()) {
-                            e.preventDefault();
-                            const p = editKeyCustomPattern.trim();
-                            setEditKeyAllowedModels((prev) => (prev.includes(p) ? prev : [...prev, p]));
-                            setEditKeyCustomPattern("");
-                          }
-                        }}
-                        className="w-full h-9 pl-8 pr-3 text-xs bg-surface border border-border rounded-lg placeholder:text-text-muted/60 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/40 font-mono"
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (editKeyCustomPattern.trim()) {
-                          const p = editKeyCustomPattern.trim();
-                          setEditKeyAllowedModels((prev) => (prev.includes(p) ? prev : [...prev, p]));
-                          setEditKeyCustomPattern("");
-                        }
-                      }}
-                      disabled={!editKeyCustomPattern.trim()}
-                      className="h-9 px-3.5 text-xs font-medium rounded-lg bg-primary text-white hover:bg-primary/90 disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer shadow-2xs whitespace-nowrap shrink-0"
-                    >
-                      Add
-                    </button>
-                  </div>
-                  <p className="text-[11px] text-text-muted mt-1 px-0.5">
-                    Supports exact ID (gpt-4o), wildcard (oc/*, *claude*), exclusion (-haiku, !opus), or RegEx (/^claude/i).
-                  </p>
-                </div>
-
-                <div className="flex items-center justify-between text-xs px-0.5">
-                  <span className="text-[11px] font-medium text-text-muted">
-                    Allowed items ({editKeyAllowedModels.length}):
-                  </span>
-                  {editKeyAllowedModels.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setEditKeyAllowedModels([])}
-                      className="text-[11px] text-text-muted hover:text-red-500 transition-colors cursor-pointer"
-                    >
-                      Clear all
-                    </button>
-                  )}
-                </div>
-
-                {editKeyAllowedModels.length === 0 ? (
-                  <div className="flex items-start gap-2 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-xs text-amber-700 dark:text-amber-400">
-                    <span className="material-symbols-outlined text-[15px] mt-0.5 shrink-0">warning</span>
-                    <span className="text-[11px] leading-tight">
-                      No models restricted yet. All models will be blocked unless you add at least one model or choose &quot;All Models&quot;.
-                    </span>
-                  </div>
-                ) : (
-                  <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto p-1.5 bg-surface rounded-lg border border-border/70">
-                    {editKeyAllowedModels.map((m) => (
-                      <span
-                        key={m}
-                        className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-primary/10 border border-primary/20 rounded-md text-xs font-mono text-primary"
-                      >
-                        <span>{m}</span>
-                        <button
-                          type="button"
-                          onClick={() => setEditKeyAllowedModels(editKeyAllowedModels.filter((x) => x !== m))}
-                          className="text-primary/60 hover:text-red-500 transition-colors cursor-pointer flex items-center justify-center w-3.5 h-3.5"
-                          title="Remove"
-                        >
-                          <span className="material-symbols-outlined text-[13px]">close</span>
-                        </button>
-                      </span>
-                    ))}
-                  </div>
-                )}
-
-                <p className="text-[10px] text-text-muted">
-                  Tip: Supports exact model IDs (<code>gpt-4o</code>), wildcards (<code>oc/*</code>), or sub-patterns (<code>*claude*</code>).
-                </p>
-              </div>
-            )}
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="key-note" className="text-sm font-medium text-text-main">Note</label>
-            <textarea
-              id="key-note"
-              rows={3}
-              value={editNote}
-              onChange={(e) => setEditNote(e.target.value)}
-              placeholder="What is this key used for?"
-              maxLength={API_KEY_NOTE_MAX_LENGTH}
-              className="w-full resize-y rounded-[14px] lg-inset px-3.5 py-2.5 text-sm text-text-main placeholder-text-muted/70 focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500/40 transition-all duration-200 ease-out"
-            />
-            <p className="text-xs text-text-muted">{editNote.length}/{API_KEY_NOTE_MAX_LENGTH}</p>
-          </div>
-          <div className="border-t border-black/5 pt-4 dark:border-white/10">
-            <KeyLimitFields idPrefix="edit-key" value={editLimits} onChange={(v) => { setEditLimits(v); setEditError(""); }} />
-          </div>
-          {editError && <p role="alert" className="text-xs text-red-500">{editError}</p>}
-          <div className="flex gap-2 pt-2 border-t border-border">
-            <Button onClick={handleUpdateKey} fullWidth disabled={savingEdit || !editKeyName.trim()}>
-              {savingEdit ? "Saving..." : "Save Changes"}
-            </Button>
-            <Button
-              onClick={() => setEditingKey(null)}
-              variant="ghost"
-              fullWidth
-              disabled={savingEdit}
-            >
-              Cancel
-            </Button>
-          </div>
-        </div>
-      </Modal>
-
-      {/* ModelSelectModal for Create Key */}
-      <ModelSelectModal
-        isOpen={showModelSelectForCreate}
-        onClose={() => setShowModelSelectForCreate(false)}
-        activeProviders={activeProvidersList}
-        title="Select Allowed Models for Key"
-        closeOnSelect={false}
-        allowProviderWildcard={true}
-        addedModelValues={newKeyAllowedModels}
-        onSelect={(model) => {
-          const val = model?.value || model?.name || model;
-          if (val) {
-            setNewKeyAllowedModels((prev) => (prev.includes(val) ? prev : [...prev, val]));
-          }
-        }}
-        onDeselect={(model) => {
-          const val = model?.value || model?.name || model;
-          setNewKeyAllowedModels((prev) => prev.filter((x) => x !== val));
-        }}
-        onSelectBatch={(models) => {
-          const vals = models.map((m) => m?.value || m?.name || m).filter(Boolean);
-          setNewKeyAllowedModels((prev) => [...new Set([...prev, ...vals])]);
-        }}
-        onDeselectBatch={(models) => {
-          const vals = new Set(models.map((m) => m?.value || m?.name || m).filter(Boolean));
-          setNewKeyAllowedModels((prev) => prev.filter((x) => !vals.has(x)));
-        }}
-      />
-
-      {/* ModelSelectModal for Edit Key */}
-      <ModelSelectModal
-        isOpen={showModelSelectForEdit}
-        onClose={() => setShowModelSelectForEdit(false)}
-        activeProviders={activeProvidersList}
-        title="Select Allowed Models for Key"
-        closeOnSelect={false}
-        allowProviderWildcard={true}
-        addedModelValues={editKeyAllowedModels}
-        onSelect={(model) => {
-          const val = model?.value || model?.name || model;
-          if (val) {
-            setEditKeyAllowedModels((prev) => (prev.includes(val) ? prev : [...prev, val]));
-          }
-        }}
-        onDeselect={(model) => {
-          const val = model?.value || model?.name || model;
-          setEditKeyAllowedModels((prev) => prev.filter((x) => x !== val));
-        }}
-        onSelectBatch={(models) => {
-          const vals = models.map((m) => m?.value || m?.name || m).filter(Boolean);
-          setEditKeyAllowedModels((prev) => [...new Set([...prev, ...vals])]);
-        }}
-        onDeselectBatch={(models) => {
-          const vals = new Set(models.map((m) => m?.value || m?.name || m).filter(Boolean));
-          setEditKeyAllowedModels((prev) => prev.filter((x) => !vals.has(x)));
-        }}
-      />
+      {(showAddModal || editingKey) && (
+        <KeyEditor
+          apiKey={editingKey}
+          activeProviders={activeProvidersList}
+          onClose={closeKeyEditor}
+          onSaved={(created) => {
+            closeKeyEditor();
+            if (created) setCreatedKey(created);
+            fetchData();
+          }}
+        />
+      )}
 
       {/* Created Key Modal */}
       <Modal
