@@ -1,9 +1,12 @@
+import { getCacheWriteTokens, getIncludedCacheTokens } from "open-sse/translator/concerns/usage.js";
+
 export function getCachedTokens(tokens) {
-  return tokens?.cached_tokens || tokens?.cache_read_input_tokens || 0;
+  // Older request details retained the provider's nested usage breakdown.
+  return getIncludedCacheTokens(tokens) ?? tokens?.cache_read_input_tokens ?? 0;
 }
 
 export function getCacheCreationTokens(tokens) {
-  return tokens?.cache_creation_input_tokens || 0;
+  return getCacheWriteTokens(tokens) ?? 0;
 }
 
 export function getInputTokens(tokens) {

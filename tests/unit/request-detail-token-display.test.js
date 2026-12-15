@@ -3,10 +3,28 @@
 // tokenDisplay.js and are imported here directly.
 import { describe, it, expect } from "vitest";
 import {
+  getCachedTokens,
+  getCacheCreationTokens,
   getOutputTokens,
   getInputTokens,
   fmtCompactTokens,
 } from "@/app/(dashboard)/dashboard/usage/components/tokenDisplay.js";
+
+describe("request detail cache breakdown", () => {
+  it.each(["prompt_tokens_details", "input_tokens_details"])("reads old %s without changing input", (field) => {
+    const tokens = { prompt_tokens: 1000, [field]: { cached_tokens: 768, cache_creation_tokens: 12 } };
+    expect(getInputTokens(tokens)).toBe(1000);
+    expect(getCachedTokens(tokens)).toBe(768);
+    expect(getCacheCreationTokens(tokens)).toBe(12);
+  });
+
+  it("handles absent tokens and honors an explicit canonical zero", () => {
+    expect(getCachedTokens(null)).toBe(0);
+    expect(getCacheCreationTokens(undefined)).toBe(0);
+    expect(getCachedTokens({ cached_tokens: 0, cache_read_input_tokens: 30 })).toBe(0);
+    expect(getCachedTokens({ cache_read_input_tokens: 70 })).toBe(70);
+  });
+});
 
 describe("getOutputTokens - issue #3890", () => {
   it("Claude-format usage {output_tokens: 100} displays 100, not 0", () => {

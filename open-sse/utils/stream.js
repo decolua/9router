@@ -62,7 +62,15 @@ export function createSSEStream(options = {}) {
   } = options;
 
   let buffer = "";
-  let usage = null;
+  // Keep provider counts separate from the translator's mutable state. A
+  // Claude prompt excludes cache, while its translated Chat prompt includes it.
+  let providerUsage = null;
+  let estimatedUsage = null;
+  const captureUsage = (chunk) => {
+    const extracted = extractUsage(chunk);
+    if (extracted?.estimated) estimatedUsage = extracted;
+    else if (extracted) providerUsage = mergeUsage(providerUsage, extracted);
+  };
 
   // Tool-call ids already sent to the client, keyed by the tool-call index.
   // A late fragment that opens a NEW index without an id must not reach the
@@ -113,11 +121,12 @@ export function createSSEStream(options = {}) {
     finalized = true;
 
     const isPassthrough = mode === STREAM_MODE.PASSTHROUGH;
-    let finalUsage = isPassthrough ? usage : state?.usage;
+    // Translators for provider-specific protocols may be the only usage source.
+    // Estimates are client fallbacks and must never compete with a real trailer.
+    let finalUsage = hasValidUsage(providerUsage) ? providerUsage : state?.usage;
 
-    if (!hasValidUsage(finalUsage) && totalContentLength > 0) {
-      finalUsage = estimateUsage(body, totalContentLength, isPassthrough ? FORMATS.OPENAI : sourceFormat);
-      if (isPassthrough) usage = finalUsage; else state.usage = finalUsage;
+    if (!hasValidUsage(finalUsage) && (estimatedUsage || totalContentLength > 0)) {
+      finalUsage = estimatedUsage || estimateUsage(body, totalContentLength, isPassthrough ? FORMATS.OPENAI : sourceFormat);
     }
 
     if (hasValidUsage(finalUsage)) {
@@ -255,6 +264,7 @@ export function createSSEStream(options = {}) {
                 }
               }
 
+              captureUsage(parsed);
               if (!hasValuableContent(parsed, FORMATS.OPENAI)) {
                 continue;
               }
@@ -271,23 +281,13 @@ export function createSSEStream(options = {}) {
                 accumulatedThinking += reasoning;
               }
 
-              const extracted = extractUsage(parsed);
-              if (extracted) {
-                usage = mergeUsage(usage, extracted);
-              }
-
               responsesTerminal = isOpenAIResponsesTerminalEvent(currentOpenAIResponsesEvent, parsed);
 
               const isFinishChunk = parsed.choices?.[0]?.finish_reason;
-              if (isFinishChunk && !hasValidUsage(parsed.usage)) {
-                const estimated = estimateUsage(body, totalContentLength, FORMATS.OPENAI);
-                parsed.usage = filterUsageForFormat(estimated, FORMATS.OPENAI);
-                output = `data: ${JSON.stringify(parsed)}\n`;
-                usage = estimated;
-                injectedUsage = true;
-              } else if (isFinishChunk && usage) {
-                const buffered = addBufferToUsage(usage);
-                parsed.usage = filterUsageForFormat(buffered, FORMATS.OPENAI);
+              if (isFinishChunk) {
+                const reported = hasValidUsage(providerUsage);
+                if (!reported) estimatedUsage ??= estimateUsage(body, totalContentLength, FORMATS.OPENAI);
+                parsed.usage = filterUsageForFormat(addBufferToUsage(reported ? providerUsage : estimatedUsage), FORMATS.OPENAI);
                 output = `data: ${JSON.stringify(parsed)}\n`;
                 injectedUsage = true;
               } else if (idFixed || fieldsInjected || toolCallIdFixed || toolNameRestored) {
@@ -401,9 +401,7 @@ export function createSSEStream(options = {}) {
           }
         }
 
-        // Extract usage
-        const extracted = extractUsage(parsed);
-        if (extracted) state.usage = mergeUsage(state.usage, extracted); // Keep original usage for logging
+        captureUsage(parsed);
 
         // Responses same-format passthrough: re-emit with original event framing
         if (keepsOpenAIResponsesFormat && openAIResponsesEventName) {
@@ -441,12 +439,11 @@ export function createSSEStream(options = {}) {
             // Inject estimated usage if finish chunk has no valid usage
             const isFinishChunk = item.type === "message_delta" || item.choices?.[0]?.finish_reason;
             if (state.finishReason && isFinishChunk && !hasValidUsage(item.usage) && totalContentLength > 0) {
-              const estimated = estimateUsage(body, totalContentLength, sourceFormat);
-              item.usage = filterUsageForFormat(estimated, sourceFormat); // Filter + already has buffer
-              state.usage = estimated;
-            } else if (state.finishReason && isFinishChunk && state.usage) {
-              // Add buffer and filter usage for client (but keep original in state.usage for logging)
-              const buffered = addBufferToUsage(state.usage);
+              estimatedUsage = estimateUsage(body, totalContentLength, sourceFormat);
+              item.usage = filterUsageForFormat(addBufferToUsage(estimatedUsage), sourceFormat);
+            } else if (state.finishReason && isFinishChunk && item.usage) {
+              // The translated item already has the client's field names.
+              const buffered = addBufferToUsage(item.usage);
               item.usage = filterUsageForFormat(buffered, sourceFormat);
             }
 
@@ -486,6 +483,7 @@ export function createSSEStream(options = {}) {
           const tail = buffer.trim();
           const tailIsDone = tail.startsWith("data:") && tail.slice(5).trim() === "[DONE]";
           if (!tailIsDone && buffer) {
+            if (tail.startsWith("data:")) captureUsage(parseSSELine(tail));
             let output = buffer;
             if (buffer.startsWith("data:") && !buffer.startsWith("data: ")) {
               output = "data: " + buffer.slice(5);
@@ -523,8 +521,7 @@ export function createSSEStream(options = {}) {
           if (parsed && !isDoneSentinel) {
             // Same accumulation the transform loop does, so finalizeStream() can
             // log a tail chunk's tokens instead of falling back to null.
-            const extracted = extractUsage(parsed);
-            if (extracted) state.usage = mergeUsage(state.usage, extracted);
+            captureUsage(parsed);
 
             const translated = translateResponse(targetFormat, sourceFormat, parsed, state);
 
