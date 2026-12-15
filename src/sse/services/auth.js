@@ -1,6 +1,6 @@
 import { getProviderConnections, getProviderConnectionById, validateApiKey, updateProviderConnection, getSettings, getProxyPools } from "@/lib/localDb";
 import { resolveConnectionProxyConfig, pickProxyPoolId } from "@/lib/network/connectionProxy";
-import { formatRetryAfter, checkFallbackError, isModelLockActive, buildModelLockUpdate, getEarliestModelLockUntil, MODEL_LOCK_PREFIX, MODEL_LOCK_ALL } from "open-sse/services/accountFallback.js";
+import { formatRetryAfter, checkFallbackError, isModelLockActive, buildModelLockUpdate, getEarliestModelLockUntil, getDailyQuotaCooldownMs, isDailyQuotaError, MODEL_LOCK_PREFIX, MODEL_LOCK_ALL } from "open-sse/services/accountFallback.js";
 import { MAX_RATE_LIMIT_COOLDOWN_MS } from "open-sse/config/errorConfig.js";
 import { getAzureDeploymentPool } from "open-sse/providers/azureDeployment.js";
 import { resolveProviderId, FREE_PROVIDERS } from "@/shared/constants/providers.js";
@@ -17,6 +17,26 @@ const RATE_LIMIT_RECOVERY = {
 
 // Mutex to prevent race conditions during account selection
 let selectionMutex = Promise.resolve();
+
+// In-memory cooldowns for noauth ("ACC:Public") endpoints (#6085). Noauth has
+// no persisted connection row, so markAccountUnavailable used to return
+// cooldownMs 0 and the picker re-served the exhausted endpoint every turn.
+// Keyed by CANONICAL provider id — raw alias on one side and id on the other
+// would silently never match. Lost on restart; the next failure re-locks.
+const publicLockMap = new Map();
+const publicLockKey = (providerId, model) =>
+  `${resolveProviderId(providerId)}::${model || "__all"}`;
+function getPublicLock(providerId, model) {
+  const key = publicLockKey(providerId, model);
+  const resetsAtMs = publicLockMap.get(key);
+  if (!resetsAtMs) return null;
+  if (resetsAtMs > Date.now()) return new Date(resetsAtMs).toISOString();
+  publicLockMap.delete(key);
+  return null;
+}
+function setPublicLock(providerId, model, cooldownMs) {
+  publicLockMap.set(publicLockKey(providerId, model), Date.now() + Math.max(0, cooldownMs));
+}
 
 const GITHUB_MONTHLY_USAGE_LIMIT = "you've reached your additional usage limit for your plan";
 
@@ -78,6 +98,19 @@ async function selectProviderCredentials(provider, excludeConnectionIds = null, 
 
     // Inject a virtual connection for no-auth free providers (with optional proxy pool from settings)
     if (FREE_PROVIDERS[providerId]?.noAuth) {
+      // Earlier failure recorded a public cooldown for this provider+model:
+      // report locked instead of re-probing the exhausted endpoint (#6085).
+      const publicLockedUntil = getPublicLock(providerId, model);
+      if (publicLockedUntil) {
+        log.warn("AUTH", `${provider} | public endpoint locked for ${model || "all"} (${formatRetryAfter(publicLockedUntil)})`);
+        return {
+          allRateLimited: true,
+          retryAfter: publicLockedUntil,
+          retryAfterHuman: formatRetryAfter(publicLockedUntil),
+          lastError: "Public endpoint locked (daily quota)",
+          lastErrorCode: 429,
+        };
+      }
       const settings = await getSettings();
       const override = (settings.providerStrategies || {})[providerId] || {};
       const strategy = override.rotateStrategy || "none";
@@ -90,6 +123,9 @@ async function selectProviderCredentials(provider, excludeConnectionIds = null, 
       const resolvedProxy = await resolveConnectionProxyConfig({ proxyPoolId: pickedId || "" });
       return {
         id: "noauth",
+        // #6085: callers read credentials.connectionId; without it the lock
+        // writer saw `undefined` and could never record a public cooldown.
+        connectionId: "noauth",
         connectionName: "Public",
         isActive: true,
         accessToken: "public",
@@ -292,7 +328,19 @@ async function selectProviderCredentials(provider, excludeConnectionIds = null, 
  * @returns {{ shouldFallback: boolean, cooldownMs: number }}
  */
 export async function markAccountUnavailable(connectionId, status, errorText, provider = null, model = null, resetsAtMs = null) {
-  if (!connectionId || connectionId === "noauth") return { shouldFallback: false, cooldownMs: 0 };
+  // Noauth connections have no DB row to lock. Record an in-memory cooldown
+  // instead of dropping the failure, so the picker short-circuits the
+  // exhausted public endpoint (#6085). Daily-quota text always wins here:
+  // checkFallbackError already maps it to midnight+60s.
+  if (connectionId === "noauth") {
+    const { shouldFallback, cooldownMs } = checkFallbackError(status, errorText, 0, resolveProviderId(provider));
+    const lockable = isDailyQuotaError(errorText) || Number(status) === 429 || shouldFallback;
+    if (!lockable) return { shouldFallback: true, cooldownMs: 0 };
+    const effectiveMs = isDailyQuotaError(errorText) ? getDailyQuotaCooldownMs() : (cooldownMs || 0);
+    if (effectiveMs > 0 && provider) setPublicLock(provider, model, effectiveMs);
+    return { shouldFallback: true, cooldownMs: effectiveMs };
+  }
+  if (!connectionId) return { shouldFallback: false, cooldownMs: 0 };
   const connections = await getProviderConnections({ provider });
   const conn = connections.find(c => c.id === connectionId);
   const backoffLevel = conn?.backoffLevel || 0;
@@ -310,13 +358,23 @@ export async function markAccountUnavailable(connectionId, status, errorText, pr
     shouldFallback = true;
     // Antigravity quota API and Anthropic's unified 5h/7d windows provide an
     // exact reset. Do not truncate those to the generic 30-minute cap.
+    // #6085: a provider-reported Retry-After/reset is authoritative — capping
+    // it at 30 min re-probes long daily windows. Daily text (checked below)
+    // still outranks this branch.
     const providerId = resolveProviderId(provider);
-    cooldownMs = providerId === "antigravity" || providerId === "claude"
-      ? resetsAtMs - Date.now()
-      : Math.min(resetsAtMs - Date.now(), MAX_RATE_LIMIT_COOLDOWN_MS);
+    cooldownMs = resetsAtMs - Date.now();
     newBackoffLevel = 0;
   } else {
     ({ shouldFallback, cooldownMs, newBackoffLevel } = checkFallbackError(status, errorText, backoffLevel, resolveProviderId(provider)));
+  }
+
+  // Daily-quota exhaustion (#6085): lock until next 00:00 UTC + 60s in EVERY
+  // branch above (classifier 300s ceiling, 30-min reset cap). GitHub's monthly
+  // plan reset is the one exception — it already locked to next month.
+  if (!githubResetAtMs && isDailyQuotaError(errorText)) {
+    shouldFallback = true;
+    cooldownMs = getDailyQuotaCooldownMs();
+    newBackoffLevel = 0;
   }
   if (!shouldFallback) return { shouldFallback: false, cooldownMs: 0 };
 
