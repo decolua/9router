@@ -233,8 +233,9 @@ async function pollConversationImages(ctx, conversationId, initial, { signal, lo
   throw new ChatGptWebImageError("ChatGPT image generation timed out", 504);
 }
 
-async function downloadUrl(url, signal) {
-  const res = await fetchWithTimeout(url, {}, DOWNLOAD_TIMEOUT_MS, signal);
+// chatgpt.com requires auth on the file URL itself — a bare fetch gets 403.
+async function downloadUrl(url, signal, headers) {
+  const res = await fetchWithTimeout(url, { headers }, DOWNLOAD_TIMEOUT_MS, signal);
   if (!res.ok) return null;
   const buffer = Buffer.from(await res.arrayBuffer());
   if (!buffer.length) return null;
@@ -255,7 +256,7 @@ async function downloadGeneratedImage(ctx, conversationId, { fileIds, sedimentId
     const body = await res.json().catch(() => null);
     const url = body?.download_url || body?.url || "";
     if (!url) continue;
-    const media = await downloadUrl(url, signal);
+    const media = await downloadUrl(url, signal, jsonHeaders);
     if (media) return media;
   }
 
@@ -270,7 +271,7 @@ async function downloadGeneratedImage(ctx, conversationId, { fileIds, sedimentId
     const body = await res.json().catch(() => null);
     const url = body?.download_url || body?.url || "";
     if (!url) continue;
-    const media = await downloadUrl(url, signal);
+    const media = await downloadUrl(url, signal, jsonHeaders);
     if (media) return media;
   }
 

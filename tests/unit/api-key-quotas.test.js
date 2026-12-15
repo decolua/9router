@@ -17,6 +17,7 @@ beforeEach(() => {
 afterEach(() => {
   try { global._dbAdapter?.instance?.close?.(); } catch {}
   delete global._dbAdapter;
+  if (tempDir) fs.rmSync(tempDir, { recursive: true, force: true });
   if (originalDataDir === undefined) delete process.env.DATA_DIR;
   else process.env.DATA_DIR = originalDataDir;
 });
@@ -110,6 +111,58 @@ describe("API key quotas and canonical access", () => {
     await db.updateApiKey("old", { access: { restricted: false, allow: [] } });
     const { getAdapter } = await import("@/lib/db/driver.js");
     expect((await getAdapter()).get("SELECT allowedModels FROM apiKeys WHERE id = 'old'").allowedModels).toBeNull();
-    expect(fs.readdirSync(path.join(tempDir, "db", "backups")).some((name) => name.startsWith("schema-2-to-3"))).toBe(true);
+    const { SCHEMA_VERSION } = await import("@/lib/db/schema.js");
+    expect(fs.readdirSync(path.join(tempDir, "db", "backups")).some((name) => name.startsWith(`schema-2-to-${SCHEMA_VERSION}`))).toBe(true);
+  });
+
+  it("keeps the fork's total quota independent of period limits and key expiry", async () => {
+    const { db, item, routes } = await boot();
+    const { getKeyAccessContext, enforceKeyAccess } = await import("@/sse/services/keyAccess.js");
+    const { checkApiKeyQuota } = await import("@/sse/services/auth.js");
+    const limit = { type: "tokens", value: 12, reset: "never" };
+    const access = { restricted: true, allow: ["oc/*", "-haiku"] };
+    const expiresAt = "2099-05-01T00:00:00.000Z";
+    const created = await routes.POST(request({ name: "Test", tokenLimit: 10, limit, access, expiresAt }));
+    expect(created.status).toBe(201);
+    const key = await created.json();
+    const update = async (data) => item.PUT(request(data, "PUT"), { params: Promise.resolve({ id: key.id }) });
+    const ctx = () => getKeyAccessContext(new Request("http://localhost/v1/chat/completions", {
+      headers: { "x-goog-api-key": key.key },
+    }));
+    await db.saveRequestUsage(usage(key.key, { prompt_tokens: 9, completion_tokens: 3 }));
+    expect((await checkApiKeyQuota(key.key, true)).status).toBe(429);
+    const reset = await update({ usedTokens: 0, note: "  sales  " });
+    expect((await reset.json()).key).toMatchObject({ tokenLimit: 10, usedTokens: 0, note: "sales", access, expiresAt, limit });
+    expect(await checkApiKeyQuota(key.key, true)).toBeNull();
+    const denied = await enforceKeyAccess(await ctx(), "oc/example");
+    expect(denied.status).toBe(429);
+    expect(denied.headers.get("x-should-retry")).toBe("false");
+    expect((await (await routes.GET()).json()).keys[0].limitStatus).toMatchObject({ used: 12, blocked: true });
+    const backup = await db.exportDb();
+    await db.importDb(backup);
+    expect(await db.getApiKeyById(key.id)).toMatchObject({ note: "sales", tokenLimit: 10, usedTokens: 0, access, limit, expiresAt });
+    expect((await update({ limit: { type: "tokens", value: -1, reset: "never" } })).status).toBe(400);
+    expect((await update({ limit: null, expiresAt: "2000-01-01T00:00:00.000Z" })).status).toBe(200);
+    expect((await enforceKeyAccess(await ctx(), "oc/example")).status).toBe(401);
+    expect(await db.validateApiKey(key.key)).toBe(false);
+  });
+
+  it("upgrades a v3 quota database with a backup and preserves a paused, restricted key", async () => {
+    fs.mkdirSync(path.join(tempDir, "db"), { recursive: true });
+    const sqlite = new DatabaseSync(path.join(tempDir, "db", "data.sqlite"));
+    sqlite.exec(`CREATE TABLE _meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
+      INSERT INTO _meta VALUES ('schemaVersion', '2'), ('backupSchemaVersion', '3');
+      CREATE TABLE apiKeys(id TEXT PRIMARY KEY, key TEXT UNIQUE NOT NULL, name TEXT, machineId TEXT, isActive INTEGER DEFAULT 1,
+        tokenLimit INTEGER DEFAULT 0, usedTokens INTEGER DEFAULT 0, createdAt TEXT NOT NULL, updatedAt TEXT,
+        accessRestricted INTEGER DEFAULT 0, accessAllow TEXT);
+      INSERT INTO apiKeys VALUES ('limit', 'sk-v3', 'Test', 'm', 0, 100, 70, '2026-09-01', '2026-11-23', 1, '["oc/*"]');`);
+    sqlite.close();
+    const { db } = await boot();
+    expect(await db.getApiKeyById("limit")).toMatchObject({
+      isActive: false, tokenLimit: 100, usedTokens: 70, access: { restricted: true, allow: ["oc/*"] },
+      limit: null, expiresAt: null, note: null,
+    });
+    const { SCHEMA_VERSION } = await import("@/lib/db/schema.js");
+    expect(fs.readdirSync(path.join(tempDir, "db", "backups")).some((name) => name.startsWith(`schema-3-to-${SCHEMA_VERSION}`))).toBe(true);
   });
 });

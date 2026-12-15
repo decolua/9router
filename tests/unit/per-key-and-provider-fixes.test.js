@@ -1,8 +1,18 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { buildModelsList } from "@/app/api/v1/models/route.js";
 import * as apiKeysRepo from "@/lib/db/repos/apiKeysRepo.js";
 
 describe("Provider Model List Fixes", () => {
+  // An unrelated built-in free provider refreshes its catalog over HTTP.
+  // Keep these catalog/access checks deterministic and offline.
+  beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ data: [] })));
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
   it("includes OpenCode no-auth models in /v1/models even when other connections exist", async () => {
     // buildModelsList for LLM kind
     const models = await buildModelsList(["llm"], { skipDynamicFetch: true });

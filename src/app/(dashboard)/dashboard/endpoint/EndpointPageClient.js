@@ -18,6 +18,9 @@ import EndpointRow from "./components/EndpointRow";
 import StatusAlert from "./components/StatusAlert";
 import Tooltip from "./components/Tooltip";
 import SecurityWarning from "./components/SecurityWarning";
+import KeyLimitFields, { limitFormFromKey, limitFormError, limitPayloadFromForm } from "./components/KeyLimitFields";
+import { KeyLimitBadge, KeyLimitMeter } from "./components/KeyLimitStatus";
+import { API_KEY_NAME_MAX_LENGTH, API_KEY_NOTE_MAX_LENGTH } from "@/shared/constants/apiKeys.js";
 
 export default function APIPageClient({ machineId }) {
   const [keys, setKeys] = useState([]);
@@ -43,8 +46,13 @@ export default function APIPageClient({ machineId }) {
   const [savingEdit, setSavingEdit] = useState(false);
 
   const [activeProvidersList, setActiveProvidersList] = useState([]);
+  const [newKeyLimits, setNewKeyLimits] = useState(() => limitFormFromKey(null));
+  const [createError, setCreateError] = useState("");
   const [createdKey, setCreatedKey] = useState(null);
   const [confirmState, setConfirmState] = useState(null);
+  const [editNote, setEditNote] = useState("");
+  const [editError, setEditError] = useState("");
+  const [editLimits, setEditLimits] = useState(() => limitFormFromKey(null));
 
   const [requireApiKey, setRequireApiKey] = useState(false);
   const [requireLogin, setRequireLogin] = useState(true);
@@ -652,11 +660,27 @@ export default function APIPageClient({ machineId }) {
     return String(num);
   };
 
+  const closeAddModal = () => {
+    setShowAddModal(false);
+    setNewKeyName("");
+    setNewKeyTokenLimit("");
+    setNewKeyModelMode("all");
+    setNewKeyAllowedModels([]);
+    setNewKeyCustomPattern("");
+    setNewKeyLimits(limitFormFromKey(null));
+    setCreateError("");
+  };
+
   const handleCreateKey = async () => {
     if (!newKeyName.trim()) return;
+    const invalid = limitFormError(newKeyLimits);
+    if (invalid) return setCreateError(invalid);
 
     try {
-      const tokenLimit = newKeyTokenLimit ? Math.max(0, parseInt(newKeyTokenLimit, 10) || 0) : 0;
+      const tokenLimit = Number(newKeyTokenLimit);
+      if (!Number.isSafeInteger(tokenLimit) || tokenLimit < 0) {
+        return setCreateError("Total token quota must be a non-negative whole number.");
+      }
       const access = {
         restricted: newKeyModelMode === "custom",
         allow: newKeyModelMode === "custom" ? newKeyAllowedModels : [],
@@ -668,27 +692,30 @@ export default function APIPageClient({ machineId }) {
         body: JSON.stringify({
           name: newKeyName.trim(),
           tokenLimit,
+          ...limitPayloadFromForm(newKeyLimits),
           access,
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
 
       if (res.ok) {
         setCreatedKey(data.key);
         await fetchData();
-        setNewKeyName("");
-        setNewKeyTokenLimit("");
-        setNewKeyModelMode("all");
-        setNewKeyAllowedModels([]);
-        setShowAddModal(false);
+        closeAddModal();
+      } else {
+        setCreateError(data.error || "Failed to create key");
       }
     } catch (error) {
       console.log("Error creating key:", error);
+      setCreateError("Failed to create key");
     }
   };
 
   const handleOpenEditModal = (key) => {
     setEditingKey(key);
+    setEditNote(key.note || "");
+    setEditLimits(limitFormFromKey(key));
+    setEditError("");
     setEditKeyName(key.name || "");
     setEditKeyTokenLimit(key.tokenLimit ? String(key.tokenLimit) : "");
     setEditKeyUsedTokens(key.usedTokens || 0);
@@ -703,10 +730,15 @@ export default function APIPageClient({ machineId }) {
   };
 
   const handleUpdateKey = async () => {
-    if (!editingKey) return;
+    if (!editingKey || !editKeyName.trim() || savingEdit) return;
+    const invalid = limitFormError(editLimits);
+    if (invalid) return setEditError(invalid);
     setSavingEdit(true);
     try {
-      const tokenLimit = editKeyTokenLimit ? Math.max(0, parseInt(editKeyTokenLimit, 10) || 0) : 0;
+      const tokenLimit = Number(editKeyTokenLimit);
+      if (!Number.isSafeInteger(tokenLimit) || tokenLimit < 0) {
+        return setEditError("Total token quota must be a non-negative whole number.");
+      }
       const access = {
         restricted: editKeyModelMode === "custom",
         allow: editKeyModelMode === "custom" ? editKeyAllowedModels : [],
@@ -716,7 +748,9 @@ export default function APIPageClient({ machineId }) {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: editKeyName.trim() || editingKey.name,
+          name: editKeyName.trim(),
+          note: editNote.trim(),
+          ...limitPayloadFromForm(editLimits),
           tokenLimit,
           ...(resetKeyUsage ? { usedTokens: 0 } : {}),
           access,
@@ -725,8 +759,12 @@ export default function APIPageClient({ machineId }) {
       if (res.ok) {
         await fetchData();
         setEditingKey(null);
+      } else {
+        const data = await res.json().catch(() => ({}));
+        setEditError(data.error || "Failed to save key");
       }
     } catch (error) {
+      setEditError("Failed to save key");
       console.log("Error updating key:", error);
     } finally {
       setSavingEdit(false);
@@ -783,25 +821,6 @@ export default function APIPageClient({ machineId }) {
     }
   };
 
-  // Save a key's access (restricted flag + allow list).
-  const handleUpdateKeyAccess = async (id, access) => {
-    try {
-      const res = await fetch(`/api/keys/${id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ access }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.key) {
-        setKeys(prev => prev.map(k => k.id === id ? { ...k, access: data.key.access } : k));
-      } else {
-        console.log("Error updating key access:", data.error || res.status);
-      }
-    } catch (error) {
-      console.log("Error updating key access:", error);
-    }
-  };
-
   const maskKey = (fullKey) => {
     if (!fullKey || fullKey.length <= 10) return fullKey || "";
     return fullKey.slice(0, 6) + "•".repeat(fullKey.length - 10) + fullKey.slice(-4);
@@ -839,14 +858,14 @@ export default function APIPageClient({ machineId }) {
   return (
     <div className="flex flex-col gap-8">
       {/* Endpoint Card */}
-      <Card>
+      <Card className="lg-pane">
         <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
           <span className="material-symbols-outlined text-primary">api</span>
           API Endpoint
         </h2>
 
         {/* Endpoint rows */}
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2.5">
           {/* Local */}
           <EndpointRow
             label="Local"
@@ -857,80 +876,84 @@ export default function APIPageClient({ machineId }) {
           />
           {/* Cloudflare Tunnel */}
           <div className="flex items-center gap-2">
-            <span className={`text-xs font-mono px-1.5 py-0.5 rounded shrink-0 min-w-[88px] text-center ${
-              tunnelEnabled ? "bg-primary/10 text-primary" : "bg-surface-2 text-text-muted"
+            <span className={`flex h-9 shrink-0 items-center text-xs font-mono min-w-[88px] ${
+              tunnelEnabled ? "text-primary" : "text-text-muted"
             }`}>Tunnel</span>
             {tunnelEnabled && !tunnelLoading && tunnelReachable ? (
               <>
-                <Input value={`${tunnelPublicUrl || tunnelUrl}/v1`} readOnly className="flex-1 font-mono text-sm" />
+                <Input value={`${tunnelPublicUrl || tunnelUrl}/v1`} readOnly aria-label="Tunnel endpoint URL" className="flex-1 font-mono text-sm" inputClassName="h-9 py-0" />
                 <button
+                  type="button"
+                  aria-label="Copy tunnel URL"
                   onClick={() => copy(`${tunnelPublicUrl || tunnelUrl}/v1`, "tunnel_url")}
-                  className="p-2 hover:bg-black/5 dark:hover:bg-white/5 rounded text-text-muted hover:text-primary transition-colors shrink-0"
+                  className="flex size-9 shrink-0 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-black/5 hover:text-primary dark:hover:bg-white/5"
                 >
                   <span className="material-symbols-outlined text-[18px]">{copied === "tunnel_url" ? "check" : "content_copy"}</span>
                 </button>
                 <button
                   onClick={() => setShowDisableTunnelModal(true)}
-                  className="p-2 hover:bg-red-500/10 rounded text-red-500 transition-colors shrink-0"
-                  title="Disable Tunnel"
+                  className="flex size-9 shrink-0 items-center justify-center rounded-lg text-red-500 transition-colors hover:bg-red-500/10"
+                  title="Disable Tunnel" aria-label="Disable tunnel"
                 >
                   <span className="material-symbols-outlined text-[18px]">power_settings_new</span>
                 </button>
               </>
             ) : tunnelEnabled && !tunnelLoading && !tunnelReachable ? (
               <>
-                <div className="flex-1 flex items-center gap-2 px-3 py-1.5 rounded border border-amber-300 dark:border-amber-800 bg-amber-500/5 text-sm text-amber-600 dark:text-amber-400">
+                <div className="flex h-9 flex-1 items-center gap-2 rounded-lg border border-amber-300 bg-amber-500/5 px-3 text-sm text-amber-600 dark:border-amber-800 dark:text-amber-400">
                   <span className="material-symbols-outlined animate-spin text-sm">progress_activity</span>
                   {tunnelEverReachable ? "Tunnel reconnecting..." : "Tunnel checking..."}
                 </div>
                 <button
                   onClick={() => setShowDisableTunnelModal(true)}
-                  className="p-2 hover:bg-red-500/10 rounded text-red-500 transition-colors shrink-0"
-                  title="Disable Tunnel"
+                  className="flex size-9 shrink-0 items-center justify-center rounded-lg text-red-500 transition-colors hover:bg-red-500/10"
+                  title="Disable Tunnel" aria-label="Disable tunnel"
                 >
                   <span className="material-symbols-outlined text-[18px]">power_settings_new</span>
                 </button>
               </>
             ) : tunnelLoading ? (
               <>
-                <div className="flex-1 flex items-center gap-2 px-3 py-1.5 rounded border border-border bg-input text-sm text-text-muted">
+                <div className="flex h-9 flex-1 items-center gap-2 rounded-lg border border-border bg-surface-2 px-3 text-sm text-text-muted">
                   <span className="material-symbols-outlined animate-spin text-sm">progress_activity</span>
                   {tunnelProgress || "Creating tunnel..."}
                 </div>
                 <button
                   onClick={() => { setTunnelLoading(false); setTunnelProgress(""); }}
-                  className="p-2 hover:bg-red-500/10 rounded text-red-500 transition-colors shrink-0"
-                  title="Stop"
+                  className="flex size-9 shrink-0 items-center justify-center rounded-lg text-red-500 transition-colors hover:bg-red-500/10"
+                  title="Stop" aria-label="Stop"
                 >
                   <span className="material-symbols-outlined text-[18px]">power_settings_new</span>
                 </button>
               </>
             ) : tunnelStatus?.type === "error" ? (
               <>
-                <div className="flex-1 flex items-center gap-2 px-3 py-1.5 rounded border border-red-300 dark:border-red-800 bg-red-500/5 text-sm text-red-600 dark:text-red-400">
+                <div className="flex h-9 flex-1 items-center gap-2 rounded-lg border border-red-300 bg-red-500/5 px-3 text-sm text-red-600 dark:border-red-800 dark:text-red-400">
                   <span className="material-symbols-outlined text-sm">error</span>
                   {tunnelStatus.message}
                 </div>
-                <Button size="sm" icon="cloud_upload" onClick={() => setShowEnableTunnelModal(true)}>Enable</Button>
+                <Button size="md" variant="primary" icon="cloud_upload" className="lg-btn-compact" onClick={() => setShowEnableTunnelModal(true)}>Enable</Button>
               </>
             ) : tunnelChecking ? (
               <>
-                <div className="flex-1 flex items-center gap-2 px-3 py-1.5 rounded border border-border bg-input text-sm text-text-muted">
+                <div className="flex h-9 flex-1 items-center gap-2 rounded-lg border border-border bg-surface-2 px-3 text-sm text-text-muted">
                   <span className="material-symbols-outlined animate-spin text-sm">progress_activity</span>
                   Checking...
                 </div>
                 <button
                   onClick={() => setTunnelChecking(false)}
-                  className="p-2 hover:bg-red-500/10 rounded text-red-500 transition-colors shrink-0"
-                  title="Stop"
+                  className="flex size-9 shrink-0 items-center justify-center rounded-lg text-red-500 transition-colors hover:bg-red-500/10"
+                  title="Stop" aria-label="Stop"
                 >
                   <span className="material-symbols-outlined text-[18px]">power_settings_new</span>
                 </button>
               </>
             ) : (
               <Button
-                size="sm"
+                size="md"
+                variant="primary"
                 icon="cloud_upload"
+                className="lg-btn-compact"
                 onClick={() => {
                   if (isLoginUnsafe) {
                     setTunnelStatus({ type: "error", message: `Security required: ${unsafeReason}` });
@@ -949,49 +972,52 @@ export default function APIPageClient({ machineId }) {
           </div>
           {/* Tailscale */}
           <div className="flex items-center gap-2">
-            <span className={`text-xs font-mono px-1.5 py-0.5 rounded shrink-0 min-w-[88px] text-center ${
-              tsEnabled ? "bg-primary/10 text-primary" : "bg-surface-2 text-text-muted"
+            <span className={`flex h-9 shrink-0 items-center text-xs font-mono min-w-[88px] ${
+              tsEnabled ? "text-primary" : "text-text-muted"
             }`}>Tailscale</span>
             {tsEnabled && !tsLoading && tsReachable ? (
               <>
-                <Input value={`${tsUrl}/v1`} readOnly className="flex-1 font-mono text-sm" />
+                <Input value={`${tsUrl}/v1`} readOnly aria-label="Tailscale endpoint URL" className="flex-1 font-mono text-sm" inputClassName="h-9 py-0" />
                 <button
+                  type="button"
+                  aria-label="Copy Tailscale URL"
                   onClick={() => copy(`${tsUrl}/v1`, "ts_url")}
-                  className="p-2 hover:bg-black/5 dark:hover:bg-white/5 rounded text-text-muted hover:text-primary transition-colors shrink-0"
+                  className="flex size-9 shrink-0 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-black/5 hover:text-primary dark:hover:bg-white/5"
                 >
                   <span className="material-symbols-outlined text-[18px]">{copied === "ts_url" ? "check" : "content_copy"}</span>
                 </button>
                 <button
                   onClick={() => setShowDisableTsModal(true)}
-                  className="p-2 hover:bg-red-500/10 rounded text-red-500 transition-colors shrink-0"
-                  title="Disable Tailscale"
+                  className="flex size-9 shrink-0 items-center justify-center rounded-lg text-red-500 transition-colors hover:bg-red-500/10"
+                  title="Disable Tailscale" aria-label="Disable Tailscale"
                 >
                   <span className="material-symbols-outlined text-[18px]">power_settings_new</span>
                 </button>
               </>
             ) : tsEnabled && !tsLoading && !tsReachable ? (
               <>
-                <div className="flex-1 flex items-center gap-2 px-3 py-1.5 rounded border border-amber-300 dark:border-amber-800 bg-amber-500/5 text-sm text-amber-600 dark:text-amber-400">
+                <div className="flex h-9 flex-1 items-center gap-2 rounded-lg border border-amber-300 bg-amber-500/5 px-3 text-sm text-amber-600 dark:border-amber-800 dark:text-amber-400">
                   <span className="material-symbols-outlined animate-spin text-sm">progress_activity</span>
                   {tsEverReachable ? "Tailscale reconnecting..." : "Tailscale checking..."}
                 </div>
                 <button
                   onClick={() => setShowDisableTsModal(true)}
-                  className="p-2 hover:bg-red-500/10 rounded text-red-500 transition-colors shrink-0"
-                  title="Disable Tailscale"
+                  className="flex size-9 shrink-0 items-center justify-center rounded-lg text-red-500 transition-colors hover:bg-red-500/10"
+                  title="Disable Tailscale" aria-label="Disable Tailscale"
                 >
                   <span className="material-symbols-outlined text-[18px]">power_settings_new</span>
                 </button>
               </>
             ) : (tsLoading || tsConnecting) ? (
               <>
-                <div className="flex-1 flex items-center gap-2 px-3 py-1.5 rounded border border-border bg-input text-sm text-text-muted">
+                <div className="flex h-9 flex-1 items-center gap-2 rounded-lg border border-border bg-surface-2 px-3 text-sm text-text-muted">
                   <span className="material-symbols-outlined animate-spin text-sm">progress_activity</span>
                   {tsProgress || "Connecting..."}
                 </div>
                 {tsAuthUrl && (
                   <Button
                     size="sm"
+                    variant="secondary"
                     icon="open_in_new"
                     onClick={() => window.open(tsAuthUrl, "tailscale_auth", "width=600,height=700,noopener,noreferrer")}
                   >
@@ -1000,23 +1026,24 @@ export default function APIPageClient({ machineId }) {
                 )}
                 <button
                   onClick={() => { setTsLoading(false); setTsConnecting(false); setTsProgress(""); clearUserAuth(); }}
-                  className="p-2 hover:bg-red-500/10 rounded text-red-500 transition-colors shrink-0"
-                  title="Stop"
+                  className="flex size-9 shrink-0 items-center justify-center rounded-lg text-red-500 transition-colors hover:bg-red-500/10"
+                  title="Stop" aria-label="Stop"
                 >
                   <span className="material-symbols-outlined text-[18px]">power_settings_new</span>
                 </button>
               </>
             ) : tsStatus?.type === "error" ? (
               <>
-                <div className="flex-1 flex items-center gap-2 px-3 py-1.5 rounded border border-red-300 dark:border-red-800 bg-red-500/5 text-sm text-red-600 dark:text-red-400">
+                <div className="flex h-9 flex-1 items-center gap-2 rounded-lg border border-red-300 bg-red-500/5 px-3 text-sm text-red-600 dark:border-red-800 dark:text-red-400">
                   <span className="material-symbols-outlined text-sm">error</span>
                   {tsStatus.message}
                 </div>
-                <Button size="sm" icon="vpn_lock" onClick={handleOpenTsModal}>Enable</Button>
+                <Button size="md" variant="primary" icon="vpn_lock" className="lg-btn-compact" onClick={handleOpenTsModal}>Enable</Button>
               </>
             ) : (
               <Button
-                size="sm"
+                size="md"
+                variant="primary"
                 icon="vpn_lock"
                 onClick={() => {
                   if (isLoginUnsafe) {
@@ -1025,7 +1052,7 @@ export default function APIPageClient({ machineId }) {
                   }
                   handleOpenTsModal();
                 }}
-                className="bg-linear-to-r from-indigo-500 to-purple-500 hover:from-indigo-600 hover:to-purple-600 text-white!"
+                className="lg-btn-compact bg-linear-to-r from-indigo-500 to-purple-500 hover:from-indigo-600 hover:to-purple-600 text-white!"
               >
                 Enable
               </Button>
@@ -1084,15 +1111,17 @@ export default function APIPageClient({ machineId }) {
       </Card>
 
       {/* API Keys */}
-      <Card id="require-api-key">
+      <Card id="require-api-key" className="lg-pane">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-semibold flex items-center gap-2">
             <span className="material-symbols-outlined text-primary">vpn_key</span>
             API Keys
           </h2>
-          <Button icon="add" onClick={() => setShowAddModal(true)}>
-            Create Key
-          </Button>
+          {keys.length > 0 && (
+            <Button icon="add" onClick={() => setShowAddModal(true)}>
+              Create Key
+            </Button>
+          )}
         </div>
 
         <div className="flex items-center justify-between pb-4 mb-4 border-b border-border">
@@ -1130,57 +1159,63 @@ export default function APIPageClient({ machineId }) {
             {keys.map((key) => (
               <div
                 key={key.id}
-                className={`group flex items-start justify-between gap-3 py-3 border-b border-black/[0.03] dark:border-white/[0.03] last:border-b-0 ${key.isActive === false ? "opacity-60" : ""}`}
+                className={`group grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2 py-3.5 border-b border-black/[0.03] dark:border-white/[0.03] last:border-b-0 ${key.isActive === false ? "opacity-60" : ""}`}
               >
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <p className="text-sm font-medium">{key.name}</p>
+                <div className="min-w-0">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <p className="truncate text-sm font-medium">{key.name}</p>
                     {key.isActive === false && (
-                      <span className="text-[10px] px-1.5 py-0.2 rounded bg-orange-500/10 text-orange-600 dark:text-orange-400 font-medium">
-                        Paused
-                      </span>
+                      <span className="rounded-full bg-orange-500/10 px-2 py-0.5 text-[10px] font-medium text-orange-600 dark:text-orange-400">Paused</span>
                     )}
                     {key.tokenLimit > 0 && (key.usedTokens || 0) >= key.tokenLimit && (
                       <span className="text-[10px] px-1.5 py-0.2 rounded bg-red-500/10 text-red-600 dark:text-red-400 font-medium">
                         Quota Exceeded
                       </span>
                     )}
+                    <KeyLimitBadge status={key.limitStatus} />
                   </div>
-                  <div className="flex items-center gap-2 mt-1 min-w-0 flex-wrap">
-                    <code className="text-xs text-text-muted font-mono break-all min-w-0">
+                  <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5">
+                    <code className="min-w-0 break-all font-mono text-xs text-text-muted">
                       {visibleKeys.has(key.id) ? key.key : maskKey(key.key)}
                     </code>
-                    <div className="flex items-center gap-1 shrink-0">
+                    <div className="flex shrink-0 items-center">
                       <button
+                        type="button"
+                        aria-label={visibleKeys.has(key.id) ? "Hide key" : "Show key"}
                         onClick={() => toggleKeyVisibility(key.id)}
-                        className="p-1 hover:bg-black/5 dark:hover:bg-white/5 rounded text-text-muted hover:text-primary transition-all"
+                        className="flex size-7 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-black/5 hover:text-primary dark:hover:bg-white/5"
                         title={visibleKeys.has(key.id) ? "Hide key" : "Show key"}
                       >
-                        <span className="material-symbols-outlined text-[14px]">
+                        <span className="material-symbols-outlined text-[16px]">
                           {visibleKeys.has(key.id) ? "visibility_off" : "visibility"}
                         </span>
                       </button>
                       <button
+                        type="button"
+                        aria-label="Copy API key"
                         onClick={() => copy(key.key, key.id)}
-                        className="p-1 hover:bg-black/5 dark:hover:bg-white/5 rounded text-text-muted hover:text-primary transition-all"
+                        className="flex size-7 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-black/5 hover:text-primary dark:hover:bg-white/5"
                       >
-                        <span className="material-symbols-outlined text-[14px]">
+                        <span className="material-symbols-outlined text-[16px]">
                           {copied === key.id ? "check" : "content_copy"}
                         </span>
                       </button>
                     </div>
                   </div>
+                  {key.note && (
+                    <p className="mt-1.5 truncate text-xs text-text-muted" title={key.note}>{key.note}</p>
+                  )}
 
                   {/* Token usage and allowed models badges */}
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5 text-xs text-text-muted">
                     <div className="flex items-center gap-1">
                       <span className="material-symbols-outlined text-[13px] text-text-muted">toll</span>
                       <span>
-                        Tokens: <strong className="text-text-main font-medium">{formatTokens(key.usedTokens || 0)}</strong>
+                        Total tokens: <strong className="text-text-main font-medium">{formatTokens(key.usedTokens || 0)}</strong>
                         {key.tokenLimit > 0 ? (
                           <> / {formatTokens(key.tokenLimit)} ({Math.min(100, Math.round(((key.usedTokens || 0) / key.tokenLimit) * 100))}%)</>
                         ) : (
-                          <span className="text-text-muted font-normal"> (Unlimited)</span>
+                          <span className="text-text-muted font-normal"> (no total cap)</span>
                         )}
                       </span>
                     </div>
@@ -1212,7 +1247,6 @@ export default function APIPageClient({ machineId }) {
                       </span>
                     </div>
 
-                    <span>Created {new Date(key.createdAt).toLocaleDateString()}</span>
                   </div>
 
                   {key.tokenLimit > 0 && (
@@ -1230,11 +1264,13 @@ export default function APIPageClient({ machineId }) {
                     </div>
                   )}
                 </div>
-                <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
+                <div className="flex items-center gap-1.5">
                   <button
+                    type="button"
+                    aria-label={`Edit API key ${key.name}`}
                     onClick={() => handleOpenEditModal(key)}
-                    className="p-1.5 hover:bg-primary/10 rounded text-text-muted hover:text-primary transition-all"
-                    title="Edit Key & Permissions"
+                    title="Edit key"
+                    className="flex size-8 items-center justify-center rounded-full text-text-muted opacity-100 transition-all hover:bg-black/5 hover:text-primary sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 dark:hover:bg-white/5"
                   >
                     <span className="material-symbols-outlined text-[18px]">edit</span>
                   </button>
@@ -1258,12 +1294,19 @@ export default function APIPageClient({ machineId }) {
                     title={key.isActive ? "Pause key" : "Resume key"}
                   />
                   <button
+                    type="button"
+                    aria-label={`Delete API key ${key.name}`}
                     onClick={() => handleDeleteKey(key.id)}
-                    className="p-1.5 hover:bg-red-500/10 rounded text-red-500 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-all"
-                    title="Delete key"
+                    className="flex size-8 items-center justify-center rounded-full text-red-500 opacity-100 transition-all hover:bg-red-500/10 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
                   >
                     <span className="material-symbols-outlined text-[18px]">delete</span>
                   </button>
+                </div>
+                <div className="col-span-2 flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                  <span className="text-xs text-text-muted">
+                    Created {new Date(key.createdAt).toLocaleDateString()}
+                  </span>
+                  <KeyLimitMeter status={key.limitStatus} />
                 </div>
               </div>
             ))}
@@ -1276,33 +1319,33 @@ export default function APIPageClient({ machineId }) {
         isOpen={showAddModal}
         size="lg"
         title="Create API Key"
-        onClose={() => {
-          setShowAddModal(false);
-          setNewKeyName("");
-          setNewKeyTokenLimit("");
-          setNewKeyModelMode("all");
-          setNewKeyAllowedModels([]);
-        }}
+        onClose={closeAddModal}
       >
         <div className="flex flex-col gap-4">
           <Input
             label="Key Name"
+            maxLength={API_KEY_NAME_MAX_LENGTH}
+            required
             value={newKeyName}
             onChange={(e) => setNewKeyName(e.target.value)}
             placeholder="e.g. Production Key, Alice, Dev Agent"
           />
 
           <div>
-            <label className="text-xs text-text-muted mb-1 block font-medium">Token Limit (Quota)</label>
+            <label htmlFor="new-key-quota" className="text-xs text-text-muted block font-medium">Total token quota</label>
             <Input
               type="number"
+              id="new-key-quota"
+              name="tokenLimit"
+              inputMode="numeric"
+              step="1"
               value={newKeyTokenLimit}
-              onChange={(e) => setNewKeyTokenLimit(e.target.value)}
+              onChange={(e) => { setNewKeyTokenLimit(e.target.value); setCreateError(""); }}
               placeholder="Leave empty or 0 for unlimited tokens"
               min="0"
             />
             <p className="text-[11px] text-text-muted mt-1">
-              Maximum total tokens this key can consume. Once reached, requests will return 429.
+              Independent of the usage limit below. A reset clears only this total counter.
             </p>
           </div>
 
@@ -1449,21 +1492,15 @@ export default function APIPageClient({ machineId }) {
             )}
           </div>
 
-          <div className="flex gap-2 pt-2 border-t border-border">
+          <div className="border-t border-black/5 pt-4 dark:border-white/10">
+            <KeyLimitFields idPrefix="new-key" value={newKeyLimits} onChange={(v) => { setNewKeyLimits(v); setCreateError(""); }} />
+          </div>
+          {createError && <p role="alert" className="text-xs text-red-500">{createError}</p>}
+          <div className="flex gap-2">
             <Button onClick={handleCreateKey} fullWidth disabled={!newKeyName.trim()}>
               Create
             </Button>
-            <Button
-              onClick={() => {
-                setShowAddModal(false);
-                setNewKeyName("");
-                setNewKeyTokenLimit("");
-                setNewKeyModelMode("all");
-                setNewKeyAllowedModels([]);
-              }}
-              variant="ghost"
-              fullWidth
-            >
+            <Button onClick={closeAddModal} variant="ghost" fullWidth>
               Cancel
             </Button>
           </div>
@@ -1480,6 +1517,8 @@ export default function APIPageClient({ machineId }) {
         <div className="flex flex-col gap-4">
           <Input
             label="Key Name"
+            maxLength={API_KEY_NAME_MAX_LENGTH}
+            required
             value={editKeyName}
             onChange={(e) => setEditKeyName(e.target.value)}
             placeholder="Key Name"
@@ -1487,7 +1526,7 @@ export default function APIPageClient({ machineId }) {
 
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="text-xs text-text-muted block font-medium">Token Limit (Quota)</label>
+              <label htmlFor="edit-key-quota" className="text-xs text-text-muted block font-medium">Total token quota</label>
               <div className="flex items-center gap-2">
                 <span className="text-xs text-text-muted">
                   Used: <strong className="text-text-main font-semibold">{editKeyUsedTokens.toLocaleString()}</strong> tokens
@@ -1505,13 +1544,17 @@ export default function APIPageClient({ machineId }) {
             </div>
             <Input
               type="number"
+              id="edit-key-quota"
+              name="tokenLimit"
+              inputMode="numeric"
+              step="1"
               value={editKeyTokenLimit}
-              onChange={(e) => setEditKeyTokenLimit(e.target.value)}
+              onChange={(e) => { setEditKeyTokenLimit(e.target.value); setEditError(""); }}
               placeholder="0 or empty for unlimited"
               min="0"
             />
             <p className="text-[11px] text-text-muted mt-1">
-              Maximum total tokens this key can consume. Once reached, requests will return 429.
+              Independent of the usage limit below. A reset clears only this total counter.
             </p>
           </div>
 
@@ -1658,6 +1701,23 @@ export default function APIPageClient({ machineId }) {
             )}
           </div>
 
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="key-note" className="text-sm font-medium text-text-main">Note</label>
+            <textarea
+              id="key-note"
+              rows={3}
+              value={editNote}
+              onChange={(e) => setEditNote(e.target.value)}
+              placeholder="What is this key used for?"
+              maxLength={API_KEY_NOTE_MAX_LENGTH}
+              className="w-full resize-y rounded-[14px] lg-inset px-3.5 py-2.5 text-sm text-text-main placeholder-text-muted/70 focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500/40 transition-all duration-200 ease-out"
+            />
+            <p className="text-xs text-text-muted">{editNote.length}/{API_KEY_NOTE_MAX_LENGTH}</p>
+          </div>
+          <div className="border-t border-black/5 pt-4 dark:border-white/10">
+            <KeyLimitFields idPrefix="edit-key" value={editLimits} onChange={(v) => { setEditLimits(v); setEditError(""); }} />
+          </div>
+          {editError && <p role="alert" className="text-xs text-red-500">{editError}</p>}
           <div className="flex gap-2 pt-2 border-t border-border">
             <Button onClick={handleUpdateKey} fullWidth disabled={savingEdit || !editKeyName.trim()}>
               {savingEdit ? "Saving..." : "Save Changes"}
@@ -1743,7 +1803,7 @@ export default function APIPageClient({ machineId }) {
             <p className="text-sm text-yellow-800 dark:text-yellow-200 mb-2 font-medium">
               Save this key now!
             </p>
-            <p className="text-sm text-yellow-700 dark:text-yellow-300">
+            <p className="text-sm text-yellow-600 dark:text-yellow-300">
               Store this key securely. You can view or copy it later from the API Keys list.
             </p>
           </div>
@@ -1814,7 +1874,7 @@ export default function APIPageClient({ machineId }) {
       {/* Disable Cloudflare Tunnel Modal */}
       <Modal
         isOpen={showDisableTunnelModal}
-        title="Disable Tunnel"
+        title="Disable Tunnel" aria-label="Disable tunnel"
         onClose={() => !tunnelLoading && setShowDisableTunnelModal(false)}
       >
         <div className="flex flex-col gap-4">
@@ -1899,7 +1959,7 @@ export default function APIPageClient({ machineId }) {
       {/* Disable Tailscale Modal */}
       <Modal
         isOpen={showDisableTsModal}
-        title="Disable Tailscale"
+        title="Disable Tailscale" aria-label="Disable Tailscale"
         onClose={() => !tsLoading && setShowDisableTsModal(false)}
       >
         <div className="flex flex-col gap-4">

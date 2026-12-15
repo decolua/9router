@@ -1,7 +1,9 @@
 // Public API barrel — all DB functions
 import { getAdapter } from "./driver.js";
 import { stringifyJson, parseJson } from "./helpers/jsonCol.js";
-import { keyAccessFromColumns, keyAccessToColumns, resolveKeyAccessInput } from "@/shared/utils/keyAccess.js";
+import { apiKeyFromRow } from "./repos/apiKeysRepo.js";
+import { validateKeyLimitInput } from "@/shared/utils/keyLimits.js";
+import { keyAccessToColumns, resolveKeyAccessInput } from "@/shared/utils/keyAccess.js";
 
 // Settings
 export {
@@ -30,7 +32,7 @@ export {
 
 // API keys
 export {
-  getApiKeys, getApiKeyById, getApiKeyByKey, createApiKey, updateApiKey, deleteApiKey, validateApiKey, incrementKeyTokens,
+  getApiKeys, getApiKeyById, getApiKeyByKey, createApiKey, updateApiKey, deleteApiKey, validateApiKey, incrementKeyTokens, getApiKeyPeriodUsage,
 } from "./repos/apiKeysRepo.js";
 
 // Combos
@@ -78,7 +80,7 @@ export async function exportDb() {
     providerConnections: db.all(`SELECT * FROM providerConnections`).map((r) => ({ ...parseJson(r.data, {}), id: r.id, provider: r.provider, authType: r.authType, name: r.name, email: r.email, priority: r.priority, isActive: r.isActive === 1, createdAt: r.createdAt, updatedAt: r.updatedAt })),
     providerNodes: db.all(`SELECT * FROM providerNodes`).map((r) => ({ ...parseJson(r.data, {}), id: r.id, type: r.type, name: r.name, createdAt: r.createdAt, updatedAt: r.updatedAt })),
     proxyPools: db.all(`SELECT * FROM proxyPools`).map((r) => ({ ...parseJson(r.data, {}), id: r.id, isActive: r.isActive === 1, testStatus: r.testStatus, createdAt: r.createdAt, updatedAt: r.updatedAt })),
-    apiKeys: db.all(`SELECT * FROM apiKeys`).map((r) => ({ id: r.id, key: r.key, name: r.name, machineId: r.machineId, isActive: r.isActive === 1, tokenLimit: r.tokenLimit || 0, usedTokens: r.usedTokens || 0, createdAt: r.createdAt, updatedAt: r.updatedAt, access: keyAccessFromColumns(r.accessRestricted, r.accessAllow) })),
+    apiKeys: db.all(`SELECT * FROM apiKeys`).map(apiKeyFromRow),
     combos: db.all(`SELECT * FROM combos`).map((r) => ({ id: r.id, name: r.name, kind: r.kind, models: parseJson(r.models, []), createdAt: r.createdAt, updatedAt: r.updatedAt })),
     modelAliases: {},
     customModels: [],
@@ -141,11 +143,20 @@ export async function importDb(payload) {
       // unrestricted, exactly as before; a malformed `access` is refused.
       const checked = resolveKeyAccessInput(k);
       if (!checked.ok) throw new Error(`apiKeys ${k.id}: ${checked.error}`);
+      const limits = validateKeyLimitInput(k);
+      if (!limits.ok) throw new Error(`apiKeys ${k.id}: ${limits.error}`);
+      for (const field of ["tokenLimit", "usedTokens"]) {
+        if (k[field] != null && (!Number.isSafeInteger(k[field]) || k[field] < 0)) {
+          throw new Error(`apiKeys ${k.id}: invalid ${field}`);
+        }
+      }
+      const { limit, expiresAt } = limits.value;
       const access = checked.value;
       const cols = keyAccessToColumns(access);
       db.run(
-        `INSERT OR REPLACE INTO apiKeys(id, key, name, machineId, isActive, tokenLimit, usedTokens, createdAt, updatedAt, accessRestricted, accessAllow) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [k.id, k.key, k.name || null, k.machineId || null, k.isActive === false ? 0 : 1, k.tokenLimit || 0, k.usedTokens || 0, k.createdAt || new Date().toISOString(), k.updatedAt || new Date().toISOString(), cols.accessRestricted, cols.accessAllow]
+        `INSERT OR REPLACE INTO apiKeys(id, key, name, machineId, isActive, tokenLimit, usedTokens, createdAt, updatedAt, accessRestricted, accessAllow, note, limitType, limitValue, limitReset, expiresAt) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [k.id, k.key, k.name || null, k.machineId || null, k.isActive === false ? 0 : 1, k.tokenLimit || 0, k.usedTokens || 0, k.createdAt || new Date().toISOString(), k.updatedAt || new Date().toISOString(), cols.accessRestricted, cols.accessAllow,
+          k.note || null, limit?.type ?? null, limit?.value ?? null, limit?.reset ?? null, expiresAt || null]
       );
     }
     for (const c of payload.combos || []) {

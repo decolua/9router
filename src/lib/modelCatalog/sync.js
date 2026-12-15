@@ -1,4 +1,4 @@
-// Daily refresh of model capabilities from models.dev.
+// Daily refresh of model capabilities and list prices from models.dev.
 //
 // Downloads the catalog, keeps only what differs from the hand-written tables,
 // and writes it next to the database. Failures are swallowed on purpose: a
@@ -77,6 +77,25 @@ function slim(catalog) {
   return out;
 }
 
+// models.dev cost (USD per 1M tokens) -> our pricing shape. A "context" tier
+// (e.g. Claude Haiku 5.5 above 100K prompt tokens) becomes long_context.
+export function toPricing(cost) {
+  if (!cost || typeof cost !== "object") return null;
+  const { input, output } = cost;
+  if (!(Number.isFinite(input) && Number.isFinite(output))) return null;
+  const rates = (c) => {
+    const r = { input: c.input, output: c.output, reasoning: c.reasoning ?? c.output };
+    if (Number.isFinite(c.cache_read)) r.cached = c.cache_read;
+    if (Number.isFinite(c.cache_write)) r.cache_creation = c.cache_write;
+    return r;
+  };
+  const pricing = rates(cost);
+  const tier = (cost.tiers || []).find((t) => t?.tier?.type === "context" && Number.isFinite(t.tier.size)
+    && Number.isFinite(t.input) && Number.isFinite(t.output));
+  if (tier) pricing.long_context = { threshold: tier.tier.size, ...rates(tier) };
+  return pricing;
+}
+
 export function build(catalog, entries) {
   // Upstream provider id -> the local ids it belongs to, taken from the registry
   // snapshot so a gateway listed upstream under another name is still filed
@@ -95,12 +114,17 @@ export function build(catalog, entries) {
   // Index once: the raw upstream record per provider+model for limits, and the
   // modalities each gateway declares for it.
   const byProvider = {};
+  const providers = {};
+  const registryIds = new Set(entries.map(({ provider }) => provider));
   // Modalities are recorded per gateway upstream and gateways disagree about the
   // same weights — some do not proxy images at all — so the key is provider +
   // model. Keying by model id alone let short ids collide across vendors: "auto",
   // "free" and "efficient" are router modes in one catalog and model names in
   // another, so a router mode inherited a stranger's vision.
   const models = {};
+  // Prices are the gateway's own list price, so like limits they are keyed by
+  // provider + model, filed under every local id the upstream provider backs.
+  const prices = {};
   for (const [providerId, provider] of Object.entries(catalog)) {
     const locals = localIds.get(providerId) || [providerId];
     const modelsById = {};
@@ -108,11 +132,26 @@ export function build(catalog, entries) {
     for (const [modelId, model] of Object.entries(provider?.models || {})) {
       const id = baseId(modelId);
       modelsById[id] = model;
+      // A custom gateway can use this catalog ID as its public prefix even
+      // though it has no built-in registry entry to compute a delta against.
+      if (!registryIds.has(providerId)) {
+        const { context, output } = model?.limit || {};
+        const limits = {
+          ...(Number.isFinite(context) && context > 0 ? { contextWindow: context } : {}),
+          ...(Number.isFinite(output) && output > 0 ? { maxOutput: output } : {}),
+        };
+        if (Object.keys(limits).length) (providers[providerId] ||= {})[modelId] = limits;
+      }
       // One entry per provider+model: several upstream ids can normalize to the
       // same model (claude-opus-4-thinking:1024, :8192, :32768 …) and must not
       // stack their modalities.
       if (seen.has(id)) continue;
       seen.add(id);
+      const pricing = toPricing(model?.cost);
+      if (pricing) {
+        for (const local of locals) prices[`${local}:${id}`] = pricing;
+        if (!locals.includes(providerId)) prices[`${providerId}:${id}`] = pricing;
+      }
       const declared = {};
       for (const input of model?.modalities?.input || []) {
         const key = MODALITY_BY_INPUT[input];
@@ -132,7 +171,6 @@ export function build(catalog, entries) {
 
   // Limits belong to the gateway — each truncates differently — so only the
   // matching provider's own numbers are used, keyed by provider + model.
-  const providers = {};
   for (const { provider, model, contextLength, current } of entries) {
     const alias = PROVIDER_ALIASES[provider];
     const upstream = catalog[provider] ? provider : (alias && catalog[alias] ? alias : null);
@@ -152,7 +190,22 @@ export function build(catalog, entries) {
     if (Object.keys(delta).length) (providers[provider] || (providers[provider] = {}))[model] = delta;
   }
 
-  return { models, providers };
+  // MiniMax can advertise models before the registry lists them. Their limits
+  // must come from MiniMax itself: another provider publishing the same id
+  // must not lend its numbers.
+  const registeredMiniMax = new Set(
+    entries.filter(({ provider }) => provider === "minimax").map(({ model }) => baseId(model)),
+  );
+  for (const [id, entry] of Object.entries(byProvider.minimax || {})) {
+    if (registeredMiniMax.has(id)) continue;
+    const { context, output } = entry?.limit || {};
+    const limits = {};
+    if (Number.isFinite(context) && context > 0) limits.contextWindow = context;
+    if (Number.isFinite(output) && output > 0) limits.maxOutput = output;
+    if (Object.keys(limits).length) (providers.minimax || (providers.minimax = {}))[id] = limits;
+  }
+
+  return { models, providers, prices };
 }
 
 // Snapshot every registered model with the capabilities the hand-written tables
@@ -204,8 +257,8 @@ export async function syncModelCatalog() {
       const catalog = await response.json();
       const etag = response.headers.get("etag") || null;
       const entries = await collectEntries();
-      const { models, providers } = build(catalog, entries);
-      const serialized = JSON.stringify({ v: CATALOG_VERSION, etag, syncedAt: Date.now(), models, providers });
+      const { models, providers, prices } = build(catalog, entries);
+      const serialized = JSON.stringify({ v: CATALOG_VERSION, etag, syncedAt: Date.now(), models, providers, prices });
 
       writeAtomic(CATALOG_FILE, serialized);
       writeAtomic(CATALOG_RAW_FILE, JSON.stringify(slim(catalog)));

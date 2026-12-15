@@ -16,9 +16,7 @@
 //   - the persisted custom transport is resolved by the app layer (stt.js)
 //     and reaches engine dispatch end-to-end (handleStt → WS, not REST).
 //
-// NOT pinned (unstated or implementation-only): goAway/reconnect semantics,
-// timeout clamp ceilings, specific status codes, byte-exact WS URLs (only
-// wss:// + bidiGenerateContent + model-id substrings), exact frame JSON paths.
+// Timeout clamp ceilings and specific provider error codes are implementation details.
 import { describe, it, expect, afterEach, vi, beforeEach } from "vitest";
 import fs from "node:fs";
 import os from "node:os";
@@ -40,7 +38,7 @@ const CRED = { apiKey: "AIza-TEST" };
 const LIVE_ID = "probe-live-capability-1";
 
 function mkFile() {
-  return new File([new Uint8Array([1, 2, 3, 4])], "a.wav", { type: "audio/wav" });
+  return new File([new Uint8Array([1, 2, 3, 4])], "a.pcm", { type: "audio/pcm;rate=16000" });
 }
 
 function mkFormData(extra = {}) {
@@ -123,7 +121,7 @@ function stubFetch(handler = () => { throw new Error("REST must not be used for 
 
 // Server drives a completed session: setup ack → transcription deltas → turn done.
 function serverScript(instance, texts) {
-  instance.emit({ serverContent: { setupComplete: true } });
+  instance.emit({ setupComplete: {} });
   for (const t of texts) instance.emit({ serverContent: { inputTranscription: { text: t } } });
   instance.emit({ serverContent: { turnComplete: true } });
 }
@@ -175,9 +173,10 @@ describe("Live transport dispatch via caller marker", () => {
     // Registry-marker dispatch: the live entry's transport field alone — no
     // caller transport param — routes to the WS path; id derived from the
     // registry, never a literal.
-    const regId = (PROVIDER_MODELS.gemini || []).find(
-      (m) => m && m.kind === "stt" && m.transport === "gemini-live",
-    )?.id;
+    const regId = "gemini-3.5-transcribe-live";
+    expect(PROVIDER_MODELS.gemini).toContainEqual(expect.objectContaining({
+      id: regId, kind: "stt", transport: "gemini-live",
+    }));
     FakeWS.instances.length = 0;
     stubWs();
     const regFetchCalls = stubFetch();
@@ -191,6 +190,13 @@ describe("Live transport dispatch via caller marker", () => {
     await vi.waitFor(() => expect(FakeWS.instances.length).toBe(1));
     const regWs = FakeWS.instances[0];
     await vi.waitFor(() => expect(regWs.sent.length).toBeGreaterThanOrEqual(1));
+    expect(regWs.sent[0]).toEqual({
+      setup: {
+        model: `models/${regId}`,
+        generationConfig: { responseModalities: ["TEXT"] },
+        inputAudioTranscription: {},
+      },
+    });
     serverScript(regWs, ["reg ", "live"]);
     const regResult = await regPending;
     expect(regResult.success).toBe(true);
@@ -202,6 +208,8 @@ describe("Live transport dispatch via caller marker", () => {
     const { pending, ws, fetchCalls } = await liveSession();
     const setup = ws.sent[0];
     expect(setup.setup).toBeTruthy();
+    expect(setup.setup.inputAudioTranscription).toEqual({});
+    expect(setup.setup.generationConfig).toEqual({ responseModalities: ["AUDIO"] });
     expect(JSON.stringify(setup.setup)).toContain(LIVE_ID);
     expect(setup.realtimeInput).toBeUndefined();
 
@@ -212,15 +220,15 @@ describe("Live transport dispatch via caller marker", () => {
 
     const audioIdx = ws.sent.findIndex((f) => f.realtimeInput);
     expect(audioIdx).toBeGreaterThanOrEqual(1);
-    const media = ws.sent[audioIdx].realtimeInput.mediaChunks;
-    expect(Array.isArray(media)).toBe(true);
-    expect(typeof media[0].data).toBe("string");
-    expect(media[0].data.length).toBeGreaterThan(0);
-    expect(Buffer.from(media[0].data, "base64").length).toBeGreaterThan(0);
+    const media = ws.sent[audioIdx].realtimeInput.audio;
+    expect(media.mimeType).toBe("audio/pcm;rate=16000");
+    expect(Buffer.from(media.data, "base64")).toEqual(Buffer.from([1, 2, 3, 4]));
+    expect(ws.sent.at(-1)).toEqual({ realtimeInput: { audioStreamEnd: true } });
 
-    expect(ws.url).toContain("wss://");
-    expect(ws.url).toContain("bidiGenerateContent");
-    expect(ws.url).toContain(LIVE_ID);
+    const url = new URL(ws.url);
+    expect(url.origin).toBe("wss://generativelanguage.googleapis.com");
+    expect(url.pathname).toBe("/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent");
+    expect(url.searchParams.get("key")).toBe(CRED.apiKey);
 
     // REST contrast (folded from T2): an ordinary gemini model still transcribes
     // over REST generateContent — the live path is opt-in, never the default.
@@ -482,14 +490,14 @@ describe("Lifecycle gates", () => {
     const audioFrames = ws.sent.filter((f) => f.realtimeInput);
     expect(audioFrames).toHaveLength(0);
     // clean up: let the pending promise settle so afterEach unstub works cleanly
-    ws.emit({ serverContent: { setupComplete: true } });
+    ws.emit({ setupComplete: {} });
     ws.emit({ serverContent: { turnComplete: true } });
     await pending;
   });
 
   it("T17: tiny turn_timeout_ms with setup-complete but no turn-complete errors out", async () => {
     const { pending, ws } = await liveSession({ formData: mkFormData({ turn_timeout_ms: "5" }) });
-    ws.emit({ serverContent: { setupComplete: true } });
+    ws.emit({ setupComplete: {} });
     // deliberately do NOT emit turnComplete
     const result = await pending;
     expect(result.success).toBe(false);
@@ -508,7 +516,7 @@ describe("Lifecycle gates", () => {
 
   it("T19: whitespace-only transcription frames are not appended to the transcript", async () => {
     const { pending, ws } = await liveSession();
-    ws.emit({ serverContent: { setupComplete: true } });
+    ws.emit({ setupComplete: {} });
     // a padding-only frame must contribute nothing to the transcript
     ws.emit({ serverContent: { inputTranscription: { text: "   " } } });
     ws.emit({ serverContent: { inputTranscription: { text: "done" } } });
@@ -520,7 +528,7 @@ describe("Lifecycle gates", () => {
 
   it("T20: a run that receives only whitespace frames errors instead of returning a blank transcript", async () => {
     const { pending, ws } = await liveSession();
-    ws.emit({ serverContent: { setupComplete: true } });
+    ws.emit({ setupComplete: {} });
     ws.emit({ serverContent: { inputTranscription: { text: "   " } } });
     // server closes before any real transcript arrived: a partial success would
     // hand the client a whitespace-only transcript

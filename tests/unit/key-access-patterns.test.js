@@ -45,7 +45,7 @@ vi.mock("@/sse/services/model.js", () => ({
 const keyAccess = await import("../../src/sse/services/keyAccess.js");
 const { checkApiKeyQuota } = await import("../../src/sse/services/auth.js");
 
-const ctx = (allow) => ({ keyId: "k1", keyName: "test-key", allow, _sets: null });
+const ctx = (allow) => ({ keyId: "k1", keyName: "test-key", restricted: true, allow, _sets: null });
 
 describe("keyAccess wildcard + deny patterns", () => {
   it("provider wildcard allows that provider's models (alias or id form)", async () => {
