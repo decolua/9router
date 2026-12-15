@@ -12,6 +12,23 @@ const STORAGE_KEYS = {
   draft: "basic-chat.draft",
 };
 
+// Generated images arrive as markdown data URLs (e.g. from the Meta AI WhatsApp
+// provider); split them out so they render as actual <img> elements instead of
+// raw base64 text.
+function splitContentImages(content) {
+  const str = String(content || "");
+  const parts = [];
+  const re = /!\[[^\]]*\]\(data:image\/[a-zA-Z0-9.+-]+;base64,[A-Za-z0-9+/=]+\)/g;
+  let last = 0, m;
+  while ((m = re.exec(str)) !== null) {
+    if (m.index > last) parts.push({ type: "text", value: str.slice(last, m.index) });
+    parts.push({ type: "image", value: m[0].slice(m[0].indexOf("(data:") + 1, m[0].length - 1) });
+    last = m.index + m[0].length;
+  }
+  if (last < str.length) parts.push({ type: "text", value: str.slice(last) });
+  return parts.length ? parts : [{ type: "text", value: str }];
+}
+
 function createId() {
   if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
   return `chat_${Date.now()}_${Math.random().toString(16).slice(2)}`;
@@ -898,7 +915,18 @@ export default function BasicChatPageClient() {
                       ) : null}
 
                       <div className="whitespace-pre-wrap break-words text-[15px] leading-7">
-                        {content}
+                        {splitContentImages(content).map((part, i) =>
+                          part.type === "image" ? (
+                            <img
+                              key={i}
+                              src={part.value}
+                              alt="Generated image"
+                              className="mt-2 max-h-[440px] w-auto rounded-[18px] border border-border-subtle"
+                            />
+                          ) : (
+                            <span key={i}>{part.value}</span>
+                          ),
+                        )}
                         {isAssistant && isStreaming && !streamingText ? <span className="inline-block animate-pulse">▋</span> : null}
                       </div>
                     </div>

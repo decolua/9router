@@ -12,6 +12,7 @@ import blackForestLabs from "./blackForestLabs.js";
 import runwayml from "./runwayml.js";
 import cloudflareAi from "./cloudflareAi.js";
 import antigravity from "./antigravity.js";
+import wameta from "./wameta.js";
 
 const ADAPTERS = {
   openai: createOpenAIAdapter("openai"),
@@ -32,6 +33,7 @@ const ADAPTERS = {
   "bfl": blackForestLabs,
   runwayml,
   "cf": cloudflareAi,
+  wameta,
 };
 
 export function getImageAdapter(provider) {

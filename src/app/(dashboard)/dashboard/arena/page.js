@@ -23,6 +23,23 @@ function splitModel(value) {
   return { provider: ALIAS_TO_PROVIDER_ID[prefix] || prefix, model: str.slice(firstSlash + 1) };
 }
 
+// Generated images arrive as markdown data URLs (e.g. from the Meta AI WhatsApp
+// provider); split them out so they render as actual <img> elements instead of
+// raw base64 text.
+function splitContentImages(content) {
+  const str = String(content || "");
+  const parts = [];
+  const re = /!\[[^\]]*\]\(data:image\/[a-zA-Z0-9.+-]+;base64,[A-Za-z0-9+/=]+\)/g;
+  let last = 0, m;
+  while ((m = re.exec(str)) !== null) {
+    if (m.index > last) parts.push({ type: "text", value: str.slice(last, m.index) });
+    parts.push({ type: "image", value: m[0].slice(m[0].indexOf("(data:") + 1, m[0].length - 1) });
+    last = m.index + m[0].length;
+  }
+  if (last < str.length) parts.push({ type: "text", value: str.slice(last) });
+  return parts.length ? parts : [{ type: "text", value: str }];
+}
+
 function estimateCost(modelName, usage, studioTargets) {
   const { provider, model } = splitModel(studioTargets?.[modelName] || modelName);
   const pricing = getPricingForModel(provider, model);
@@ -577,9 +594,20 @@ function ArenaContent() {
                         </div>
                       ) : (
                         <div className="flex flex-col gap-2 min-w-0 h-full">
-                          <pre className="text-sm font-mono whitespace-pre-wrap flex-1 break-words min-w-0">
-                            {result.content}
-                          </pre>
+                          {splitContentImages(result.content).map((part, i) =>
+                            part.type === "image" ? (
+                              <img
+                                key={i}
+                                src={part.value}
+                                alt="Generated image"
+                                className="max-h-[440px] w-auto self-start rounded-lg border border-border-subtle"
+                              />
+                            ) : (
+                              <pre key={i} className="text-sm font-mono whitespace-pre-wrap break-words min-w-0">
+                                {part.value}
+                              </pre>
+                            ),
+                          )}
                           {result.thinking && (
                             <details className="min-w-0">
                               <summary className="cursor-pointer text-[11px] text-text-muted hover:text-primary">

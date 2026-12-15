@@ -23,7 +23,7 @@ export default {
     },
   },
   models: [
-    { id: "chat", name: "Meta AI Chat (WhatsApp)", contextLength: 16000 },
+    { id: "auto", name: "Meta AI Chat (WhatsApp)", contextLength: 16000 },
   ],
   passthroughModels: false,
 };
