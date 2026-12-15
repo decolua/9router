@@ -206,7 +206,9 @@ describe("glm executor + usage (dual-auth credentials)", () => {
       { accessToken: PLAN_KEY, refreshToken: null },
       console,
     );
-    expect(result).toBeNull();
+    // false = nothing to refresh (#6120): refreshWithRetry must not retry a
+    // provider with no refresh grant. Semantics unchanged from the old null.
+    expect(result).toBe(false);
   });
 
   it("fetches quota with the OAuth-minted key stored on accessToken", async () => {
