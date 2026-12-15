@@ -9,7 +9,7 @@ import ModelTierBadge from "./ModelTierBadge";
 import { Spinner } from "./Loading";
 import { useModelCaps } from "@/shared/hooks/useModelCaps";
 import { getModelsByProviderId, getModelKind } from "@/shared/constants/models";
-import { OAUTH_PROVIDERS, APIKEY_PROVIDERS, FREE_PROVIDERS, WEB_COOKIE_PROVIDERS, AI_PROVIDERS, isOpenAICompatibleProvider, isAnthropicCompatibleProvider, getProviderAlias } from "@/shared/constants/providers";
+import { OAUTH_PROVIDERS, DEVICE_PROVIDERS, APIKEY_PROVIDERS, FREE_PROVIDERS, WEB_COOKIE_PROVIDERS, AI_PROVIDERS, isOpenAICompatibleProvider, isAnthropicCompatibleProvider, getProviderAlias } from "@/shared/constants/providers";
 import { buildStudioTargetIndex } from "@/shared/utils/studioModelVisibility";
 import { fetchSuggestedModels } from "@/shared/utils/providerModelsFetcher";
 import { resolveProviderName, findOwningGroupId, humanizeCompatId } from "@/shared/utils/providerDisplay";
@@ -108,6 +108,7 @@ function getServiceKinds(providerId, isCustom) {
 // Provider order: OAuth first, then free/no-auth, then API Key (matches dashboard/providers)
 const PROVIDER_ORDER = [
   ...Object.keys(OAUTH_PROVIDERS),
+  ...Object.keys(DEVICE_PROVIDERS),
   ...Object.keys(FREE_PROVIDERS),
   ...Object.keys(APIKEY_PROVIDERS),
 ];
@@ -372,7 +373,7 @@ export default function ModelSelectModal({
     if (isOpen) fetchStudioModels();
   }, [isOpen]);
 
-  const allProviders = useMemo(() => ({ ...OAUTH_PROVIDERS, ...FREE_PROVIDERS, ...APIKEY_PROVIDERS }), []);
+  const allProviders = useMemo(() => ({ ...OAUTH_PROVIDERS, ...DEVICE_PROVIDERS, ...FREE_PROVIDERS, ...APIKEY_PROVIDERS }), []);
 
   // Group models by provider with priority order
   // Component scope, not inside the memo below: the count is printed in the group

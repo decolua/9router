@@ -14,7 +14,7 @@ import ProviderIcon from "@/shared/components/ProviderIcon";
 import PageShell from "@/shared/components/PageShell";
 import { getProviderIconSrc } from "@/shared/utils/providerIcon";
 import { getCustomLogo } from "@/shared/utils/providerLogo";
-import { OAUTH_PROVIDERS, APIKEY_PROVIDERS } from "@/shared/constants/config";
+import { OAUTH_PROVIDERS, APIKEY_PROVIDERS, DEVICE_PROVIDERS } from "@/shared/constants/config";
 import {
   FREE_PROVIDERS,
   UNAUTH_PROVIDERS,
@@ -380,6 +380,15 @@ export default function ProvidersPage() {
       matchSearch(info.name) &&
       matchStatus(getProviderStats(key, dualAuthTypes(info, key)), info.noAuth),
   );
+  // Device-pairing providers (own shelf below OAuth): the connection row uses
+  // authType "oauth", so the stats filter matches that.
+  const deviceEntries = Object.entries(DEVICE_PROVIDERS).filter(
+    ([key, info]) =>
+      !info.hidden &&
+      (info.serviceKinds ?? ["llm"]).includes("llm") &&
+      matchSearch(info.name) &&
+      matchStatus(getProviderStats(key, ["oauth"]), info.noAuth),
+  );
   const webCookieEntries = Object.entries(WEB_COOKIE_PROVIDERS)
     .filter(
       ([key, info]) =>
@@ -421,6 +430,7 @@ export default function ProvidersPage() {
 
   const hasAnyResult =
     oauthEntries.length > 0 ||
+    deviceEntries.length > 0 ||
     unauthEntries.length > 0 ||
     webCookieEntries.length > 0 ||
     apikeyEntries.length > 0 ||
@@ -590,6 +600,29 @@ export default function ProvidersPage() {
               />
             );
           })}
+        </div>
+      </div>
+      )}
+
+      {/* Device Pairing Providers (below OAuth) */}
+      {deviceEntries.length > 0 && (
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-3 border-b-2 border-black pb-3 sm:flex-row sm:items-center sm:justify-between">
+          <h2 className="text-lg sm:text-xl font-semibold flex items-center gap-2 leading-tight">
+            Device Pairing Providers
+          </h2>
+        </div>
+        <div className="grid grid-cols-1 auto-rows-fr gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+          {deviceEntries.map(([key, info]) => (
+            <ProviderCard
+              key={key}
+              providerId={key}
+              provider={info}
+              stats={getProviderStats(key, ["oauth"])}
+              authType="oauth"
+              onToggle={(active) => handleToggleProvider(key, ["oauth"], active)}
+            />
+          ))}
         </div>
       </div>
       )}

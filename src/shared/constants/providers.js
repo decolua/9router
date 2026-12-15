@@ -79,6 +79,12 @@ export const THINKING_CONFIG = {
 };
 
 export const OAUTH_PROVIDERS = byCategory("oauth");
+
+// Device-pairing providers (own shelf below OAuth): the credential is a paired
+// device session (e.g. a WhatsApp account linked for Meta AI), managed through
+// a dedicated pairing flow rather than OAuth tokens or API keys.
+export const DEVICE_PROVIDERS = byCategory("device");
+
 export const APIKEY_PROVIDERS = byCategory("apikey");
 
 // Web Cookie Providers (use browser session cookie instead of API key)
@@ -115,7 +121,7 @@ export function isCustomEmbeddingProvider(providerId) {
 }
 
 // All providers (combined)
-export const AI_PROVIDERS = { ...FREE_PROVIDERS, ...OAUTH_PROVIDERS, ...APIKEY_PROVIDERS, ...WEB_COOKIE_PROVIDERS };
+export const AI_PROVIDERS = { ...FREE_PROVIDERS, ...OAUTH_PROVIDERS, ...DEVICE_PROVIDERS, ...APIKEY_PROVIDERS, ...WEB_COOKIE_PROVIDERS };
 
 // Auth methods
 export const AUTH_METHODS = {

@@ -11,7 +11,7 @@ export default {
   uiAlias: "wameta",
   priority: 60,
   hasFree: true,
-  category: "oauth",
+  category: "device",
   display: {
     name: "Meta AI (WhatsApp)",
     icon: "chat",

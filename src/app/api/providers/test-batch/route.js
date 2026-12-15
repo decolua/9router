@@ -5,6 +5,7 @@ export const dynamic = "force-dynamic";
 import {
   FREE_PROVIDERS,
   OAUTH_PROVIDERS,
+  DEVICE_PROVIDERS,
   APIKEY_PROVIDERS,
   OPENAI_COMPATIBLE_PREFIX,
   ANTHROPIC_COMPATIBLE_PREFIX,
@@ -25,6 +26,7 @@ function getAuthGroup(providerId, connection = null) {
   // Fallback to constants
   if (FREE_PROVIDERS[providerId]) return "free";
   if (OAUTH_PROVIDERS[providerId]) return "oauth";
+  if (DEVICE_PROVIDERS[providerId]) return "oauth";
   if (APIKEY_PROVIDERS[providerId]) return "apikey";
   if (
     typeof providerId === "string" &&
