@@ -138,7 +138,14 @@ export function openaiToClaudeResponse(chunk, state) {
 
   // Handle reasoning (thinking) across vendor shapes - GLM/DeepSeek/Qwen/MiniMax/etc.
   const reasoningContent = extractReasoningText(delta);
-  if (reasoningContent) {
+  // Some OpenAI-chat upstreams (xplabs deepseek-v4.1-flash-1214) stream the tail of reasoning_content after
+  // the first content deltas. Opening a thinking block there splits the answer into text/thinking/text, and
+  // Claude clients that read the last text block (claude -p) lose the start of the answer. Once a text or
+  // tool_use block has started, drop such late reasoning. Only for raw OpenAI-chat upstreams: pivots such as
+  // Codex Responses use the thinking block to keep a preamble apart from the final text.
+  const answerStarted = state.textBlockStarted || state.textBlockClosed || state.toolCalls?.size > 0;
+  const lateReasoning = reasoningContent && answerStarted && state.upstreamFormat === FORMATS.OPENAI;
+  if (reasoningContent && !lateReasoning) {
     stopTextBlock(state, results);
 
     if (!state.thinkingBlockStarted) {
