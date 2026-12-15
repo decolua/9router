@@ -252,13 +252,93 @@ describe("Codex SSE bootstrap buffering", () => {
     expect(body).toContain("server_is_overloaded");
   });
 
-  it("forwards only response.created when the stream ends after the handshake", async () => {
+  // #6031: a 200 stream that ends after only handshake events carries no output; forwarding it
+  // counted as success (IN 0 / OUT 0) and never failed over to the next account.
+  it("fails over when the stream ends after only handshake events", async () => {
     const executor = new CodexExecutor();
-    mockUpstream(sseResponse(created));
+    const base = mockUpstream(sseResponse(created));
 
     const { response } = await executor.execute(ARGS);
 
-    await expect(response.text()).resolves.toBe(created);
+    expect(response.status).toBe(503);
+    expect(base).toHaveBeenCalledTimes(1);
+  });
+
+  it("fails over when the stream ends with no events at all", async () => {
+    const executor = new CodexExecutor();
+    mockUpstream(sseResponse());
+
+    const { response } = await executor.execute(ARGS);
+
+    expect(response.status).toBe(503);
+  });
+
+  it("fails over when the stream ends after only keep-alive comments", async () => {
+    const executor = new CodexExecutor();
+    mockUpstream(sseResponse(": keep-alive\n\n", ": keep-alive\n\n"));
+
+    const { response } = await executor.execute(ARGS);
+
+    expect(response.status).toBe(503);
+  });
+
+  it("fails over on a pre-output terminal error with capacity-like text", async () => {
+    const executor = new CodexExecutor();
+    const capacityFailed = sseFrame("response.failed", {
+      type: "response.failed",
+      response: { error: { message: "Service is temporarily unavailable, please try again later." } },
+    });
+    mockUpstream(sseResponse(created, capacityFailed));
+
+    const { response } = await executor.execute(ARGS);
+
+    expect(response.status).toBe(503);
+  });
+
+  it("fails over on a pre-output terminal error with no code and no message", async () => {
+    const executor = new CodexExecutor();
+    const bareFailed = sseFrame("response.failed", { type: "response.failed", response: {} });
+    mockUpstream(sseResponse(created, bareFailed));
+
+    const { response } = await executor.execute(ARGS);
+
+    expect(response.status).toBe(503);
+  });
+
+  it("fails over on a bare error event with no code and no message", async () => {
+    const executor = new CodexExecutor();
+    const bareError = sseFrame("error", { type: "error" });
+    mockUpstream(sseResponse(created, bareError));
+
+    const { response } = await executor.execute(ARGS);
+
+    expect(response.status).toBe(503);
+  });
+
+  it("keeps a coded bad-request terminal failure in the stream", async () => {
+    const executor = new CodexExecutor();
+    const badRequest = sseFrame("response.failed", {
+      type: "response.failed",
+      response: { error: { type: "invalid_request_error", code: "invalid_value", message: "Invalid input." } },
+    });
+    mockUpstream(sseResponse(created, inProgress, badRequest));
+
+    const { response } = await executor.execute(ARGS);
+    const body = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(body).toContain("invalid_value");
+  });
+
+  it("still forwards a normal stream that ends after output", async () => {
+    const executor = new CodexExecutor();
+    mockUpstream(sseResponse(created, inProgress + outputAdded, completed));
+
+    const { response } = await executor.execute(ARGS);
+    const body = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(body).toContain("response.output_item.added");
   });
 
   it("handles a keepalive and CRLF frames split across network chunks", async () => {
