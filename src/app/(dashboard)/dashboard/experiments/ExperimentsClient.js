@@ -10,6 +10,8 @@ export default function ExperimentsClient() {
   const [pruning, setPruning] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [vbEnabled, setVbEnabled] = useState(false);
+  const [vbPairs, setVbPairs] = useState([]);
   const addNotification = useNotificationStore((state) => state.addNotification);
 
   const loadSettings = useCallback(async () => {
@@ -19,6 +21,8 @@ export default function ExperimentsClient() {
         const data = await res.json();
         setHideError(Boolean(data.hideError));
         setAutoPrune(Boolean(data.autoPruneDeadEnabled));
+        setVbEnabled(Boolean(data.visionBridge?.enabled));
+        setVbPairs(Array.isArray(data.visionBridge?.pairs) ? data.visionBridge.pairs : []);
       }
     } catch (err) {
       console.error("Failed to load settings:", err);
@@ -26,6 +30,47 @@ export default function ExperimentsClient() {
       setLoading(false);
     }
   }, []);
+
+  const saveVisionBridge = async (nextEnabled, nextPairs) => {
+    setSaving(true);
+    try {
+      const res = await fetch("/api/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ visionBridge: { enabled: nextEnabled, pairs: nextPairs } }),
+      });
+      if (!res.ok) throw new Error("Failed to update Vision Bridge");
+      return true;
+    } catch (err) {
+      addNotification({ type: "error", title: "Error", message: err.message || "Save failed." });
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleVbToggle = async (checked) => {
+    setVbEnabled(checked);
+    await saveVisionBridge(checked, vbPairs);
+  };
+
+  const handleVbPairChange = async (index, field, value) => {
+    const next = vbPairs.map((p, i) => (i === index ? { ...p, [field]: value } : p));
+    setVbPairs(next);
+    await saveVisionBridge(vbEnabled, next);
+  };
+
+  const handleVbAddPair = async () => {
+    const next = [...vbPairs, { primary: "", eyes: "" }];
+    setVbPairs(next);
+    await saveVisionBridge(vbEnabled, next);
+  };
+
+  const handleVbRemovePair = async (index) => {
+    const next = vbPairs.filter((_, i) => i !== index);
+    setVbPairs(next);
+    await saveVisionBridge(vbEnabled, next);
+  };
 
   useEffect(() => {
     loadSettings();
@@ -183,6 +228,79 @@ export default function ExperimentsClient() {
                 checked={autoPrune}
                 disabled={loading || saving}
                 onChange={handleToggleAutoPrune}
+              />
+            </div>
+          </div>
+        </Card>
+
+        <Card padding="md" className="flex flex-col gap-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-start">
+            <div className="flex items-start gap-3 sm:col-start-2">
+              <div className="p-2 rounded-xl bg-primary/10 text-primary shrink-0 mt-0.5">
+                <span className="material-symbols-outlined text-[22px]">visibility</span>
+              </div>
+              <div className="flex flex-col min-w-0">
+                <span className="text-sm font-semibold text-text-main flex items-center gap-2 flex-wrap">
+                  Vision Bridge
+                  <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-primary/10 text-primary border border-primary/30">
+                    Experimental
+                  </span>
+                </span>
+                <p className="text-sm text-text-muted mt-1.5 leading-relaxed">
+                  Gives a text-only model eyes. Pair a <strong>primary</strong> model that cannot see
+                  images (e.g. <code className="font-mono text-xs">wameta/auto</code>) with a
+                  vision-capable <strong>eyes</strong> model (e.g.{" "}
+                  <code className="font-mono text-xs">anthropic/claude-haiku-5.5</code>). When a
+                  request to the primary carries images, the eyes model describes each image in
+                  detail and the descriptions are injected into the conversation as plain text — the
+                  primary model still answers with its own personality and transport, it just never
+                  sees a pixel. The eyes call runs on every image request, so expect its cost and
+                  latency on top of the primary&apos;s.
+                </p>
+                <div className="flex flex-col gap-2 mt-3 min-w-0">
+                  {vbPairs.map((pair, index) => (
+                    <div key={index} className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center min-w-0">
+                      <input
+                        value={pair.primary || ""}
+                        onChange={(e) => handleVbPairChange(index, "primary", e.target.value)}
+                        placeholder="Primary model (blind) e.g. wameta/auto"
+                        className="min-w-0 flex-1 h-9 px-3 rounded-lg border border-border bg-surface-2 text-sm font-mono text-text-main focus:outline-none focus:border-primary/50"
+                      />
+                      <span className="hidden sm:block material-symbols-outlined text-text-muted text-[18px] shrink-0">arrow_forward</span>
+                      <input
+                        value={pair.eyes || ""}
+                        onChange={(e) => handleVbPairChange(index, "eyes", e.target.value)}
+                        placeholder="Eyes model (vision) e.g. anthropic/claude-haiku-5.5"
+                        className="min-w-0 flex-1 h-9 px-3 rounded-lg border border-border bg-surface-2 text-sm font-mono text-text-main focus:outline-none focus:border-primary/50"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleVbRemovePair(index)}
+                        disabled={saving || loading}
+                        className="shrink-0 text-xs font-semibold px-3 py-1.5 rounded-lg border border-border bg-surface-2 text-text-muted hover:text-danger hover:border-danger/40 disabled:opacity-50"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ))}
+                  <div>
+                    <button
+                      type="button"
+                      onClick={handleVbAddPair}
+                      disabled={saving || loading}
+                      className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-border bg-surface-2 text-text-main hover:bg-surface-3 disabled:opacity-50"
+                    >
+                      + Add pair
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div className="flex shrink-0 items-center self-start sm:col-start-1 sm:row-start-1 sm:self-center sm:pl-4">
+              <Toggle
+                checked={vbEnabled}
+                disabled={loading || saving}
+                onChange={handleVbToggle}
               />
             </div>
           </div>

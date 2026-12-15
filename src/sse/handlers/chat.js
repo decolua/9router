@@ -91,7 +91,7 @@ async function _handleChat(request, clientRawRequest = null, options = {}) {
   // console is signed in with a session and never holds a key: treating it as a
   // remote client would force the administrator to mint one just to try a model.
   const settings = await getSettings();
-  if (settings.requireApiKey && !apiKey && !options.dashboardSession) {
+  if (settings.requireApiKey && !apiKey && !options.dashboardSession && !options.internal) {
     if (shouldLogAuthFailure("chat", getClientIp(request), null)) {
       log.warn("AUTH", "Missing API key (requireApiKey=true)");
     }
@@ -150,6 +150,23 @@ async function _handleChat(request, clientRawRequest = null, options = {}) {
   const userAgent = request?.headers?.get("user-agent") || "";
   const bypassResponse = handleBypassRequest(body, modelStr, userAgent, !!settings.ccFilterNaming);
   if (bypassResponse) return bypassResponse.response || bypassResponse;
+
+  // Vision Bridge experiment: a text-only primary model gets its images described
+  // by a paired vision model before routing. Runs before capability detection so
+  // the rewritten (text-only) body is what the capability system sees, and before
+  // combo expansion so the pairing is judged on the requested name.
+  if (settings.visionBridge?.enabled && !options.internal) {
+    try {
+      const { applyVisionBridge } = await import("@/lib/visionBridge.js");
+      const bridged = await applyVisionBridge(body, modelStr, settings, log);
+      if (bridged) {
+        body = bridged.body;
+        log.info("CHAT", `Vision Bridge: ${bridged.imageCount} image(s) described by ${bridged.eyes}`);
+      }
+    } catch (error) {
+      log.warn("CHAT", `Vision Bridge failed: ${error?.message || error}`);
+    }
+  }
 
   const requiredCapabilities = detectRequiredCapabilities(body);
 

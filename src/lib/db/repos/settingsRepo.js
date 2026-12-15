@@ -89,6 +89,9 @@ const DEFAULT_SETTINGS = {
   opencodeCliMode: false,
   // Per-provider user header overrides applied at dispatch: { [providerId]: { headers: {..} } }
   providerOverrides: {},
+  // Vision Bridge experiment: pairs a text-only primary model with a vision
+  // "eyes" model that describes incoming images as plain text.
+  visionBridge: { enabled: false, pairs: [] },
 };
 
 async function readRaw() {

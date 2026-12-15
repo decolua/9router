@@ -7,7 +7,7 @@
 export default {
   id: "wameta",
   alias: "wameta",
-  aliases: ["wameta", "meta", "meta-ai-wa"],
+  aliases: ["wameta", "wm", "meta", "meta-ai-wa"],
   uiAlias: "wameta",
   priority: 60,
   hasFree: true,
