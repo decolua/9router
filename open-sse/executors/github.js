@@ -393,6 +393,7 @@ export class GithubExecutor extends BaseExecutor {
   }
 
   async refreshCredentials(credentials, log, proxyOptions = null) {
+    if (!credentials.accessToken && !credentials.refreshToken) return false;
     let copilotResult = await this.refreshCopilotToken(credentials.accessToken, log, proxyOptions);
 
     if (!copilotResult && credentials.refreshToken) {

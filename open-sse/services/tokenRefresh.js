@@ -285,6 +285,9 @@ export async function refreshWithRetry(refreshFn, maxRetries = 3, log = null) {
     try {
       const result = await refreshFn();
       if (result) return result;
+      // false = nothing to refresh (executor has no refresh path or the
+      // connection lacks the credential it needs) — retries can never succeed.
+      if (result === false) return null;
     } catch (error) {
       log?.warn?.("TOKEN_REFRESH", `Attempt ${attempt + 1}/${maxRetries} failed: ${error.message}`);
     }

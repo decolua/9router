@@ -54,7 +54,7 @@ export class GeminiCLIExecutor extends BaseExecutor {
   }
 
   async refreshCredentials(credentials, log) {
-    if (!credentials.refreshToken) return null;
+    if (!credentials.refreshToken) return false;
 
     try {
       const response = await fetch(OAUTH_ENDPOINTS.google.token, {

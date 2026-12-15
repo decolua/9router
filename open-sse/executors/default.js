@@ -336,7 +336,7 @@ export class DefaultExecutor extends BaseExecutor {
   }
 
   async refreshCredentials(credentials, log, proxyOptions = null) {
-    if (!credentials.refreshToken) return null;
+    if (!credentials.refreshToken) return false;
 
     const refreshers = {
       claude: () => this.refreshFromGrant(credentials, proxyOptions),
@@ -355,7 +355,7 @@ export class DefaultExecutor extends BaseExecutor {
     };
 
     const refresher = refreshers[this.provider];
-    if (!refresher) return null;
+    if (!refresher) return false;
 
     try {
       const result = await refresher();
