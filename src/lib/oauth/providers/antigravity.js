@@ -1,4 +1,9 @@
 import { ANTIGRAVITY_CONFIG, getOAuthClientMetadata } from "../constants/oauth.js";
+import {
+  ANTIGRAVITY_ONBOARD_ATTEMPTS,
+  ANTIGRAVITY_ONBOARD_POLL_MS,
+  ANTIGRAVITY_ONBOARD_TIMEOUT_MS,
+} from "open-sse/config/appConstants.js";
 
 const antigravity = {
   config: ANTIGRAVITY_CONFIG,
@@ -64,6 +69,7 @@ const antigravity = {
         method: "POST",
         headers: loadHeaders,
         body: JSON.stringify({ metadata }),
+        signal: AbortSignal.timeout(ANTIGRAVITY_ONBOARD_TIMEOUT_MS),
       });
       if (loadRes.ok) {
         const data = await loadRes.json();
@@ -81,27 +87,36 @@ const antigravity = {
       console.log("Failed to load code assist:", e);
     }
 
-    // Fire-and-forget onboarding — does not block DB save
-    if (projectId) {
-      const doOnboard = async () => {
-        for (let i = 0; i < 10; i++) {
-          try {
-            const onboardRes = await fetch(ANTIGRAVITY_CONFIG.onboardUserEndpoint, {
-              method: "POST",
-              headers: loadHeaders,
-              body: JSON.stringify({ tierId, metadata }),
-            });
-            if (onboardRes.ok) {
-              const result = await onboardRes.json();
-              if (result.done === true) break;
+    // An account that never signed in to the Antigravity IDE has no Cloud Code
+    // project yet, and the API answers 403 until one exists. onboardUser is what
+    // the IDE runs on first launch, so run it whenever loadCodeAssist came back
+    // empty and keep whatever project id the operation settles with.
+    if (!projectId) {
+      for (let attempt = 0; attempt < ANTIGRAVITY_ONBOARD_ATTEMPTS; attempt++) {
+        try {
+          const onboardRes = await fetch(ANTIGRAVITY_CONFIG.onboardUserEndpoint, {
+            method: "POST",
+            headers: loadHeaders,
+            body: JSON.stringify({ tier_id: tierId, metadata }),
+            signal: AbortSignal.timeout(ANTIGRAVITY_ONBOARD_TIMEOUT_MS),
+          });
+          if (onboardRes.ok) {
+            const result = await onboardRes.json();
+            if (result.done === true) {
+              const provisioned = result.response?.cloudaicompanionProject;
+              projectId = String(typeof provisioned === "string" ? provisioned : provisioned?.id || "").trim();
+              break;
             }
-          } catch (e) {
+          } else if (onboardRes.status !== 429 && onboardRes.status < 500) {
+            // A refusal (e.g. Google requiring a user-supplied GCP project) will
+            // not change on a retry; leave the project empty for the caller.
             break;
           }
-          await new Promise(resolve => setTimeout(resolve, 5000));
+        } catch {
+          break;
         }
-      };
-      doOnboard().catch(() => {});
+        await new Promise((resolve) => setTimeout(resolve, ANTIGRAVITY_ONBOARD_POLL_MS));
+      }
     }
 
     return { userInfo, projectId };

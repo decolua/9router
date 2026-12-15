@@ -188,6 +188,7 @@ export default function ProviderDetailPage() {
     : providerId === "grok-cli" ? "Grok CLI Device Login"
     : providerId === "kimi" ? "Kimi Coding OAuth"
     : (providerId === "opencode-go" || providerId === "opencode-zen") ? "OpenCode Console Sign-in"
+    : providerId === "opendesign-go" ? "OpenDesign Sign-in"
     : "OAuth";
   const apiKeyConnectionLabel =
     providerId === "xai" ? "xAI API Key"
