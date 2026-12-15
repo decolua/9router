@@ -12,11 +12,42 @@ import { stripUnsupportedParams } from "../translator/concerns/paramSupport.js";
 import { SSE_DONE } from "../utils/sseConstants.js";
 import { ANTHROPIC_API_VERSION } from "../providers/shared.js";
 import crypto from "crypto";
+import {
+  FUSION_API_VERSION,
+  FUSION_TIER,
+  FusionSessionStore,
+  createFusionDecision,
+  extractFusionTurn,
+  isFusionModel,
+  routeFusionTurn,
+} from "./githubFusion.js";
+
+const FUSION_AUTO_TIMEOUT_MS = 30_000;
+const FUSION_SENSITIVE_HEADER = /^(authorization|copilot-session-token|proxy-authorization|x-api-key|cookie|set-cookie)$/i;
+
+function fusionConnectionKey(credentials) {
+  const id = credentials?.connectionId || credentials?.connectionName;
+  if (id) return String(id);
+  const token = credentials?.accessToken || credentials?.copilotToken || "";
+  return token
+    ? crypto.createHash("sha256").update(String(token)).digest("hex").slice(0, 16)
+    : "github";
+}
+
+function redactFusionHeaders(headers) {
+  if (!headers) return {};
+  const redacted = {};
+  for (const [key, value] of Object.entries(headers)) {
+    redacted[key] = FUSION_SENSITIVE_HEADER.test(key) ? "[REDACTED]" : value;
+  }
+  return redacted;
+}
 
 export class GithubExecutor extends BaseExecutor {
   constructor() {
     super("github", PROVIDERS.github);
     this.knownCodexModels = new Set();
+    this.fusionSessions = new FusionSessionStore();
   }
 
   // Claude models get routed to Copilot's Anthropic-native /v1/messages shim (see
@@ -123,6 +154,12 @@ export class GithubExecutor extends BaseExecutor {
   async execute(options) {
     const { model, log } = options;
 
+    // Copilot Fusion Standard: route this turn through /auto, then call the
+    // concrete selected model with the minted Copilot-Session-Token.
+    if (isFusionModel(model)) {
+      return this.executeFusion(options);
+    }
+
     // Claude models: route to Copilot's Anthropic-native /v1/messages shim — the only
     // Copilot endpoint that surfaces prompt-cache token counts for Claude. Detected by
     // model NAME (not a registry field): Copilot's live model catalog regularly exposes
@@ -164,9 +201,154 @@ export class GithubExecutor extends BaseExecutor {
     return result;
   }
 
-  async executeWithResponsesEndpoint({ model, body, stream, credentials, signal, log, proxyOptions = null }) {
+  async fetchFusionDecision({ credentials, prompt, hasImage, multiTurn, signal, log, proxyOptions = null }) {
+    const url = new URL("/auto", this.config.responsesUrl).toString();
+    const headers = this.buildHeaders(credentials, false);
+    headers["Accept"] = "application/json";
+    headers["x-github-api-version"] = FUSION_API_VERSION;
+    delete headers["anthropic-version"];
+    const payload = {
+      prompt,
+      tier: FUSION_TIER,
+      fusion: true,
+      hydra_rl_multi_turn: {},
+      has_image: !!hasImage,
+    };
+    if (multiTurn) payload.multi_turn = multiTurn;
+
+    const timeoutController = new AbortController();
+    const timeout = setTimeout(() => timeoutController.abort(), FUSION_AUTO_TIMEOUT_MS);
+    const combinedSignal = signal ? AbortSignal.any([signal, timeoutController.signal]) : timeoutController.signal;
+    let response;
+    try {
+      response = await proxyAwareFetch(url, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(payload),
+        signal: combinedSignal,
+      }, proxyOptions);
+    } finally {
+      clearTimeout(timeout);
+    }
+    if (!response.ok) {
+      log?.warn?.("GITHUB", `Fusion /auto failed: HTTP ${response.status}`);
+      const error = new Error(`Copilot Fusion routing failed (HTTP ${response.status})`);
+      error.response = response;
+      error.body = await response.clone().text().catch(() => "");
+      throw error;
+    }
+    let data;
+    try {
+      data = await response.json();
+    } catch {
+      const error = new Error("Copilot Fusion /auto returned invalid JSON");
+      error.response = new Response(JSON.stringify({
+        error: { message: "Copilot Fusion routing returned invalid JSON", type: "server_error" },
+      }), { status: HTTP_STATUS.BAD_GATEWAY, headers: { "content-type": "application/json" } });
+      throw error;
+    }
+    const decision = createFusionDecision(data);
+    if (!decision) {
+      const error = new Error("Copilot Fusion /auto returned no selected model");
+      error.response = new Response(JSON.stringify({
+        error: { message: "Copilot Fusion routing returned no selected model", type: "server_error" },
+      }), { status: HTTP_STATUS.BAD_GATEWAY, headers: { "content-type": "application/json" } });
+      throw error;
+    }
+    return decision;
+  }
+
+  async executeFusion({ body, stream, credentials, signal, log, proxyOptions = null, providerSessionId = "" }) {
+    const turn = extractFusionTurn(body);
+    const sessionKey = providerSessionId
+      ? `${fusionConnectionKey(credentials)}:${providerSessionId}`
+      : null;
+    const state = (sessionKey && this.fusionSessions.get(sessionKey)) || {
+      decision: null,
+      fusion: null,
+      lastTurnKey: "",
+      lastUsedAt: 0,
+    };
+
+    let routed;
+    try {
+      routed = await routeFusionTurn({
+        state,
+        turn,
+        callAuto: (args) => this.fetchFusionDecision({
+          credentials,
+          ...args,
+          signal,
+          log,
+          proxyOptions,
+        }),
+      });
+    } catch (error) {
+      if (error?.response) {
+        return {
+          response: error.response,
+          url: new URL("/auto", this.config.responsesUrl).toString(),
+          headers: {},
+          transformedBody: null,
+        };
+      }
+      throw error;
+    }
+    if (sessionKey) this.fusionSessions.set(sessionKey, state);
+
+    const decision = routed.decision;
+    log?.info?.("GITHUB", `Fusion Standard → ${decision.modelId} (${routed.note})`);
+    const extraHeaders = {
+      "Copilot-Session-Token": decision.sessionToken,
+      "x-github-api-version": FUSION_API_VERSION,
+    };
+    let result;
+    if (this.isClaudeModel(decision.modelId)) {
+      result = await this.executeWithMessagesEndpoint({
+        model: decision.modelId,
+        body,
+        stream,
+        credentials,
+        signal,
+        log,
+        proxyOptions,
+        extraHeaders,
+      });
+    } else if (this.supportsResponsesEndpoint(decision.modelId)) {
+      result = await this.executeWithResponsesEndpoint({
+        model: decision.modelId,
+        body,
+        stream,
+        credentials,
+        signal,
+        log,
+        proxyOptions,
+        extraHeaders,
+      });
+    } else {
+      result = {
+        response: new Response(JSON.stringify({
+          error: {
+            message: `Copilot Fusion selected model ${decision.modelId}, which is not supported by this executor`,
+            type: "server_error",
+          },
+        }), { status: HTTP_STATUS.BAD_GATEWAY, headers: { "content-type": "application/json" } }),
+        url: this.config.responsesUrl,
+        headers: {},
+        transformedBody: null,
+      };
+    }
+    // A rejected session token must not poison the next retry; let chatCore
+    // refresh the account token and route a fresh anchor.
+    if (result.response.status === HTTP_STATUS.UNAUTHORIZED || result.response.status === HTTP_STATUS.FORBIDDEN) {
+      if (sessionKey) this.fusionSessions.delete(sessionKey);
+    }
+    return { ...result, headers: redactFusionHeaders(result.headers) };
+  }
+
+  async executeWithResponsesEndpoint({ model, body, stream, credentials, signal, log, proxyOptions = null, extraHeaders = null }) {
     const url = this.config.responsesUrl;
-    const headers = this.buildHeaders(credentials, stream);
+    const headers = { ...this.buildHeaders(credentials, stream), ...(extraHeaders || {}) };
 
     const transformedBody = openaiToOpenAIResponsesRequest(model, body, stream, credentials);
 
@@ -249,9 +431,9 @@ export class GithubExecutor extends BaseExecutor {
   // see the note in execute() above), so we translate to Anthropic-native ourselves.
   // This is what makes prepareClaudeRequest() (translator/formats/claude.js) inject
   // cache_control — /chat/completions never gets there, so it never sees cache tokens.
-  async executeWithMessagesEndpoint({ model, body, stream, credentials, signal, log, proxyOptions = null }) {
+  async executeWithMessagesEndpoint({ model, body, stream, credentials, signal, log, proxyOptions = null, extraHeaders = null }) {
     const url = this.config.messagesUrl;
-    const headers = this.buildHeaders(credentials, stream);
+    const headers = { ...this.buildHeaders(credentials, stream), ...(extraHeaders || {}) };
 
     // Force stream:true upstream regardless of client preference, same as
     // executeWithResponsesEndpoint below — chatCore.js's non-streaming handler already

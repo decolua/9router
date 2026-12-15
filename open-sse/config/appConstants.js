@@ -37,6 +37,9 @@ export const GITHUB_COPILOT = {
   COPILOT_CHAT_VERSION: _ghCopilot.chatVersion,
   USER_AGENT: _ghCopilot.userAgent,
   API_VERSION: _ghCopilot.apiVersion,
+  FUSION_MODEL_ID: _ghCopilot.fusionModel,
+  FUSION_API_VERSION: _ghCopilot.fusionApiVersion,
+  FUSION_TIER: _ghCopilot.fusionTier,
 };
 
 // === Antigravity enums ===
