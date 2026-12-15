@@ -1,6 +1,7 @@
 // All intercepted domains + URL patterns per tool
 
 const fs = require("fs");
+const zlib = require("zlib");
 
 const IS_DEV = process.env.NODE_ENV === "development";
 
@@ -168,15 +169,33 @@ function isBinaryData(buffer) {
   return (nonPrintable / sample.length) > 0.3;
 }
 
+function decodeRequestBody(body, contentEncoding) {
+  if (!body || body.length === 0) return body;
+  const buf = Buffer.isBuffer(body) ? body : Buffer.from(body);
+  try {
+    const enc = String(contentEncoding || "").toLowerCase();
+    if (enc.includes("gzip") || (buf.length >= 2 && buf[0] === 0x1f && buf[1] === 0x8b)) {
+      return zlib.gunzipSync(buf);
+    }
+    if (enc.includes("br")) return zlib.brotliDecompressSync(buf);
+    if (enc.includes("deflate")) return zlib.inflateSync(buf);
+    if (enc.includes("zstd") && typeof zlib.zstdDecompressSync === "function") {
+      return zlib.zstdDecompressSync(buf);
+    }
+  } catch { /* fall back to raw buffer */ }
+  return buf;
+}
+
 // Extract model from URL path (Gemini), body (OpenAI/Anthropic), or Kiro conversationState.
-function extractModel(url, body) {
+function extractModel(url, body, contentEncoding) {
   const urlMatch = url.match(/\/models\/([^/:]+)/);
   const urlModel = urlMatch?.[1] || null;
 
-  if (isBinaryData(body)) return urlModel;
+  const decoded = decodeRequestBody(body, contentEncoding);
+  if (isBinaryData(decoded)) return urlModel;
 
   try {
-    const parsed = JSON.parse(body.toString());
+    const parsed = JSON.parse(decoded.toString());
     if (parsed.conversationState) {
       return parsed.conversationState.currentMessage?.userInputMessage?.modelId || null;
     }
@@ -197,4 +216,4 @@ function extractModel(url, body) {
   }
 }
 
-module.exports = { IS_DEV, LSOF_BIN, TARGET_HOSTS, URL_PATTERNS, MODEL_SYNONYMS, MODEL_PATTERNS, MODEL_NO_MAP, LOG_BLACKLIST_URL_PARTS, getToolForHost, isChatRequest, extractModel };
+module.exports = { IS_DEV, LSOF_BIN, TARGET_HOSTS, URL_PATTERNS, MODEL_SYNONYMS, MODEL_PATTERNS, MODEL_NO_MAP, LOG_BLACKLIST_URL_PARTS, getToolForHost, isChatRequest, decodeRequestBody, extractModel };
