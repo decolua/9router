@@ -56,8 +56,16 @@ async function recordStatus(patch) {
   }
 }
 
-async function buildBackupBuffer() {
-  const payload = await exportDb();
+async function buildBackupBuffer(config) {
+  // Section selection: an explicit list narrows the payload; empty/absent keeps
+  // the legacy full backup. The autoBackup config itself always rides along (it
+  // lives in the kvScopes catch-all) so a restored instance keeps its schedule.
+  const ALL_SECTIONS = ["settings", "providers", "apiKeys", "combos", "customModels", "pricing", "usage", "logs"];
+  const selected = Array.isArray(config?.sections) ? config.sections.filter((s) => ALL_SECTIONS.includes(s)) : [];
+  const options = selected.length > 0 && selected.length < ALL_SECTIONS.length
+    ? Object.fromEntries(ALL_SECTIONS.filter((s) => !selected.includes(s)).map((s) => [s, false]))
+    : null;
+  const payload = await exportDb(options);
   const buf = Buffer.from(JSON.stringify(payload, null, 2));
   if (buf.length > C.maxBytes) {
     throw new Error(`Backup too large (${formatMb(buf.length)} MB > ${formatMb(C.maxBytes)} MB). use Download Backup instead`);
@@ -174,7 +182,7 @@ export async function sendTelegramBackupNow() {
   g.running = true;
   try {
     const stamp = formatStamp(new Date());
-    const buf = await buildBackupBuffer();
+    const buf = await buildBackupBuffer(config);
     const sizeBytes = buf.length;
     try {
       if (config.channel === "github") await sendViaGitHub(config, buf, stamp);

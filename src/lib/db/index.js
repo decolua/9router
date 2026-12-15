@@ -215,13 +215,28 @@ export async function exportDb(options = null) {
   }
   // Everything else the database holds. Sections above are curated views; these
   // capture the rest verbatim so a restore never silently loses config or history.
+  // A section-aware caller (e.g. the auto-backup selection) must not have its
+  // exclusions re-carried by the catch-all, so kv scopes owned by an excluded
+  // section are dropped here.
+  const SECTION_KV_SCOPES = {
+    customModels: ["modelAliases", "customModels", "mitmAlias"],
+    pricing: ["pricing", "modelOverrides", "disabledModels"],
+    autoBackup: ["autoBackup"],
+  };
+  const excludedScopes = options && typeof options === "object" && !Array.isArray(options)
+    ? new Set(Object.entries(SECTION_KV_SCOPES).flatMap(([sec, scopes]) => options[sec] === false ? scopes : []))
+    : null;
   out.kvScopes = {};
   for (const r of db.all(`SELECT scope, key, value FROM kv`)) {
+    if (excludedScopes?.has(r.scope)) continue;
     (out.kvScopes[r.scope] ||= {})[r.key] = parseJson(r.value);
   }
-  out.tables = {};
-  for (const table of ["securityEvents", "accessEvents", "requestDetails", "errorLogs", "notifications", "settingsHistory"]) {
-    try { out.tables[table] = db.all(`SELECT * FROM ${table}`); } catch { out.tables[table] = []; }
+  // Log/history tables form their own section so a scoped backup can skip them.
+  if (isIncluded("logs")) {
+    out.tables = {};
+    for (const table of ["securityEvents", "accessEvents", "requestDetails", "errorLogs", "notifications", "settingsHistory"]) {
+      try { out.tables[table] = db.all(`SELECT * FROM ${table}`); } catch { out.tables[table] = []; }
+    }
   }
   out.meta = {};
   for (const key of ["skills", "totalRequestsLifetime"]) {
@@ -246,6 +261,7 @@ export async function getDbSummary() {
     customModels: { label: "Custom Models & Aliases", keys: ["customModels", "modelAliases", "mitmAlias"], default: true, isHeavy: false },
     pricing: { label: "Pricing & Model Overrides", keys: ["pricing", "modelOverrides", "disabledModels"], default: true, isHeavy: false },
     usage: { label: "Usage History & Logs", keys: ["usageHistory", "usageDaily"], default: false, isHeavy: true },
+    logs: { label: "Security, Request & Notification Logs", keys: ["securityEvents", "accessEvents", "requestDetails", "errorLogs", "notifications", "settingsHistory"], default: false, isHeavy: true },
   };
 
   const sections = {};

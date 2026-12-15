@@ -18,6 +18,8 @@ function publicConfig(config) {
     ghRepo: config.ghRepo || "",
     hasTgToken: Boolean(config.tgBotToken),
     hasGhToken: Boolean(config.ghToken),
+    // Empty = every section (legacy full backup).
+    sections: Array.isArray(config.sections) ? config.sections : [],
   };
 }
 
@@ -78,6 +80,11 @@ export async function PATCH(request) {
       patch.tgChatId = digits;
     }
     if (typeof body.ghRepo === "string") patch.ghRepo = body.ghRepo.trim();
+    // Section selection: only known keys survive; empty array = full backup.
+    if (Array.isArray(body.sections)) {
+      const KNOWN = ["settings", "providers", "apiKeys", "combos", "customModels", "pricing", "usage", "logs"];
+      patch.sections = [...new Set(body.sections.filter((s) => KNOWN.includes(s)))];
+    }
     // Empty secrets mean "keep the stored ones" so partial saves never wipe them.
     if (typeof body.tgBotToken === "string" && body.tgBotToken.trim()) patch.tgBotToken = body.tgBotToken.trim();
     if (typeof body.ghToken === "string" && body.ghToken.trim()) patch.ghToken = body.ghToken.trim();

@@ -72,6 +72,19 @@ function BackupCountdown({ target, onExpire, showDate = false }) {
 // means the endpoint does not exist yet and the caller falls back to POST /api/settings/database.
 const IMPORT_JOB_ENDPOINT = "/api/settings/database/jobs";
 
+// DB sections selectable for the scheduled auto backup. Labels mirror the
+// Download Backup section list (getDbSummary).
+const BACKUP_SECTIONS = [
+  { key: "settings", label: "Settings & System Config" },
+  { key: "providers", label: "Provider Connections & Custom Nodes" },
+  { key: "apiKeys", label: "API Keys & Quota Limits" },
+  { key: "combos", label: "Combos & Custom Routing" },
+  { key: "customModels", label: "Custom Models & Aliases" },
+  { key: "pricing", label: "Pricing & Model Overrides" },
+  { key: "usage", label: "Usage History" },
+  { key: "logs", label: "Security, Request & Notification Logs" },
+];
+
 export default function ProfilePage() {
   const [locale, setLocale] = useState(() => getLocaleFromCookie());
   const [langOpen, setLangOpen] = useState(false);
@@ -90,6 +103,9 @@ export default function ProfilePage() {
   const pendingImportRef = useRef(null);
   const [tgModalOpen, setTgModalOpen] = useState(false);
   const [tgForm, setTgForm] = useState({ enabled: false, channel: "telegram", interval: "24", customHours: "", tgBotToken: "", tgChatId: "", ghToken: "", ghRepo: "" });
+  // Which DB sections the scheduled backup carries. Matches the Download Backup
+  // section list (getDbSummary); empty selection = everything.
+  const [tgSections, setTgSections] = useState([]);
   const [tgHasTgToken, setTgHasTgToken] = useState(false);
   const [tgHasGhToken, setTgHasGhToken] = useState(false);
   const [tgLoading, setTgLoading] = useState(false);
@@ -779,6 +795,7 @@ export default function ProfilePage() {
   setTgHasGhToken(config.hasGhToken);
   setTgLastBackup(status || null);
   setTgNextRunAt(nextRunAt ?? null);
+  setTgSections(Array.isArray(config.sections) && config.sections.length > 0 ? config.sections : BACKUP_SECTIONS.map((s) => s.key));
   const interval = [24, 168, 720].includes(config.intervalHours) ? String(config.intervalHours) : "custom";
   setTgForm((prev) => ({
   ...prev,
@@ -805,6 +822,7 @@ export default function ProfilePage() {
   intervalHours: Number(tgForm.interval === "custom" ? tgForm.customHours : tgForm.interval),
   tgChatId: tgForm.tgChatId.trim(),
   ghRepo: tgForm.ghRepo.trim(),
+  sections: tgSections,
   };
   if (tgForm.tgBotToken.trim()) payload.tgBotToken = tgForm.tgBotToken.trim();
   if (tgForm.ghToken.trim()) payload.ghToken = tgForm.ghToken.trim();
@@ -2010,6 +2028,25 @@ export default function ProfilePage() {
         />
         </div>
         )}
+        <div className="flex flex-col gap-2">
+        <p className="text-sm font-medium">What to back up</p>
+        <p className="text-xs text-text-muted -mt-1">
+        Untick a section to leave it out of the scheduled backup file.
+        </p>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {BACKUP_SECTIONS.map((section) => (
+        <label key={section.key} className="flex items-center gap-2 min-w-0 cursor-pointer">
+        <input
+        type="checkbox"
+        checked={tgSections.includes(section.key)}
+        onChange={(e) => setTgSections((prev) => (e.target.checked ? [...prev, section.key] : prev.filter((k) => k !== section.key)))}
+        className="h-4 w-4 shrink-0 accent-[var(--primary)]"
+        />
+        <span className="text-sm text-text-main truncate">{section.label}</span>
+        </label>
+        ))}
+        </div>
+        </div>
         <div className="flex flex-col sm:flex-row gap-3">
         <Select
         label="Interval"
@@ -2037,7 +2074,7 @@ export default function ProfilePage() {
         onClick={() => setDbAuth({ open: true, mode: "tgtest", password: "" })}
         loading={tgLoading}
         disabled={!tgHasTgToken && !tgHasGhToken}
-        className="w-full sm:w-auto"
+        className="w-full"
         >
         Send Test Backup
         </Button>

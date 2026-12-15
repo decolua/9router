@@ -52,6 +52,9 @@ const DEFAULT_CONFIG = {
   tgChatId: "",
   ghToken: "",
   ghRepo: "", // owner/repo
+  // Which DB sections the scheduled backup carries. Empty = everything (the
+  // pre-selection behavior); see ALL_BACKUP_SECTIONS in telegramBackup.js.
+  sections: [],
 };
 
 export async function getAutoBackupConfig() {
