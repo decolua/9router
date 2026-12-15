@@ -45,19 +45,26 @@ describe("getDeactivatedProviderIds", () => {
 
 describe("ModelSelectModal source verification for deactivated providers", () => {
   const fileUrl = new URL("../../src/shared/components/ModelSelectModal.js", import.meta.url);
+  const resolverUrl = new URL("../../src/shared/utils/selectableModels.js", import.meta.url);
   const src = fs.readFileSync(fileUrl, "utf-8");
+  const resolverSrc = fs.readFileSync(resolverUrl, "utf-8");
 
-  it("imports and uses getDeactivatedProviderIds", () => {
-    expect(src).toContain("getDeactivatedProviderIds");
-    expect(src).toContain("deactivatedProviderIds");
+  it("delegates provider grouping to the shared resolver with all connections", () => {
+    expect(src).toContain("buildModelGroups(");
+    expect(src).toContain("allConnections: effectiveConnections");
+  });
+
+  it("computes deactivated providers in the shared resolver", () => {
+    expect(resolverSrc).toContain("getDeactivatedProviderIds(effectiveConnections)");
+    expect(resolverSrc).toContain("deactivatedProviderIds");
   });
 
   it("filters compatibleNodeIds by !deactivatedProviderIds.has(alias)", () => {
-    expect(src).toMatch(/!deactivatedProviderIds\.has\(alias\)/);
+    expect(resolverSrc).toMatch(/!deactivatedProviderIds\.has\(alias\)/);
   });
 
   it("filters providerIdsToShow by !deactivatedProviderIds.has(id)", () => {
-    expect(src).toMatch(/!deactivatedProviderIds\.has\(id\)/);
+    expect(resolverSrc).toMatch(/!deactivatedProviderIds\.has\(id\)/);
   });
 
   it("fetches /api/providers on modal open", () => {

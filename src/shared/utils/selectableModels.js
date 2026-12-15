@@ -233,30 +233,35 @@ export function buildModelGroups({
           isCustom: true,
         }));
 
-      // For typed kinds, only include hardcoded typed models (aliases are typically LLM-only and lack type info)
+      // A passthrough provider can still have a live per-account catalog; use it
+      // whenever available so every passthrough provider behaves like the
+      // non-passthrough branch below, with the static registry kept as fallback.
+      const liveProviderModels = asArray(live[providerId]);
+      const providerCatalog = liveProviderModels.length > 0
+        ? liveProviderModels
+        : getModelsByProviderId(providerId);
+
+      // For typed kinds, only include typed models (aliases are typically LLM-only and lack type info)
       let combined = aliasModels;
       if (kindFilter && TYPED_KINDS.has(kindFilter)) {
         const registeredTyped = customRegisteredModels.filter((m) => getModelKind(m) === kindFilter);
         combined = [
           ...registeredTyped,
-          ...getModelsByProviderId(providerId)
+          ...providerCatalog
           .filter((m) => getModelKind(m) === kindFilter)
-          .map((m) => ({ id: m.id, name: m.name, value: `${alias}/${m.id}`, kind: getModelKind(m) }))
+          .map((m) => ({ id: m.id, name: m.name, value: `${alias}/${m.id}`, kind: getModelKind(m), caps: liveModelCaps(m) }))
           .filter((m) => !registeredTyped.some((registered) => registered.value === m.value)),
         ];
-        // Fallback: provider-as-model when no hardcoded models match (tts/image/webFetch only)
+        // Fallback: provider-as-model when no models match (tts/image/webFetch only)
         if (combined.length === 0 && ALLOW_PROVIDER_FALLBACK_KINDS.has(kindFilter)) {
           const supports = (providerInfo.serviceKinds || ["llm"]).includes(kindFilter);
           if (supports) combined = [{ id: providerId, name: providerInfo.name, value: alias }];
         }
       } else {
-        // LLM/null kind: merge hardcoded models (e.g. mimo-free → mimo-auto) with user-added models.
-        // A passthrough provider can still have a live per-account catalog (commandcode), which
-        // replaces the static list the same way it does for the non-passthrough branch below.
-        const liveProviderModels = asArray(live[providerId]);
+        // LLM/null kind: merge catalog models with user-added models.
         const registeredLlms = customRegisteredModels.filter((m) => !getModelKind(m) || getModelKind(m) === "llm");
         const seen = new Set([...aliasModels, ...registeredLlms].map((m) => m.value));
-        const hardcoded = (liveProviderModels.length > 0 ? liveProviderModels : getModelsByProviderId(providerId))
+        const hardcoded = providerCatalog
           .filter((m) => !getModelKind(m) || getModelKind(m) === "llm")
           .map((m) => ({ id: m.id, name: m.name, value: `${alias}/${m.id}`, kind: getModelKind(m), caps: liveModelCaps(m) }))
           .filter((m) => !seen.has(m.value));
