@@ -2,6 +2,7 @@
 // Driven by getCapabilitiesForModel: vision/audioInput/pdf. Replaces removed
 // media with a short text placeholder so messages never become empty.
 import { FORMATS } from "../formats.js";
+import { OPENAI_BLOCK, RESPONSES_ITEM } from "../schema/blocks.js";
 
 // Placeholder text inserted where a media block was removed.
 // Current turn: explain the active model can't read what the user just sent.
@@ -44,16 +45,23 @@ function capForClaudeBlock(block) {
   return null;
 }
 
+function capForResponsesBlock(block) {
+  if (block?.type === RESPONSES_ITEM.INPUT_IMAGE) return "vision";
+  if (block?.type === RESPONSES_ITEM.INPUT_FILE) return "pdf";
+  return null;
+}
+
 // Filter an array of content blocks; drop unsupported, inject one placeholder per kind.
 // isLast = block belongs to the current user turn (picks the explanatory placeholder).
-function filterBlocks(blocks, capOf, caps, removed, isLast) {
+function filterBlocks(blocks, capOf, caps, isLast, textType = OPENAI_BLOCK.TEXT) {
+  const removed = new Set();
   const out = [];
   for (const block of blocks) {
     const cap = capOf(block);
     if (cap && caps[cap] === false) { removed.add(cap); continue; }
     out.push(block);
   }
-  for (const cap of removed) out.push({ type: "text", text: ph(cap, isLast) });
+  for (const cap of removed) out.push({ type: textType, text: ph(cap, isLast) });
   return out;
 }
 
@@ -76,8 +84,7 @@ function stripOpenAI(body, caps) {
       }
     }
     if (!Array.isArray(msg.content)) return;
-    const removed = new Set();
-    msg.content = filterBlocks(msg.content, capForOpenAIBlock, caps, removed, i === last);
+    msg.content = filterBlocks(msg.content, capForOpenAIBlock, caps, i === last);
   });
 }
 
@@ -87,24 +94,22 @@ function stripClaude(body, caps) {
   const last = body.messages.length - 1;
   body.messages.forEach((msg, i) => {
     if (!Array.isArray(msg.content)) return;
-    const removed = new Set();
-    msg.content = filterBlocks(msg.content, capForClaudeBlock, caps, removed, i === last);
+    msg.content = filterBlocks(msg.content, capForClaudeBlock, caps, i === last);
   });
 }
 
-// OpenAI Responses input[].content[] (input_image / input_file).
+// OpenAI Responses message content and function tool output may both carry media.
 function stripResponses(body, caps) {
   if (!Array.isArray(body.input)) return;
   const last = body.input.length - 1;
   body.input.forEach((item, i) => {
-    if (!Array.isArray(item.content)) return;
-    const removed = new Set();
-    item.content = item.content.filter((b) => {
-      const cap = b?.type === "input_image" ? "vision" : b?.type === "input_file" ? "pdf" : null;
-      if (cap && caps[cap] === false) { removed.add(cap); return false; }
-      return true;
-    });
-    for (const cap of removed) item.content.push({ type: "input_text", text: ph(cap, i === last) });
+    const isLast = i === last;
+    if (Array.isArray(item?.content)) {
+      item.content = filterBlocks(item.content, capForResponsesBlock, caps, isLast, RESPONSES_ITEM.INPUT_TEXT);
+    }
+    if (item?.type === RESPONSES_ITEM.FUNCTION_CALL_OUTPUT && Array.isArray(item.output)) {
+      item.output = filterBlocks(item.output, capForResponsesBlock, caps, isLast, RESPONSES_ITEM.INPUT_TEXT);
+    }
   });
 }
 
