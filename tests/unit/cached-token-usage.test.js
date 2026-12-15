@@ -100,6 +100,25 @@ describe("canonicalizeUsage", () => {
     expect(out.cached_tokens).toBe(0);
     expect(out.cache_creation_input_tokens).toBe(500);
   });
+
+  it("does not double-fold a translator shape whose prompt_tokens is already cache-inclusive (#6125)", () => {
+    // claude-to-openai stores prompt_tokens folded (input + cache) alongside
+    // the exclusive input_tokens and cache_read_input_tokens, with no
+    // cached_tokens key. Folding prompt_tokens again inflated Recent
+    // Requests vs the Usage Log detail, which reads the raw shape.
+    const out = canonicalizeUsage({
+      prompt_tokens: 151773, // already 221 + 151552
+      completion_tokens: 390,
+      total_tokens: 152163,
+      input_tokens: 221,
+      output_tokens: 390,
+      cache_read_input_tokens: 151552,
+    });
+    expect(out.prompt_tokens).toBe(151773);
+    expect(out.cached_tokens).toBe(151552);
+    expect(out.completion_tokens).toBe(390);
+    expect(out.total_tokens).toBe(152163);
+  });
 });
 
 describe("calculateCostFromTokens (canonical inclusive convention)", () => {
