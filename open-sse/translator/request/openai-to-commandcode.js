@@ -1,7 +1,7 @@
 /**
  * OpenAI → CommandCode request translator
  *
- * Upstream `/alpha/generate` schema (verified live with curl 2026-05-07):
+ * Upstream `/v1/generate` schema (same wire as the former /alpha/generate):
  *  - params.system: STRING at top level (Anthropic-style; system messages NOT allowed in messages[])
  *  - params.messages[*].role ∈ {"user","assistant","tool"}
  *  - params.messages[*].content: Array of content blocks (NEVER a string)
@@ -118,7 +118,7 @@ function convertMessages(messages = []) {
   const systemTexts = [];
   // Build a lookup map of toolCallId -> toolName across all assistant turns.
   // Standard OpenAI/Claude tool-response turns omit the tool name on role:"tool",
-  // which would otherwise leave toolName empty and crash upstream /alpha/generate.
+  // which would otherwise leave toolName empty and crash upstream /v1/generate.
   const toolCallIdToName = new Map();
   for (const m of messages) {
     if (m?.role === ROLE.ASSISTANT && Array.isArray(m.tool_calls)) {
@@ -135,7 +135,7 @@ function convertMessages(messages = []) {
     if (!m) continue;
     const role = m.role;
 
-    if (role === ROLE.SYSTEM) {
+    if (role === ROLE.SYSTEM || role === ROLE.DEVELOPER) {
       const t = flattenText(m.content);
       if (t) systemTexts.push(t);
       continue;

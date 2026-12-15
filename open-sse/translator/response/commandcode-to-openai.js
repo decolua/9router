@@ -156,6 +156,7 @@ export function commandCodeToOpenAIResponse(chunk, state) {
       break;
     }
     case "finish": {
+      state.finishSeen = true;
       const finishReason = state.finishReason || mapFinishReason(event.finishReason || "stop");
       const finalChunk = makeChunk(state, {}, finishReason);
       const totalUsage = event.totalUsage || state.usage;
@@ -171,6 +172,8 @@ export function commandCodeToOpenAIResponse(chunk, state) {
       // This ensures the downstream stream handler marks the stream as errored/aborted.
       throw new Error(`[CommandCode error: ${errStr}]`);
     }
+    case "abort":
+      throw new Error("[CommandCode error: upstream aborted the stream]");
     // Silently ignore: start, start-step, reasoning-start, reasoning-end, text-start, text-end,
     // provider-metadata, message-metadata, etc. They carry no client-visible content.
     default:
