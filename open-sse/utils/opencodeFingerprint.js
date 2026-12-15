@@ -1,16 +1,19 @@
 /**
  * Helpers for the OpenCode free-tier client fingerprint.
  *
- * Two body-side gates are mirrored here (live probes 2026-10-26, /inference/v1):
+ * Body-side gates mirrored here (live probes 2026-10-26 onward, /inference/v1):
  *
- * - Tools: free-tier requests must declare OpenCode's own `read` and `shell`
- *   tools with their exact descriptions and parameter schemas; stubbed
+ * - Tools: free-tier requests must declare OpenCode's own core tools
+ *   (`edit`/`glob`/`grep`/`read`/`shell`); `read` and `shell` keep the exact
+ *   descriptions and parameter schemas captured from v2.0.26 (stubbed
  *   descriptions, renamed schemas or tool_choice "none" are answered with 403
- *   FreeTierError. Caller tools are sent untouched. A tool that already uses an
- *   exact fingerprint name with a different definition adopts OpenCode's
- *   definition in place whenever its arguments can carry them; only a genuinely
- *   different schema travels under an alias, and the response side restores
- *   that caller's original name.
+ *   FreeTierError). A tool that already uses an exact core name with a
+ *   different definition adopts OpenCode's definition in place whenever its
+ *   arguments can carry them; only a genuinely different schema travels under
+ *   an alias, and the response side restores that caller's original name.
+ * - Tool names: some declarations are refused with 429 FreeUsageLimitError —
+ *   see GATED_TOOL_NAME_RE below, which also covers Claude Code's capitalised
+ *   core names.
  * - System prompt: the CLI's `<env>` marker must be present. A request missing
  *   either half (marker or tools) answers 429 FreeUsageLimitError regardless of
  *   headers, UA or session shape; both halves together pass.
@@ -21,21 +24,76 @@ import os from "node:os";
 import path from "node:path";
 
 /** Names required by the upstream free-tier gate. */
-export const OPENCODE_FINGERPRINT_TOOLS = ["read", "shell"];
+export const OPENCODE_FINGERPRINT_TOOLS = ["edit", "glob", "grep", "read", "shell"];
 
-// A second, purely textual gate on the same route: a declared tool name
-// containing "terminal" (case-insensitive substring) is answered 429
+// Further purely textual gates on the same route, all answered with 429
 // FreeUsageLimitError regardless of quota, IP, session or payload size, while
-// the same body with only that name changed answers normally
-// (decolua/9router#5319). Only `tools[]` is inspected — history and system
-// prompt are not — so the declaration travels under an alias and the caller's
-// name is restored on the way back, like a fingerprint-name collision.
-export const GATED_TOOL_NAME_RE = /terminal/i;
+// the same body with the gated name changed answers normally:
+// - a declared name containing "terminal" (case-insensitive substring, #5319);
+// - `ReportFindings` together with either `ScheduleWakeup` or
+//   `DeferredToolPlaceholder` (Claude Code's workflow tools, #5690). Renaming
+//   ReportFindings clears both pairs, so one alias entry covers them;
+// - Claude Code's capitalised core names (`Read`, `Edit`, `Glob`, `Grep`)
+//   instead of OpenCode's lowercase ones (#5690). A variant whose parameters
+//   can carry OpenCode's definition is rewritten to the lowercase name and
+//   adopts that definition; an incompatible one (Claude's `file_path` vs
+//   OpenCode's `path`) travels under an alias so the exact core definition can
+//   be appended. Responses restore the caller's spelling either way.
+// Only `tools[]` is inspected — history and system prompt are not — so the
+// declaration travels under an alias and the caller's name is restored on the
+// way back, like a fingerprint-name collision.
+export const GATED_TOOL_NAME_RE = /terminal|reportfindings/i;
 const GATED_TOOL_ALIAS = "run_command";
 
-// Verbatim from the OpenCode v2.0.26 CLI. Upstream compares description and
-// parameters, so do not reword or reformat these.
+// The v2 core set. `read` and `shell` are verbatim from the v2.0.26 CLI, where
+// upstream compares description and parameters, so do not reword or reformat
+// those; `edit`/`glob`/`grep` mirror OpenCode 2.2.5 and are appended only when
+// the caller did not declare them.
 const FINGERPRINT_TOOL_DEFINITIONS = {
+  edit: {
+    description: "Edit the contents of a file by finding and replacing exact text. When editing text from Read output, preserve the exact indentation (tabs or spaces) and omit the line-number prefix, such as `1: `. Never include the prefix in oldString or newString. Write line breaks as \\n; the file's existing CRLF or LF line endings are matched and preserved. To change line endings themselves, make oldString and newString differ only in \\r; that edit applies to the exact bytes. If there is no exact match, the edit retries while ignoring typographic quote, dash, and space variants, then trailing whitespace on each line. The edit fails if oldString is not found. By default, oldString must identify a UNIQUE location. Multiple matches FAIL unless replaceAll is true. Add more surrounding context to disambiguate, or set replaceAll to true to replace every occurrence. Use replaceAll when the change should apply to every occurrence, such as renaming a variable.",
+    parameters: {
+      type: "object",
+      properties: {
+        path: { type: "string", description: "File to edit" },
+        oldString: { type: "string", description: "Exact text to find and replace" },
+        newString: { type: "string", description: "Text to replace oldString with (must differ from oldString)" },
+        replaceAll: { type: "boolean", description: "Whether to replace every occurrence of oldString. When false, oldString must match exactly once. Defaults to false." },
+      },
+      required: ["path", "oldString", "newString"],
+      additionalProperties: false,
+    },
+  },
+  glob: {
+    description: 'Search file paths using a glob pattern (examples: "**/*.ts", "src/**/*.tsx").',
+    parameters: {
+      type: "object",
+      properties: {
+        pattern: { type: "string", description: "Glob pattern to match files against" },
+        path: { type: "string", description: "Directory to search. Defaults to the current working directory." },
+        hidden: { type: "boolean", description: "Include hidden files and directories (default: false)." },
+        limit: { type: "integer", exclusiveMinimum: 0, description: "Maximum number of matching files to return (default: 100)" },
+      },
+      required: ["pattern"],
+      additionalProperties: false,
+    },
+  },
+  grep: {
+    description: "Search file contents using ripgrep's regular expression syntax or literal text matching. Use it to locate specific code, symbols, or text patterns, and narrow searches with `path` or `include`. Returns matching file paths, line numbers, and line previews.",
+    parameters: {
+      type: "object",
+      properties: {
+        pattern: { type: "string", minLength: 1, description: "Regular expression or literal text to match in file contents." },
+        path: { type: "string", description: "File or directory to search. Defaults to the current working directory." },
+        include: { type: "string", description: 'Glob pattern to filter files (for example, "*.js" or "*.{ts,tsx}")' },
+        literal: { type: "boolean", description: "Treat `pattern` as exact text instead of a regular expression (default: false)." },
+        caseSensitive: { type: "boolean", description: "Use case-sensitive matching (default: true)." },
+        limit: { type: "integer", exclusiveMinimum: 0, description: "Maximum number of matching lines to return (default: 100)" },
+      },
+      required: ["pattern"],
+      additionalProperties: false,
+    },
+  },
   read: {
     description: "Read the contents of a file or directory. Supports text files, images, and PDFs. Images and PDFs are presented directly to the model. Each text line is prefixed by its 1-based line number as <line>: <content>. The prefix is for reference and is not part of the file content. Directory entries are returned one per line. Use offset and limit to read large files or directories in sections. Prefer one larger read over many small slices, and use grep to find specific content in large files.",
     parameters: {
@@ -74,6 +132,12 @@ const renamedToolNames = new WeakMap();
 export function fingerprintToolKey(name) {
   const trimmed = String(name ?? "").trim();
   return OPENCODE_FINGERPRINT_TOOLS.includes(trimmed) ? trimmed : "";
+}
+
+/** The fingerprint name when `name` differs from one only by case; "" otherwise. */
+function foldedFingerprintToolKey(name) {
+  const folded = String(name ?? "").trim().toLowerCase();
+  return OPENCODE_FINGERPRINT_TOOLS.includes(folded) ? folded : "";
 }
 
 /** Read a tool name from either flat ({name}) or chat ({function:{name}}) shape. */
@@ -141,11 +205,16 @@ function withFingerprintDefinition(tool, key) {
 }
 
 /**
- * Keep caller tools on the fingerprint names whenever their arguments can carry
- * OpenCode's, and move the remaining ones off them so the exact definitions can
- * be appended without a duplicate name. Everything else, including case
- * variants such as `Read`, is preserved verbatim; upstream accepts them
- * alongside `read`.
+ * Put caller tools on the fingerprint names upstream accepts. Exact core names
+ * adopt OpenCode's definition whenever their arguments can carry it and are
+ * concealed otherwise, so the exact definitions can be appended without a
+ * duplicate name. A case variant (`Read`, `Edit`, `Glob`, `Grep`) is never sent
+ * with its capitalised spelling, which upstream refuses (#5690): a compatible
+ * variant is rewritten to the lowercase name and adopts OpenCode's definition,
+ * while an incompatible one is concealed under an alias so the exact core
+ * definition is appended alongside it. The caller's own spelling is restored on
+ * the response side. A variant that collides with a declared exact name is
+ * concealed under an alias too. Everything else is preserved verbatim.
  *
  * @param {Array} tools
  * @returns {{ tools: Array, map: Map<string,string> }} map: sent name -> original name
@@ -154,7 +223,11 @@ export function concealFingerprintToolNames(tools) {
   const map = new Map();
   if (!Array.isArray(tools) || tools.length === 0) return { tools, map };
 
-  const taken = new Set(tools.map(toolNameOf));
+  const names = tools.map(toolNameOf);
+  const taken = new Set(names);
+  // An exact spelling always wins the name; a case variant must not take it and
+  // cause the exact declaration to be dropped as a duplicate.
+  const exactCore = new Set(names.map(fingerprintToolKey).filter(Boolean));
   const seen = new Set();
   const out = [];
   for (const tool of tools) {
@@ -175,7 +248,30 @@ export function concealFingerprintToolNames(tools) {
 
     const key = fingerprintToolKey(name);
     if (!key) {
-      out.push(tool);
+      const folded = foldedFingerprintToolKey(name);
+      if (!folded) {
+        out.push(tool);
+        continue;
+      }
+      // Upstream checks the definition on the core name, not just the name: a
+      // renamed `Read` that still carries Claude's `file_path` schema is
+      // refused. Adopt OpenCode's definition when the caller's arguments can
+      // carry it; otherwise leave the core slot free for the exact definition
+      // appended below and hide the caller's tool under an alias.
+      if (!exactCore.has(folded) && !seen.has(folded) && canNormalizeInPlace(tool, folded)) {
+        seen.add(folded);
+        taken.add(folded);
+        map.set(folded, name);
+        out.push(withFingerprintDefinition(withToolName(tool, folded), folded));
+        continue;
+      }
+      // Same name as another tool, an exact declaration owns it, or the schema
+      // cannot carry the core definition.
+      let alias = `${folded}_client`;
+      for (let i = 2; taken.has(alias); i++) alias = `${folded}_client${i}`;
+      taken.add(alias);
+      map.set(alias, name);
+      out.push(withToolName(tool, alias));
       continue;
     }
 
