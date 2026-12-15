@@ -36,6 +36,17 @@ export async function resolveModelAlias(alias) {
  * Get full model info (parse or resolve)
  */
 export async function getModelInfo(modelStr) {
+  // prefix/name is an alias when that prefix is not a real provider.
+  // prefix/model-id can point at cu/model-id.
+  // cu/model-id stays the provider model.
+  if (typeof modelStr === "string" && modelStr.includes("/")) {
+    const prefix = modelStr.slice(0, modelStr.indexOf("/"));
+    if (!RESERVED_PROVIDER_PREFIXES.has(prefix)) {
+      const aliased = resolveModelAliasFromMap(modelStr, await getModelAliases());
+      if (aliased) return fallbackToClaudeOAuth(aliased);
+    }
+  }
+
   const parsed = parseModel(modelStr);
 
   if (!parsed.isAlias) {

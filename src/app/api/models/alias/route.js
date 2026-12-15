@@ -1,5 +1,17 @@
 import { NextResponse } from "next/server";
 import { getModelAliases, setModelAlias, deleteModelAlias } from "@/models";
+import { validateModelAlias } from "@/shared/utils/modelAlias";
+import REGISTRY from "open-sse/providers/registry/index.js";
+
+function reservedProviderPrefixes() {
+  const prefixes = new Set();
+  for (const entry of REGISTRY) {
+    prefixes.add(entry.id);
+    if (entry.alias) prefixes.add(entry.alias);
+    for (const alias of entry.aliases || []) prefixes.add(alias);
+  }
+  return prefixes;
+}
 
 export const dynamic = "force-dynamic";
 
@@ -18,15 +30,14 @@ export async function GET() {
 export async function PUT(request) {
   try {
     const body = await request.json();
-    const { model, alias } = body;
-
-    if (!model || !alias) {
-      return NextResponse.json({ error: "Model and alias required" }, { status: 400 });
+    const parsed = validateModelAlias(body?.alias, body?.model, reservedProviderPrefixes());
+    if (parsed.error) {
+      return NextResponse.json({ error: parsed.error }, { status: 400 });
     }
 
-    await setModelAlias(alias, model);
+    await setModelAlias(parsed.alias, parsed.model);
 
-    return NextResponse.json({ success: true, model, alias });
+    return NextResponse.json({ success: true, model: parsed.model, alias: parsed.alias });
   } catch (error) {
     console.log("Error updating alias:", error);
     return NextResponse.json({ error: "Failed to update alias" }, { status: 500 });

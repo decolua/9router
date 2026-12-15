@@ -8,6 +8,7 @@ import {
   isOpenAICompatibleProvider,
 } from "@/shared/constants/providers";
 import { getProviderConnections, getCombos, getCustomModels, getModelAliases } from "@/lib/localDb";
+import { aliasesForProvider } from "@/shared/utils/modelAlias";
 import { getDisabledModels } from "@/lib/disabledModelsDb";
 import { getKeyAccessContext, filterModelsListForKey } from "@/sse/services/keyAccess.js";
 import { resolveKiroModels } from "open-sse/services/kiroModels.js";
@@ -669,6 +670,29 @@ export async function buildModelsList(kindFilter, options = {}) {
           if (Array.isArray(thinkingLevels) && thinkingLevels.length > 0) model.thinking_levels = thinkingLevels;
         }
         models.push(model);
+      }
+
+      // A prefixed alias is the public model id.
+      // prefix/model-id is not listed as cu/prefix/model-id.
+      if (kindFilter.includes(LLM_KIND)) {
+        for (const row of aliasesForProvider(modelAliases, [outputAlias, staticAlias, providerId])) {
+          if (!row.alias.includes("/")) continue;
+          const targetId = row.target.slice(row.target.indexOf("/") + 1);
+          if (!targetId) continue;
+          if (isDisabled(outputAlias, targetId) || isDisabled(staticAlias, targetId) || isDisabled(providerId, targetId)) continue;
+          const caps = getCapabilitiesForModel(providerId, targetId, catalogProvider);
+          const model = {
+            id: row.alias,
+            object: "model",
+            owned_by: row.alias.slice(0, row.alias.indexOf("/")),
+          };
+          if (caps) model.capabilities = caps;
+          if (Number.isFinite(caps?.contextWindow)) model.context_length = caps.contextWindow;
+          if (Number.isFinite(caps?.maxOutput)) model.max_completion_tokens = caps.maxOutput;
+          const thinkingLevels = getThinkingLevels(providerId, targetId);
+          if (Array.isArray(thinkingLevels) && thinkingLevels.length > 0) model.thinking_levels = thinkingLevels;
+          models.push(model);
+        }
       }
 
       // Web search/fetch — provider IS the model, expose as {alias}/search and/or {alias}/fetch with explicit kind
