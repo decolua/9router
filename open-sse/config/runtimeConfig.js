@@ -44,6 +44,14 @@ function envUrl(name, def) {
   return raw || def;
 }
 
+// Lintas AI's origins, overridable because it is a self-hostable service: the
+// API answers /v1, and the web application renders the consent screen. The
+// hosted service serves both from one domain, but a self-hosted deployment runs
+// the API and the web application on different ports — hence two variables.
+// Env: LINTAS_API_BASE, LINTAS_WEB_BASE.
+export const LINTAS_API_BASE = envUrl("LINTAS_API_BASE", "https://lintasai.id");
+export const LINTAS_WEB_BASE = envUrl("LINTAS_WEB_BASE", "https://lintasai.id");
+
 // SearXNG endpoint used by the unauthenticated web-search provider.
 // Configure this for a separate Docker service or remote SearXNG instance.
 export const SEARXNG_URL = envUrl("SEARXNG_URL", "http://localhost:8888/search");
