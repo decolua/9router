@@ -31,6 +31,9 @@ export const SLOW_FALLBACK_PROVIDERS = new Set(["opencode", "ocg", "ocz",
   // before answering (39s observed) and individual :free models queue up too,
   // so the 15s REST budget aborts every probe mid-rotation.
   "kfree",
+  // Meta AI over WhatsApp: replies arrive as chat messages (5-30s observed),
+  // so the fast REST budget aborts every probe.
+  "wameta",
 ]);
 
 /** Default per-probe budget for ordinary REST providers (fail fast). */

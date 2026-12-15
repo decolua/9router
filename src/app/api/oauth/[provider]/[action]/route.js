@@ -114,6 +114,15 @@ export async function GET(request, { params }) {
     const { searchParams } = new URL(request.url);
 
     if (action === "authorize") {
+      // Meta AI (WhatsApp): pairing flow, not OAuth. Report the sidecar state;
+      // the modal runs its dedicated wa_pair UI (QR or phone code) and the
+      // connection row is created through the normal POST /api/providers path.
+      if (provider === "wameta") {
+        const { ensureSidecar, sidecarStatus } = await import("@/lib/wameta/sidecar.js");
+        const ensure = await ensureSidecar();
+        const status = await sidecarStatus();
+        return NextResponse.json({ flowType: "wa_pair", sidecar: { ...ensure, ...status } });
+      }
       // Amazon Quick: two-hop loopback flow, the "authorize URL" is the
       // quick.aws.com/sn discovery page (nonce + callback port embedded);
       // the local proxy handles both hops. redirect_uri is the proxy
@@ -453,6 +462,27 @@ export async function POST(request, { params }) {
         authType: "mcode-lease",
         name: provider === "mmg" ? "MiniMax Desktop (Lease, Global)" : "MiniMax Desktop (Lease)",
         providerSpecificData: { mcodeDataDir: dataDir },
+        testStatus: "active",
+      });
+      return NextResponse.json({ success: true, connection: { id: connection.id, provider: connection.provider } });
+    }
+
+    if (action === "wa-complete") {
+      // Meta AI (WhatsApp): finalize the pairing — create the connection row
+      // (idempotent; the sidecar session is the real credential).
+      if (provider !== "wameta") {
+        return NextResponse.json({ error: "wa-complete is wameta-only" }, { status: 400 });
+      }
+      const existing = (await getProviderConnections({ provider })).find((c) => c.authType === "wa-device");
+      if (existing) {
+        return NextResponse.json({ success: true, connection: { id: existing.id, provider: existing.provider }, reused: true });
+      }
+      const connection = await createProviderConnection({
+        provider,
+        // authType "oauth" is what the providers-page cards filter on — a
+        // custom value here makes the card show "No connections" forever.
+        authType: "oauth",
+        name: "Meta AI (WhatsApp)",
         testStatus: "active",
       });
       return NextResponse.json({ success: true, connection: { id: connection.id, provider: connection.provider } });

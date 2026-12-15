@@ -1,3 +1,15 @@
+# 2026-12-15 · 6 changes
+
+## Features
+- **Meta AI (WhatsApp) provider (`wameta`)**: chats with Meta AI over WhatsApp through a paired linked device. The pairing flow lives in the usual floating modal with both modes — a live rotating QR (rendered by the sidecar) or an 8-character phone code (`src/shared/components/OAuthModal.js`, `src/app/api/wameta/pair/*`, `src/app/api/oauth/[provider]/[action]/route.js` wa_pair branch). The transport is the `wa-metaai` Go sidecar (whatsmeow, native `@bot` JID support — stock Baileys cannot deliver to bot JIDs), spawned and health-checked by `src/lib/wameta/sidecar.js`; the binary is intentionally not shipped in the repo (set `WAMETAI_BIN` or install to `<dataDir>/bin/wametaai`). Single virtual model `meta/chat` (`open-sse/providers/registry/wameta.js`, executor `open-sse/executors/wameta.js`), slow-fallback probe budget like the other free tiers (`src/app/api/models/test/probeBudget.js`), Meta AI orbit logo (`public/providers/v10/wameta.png`).
+- **Model renames for consistency**: `fbcode/freebuff-code` → `fbcode/auto` (`open-sse/providers/registry/freebuff-code.js`) and `wameta/meta-ai` → `meta/chat` with a new `meta` provider alias (`open-sse/providers/registry/wameta.js`); `modelAliases` kv rows migrated so old and new prefixes resolve.
+
+## Fixes
+- **Deleting the Meta AI connection resurrected the old session**: the real credential is the sidecar's linked-device session, so deleting the row left WhatsApp linked and the next Add Connection silently re-created the old connection. Connection deletion now logs the device out and wipes the sidecar session DB before respawning (`src/app/api/providers/[id]/route.js`, sidecar `/admin/logout`).
+- **Sidecar status was served stale by Next's Data Cache**: the first `/admin/status` answer (linked) was cached forever, so a freshly unlinked sidecar still read as connected. All sidecar fetches now use `cache: "no-store"` (`src/lib/wameta/sidecar.js`).
+- **Sidecar disconnects broke pairing and chat silently**: the client has no auto-reconnect, so a dropped socket made PairPhone fail ("websocket not connected") and probes hang. The sidecar now exits after 20s disconnected so the manager respawns a clean instance; concurrent requests fail fast with a busy error instead of queueing, and sidecar logs persist next to the binary (`wametaai.log`) for debugging.
+- **Meta AI card showed "No connections" despite an active session**: the connection row used a custom authType while the providers page filters on `oauth`; `wa-complete` now creates the row with the conventional authType.
+
 # 2026-12-14 · 6 changes
 
 ## Features

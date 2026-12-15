@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
 import {
   getProviderConnectionById,
+  getProviderConnections,
   getProxyPoolById,
   updateProviderConnection,
   deleteProviderConnection,
 } from "@/models";
+import { sidecarProxy, resetSidecarSession } from "@/lib/wameta/sidecar.js";
 import { toProviderConnectionResponse, usesAwsCredentialForm } from "@/lib/providerConnectionResponse";
 import { resolveGeminiCookieUpdate } from "@/shared/utils/geminiCookieFields";
 import { normalizeGeminiCookie } from "open-sse/services/geminiWebCookie.js";
@@ -182,6 +184,18 @@ export async function PUT(request, { params }) {
 export async function DELETE(request, { params }) {
   try {
     const { id } = await params;
+
+    // Meta AI (WhatsApp): the real credential is the sidecar's linked device
+    // session, not this row. Deleting the connection must also log the device
+    // out and wipe the sidecar session DB, or the next Add Connection
+    // instantly "resurrects" the old session.
+    const conn = await getProviderConnectionById(id);
+    if (conn?.provider === "wameta") {
+      try {
+        const { resetSidecarSession } = await import("@/lib/wameta/sidecar.js");
+        await resetSidecarSession();
+      } catch {}
+    }
 
     const deleted = await deleteProviderConnection(id);
     if (!deleted) {

@@ -52,6 +52,8 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
   const [authMode, setAuthMode] = useState("browser"); // "browser" | "paste-token"
   const [pasteToken, setPasteToken] = useState("");
   const [ideStatus, setIdeStatus] = useState(null);
+  // Meta AI (WhatsApp): pairing state for the wa_pair flow (QR or phone code).
+  const [waPair, setWaPair] = useState({ mode: null, phone: "", code: null, qrPng: null, busy: false });
   const popupRef = useRef(null);
   const pollingAbortRef = useRef(false);
   const openedRef = useRef(false);
@@ -289,6 +291,17 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
       // Paste-token mode is handled by handleManualSubmit (no /authorize call).
       if (PROXY_OAUTH_PROVIDERS.has(provider) && authMode === "browser") {
         await startProxyFlow(provider);
+        return;
+      }
+
+      // Meta AI (WhatsApp): pairing flow (QR or phone code), not OAuth.
+      if (provider === "wameta") {
+        // This flow never sets authData, so the authData-effect reset of the
+        // completion guard never runs — reset it here, along with the pairing
+        // state, or a reopened modal silently skips its own polling.
+        callbackProcessedRef.current = false;
+        setWaPair({ mode: null, phone: "", code: null, qrPng: null, busy: false });
+        setStep("wa_pair");
         return;
       }
 
@@ -605,6 +618,56 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
     return () => { cancelled = true; };
   }, [authData]);
 
+  // Meta AI (WhatsApp): wa_pair status polling + connection creation. The
+  // sidecar flips `linked` once the phone completes pairing; QR refresh rides
+  // the same tick so the modal shows a live code while unlinked.
+  useEffect(() => {
+    if (step !== "wa_pair" || provider !== "wameta") return;
+    let cancelled = false;
+
+    const finishPair = async () => {
+      try {
+        // The oauth dispatcher parses the JSON body up front — send an empty
+        // object, a bare POST fails with "Invalid or empty request body".
+        await fetch("/api/oauth/wameta/wa-complete", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: "{}",
+        });
+      } catch {}
+      setSuccessInfo({ displayName: "Meta AI (WhatsApp)" });
+      setStep("success");
+      onSuccessRef.current?.();
+    };
+
+    const tick = async () => {
+      if (cancelled || callbackProcessedRef.current) return;
+      try {
+        const res = await fetch("/api/wameta/status");
+        const data = await res.json();
+        if (cancelled || callbackProcessedRef.current) return;
+        if (data.linked) {
+          callbackProcessedRef.current = true;
+          await finishPair();
+          return;
+        }
+        if (data.running && waPair.mode === "qr") {
+          const qrRes = await fetch("/api/wameta/pair/qr");
+          const qrData = await qrRes.json();
+          if (!cancelled && qrData.png) {
+            setWaPair((w) => ({ ...w, qrPng: qrData.png }));
+          }
+        }
+      } catch {
+        // network hiccup: keep polling
+      }
+    };
+
+    const iv = setInterval(tick, 3000);
+    tick();
+    return () => { cancelled = true; clearInterval(iv); };
+  }, [step, provider, waPair.mode]);
+
   // Listen for OAuth callback via multiple methods
   useEffect(() => {
     if (!authData) return;
@@ -872,6 +935,110 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
               </div>
             )}
           </>
+        )}
+
+        {/* Meta AI (WhatsApp): wa_pair — pair via QR scan or phone code */}
+        {provider === "wameta" && step === "wa_pair" && (
+          <div className="space-y-3">
+            {!waPair.mode && (
+              <>
+                <p className="text-sm text-text-muted">
+                  Pair this server as a linked device on your WhatsApp account. Use a spare number — unofficial automation can get the account banned.
+                </p>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setWaPair((w) => ({ ...w, mode: "qr", busy: false }))}
+                    className="flex-1 rounded-lg border border-border px-3 py-2 text-sm hover:border-primary hover:text-primary transition-colors"
+                  >
+                    <span className="inline-flex items-center gap-1.5"><span className="material-symbols-outlined text-[16px] leading-none">qr_code_2</span>Pair with QR</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setWaPair((w) => ({ ...w, mode: "code", busy: false }))}
+                    className="flex-1 rounded-lg border border-border px-3 py-2 text-sm hover:border-primary hover:text-primary transition-colors"
+                  >
+                    <span className="inline-flex items-center gap-1.5"><span className="material-symbols-outlined text-[16px] leading-none">dialpad</span>Pair with phone number</span>
+                  </button>
+                </div>
+              </>
+            )}
+
+            {waPair.mode === "qr" && (
+              <div className="space-y-2">
+                <p className="text-sm text-text-muted">
+                  WhatsApp → <b>Settings → Linked devices → Link a device</b>, then scan:
+                </p>
+                <div className="flex justify-center py-2">
+                  {waPair.qrPng ? (
+                    <img src={waPair.qrPng} alt="WhatsApp pairing QR" className="rounded-lg border border-border" width={260} height={260} />
+                  ) : (
+                    <div className="w-[260px] h-[260px] rounded-lg border border-border flex items-center justify-center">
+                      <span className="material-symbols-outlined text-primary animate-spin">autorenew</span>
+                    </div>
+                  )}
+                </div>
+                <p className="text-xs text-text-muted text-center">The QR rotates automatically — keep this open and scan the current one.</p>
+              </div>
+            )}
+
+            {waPair.mode === "code" && (
+              <div className="space-y-3">
+                {!waPair.code ? (
+                  <>
+                    <p className="text-sm text-text-muted">
+                      Enter the WhatsApp phone number to pair (country code first, digits only):
+                    </p>
+                    <Input
+                      value={waPair.phone}
+                      onChange={(e) => setWaPair((w) => ({ ...w, phone: e.target.value }))}
+                      placeholder="6281234567890"
+                      className="font-mono"
+                      inputMode="numeric"
+                    />
+                    <div className="flex gap-2">
+                      <Button
+                        onClick={async () => {
+                          setWaPair((w) => ({ ...w, busy: true }));
+                          try {
+                            const res = await fetch("/api/wameta/pair/code", {
+                              method: "POST",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({ phone: waPair.phone }),
+                            });
+                            const data = await res.json();
+                            if (data.status === "ok") setWaPair((w) => ({ ...w, code: data.code, busy: false }));
+                            else { setError(data.error || "Pairing code request failed"); setWaPair((w) => ({ ...w, busy: false })); }
+                          } catch (e) {
+                            setError(String(e.message || e)); setWaPair((w) => ({ ...w, busy: false }));
+                          }
+                        }}
+                        fullWidth
+                        disabled={!waPair.phone || waPair.busy}
+                      >
+                        Get pairing code
+                      </Button>
+                      <Button onClick={() => setWaPair((w) => ({ ...w, mode: null }))} variant="ghost" fullWidth>Back</Button>
+                    </div>
+                  </>
+                ) : (
+                  <div className="space-y-2">
+                    <p className="text-sm text-text-muted">
+                      On the phone: <b>WhatsApp → Settings → Linked devices → Link a device → Link with phone number instead</b>, then enter:
+                    </p>
+                    <div className="text-center py-3 border border-border rounded-lg bg-sidebar/50">
+                      <span className="text-2xl font-mono font-bold tracking-[0.35em] text-primary">{waPair.code}</span>
+                    </div>
+                    <p className="text-xs text-text-muted text-center">Code expires in ~2 minutes — request a new one if it lapses.</p>
+                    <div className="flex items-center gap-2 px-3 py-2 border border-border rounded-lg bg-sidebar/50">
+                      <span className="material-symbols-outlined text-base text-primary animate-spin">autorenew</span>
+                      <span className="text-sm">Waiting for the phone to finish pairing…</span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         )}
 
         {/* Waiting + Manual Input combined (non-device-code, non-proxy) */}

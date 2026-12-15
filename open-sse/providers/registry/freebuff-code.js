@@ -38,6 +38,6 @@ export default {
     format: "openai",
   },
   models: [
-    { id: "freebuff-code", name: "FreeBuff Code Agent" },
+    { id: "auto", name: "FreeBuff Code Agent" },
   ],
 };

@@ -401,7 +401,7 @@ export async function runHttpChat({ messages, tools, toolChoice, stream, accessT
     // FINISH the run after the stream drains (claim-based turns are free; no
     // session DELETE is needed — the claim itself is the billing unit).
     const finish = () => finishRun(state, runId, null).catch(() => {});
-    const transformed = sseTransform(res.body, row.displayName || "freebuff-code", id);
+    const transformed = sseTransform(res.body, row.displayName || "auto", id);
     return { response: new Response(transformed, { status: 200, headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" } }), finish };
   }
 
@@ -447,7 +447,7 @@ export async function runHttpChat({ messages, tools, toolChoice, stream, accessT
   if (toolCalls.length) message.tool_calls = toolCalls;
   return {
     response: new Response(JSON.stringify({
-      id, object: "chat.completion", created: Math.floor(Date.now() / 1000), model: row.displayName || "freebuff-code",
+      id, object: "chat.completion", created: Math.floor(Date.now() / 1000), model: row.displayName || "auto",
       choices: [{ index: 0, message, finish_reason: toolCalls.length ? "tool_calls" : finishReason }],
       usage,
     }), { status: 200, headers: { "Content-Type": "application/json" } }),

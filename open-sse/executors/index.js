@@ -43,6 +43,7 @@ import { ArenaAIExecutor } from "./arena-ai.js";
 import { KimiWebExecutor } from "./kimi-web.js";
 import { FreebuffCodeExecutor } from "./freebuff-code.js";
 import { KiloFreeExecutor } from "./kilo-free.js";
+import { WametaExecutor } from "./wameta.js";
 import { FreePiExecutor } from "./freepi.js";
 import { AwsQuickExecutor } from "./aws-quick.js";
 import { JetBrainsExecutor } from "./jetbrains.js";
@@ -143,6 +144,7 @@ const executors = {
   "freebuff-code": new FreebuffCodeExecutor(), // dash alias
   kfree: new KiloFreeExecutor(),
   "kilo-free": new KiloFreeExecutor(),
+  wameta: new WametaExecutor(),
   freepi: new FreePiExecutor(),
   "aq": new AwsQuickExecutor(),
   "aws-quick": new AwsQuickExecutor(), // legacy alias, no dashes in canonical id
