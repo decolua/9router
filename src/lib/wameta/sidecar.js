@@ -21,6 +21,8 @@ function binCandidates() {
     list.push(path.join(getDataDir(), "bin", "wametaai"));
     list.push(path.join(os.homedir(), ".9router", "bin", "wametaai"));
   } catch {}
+  // Docker builds the vendored Go source into the image at this path.
+  try { list.push(path.join(process.cwd(), "vendor", "wametaai", "wametaai")); } catch {}
   list.push("/data/workspace/tools/wametaai/wametaai"); // sandbox/dev location
   return list;
 }
@@ -114,7 +116,12 @@ export async function resetSidecarSession() {
 
 export async function sidecarStatus() {
   const up = await portOpen();
-  if (!up) return { running: false, base: BASE };
+  if (!up) {
+    // The pairing modal polls this endpoint: a bare {running:false} gives it no
+    // way to explain itself. Attempt the spawn and surface the reason.
+    const ensure = await ensureSidecar();
+    if (!ensure.running) return { running: false, base: BASE, error: ensure.error || "sidecar failed to start" };
+  }
   try {
     // cache:"no-store" is load-bearing: Next's Data Cache otherwise serves the
     // first /admin/status answer forever (a deleted connection "resurrects").

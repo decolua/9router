@@ -48,8 +48,21 @@ export default function BulkEditKeys({ selectedCount, onApply, onClose }) {
     if (!modelVal || list.includes(modelVal)) return;
     setValue("allowedModels", list.length ? [...list, modelVal].join(", ") : modelVal);
   };
+  // Batch handlers for the model picker's select-all / provider actions: the
+  // modal falls back to calling onSelect per model, and each call would re-read
+  // the stale comma-separated field and overwrite the previous append — so a
+  // provider pick ended up keeping only the last model. Merge in one update.
+  const addAllowedModelsBatch = (models) => {
+    const list = allowedModelsList();
+    const values = (models || []).map((m) => m?.value || m?.name || m).filter(Boolean);
+    setValue("allowedModels", [...new Set([...list, ...values])].join(", "));
+  };
   const removeAllowedModel = (modelVal) => {
     setValue("allowedModels", allowedModelsList().filter((m) => m !== modelVal).join(", "));
+  };
+  const removeAllowedModelsBatch = (models) => {
+    const remove = new Set((models || []).map((m) => m?.value || m?.name || m).filter(Boolean));
+    setValue("allowedModels", allowedModelsList().filter((m) => !remove.has(m)).join(", "));
   };
 
   const handleApply = async () => {
@@ -301,6 +314,8 @@ export default function BulkEditKeys({ selectedCount, onApply, onClose }) {
         onClose={() => setModelPickerOpen(false)}
         onSelect={(model) => addAllowedModel(model?.value)}
         onDeselect={(model) => removeAllowedModel(model?.value)}
+        onSelectBatch={addAllowedModelsBatch}
+        onDeselectBatch={removeAllowedModelsBatch}
         title="Select Allowed Models"
         addedModelValues={allowedModelsList()}
         closeOnSelect={false}

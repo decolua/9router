@@ -53,7 +53,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
   const [pasteToken, setPasteToken] = useState("");
   const [ideStatus, setIdeStatus] = useState(null);
   // Meta AI (WhatsApp): pairing state for the wa_pair flow (QR or phone code).
-  const [waPair, setWaPair] = useState({ mode: null, phone: "", code: null, qrPng: null, busy: false });
+  const [waPair, setWaPair] = useState({ mode: null, phone: "", code: null, qrPng: null, busy: false, sidecarError: null });
   const popupRef = useRef(null);
   const pollingAbortRef = useRef(false);
   const openedRef = useRef(false);
@@ -300,7 +300,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
         // completion guard never runs — reset it here, along with the pairing
         // state, or a reopened modal silently skips its own polling.
         callbackProcessedRef.current = false;
-        setWaPair({ mode: null, phone: "", code: null, qrPng: null, busy: false });
+        setWaPair({ mode: null, phone: "", code: null, qrPng: null, busy: false, sidecarError: null });
         setStep("wa_pair");
         return;
       }
@@ -651,6 +651,13 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
           await finishPair();
           return;
         }
+        // Sidecar down: surface the reason (e.g. missing binary on a fresh
+        // deploy) instead of spinning forever.
+        if (data.running === false) {
+          setWaPair((w) => ({ ...w, sidecarError: data.error || "Sidecar is not running" }));
+          return;
+        }
+        if (waPair.sidecarError) setWaPair((w) => ({ ...w, sidecarError: null }));
         if (data.running && waPair.mode === "qr") {
           const qrRes = await fetch("/api/wameta/pair/qr");
           const qrData = await qrRes.json();
@@ -940,6 +947,17 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
         {/* Meta AI (WhatsApp): wa_pair — pair via QR scan or phone code */}
         {provider === "wameta" && step === "wa_pair" && (
           <div className="space-y-3">
+            {waPair.sidecarError && (
+              <div className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger flex items-start gap-2">
+                <span className="material-symbols-outlined text-[18px] leading-none mt-0.5">error</span>
+                <span className="min-w-0 break-words">
+                  Meta AI sidecar unavailable: {waPair.sidecarError}
+                  <span className="block text-xs text-text-muted mt-1">
+                    The sidecar binary ships inside the Docker image (built from vendor/wametaai). On bare-metal installs, set WAMETAI_BIN or place the binary at ~/.9router/bin/wametaai.
+                  </span>
+                </span>
+              </div>
+            )}
             {!waPair.mode && (
               <>
                 <p className="text-sm text-text-muted">

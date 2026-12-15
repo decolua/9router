@@ -64,6 +64,15 @@ RUN mkdir -p /opt/lazy-runtime && cd /opt/lazy-runtime && \
       --fetch-timeout=300000 \
       wreq-js playwright-core
 
+# Meta AI (WhatsApp) sidecar: build the vendored Go source in its own stage
+# (the sqlite store needs CGO) and ship the binary in the runner image so a
+# Railway deploy can pair Meta AI without any manual binary install.
+FROM golang:1.26-alpine AS wameta-sidecar
+RUN apk add --no-cache gcc musl-dev
+COPY vendor/wametaai /sidecar-src
+WORKDIR /sidecar-src
+RUN CGO_ENABLED=1 go build -trimpath -o /wametaai .
+
 FROM ${NODE_IMAGE} AS runner
 ARG ALPINE_MIRROR
 ARG APP_VERSION
@@ -116,6 +125,8 @@ COPY --from=builder /app/node_modules/sql.js ./node_modules/sql.js
 COPY --from=builder /app/node_modules/node-machine-id ./node_modules/node-machine-id
 # Copy opencode binary from builder stage
 COPY --from=builder /usr/local/bin/opencode /usr/local/bin/opencode
+# Meta AI sidecar binary (built from vendor/wametaai) — found by sidecar.js
+COPY --from=wameta-sidecar /wametaai ./vendor/wametaai/wametaai
 # wreq-js + playwright-core (and deps) are lazy-loaded at runtime and omitted by
 # tracing. See https://github.com/serenhope/9router/issues/5245
 COPY --from=builder /opt/lazy-runtime/node_modules/. ./node_modules/

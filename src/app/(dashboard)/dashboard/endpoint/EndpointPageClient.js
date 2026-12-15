@@ -7,6 +7,7 @@ let defaultKeyProvisionInFlight = false;
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { uiConfirm, uiPrompt } from "@/shared/ui/dialogBus";
+import { useNotificationStore } from "@/store/notificationStore";
 import PropTypes from "prop-types";
 import { Card, Button, Input, Select, Modal, CardSkeleton, Toggle, ConfirmModal, ModelSelectModal, SegmentedControl, GroupPickerModal } from "@/shared/components";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
@@ -373,7 +374,10 @@ export default function APIPageClient({ machineId }) {
   const [newKeyGroup, setNewKeyGroup] = useState("");
   const [keyGroupFilter, setKeyGroupFilter] = useState("__all");
   const [groupRegistry, setGroupRegistry] = useState([]);
+  // Mirrors groupRegistry for synchronous updater resolution in persistGroups.
+  const groupRegistryRef = useRef([]);
   const [groupMenuFor, setGroupMenuFor] = useState(null);
+  const addNotification = useNotificationStore((state) => state.addNotification);
   const [groupKey, setGroupKey] = useState(null);
   const [editGroup, setEditGroup] = useState("");
   const [editName, setEditName] = useState("");
@@ -1121,7 +1125,7 @@ const scopedModelPatterns =
         // One-time migration: only an EMPTY server registry adopts the browser
         // list, so a stale browser cache can never resurrect deleted groups.
         if (!serverGroups.length && localGroups.length) {
-          if (!cancelled) setGroupRegistry([...localGroups].sort());
+          if (!cancelled) { groupRegistryRef.current = [...localGroups].sort(); setGroupRegistry(groupRegistryRef.current); }
           await fetch("/api/keys/groups", {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
@@ -1130,28 +1134,37 @@ const scopedModelPatterns =
           localStorage.removeItem("9router.apiKeyGroups");
           return;
         }
-        if (!cancelled) setGroupRegistry(serverGroups);
+        if (!cancelled) { groupRegistryRef.current = serverGroups; setGroupRegistry(serverGroups); }
       } catch {
         // Server unreachable — fall back to the browser cache if present.
         try {
           const raw = localStorage.getItem("9router.apiKeyGroups");
-          if (raw && !cancelled) setGroupRegistry(JSON.parse(raw) || []);
+          if (raw && !cancelled) { groupRegistryRef.current = JSON.parse(raw) || []; setGroupRegistry(groupRegistryRef.current); }
         } catch {}
       }
     })();
     return () => { cancelled = true; };
   }, []);
 
-  const persistGroups = (list) => {
+  const persistGroups = (next) => {
+    // Accept a list or an updater; resolve against the ref, not the render
+    // closure — two renames in one Manage-session must not overwrite each
+    // other with stale snapshots (the second used to revert the first).
+    const list = typeof next === "function" ? next(groupRegistryRef.current) : next;
+    groupRegistryRef.current = list;
     setGroupRegistry(list);
     // Server is the source of truth (DB backups carry the kv scope);
     // localStorage stays as an offline fallback cache only.
-    fetch("/api/keys/groups", {
+    return fetch("/api/keys/groups", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ groups: list }),
-    }).catch(() => {
+    }).then((res) => {
+      if (!res.ok) throw new Error(`groups ${res.status}`);
+      return list;
+    }).catch((err) => {
       try { localStorage.setItem("9router.apiKeyGroups", JSON.stringify(list)); } catch {}
+      throw err;
     });
   };
 
@@ -1775,22 +1788,32 @@ const scopedModelPatterns =
             showNone
             onSelect={setKeyGroupFilter}
             onCreate={(name) => {
-              persistGroups([...new Set([...groupRegistry, name])].sort());
+              persistGroups((cur) => [...new Set([...cur, name])].sort());
               setKeyGroupFilter(name);
             }}
             onRename={async (from, to) => {
-              persistGroups(groupRegistry.map((g) => (g === from ? to : g)));
+              try {
+                await persistGroups((cur) => cur.map((g) => (g === from ? to : g)));
+              } catch (err) {
+                addNotification?.({ type: "error", title: "Error", message: `Failed to save the group registry: ${err?.message || err}` });
+                return;
+              }
               const affected = keys.filter((k) => (k.group || "").trim() === from);
-              await Promise.all(affected.map((k) => fetch(`/api/keys/${k.id}`, {
+              const results = await Promise.allSettled(affected.map((k) => fetch(`/api/keys/${k.id}`, {
                 method: "PUT",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ group: to }),
-              }).catch(() => {})));
+              })));
+              const failed = results.filter((r) => r.status === "rejected" || r.value?.status === undefined || r.value?.status >= 400).length;
+              if (failed) {
+                addNotification?.({ type: "error", title: "Error", message: `Group renamed, but ${failed} key${failed === 1 ? "" : "s"} failed to move — reopen Manage groups and retry.` });
+              }
+              if (keyGroupFilter === from) setKeyGroupFilter(to);
               await fetchData();
             }}
             onDelete={async (name) => {
               if (!(await uiConfirm(`Delete group "${name}"? Keys stay, they just lose the group.`))) return;
-              persistGroups(groupRegistry.filter((g) => g !== name));
+              persistGroups((cur) => cur.filter((g) => g !== name));
               const affected = keys.filter((k) => (k.group || "").trim() === name);
               await Promise.all(affected.map((k) => fetch(`/api/keys/${k.id}`, {
                 method: "PUT",
@@ -2011,7 +2034,7 @@ const scopedModelPatterns =
                           onClick={async () => {
                             const name = ((await uiPrompt("New group name")) || "").trim();
                             if (!name) return;
-                            persistGroups([...new Set([...groupRegistry, name])].sort());
+                            persistGroups((cur) => [...new Set([...cur, name])].sort());
                             moveKeyToGroup(key, name);
                           }}
                           className="mt-1 block w-full rounded-lg border-t border-border/40 px-2 py-1.5 text-left text-xs text-text-muted hover:text-text-main"
@@ -2119,7 +2142,7 @@ const scopedModelPatterns =
                           onClick={async () => {
                             const name = ((await uiPrompt("New group name")) || "").trim();
                             if (!name) return;
-                            persistGroups([...new Set([...groupRegistry, name])].sort());
+                            persistGroups((cur) => [...new Set([...cur, name])].sort());
                             moveKeyToGroup(key, name);
                           }}
                           className="mt-1 block w-full rounded-lg border-t border-border/40 px-2 py-1.5 text-left text-xs text-text-muted hover:text-text-main"
@@ -2556,7 +2579,7 @@ const scopedModelPatterns =
             const k = groupKey;
             const name = ((await uiPrompt("New group name")) || "").trim();
             if (!name) return;
-            persistGroups([...new Set([...groupRegistry, name])].sort());
+            persistGroups((cur) => [...new Set([...cur, name])].sort());
             setGroupKey(null);
             if (k) moveKeyToGroup(k, name);
           }}

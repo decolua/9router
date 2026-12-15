@@ -4,6 +4,18 @@ import { ERROR_TYPES, DEFAULT_ERROR_MESSAGES } from "../config/errorConfig.js";
 // code, the error type and the fact that something failed - never the message.
 export const HIDDEN_ERROR_MESSAGE = "There is an error but this error is hidden, try checking your error log.";
 
+// The message is user-editable (Experiments → Hide Raw Errors). The mutable
+// module var is synced from settings by settingsRepo on every settings read,
+// because most consumers here are synchronous and cannot await a DB lookup.
+let _hiddenErrorMessage = HIDDEN_ERROR_MESSAGE;
+export function getHiddenErrorMessage() {
+  return _hiddenErrorMessage || HIDDEN_ERROR_MESSAGE;
+}
+export function setHiddenErrorMessage(msg) {
+  if (typeof msg !== "string") return;
+  _hiddenErrorMessage = msg.trim() || HIDDEN_ERROR_MESSAGE;
+}
+
 /**
  * Replace the message inside an already-parsed error object with the hidden
  * placeholder, keeping type/code intact. Handles the OpenAI shape
@@ -14,16 +26,16 @@ export const HIDDEN_ERROR_MESSAGE = "There is an error but this error is hidden,
  */
 export function maskErrorPayload(err) {
   if (!err) return err;
-  if (typeof err === "string") return HIDDEN_ERROR_MESSAGE;
+  if (typeof err === "string") return getHiddenErrorMessage();
   if (typeof err !== "object") return err;
   if (typeof err.message === "string") {
-    err.message = HIDDEN_ERROR_MESSAGE;
+    err.message = getHiddenErrorMessage();
   }
   if (err.error && typeof err.error === "object" && typeof err.error.message === "string") {
-    err.error.message = HIDDEN_ERROR_MESSAGE;
+    err.error.message = getHiddenErrorMessage();
   }
   if (typeof err.detail === "string") {
-    err.detail = HIDDEN_ERROR_MESSAGE;
+    err.detail = getHiddenErrorMessage();
   }
   return err;
 }
@@ -42,7 +54,7 @@ export function buildErrorBody(statusCode, message, hideError = false) {
       : { type: "invalid_request_error", code: "" });
 
   const rawMessage = message || DEFAULT_ERROR_MESSAGES[statusCode] || "An error occurred";
-  const finalMessage = hideError ? HIDDEN_ERROR_MESSAGE : rawMessage;
+  const finalMessage = hideError ? getHiddenErrorMessage() : rawMessage;
 
   return {
     error: {
@@ -208,8 +220,8 @@ export async function maskHiddenError(response, hideError) {
     // Nothing named `error` to mask - leave the payload alone.
     if (!body.error) return response;
     const error = typeof body.error === "object"
-      ? { ...body.error, message: HIDDEN_ERROR_MESSAGE }
-      : HIDDEN_ERROR_MESSAGE;
+      ? { ...body.error, message: getHiddenErrorMessage() }
+      : getHiddenErrorMessage();
     return rebuild({ ...body, error });
   }
 
