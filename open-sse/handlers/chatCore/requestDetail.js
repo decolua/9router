@@ -87,7 +87,10 @@ export function buildRequestDetail(base, overrides = {}) {
     connectionId: base.connectionId || undefined,
     timestamp: new Date().toISOString(),
     latency: base.latency || { ttft: 0, total: 0 },
-    tokens: base.tokens || { prompt_tokens: 0, completion_tokens: 0 },
+    // Canonicalize so the detail (Usage Log) tokens use the same cache-
+    // inclusive convention as usageHistory (Recent Requests) — raw shapes
+    // differ per handler (#6125). Placeholder zero tokens pass through.
+    tokens: canonicalizeUsage(base.tokens) || base.tokens || { prompt_tokens: 0, completion_tokens: 0 },
     request: base.request,
     providerRequest: base.providerRequest || null,
     providerResponse: base.providerResponse || null,
