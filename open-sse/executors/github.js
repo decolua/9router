@@ -264,6 +264,7 @@ export class GithubExecutor extends BaseExecutor {
     // schema rejects the extra field with a 400.
     const toolNameMap = transformedBody._toolNameMap;
     delete transformedBody._toolNameMap;
+    delete transformedBody._thinkingClampedFromNone;
 
     log?.debug("GITHUB", "Sending translated request to /v1/messages");
 

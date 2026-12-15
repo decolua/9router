@@ -119,6 +119,9 @@ function openAIThinkingDisplay(body) {
     const summary = body.reasoning.summary;
     return typeof summary === "string" && summary && summary !== "none" ? "summarized" : undefined;
   }
+  // A cannot-disable "none" clamped by a prior hop (see applyThinking) set
+  // reasoning_effort without asking for the thinking text.
+  if (body._thinkingClampedFromNone) return undefined;
   // Chat Completions has no summary knob. A client setting reasoning_effort is
   // asking for reasoning, and reasoning_content is how it would receive it.
   if (typeof body.reasoning_effort === "string") return "summarized";
@@ -178,6 +181,13 @@ function toLevel(cfg) {
 }
 
 function normalizeOpenAILevel(level, supportedLevels) {
+  // ponytail: lower-bound clamp only for "minimal" (injected by the
+  // cannot-disable clamp) — other unsupported levels keep passthrough to
+  // avoid breaking providers whose declared levels lag the wire; "auto"
+  // passes through (executors drop it on strict lanes).
+  if (level === "minimal" && supportedLevels?.length && !supportedLevels.includes("minimal")) {
+    return supportedLevels.find((l) => l !== "none") || "low";
+  }
   if (level !== "max" && level !== "ultra") return level;
   if (supportedLevels?.includes(level)) return level;
   if (level === "ultra" && supportedLevels?.includes("max")) return "max";
@@ -257,6 +267,7 @@ function ensureGeminiOutputFloor(body, floor, caps) {
 
 // Strip every known thinking field from a body (used before re-applying / when unsupported).
 function stripAll(body) {
+  delete body._thinkingClampedFromNone;
   delete body.thinking;
   delete body.reasoning_effort;
   delete body.reasoning;
@@ -482,5 +493,12 @@ export function applyThinking(targetFormat, model, body, provider = null, intent
   const display = typeof body.thinking?.display === "string" ? body.thinking.display : intent?.display;
   stripAll(body);
   applyFormat(fmt, body, cfg, caps, supportedLevels, display, cleanModel, isOpenAICompatibleNode(provider));
+  // ponytail: a cannot-disable "none" clamped to the lowest wire level is
+  // indistinguishable from a genuine request for that level on a later hop —
+  // flag it so captureThinking does not read it as a display request. Internal
+  // only: executors strip "_" fields before sending (same as _toolNameMap).
+  if (cfg.mode === "none" && caps.thinkingCanDisable === false && (fmt === "openai" || fmt === "openai-responses")) {
+    body._thinkingClampedFromNone = true;
+  }
   return body;
 }
