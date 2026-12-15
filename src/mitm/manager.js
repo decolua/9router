@@ -245,18 +245,25 @@ async function loadDnsToolState() {
 
 /**
  * Re-apply DNS for tools previously enabled — called on app startup after MITM running.
+ * Per-tool failures are logged and isolated (later entries still attempted);
+ * returns { attempted, restored, failed } so callers can report partial success (#6132).
  */
 async function restoreToolDNS(sudoPassword) {
   const state = await loadDnsToolState();
   const password = sudoPassword || getCachedPassword() || await loadEncryptedPassword();
+  const result = { attempted: 0, restored: 0, failed: [] };
   for (const [tool, enabled] of Object.entries(state)) {
     if (!enabled || !TOOL_HOSTS[tool]) continue;
+    result.attempted++;
     try {
       await addDNSEntry(tool, password);
+      result.restored++;
     } catch (e) {
       err(`DNS ${tool}: restore failed — ${e.message}`);
+      result.failed.push(tool);
     }
   }
+  return result;
 }
 
 /**
