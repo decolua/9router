@@ -93,6 +93,30 @@ describe("usage rows reference api keys by id", () => {
     expect(dumpUsage(adapter)).toBe(before);
   });
 
+  it("migration 002 sums usageDaily buckets of different deleted keys that mask to the same label", async () => {
+    const RAW_C = "sk-machine-cccccc-1111"; // same first 8 and last 4 chars as RAW_A
+    let { adapter } = await boot();
+    const bucket = (raw, requests, promptTokens, cost) => ({
+      requests, promptTokens, completionTokens: 1, cachedTokens: 2, cost, rawModel: "gpt-4", provider: "openai", apiKey: raw,
+    });
+    adapter.run(`INSERT INTO usageDaily(dateKey, data) VALUES('2026-01-01', ?)`, [JSON.stringify({
+      byApiKey: {
+        [`${RAW_A}|gpt-4|openai`]: bucket(RAW_A, 2, 20, 0.5),
+        [`${RAW_C}|gpt-4|openai`]: bucket(RAW_C, 3, 30, 0.25),
+      },
+    })]);
+    adapter.run(`UPDATE _meta SET value = '1' WHERE key = 'schemaVersion'`);
+
+    ({ adapter } = await boot());
+
+    const { byApiKey } = JSON.parse(adapter.get(`SELECT data FROM usageDaily`).data);
+    expect(Object.keys(byApiKey)).toEqual([`${MASK_A}|gpt-4|openai`]);
+    expect(byApiKey[`${MASK_A}|gpt-4|openai`]).toMatchObject({
+      requests: 5, promptTokens: 50, completionTokens: 2, cachedTokens: 4, cost: 0.75, apiKeyId: null, apiKeyLabel: MASK_A,
+    });
+    expect(dumpUsage(adapter)).not.toContain(RAW_C);
+  });
+
   it("saveRequestUsage stores the key id and a masked label, never the raw key", async () => {
     const { db, adapter } = await boot();
     const key = await db.createApiKey("Team A", "machine1");
