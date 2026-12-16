@@ -1,6 +1,6 @@
 {
   "name": "9router-app",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "description": "9Router web dashboard",
   "private": true,
   "engines": {
@@ -16,6 +16,7 @@
     "dev:bun": "bun --bun next dev --webpack --port 20127",
     "build:bun": "bun --bun next build --webpack",
     "start:bun": "bun ./.next/standalone/custom-server.js",
+    "icons:subset": "node scripts/build-icon-font.mjs",
     "cli:pack": "npm --prefix cli run pack:cli",
     "cli:publish": "npm --prefix cli run publish:cli"
   },
@@ -66,6 +67,7 @@
     "eslint-config-next": "16.4.6",
     "playwright-core": "^1.62.1",
     "postcss": "^8.5.6",
+    "subset-font": "^2.10.0",
     "tailwindcss": "^4",
     "wreq-js": "^3.3.0"
   },
