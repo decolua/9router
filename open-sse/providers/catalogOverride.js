@@ -8,6 +8,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { DATA_DIR } from "@/lib/dataDir.js";
+import { getPricingModelId } from "./pricing.js";
 
 export const CATALOG_FILE = path.join(DATA_DIR, "model-catalog.json");
 // Trimmed upstream catalog, read by the add-models skill (not by the router).
@@ -72,7 +73,15 @@ export function getCatalogLimits(provider, model) {
 // MODEL_PRICING. Server only (pricingRepo); null when the catalog has none.
 export function getCatalogPricing(provider, model) {
   if (!provider || !model) return null;
-  return load().prices[`${provider}:${baseId(model)}`] || null;
+  const prices = load().prices;
+  const id = baseId(model);
+  const exact = prices[`${provider}:${id}`];
+  if (exact || provider !== "codex") return exact || null;
+
+  // Codex uses OpenAI's list prices for usage estimates. Keep this fallback
+  // in pricing so OpenAI's API limits and modalities stay scoped to OpenAI.
+  const pricingId = getPricingModelId(provider, id);
+  return prices[`codex:${pricingId}`] || prices[`openai:${pricingId}`] || null;
 }
 
 // Force a re-read on the next lookup (called right after a sync writes the file).

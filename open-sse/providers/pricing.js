@@ -25,6 +25,10 @@ export function isFreeModel(model) {
   return FREE_MODEL_NAMESPACES.some((ns) => lower.startsWith(ns));
 }
 
+export function getPricingModelId(provider, model) {
+  return provider === "codex" ? model.replace(/\[1m\]$/i, "") : model;
+}
+
 /**
  * Canonical model pricing — provider-agnostic.
  * Cover all known models; deduplicated across providers.
@@ -460,10 +464,12 @@ export function getPricingForModel(provider, model) {
   const baseModel = model.includes("/") ? model.split("/").pop() : model;
   if (MODEL_PRICING[baseModel]) return MODEL_PRICING[baseModel];
   if (MODEL_PRICING[model]) return MODEL_PRICING[model];
+  const pricingModel = getPricingModelId(provider, baseModel);
+  if (MODEL_PRICING[pricingModel]) return MODEL_PRICING[pricingModel];
 
   // 4. Pattern match
   for (const { pattern, pricing } of PATTERN_PRICING) {
-    if (matchPattern(pattern, baseModel) || matchPattern(pattern, model)) {
+    if (matchPattern(pattern, pricingModel) || matchPattern(pattern, model)) {
       return pricing;
     }
   }
