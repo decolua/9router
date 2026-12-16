@@ -11,7 +11,7 @@ import { MEDIA_PROVIDER_KINDS } from "@/shared/constants/providers";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import useSettingsStore from "@/store/settingsStore";
 import Button from "./Button";
-import { ConfirmModal } from "./Modal";
+import { useAutoUpdate, AutoUpdateConfirmModal, AutoUpdateOverlay } from "./AutoUpdateController";
 
 // const VISIBLE_MEDIA_KINDS = ["embedding", "image", "imageToText", "tts", "stt", "webSearch", "webFetch", "video", "music"];
 const VISIBLE_MEDIA_KINDS = ["embedding", "image", "video", "tts", "stt", "systemone"];
@@ -46,7 +46,7 @@ export default function Sidebar({ onClose }) {
   const [isDisconnected, setIsDisconnected] = useState(false);
   const [updateInfo, setUpdateInfo] = useState(null);
   const [showUpdateModal, setShowUpdateModal] = useState(false);
-  const [isUpdating, setIsUpdating] = useState(false);
+  const autoUpdate = useAutoUpdate();
   const [shutdownCountdown, setShutdownCountdown] = useState(0);
   const [enableTranslator, setEnableTranslator] = useState(false);
   const { copied, copy } = useCopyToClipboard(2000);
@@ -77,12 +77,6 @@ export default function Sidebar({ onClose }) {
     return pathname.startsWith(href);
   };
 
-  // Open manual update panel (no countdown yet — user must click Copy to trigger shutdown)
-  const handleUpdate = () => {
-    setShowUpdateModal(false);
-    setIsUpdating(true);
-  };
-
   // Triggered by Copy button inside ManualUpdatePanel: copy + countdown + shutdown
   const handleCopyAndShutdown = async () => {
     try { await navigator.clipboard.writeText(INSTALL_CMD); } catch { /* clipboard blocked */ }
@@ -98,11 +92,6 @@ export default function Sidebar({ onClose }) {
         setIsDisconnected(true);
       }
     }, 1000);
-  };
-
-  const handleCancelUpdate = () => {
-    setIsUpdating(false);
-    setShutdownCountdown(0);
   };
 
   // Note: legacy updater poll removed. New flow: copy install cmd + shutdown server,
@@ -367,51 +356,18 @@ export default function Sidebar({ onClose }) {
       </aside>
 
 
-      {/* Update Confirmation Modal */}
-      <ConfirmModal
+      {/* Opsi D Auto-Update Modal & Status Overlay (isolated in AutoUpdateController.js) */}
+      <AutoUpdateConfirmModal
         isOpen={showUpdateModal}
         onClose={() => setShowUpdateModal(false)}
-        onConfirm={handleUpdate}
-        title="Update 9Router"
-        message={`Show install command for v${updateInfo?.latestVersion || ""}? You can copy it and shutdown to install manually.`}
-        confirmText="Show Command"
-        cancelText="Cancel"
-        variant="primary"
+        latestVersion={updateInfo?.latestVersion}
+        updater={autoUpdate}
       />
-
-      {/* Disconnected / Updating Overlay — portal avoids clipping by the mobile transform */}
-      {(isDisconnected || isUpdating) && typeof document !== "undefined" && createPortal(
-        <div
-          role="alertdialog"
-          aria-modal="true"
-          aria-label="Server status"
-          className="fixed inset-0 z-[100] flex items-center justify-center lg-scrim p-6"
-        >
-          {isUpdating ? (
-            <ManualUpdatePanel
-              latestVersion={updateInfo?.latestVersion}
-              installCmd={INSTALL_CMD}
-              copied={copied}
-              onCopyAndShutdown={handleCopyAndShutdown}
-              onCancel={handleCancelUpdate}
-              countdown={shutdownCountdown}
-              isDisconnected={isDisconnected}
-            />
-          ) : (
-            <div className="text-center p-8">
-              <div className="flex items-center justify-center size-16 rounded-full bg-red-500/20 text-red-500 mx-auto mb-4">
-                <span aria-hidden="true" className="material-symbols-outlined text-[32px]">power_off</span>
-              </div>
-              <h2 className="text-xl font-semibold text-text-main mb-2">Server Disconnected</h2>
-              <p className="text-text-muted mb-6">The proxy server has been stopped.</p>
-              <Button variant="secondary" onClick={() => globalThis.location.reload()}>
-                Reload Page
-              </Button>
-            </div>
-          )}
-        </div>,
-        document.body
-      )}
+      <AutoUpdateOverlay
+        updater={autoUpdate}
+        latestVersion={updateInfo?.latestVersion}
+        isDisconnected={isDisconnected}
+      />
     </>
   );
 }

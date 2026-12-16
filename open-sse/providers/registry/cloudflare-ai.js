@@ -27,6 +27,7 @@ export default {
     thinkingFormat: "openai",
   },
   models: [
+    { id: "@cf/cloudflare/clairic-flash", name: "Clairic Flash", kind: "systemone", upstreamModelId: "clairic-flash", payloadShape: "fields" },
     { id: "@cf/cloudflare/clef-flash", name: "Clef Flash", kind: "systemone", upstreamModelId: "clef-flash" },
     { id: "@cf/cloudflare/clef", name: "Clef", kind: "systemone", upstreamModelId: "clef" },
     { id: "@cf/cloudflare/clef-omni", name: "Clef Omni", kind: "systemone", upstreamModelId: "clef-omni" },

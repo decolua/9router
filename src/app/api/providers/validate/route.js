@@ -4,6 +4,7 @@ import { getProviderNodeById } from "@/models";
 import { isOpenAICompatibleProvider, isAnthropicCompatibleProvider, isCustomEmbeddingProvider, AI_PROVIDERS } from "@/shared/constants/providers";
 import { getDefaultModel } from "open-sse/config/providerModels.js";
 import { resolveOllamaLocalHost, resolveXiaomiTokenplanBaseUrl, PROVIDERS } from "open-sse/config/providers.js";
+import { resolveQwencloudBaseHost } from "open-sse/providers/qwencloudHost.js";
 import { openaiToCommandCodeRequest } from "open-sse/translator/request/openai-to-commandcode.js";
 import { buildCommandCodeHeaders } from "open-sse/shared/commandCodeHeaders.js";
 import { resolveQoderCredentials, resolveQoderModels } from "open-sse/services/qoderModels.js";
@@ -207,11 +208,28 @@ export async function POST(request) {
           method: "POST",
           headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
           body: JSON.stringify({
-            model: getDefaultModel("cloudflare-ai"),
+            model: "@cf/meta/llama-3.2-11b-vision-instruct",
             messages: [{ role: "user", content: "test" }],
             max_tokens: 1,
           }),
         });
+
+        if (cfRes.status === 403) {
+          try {
+            const cfData = await cfRes.json();
+            const rawMsg = cfData?.errors?.[0]?.message || "";
+            if (rawMsg.includes("Model Agreement")) {
+              return NextResponse.json({
+                valid: false,
+                error: "MODEL_AGREEMENT_REQUIRED",
+                rawMessage: rawMsg,
+              });
+            }
+          } catch (e) {
+            // Ignore JSON parse errors
+          }
+        }
+
         isValid = cfRes.status !== 401 && cfRes.status !== 403 && cfRes.status !== 404;
         return NextResponse.json({
           valid: isValid,
@@ -433,6 +451,7 @@ export async function POST(request) {
         case "synthetic":
         case "xiaomi-mimo":
         case "xiaomi-tokenplan":
+        case "qwencloud":
         case "nvidia": {
           const endpoints = {
             ...Object.fromEntries(
@@ -441,6 +460,7 @@ export async function POST(request) {
             // dynamic URLs (depend on providerSpecificData) — kept inline
             "ollama-local": `${resolveOllamaLocalHost({ providerSpecificData })}/api/tags`,
             "xiaomi-tokenplan": `${resolveXiaomiTokenplanBaseUrl({ providerSpecificData })}/models`,
+            qwencloud: `${resolveQwencloudBaseHost({ apiKey, providerSpecificData })}/compatible-mode/v1/models`,
           };
           const headers = {};
           if (apiKey) headers["Authorization"] = `Bearer ${apiKey}`;

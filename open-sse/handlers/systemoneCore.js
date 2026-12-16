@@ -117,6 +117,25 @@ export async function handleSystemoneCore({
     : null;
   const requestBody = { ...body, model: customSelector || getModelUpstreamId(provider, model) || model };
 
+  // Cloudflare Clairic models require 'fields' schema. Map 'questions' to 'fields' if not already provided.
+  if (provider === "cloudflare-ai" && String(model).includes("clairic")) {
+    if (!requestBody.fields && requestBody.questions) {
+      const mappedFields = {};
+      for (const [key, q] of Object.entries(requestBody.questions)) {
+        if (q && typeof q === "object") {
+          const t = q.type;
+          mappedFields[key] = {
+            type: t === "noul" ? "boolean" : (t || "text"),
+            ...(q.instructions ? { description: q.instructions } : {}),
+          };
+        } else {
+          mappedFields[key] = { type: "text" };
+        }
+      }
+      requestBody.fields = mappedFields;
+    }
+  }
+
   log?.debug?.("SYSTEMONE", `${provider.toUpperCase()} | ${model}`);
 
   let providerResponse;
@@ -157,7 +176,7 @@ export async function handleSystemoneCore({
 
   if (onRequestSuccess) await onRequestSuccess();
 
-  const usage = responseBody?.usage;
+  const usage = responseBody?.usage || responseBody?.result?.usage;
   return {
     success: true,
     usage: usage
