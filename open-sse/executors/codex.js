@@ -1,5 +1,5 @@
 import { BaseExecutor } from "./base.js";
-import { CODEX_DEFAULT_INSTRUCTIONS } from "../config/codexInstructions.js";
+import { CODEX_DEFAULT_INSTRUCTIONS, CODEX_CACHED_INSTRUCTIONS_NOTE } from "../config/codexInstructions.js";
 import { PROVIDERS } from "../config/providers.js";
 import {
   refreshProviderCredentials,
@@ -610,6 +610,21 @@ export class CodexExecutor extends BaseExecutor {
 
     // Ensure streaming is enabled (Codex API requires it)
     body.stream = true;
+
+    // Non-Lite Codex never prompt-caches `instructions`. Move a client-supplied
+    // system prompt into the cacheable input prefix as a developer message and
+    // leave only a short constant instruction behind (#6124).
+    if (!responsesLite && !convertedLitePrefix && !this._isCompact
+      && typeof body.instructions === "string" && body.instructions.trim()
+      && body.instructions !== CODEX_DEFAULT_INSTRUCTIONS
+      && Array.isArray(body.input)) {
+      body.input.unshift({
+        type: "message",
+        role: "developer",
+        content: [{ type: "input_text", text: body.instructions }]
+      });
+      body.instructions = CODEX_CACHED_INSTRUCTIONS_NOTE;
+    }
 
     // If no instructions provided, inject default Codex instructions
     if (!responsesLite && !convertedLitePrefix && (!body.instructions || body.instructions.trim() === "")) {
