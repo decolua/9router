@@ -99,6 +99,13 @@ const getPageInfo = (pathname) => {
       icon: "vpn_key",
       breadcrumbs: [],
     };
+  if (pathname.includes("/dashboard/alerts"))
+    return {
+      title: "Alert log",
+      description: "Low quota, long cooldowns and failed combos",
+      icon: "notifications",
+      breadcrumbs: [],
+    };
   if (pathname.includes("/quota"))
     return {
       title: "Quota Tracker",

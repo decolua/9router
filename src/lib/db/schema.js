@@ -3,7 +3,7 @@
 // pre-change safety backup in migrate.js: when the stored version is lower,
 // one lightweight DB backup is taken before applying schema changes. Forgetting
 // to bump only skips that backup — it does NOT break the additive auto-sync.
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 export const PRAGMA_SQL = `
 PRAGMA journal_mode = WAL;
@@ -180,6 +180,17 @@ export const TABLES = {
       "CREATE INDEX IF NOT EXISTS idx_ce_provider ON cooldownEvents(provider, createdAt DESC)",
       "CREATE INDEX IF NOT EXISTS idx_ce_created ON cooldownEvents(createdAt)",
     ],
+  },
+  alertEvents: {
+    columns: {
+      id: "INTEGER PRIMARY KEY AUTOINCREMENT",
+      event: "TEXT NOT NULL",
+      message: "TEXT NOT NULL",
+      data: "TEXT",
+      delivery: "TEXT NOT NULL",
+      createdAt: "TEXT NOT NULL",
+    },
+    indexes: ["CREATE INDEX IF NOT EXISTS idx_ae_created ON alertEvents(createdAt DESC)"],
   },
 };
 
