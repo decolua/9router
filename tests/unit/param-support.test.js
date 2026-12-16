@@ -162,11 +162,11 @@ describe("stripUnsupportedParams", () => {
   });
 
   it("renames max_tokens to max_completion_tokens for the openai provider", () => {
-    const body = { max_tokens: 50, temperature: 1 };
+    const body = { max_tokens: 50, temperature: 1, reasoning_effort: "none" };
 
     stripUnsupportedParams("openai", "gpt-6-luna", body);
 
-    expect(body).toEqual({ max_completion_tokens: 50, temperature: 1 });
+    expect(body).toEqual({ max_completion_tokens: 50, temperature: 1, reasoning_effort: "none" });
   });
 
   it("keeps an explicit max_completion_tokens when both are sent to openai", () => {

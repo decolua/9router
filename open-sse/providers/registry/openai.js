@@ -1,3 +1,6 @@
+import { FORMATS } from "../../translator/formats.js";
+import { openAIUsesResponses } from "../models/openai.js";
+
 export default {
   id: "openai",
   priority: 30,
@@ -25,10 +28,19 @@ export default {
   },
   transport: {
     baseUrl: "https://api.openai.com/v1/chat/completions",
-    forceStream: true,
+    defaultStream: false,
   },
+  transports: [{
+    format: FORMATS.OPENAI_RESPONSES,
+    baseUrl: "https://api.openai.com/v1/responses",
+    thinkingFormat: FORMATS.OPENAI_RESPONSES,
+    selectForRequest: openAIUsesResponses,
+    translateChatOptions: true,
+  }],
   models: [
     { id: "gpt-5.5", name: "GPT-5.5" },
+    { id: "gpt-6.2-sol", name: "GPT-6.2 Sol" },
+    { id: "gpt-6.2-astra", name: "GPT-6.2 Astra" },
     { id: "gpt-5.4", name: "GPT-5.4" },
     { id: "gpt-5.4-mini", name: "GPT-5.4 Mini" },
     { id: "gpt-5.4-nano", name: "GPT-5.4 Nano" },
