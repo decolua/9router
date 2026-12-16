@@ -69,6 +69,11 @@ const DEFAULT_SETTINGS = {
   pxpipeTimeoutMs: 15000,
   // Per-provider user header overrides applied at dispatch: { [providerId]: { headers: {..} } }
   providerOverrides: {},
+  quotaPollEnabled: false,
+  quotaPollIntervalMin: 5,
+  quotaPollDisabledProviders: [],
+  alertWebhookUrl: "",
+  alertQuotaThreshold: 5,
 };
 
 async function readRaw() {

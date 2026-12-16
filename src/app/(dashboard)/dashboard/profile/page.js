@@ -9,6 +9,7 @@ import { cn } from "@/shared/utils/cn";
 import { APP_CONFIG } from "@/shared/constants/config";
 import { getPreferredLocale } from "@/i18n/preference";
 import { LOCALE_FLAGS } from "@/shared/constants/locales";
+import AlertsCard from "./AlertsCard";
 
 export default function ProfilePage() {
   const { theme, setTheme, isDark } = useTheme();
@@ -1617,6 +1618,8 @@ export default function ProfilePage() {
             />
           </div>
         </Card>
+
+        <AlertsCard />
 
         {/* Account actions */}
         <div className="flex flex-col sm:flex-row gap-2">
