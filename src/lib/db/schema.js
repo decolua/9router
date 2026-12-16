@@ -170,6 +170,17 @@ export const TABLES = {
       "CREATE INDEX IF NOT EXISTS idx_ce_created ON cooldownEvents(createdAt)",
     ],
   },
+  alertEvents: {
+    columns: {
+      id: "INTEGER PRIMARY KEY AUTOINCREMENT",
+      event: "TEXT NOT NULL",
+      message: "TEXT NOT NULL",
+      data: "TEXT",
+      delivery: "TEXT NOT NULL",
+      createdAt: "TEXT NOT NULL",
+    },
+    indexes: ["CREATE INDEX IF NOT EXISTS idx_ae_created ON alertEvents(createdAt DESC)"],
+  },
 };
 
 export function buildCreateTableSql(name, def) {

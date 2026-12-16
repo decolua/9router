@@ -3,6 +3,7 @@
 // alerting must never throw into routing or polling.
 import { getSettings } from "@/lib/localDb";
 import { recordCooldownEvent } from "@/lib/db/repos/cooldownEventsRepo.js";
+import { recordAlertEvent } from "@/lib/db/repos/alertEventsRepo.js";
 
 const COMBO_ALERT_COOLDOWN_MS = 10 * 60 * 1000;
 const LONG_COOLDOWN_MS = 30 * 60 * 1000;
@@ -49,15 +50,21 @@ export async function postWebhook(url, event, text, fields = {}) {
   }
 }
 
+// Every alert is logged (Alert log page), whether or not a webhook is configured.
 export async function sendAlert(event, text, fields = {}) {
+  let delivery = "no-webhook";
   try {
     const { alertWebhookUrl } = await getSettings();
-    if (!alertWebhookUrl) return;
-    const r = await postWebhook(alertWebhookUrl, event, text, fields);
-    if (!r.ok) console.warn(`[Alerts] ${event} webhook failed: ${r.error || r.status}`);
+    if (alertWebhookUrl) {
+      const r = await postWebhook(alertWebhookUrl, event, text, fields);
+      delivery = r.ok ? "sent" : `failed: ${r.error || `HTTP ${r.status}`}`;
+      if (!r.ok) console.warn(`[Alerts] ${event} webhook ${delivery}`);
+    }
   } catch (e) {
+    delivery = `failed: ${e.message}`;
     console.warn(`[Alerts] ${event}: ${e.message}`);
   }
+  await recordAlertEvent({ event, message: text, data: fields, delivery });
 }
 
 // Called from markAccountUnavailable after a Cooldown is applied.
