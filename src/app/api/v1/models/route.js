@@ -72,33 +72,23 @@ function comboSeatCapabilities(seat) {
 // Per-provider live model resolvers. Each receives a connection record and
 // returns { models: [{ id, name? }, ...] } | null on failure.
 // Adding a provider here makes /v1/models prefer the live catalog for it.
+const codeBuddyLiveResolver = (providerId) => async (conn) => {
+  installCodeBuddyMetadataSource();
+  const result = await resolveCodeBuddyModels(conn, providerId, {
+    log: console,
+    onCredentialsRefreshed: async (refreshed) => {
+      await updateProviderCredentials(conn.id, {
+        ...refreshed,
+        existingProviderSpecificData: conn.providerSpecificData || {},
+      });
+    },
+  });
+  return result?.models?.length ? { models: result.models } : null;
+};
+
 const LIVE_MODEL_RESOLVERS = {
-  "codebuddy-cn": async (conn) => {
-    installCodeBuddyMetadataSource();
-    const result = await resolveCodeBuddyModels(conn, "codebuddy-cn", {
-      log: console,
-      onCredentialsRefreshed: async (refreshed) => {
-        await updateProviderCredentials(conn.id, {
-          ...refreshed,
-          existingProviderSpecificData: conn.providerSpecificData || {},
-        });
-      },
-    });
-    return result?.models?.length ? { models: result.models } : null;
-  },
-  "codebuddy-intl": async (conn) => {
-    installCodeBuddyMetadataSource();
-    const result = await resolveCodeBuddyModels(conn, "codebuddy-intl", {
-      log: console,
-      onCredentialsRefreshed: async (refreshed) => {
-        await updateProviderCredentials(conn.id, {
-          ...refreshed,
-          existingProviderSpecificData: conn.providerSpecificData || {},
-        });
-      },
-    });
-    return result?.models?.length ? { models: result.models } : null;
-  },
+  "codebuddy-cn": codeBuddyLiveResolver("codebuddy-cn"),
+  "codebuddy-intl": codeBuddyLiveResolver("codebuddy-intl"),
   minimax: (conn) => resolveMiniMaxModels(conn),
   opencode: async (conn) => {
     try {

@@ -39,7 +39,7 @@ describe("CodeBuddy static model capability snapshot", () => {
     expect(getCapabilitiesForModel("codebuddy-cn", "hy4-preview")).toMatchObject({
       vision: true,
       reasoning: true,
-      contextWindow: 960000,
+      contextWindow: 1000000,
       maxOutput: 64000,
       thinkingCanDisable: false,
     });
@@ -56,10 +56,33 @@ describe("CodeBuddy static model capability snapshot", () => {
     expect(getThinkingLevels("codebuddy-intl", "minimax-m4")).toEqual(["low", "medium", "high", "xhigh", "max"]);
   });
 
+  it("normalizes short provider aliases before capability and level lookups", () => {
+    const caps = {
+      vision: true,
+      reasoning: true,
+      contextWindow: 1000000,
+      maxOutput: 128000,
+      thinkingFormat: "openai",
+      thinkingCanDisable: false,
+    };
+    expect(getCapabilitiesForModel("cbcn", "minimax-m4")).toMatchObject(caps);
+    expect(getCapabilitiesForModel("cbai", "minimax-m4")).toMatchObject(caps);
+    expect(getThinkingLevels("cbai", "minimax-m4")).toEqual(["low", "medium", "high", "xhigh", "max"]);
+    expect(getThinkingLevels("codebuddy-intl", "glm-5.2")).toEqual(["high", "xhigh"]);
+  });
+
   it("publishes the current CodeBuddy chat catalog, not the stale subset", () => {
     const ids = getProviderModels("cbcn").map((model) => model.id);
     for (const id of ["minimax-m4", "minimax-m3.1-flash", "glm-5.4", "kimi-k3.1-pro", "step-5", "space-bunny"]) {
       expect(ids).toContain(id);
+    }
+    // Legacy published ids stay selectable, while product-config entries the
+    // gateway rejects with 11102 are not added to the catalog.
+    for (const id of ["glm-5.1", "minimax-m3", "hy3", "hy4-preview"]) {
+      expect(ids).toContain(id);
+    }
+    for (const id of ["glm-5.0", "glm-4.7", "hy4-preview-x"]) {
+      expect(ids).not.toContain(id);
     }
     for (const id of ["hunyuan-image-alpha", "kling-video-v3", "minimax-video-h3", "default"]) {
       expect(ids).not.toContain(id);

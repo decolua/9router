@@ -49,7 +49,7 @@ export default {
     },
   },
   // Same model lineup exposed by the CN gateway — intl backend is the same catalog.
-  models: listCodeBuddyStaticModels(),
+  models: listCodeBuddyStaticModels("codebuddy-intl"),
   oauth: {
     baseUrl: "https://www.codebuddy.ai",
     stateUrl: "https://www.codebuddy.ai/v2/plugin/auth/state",

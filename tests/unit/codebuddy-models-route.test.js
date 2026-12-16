@@ -14,6 +14,8 @@ vi.mock("@/lib/disabledModelsDb", () => ({ getDisabledModels: vi.fn(async () => 
 
 const { buildModelsList } = await import("../../src/app/api/v1/models/route.js");
 const { clearCodeBuddyModelCache } = await import("../../open-sse/services/codebuddyModels.js");
+const { setProviderCapsSource } = await import("../../open-sse/providers/capabilities.js");
+const { setProviderThinkingLevelsSource } = await import("../../open-sse/providers/thinkingLevels.js");
 
 const liveModels = [
   {
@@ -37,6 +39,14 @@ const liveModels = [
     supportsToolCall: true,
     reasoning: { canDisableThinking: true, supportedEfforts: ["low", "max"] },
   },
+  {
+    id: "glm-5.0",
+    name: "GLM-5.0",
+    maxInputTokens: 200000,
+    maxOutputTokens: 48000,
+    supportsToolCall: true,
+    supportsReasoning: true,
+  },
 ];
 
 describe("CodeBuddy live catalog in /v1/models", () => {
@@ -58,6 +68,8 @@ describe("CodeBuddy live catalog in /v1/models", () => {
 
   afterEach(() => {
     clearCodeBuddyModelCache();
+    setProviderCapsSource(null);
+    setProviderThinkingLevelsSource(null);
     vi.unstubAllGlobals();
   });
 
@@ -85,5 +97,7 @@ describe("CodeBuddy live catalog in /v1/models", () => {
       max_completion_tokens: 33000,
       thinking_levels: ["low", "max"],
     });
+    expect(models.find((model) => model.id === "cbcn/glm-5.0")).toBeUndefined();
+    expect(models.find((model) => model.id === "cbcn/minimax-m3")).toBeTruthy();
   });
 });

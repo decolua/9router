@@ -4,7 +4,10 @@ import { getCapabilitiesForModel } from "./capabilities.js";
 import { matchPattern } from "./pricing.js";
 import { resolveKiroEffortPath } from "../config/kiroConstants.js";
 import { getProviderModels } from "../config/providerModels.js";
-import { getStaticCodeBuddyThinkingLevels } from "./codebuddyCatalog.js";
+import {
+  getStaticCodeBuddyThinkingLevels,
+  normalizeCodeBuddyProvider,
+} from "./codebuddyCatalog.js";
 
 // Live per-model effort sets (CodeBuddy product-config supportedEfforts) are
 // pushed in from the server, mirroring capabilities.js's source hooks.
@@ -105,9 +108,6 @@ const PATTERN_THINKING = [
   // of this table; the rows below remain for legacy ids and as a pattern-level
   // fallback. Models that publish no supportedEfforts (glm-5.1 / kimi-k3-1 /
   // minimax-m3) fall through to the openai format default.
-  { provider: "codebuddy-cn", pattern: "minimax-m4",          levels: ["low", "medium", "high", "xhigh", "max"] },
-  { provider: "codebuddy-cn", pattern: "minimax-m3.1-flash",  levels: ["low", "medium", "high", "xhigh", "max"] },
-  { provider: "codebuddy-cn", pattern: "glm-5.4",             levels: ["low", "high", "max"] },
   { provider: "codebuddy-cn", pattern: "glm-5.3",      levels: ["low", "high", "max"] },
   { provider: "codebuddy-cn", pattern: "glm-5.3-flash", levels: ["low", "high", "max"] },
   { provider: "codebuddy-cn", pattern: "glm-5.2",      levels: ["high", "xhigh"] },
@@ -134,7 +134,8 @@ const isOpenAICompatibleNode = (provider) => String(provider || "").startsWith("
 
 // Returns valid thinking levels for a model, or null when the model has no reasoning.
 export function getThinkingLevels(provider, model) {
-  const normalizedProvider = provider === "ag" ? "antigravity" : provider;
+  const normalizedProvider = normalizeCodeBuddyProvider(provider)
+    || (provider === "ag" ? "antigravity" : provider);
   if (normalizedProvider === "kiro" && resolveKiroEffortPath(model) === null) return null;
   const caps = getCapabilitiesForModel(normalizedProvider, model);
   if (!caps.reasoning) return null;
@@ -146,7 +147,13 @@ export function getThinkingLevels(provider, model) {
     || getProviderThinkingLevelsSource()?.getLevels(normalizedProvider, baseId);
   const staticLevels = getStaticCodeBuddyThinkingLevels(normalizedProvider, baseId);
   const hit = PATTERN_THINKING.find((entry) =>
-    (!entry.provider || entry.provider === normalizedProvider) && matchPattern(entry.pattern, model)
+    (
+      !entry.provider
+      || entry.provider === normalizedProvider
+      || (entry.provider === "codebuddy-cn" && normalizedProvider === "codebuddy-intl")
+      || (entry.provider === "codebuddy-intl" && normalizedProvider === "codebuddy-cn")
+    )
+    && matchPattern(entry.pattern, model)
   );
   let levels = modelLevels
     || (Array.isArray(liveLevels) && liveLevels.length ? liveLevels : null)

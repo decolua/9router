@@ -51,7 +51,7 @@ export default {
   },
   // Published chat catalog from the server's product-config payload (the live
   // resolver refreshes it at runtime; this is the offline fallback).
-  models: listCodeBuddyStaticModels(),
+  models: listCodeBuddyStaticModels("codebuddy-cn"),
   oauth: {
     baseUrl: "https://copilot.tencent.com",
     stateUrl: "https://copilot.tencent.com/v2/plugin/auth/state",

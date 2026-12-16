@@ -106,6 +106,14 @@ describe("declared caps of a custom model", () => {
     }
   });
 
+  it("applies declared caps to a model that also has a provider capability entry", async () => {
+    // hunyuan-chat is in PROVIDER_CAPABILITIES["codebuddy-cn"] with vision:false;
+    // the ticked vision box must still turn it on for the custom model row.
+    await declare([saved("cbcn", "hunyuan-chat", { vision: true })]);
+    expect(getCapabilitiesForModel("codebuddy-cn", "hunyuan-chat").vision).toBe(true);
+    expect(getCapabilitiesForModel("cbcn", "hunyuan-chat").vision).toBe(true);
+  });
+
   it("ignores keys that are not booleans the result already carries", async () => {
     const untouched = getCapabilitiesForModel(OTHER_NODE, MODEL);
     await declare([saved(NODE, MODEL, { vision: true, contextWindow: 999999, thinkingFormat: "qwen", notACapability: true })]);

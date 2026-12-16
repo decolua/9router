@@ -9,6 +9,7 @@
 
 import { createHash } from "node:crypto";
 import {
+  getCodeBuddyLegacyPublishedModels,
   getCodeBuddyLegacyAliases,
   isCodeBuddyChatModel,
   normalizeCodeBuddyModel,
@@ -90,11 +91,13 @@ async function refreshAccessToken(providerId, refreshToken, fetchImpl) {
   }
 }
 
-const accountCache = new Map();
-
 function getStore() {
   if (!globalThis[GLOBAL_STORE_KEY]) {
-    globalThis[GLOBAL_STORE_KEY] = { providers: new Map() };
+    globalThis[GLOBAL_STORE_KEY] = {
+      providers: new Map(),
+      accounts: new Map(),
+      refreshPromises: new Map(),
+    };
   }
   return globalThis[GLOBAL_STORE_KEY];
 }
@@ -105,11 +108,12 @@ function tokenKey(providerId, accessToken) {
 }
 
 function rememberAccount(key, result) {
-  if (accountCache.size >= MAX_ACCOUNTS && !accountCache.has(key)) {
-    const oldest = accountCache.keys().next().value;
-    if (oldest !== undefined) accountCache.delete(oldest);
+  const accounts = getStore().accounts;
+  if (accounts.size >= MAX_ACCOUNTS && !accounts.has(key)) {
+    const oldest = accounts.keys().next().value;
+    if (oldest !== undefined) accounts.delete(oldest);
   }
-  accountCache.set(key, { expiresAt: Date.now() + TTL_MS, result });
+  accounts.set(key, { expiresAt: Date.now() + TTL_MS, result });
 }
 
 function buildCatalog(rawModels) {
@@ -118,6 +122,7 @@ function buildCatalog(rawModels) {
   const aliasToModel = new Map();
 
   for (const raw of rawModels || []) {
+    if (!isCodeBuddyChatModel(raw)) continue;
     const entry = normalizeCodeBuddyModel(raw);
     if (!entry) continue;
     entries.push(entry);
@@ -164,25 +169,43 @@ async function fetchProductConfig(providerId, accessToken, fetchImpl, signal) {
   return response;
 }
 
+function refreshAccessTokenOnce(providerId, refreshToken, fetchImpl, customRefresh) {
+  const pending = getStore().refreshPromises;
+  const key = `${providerId}:${refreshToken}`;
+  if (pending.has(key)) return pending.get(key);
+  const promise = (async () => {
+    try {
+      return customRefresh
+        ? await customRefresh(refreshToken)
+        : await refreshAccessToken(providerId, refreshToken, fetchImpl);
+    } finally {
+      pending.delete(key);
+    }
+  })();
+  pending.set(key, promise);
+  return promise;
+}
+
 /**
  * Fetch and cache the product-config catalog for one CodeBuddy connection.
  * Returns { models: [{ id, name }] } for chat models, or null on failure.
  */
 export async function resolveCodeBuddyModels(conn, provider, options = {}) {
   const providerId = normalizeCodeBuddyProvider(provider || conn?.provider);
-  if (!providerId || !conn?.accessToken) return null;
+  const initialToken = conn?.accessToken || conn?.apiKey;
+  if (!providerId || !initialToken) return null;
 
   const cfg = PROVIDER_CONFIG[providerId];
   if (!cfg) return null;
 
-  const initialKey = tokenKey(providerId, conn.accessToken);
+  const initialKey = tokenKey(providerId, initialToken);
   if (!options.forceRefresh) {
-    const cached = accountCache.get(initialKey);
+    const cached = getStore().accounts.get(initialKey);
     if (cached && cached.expiresAt > Date.now()) return cached.result;
   }
 
   const fetchImpl = options.fetchImpl || fetch;
-  let accessToken = conn.accessToken;
+  let accessToken = initialToken;
   let cacheKey = initialKey;
 
   try {
@@ -190,7 +213,7 @@ export async function resolveCodeBuddyModels(conn, provider, options = {}) {
     if (!response.ok && (response.status === 401 || response.status === 403) && conn.refreshToken) {
       const refreshImpl = options.refreshImpl
         || ((refreshToken) => refreshAccessToken(providerId, refreshToken, fetchImpl));
-      const refreshed = await refreshImpl(conn.refreshToken);
+      const refreshed = await refreshAccessTokenOnce(providerId, conn.refreshToken, fetchImpl, refreshImpl);
       if (!refreshed?.accessToken) return null;
       accessToken = refreshed.accessToken;
       cacheKey = tokenKey(providerId, accessToken);
@@ -216,6 +239,12 @@ export async function resolveCodeBuddyModels(conn, provider, options = {}) {
       if (!entry) continue;
       models.push({ id: entry.id, name: entry.name });
     }
+    const seen = new Set(models.map((model) => model.id));
+    for (const legacy of getCodeBuddyLegacyPublishedModels(providerId)) {
+      if (seen.has(legacy.id)) continue;
+      seen.add(legacy.id);
+      models.push({ id: legacy.id, name: legacy.name });
+    }
     if (models.length === 0) return null;
 
     const result = { models };
@@ -240,7 +269,9 @@ export function getCodeBuddyModelMetadata(provider, model) {
 }
 
 export function clearCodeBuddyModelCache() {
-  accountCache.clear();
   const store = globalThis[GLOBAL_STORE_KEY];
-  if (store) store.providers.clear();
+  if (!store) return;
+  store.providers.clear();
+  store.accounts.clear();
+  store.refreshPromises.clear();
 }
