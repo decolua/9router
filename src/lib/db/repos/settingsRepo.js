@@ -23,6 +23,7 @@ const DEFAULT_SETTINGS = {
     audioInput: { enabled: true, roundRobin: false, models: [] },
     videoInput: { enabled: false, roundRobin: false, models: [] },
   },
+  voiceEnabled: false,
   requireLogin: true,
   requireApiKey: true,
   tunnelDashboardAccess: true,
