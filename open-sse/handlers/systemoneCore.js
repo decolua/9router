@@ -3,6 +3,7 @@ import { HTTP_STATUS, FETCH_CONNECT_TIMEOUT_MS } from "../config/runtimeConfig.j
 import { PROVIDER_MEDIA } from "../providers/index.js";
 import { getModelMeta, getModelUpstreamId } from "../config/providerModels.js";
 import { generateSessionId } from "../executors/opencode-zen.js";
+import patchedFetch, { proxyAwareFetch } from "../utils/proxyFetch.js";
 
 const OPENCODE_PROVIDERS = new Set(["opencode", "opencode-zen"]);
 
@@ -71,6 +72,9 @@ export async function handleSystemoneCore({
   credentials,
   log,
   onRequestSuccess,
+  signal = null,
+  timeoutMs = FETCH_CONNECT_TIMEOUT_MS,
+  fetchImpl = null,
 }) {
   const { provider, model, upstreamModelId: customUpstreamModelId, payloadShape: customPayloadShape } = modelInfo;
   const cfg = PROVIDER_MEDIA[provider]?.systemoneConfig;
@@ -119,39 +123,121 @@ export async function handleSystemoneCore({
 
   log?.debug?.("SYSTEMONE", `${provider.toUpperCase()} | ${model}`);
 
-  let providerResponse;
-  try {
-    providerResponse = await fetch(targetUrl, {
-      method: "POST",
-      headers,
-      body: JSON.stringify(requestBody),
-      ...(typeof AbortSignal?.timeout === "function"
-        ? { signal: AbortSignal.timeout(FETCH_CONNECT_TIMEOUT_MS) }
-        : {}),
-    });
-  } catch (error) {
-    const errMsg = formatProviderError(error, provider, model, HTTP_STATUS.BAD_GATEWAY);
-    log?.debug?.("SYSTEMONE", `Fetch error: ${errMsg}`);
-    return createErrorResult(HTTP_STATUS.BAD_GATEWAY, errMsg);
-  }
+  const proxyOptions = {
+    connectionProxyEnabled: credentials?.providerSpecificData?.connectionProxyEnabled === true,
+    connectionProxyUrl: credentials?.providerSpecificData?.connectionProxyUrl || "",
+    connectionNoProxy: credentials?.providerSpecificData?.connectionNoProxy || "",
+    vercelRelayUrl: credentials?.providerSpecificData?.vercelRelayUrl || "",
+    proxyPoolId: credentials?.providerSpecificData?.connectionProxyPoolId || null,
+    strictProxy: credentials?.providerSpecificData?.strictProxy === true,
+  };
+  const hasProxyOptions = Boolean(
+    proxyOptions.connectionProxyEnabled ||
+    proxyOptions.connectionProxyUrl ||
+    proxyOptions.vercelRelayUrl ||
+    proxyOptions.proxyPoolId ||
+    proxyOptions.strictProxy
+  );
+  const executeFetch = (url, init) => {
+    if (typeof fetchImpl === "function") {
+      return fetchImpl(url, init, proxyOptions);
+    }
+    if (hasProxyOptions || globalThis.fetch === patchedFetch) {
+      return proxyAwareFetch(url, init, proxyOptions);
+    }
+    return globalThis.fetch(url, init);
+  };
 
-  if (!providerResponse.ok) {
-    const { statusCode, message } = await parseUpstreamError(providerResponse);
-    const errMsg = formatProviderError(new Error(message), provider, model, statusCode);
-    log?.debug?.("SYSTEMONE", `Provider error: ${errMsg}`);
-    return createErrorResult(statusCode, errMsg);
+  const controller = new AbortController();
+  const effectiveTimeoutMs = Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : FETCH_CONNECT_TIMEOUT_MS;
+  let timedOut = false;
+  const timeoutId = setTimeout(() => {
+    timedOut = true;
+    controller.abort(new Error(`System One request timed out after ${effectiveTimeoutMs}ms`));
+  }, effectiveTimeoutMs);
+
+  const onParentAbort = () => {
+    controller.abort(signal?.reason || new Error("System One request aborted"));
+  };
+  if (signal) {
+    if (signal.aborted) {
+      onParentAbort();
+    } else {
+      signal.addEventListener("abort", onParentAbort, { once: true });
+    }
   }
 
   let responseBody;
   try {
-    responseBody = await providerResponse.json();
-  } catch {
-    return createErrorResult(HTTP_STATUS.BAD_GATEWAY, `Invalid JSON response from ${provider}`);
+    let providerResponse;
+    try {
+      providerResponse = await executeFetch(targetUrl, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(requestBody),
+        redirect: "manual",
+        signal: controller.signal,
+      });
+    } catch (error) {
+      const isAborted = timedOut || error?.name === "AbortError" || error?.name === "TimeoutError" || controller.signal.aborted;
+      const errorType = isAborted ? (timedOut ? "TIMEOUT" : "ABORTED") : "SOCKET_ERROR";
+      const status = isAborted ? 504 : HTTP_STATUS.BAD_GATEWAY;
+      const errMsg = formatProviderError(error, provider, model, status);
+      log?.debug?.("SYSTEMONE", `Fetch error (${errorType}): ${errMsg}`);
+      return { ...createErrorResult(status, errMsg), errorType };
+    }
+
+    if (providerResponse.status >= 300 && providerResponse.status < 400) {
+      await providerResponse.body?.cancel?.().catch(() => {});
+      const location = providerResponse.headers?.get?.("location") || null;
+      log?.debug?.("SYSTEMONE", `Redirect ${providerResponse.status} -> ${location || "unknown"}`);
+      return {
+        ...createErrorResult(providerResponse.status, `Unexpected redirect (${providerResponse.status}) from ${provider}`),
+        errorType: "REDIRECT_302",
+        location,
+      };
+    }
+
+    if (!providerResponse.ok) {
+      try {
+        const { statusCode, message } = await parseUpstreamError(providerResponse);
+        const errMsg = formatProviderError(new Error(message), provider, model, statusCode);
+        log?.debug?.("SYSTEMONE", `Provider error: ${errMsg}`);
+        return createErrorResult(statusCode, errMsg);
+      } catch (error) {
+        if (timedOut || error?.name === "AbortError" || error?.name === "TimeoutError" || controller.signal.aborted) {
+          const errorType = timedOut ? "TIMEOUT" : "ABORTED";
+          return { ...createErrorResult(504, formatProviderError(error, provider, model, 504)), errorType };
+        }
+        return createErrorResult(providerResponse.status || HTTP_STATUS.BAD_GATEWAY, `Upstream error (${providerResponse.status}) from ${provider}`);
+      }
+    }
+
+    try {
+      responseBody = await providerResponse.json();
+    } catch (error) {
+      if (timedOut || error?.name === "AbortError" || error?.name === "TimeoutError" || controller.signal.aborted) {
+        const errorType = timedOut ? "TIMEOUT" : "ABORTED";
+        return { ...createErrorResult(504, formatProviderError(error, provider, model, 504)), errorType };
+      }
+      return createErrorResult(HTTP_STATUS.BAD_GATEWAY, `Invalid JSON response from ${provider}`);
+    }
+  } finally {
+    clearTimeout(timeoutId);
+    if (signal) {
+      signal.removeEventListener("abort", onParentAbort);
+    }
   }
 
   // Cloudflare's REST API wraps the answer as { result: {...}, success, errors, messages }.
   // Callers speak System One, so hand them the inner result like any other provider's.
-  if (responseBody?.result?.answers && !responseBody.answers) {
+  if (
+    responseBody?.result &&
+    typeof responseBody.result === "object" &&
+    !Array.isArray(responseBody.result) &&
+    ((responseBody.result.answers && !responseBody.answers) ||
+      (responseBody.result.values && !responseBody.values))
+  ) {
     responseBody = responseBody.result;
   }
 
