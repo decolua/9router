@@ -32,6 +32,12 @@ import { resolveSmartChoice } from "../services/systemoneRouter.js";
 import { detectClientTool } from "open-sse/utils/clientDetector.js";
 import { CLAUDE_COMPACT_HEADER, CLAUDE_COMPACT_TRIGGERS, isValidClaudeCompactModel } from "@/shared/constants/cliTools.js";
 
+function isStrictModelLocked(headers) {
+  const raw = headers?.["x-9router-strict-model"] ?? headers?.["X-9Router-Strict-Model"] ?? "";
+  const normalized = String(raw).trim().toLowerCase();
+  return normalized === "1" || normalized === "true";
+}
+
 function getClaudeCompactModel({ headers, endpoint }, body) {
   const model = headers?.[CLAUDE_COMPACT_HEADER];
   if (!model || !isValidClaudeCompactModel(model)) return null;
@@ -79,8 +85,9 @@ export async function handleChat(request, clientRawRequest = null) {
     delete headers[CLAUDE_COMPACT_HEADER];
     clientRawRequest = { ...clientRawRequest, headers };
   }
-  const session = resolveSessionIdentity({ headers: clientRawRequest?.headers, body });
+  const session = resolveSessionIdentity({ headers: clientRawRequest?.headers, body, scope: "combo" });
   const sessionId = session?.sessionId || null;
+  const strictModelLocked = isStrictModelLocked(clientRawRequest?.headers);
 
   // Request summary is emitted as the unified "▶" line in chatCore (has fmt/thinking/account)
 
@@ -178,6 +185,7 @@ export async function handleChat(request, clientRawRequest = null) {
       comboName: modelStr,
       comboStrategy,
       comboStickyLimit,
+      autoSwitch: !strictModelLocked,
       sessionId,
       smartPolicy: comboCfg.smartPolicy || "smart",
       sessionSticky: comboCfg.sessionSticky !== false,
@@ -195,7 +203,9 @@ export async function handleChat(request, clientRawRequest = null) {
 
   // Single model request — may still switch to a capacity-adapter model if the
   // target lacks a capability the request needs (e.g. no vision, request has an image).
-  const soloAugmented = await filterAdapterModels(keyAccess, augmentModelsWithCapacityAdapter([modelStr], requiredCapabilities, settings), [modelStr]);
+  const soloAugmented = strictModelLocked
+    ? [modelStr]
+    : await filterAdapterModels(keyAccess, augmentModelsWithCapacityAdapter([modelStr], requiredCapabilities, settings), [modelStr]);
   if (soloAugmented.length > 1) {
     const adapterAdded = soloAugmented.filter((m) => m !== modelStr);
     log.info("CHAT", `Capacity adapter for [${[...requiredCapabilities].join(",")}] on "${modelStr}" → trying ${soloAugmented.join(", ")}`);
@@ -259,8 +269,9 @@ async function handleSingleModelChat(body, modelStr, clientRawRequest = null, re
 
       const comboStickyLimit = chatSettings.comboStickyRoundRobinLimit;
       const comboCfg = comboStrategies[modelStr] || {};
-      const nestedSession = resolveSessionIdentity({ headers: clientRawRequest?.headers, body });
+      const nestedSession = resolveSessionIdentity({ headers: clientRawRequest?.headers, body, scope: "combo" });
       const nestedSessionId = nestedSession?.sessionId || null;
+      const strictModelLocked = isStrictModelLocked(clientRawRequest?.headers);
       log.info("CHAT", `Combo "${modelStr}" with ${augmentedModels.length} models (strategy: ${comboStrategy}, sticky: ${comboStickyLimit})`);
       return handleComboChat({
         body,
@@ -273,6 +284,7 @@ async function handleSingleModelChat(body, modelStr, clientRawRequest = null, re
         comboName: modelStr,
         comboStrategy,
         comboStickyLimit,
+        autoSwitch: !strictModelLocked,
         sessionId: nestedSessionId,
         smartPolicy: comboCfg.smartPolicy || "smart",
         sessionSticky: comboCfg.sessionSticky !== false,
