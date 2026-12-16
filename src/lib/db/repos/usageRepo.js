@@ -718,7 +718,11 @@ export async function getUsageStats(period = "all") {
   // Error rate inputs: successful + failed attempts per provider/model from usageHistory in the
   // selected period (rollups don't carry failures). `requests` here counts attempts; the
   // request counts above stay successful-only.
-  const errSince = period === "today" ? new Date().setHours(0, 0, 0, 0) : PERIOD_MS[period] ? Date.now() - PERIOD_MS[period] : 0;
+  // The window is capped at the last 30 days (also for "60d" and "all") so this query stays bounded.
+  const errSince = Math.max(
+    period === "today" ? new Date().setHours(0, 0, 0, 0) : PERIOD_MS[period] ? Date.now() - PERIOD_MS[period] : 0,
+    Date.now() - PERIOD_MS["30d"]
+  );
   stats.errorsByProvider = {};
   stats.errorsByModel = {};
   const errRows = db.all(

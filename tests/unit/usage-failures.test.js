@@ -18,10 +18,13 @@ let db;
 let adapter;
 const originalDataDir = process.env.DATA_DIR;
 
+// Every call gets its own timestamp: identical rows in the same ms are merged by saveRequestUsage's dedupe.
+let tick = 0;
+const nextTs = () => new Date(Date.now() - 60_000 + ++tick).toISOString();
 const ok = (extra = {}) =>
-  db.saveRequestUsage({ provider: "openai", model: "gpt-4", endpoint: "/v1/chat", tokens: { prompt_tokens: 10, completion_tokens: 5 }, ...extra });
+  db.saveRequestUsage({ provider: "openai", model: "gpt-4", endpoint: "/v1/chat", timestamp: nextTs(), tokens: { prompt_tokens: 10, completion_tokens: 5 }, ...extra });
 const fail = (status, extra = {}) =>
-  db.saveRequestFailure({ provider: "openai", model: "gpt-4", endpoint: "/v1/chat", status, ...extra });
+  db.saveRequestFailure({ provider: "openai", model: "gpt-4", endpoint: "/v1/chat", timestamp: nextTs(), status, ...extra });
 
 beforeEach(async () => {
   tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "9router-failures-"));
@@ -87,8 +90,8 @@ describe("failure rows", () => {
   it("errorsByProvider / errorsByModel count attempts, failures and statuses", async () => {
     await ok(); await ok(); await ok();
     await fail(502); await fail(502); await fail(429);
-    await db.saveRequestUsage({ provider: "anthropic", model: "claude", tokens: { prompt_tokens: 1, completion_tokens: 1 } });
-    await db.saveRequestFailure({ provider: "anthropic", model: "claude", status: 500 });
+    await db.saveRequestUsage({ provider: "anthropic", model: "claude", timestamp: nextTs(), tokens: { prompt_tokens: 1, completion_tokens: 1 } });
+    await db.saveRequestFailure({ provider: "anthropic", model: "claude", timestamp: nextTs(), status: 500 });
 
     for (const period of ["24h", "7d", "all"]) {
       const s = await db.getUsageStats(period);
@@ -96,6 +99,42 @@ describe("failure rows", () => {
       expect(s.errorsByProvider.anthropic).toEqual({ requests: 2, failed: 1, byStatus: { 500: 1 } });
       expect(s.errorsByModel["gpt-4 (openai)"]).toEqual({ requests: 6, failed: 3, byStatus: { 502: 2, 429: 1 } });
     }
+  });
+});
+
+describe("handler results", () => {
+  it("a conversion error after a successful upstream answer is not recorded as an upstream failure", async () => {
+    const { handleForcedSSEToJson } = await import("../../open-sse/handlers/chatCore/sseToJsonHandler.js");
+    const { isNotUpstreamFailure } = await import("../../open-sse/utils/notUpstreamFailure.js");
+    const sse = (...frames) => new Response(frames.map((f) => `data: ${f}\n\n`).join(""), { headers: { "content-type": "text/event-stream" } });
+    const run = (providerResponse, onRequestSuccess = async () => {}) => handleForcedSSEToJson({
+      providerResponse, sourceFormat: "openai", targetFormat: "openai", provider: "openai", model: "gpt-4", body: {}, stream: false,
+      requestStartTime: Date.now(), connectionId: "c", apiKey: null, clientRawRequest: { endpoint: "/v1/chat/completions", headers: {} },
+      onRequestSuccess, customToolNames: null, toolNameMap: null, appendLog: () => {}, reqTag: "t", log: null, trackDone: () => {},
+    });
+    const chunk = JSON.stringify({ id: "x", object: "chat.completion.chunk", model: "gpt-4", choices: [{ index: 0, delta: { content: "hi" }, finish_reason: "stop" }], usage: { prompt_tokens: 3, completion_tokens: 2 } });
+
+    // onRequestSuccess throwing happens after the upstream answered: our error, not the provider's.
+    const afterOk = await run(sse(chunk, "[DONE]"), async () => { throw new Error("hook failed"); });
+    expect(afterOk).toMatchObject({ success: false, status: 502 });
+    expect(isNotUpstreamFailure(afterOk)).toBe(true);
+    expect("local" in afterOk).toBe(false);
+
+    // An upstream SSE error frame is a provider failure and stays recordable.
+    const upstreamErr = await run(sse(JSON.stringify({ error: { message: "overloaded", type: "server_error" } }), "[DONE]"));
+    expect(upstreamErr.success).toBe(false);
+    expect(isNotUpstreamFailure(upstreamErr)).toBe(false);
+  });
+
+  it("a non-SSE upstream answer to a streaming request carries its status", async () => {
+    const { handleStreamingResponse } = await import("../../open-sse/handlers/chatCore/streamingHandler.js");
+    const result = await handleStreamingResponse({
+      providerResponse: new Response("<html><title>Bad gateway</title></html>", { status: 502, headers: { "content-type": "text/html" } }),
+      provider: "openai", model: "gpt-4", sourceFormat: "openai", targetFormat: "openai", body: {}, stream: true,
+      requestStartTime: Date.now(), connectionId: "c", apiKey: null, clientRawRequest: { endpoint: "/v1/chat/completions", headers: {} },
+      streamController: { handleError() {} }, reqTag: "t", log: null,
+    });
+    expect(result).toMatchObject({ success: false, status: 502 });
   });
 });
 
