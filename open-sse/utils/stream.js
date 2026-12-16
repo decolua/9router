@@ -116,6 +116,15 @@ export function createSSEStream(options = {}) {
     return true;
   };
 
+  // Terminal activity notification is independent of the RequestDetail terminal
+  // guard and also fires at most once across the multiple terminal-claim paths.
+  let terminalActivityNotified = false;
+  const notifyTerminalActivity = () => {
+    if (terminalActivityNotified) return;
+    terminalActivityNotified = true;
+    onTerminal?.();
+  };
+
   // Lane quirk: upstream streams thinking under the OpenRouter aliases
   // (`reasoning` / `reasoning_details[]`) instead of reasoning_content — OpenCode
   // Free's MiMo route does. Lift it on every passthrough delta so OpenAI-shaped
@@ -128,11 +137,8 @@ export function createSSEStream(options = {}) {
     if (completionFlushTimer) { clearTimeout(completionFlushTimer); completionFlushTimer = null; }
     if (finalized) return;
     finalized = true;
-<<<<<<< HEAD
     terminalEstablished = true;
-=======
-    onTerminal?.();
->>>>>>> master
+    notifyTerminalActivity();
 
     const isPassthrough = mode === STREAM_MODE.PASSTHROUGH;
     let finalUsage = isPassthrough ? usage : state?.usage;
@@ -222,6 +228,7 @@ export function createSSEStream(options = {}) {
       sseEmittedCount++;
     }
     establishSuccessTerminal();
+    notifyTerminalActivity();
     await awaitTerminalDelivery();
     finalizeStream();
   };
@@ -257,20 +264,22 @@ export function createSSEStream(options = {}) {
           let injectedUsage = false;
           let responsesTerminal = false;
 
-<<<<<<< HEAD
           // Upstream sent the sentinel (with or without a space after "data:").
           // Re-emit exactly one fully framed terminal frame instead of the raw
           // line, then own the success terminal: the client-observable [DONE]
           // must be delivered before finalizeStream() persists the detail.
           if (trimmed.startsWith("data:") && trimmed.slice(5).trim() === "[DONE]") {
             passthroughDoneSeen = true;
-            streamDoneSent = true;
-            const doneOutput = "data: [DONE]\n\n";
-            reqLogger?.appendConvertedChunk?.(doneOutput);
-            controller.enqueue(sharedEncoder.encode(doneOutput));
-            establishSuccessTerminal();
-            await awaitTerminalDelivery();
-            finalizeStream();
+            if (!streamDoneSent) {
+              streamDoneSent = true;
+              const doneOutput = "data: [DONE]\n\n";
+              reqLogger?.appendConvertedChunk?.(doneOutput);
+              controller.enqueue(sharedEncoder.encode(doneOutput));
+              establishSuccessTerminal();
+              notifyTerminalActivity();
+              await awaitTerminalDelivery();
+              finalizeStream();
+            }
             continue;
           }
 
@@ -278,13 +287,6 @@ export function createSSEStream(options = {}) {
           // same chunk or the next one. The sentinel above already carried its
           // own framing, so forwarding the separator would append stray newlines.
           if (passthroughDoneSeen && !trimmed) continue;
-=======
-          // Upstream already sent the sentinel; flush() must not append a second one.
-          if (trimmed.startsWith("data:") && trimmed.slice(5).trim() === "[DONE]") {
-            streamDoneSent = true;
-            onTerminal?.();
-          }
->>>>>>> master
 
           if (trimmed.startsWith("data:") && trimmed.slice(5).trim() !== "[DONE]") {
             try {
@@ -386,7 +388,7 @@ export function createSSEStream(options = {}) {
                 usage = mergeUsage(usage, extracted);
               }
 
-              if (parsed?.type === CLAUDE_MESSAGE_STOP) onTerminal?.();
+              if (parsed?.type === CLAUDE_MESSAGE_STOP) notifyTerminalActivity();
               responsesTerminal = isOpenAIResponsesTerminalEvent(currentOpenAIResponsesEvent, parsed);
 
               const isFinishChunk = parsed.choices?.[0]?.finish_reason;
@@ -426,6 +428,7 @@ export function createSSEStream(options = {}) {
           // Responses clients (codex CLI) close on response.completed instead of [DONE]
           if (responsesTerminal) {
             establishSuccessTerminal();
+            notifyTerminalActivity();
             await awaitTerminalDelivery();
             finalizeStream();
           }
@@ -450,7 +453,7 @@ export function createSSEStream(options = {}) {
         }
 
         // Stop the activity indicator without closing the transport or finalizing usage early.
-        if (parsed.done || parsed.type === CLAUDE_MESSAGE_STOP || openAIResponsesTerminalSeen) onTerminal?.();
+        if (parsed.done || parsed.type === CLAUDE_MESSAGE_STOP || openAIResponsesTerminalSeen) notifyTerminalActivity();
 
         // For Ollama: done=true is the final chunk with finish_reason/usage, must translate
         // For other formats: done=true is the [DONE] sentinel, skip
@@ -505,6 +508,7 @@ export function createSSEStream(options = {}) {
           // persistence time. A microtask boundary is too early — the synthesized
           // chunks are still queued and unseen.
           establishSuccessTerminal();
+          notifyTerminalActivity();
           await new Promise((resolve) => setTimeout(resolve, 0));
           streamDoneSent = true;
           if (keepsOpenAIResponsesFormat) openAIResponsesDoneSent = true;
@@ -569,6 +573,7 @@ export function createSSEStream(options = {}) {
           // Responses clients (codex) close on response.completed instead of [DONE]
           if (openAIResponsesTerminalSeen) {
             establishSuccessTerminal();
+            notifyTerminalActivity();
             await awaitTerminalDelivery();
             finalizeStream();
           }
@@ -613,7 +618,7 @@ export function createSSEStream(options = {}) {
             controller.enqueue(sharedEncoder.encode(output));
             if (item.type === CLAUDE_MESSAGE_STOP ||
                 (sourceFormat === FORMATS.OPENAI_RESPONSES && isOpenAIResponsesTerminalEvent(item.event, item.data ?? item))) {
-              onTerminal?.();
+              notifyTerminalActivity();
             }
             sseEmittedCount++;
           }
@@ -678,6 +683,7 @@ export function createSSEStream(options = {}) {
           }
 
           establishSuccessTerminal();
+          notifyTerminalActivity();
           await awaitTerminalDelivery();
           finalizeStream();
           return;
@@ -759,6 +765,7 @@ export function createSSEStream(options = {}) {
         // delivery wait so a disconnect during it cannot be recorded as an error,
         // and let those flush terminal bytes reach the client before persisting.
         establishSuccessTerminal();
+        notifyTerminalActivity();
         await awaitTerminalDelivery();
         finalizeStream();
       } catch (error) {
@@ -804,11 +811,7 @@ export function createSSETransformStreamWithLogger(targetFormat, sourceFormat, p
   });
 }
 
-<<<<<<< HEAD
-export function createPassthroughStreamWithLogger(provider = null, reqLogger = null, model = null, connectionId = null, body = null, onStreamComplete = null, apiKey = null, toolNameMap = null, targetFormat = null, sourceFormat = null) {
-=======
-export function createPassthroughStreamWithLogger(provider = null, reqLogger = null, model = null, connectionId = null, body = null, onStreamComplete = null, apiKey = null, toolNameMap = null, onTerminal = null) {
->>>>>>> master
+export function createPassthroughStreamWithLogger(provider = null, reqLogger = null, model = null, connectionId = null, body = null, onStreamComplete = null, apiKey = null, toolNameMap = null, targetFormat = null, sourceFormat = null, onTerminal = null) {
   return createSSEStream({
     mode: STREAM_MODE.PASSTHROUGH,
     targetFormat,

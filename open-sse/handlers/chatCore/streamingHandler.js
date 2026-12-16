@@ -43,21 +43,13 @@ function buildTransformStream({ provider, sourceFormat, targetFormat, userAgent,
   // The passthrough path has no format translation, so the fingerprint's tool
   // rename map (read -> read_client) has to be handed over explicitly —
   // otherwise the client receives a call to a tool it never declared (#4986).
-<<<<<<< HEAD
-  return createPassthroughStreamWithLogger(provider, reqLogger, model, connectionId, body, onStreamComplete, apiKey, toolNameMap, targetFormat, sourceFormat);
-=======
-  return createPassthroughStreamWithLogger(provider, reqLogger, model, connectionId, body, onStreamComplete, apiKey, toolNameMap, onTerminal);
->>>>>>> master
+  return createPassthroughStreamWithLogger(provider, reqLogger, model, connectionId, body, onStreamComplete, apiKey, toolNameMap, targetFormat, sourceFormat, onTerminal);
 }
 
 /**
  * Handle streaming response — pipe provider SSE through transform stream to client.
  */
-<<<<<<< HEAD
-export async function handleStreamingResponse({ providerResponse, provider, model, sourceFormat, targetFormat, userAgent, body, reqLogger, toolNameMap, customToolNames, connectionId, apiKey, onRequestSuccess, streamController, onStreamComplete, credentials, reqTag, log }) {
-=======
-export async function handleStreamingResponse({ providerResponse, provider, model, sourceFormat, targetFormat, userAgent, body, stream, translatedBody, finalBody, requestStartTime, connectionId, apiKey, clientRawRequest, onRequestSuccess, reqLogger, toolNameMap, customToolNames, streamController, onStreamComplete, onTerminal, streamDetailId, pxpipe, reqTag, log, credentials }) {
->>>>>>> master
+export async function handleStreamingResponse({ providerResponse, provider, model, sourceFormat, targetFormat, userAgent, body, reqLogger, toolNameMap, customToolNames, connectionId, apiKey, onRequestSuccess, streamController, onStreamComplete, credentials, reqTag, log, onTerminal }) {
   if (onRequestSuccess) {
     Promise.resolve()
       .then(onRequestSuccess)

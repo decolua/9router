@@ -58,6 +58,39 @@ function interruptedSSE(chunks, error) {
   });
 }
 
+// Enqueues all chunks (including [DONE]) and then leaves the upstream open:
+// the next pull stays pending until the test closes/cancels it. Models an
+// upstream that sent a complete SSE terminal but keeps the socket open.
+function doneThenStayOpenSSE(chunks) {
+  let index = 0;
+  let releasePendingPull = null;
+  const stream = new ReadableStream({
+    pull(controller) {
+      if (index < chunks.length) {
+        controller.enqueue(encoder.encode(chunks[index++]));
+        return;
+      }
+      return new Promise((resolve) => {
+        releasePendingPull = () => {
+          try { controller.close(); } catch { /* already closed/cancelled */ }
+          resolve();
+        };
+      });
+    },
+    cancel() {
+      releasePendingPull?.();
+    },
+  });
+  return {
+    stream,
+    close() {
+      const release = releasePendingPull;
+      releasePendingPull = null;
+      release?.();
+    },
+  };
+}
+
 // Emits every chunk through a normal pull() (so the terminal `data: [DONE]`
 // sentinel is genuinely consumed as ordinary SSE), then fails the *next* pull
 // with an upstream read error. This reproduces a valid stream that has already
@@ -85,7 +118,7 @@ async function drain(response) {
 
 const baseBody = { model: "gpt-4o", messages: [{ role: "user", content: "hi" }], stream: true };
 
-function makeStreamingResponse(bodyStream, streamController) {
+function makeStreamingResponse(bodyStream, streamController, onTerminal = undefined) {
   const requestStartTime = Date.now();
   const { onStreamComplete, streamDetailId } = buildOnStreamComplete({
     provider: "openai",
@@ -114,6 +147,7 @@ function makeStreamingResponse(bodyStream, streamController) {
     apiKey: "sk-test",
     streamController,
     onStreamComplete,
+    onTerminal,
     streamDetailId,
     clientRawRequest: { endpoint: "/v1/chat/completions", body: baseBody },
   });
@@ -516,6 +550,90 @@ describe("streaming RequestDetails are terminal-only", () => {
     expect(observation.observedAtPersist).not.toBeNull();
     expect(observation.observedAtPersist).toContain("event: message_stop");
     expect(observation.observed.match(/event: message_stop/g) ?? []).toHaveLength(1);
+  });
+
+  it("notifies terminal activity before upstream EOF and persists one success detail after delivering a single [DONE] when a passthrough upstream stays open", async () => {
+    const streamController = createStreamController({ provider: "openai", model: "gpt-4o" });
+    const upstream = doneThenStayOpenSSE([
+      `data: ${JSON.stringify({ choices: [{ delta: { content: "Hello" } }] })}\n\n`,
+      "data: [DONE]\n\n",
+    ]);
+
+    let upstreamClosed = false;
+    let onTerminalCalls = 0;
+    let terminalObservedUpstreamOpen = false;
+    let terminalClaimedAt = null;
+    const events = [];
+    let resolvePersisted;
+    const persisted = new Promise((resolve) => { resolvePersisted = resolve; });
+
+    let observedClientBytes = "";
+    let bytesObservedAtPersist = null;
+    saveRequestDetailMock.mockImplementation(async () => {
+      bytesObservedAtPersist = observedClientBytes;
+      events.push("persist");
+      resolvePersisted();
+    });
+
+    const result = await makeStreamingResponse(upstream.stream, streamController, () => {
+      onTerminalCalls++;
+      if (terminalClaimedAt === null) {
+        terminalClaimedAt = observedClientBytes;
+        terminalObservedUpstreamOpen = !upstreamClosed;
+        events.push("terminal");
+      }
+    });
+    expect(result.success).toBe(true);
+
+    const reader = result.response.body.getReader();
+    const decoder = new TextDecoder();
+    try {
+      while (!observedClientBytes.includes("data: [DONE]")) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value) observedClientBytes += decoder.decode(value, { stream: true });
+      }
+      await persisted;
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    } finally {
+      upstreamClosed = true;
+      await reader.cancel().catch(() => {});
+      upstream.close();
+    }
+
+    expect(terminalObservedUpstreamOpen).toBe(true);
+    expect(onTerminalCalls).toBe(1);
+    expect(events).toEqual(["terminal", "persist"]);
+    expect(saveRequestDetailMock).toHaveBeenCalledTimes(1);
+    const [detail] = saveRequestDetailMock.mock.calls[0];
+    expect(detail.status).toBe("success");
+    expect(detail.response.content).toBe("Hello");
+    expect(bytesObservedAtPersist).toContain("data: [DONE]");
+    expect(observedClientBytes.match(/data: \[DONE\]/g) ?? []).toHaveLength(1);
+  });
+
+  it("emits one canonical [DONE] frame when a passthrough upstream repeats an explicit sentinel", async () => {
+    const streamController = createStreamController({ provider: "openai", model: "gpt-4o" });
+    const bodyStream = openAISSE([
+      `data: ${JSON.stringify({ choices: [{ delta: { content: "Hello" } }] })}\n\n`,
+      "data: [DONE]\n\ndata: [DONE]\n\n",
+    ]);
+
+    const result = await makeStreamingResponse(bodyStream, streamController);
+    expect(result.success).toBe(true);
+
+    const reader = result.response.body.getReader();
+    const decoder = new TextDecoder();
+    let observed = "";
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value) observed += decoder.decode(value, { stream: true });
+    }
+
+    expect(saveRequestDetailMock).toHaveBeenCalledTimes(1);
+    expect(observed.match(/data: \[DONE\]/g) ?? []).toHaveLength(1);
+    expect(observed.endsWith("data: [DONE]\n\n")).toBe(true);
   });
 
   it("keeps the established success terminal when the client cancels its reader after receiving the terminal bytes, instead of overwriting it with client_disconnect", async () => {
