@@ -14,6 +14,7 @@
 // and sees the change as soon as the fresh read lands.
 
 import { getCustomModels, getProviderNodes } from "@/lib/db/index.js";
+import { resolveProviderAlias } from "../services/model.js";
 
 // Upper bound on how long a ticked box takes to reach the next request.
 const TTL_MS = 5000;
@@ -36,8 +37,13 @@ async function read() {
       if (value === true) caps[key] = true;
     }
     if (Object.keys(caps).length === 0) continue;
-    if (!providers.has(custom.providerAlias)) providers.set(custom.providerAlias, new Map());
-    providers.get(custom.providerAlias).set(custom.id, caps);
+    // The picker saves the provider alias the dashboard shows (e.g. cbcn),
+    // while request routing and /v1/models look capabilities up by provider
+    // id (codebuddy-cn). Index both so a declaration works for either key.
+    for (const providerKey of new Set([custom.providerAlias, resolveProviderAlias(custom.providerAlias)])) {
+      if (!providers.has(providerKey)) providers.set(providerKey, new Map());
+      providers.get(providerKey).set(custom.id, caps);
+    }
   }
 
   // chatCore asks with the provider-node id, the capacity adapter with the

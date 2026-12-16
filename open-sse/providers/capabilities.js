@@ -40,6 +40,7 @@
 
 import { matchPattern } from "./pricing.js";
 import { looksLikeVisionModel } from "./visionPatterns.js";
+import { CODEBUDDY_STATIC_CAPABILITIES } from "./codebuddyCatalog.js";
 
 /**
  * Safe floor — every resolved result is merged over this so consumers
@@ -398,50 +399,24 @@ export const PROVIDER_CAPABILITIES = {
     "gpt-5.5-medium": DEVIN_CLI_GPT_CAPS,
     "gpt-5.5-low": DEVIN_CLI_GPT_CAPS,
   },
-  // CodeBuddy.cn — authoritative per-model metadata from the gateway's model
-  // config (contextWindow=maxInputTokens, maxOutput=maxOutputTokens, vision=
-  // supportsImages). Every model reasons via OpenAI-style reasoning_effort
-  // (see registry thinkingFormat). For thinkingCanDisable use the server's
-  // reasoning.canDisableThinking flag — see the note in the codebuddy-cn block
-  // below; it is NOT the inverse of onlyReasoning.
+  // CodeBuddy (CN/intl) — generated from the gateway's product-config payload
+  // (maxInputTokens/maxOutputTokens, supportsImages/supportsReasoning,
+  // reasoning.canDisableThinking/supportedEfforts). Both domains mirror the
+  // same model lineup. The live reader in open-sse/services/codebuddyModels.js
+  // overlays fresher values at runtime; this table is the fallback.
   "codebuddy-cn": {
-    "glm-5.2":            { vision: true, reasoning: true, thinkingFormat: "openai", thinkingCanDisable: true, contextWindow: 1000000, maxOutput: 131072 },
+    ...CODEBUDDY_STATIC_CAPABILITIES,
+    // Legacy ids the gateway still accepts but no longer publishes.
     "glm-5.1":            { vision: true, reasoning: true, thinkingFormat: "openai", thinkingCanDisable: false, contextWindow: 200000, maxOutput: 48000 },
-    "glm-5.0":            { reasoning: true, thinkingFormat: "openai", contextWindow: 200000, maxOutput: 48000 },
-    // maxOutput 64000 per both the plugin-baked fallback and the live server
-    // table (the old 38000 had no source and truncated output).
-    "glm-4.7":            { reasoning: true, thinkingFormat: "openai", contextWindow: 200000, maxOutput: 48000 },
     "minimax-m3":         { vision: true, reasoning: true, thinkingFormat: "openai", thinkingCanDisable: false, contextWindow: 512000, maxOutput: 524288 },
-    "kimi-k2.5":          { vision: true, reasoning: true, thinkingFormat: "openai", thinkingCanDisable: false, contextWindow: 164000, maxOutput: 32000 },
-    "hy3-preview":        { vision: true, reasoning: true, thinkingFormat: "openai", thinkingCanDisable: false, contextWindow: 192000, maxOutput: 64000 },
-    "deepseek-v4-flash":  { reasoning: true, thinkingFormat: "openai", thinkingCanDisable: false, contextWindow: 1000000, maxOutput: 50000 },
-    "deepseek-v3-2-volc": { reasoning: true, thinkingFormat: "openai", thinkingCanDisable: false, contextWindow: 96000, maxOutput: 32000 },
-    // Per-model values mirror the server's product-config payload (the plugin
-    // fetches it from copilot.tencent.com; the `models[]` entries carry
-    // maxInputTokens/maxOutputTokens/supportsImages). contextWindow =
-    // maxInputTokens, maxOutput = maxOutputTokens. Where the server and the
-    // plugin-baked fallback disagree, the server table wins.
-    // ⚠️ thinkingCanDisable maps to the server's reasoning.canDisableThinking —
-    // it is NOT the inverse of onlyReasoning. onlyReasoning means "thinking is
-    // on by default"; canDisableThinking means "it CAN be turned off". glm-5.3
-    // and glm-5.3-flash are onlyReasoning:true BUT canDisableThinking:true, so
-    // their thinking is switchable; the hy* models are forced always-on.
     "hy3":                { vision: true, reasoning: true, thinkingFormat: "openai", thinkingCanDisable: false, contextWindow: 192000, maxOutput: 64000 },
-    "hy4-preview":        { vision: true, reasoning: true, thinkingFormat: "openai", thinkingCanDisable: false, contextWindow: 1000000, maxOutput: 64000 },
-    "glm-5.3":            { vision: true, reasoning: true, thinkingFormat: "openai", thinkingCanDisable: true, contextWindow: 1000000, maxOutput: 131072 },
-    "glm-5.3-flash":      { vision: true, reasoning: true, thinkingFormat: "openai", thinkingCanDisable: true, contextWindow: 1000000, maxOutput: 131072 },
-    "kimi-k3-1":          { vision: true, reasoning: true, thinkingFormat: "openai", thinkingCanDisable: false, contextWindow: 1000000, maxOutput: 1048576 },
-    // contextWindow is the server's contextWindow.defaultLength (300000), NOT
-    // maxInputTokens — k2.8 publishes supportedLengths [300000, 1000000] and the
-    // gateway only gives 1M when the request opts in (this executor never does).
-    // Using 1000000 here would let the capacity adapter budget history for a
-    // window the model doesn't actually have.
-    "kimi-k2.8-preview":  { vision: true, reasoning: true, thinkingFormat: "openai", thinkingCanDisable: true, contextWindow: 300000, maxOutput: 131072 },
-    "deepseek-v4-pro":    { vision: true, reasoning: true, thinkingFormat: "openai", thinkingCanDisable: true, contextWindow: 1000000, maxOutput: 393216 },
-    // deepseek-v4.1-flash replaced v4-flash on the server list. The 2026-09-30
-    // snapshot raised maxOutput to 393216 (matching v4-pro) and changed the
-    // published efforts from low/high/xhigh to low/high/max.
-    "deepseek-v4.1-flash": { vision: true, reasoning: true, thinkingFormat: "openai", thinkingCanDisable: true, contextWindow: 1000000, maxOutput: 393216 },
+    "hy3-preview":        { vision: true, reasoning: true, thinkingFormat: "openai", thinkingCanDisable: false, contextWindow: 192000, maxOutput: 64000 },
+  },
+  "codebuddy-intl": {
+    ...CODEBUDDY_STATIC_CAPABILITIES,
+    "glm-5.1":            { vision: true, reasoning: true, thinkingFormat: "openai", thinkingCanDisable: false, contextWindow: 200000, maxOutput: 48000 },
+    "minimax-m3":         { vision: true, reasoning: true, thinkingFormat: "openai", thinkingCanDisable: false, contextWindow: 512000, maxOutput: 524288 },
+    "hy3-preview":        { vision: true, reasoning: true, thinkingFormat: "openai", thinkingCanDisable: false, contextWindow: 192000, maxOutput: 64000 },
   },
   // Poolside Laguna — OpenAI-compatible, all reasoning-capable (32K max output).
   "poolside": {
@@ -868,6 +843,50 @@ function getCustomCapsSource() {
   return globalThis.__9rCustomCapsSource || null;
 }
 
+// Live provider metadata (CodeBuddy's product-config catalog) is fetched on the
+// server and installed here the same way. It overlays authoritative fields on
+// the static table and keeps this module free of node:fs / network access.
+let providerCapsSource = null;
+
+export function setProviderCapsSource(source) {
+  providerCapsSource = source;
+  if (typeof globalThis !== "undefined") globalThis.__9rProviderCapsSource = source;
+}
+
+function getProviderCapsSource() {
+  if (typeof globalThis === "undefined") return providerCapsSource;
+  return globalThis.__9rProviderCapsSource || null;
+}
+
+function declaredCapsFor(provider, catalogProvider, model) {
+  const source = getCustomCapsSource();
+  if (!source) return null;
+  return source.getDeclaredCaps(provider, model)
+    || (catalogProvider && catalogProvider !== provider
+      ? source.getDeclaredCaps(catalogProvider, model)
+      : null);
+}
+
+function applyDeclaredCaps(result, provider, catalogProvider, model) {
+  const declared = declaredCapsFor(provider, catalogProvider, model);
+  if (!declared) return result;
+  for (const key of Object.keys(declared)) {
+    if (typeof result[key] === "boolean") result[key] = true;
+  }
+  return result;
+}
+
+function applyRemoteCaps(result, provider, catalogProvider, model, baseModel = model) {
+  const source = getProviderCapsSource();
+  if (!source) return result;
+  const remote = source.getCaps(provider, model)
+    || source.getCaps(provider, baseModel)
+    || (catalogProvider && catalogProvider !== provider ? source.getCaps(catalogProvider, model) : null)
+    || (catalogProvider && catalogProvider !== provider ? source.getCaps(catalogProvider, baseModel) : null)
+    || null;
+  return remote ? { ...result, ...remote } : result;
+}
+
 // Apply the synced catalog, the declared caps and the name heuristic on top of a
 // table-resolved result. Strictly additive: a capability already true stays
 // true, and a false one only flips when an outside source positively declares
@@ -894,7 +913,7 @@ function refine(base, catalogProvider, model, provider) {
   // A custom model's id says nothing about what its endpoint accepts. What the
   // user ticked for it only ever turns a capability on: an explicit true is the
   // declaration, and only booleans the result already carries can flip.
-  const declared = getCustomCapsSource()?.getDeclaredCaps(provider, model);
+  const declared = declaredCapsFor(provider, catalogProvider, model);
   if (declared) {
     for (const key of Object.keys(declared)) {
       if (typeof result[key] === "boolean") result[key] = true;
@@ -973,25 +992,30 @@ export function getCapabilitiesForModel(provider, model, catalogProvider = provi
   // 1. Provider-specific override
   if (provider) {
     const providerCaps = PROVIDER_CAPABILITIES[provider];
-    if (providerCaps?.[model]) return { ...DEFAULT_CAPABILITIES, ...providerCaps[model] };
-    if (providerCaps?.[baseModel]) return { ...DEFAULT_CAPABILITIES, ...providerCaps[baseModel] };
+    const providerEntry = providerCaps?.[model] || providerCaps?.[baseModel];
+    if (providerEntry) {
+      const result = applyRemoteCaps({ ...DEFAULT_CAPABILITIES, ...providerEntry }, provider, catalogProvider, model, baseModel);
+      return applyDeclaredCaps(result, provider, catalogProvider, model);
+    }
   }
 
   // 2. Canonical exact, then catalog overlay so provider-scoped models.dev
   //    deltas still apply. Step 1 above still short-circuits.
   const normalizedModel = baseModel.replace(/^glm-(\d+)-(\d+)(?=-|$)/i, "glm-$1.$2");
   const exact = MODEL_CAPABILITIES[baseModel] || MODEL_CAPABILITIES[model] || MODEL_CAPABILITIES[normalizedModel];
-  if (exact) return refine(exact, catalogProvider, model, provider);
+  const finish = (result) =>
+    applyDeclaredCaps(applyRemoteCaps(result, provider, catalogProvider, model, baseModel), provider, catalogProvider, model);
+  if (exact) return finish(refine(exact, catalogProvider, model, provider));
 
   // 3. Pattern match (first match wins), refined by catalog + name heuristic
   for (const { pattern, caps } of PATTERN_CAPABILITIES) {
     if (matchPattern(pattern, normalizedModel) || matchPattern(pattern, model)) {
-      return refine(caps, catalogProvider, model, provider);
+      return finish(refine(caps, catalogProvider, model, provider));
     }
   }
 
   // 4. Floor
-  return refine(null, catalogProvider, model, provider);
+  return finish(refine(null, catalogProvider, model, provider));
 }
 
 // Gemini 4 (Hydrogen/Carbon/Argon) drops sampling params and requires functionResponse-last merged user turns.
