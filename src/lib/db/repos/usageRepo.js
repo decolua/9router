@@ -306,11 +306,12 @@ export async function saveRequestUsage(entry) {
       }
 
       db.run(
-        `INSERT INTO usageHistory(timestamp, provider, model, connectionId, apiKey, endpoint, promptTokens, completionTokens, cost, status, tokens, meta) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO usageHistory(timestamp, provider, model, connectionId, apiKey, endpoint, promptTokens, completionTokens, cost, status, latencyMs, ttftMs, tokens, meta) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           entry.timestamp, entry.provider || null, entry.model || null,
           entry.connectionId || null, entry.apiKey || null, entry.endpoint || null,
           promptTokens, completionTokens, entry.cost || 0, entry.status || "ok",
+          entry.latencyMs ?? null, entry.ttftMs ?? null,
           stringifyJson(tokens), stringifyJson({}),
         ]
       );
@@ -368,6 +369,39 @@ function loadDaysInRange(adapter, maxDays) {
   const cutoff = new Date(today.getFullYear(), today.getMonth(), today.getDate() - maxDays + 1);
   const cutoffKey = `${cutoff.getFullYear()}-${String(cutoff.getMonth() + 1).padStart(2, "0")}-${String(cutoff.getDate()).padStart(2, "0")}`;
   return adapter.all(`SELECT dateKey, data FROM usageDaily WHERE dateKey >= ? ORDER BY dateKey ASC`, [cutoffKey]);
+}
+
+// q-quantile (linear interpolation) of an ascending array, rounded to whole ms.
+function quantile(sorted, q) {
+  const pos = (sorted.length - 1) * q;
+  const lo = Math.floor(pos);
+  const hi = Math.min(lo + 1, sorted.length - 1);
+  return Math.round(sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo));
+}
+
+// Median/p90 of latencyMs (and ttftMs where recorded) per group key; NULL values are ignored.
+function summarizeLatency(rows, keyOf) {
+  const groups = {};
+  for (const r of rows) {
+    const g = (groups[keyOf(r)] ||= { latency: [], ttft: [] });
+    if (r.latencyMs != null) g.latency.push(r.latencyMs);
+    if (r.ttftMs != null) g.ttft.push(r.ttftMs);
+  }
+  const out = {};
+  for (const [k, g] of Object.entries(groups)) {
+    if (!g.latency.length && !g.ttft.length) continue;
+    g.latency.sort((a, b) => a - b);
+    g.ttft.sort((a, b) => a - b);
+    out[k] = {
+      latencyRequests: g.latency.length,
+      latencyP50: g.latency.length ? quantile(g.latency, 0.5) : null,
+      latencyP90: g.latency.length ? quantile(g.latency, 0.9) : null,
+      ttftRequests: g.ttft.length,
+      ttftP50: g.ttft.length ? quantile(g.ttft, 0.5) : null,
+      ttftP90: g.ttft.length ? quantile(g.ttft, 0.9) : null,
+    };
+  }
+  return out;
 }
 
 export async function getUsageStats(period = "all") {
@@ -692,6 +726,17 @@ export async function getUsageStats(period = "all") {
       if (new Date(r.timestamp) > new Date(epe.lastUsed)) epe.lastUsed = r.timestamp;
     }
   }
+
+  // Latency percentiles come from usageHistory rows of the selected period only (the daily
+  // rollups don't carry timings); rows without timings are ignored.
+  const sinceMs = period === "today" ? new Date().setHours(0, 0, 0, 0)
+    : PERIOD_MS[period] ? Date.now() - PERIOD_MS[period] : 0;
+  const latencyRows = db.all(
+    `SELECT provider, model, latencyMs, ttftMs FROM usageHistory WHERE (latencyMs IS NOT NULL OR ttftMs IS NOT NULL) AND timestamp >= ?`,
+    [new Date(sinceMs).toISOString()]
+  );
+  stats.latencyByProvider = summarizeLatency(latencyRows, (r) => r.provider);
+  stats.latencyByModel = summarizeLatency(latencyRows, (r) => (r.provider ? `${r.model} (${r.provider})` : r.model));
 
   stats.totalRequests = Object.values(stats.byProvider).reduce((sum, p) => sum + (p.requests || 0), 0);
   return stats;
