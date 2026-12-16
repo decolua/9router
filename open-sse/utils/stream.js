@@ -261,6 +261,15 @@ export function createSSEStream(options = {}) {
                 }
               }
 
+              // A usage-only trailer (OpenAI `choices: []` with `usage`, or an
+              // empty delta carrying `usage`) has no content to forward, but its
+              // token counts still belong to this response. Extract before the
+              // valuable-content gate drops the chunk (#6101).
+              const extracted = extractUsage(parsed);
+              if (extracted) {
+                usage = mergeUsage(usage, extracted);
+              }
+
               if (!hasValuableContent(parsed, FORMATS.OPENAI)) {
                 continue;
               }
@@ -277,24 +286,19 @@ export function createSSEStream(options = {}) {
                 accumulatedThinking += reasoning;
               }
 
-              const extracted = extractUsage(parsed);
-              if (extracted) {
-                usage = mergeUsage(usage, extracted);
-              }
-
               if (parsed?.type === CLAUDE_MESSAGE_STOP) onTerminal?.();
               responsesTerminal = isOpenAIResponsesTerminalEvent(currentOpenAIResponsesEvent, parsed);
 
               const isFinishChunk = parsed.choices?.[0]?.finish_reason;
-              if (isFinishChunk && !hasValidUsage(parsed.usage)) {
-                const estimated = estimateUsage(body, totalContentLength, FORMATS.OPENAI);
-                parsed.usage = filterUsageForFormat(estimated, FORMATS.OPENAI);
-                output = `data: ${JSON.stringify(parsed)}\n`;
-                usage = estimated;
-                injectedUsage = true;
-              } else if (isFinishChunk && usage) {
-                const buffered = addBufferToUsage(usage);
-                parsed.usage = filterUsageForFormat(buffered, FORMATS.OPENAI);
+              if (isFinishChunk) {
+                // Prefer measured usage over an estimate. A usage-only trailer
+                // may still arrive after this chunk, so never write an estimate
+                // into `usage` where it would outrank the real counts later (#6101).
+                if (hasValidUsage(usage)) {
+                  parsed.usage = filterUsageForFormat(addBufferToUsage(usage), FORMATS.OPENAI);
+                } else if (!hasValidUsage(parsed.usage)) {
+                  parsed.usage = filterUsageForFormat(estimateUsage(body, totalContentLength, FORMATS.OPENAI), FORMATS.OPENAI);
+                }
                 output = `data: ${JSON.stringify(parsed)}\n`;
                 injectedUsage = true;
               } else if (idFixed || fieldsInjected || toolCallIdFixed || toolNameRestored) {
