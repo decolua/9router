@@ -10,15 +10,15 @@ See [UPGRADE.md](UPGRADE.md) for how the fork is carried forward.
 
 ### Features
 
-#### CodeBuddy CLI (`codebuddy-cli`, alias `cbcli`): API-key provider with the official CLI chat identity
+#### WorkBuddy CLI (`workbuddy-cli`, alias `wbcli`): device-login provider with the official CLI chat identity
 
-Next to CodeBuddy (`codebuddy-intl`), same upstream `www.codebuddy.ai/v2/chat/completions`. Source: `yazzang-homelab/workbuddy-cli-gateway` (catalog) and `@tencent-ai/codebuddy-code@2.191.3` (header names; read statically, nothing executed). No WorkBuddy provider is added (upstream dropped it in d762f71a as a duplicate).
+Login (device flow) and chat both on `www.workbuddy.ai`; WorkBuddy accounts cannot mint API keys, so there is no API-key mode. Sources: `yazzang-homelab/workbuddy-cli-gateway` (catalog) and `@tencent-ai/codebuddy-code@2.191.3` (identity). The state endpoint was probed live with no account; the full login, token refresh and chat were not run. The WorkBuddy host for chat (vs `www.codebuddy.ai`) follows the provider upstream dropped in d762f71a; the `X-Domain: www.workbuddy.ai` header is not in the loopback capture.
 
 - Headers and body fields were **captured from the real 2.191.3 kernel** (gateway's `kernel-mock` setup, loopback upstream, dummy key, network-sandboxed) and reproduced: UA `CLI/2.191.3 CodeBuddy/2.191.3`, `X-IDE-*`, `X-Client-*`, `X-Agent-*`, `X-Feature-Module: cli_local`, request/conversation/root ids, tracing (`traceparent`, `b3`, `X-B3-*`, `X-Trace-ID`, `baggage`) and the OpenAI-SDK `x-stainless-*` set; body adds `stream_options`, `verbosity`, `cache_retention`, `extra_vars`, `reasoning_summary`. The provider's output matches the capture header-for-header and key-for-key, except `X-Device-Token`.
 - **`X-Device-Token` is deliberately not sent.** It is a device-bound attestation blob the CLI mints locally; it is not forged here. Upstream may therefore still tell this client from the real CLI.
 - Capture caveats: the kernel ran in SDK/server mode, so `X-Agent-Runtime` is `other` and `X-Conversation-ID` is gateway-assigned (`wb-slot-N`); here it is a per-request UUID. `reasoning_summary: "auto"` is sent always, as the CLI does (codebuddy-cn avoids it without effort because of #2071).
-- Reuses `CodeBuddyIntlExecutor` (constructor takes the provider id). API key only (`CODEBUDDY_API_KEY`). Models from the gateway's `cli` allowlist plus thinking-level rows. Not live-tested.
-- Error 11140 ("account restricted for unusual activity") maps to a terminal 403 in `CodeBuddyIntlExecutor.parseError` (intl and cli), so combos stop retrying a restricted account.
+- Reuses `CodeBuddyIntlExecutor` (constructor takes the provider id). Models from the gateway's `cli` allowlist plus thinking-level rows. Not live-tested.
+- Error 11140 ("account restricted for unusual activity") maps to a plain 403 in `CodeBuddyIntlExecutor.parseError` (intl and workbuddy-cli); the 403 status rule then applies its long cooldown to that connection (the old text rule on "request illegal" only backed off).
 - Unofficial client: Tencent may restrict accounts (11140). This provider does not lift an existing restriction.
 
 #### Antigravity: live hub version, native User-Agent, and 403 verification handling (ported from OmniRoute)

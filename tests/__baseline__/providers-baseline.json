@@ -1536,14 +1536,15 @@
     "format": "openai",
     "forceStream": true
   },
-  "codebuddy-cli": {
-    "baseUrl": "https://www.codebuddy.ai/v2/chat/completions",
+  "workbuddy-cli": {
+    "baseUrl": "https://www.workbuddy.ai/v2/chat/completions",
     "forceStream": true,
     "thinkingFormat": "openai",
     "headers": {
       "User-Agent": "CLI/2.191.3 CodeBuddy/2.191.3",
       "Accept": "application/json",
       "X-Product": "SaaS",
+      "X-Domain": "www.workbuddy.ai",
       "X-IDE-Type": "CLI",
       "X-IDE-Name": "CLI",
       "X-IDE-Version": "2.191.3",
@@ -1566,6 +1567,7 @@
         "codebuddyCliHeaders"
       ]
     },
-    "format": "openai"
+    "format": "openai",
+    "tokenUrl": "https://www.workbuddy.ai/v2/plugin/auth/token"
   }
 }

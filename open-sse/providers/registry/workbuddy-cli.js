@@ -1,27 +1,28 @@
-// CodeBuddy CLI — API-key lane that sends the headers and body fields the
-// official @tencent-ai/codebuddy-code CLI kernel (2.191.3) puts on chat requests
-// (captured on loopback from the real kernel), next to the IDE-plugin identity
-// used by codebuddy-intl. Same upstream and gateway.
+// WorkBuddy CLI — device-login provider (www.workbuddy.ai account) that sends the
+// headers and body fields the official @tencent-ai/codebuddy-code CLI kernel
+// (2.191.3) puts on chat requests (captured on loopback from the real kernel).
+// WorkBuddy accounts cannot mint API keys, so login is the only auth mode.
 export default {
-  id: "codebuddy-cli",
-  alias: "cbcli",
-  uiAlias: "cbcli",
+  id: "workbuddy-cli",
+  alias: "wbcli",
+  uiAlias: "wbcli",
   hidden: false,
   priority: 91,
   display: {
-    name: "CodeBuddy CLI",
+    name: "WorkBuddy CLI",
     icon: "smart_toy",
     color: "#006EFF",
-    website: "https://www.codebuddy.ai",
+    website: "https://www.workbuddy.ai",
     notice: {
-      signupUrl: "https://www.codebuddy.ai",
-      text: "API-key mode only (CODEBUDDY_API_KEY). Unofficial client: Tencent may restrict accounts it flags (error 11140).",
+      signupUrl: "https://www.workbuddy.ai",
+      text: "Sign in with your WorkBuddy account (device login). Unofficial client: Tencent may restrict accounts it flags (error 11140).",
     },
   },
-  category: "apikey",
-  authModes: ["apikey"],
+  category: "oauth",
+  authModes: ["oauth"],
+  hasOAuth: true,
   transport: {
-    baseUrl: "https://www.codebuddy.ai/v2/chat/completions",
+    baseUrl: "https://www.workbuddy.ai/v2/chat/completions",
     forceStream: true,
     thinkingFormat: "openai",
     // Static part of the headers captured from the real CLI kernel (2.191.3).
@@ -29,6 +30,7 @@ export default {
       "User-Agent": "CLI/2.191.3 CodeBuddy/2.191.3",
       "Accept": "application/json",
       "X-Product": "SaaS",
+      "X-Domain": "www.workbuddy.ai",
       "X-IDE-Type": "CLI",
       "X-IDE-Name": "CLI",
       "X-IDE-Version": "2.191.3",
@@ -49,6 +51,15 @@ export default {
       scheme: "bearer",
       hooks: ["codebuddyCliHeaders"],
     },
+  },
+  oauth: {
+    baseUrl: "https://www.workbuddy.ai",
+    stateUrl: "https://www.workbuddy.ai/v2/plugin/auth/state",
+    tokenUrl: "https://www.workbuddy.ai/v2/plugin/auth/token",
+    refreshUrl: "https://www.workbuddy.ai/v2/plugin/auth/token/refresh",
+    userAgent: "CLI/2.191.3 CodeBuddy/2.191.3",
+    platform: "CLI",
+    pollInterval: 5000,
   },
   // Gateway "cli" agent allowlist (workbuddy-cli-gateway catalog). Not live-tested.
   models: [

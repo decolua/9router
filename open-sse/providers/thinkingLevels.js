@@ -99,11 +99,11 @@ const PATTERN_THINKING = [
   { provider: "codebuddy-cn", pattern: "hy4-preview",  levels: ["high"] },
   // codebuddy-intl rides the same gateway catalog, so its deepseek levels match.
   { provider: "codebuddy-intl", pattern: "deepseek-v4*", levels: ["low", "high", "xhigh"] },
-  // codebuddy-cli: gateway catalog efforts (workbuddy-cli-gateway README).
-  { provider: "codebuddy-cli", pattern: "deepseek-v4.1-flash*", levels: ["low", "high", "max"] },
-  { provider: "codebuddy-cli", pattern: "minimax-m3.1-flash", levels: ["low", "medium", "high", "xhigh", "max"] },
-  { provider: "codebuddy-cli", pattern: "glm-5.3*", levels: ["low", "high", "max"] },
-  { provider: "codebuddy-cli", pattern: "glm-5.2", levels: ["high", "xhigh"] },
+  // workbuddy-cli: gateway catalog efforts (workbuddy-cli-gateway README).
+  { provider: "workbuddy-cli", pattern: "deepseek-v4.1-flash*", levels: ["low", "high", "max"] },
+  { provider: "workbuddy-cli", pattern: "minimax-m3.1-flash", levels: ["low", "medium", "high", "xhigh", "max"] },
+  { provider: "workbuddy-cli", pattern: "glm-5.3*", levels: ["low", "high", "max"] },
+  { provider: "workbuddy-cli", pattern: "glm-5.2", levels: ["high", "xhigh"] },
   // MiniMax Code (mcode) — adaptive effort via output_config.effort. M3.1
   // always thinks (no none); M3 is switchable with none/high only, per the
   // magpie static catalog. M2.7 pair falls through to the claude-adaptive

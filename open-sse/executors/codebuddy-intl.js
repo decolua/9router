@@ -38,7 +38,7 @@ export class CodeBuddyIntlExecutor extends DefaultExecutor {
     } else if (eff) {
       transformed.reasoning_summary = "auto";
     }
-    if (this.provider === "codebuddy-cli") applyCliBodyFields(transformed);
+    if (this.provider === "workbuddy-cli") applyCliBodyFields(transformed);
 
     // Tencent WAF flags third-party CLI agent identity strings (Claude Code, Cursor, etc.)
     // as unauthorized tooling / prompt injection and rejects/bans the account.
