@@ -8,7 +8,7 @@ import { CLAUDE_SEARCH, PLACEHOLDER, isSearch } from "../concerns/codexToolSearc
 // searches because Chat Completions has no equivalent of an inline tool load.
 export function claudeToCodexRequest(model, body, stream, credentials) {
   const convert = source => openaiToOpenAIResponsesRequest(model,
-    claudeToOpenAIRequest(model, source, stream, credentials), stream, credentials);
+    claudeToOpenAIRequest(model, source, stream, credentials, { skipToolRepair: true }), stream, credentials);
 
   // CC may advertise a placeholder and only send the definitions *after*
   // ToolSearch runs locally. Keep that function callable and load its results
@@ -42,8 +42,7 @@ export function claudeToCodexRequest(model, body, stream, credentials) {
     pending = [];
   }
 
-  function load(block, refs) {
-    const id = block.tool_use_id;
+  function load(id, refs) {
     const call = calls.get(id);
     calls.delete(id);
     const names = [...new Set(refs.filter(r => r?.type === C.TOOL_REFERENCE).map(r => r.tool_name))];
@@ -95,13 +94,34 @@ export function claudeToCodexRequest(model, body, stream, credentials) {
         || refs?.some(r => r?.type === C.TOOL_REFERENCE)) {
         queue();
         flush();
-        load(block, Array.isArray(refs) ? refs : []);
+        load(block.tool_use_id, Array.isArray(refs) ? refs : []);
       } else {
+        // A compacted turn can retain a function call but lose its search.
+        if (block.type === C.TOOL_USE && catalog.has(block.name) && !loaded.has(block.name)) {
+          queue();
+          flush();
+          load(null, [{ type: C.TOOL_REFERENCE, tool_name: block.name }]);
+        }
         parts.push(block);
       }
     }
     queue();
   }
   flush();
+
+  // store=false cannot resolve either half of a truncated function exchange.
+  // Match across search boundaries before removing orphaned calls and results.
+  const waiting = new Map();
+  const paired = new Set();
+  for (const item of result.input) {
+    if (item.type === R.FUNCTION_CALL) waiting.set(item.call_id, item);
+    if (item.type === R.FUNCTION_CALL_OUTPUT && waiting.has(item.call_id)) {
+      paired.add(waiting.get(item.call_id));
+      paired.add(item);
+      waiting.delete(item.call_id);
+    }
+  }
+  result.input = result.input.filter(item => paired.has(item)
+    || (item.type !== R.FUNCTION_CALL && item.type !== R.FUNCTION_CALL_OUTPUT));
   return result;
 }

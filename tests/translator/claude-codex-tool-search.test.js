@@ -130,6 +130,35 @@ describe("Claude deferred tools on Codex", () => {
     expect(searchOnly.at(-2).delta.stop_reason).toBe("end_turn");
   });
 
+  it("pairs parallel results across searches and removes orphan IDs after compaction", () => {
+    const result = wire({ ...body, messages: [user,
+      { role: "assistant", content: [
+        { type: "tool_use", name: "Read", id: "read", input: {} },
+        { type: "tool_use", name: "ToolSearch", id: "find", input: {} },
+      ] },
+      { role: "user", content: [
+        { type: "tool_result", tool_use_id: "find", content: [ref] },
+        { type: "tool_result", tool_use_id: "read", content: "file" },
+        { type: "tool_result", tool_use_id: "orphan", content: "old" },
+      ] },
+      { role: "assistant", content: [{ type: "tool_use", name: "Read", id: "unfinished", input: {} }] },
+    ] });
+    expect(result.input.filter(i => i.call_id)).toEqual([
+      { type: "function_call", call_id: "read", name: "Read", arguments: "{}" },
+      { type: "function_call_output", call_id: "read", output: "file" },
+    ]);
+    expect(result.input).toContainEqual(output);
+  });
+
+  it("restores a previously called function after the original reference was compacted", () => {
+    const result = wire({ ...body, messages: [user,
+      { role: "assistant", content: [{ type: "tool_use", name: lookup.name, id: "find", input: {} }] },
+      { role: "user", content: [{ type: "tool_result", tool_use_id: "find", content: "found" }] },
+    ] });
+    expect(result.input.slice(1, 3)).toEqual([call, output]);
+    expect(result.input.slice(3).map(i => i.call_id)).toEqual(["find", "find"]);
+  });
+
   it("accepts CC ToolSearch results and ignores missing or injected definitions", () => {
     const messages = [user,
       { role: "assistant", content: [{ type: "tool_use", name: "ToolSearch", id: "cc", input: { query: "crm" } }] },

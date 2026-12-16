@@ -7,8 +7,8 @@ export const SEARCH_BLOCKS = Symbol("searchBlocks");
 export const PLACEHOLDER = "DeferredToolPlaceholder";
 
 export function isSearch(tool) {
-  return tool?.name === "ToolSearch" || tool?.type?.startsWith("tool_search_tool_")
-    || ["tool_search_tool_regex", "tool_search_tool_bm25"].includes(tool?.name);
+  return tool?.name === "ToolSearch" || tool?.type?.startsWith?.("tool_search_tool_")
+    || [R.TOOL_SEARCH, "tool_search_tool_regex", "tool_search_tool_bm25"].includes(tool?.name);
 }
 
 export function hasDeferredTools(body) {
