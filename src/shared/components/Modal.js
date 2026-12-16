@@ -16,6 +16,7 @@ export function useDialogBehavior({ isOpen, onClose, panelRef }) {
     if (!isOpen) return;
     const panel = panelRef.current;
     const previouslyFocused = document.activeElement;
+    const wasLocked = document.documentElement.classList.contains("lg-scroll-locked");
     const bodyOverflow = document.body.style.overflow;
     const scrollRegion = document.querySelector(".lg-scroll-region");
     const regionOverflow = scrollRegion?.style.overflow;
@@ -36,6 +37,8 @@ export function useDialogBehavior({ isOpen, onClose, panelRef }) {
     const timer = window.setTimeout(focusFirst, 0);
 
     const handleKeyDown = (event) => {
+      // A nested picker/confirmation owns Escape and Tab until it closes.
+      if (panel?.inert) return;
       if (event.key === "Escape") {
         event.preventDefault();
         onCloseRef.current?.();
@@ -68,7 +71,7 @@ export function useDialogBehavior({ isOpen, onClose, panelRef }) {
       window.clearTimeout(timer);
       document.removeEventListener("keydown", handleKeyDown);
       document.body.style.overflow = bodyOverflow;
-      document.documentElement.classList.remove("lg-scroll-locked");
+      if (!wasLocked) document.documentElement.classList.remove("lg-scroll-locked");
       if (scrollRegion) scrollRegion.style.overflow = regionOverflow || "";
       if (previouslyFocused instanceof HTMLElement) previouslyFocused.focus();
     };
@@ -84,6 +87,7 @@ export default function Modal({
   size = "md",
   closeOnOverlay = true,
   showTrafficLights = true,
+  inert = false,
   className,
   // Opt-in full-viewport shell: no header/title/close chrome, no padded body.
   immersive = false,
@@ -127,6 +131,7 @@ export default function Modal({
       <div
         ref={panelRef}
         role="dialog"
+        inert={inert}
         aria-modal="true"
         aria-label={title || "Dialog"}
         tabIndex={-1}
