@@ -62,6 +62,11 @@ const DEFAULT_SETTINGS = {
   pxpipeAutoInstall: true,
   pxpipeMinChars: 25000,
   pxpipeTimeoutMs: 15000,
+  quotaPollEnabled: true,
+  quotaPollIntervalMin: 5,
+  quotaPollDisabledProviders: [],
+  alertWebhookUrl: "",
+  alertQuotaThreshold: 5,
 };
 
 async function readRaw() {
