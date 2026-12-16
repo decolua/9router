@@ -31,6 +31,7 @@ export default {
     { id: "@cf/cloudflare/clef", name: "Clef", kind: "systemone", upstreamModelId: "clef" },
     { id: "@cf/cloudflare/clef-omni", name: "Clef Omni", kind: "systemone", upstreamModelId: "clef-omni" },
     { id: "@cf/cloudflare/clairic", name: "Clairic", kind: "systemone", upstreamModelId: "clairic", payloadShape: "fields" },
+    { id: "@cf/cloudflare/clairic-flash", name: "Clairic Flash", kind: "systemone", upstreamModelId: "clairic-flash", payloadShape: "fields" },
     { id: "@cf/meta/llama-3.1-8b-instruct-awq", name: "Llama 3.1 8B Instruct AWQ" },
     { id: "@cf/mistralai/mistral-small-3.1-24b-instruct", name: "Mistral Small 3.1 24B Instruct" },
     { id: "@cf/meta/llama-3.3-70b-instruct-fp8-fast", name: "Llama 3.3 70B Instruct FP8 Fast" },

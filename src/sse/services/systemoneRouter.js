@@ -75,22 +75,23 @@ export async function resolveSmartChoice({
       },
     };
 
-    let timeoutId;
-    const timeoutPromise = new Promise((_, reject) => {
-      timeoutId = setTimeout(() => reject(new Error(`System One router timed out after ${timeoutMs}ms`)), timeoutMs);
-    });
-
-    const corePromise = handleSystemoneCore({
-      body: systemoneBody,
-      modelInfo: { provider, model },
-      credentials: refreshedCredentials,
-      log,
-      onRequestSuccess: () => {},
-    });
+    const controller = new AbortController();
+    const timeoutId = setTimeout(
+      () => controller.abort(new Error(`System One router timed out after ${timeoutMs}ms`)),
+      timeoutMs
+    );
 
     let result;
     try {
-      result = await Promise.race([corePromise, timeoutPromise]);
+      result = await handleSystemoneCore({
+        body: systemoneBody,
+        modelInfo: { provider, model },
+        credentials: refreshedCredentials,
+        log,
+        onRequestSuccess: () => {},
+        signal: controller.signal,
+        timeoutMs,
+      });
     } finally {
       clearTimeout(timeoutId);
     }
