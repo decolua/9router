@@ -11,7 +11,7 @@ export default function AlertsCard() {
 
   useEffect(() => {
     fetch("/api/settings").then((r) => r.json()).then((d) => setS({
-      quotaPollEnabled: d.quotaPollEnabled !== false,
+      quotaPollEnabled: d.quotaPollEnabled === true,
       quotaPollIntervalMin: d.quotaPollIntervalMin ?? 5,
       alertQuotaThreshold: d.alertQuotaThreshold ?? 5,
       alertWebhookUrl: d.alertWebhookUrl || "",

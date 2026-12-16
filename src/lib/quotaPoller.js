@@ -78,7 +78,7 @@ export async function runQuotaPollTick(state = g) {
   state.running = true;
   try {
     const settings = await getSettings();
-    if (settings.quotaPollEnabled === false) return;
+    if (settings.quotaPollEnabled !== true) return; // opt-in
     const intervalMs = Math.max(1, num(settings.quotaPollIntervalMin) ?? DEFAULT_INTERVAL_MIN) * 60 * 1000;
     const threshold = num(settings.alertQuotaThreshold) ?? DEFAULT_THRESHOLD;
     const disabled = new Set(settings.quotaPollDisabledProviders || []);
