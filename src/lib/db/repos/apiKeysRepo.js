@@ -106,14 +106,14 @@ export async function validateApiKey(key) {
   return row.isActive === 1 || row.isActive === true;
 }
 
-/** Spend of `key` in its limit's current reset period: { cost, tokens }. */
-export async function getApiKeyPeriodUsage(key, reset, now = new Date()) {
+/** Spend of the key with this id in its limit's current reset period: { cost, tokens }. */
+export async function getApiKeyPeriodUsage(keyId, reset, now = new Date()) {
   const db = await getAdapter();
   const { start } = limitPeriodBounds(reset, now);
   const row = db.get(
     `SELECT COALESCE(SUM(cost), 0) AS cost, COALESCE(SUM(promptTokens + completionTokens), 0) AS tokens
-     FROM usageHistory WHERE apiKey = ?${start ? " AND timestamp >= ?" : ""}`,
-    start ? [key, start.toISOString()] : [key]
+     FROM usageHistory WHERE apiKeyId = ?${start ? " AND timestamp >= ?" : ""}`,
+    start ? [keyId, start.toISOString()] : [keyId]
   );
   return { cost: row?.cost || 0, tokens: row?.tokens || 0 };
 }
