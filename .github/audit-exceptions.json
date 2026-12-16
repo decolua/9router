@@ -1,0 +1,4 @@
+{
+  "$comment": "High/critical production advisories the CI audit gate tolerates. Each entry needs a reachability reason and a reviewBy date; an expired entry fails the gate so it gets re-checked. Remove an entry as soon as a patched release exists.",
+  "exceptions": []
+}
