@@ -125,7 +125,7 @@ async function ensureRingInitialized() {
   recentRing.initialized = true;
   try {
     const db = await getAdapter();
-    const rows = db.all(`SELECT timestamp, provider, model, connectionId, apiKey, endpoint, cost, status, tokens FROM usageHistory ORDER BY id DESC LIMIT ?`, [RING_CAP]);
+    const rows = db.all(`SELECT timestamp, provider, model, connectionId, apiKey, endpoint, cost, status, tokens FROM usageHistory WHERE status IS NOT 'error' ORDER BY id DESC LIMIT ?`, [RING_CAP]);
     recentRing.items = rows.reverse().map((r) => ({
       timestamp: r.timestamp, provider: r.provider, model: r.model, connectionId: r.connectionId,
       apiKey: r.apiKey, endpoint: r.endpoint, cost: r.cost, status: r.status,
@@ -283,7 +283,8 @@ export async function saveRequestUsage(entry) {
     db.transaction(() => {
       const existing = db.get(
         `SELECT id, endpoint FROM usageHistory
-         WHERE timestamp = ?
+         WHERE status IS NOT 'error'
+           AND timestamp = ?
            AND COALESCE(provider, '') = COALESCE(?, '')
            AND COALESCE(model, '') = COALESCE(?, '')
            AND COALESCE(connectionId, '') = COALESCE(?, '')
@@ -340,9 +341,30 @@ export async function saveRequestUsage(entry) {
   }
 }
 
+// One row per failed upstream attempt: status "error" + the HTTP status returned. No tokens, no cost,
+// no body or message. Deliberately skips usageDaily and the lifetime counter, so request totals,
+// rollups and quotas keep counting successful requests only.
+export async function saveRequestFailure(entry) {
+  try {
+    const db = await getAdapter();
+    db.run(
+      `INSERT INTO usageHistory(timestamp, provider, model, connectionId, apiKey, endpoint, promptTokens, completionTokens, cost, status, errorStatus, tokens, meta) VALUES(?, ?, ?, ?, ?, ?, 0, 0, 0, 'error', ?, ?, ?)`,
+      [
+        entry.timestamp || new Date().toISOString(), entry.provider || null, entry.model || null,
+        entry.connectionId || null, entry.apiKey || null, entry.endpoint || null,
+        Number.isInteger(entry.status) ? entry.status : 0,
+        stringifyJson({}), stringifyJson({}),
+      ]
+    );
+    scheduleStatsEvent("update", 250);
+  } catch (e) {
+    console.error("Failed to save usage failure:", e);
+  }
+}
+
 export async function getUsageHistory(filter = {}) {
   const db = await getAdapter();
-  const conds = [];
+  const conds = ["status IS NOT 'error'"];
   const params = [];
 
   if (filter.provider) { conds.push("provider = ?"); params.push(filter.provider); }
@@ -398,7 +420,7 @@ export async function getUsageStats(period = "all") {
   }
 
   // recentRequests from live history (last 100 entries enough for 20 deduped)
-  const recentRows = db.all(`SELECT timestamp, provider, model, tokens, status FROM usageHistory ORDER BY id DESC LIMIT 100`);
+  const recentRows = db.all(`SELECT timestamp, provider, model, tokens, status FROM usageHistory WHERE status IS NOT 'error' ORDER BY id DESC LIMIT 100`);
   const seen = new Set();
   const recentRequests = recentRows
     .map((r) => {
@@ -458,7 +480,7 @@ export async function getUsageStats(period = "all") {
     stats.last10Minutes.push(bucketMap[ts]);
   }
   const recent10 = db.all(
-    `SELECT timestamp, promptTokens, completionTokens, cost FROM usageHistory WHERE timestamp >= ? AND timestamp <= ?`,
+    `SELECT timestamp, promptTokens, completionTokens, cost FROM usageHistory WHERE status IS NOT 'error' AND timestamp >= ? AND timestamp <= ?`,
     [tenMinutesAgo.toISOString(), now.toISOString()]
   );
   for (const r of recent10) {
@@ -576,7 +598,7 @@ export async function getUsageStats(period = "all") {
       Date.now() - OVERLAY_WINDOW_MS
     );
     const histRows = db.all(
-      `SELECT timestamp, provider, model, connectionId, apiKey, endpoint FROM usageHistory WHERE timestamp >= ?`,
+      `SELECT timestamp, provider, model, connectionId, apiKey, endpoint FROM usageHistory WHERE status IS NOT 'error' AND timestamp >= ?`,
       [new Date(overlayCutoff).toISOString()]
     );
     for (const e of histRows) {
@@ -610,7 +632,7 @@ export async function getUsageStats(period = "all") {
       cutoff = new Date(Date.now() - PERIOD_MS["24h"]).toISOString();
     }
     const filtered = db.all(
-      `SELECT timestamp, provider, model, connectionId, apiKey, endpoint, promptTokens, completionTokens, cost, tokens FROM usageHistory WHERE timestamp >= ?`,
+      `SELECT timestamp, provider, model, connectionId, apiKey, endpoint, promptTokens, completionTokens, cost, tokens FROM usageHistory WHERE status IS NOT 'error' AND timestamp >= ?`,
       [cutoff]
     );
 
@@ -693,6 +715,31 @@ export async function getUsageStats(period = "all") {
     }
   }
 
+  // Error rate inputs: successful + failed attempts per provider/model from usageHistory in the
+  // selected period (rollups don't carry failures). `requests` here counts attempts; the
+  // request counts above stay successful-only.
+  // The window is capped at the last 30 days (also for "60d" and "all") so this query stays bounded.
+  const errSince = Math.max(
+    period === "today" ? new Date().setHours(0, 0, 0, 0) : PERIOD_MS[period] ? Date.now() - PERIOD_MS[period] : 0,
+    Date.now() - PERIOD_MS["30d"]
+  );
+  stats.errorsByProvider = {};
+  stats.errorsByModel = {};
+  const errRows = db.all(
+    `SELECT provider, model, status = 'error' AS failed, errorStatus, COUNT(*) AS n FROM usageHistory WHERE timestamp >= ? GROUP BY provider, model, failed, errorStatus`,
+    [new Date(errSince).toISOString()]
+  );
+  for (const r of errRows) {
+    for (const [target, key] of [[stats.errorsByProvider, r.provider], [stats.errorsByModel, r.provider ? `${r.model} (${r.provider})` : r.model]]) {
+      const e = (target[key] ||= { requests: 0, failed: 0, byStatus: {} });
+      e.requests += r.n;
+      if (r.failed) {
+        e.failed += r.n;
+        e.byStatus[r.errorStatus ?? 0] = (e.byStatus[r.errorStatus ?? 0] || 0) + r.n;
+      }
+    }
+  }
+
   stats.totalRequests = Object.values(stats.byProvider).reduce((sum, p) => sum + (p.requests || 0), 0);
   return stats;
 }
@@ -712,7 +759,7 @@ export async function getChartData(period = "7d") {
     const buckets = Array.from({ length: bucketCount }, (_, i) => ({ label: labelFn(startTime + i * bucketMs), tokens: 0, cost: 0, requests: 0 }));
 
     const rows = db.all(
-      `SELECT timestamp, promptTokens, completionTokens, cost FROM usageHistory WHERE timestamp >= ?`,
+      `SELECT timestamp, promptTokens, completionTokens, cost FROM usageHistory WHERE status IS NOT 'error' AND timestamp >= ?`,
       [new Date(startTime).toISOString()]
     );
     for (const r of rows) {
@@ -736,7 +783,7 @@ export async function getChartData(period = "7d") {
     const buckets = Array.from({ length: bucketCount }, (_, i) => ({ label: labelFn(startTime + i * bucketMs), tokens: 0, cost: 0, requests: 0 }));
 
     const rows = db.all(
-      `SELECT timestamp, promptTokens, completionTokens, cost FROM usageHistory WHERE timestamp >= ?`,
+      `SELECT timestamp, promptTokens, completionTokens, cost FROM usageHistory WHERE status IS NOT 'error' AND timestamp >= ?`,
       [new Date(startTime).toISOString()]
     );
     for (const r of rows) {
@@ -811,7 +858,7 @@ export async function getRecentLogs(limit = 200) {
   try {
     const db = await getAdapter();
     const rows = db.all(
-      `SELECT timestamp, provider, model, connectionId, promptTokens, completionTokens, status, tokens FROM usageHistory ORDER BY id DESC LIMIT ?`,
+      `SELECT timestamp, provider, model, connectionId, promptTokens, completionTokens, status, tokens FROM usageHistory WHERE status IS NOT 'error' ORDER BY id DESC LIMIT ?`,
       [limit],
     );
     if (!rows.length) return [];

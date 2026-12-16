@@ -12,8 +12,9 @@ import { PROVIDERS } from "../config/providers.js";
 import { createErrorResult, parseUpstreamError, formatProviderError } from "../utils/error.js";
 import { upstreamResponseHeaders } from "../utils/upstreamHeaders.js";
 import { HTTP_STATUS, TOKEN_SAVER_HEADER } from "../config/runtimeConfig.js";
+import { markNotUpstreamFailure, isNotUpstreamFailure } from "../utils/notUpstreamFailure.js";
 import { handleBypassRequest } from "../utils/bypassHandler.js";
-import { trackPendingRequest, appendRequestLog, saveRequestDetail } from "@/lib/usageDb.js";
+import { trackPendingRequest, appendRequestLog, saveRequestDetail, saveRequestFailure } from "@/lib/usageDb.js";
 import { getExecutor } from "../executors/index.js";
 import { supportsGrokCliReasoningEffort } from "../config/grokCli.js";
 import { buildRequestDetail, extractRequestConfig } from "./chatCore/requestDetail.js";
@@ -63,7 +64,7 @@ export function stripContinuityFields(body) {
   return body;
 }
 
-export async function handleChatCore({ body, modelInfo, credentials, log, onCredentialsRefreshed, onRequestSuccess, onDisconnect, clientRawRequest, connectionId, userAgent, apiKey, ccFilterNaming, rtkEnabled, headroomEnabled, headroomUrl, headroomCompressUserMessages, headroomTimeoutMs, cavemanEnabled, cavemanLevel, ponytailEnabled, ponytailLevel, customPromptEnabled, customPrompt, customPromptPairs, reaAllowEnabled, pxpipeEnabled, pxpipeMinChars, pxpipeTimeoutMs, pxpipeTransform, onPxpipeEvent, sourceFormatOverride, providerThinking, providerOverrides }) {
+async function runChatCore({ body, modelInfo, credentials, log, onCredentialsRefreshed, onRequestSuccess, onDisconnect, clientRawRequest, connectionId, userAgent, apiKey, ccFilterNaming, rtkEnabled, headroomEnabled, headroomUrl, headroomCompressUserMessages, headroomTimeoutMs, cavemanEnabled, cavemanLevel, ponytailEnabled, ponytailLevel, customPromptEnabled, customPrompt, customPromptPairs, reaAllowEnabled, pxpipeEnabled, pxpipeMinChars, pxpipeTimeoutMs, pxpipeTransform, onPxpipeEvent, sourceFormatOverride, providerThinking, providerOverrides }) {
   const { provider, model } = modelInfo;
   const requestStartTime = Date.now();
   // Stable per-session color so all lines of one CLI conversation share a tag
@@ -219,11 +220,11 @@ export async function handleChatCore({ body, modelInfo, credentials, log, onCred
     try {
       translatedBody = translateRequest(sourceFormat, targetFormat, upstreamModel, body, stream, credentials, provider, reqLogger, stripList, connectionId, clientTool);
     } catch (error) {
-      if (error instanceof AntigravityInlineDataError) return createErrorResult(HTTP_STATUS.BAD_REQUEST, error.message);
+      if (error instanceof AntigravityInlineDataError) return markNotUpstreamFailure(createErrorResult(HTTP_STATUS.BAD_REQUEST, error.message));
       throw error;
     }
     if (!translatedBody) {
-      return createErrorResult(HTTP_STATUS.BAD_REQUEST, `Failed to translate request for ${sourceFormat} → ${targetFormat}`);
+      return markNotUpstreamFailure(createErrorResult(HTTP_STATUS.BAD_REQUEST, `Failed to translate request for ${sourceFormat} → ${targetFormat}`));
     }
     toolNameMap = translatedBody._toolNameMap;
     delete translatedBody._toolNameMap;
@@ -566,6 +567,24 @@ export async function handleChatCore({ body, modelInfo, credentials, log, onCred
     pending?.finish(true);
     throw error;
   }
+}
+
+// One usage row per failed upstream attempt (each account/fallback try is its own call).
+// Client aborts (499) and results marked not-upstream (local request errors, errors after the
+// upstream already answered successfully) are not recorded.
+export async function handleChatCore(args) {
+  const result = await runChatCore(args);
+  if (result && result.success === false && result.status !== 499 && !isNotUpstreamFailure(result)) {
+    // saveRequestFailure swallows its own errors; this guard only keeps a missing/partial usageDb
+    // (e.g. a test mock) from failing the request.
+    try {
+      saveRequestFailure({
+        provider: args.modelInfo.provider, model: args.modelInfo.model, connectionId: args.connectionId,
+        apiKey: args.apiKey, endpoint: args.clientRawRequest?.endpoint, status: result.status,
+      });
+    } catch {}
+  }
+  return result;
 }
 
 export function isTokenExpiringSoon(expiresAt, bufferMs = 5 * 60 * 1000) {

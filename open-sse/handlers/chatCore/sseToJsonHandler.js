@@ -1,6 +1,7 @@
 import { convertResponsesStreamToJson } from "../../transformer/streamToJsonConverter.js";
 import { restoreToolNames } from "../../utils/opencodeFingerprint.js";
 import { createErrorResult } from "../../utils/error.js";
+import { markNotUpstreamFailure } from "../../utils/notUpstreamFailure.js";
 import { HTTP_STATUS } from "../../config/runtimeConfig.js";
 import { ResponsesJsonIdleTimeoutError } from "../../utils/responsesJsonIdleTimeout.js";
 import { FORMATS } from "../../translator/formats.js";
@@ -204,6 +205,11 @@ async function readForcedSSE({ providerResponse, sourceFormat, targetFormat, pro
     providerRequest: finalBody || translatedBody || null
   };
 
+  // Once the upstream answered successfully, a later conversion error is ours, not an upstream
+  // failure: it must not add a failure row next to the success row.
+  let upstreamOk = false;
+  const conversionFailed = (result) => (upstreamOk ? markNotUpstreamFailure(result) : result);
+
   // Codex/Responses API SSE path
   // Branch on the UPSTREAM format (targetFormat = format we spoke to the provider in),
   // not the client format: a Responses-API client behind a chat-native forced-streaming
@@ -212,6 +218,7 @@ async function readForcedSSE({ providerResponse, sourceFormat, targetFormat, pro
   if (isCodexResponsesApi) {
     try {
       const jsonResponse = await convertResponsesStreamToJson(providerResponse.body);
+      upstreamOk = true;
       if (onRequestSuccess) await onRequestSuccess();
 
       const usage = jsonResponse.usage || {};
@@ -302,9 +309,9 @@ async function readForcedSSE({ providerResponse, sourceFormat, targetFormat, pro
       console.error("[ChatCore] Responses API SSE→JSON failed:", err);
       if (err instanceof ResponsesJsonIdleTimeoutError) {
         appendLog({ status: `FAILED ${HTTP_STATUS.GATEWAY_TIMEOUT}` });
-        return createErrorResult(HTTP_STATUS.GATEWAY_TIMEOUT, err.message);
+        return conversionFailed(createErrorResult(HTTP_STATUS.GATEWAY_TIMEOUT, err.message));
       }
-      return createErrorResult(HTTP_STATUS.BAD_GATEWAY, "Failed to convert streaming response to JSON");
+      return conversionFailed(createErrorResult(HTTP_STATUS.BAD_GATEWAY, "Failed to convert streaming response to JSON"));
     }
   }
 
@@ -328,6 +335,7 @@ async function readForcedSSE({ providerResponse, sourceFormat, targetFormat, pro
       );
     }
 
+    upstreamOk = true;
     if (onRequestSuccess) await onRequestSuccess();
 
     const usage = parsed.usage || {};
@@ -384,6 +392,6 @@ async function readForcedSSE({ providerResponse, sourceFormat, targetFormat, pro
     return { success: true, response: new Response(JSON.stringify(restoreToolNames(finalBody, toolNameMap)), { headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } }) };
   } catch (err) {
     console.error("[ChatCore] Chat Completions SSE→JSON failed:", err);
-    return createErrorResult(HTTP_STATUS.BAD_GATEWAY, "Failed to convert streaming response to JSON");
+    return conversionFailed(createErrorResult(HTTP_STATUS.BAD_GATEWAY, "Failed to convert streaming response to JSON"));
   }
 }

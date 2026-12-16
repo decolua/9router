@@ -131,6 +131,8 @@ export const TABLES = {
       status: "TEXT",
       tokens: "TEXT",
       meta: "TEXT",
+      // Failed upstream attempts only: status = "error" plus the HTTP status returned (null on ok rows).
+      errorStatus: "INTEGER",
     },
     indexes: [
       "CREATE INDEX IF NOT EXISTS idx_uh_ts ON usageHistory(timestamp DESC)",
