@@ -40,7 +40,7 @@ export function line(tag, symbol, message) {
 
 // Like line() but always printed regardless of LOG_LEVEL (errors must never be hidden)
 export function errorLine(tag, symbol, message) {
-  console.log(`[${formatTime()}] ${tag} ${symbol} ${message}`);
+  console.error(`[${formatTime()}] ${tag} ${symbol} ${message}`);
 }
 
 // Format thinking intent for the request line ("high(10k)" / "off" / "auto")
@@ -69,7 +69,7 @@ function formatData(data) {
 export function debug(tag, message, data) {
   if (LEVEL <= LOG_LEVELS.DEBUG) {
     const dataStr = data ? ` ${formatData(data)}` : "";
-    console.log(`[${formatTime()}] 🔍 [${tag}] ${message}${dataStr}`);
+    console.debug(`[${formatTime()}] 🔍 [${tag}] ${message}${dataStr}`);
   }
 }
 
@@ -80,17 +80,23 @@ export function info(tag, message, data) {
   }
 }
 
+// ANSI colors for log levels (disabled when NO_COLOR is set or stderr is piped)
+const useColor = !process.env.NO_COLOR && Boolean(process.stderr?.isTTY);
+const paint = (code) => (text) => (useColor ? `\x1b[${code}m${text}\x1b[0m` : text);
+const yellow = paint("33");
+const red = paint("31");
+
 export function warn(tag, message, data) {
   if (LEVEL <= LOG_LEVELS.WARN) {
     const dataStr = data ? ` ${formatData(data)}` : "";
-    console.warn(`[${formatTime()}] ⚠️  [${tag}] ${message}${dataStr}`);
+    console.warn(yellow(`[${formatTime()}] ⚠️  [${tag}] ${message}${dataStr}`));
   }
 }
 
 export function error(tag, message, data) {
   if (LEVEL <= LOG_LEVELS.ERROR) {
     const dataStr = data ? ` ${formatData(data)}` : "";
-    console.log(`[${formatTime()}] ❌ [${tag}] ${message}${dataStr}`);
+    console.error(red(`[${formatTime()}] ❌ [${tag}] ${message}${dataStr}`));
   }
 }
 
