@@ -1,3 +1,4 @@
+import { SEARCH_BLOCKS, searchBlocks } from "../concerns/codexToolSearch.js";
 /**
  * Translator: OpenAI Chat Completions → OpenAI Responses API (response)
  * Converts streaming chunks from Chat Completions to Responses API events
@@ -548,6 +549,15 @@ export function openaiResponsesToOpenAIResponse(chunk, state) {
     state.respToolChatIndex ??= new Map();
     // Indices that already received argument deltas (guards done-with-args).
     state.respToolArgsEmitted ??= new Set();
+  }
+
+  // Search items are complete on done. They never count as client tool calls.
+  if (state.searchToolName && eventType === "response.output_item.done") {
+    const blocks = searchBlocks(data.item, state);
+    if (blocks.length) return buildChunk(
+      { id: state.chatId, created: state.created, model: state.model || MODEL_FALLBACK },
+      { [SEARCH_BLOCKS]: blocks }
+    );
   }
 
   // Text content delta

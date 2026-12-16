@@ -1,3 +1,4 @@
+import { hasDeferredTools, searchToolName, searchBlocks } from "../../translator/concerns/codexToolSearch.js";
 import { convertResponsesStreamToJson } from "../../transformer/streamToJsonConverter.js";
 import { restoreToolNames } from "../../utils/opencodeFingerprint.js";
 import { createErrorResult } from "../../utils/error.js";
@@ -7,7 +8,7 @@ import { FORMATS } from "../../translator/formats.js";
 import { openAICompletionToClaudeMessage } from "../../translator/concerns/claudeMessage.js";
 import { PROVIDERS } from "../../config/providers.js";
 import { buildRequestDetail, extractRequestConfig, saveUsageStats, formatDoneLine } from "./requestDetail.js";
-import { ROLE, RESPONSES_ITEM } from "../../translator/schema/index.js";
+import { ROLE, RESPONSES_ITEM, CLAUDE_BLOCK } from "../../translator/schema/index.js";
 import { extractReasoningText } from "../../translator/concerns/reasoning.js";
 
 // Responses-API providers (e.g. codex) may emit SSE without content-type + use Responses output shape
@@ -295,6 +296,19 @@ async function readForcedSSE({ providerResponse, sourceFormat, targetFormat, pro
 
       if (sourceFormat === FORMATS.CLAUDE) {
         finalResp = openAICompletionToClaudeMessage(finalResp);
+        if (provider === "codex" && hasDeferredTools(body)
+          && jsonResponse.output.some(item => item.type === RESPONSES_ITEM.TOOL_SEARCH_CALL)) {
+          const state = { searchToolName: searchToolName(body) };
+          const uses = finalResp.content.filter(block => block.type === CLAUDE_BLOCK.TOOL_USE);
+          finalResp.content = jsonResponse.output.flatMap(item => {
+            if (item.type === RESPONSES_ITEM.FUNCTION_CALL) return [uses.shift()];
+            if (item.type === RESPONSES_ITEM.MESSAGE) {
+              const text = textFromResponsesMessageItem(item);
+              return text ? [{ type: CLAUDE_BLOCK.TEXT, text }] : [];
+            }
+            return searchBlocks(item, state);
+          });
+        }
       }
 
       return { success: true, response: new Response(JSON.stringify(restoreToolNames(finalResp, toolNameMap)), { headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } }) };

@@ -73,7 +73,7 @@ export function claudeToOpenAIRequest(model, body, stream, credentials, opts = {
   // Fix missing tool responses - OpenAI requires every tool_call to have a response.
   // Local variant: scans contiguous tool replies + inserts "[No response received]"
   // (distinct from the global immediate-next check in concerns/toolCall, runs on the openai leg).
-  fixMissingToolResponsesOpenAI(result.messages);
+  if (!opts.skipToolRepair) fixMissingToolResponsesOpenAI(result.messages);
 
   // Tools
   if (body.tools && Array.isArray(body.tools)) {

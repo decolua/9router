@@ -1,3 +1,7 @@
+import { splitSseFrames } from "../utils/sse.js";
+import { isSearchRejection, runClientSearch } from "./codexToolSearch.js";
+import { RESPONSES_ITEM } from "../translator/schema/index.js";
+import { CLAUDE_SEARCH } from "../translator/concerns/codexToolSearch.js";
 import { BaseExecutor } from "./base.js";
 import { CODEX_DEFAULT_INSTRUCTIONS } from "../config/codexInstructions.js";
 import { PROVIDERS } from "../config/providers.js";
@@ -125,6 +129,7 @@ function normalizeCodexTools(body) {
     const parameters = (tool.parameters && typeof tool.parameters === "object" && !Array.isArray(tool.parameters))
       ? tool.parameters
       : (fn?.parameters && typeof fn.parameters === "object" && !Array.isArray(fn.parameters) ? fn.parameters : { type: "object", properties: {} });
+    const deferred = tool.defer_loading === true || fn?.defer_loading === true;
     const strict = typeof tool.strict === "boolean" ? tool.strict : fn?.strict;
     for (const k of Object.keys(tool)) delete tool[k];
     tool.type = "function";
@@ -132,6 +137,7 @@ function normalizeCodexTools(body) {
     if (description) tool.description = description;
     tool.parameters = stripCodexUnsupportedPatterns(parameters, patternStats);
     if (typeof strict === "boolean") tool.strict = strict;
+    if (deferred) tool.defer_loading = true;
     validNames.add(name);
     return true;
   });
@@ -206,17 +212,6 @@ function extractSseErrorMessage(text, fallback) {
   return fallback || CODEX_MODEL_CAPACITY_MESSAGE;
 }
 
-// Split decoded SSE text into complete frames, carrying the unfinished tail into `state.pending`.
-// A trailing CR is held back so a CRLF pair split across chunks is not mistaken for a boundary.
-function splitSseFrames(state, decoded) {
-  state.pending += decoded;
-  const tailCr = state.pending.endsWith("\r") ? "\r" : "";
-  const body = tailCr ? state.pending.slice(0, -1) : state.pending;
-  const parts = body.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n\n");
-  state.pending = parts.pop() + tailCr;
-  return parts;
-}
-
 function extractCodexBootstrapErrorBody(payload, eventType) {
   if (!payload || typeof payload !== "object") return null;
   if (eventType === "response.failed") return payload.response?.error || payload.error || null;
@@ -259,7 +254,7 @@ function classifyCodexBootstrapFrame(frame) {
   if (errorBody || eventType === "error" || eventType === "response.failed") {
     const matched = codexOverloadPattern(errorBody);
     if (matched) return { kind: "overload", matched, message: extractSseErrorMessage(frame, matched) };
-    return { kind: "terminal" };
+    return { kind: "terminal", searchRejected: isSearchRejection(JSON.stringify(errorBody)) };
   }
   if (CODEX_SSE_HEARTBEAT_EVENT_TYPES.has(eventType)) return { kind: "heartbeat" };
   if (CODEX_SSE_HANDSHAKE_EVENT_TYPES.has(eventType)) return { kind: "handshake" };
@@ -295,7 +290,7 @@ export class CodexExecutor extends BaseExecutor {
    */
   buildHeaders(credentials, stream = true, _url = null, model = null, body = null) {
     const headers = super.buildHeaders(credentials, stream);
-    if (isCodexResponsesLiteModel(model && getModelUpstreamId("cx", model)) && !body?.tools?.some?.(tool => tool?.type === "web_search")) {
+    if (!body?.[CLAUDE_SEARCH] && isCodexResponsesLiteModel(model && getModelUpstreamId("cx", model)) && !body?.tools?.some?.(tool => tool?.type === "web_search")) {
       headers["x-openai-internal-codex-responses-lite"] = "true";
     }
     headers["session_id"] = this._currentSessionId || credentials?.connectionId || "default";
@@ -364,6 +359,10 @@ export class CodexExecutor extends BaseExecutor {
       await this.prefetchImages(args.body);
     }
 
+    return this.executeWithRetries(args);
+  }
+
+  async executeWithRetries(args) {
     // Retry loop for SSE-level overloaded errors (200 OK body contains event: error)
     // Reuses 503 retry config — same semantic: upstream temporarily unavailable
     const retryConfig = { ...DEFAULT_RETRY_CONFIG, ...this.config.retry };
@@ -378,6 +377,14 @@ export class CodexExecutor extends BaseExecutor {
     while (true) {
       const result = await super.execute(args);
       const peek = await this._peekSseTransientError(result.response, args.clientRequestedStreaming === false);
+      const hosted = args.body[CLAUDE_SEARCH] && args.body.tools?.some(t =>
+        t.type === RESPONSES_ITEM.TOOL_SEARCH && !t.execution);
+      if (hosted && (peek.searchRejected || ([400, 422].includes(result.response.status)
+        && isSearchRejection(await result.response.clone().text())))) {
+        (peek.replacementBody || result.response.body)?.cancel().catch(() => {});
+        args.log?.debug?.("CODEX", "Hosted tool search rejected, retrying with client search");
+        return runClientSearch(args.body, body => this.executeWithRetries({ ...args, body }));
+      }
       if (peek.timeoutError) {
         result.response = errorResponse(HTTP_STATUS.GATEWAY_TIMEOUT, peek.timeoutError.message);
         return result;
@@ -434,6 +441,7 @@ export class CodexExecutor extends BaseExecutor {
     let message = null;
     let accountFallback = false;
     let startupOverload = false;
+    let searchRejected = false;
     try {
       while (text.length < CODEX_SSE_PEEK_BYTES) {
         const { done, value } = await (isSse && buffersJson ? readResponsesJsonChunk(reader) : reader.read());
@@ -441,6 +449,7 @@ export class CodexExecutor extends BaseExecutor {
           if (isSse) {
             const tail = bootstrapState.pending + decoder.decode();
             const classified = tail.trim() ? classifyCodexBootstrapFrame(tail) : null;
+            searchRejected = classified?.searchRejected === true;
             if (classified?.kind === "overload") {
               matched = classified.matched;
               message = classified.message;
@@ -458,6 +467,7 @@ export class CodexExecutor extends BaseExecutor {
           for (const frame of splitSseFrames(bootstrapState, decoded)) {
             if (!frame.trim()) continue;
             const classified = classifyCodexBootstrapFrame(frame);
+            searchRejected = classified.searchRejected === true;
             if (classified.kind === "overload") {
               matched = classified.matched;
               message = classified.message;
@@ -527,7 +537,7 @@ export class CodexExecutor extends BaseExecutor {
         return upstreamReader?.cancel(reason);
       },
     });
-    return { matched: null, message: null, accountFallback: false, startupOverload: false, replacementBody };
+    return { matched: null, message: null, accountFallback: false, startupOverload: false, replacementBody, searchRejected };
   }
 
   // Parse Codex usage_limit_reached to extract precise resetsAtMs; fallback to default otherwise
@@ -577,7 +587,7 @@ export class CodexExecutor extends BaseExecutor {
     // Hosted search cannot run from a Lite input prefix. When switching to
     // regular Responses, move all prefixed tools without duplicating definitions.
     let convertedLitePrefix = false;
-    if (isCodexResponsesLiteModel(upstreamModel) && Array.isArray(body.input)
+    if (!body[CLAUDE_SEARCH] && isCodexResponsesLiteModel(upstreamModel) && Array.isArray(body.input)
       && (body.tools?.some?.(tool => tool?.type === "web_search")
         || body.input.some(item => item?.type === "additional_tools" && item.tools?.some?.(tool => tool?.type === "web_search")))) {
       const tools = Array.isArray(body.tools) ? [...body.tools] : [];
@@ -593,7 +603,8 @@ export class CodexExecutor extends BaseExecutor {
       convertedLitePrefix = body.input.some(item => item?.type === "additional_tools");
       body.input = body.input.filter(item => item?.type !== "additional_tools");
     }
-    const responsesLite = isCodexResponsesLiteModel(upstreamModel)
+    // Claude search uses regular Responses, including inline loads after ToolSearch.
+    const responsesLite = !body[CLAUDE_SEARCH] && isCodexResponsesLiteModel(upstreamModel)
       && !body.tools?.some?.(tool => tool?.type === "web_search");
 
     // Ensure input is present and non-empty (Codex API rejects empty input)
@@ -607,6 +618,11 @@ export class CodexExecutor extends BaseExecutor {
     stripStoredItemReferences(body, responsesLite);
     // Flatten function tools + drop unsupported types
     normalizeCodexTools(body);
+    if (body[CLAUDE_SEARCH]) {
+      for (const item of body.input) {
+        if (Array.isArray(item.tools)) normalizeCodexTools(item);
+      }
+    }
 
     // Ensure streaming is enabled (Codex API requires it)
     body.stream = true;
@@ -644,6 +660,8 @@ export class CodexExecutor extends BaseExecutor {
       body.instructions = "";
       body.tools = null;
       body.tool_choice ||= "auto";
+      body.parallel_tool_calls = false;
+    } else if (body[CLAUDE_SEARCH] && body.tools?.some(t => t.type === RESPONSES_ITEM.TOOL_SEARCH && t.execution === "client")) {
       body.parallel_tool_calls = false;
     } else {
       delete body.parallel_tool_calls;

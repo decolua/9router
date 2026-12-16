@@ -1,3 +1,4 @@
+import { SEARCH_BLOCKS } from "../concerns/codexToolSearch.js";
 import { register } from "../index.js";
 import { FORMATS } from "../formats.js";
 import { ROLE, CLAUDE_BLOCK, MODEL_FALLBACK } from "../schema/index.js";
@@ -134,6 +135,19 @@ export function openaiToClaudeResponse(chunk, state) {
         usage: { input_tokens: 0, output_tokens: 0 }
       }
     });
+  }
+
+  for (const block of delta?.[SEARCH_BLOCKS] || []) {
+    stopThinkingBlock(state, results);
+    stopTextBlock(state, results);
+    const index = state.nextBlockIndex++;
+    const use = block.type === CLAUDE_BLOCK.SERVER_TOOL_USE;
+    results.push({ type: "content_block_start", index, content_block: use ? { ...block, input: {} } : block });
+    if (use) results.push({
+      type: "content_block_delta", index,
+      delta: { type: "input_json_delta", partial_json: JSON.stringify(block.input) },
+    });
+    results.push({ type: "content_block_stop", index });
   }
 
   // Handle reasoning (thinking) across vendor shapes - GLM/DeepSeek/Qwen/MiniMax/etc.
