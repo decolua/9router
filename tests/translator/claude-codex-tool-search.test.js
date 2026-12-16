@@ -1,6 +1,7 @@
 import "./registerAll.js";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { translateRequest } from "../../open-sse/translator/index.js";
+import * as transport from "../../open-sse/utils/proxyFetch.js";
 import { CodexExecutor } from "../../open-sse/executors/codex.js";
 import { createSSEStream } from "../../open-sse/utils/stream.js";
 import { handleForcedSSEToJson } from "../../open-sse/handlers/chatCore/sseToJsonHandler.js";
@@ -147,5 +148,93 @@ describe("Claude deferred tools on Codex", () => {
     expect(later.input.map(i => i.type)).toEqual(["message", "function_call", "function_call_output", "additional_tools", "message"]);
     expect(later.input[3].tools[0]).toMatchObject({ name: lookup.name, parameters: lookup.input_schema });
     expect(later.input[3].tools[0]).not.toHaveProperty("defer_loading");
+  });
+});
+
+describe("proxy-executed Codex search", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  function execute(request = translate()) {
+    return new CodexExecutor().execute({ model, body: request, stream: true, credentials: { connectionId: "fixture" } });
+  }
+
+  const clientCall = { ...call, execution: "client", id: "ts_server", call_id: "call_client", arguments: { query: "Find customer" } };
+
+  it.each([400, 422, 200])("handles search rejection (%s) inside the proxy", async status => {
+    const error = { message: "Unsupported parameter: tools[2].defer_loading" };
+    const rejected = status === 200
+      ? new Response(event("response.failed", { response: { error } }), { headers: { "Content-Type": "text/event-stream" } })
+      : Response.json({ error }, { status });
+    const fetch = vi.spyOn(transport, "proxyAwareFetch").mockResolvedValueOnce(rejected)
+      .mockResolvedValueOnce(response([clientCall])).mockResolvedValueOnce(response([fn]));
+    const result = await execute();
+    expect(result.response.status).toBe(200);
+    if (status === 422) {
+      const reply = await json(result.response);
+      expect(reply.content.map(b => b.type)).toEqual(["server_tool_use", "tool_search_tool_result", "tool_use"]);
+      expect(reply.usage).toEqual({ input_tokens: 62, output_tokens: 18 });
+    } else {
+      const events = await stream(result.response);
+      expect(events.filter(e => e.type === "message_stop")).toHaveLength(1);
+      expect(events.filter(e => e.content_block).map(e => e.content_block.type))
+        .toEqual(["server_tool_use", "tool_search_tool_result", "tool_use"]);
+      expect(events.at(-2).delta.stop_reason).toBe("tool_use");
+    }
+    const requests = fetch.mock.calls.map(([, init]) => JSON.parse(init.body));
+    expect(requests).toHaveLength(3);
+    const [hosted, client, next] = requests;
+    expect(hosted.tools.at(-1)).toEqual({ type: "tool_search" });
+    expect(client.tools).toEqual([
+      expect.objectContaining({ name: "Read" }),
+      expect.objectContaining({ type: "tool_search", execution: "client" }),
+    ]);
+    expect(client.parallel_tool_calls).toBe(false);
+    expect(next.tools).toEqual(client.tools);
+    expect(next.prompt_cache_key).toBe(hosted.prompt_cache_key);
+    expect(next.store).toBe(false);
+    expect(next.input.at(-2)).not.toHaveProperty("id");
+    expect(next.input.at(-2).call_id).toBe("call_client");
+    expect(next.input.at(-1)).toMatchObject({
+      type: "tool_search_output", call_id: "call_client", execution: "client",
+      tools: [{ name: lookup.name, parameters: lookup.input_schema }],
+    });
+  });
+
+  it("pairs replayed calls and preserves only loaded definitions after switching modes", async () => {
+    const reply = await json(response([call, output]));
+    const fetch = vi.spyOn(transport, "proxyAwareFetch")
+      .mockResolvedValueOnce(new Response("Hosted tool search is unsupported", { status: 400 }))
+      .mockResolvedValueOnce(response([fn]));
+    const result = await execute(translate({ ...body, messages: [user, reply, user] }));
+    const client = JSON.parse(fetch.mock.calls[1][1].body);
+    const [, searchCall, searchOutput] = client.input;
+    expect(searchCall.execution).toBe("client");
+    expect(searchCall.call_id).toBeTruthy();
+    expect(searchOutput.call_id).toBe(searchCall.call_id);
+    expect(searchOutput.tools.map(t => t.name)).toEqual([lookup.name]);
+    expect(JSON.stringify(client)).not.toContain("defer_loading");
+    expect((await json(result.response)).content[0].name).toBe(fn.name);
+  });
+
+  it("bounds repeated searches and never supplies arbitrary tools on an empty match", async () => {
+    const fetch = vi.spyOn(transport, "proxyAwareFetch")
+      .mockResolvedValueOnce(new Response("Unsupported tool_search", { status: 400 }))
+      .mockImplementation(async () => response([{ ...clientCall, arguments: { query: "unavailable" } }]));
+    const events = await stream((await execute()).response);
+    expect(fetch).toHaveBeenCalledTimes(6);
+    expect(JSON.parse(fetch.mock.calls[2][1].body).input.at(-1).tools).toEqual([]);
+    expect(events.some(e => e.delta?.text?.includes("round limit"))).toBe(true);
+  });
+
+  it("does not retry unrelated validation failures or a rejected client retry", async () => {
+    const fetch = vi.spyOn(transport, "proxyAwareFetch")
+      .mockResolvedValueOnce(new Response("Invalid schema", { status: 400 }))
+      .mockImplementation(async () => new Response("Unsupported tool_search", { status: 400 }));
+    expect(await (await execute()).response.text()).toBe("Invalid schema");
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect((await execute()).response.status).toBe(400);
+    expect(fetch).toHaveBeenCalledTimes(3);
+    expect((await execute(wire())).response.status).toBe(400); // native, without Claude marker
+    expect(fetch).toHaveBeenCalledTimes(4);
   });
 });
