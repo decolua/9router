@@ -8,6 +8,7 @@ import { getAntigravityQuotaCache, getAntigravityModelQuota } from "./antigravit
 import { recoverCodexRateLimitLocks } from "./codexQuotaRecovery.js";
 import { recoverClaudeRateLimitLocks, isClaudeUsageAvailable } from "./claudeQuotaRecovery.js";
 import * as log from "../utils/logger.js";
+import { onCooldown } from "@/lib/alerts.js";
 
 // Providers whose usage endpoint can prove an upstream rate limit was reset early.
 const RATE_LIMIT_RECOVERY = {
@@ -301,13 +302,15 @@ export async function markAccountUnavailable(connectionId, status, errorText, pr
   const githubResetAtMs = githubMonthlyResetMs(status, errorText, provider);
 
   // Provider-specific precise cooldown (e.g. codex usage_limit_reached resets_at) overrides backoff
-  let shouldFallback, cooldownMs, newBackoffLevel;
+  let shouldFallback, cooldownMs, newBackoffLevel, source = "backoff";
   if (githubResetAtMs) {
     shouldFallback = true;
     cooldownMs = githubResetAtMs - Date.now();
+    source = "github-monthly";
     newBackoffLevel = 0;
   } else if (resetsAtMs && resetsAtMs > Date.now()) {
     shouldFallback = true;
+    source = "provider-reset";
     // Antigravity quota API and Anthropic's unified 5h/7d windows provide an
     // exact reset. Do not truncate those to the generic 30-minute cap.
     const providerId = resolveProviderId(provider);
@@ -335,6 +338,10 @@ export async function markAccountUnavailable(connectionId, status, errorText, pr
   const lockKey = Object.keys(lockUpdate)[0];
   const connName = conn?.displayName || conn?.name || conn?.email || connectionId.slice(0, 8);
   log.warn("AUTH", `${connName} locked ${lockKey} for ${Math.round(cooldownMs / 1000)}s [${status}]`);
+  onCooldown({
+    connectionId, connectionName: connName, provider, model: githubResetAtMs ? null : model, status, reason, durationMs: cooldownMs,
+    source,
+  });
 
   if (provider && status && reason) {
     console.error(`❌ ${provider} [${status}]: ${reason}`);

@@ -366,6 +366,7 @@ export async function handleComboChat({
   sessionSticky = true,
   confidenceThreshold = 0.8,
   resolveSmartChoice = null,
+  onAllFailed = null,
 }) {
   let rotatedModels = models;
   let activeStickyModel = null;
@@ -650,6 +651,7 @@ export async function handleComboChat({
   const allDisabled = lastError && lastError.toLowerCase().includes("no credentials");
   const status = allDisabled ? 503 : (lastStatus || 503);
   const msg = lastError || "All combo models unavailable";
+  try { onAllFailed?.({ comboName, status, message: msg }); } catch { /* alert hook must not break routing */ }
 
   if (earliestRetryAfter) {
     const retryHuman = formatRetryAfter(earliestRetryAfter);
