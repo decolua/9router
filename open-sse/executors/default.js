@@ -149,8 +149,25 @@ export class DefaultExecutor extends BaseExecutor {
         delete transformed.stream_options;
       }
       // quirk: some openai-compatible providers reject Anthropic's client_metadata field
-      if (this.config.quirks?.dropClientMetadata) {
+      const quirks = this.config?.quirks;
+      if (quirks?.dropClientMetadata && transformed.client_metadata !== undefined) {
+        if (transformed === body) transformed = { ...transformed };
         delete transformed.client_metadata;
+      }
+      const forceNonEmptyModels = quirks?.forceNonEmptyContentModels;
+      const targetModel = transformed.model || model;
+      if (Array.isArray(forceNonEmptyModels) && forceNonEmptyModels.includes(targetModel)) {
+        if (transformed === body) transformed = { ...transformed };
+        const existingKwargs =
+          transformed.chat_template_kwargs &&
+          typeof transformed.chat_template_kwargs === "object" &&
+          !Array.isArray(transformed.chat_template_kwargs)
+            ? transformed.chat_template_kwargs
+            : {};
+        transformed.chat_template_kwargs = {
+          ...existingKwargs,
+          force_nonempty_content: true,
+        };
       }
       stripUnsupportedParams(this.provider, model, transformed);
     }
