@@ -60,7 +60,7 @@ export {
 // Usage
 export {
   statsEmitter, trackPendingRequest, getActiveRequests, getActiveProviders,
-  saveRequestUsage, getUsageHistory, getUsageStats, getChartData,
+  saveRequestUsage, saveRequestFailure, getUsageHistory, getUsageStats, getChartData,
   appendRequestLog, getRecentLogs,
 } from "./repos/usageRepo.js";
 
