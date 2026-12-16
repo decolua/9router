@@ -51,10 +51,8 @@ const LEGACY_PUBLISHED_MODELS = {
   "codebuddy-intl": [
     { id: "glm-5.2", name: "GLM-5.2" },
     { id: "glm-5.1", name: "GLM-5.1" },
-    { id: "glm-5.0", name: "GLM-5.0" },
     { id: "glm-5.0-turbo", name: "GLM-5.0-Turbo" },
     { id: "glm-5v-turbo", name: "GLM-5v-Turbo" },
-    { id: "glm-4.7", name: "GLM-4.7" },
     { id: "minimax-m3", name: "MiniMax-M3" },
     { id: "minimax-m2.7", name: "MiniMax-M2.7" },
     { id: "kimi-k2.7", name: "Kimi-K2.7-Code" },
@@ -170,7 +168,8 @@ export function getStaticCodeBuddyThinkingLevels(provider, model) {
 
 export function getCodeBuddyLegacyPublishedModels(provider) {
   const providerId = normalizeCodeBuddyProvider(provider) || "codebuddy-cn";
-  return LEGACY_PUBLISHED_MODELS[providerId] || [];
+  return (LEGACY_PUBLISHED_MODELS[providerId] || [])
+    .filter((model) => !UNAVAILABLE_MODEL_IDS.has(model.id));
 }
 
 export function listCodeBuddyStaticModels(provider = "codebuddy-cn") {

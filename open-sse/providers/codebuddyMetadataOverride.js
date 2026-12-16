@@ -49,7 +49,8 @@ export function installCodeBuddyMetadataSource() {
   });
   // Avoid an immediate DB/network fetch during install; the caller decides
   // when to warm the cache (instrumentation / /v1/models).
-  getState().lastRefreshAttempt = Date.now();
+  const state = getState();
+  if (!state.lastRefreshAttempt) state.lastRefreshAttempt = Date.now();
 }
 
 function maybeRefresh() {

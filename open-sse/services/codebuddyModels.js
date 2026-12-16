@@ -231,7 +231,6 @@ export async function resolveCodeBuddyModels(conn, provider, options = {}) {
     const rawModels = Array.isArray(data?.models) ? data.models : null;
     if (!rawModels || rawModels.length === 0) return null;
 
-    saveProviderCatalog(providerId, rawModels);
     const models = [];
     for (const raw of rawModels) {
       if (!isCodeBuddyChatModel(raw)) continue;
@@ -239,14 +238,17 @@ export async function resolveCodeBuddyModels(conn, provider, options = {}) {
       if (!entry) continue;
       models.push({ id: entry.id, name: entry.name });
     }
+    // Do not wipe an existing valid catalog when the response has no usable
+    // chat models (e.g. only media/default entries); let the caller fall back
+    // to the next connection or the static snapshot.
+    if (models.length === 0) return null;
+    saveProviderCatalog(providerId, rawModels);
     const seen = new Set(models.map((model) => model.id));
     for (const legacy of getCodeBuddyLegacyPublishedModels(providerId)) {
       if (seen.has(legacy.id)) continue;
       seen.add(legacy.id);
       models.push({ id: legacy.id, name: legacy.name });
     }
-    if (models.length === 0) return null;
-
     const result = { models };
     rememberAccount(cacheKey, result);
     return result;

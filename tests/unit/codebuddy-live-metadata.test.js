@@ -170,6 +170,28 @@ describe("CodeBuddy live product-config metadata", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 
+  it("keeps the previous catalog when the response has no chat models", async () => {
+    const firstFetch = vi.fn(async () => productConfigResponse());
+    await resolveCodeBuddyModels(conn, "codebuddy-cn", { fetchImpl: firstFetch });
+    expect(getCapabilitiesForModel("codebuddy-cn", "minimax-m4")).toMatchObject({
+      contextWindow: 1200000,
+    });
+
+    const nonChatFetch = vi.fn(async () => productConfigResponse([{
+      id: "hunyuan-image-alpha",
+      name: "Hunyuan Image Alpha",
+      tags: ["text-to-image"],
+    }]));
+    const result = await resolveCodeBuddyModels(conn, "codebuddy-cn", {
+      fetchImpl: nonChatFetch,
+      forceRefresh: true,
+    });
+    expect(result).toBeNull();
+    expect(getCapabilitiesForModel("codebuddy-cn", "minimax-m4")).toMatchObject({
+      contextWindow: 1200000,
+    });
+  });
+
   it("uses apiKey connections when no OAuth access token is present", async () => {
     const fetchImpl = vi.fn(async () => productConfigResponse());
     const result = await resolveCodeBuddyModels(

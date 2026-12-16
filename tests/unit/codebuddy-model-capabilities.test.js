@@ -84,6 +84,11 @@ describe("CodeBuddy static model capability snapshot", () => {
     for (const id of ["glm-5.0", "glm-4.7", "hy4-preview-x"]) {
       expect(ids).not.toContain(id);
     }
+    const intlIds = getProviderModels("cbai").map((model) => model.id);
+    expect(intlIds).toContain("minimax-m3");
+    for (const id of ["glm-5.0", "glm-4.7", "hy4-preview-x"]) {
+      expect(intlIds).not.toContain(id);
+    }
     for (const id of ["hunyuan-image-alpha", "kling-video-v3", "minimax-video-h3", "default"]) {
       expect(ids).not.toContain(id);
     }
