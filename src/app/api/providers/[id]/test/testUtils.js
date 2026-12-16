@@ -1,4 +1,5 @@
 import { getProviderConnectionById, updateProviderConnection } from "@/lib/localDb";
+import { withoutVerificationState } from "@/sse/services/antigravityVerification";
 import { resolveConnectionProxyConfig } from "@/lib/network/connectionProxy";
 import { testProxyUrl } from "@/lib/network/proxyTest";
 import { isOpenAICompatibleProvider, isAnthropicCompatibleProvider, AI_PROVIDERS } from "@/shared/constants/providers";
@@ -134,6 +135,7 @@ const OAUTH_TEST_CONFIG = {
   // codebuddy-intl uses the same JWT token structure as codebuddy-cn
   // (access + refresh token pair, ~1-year expiry) — same test strategy (#4232).
   "codebuddy-intl": { tokenExists: true },
+  "workbuddy-cli": { tokenExists: true },
   kimchi: {
     url: KIMCHI_CONFIG.validationUrl || "https://api.cast.ai/v1/llm/openai/supported-providers",
     method: "GET",
@@ -1090,6 +1092,14 @@ export async function testSingleConnection(id) {
         ...(connection.providerSpecificData || {}),
         ...result.newTokens.providerSpecificData,
       };
+    }
+  }
+
+  // A passing test means the operator re-verified the account: drop the stale challenge link.
+  if (result.valid && connection.provider === "antigravity" && !updateData.providerSpecificData) {
+    const cleared = withoutVerificationState(connection.providerSpecificData);
+    if (Object.keys(cleared).length !== Object.keys(connection.providerSpecificData || {}).length) {
+      updateData.providerSpecificData = cleared;
     }
   }
 

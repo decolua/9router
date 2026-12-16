@@ -142,7 +142,6 @@ import p138 from "./nous.js";
 import p140 from "./deepseek-web.js";
 import p143 from "./gemini-web.js";
 import p144 from "./muse-web.js";
-import p146 from "./chatgpt-web.js";
 import p147 from "./veoaifree-web.js";
 import p151 from "./uc-web.js";
 import p152 from "./runcrate.js";
@@ -155,6 +154,8 @@ import p158 from "./qwencloud.js";
 import p159 from "./desearch.js";
 import p160 from "./google-ai-plan.js";
 import p161 from "./chatgpt.js";
+import p162 from "./claude-cli.js";
+import p163 from "./workbuddy-cli.js";
 export default [
   p0,
   p1,
@@ -297,7 +298,6 @@ export default [
   p140,
   p143,
   p144,
-  p146,
   p147,
   p151,
   p152,
@@ -310,4 +310,6 @@ export default [
   p159,
   p160,
   p161,
+  p162,
+  p163,
 ];

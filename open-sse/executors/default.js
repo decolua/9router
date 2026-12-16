@@ -1,7 +1,7 @@
 import { BaseExecutor } from "./base.js";
 import { randomUUID } from "node:crypto";
 import { PROVIDERS, PROVIDER_OAUTH } from "../config/providers.js";
-import { ANTHROPIC_API_VERSION, OPENAI_COMPAT_BASE, ANTHROPIC_COMPAT_BASE, mergeAnthropicBeta } from "../providers/shared.js";
+import { ANTHROPIC_API_VERSION, OPENAI_COMPAT_BASE, ANTHROPIC_COMPAT_BASE, mergeAnthropicBeta, mapStainlessOs } from "../providers/shared.js";
 import { resolveOpenAICompatibleApiType } from "../services/provider.js";
 import { OAUTH_ENDPOINTS, buildKimiHeaders, NOUS_ATTRIBUTION } from "../config/appConstants.js";
 import { buildClineHeaders } from "../shared/clineAuth.js";
@@ -73,6 +73,38 @@ const HEADER_HOOKS = {
     h["X-Conversation-ID"] = randomUUID();
     h["X-Conversation-Request-ID"] = requestId;
     h["X-Conversation-Message-ID"] = requestId;
+  },
+  // CodeBuddy CLI: per-request part of the headers captured from the real 2.191.3
+  // kernel. Message id == request id (32 hex); conversation-request id == root request id.
+  codebuddyCliHeaders: (h) => {
+    const hex = (n) => randomUUID().replace(/-/g, "").slice(0, n);
+    const requestId = hex(32);
+    const convReqId = hex(32);
+    const conversationId = randomUUID();
+    const traceId = hex(32);
+    const spanId = hex(16);
+    h["X-Request-ID"] = requestId;
+    h["X-Conversation-Message-ID"] = requestId;
+    h["X-Conversation-Request-ID"] = convReqId;
+    h["X-Root-Request-ID"] = convReqId;
+    h["X-Conversation-ID"] = conversationId;
+    h["X-Client-Platform"] = process.platform === "darwin" ? "macos" : process.platform === "win32" ? "windows" : "linux";
+    h["X-Trace-ID"] = traceId;
+    h["traceparent"] = `00-${traceId}-${spanId}-01`;
+    h["b3"] = `${traceId}-${spanId}-1-${spanId}`;
+    h["X-B3-TraceId"] = traceId;
+    h["X-B3-ParentSpanId"] = spanId;
+    h["X-B3-SpanId"] = spanId;
+    h["X-B3-Sampled"] = "1";
+    h["baggage"] = `codebuddy.session_id=${conversationId},workbuddy.client_platform=pc,codebuddy.conversation_request_id=${convReqId}`;
+    // OpenAI node SDK 7.39.0 fingerprint the kernel's HTTP client adds.
+    h["x-stainless-lang"] = "js";
+    h["x-stainless-package-version"] = "7.39.0";
+    h["x-stainless-retry-count"] = "0";
+    h["x-stainless-runtime"] = "node";
+    h["x-stainless-runtime-version"] = process.version;
+    h["x-stainless-arch"] = process.arch;
+    h["x-stainless-os"] = mapStainlessOs();
   },
   // Stable device_id from OAuth connection (CLIProxyAPI KimiTokenStorage.DeviceID)
   kimiHeaders: (h, c) => Object.assign(h, buildKimiHeaders(c?.providerSpecificData?.deviceId)),

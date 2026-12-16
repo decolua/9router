@@ -283,13 +283,40 @@ const ACCOUNT_COLUMNS = [
   { field: "lastUsed", label: "Last", align: "right" },
 ];
 
-const API_KEY_COLUMNS = [
+export const API_KEY_COLUMNS = [
   { field: "keyName", label: "API Key Name" },
   { field: "rawModel", label: "Model" },
   { field: "provider", label: "Provider" },
   { field: "requests", label: "Requests", align: "right" },
   { field: "lastUsed", label: "Last", align: "right" },
 ];
+
+/**
+ * The API-key table's cells, at module scope so the API Key Usage page renders
+ * the same table rather than a copy that drifts from this one.
+ */
+export function renderApiKeySummaryCells(group) {
+  return (
+    <>
+      <td className="px-3 py-2.5 text-text-muted">—</td>
+      <td className="px-3 py-2.5 text-text-muted">—</td>
+      <td className="px-3 py-2.5 text-right">{fmt(group.summary.requests)}</td>
+      <td className="px-3 py-2.5 text-right text-text-muted whitespace-nowrap">{fmtTime(group.summary.lastUsed)}</td>
+    </>
+  );
+}
+
+export function renderApiKeyDetailCells(item) {
+  return (
+    <>
+      <td title={item.apiKeyMasked || item.keyName} className="px-3 py-2.5 font-medium font-mono text-xs">{item.apiKeyMasked || item.keyName}</td>
+      <td title={item.rawModel} className="px-3 py-2.5">{item.rawModel}</td>
+      <td className="px-3 py-2.5"><Badge variant="neutral" size="sm">{item.provider}</Badge></td>
+      <td className="px-3 py-2.5 text-right">{fmt(item.requests)}</td>
+      <td className="px-3 py-2.5 text-right text-text-muted whitespace-nowrap">{fmtTime(item.lastUsed)}</td>
+    </>
+  );
+}
 
 const ENDPOINT_COLUMNS = [
   { field: "endpoint", label: "Endpoint" },
@@ -572,23 +599,8 @@ export default function UsageStats({ period: periodProp, setPeriod: setPeriodPro
           groupedData: buildUsageGroups(stats.byApiKey, {}, sortBy, sortOrder, "keyName"),
           storageKey: "usage-stats:expanded-apikeys",
           emptyMessage: "No API key usage recorded yet.",
-          renderSummaryCells: (group) => (
-            <>
-              <td className="px-3 py-2.5 text-text-muted">—</td>
-              <td className="px-3 py-2.5 text-text-muted">—</td>
-              <td className="px-3 py-2.5 text-right">{fmt(group.summary.requests)}</td>
-              <td className="px-3 py-2.5 text-right text-text-muted whitespace-nowrap">{fmtTime(group.summary.lastUsed)}</td>
-            </>
-          ),
-          renderDetailCells: (item) => (
-            <>
-              <td title={item.apiKeyMasked || item.keyName} className="px-3 py-2.5 font-medium font-mono text-xs">{item.apiKeyMasked || item.keyName}</td>
-              <td title={item.rawModel} className="px-3 py-2.5">{item.rawModel}</td>
-              <td className="px-3 py-2.5"><Badge variant="neutral" size="sm">{item.provider}</Badge></td>
-              <td className="px-3 py-2.5 text-right">{fmt(item.requests)}</td>
-              <td className="px-3 py-2.5 text-right text-text-muted whitespace-nowrap">{fmtTime(item.lastUsed)}</td>
-            </>
-          ),
+          renderSummaryCells: renderApiKeySummaryCells,
+          renderDetailCells: renderApiKeyDetailCells,
         };
       }
       case "endpoint":

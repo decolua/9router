@@ -1,4 +1,19 @@
+import { randomUUID } from "node:crypto";
 import { DefaultExecutor } from "./default.js";
+
+// Body fields the real CLI kernel (2.191.3) adds to every chat request (captured
+// on loopback). reasoning_summary is sent even without reasoning_effort there.
+function applyCliBodyFields(body) {
+  body.stream_options = { ...body.stream_options, include_usage: true };
+  body.verbosity ??= "high";
+  body.cache_retention ??= "long";
+  body.reasoning_summary ??= "auto";
+  body.extra_vars ??= {
+    harnessMetadata: JSON.stringify({ schemaVersion: 1, harnessVersion: "2.191.3", stepIndex: 0, contextWindowId: randomUUID(), agent: { depth: 0 } }),
+    initiator: "user",
+    interactionType: "prompt",
+  };
+}
 
 /**
  * CodeBuddyIntlExecutor — talks to https://www.codebuddy.ai/v2/chat/completions
@@ -9,8 +24,8 @@ import { DefaultExecutor } from "./default.js";
  * mirror reasoning_summary exactly like CodeBuddyExecutor.
  */
 export class CodeBuddyIntlExecutor extends DefaultExecutor {
-  constructor() {
-    super("codebuddy-intl");
+  constructor(provider = "codebuddy-intl") {
+    super(provider);
   }
 
   transformRequest(model, body, stream, credentials) {
@@ -23,6 +38,7 @@ export class CodeBuddyIntlExecutor extends DefaultExecutor {
     } else if (eff) {
       transformed.reasoning_summary = "auto";
     }
+    if (this.provider === "workbuddy-cli") applyCliBodyFields(transformed);
 
     // Tencent WAF flags third-party CLI agent identity strings (Claude Code, Cursor, etc.)
     // as unauthorized tooling / prompt injection and rejects/bans the account.
@@ -71,6 +87,14 @@ export class CodeBuddyIntlExecutor extends DefaultExecutor {
       try {
         const data = JSON.parse(bodyText);
         const msg = data?.msg || data?.message || data?.error?.message || "";
+        // 11140: account restricted for unusual activity. Retrying other models on
+        // the same account only prolongs it — surface a terminal auth-style error.
+        if (data?.code === 11140) {
+          return {
+            status: 403,
+            message: data?.displayMsg?.en || msg || "CodeBuddy account restricted (11140)",
+          };
+        }
         if (data?.code === 6004 || /超出频率限制|frequency limit|限额/i.test(msg)) {
           let resetsAtMs = null;
           const match = msg.match(/(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2}:\d{2})(?:\s*UTC\+?([0-9:]+))?/i);

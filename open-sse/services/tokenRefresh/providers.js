@@ -569,10 +569,11 @@ export async function refreshCodebuddyToken(refreshToken, log) {
   }, log);
 }
 
-export async function refreshCodebuddyIntlToken(refreshToken, log) {
+// Shared by codebuddy-intl and workbuddy-cli (same plugin-auth refresh, different host).
+async function refreshCodebuddyPluginToken(providerId, domain, refreshToken, log) {
   if (!refreshToken) return null;
-  return dedupRefresh("codebuddy-intl", refreshToken, async () => {
-    const oauth = PROVIDER_OAUTH["codebuddy-intl"] || {};
+  return dedupRefresh(providerId, refreshToken, async () => {
+    const oauth = PROVIDER_OAUTH[providerId] || {};
     const response = await fetch(oauth.refreshUrl, {
       method: "POST",
       headers: {
@@ -580,7 +581,7 @@ export async function refreshCodebuddyIntlToken(refreshToken, log) {
         Accept: "application/json",
         "User-Agent": oauth.userAgent,
         "X-Requested-With": "XMLHttpRequest",
-        "X-Domain": "www.codebuddy.ai",
+        "X-Domain": domain,
         "X-Refresh-Token": refreshToken,
         "X-Auth-Refresh-Source": "plugin",
         "X-Product": "SaaS",
@@ -619,6 +620,12 @@ export async function refreshCodebuddyIntlToken(refreshToken, log) {
     };
   }, log);
 }
+
+export const refreshCodebuddyIntlToken = (refreshToken, log) =>
+  refreshCodebuddyPluginToken("codebuddy-intl", "www.codebuddy.ai", refreshToken, log);
+
+export const refreshWorkbuddyCliToken = (refreshToken, log) =>
+  refreshCodebuddyPluginToken("workbuddy-cli", "www.workbuddy.ai", refreshToken, log);
 
 // Trae refresh — POST ExchangeToken with JSON body {ClientID, RefreshToken, ClientSecret, UserID}.
 // Response: {Result: {AccessToken, RefreshToken, TokenType, ExpiresAt}}.
