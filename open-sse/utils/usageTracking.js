@@ -17,8 +17,14 @@ export const COLORS = {
   cyan: "\x1b[36m"
 };
 
-// Buffer tokens to prevent context errors
-const BUFFER_TOKENS = 2000;
+// Optional headroom buffer added to client-facing prompt usage (0 by default so
+// reported usage matches upstream & usageHistory; set USAGE_BUFFER_TOKENS=2000 for legacy padding).
+export function resolveUsageBufferTokens() {
+  const raw = process.env.USAGE_BUFFER_TOKENS;
+  if (raw === undefined || raw === "") return 0;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : 0;
+}
 
 // Get HH:MM:SS timestamp
 function getTimeString() {
@@ -26,29 +32,35 @@ function getTimeString() {
 }
 
 /**
- * Add buffer tokens to usage to prevent context errors
+ * Optionally add buffer tokens to client-facing usage (0 by default unless USAGE_BUFFER_TOKENS > 0).
+ * Also backfills total_tokens when omitted by OpenAI-style responses.
  * @param {object} usage - Usage object (any format)
- * @returns {object} Usage with buffer added
+ * @returns {object} Usage object (cloned)
  */
 export function addBufferToUsage(usage) {
   if (!usage || typeof usage !== "object") return usage;
 
+  const bufferTokens = resolveUsageBufferTokens();
   const result = { ...usage };
 
-  // Claude format
-  if (result.input_tokens !== undefined) {
-    result.input_tokens += BUFFER_TOKENS;
+  if (bufferTokens > 0) {
+    // Claude format
+    if (result.input_tokens !== undefined) {
+      result.input_tokens += bufferTokens;
+    }
+
+    // OpenAI format
+    if (result.prompt_tokens !== undefined) {
+      result.prompt_tokens += bufferTokens;
+    }
+
+    // Calculate or update total_tokens
+    if (result.total_tokens !== undefined) {
+      result.total_tokens += bufferTokens;
+    }
   }
 
-  // OpenAI format
-  if (result.prompt_tokens !== undefined) {
-    result.prompt_tokens += BUFFER_TOKENS;
-  }
-
-  // Calculate or update total_tokens
-  if (result.total_tokens !== undefined) {
-    result.total_tokens += BUFFER_TOKENS;
-  } else if (result.prompt_tokens !== undefined && result.completion_tokens !== undefined) {
+  if (result.total_tokens === undefined && result.prompt_tokens !== undefined && result.completion_tokens !== undefined) {
     // Calculate total_tokens if not exists
     result.total_tokens = result.prompt_tokens + result.completion_tokens;
   }
