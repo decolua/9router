@@ -81,6 +81,7 @@ function aggregateEntryToDay(day, entry) {
   day.byAccount ||= {};
   day.byApiKey ||= {};
   day.byEndpoint ||= {};
+  day.byClient ||= {};
 
   if (entry.provider) addToCounter(day.byProvider, entry.provider, vals);
 
@@ -98,6 +99,9 @@ function aggregateEntryToDay(day, entry) {
   const endpoint = entry.endpoint || "Unknown";
   const epKey = `${endpoint}|${entry.model}|${entry.provider || "unknown"}`;
   addToCounter(day.byEndpoint, epKey, { ...vals, meta: { endpoint, rawModel: entry.model, provider: entry.provider } });
+
+  const client = entry.client || "unknown";
+  addToCounter(day.byClient, `${client}|${entry.model}|${entry.provider || "unknown"}`, { ...vals, meta: { client, rawModel: entry.model, provider: entry.provider } });
 }
 
 function pushToRing(entry) {
@@ -306,10 +310,10 @@ export async function saveRequestUsage(entry) {
       }
 
       db.run(
-        `INSERT INTO usageHistory(timestamp, provider, model, connectionId, apiKey, endpoint, promptTokens, completionTokens, cost, status, tokens, meta) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO usageHistory(timestamp, provider, model, connectionId, apiKey, endpoint, client, promptTokens, completionTokens, cost, status, tokens, meta) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           entry.timestamp, entry.provider || null, entry.model || null,
-          entry.connectionId || null, entry.apiKey || null, entry.endpoint || null,
+          entry.connectionId || null, entry.apiKey || null, entry.endpoint || null, entry.client || null,
           promptTokens, completionTokens, entry.cost || 0, entry.status || "ok",
           stringifyJson(tokens), stringifyJson({}),
         ]
@@ -319,7 +323,7 @@ export async function saveRequestUsage(entry) {
       const row = db.get(`SELECT data FROM usageDaily WHERE dateKey = ?`, [dateKey]);
       const day = row ? parseJson(row.data, {}) : {
         requests: 0, promptTokens: 0, completionTokens: 0, cost: 0,
-        byProvider: {}, byModel: {}, byAccount: {}, byApiKey: {}, byEndpoint: {},
+        byProvider: {}, byModel: {}, byAccount: {}, byApiKey: {}, byEndpoint: {}, byClient: {},
       };
       aggregateEntryToDay(day, entry);
       db.run(`INSERT INTO usageDaily(dateKey, data) VALUES(?, ?) ON CONFLICT(dateKey) DO UPDATE SET data = excluded.data`, [dateKey, stringifyJson(day)]);
@@ -368,6 +372,18 @@ function loadDaysInRange(adapter, maxDays) {
   const cutoff = new Date(today.getFullYear(), today.getMonth(), today.getDate() - maxDays + 1);
   const cutoffKey = `${cutoff.getFullYear()}-${String(cutoff.getMonth() + 1).padStart(2, "0")}-${String(cutoff.getDate()).padStart(2, "0")}`;
   return adapter.all(`SELECT dateKey, data FROM usageDaily WHERE dateKey >= ? ORDER BY dateKey ASC`, [cutoffKey]);
+}
+
+const COUNTER_FIELDS = ["requests", "promptTokens", "completionTokens", "cachedTokens", "cost"];
+
+function addClientBucket(stats, key, c, lastUsed, providerNodeNameMap) {
+  const provider = c.provider || "";
+  if (!stats.byClient[key]) {
+    stats.byClient[key] = { requests: 0, promptTokens: 0, completionTokens: 0, cachedTokens: 0, cost: 0, client: c.client, rawModel: c.rawModel || "", provider: providerNodeNameMap[provider] || provider, lastUsed };
+  }
+  const t = stats.byClient[key];
+  for (const f of COUNTER_FIELDS) t[f] += c[f] || 0;
+  if (lastUsed > (t.lastUsed || "")) t.lastUsed = lastUsed;
 }
 
 export async function getUsageStats(period = "all") {
@@ -424,7 +440,7 @@ export async function getUsageStats(period = "all") {
   const stats = {
     totalRequests: 0,
     totalPromptTokens: 0, totalCompletionTokens: 0, totalCachedTokens: 0, totalCost: 0,
-    byProvider: {}, byModel: {}, byAccount: {}, byApiKey: {}, byEndpoint: {},
+    byProvider: {}, byModel: {}, byAccount: {}, byApiKey: {}, byEndpoint: {}, byClient: {},
     last10Minutes: [],
     pending: pendingRequests,
     activeRequests: [],
@@ -549,6 +565,23 @@ export async function getUsageStats(period = "all") {
         if (dateKey > (stats.byApiKey[akKey].lastUsed || "")) stats.byApiKey[akKey].lastUsed = dateKey;
       }
 
+      // Days written before `client` existed (or partly) have no split: whatever byModel
+      // holds beyond byClient is attributed to "unknown".
+      const seen = {};
+      for (const [ck, c] of Object.entries(day.byClient || {})) {
+        addClientBucket(stats, ck, c, dateKey, providerNodeNameMap);
+        const t = (seen[`${c.rawModel}|${c.provider || ""}`] ||= {});
+        for (const f of COUNTER_FIELDS) t[f] = (t[f] || 0) + (c[f] || 0);
+      }
+      for (const [mk, m] of Object.entries(day.byModel || {})) {
+        const rawModel = m.rawModel || mk.split("|")[0];
+        const provider = m.provider || mk.split("|")[1] || "";
+        const t = seen[`${rawModel}|${provider}`] || {};
+        const rest = { client: "unknown", rawModel, provider };
+        for (const f of COUNTER_FIELDS) rest[f] = (m[f] || 0) - (t[f] || 0);
+        if (rest.requests > 0) addClientBucket(stats, `unknown|${rawModel}|${provider || "unknown"}`, rest, dateKey, providerNodeNameMap);
+      }
+
       for (const [epKey, ep] of Object.entries(day.byEndpoint || {})) {
         const endpoint = ep.endpoint || epKey.split("|")[0] || "Unknown";
         const rawModel = ep.rawModel || "";
@@ -576,7 +609,7 @@ export async function getUsageStats(period = "all") {
       Date.now() - OVERLAY_WINDOW_MS
     );
     const histRows = db.all(
-      `SELECT timestamp, provider, model, connectionId, apiKey, endpoint FROM usageHistory WHERE timestamp >= ?`,
+      `SELECT timestamp, provider, model, connectionId, apiKey, endpoint, client FROM usageHistory WHERE timestamp >= ?`,
       [new Date(overlayCutoff).toISOString()]
     );
     for (const e of histRows) {
@@ -598,6 +631,9 @@ export async function getUsageStats(period = "all") {
       const endpoint = e.endpoint || "Unknown";
       const endpointKey = `${endpoint}|${e.model}|${e.provider || "unknown"}`;
       if (stats.byEndpoint[endpointKey] && new Date(ts) > new Date(stats.byEndpoint[endpointKey].lastUsed)) stats.byEndpoint[endpointKey].lastUsed = ts;
+
+      const clientKey = `${e.client || "unknown"}|${e.model}|${e.provider || "unknown"}`;
+      if (stats.byClient[clientKey] && new Date(ts) > new Date(stats.byClient[clientKey].lastUsed)) stats.byClient[clientKey].lastUsed = ts;
     }
   } else {
     // 24h / today: live history
@@ -610,7 +646,7 @@ export async function getUsageStats(period = "all") {
       cutoff = new Date(Date.now() - PERIOD_MS["24h"]).toISOString();
     }
     const filtered = db.all(
-      `SELECT timestamp, provider, model, connectionId, apiKey, endpoint, promptTokens, completionTokens, cost, tokens FROM usageHistory WHERE timestamp >= ?`,
+      `SELECT timestamp, provider, model, connectionId, apiKey, endpoint, client, promptTokens, completionTokens, cost, tokens FROM usageHistory WHERE timestamp >= ?`,
       [cutoff]
     );
 
@@ -690,6 +726,10 @@ export async function getUsageStats(period = "all") {
       const epe = stats.byEndpoint[epKey];
       epe.requests++; epe.promptTokens += promptTokens; epe.completionTokens += completionTokens; epe.cachedTokens += cachedTokens; epe.cost += entryCost;
       if (new Date(r.timestamp) > new Date(epe.lastUsed)) epe.lastUsed = r.timestamp;
+
+      addClientBucket(stats, `${r.client || "unknown"}|${r.model}|${r.provider || "unknown"}`,
+        { client: r.client || "unknown", rawModel: r.model, provider: r.provider, requests: 1, promptTokens, completionTokens, cachedTokens, cost: entryCost },
+        r.timestamp, providerNodeNameMap);
     }
   }
 
