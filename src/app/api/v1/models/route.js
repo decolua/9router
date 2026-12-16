@@ -377,7 +377,7 @@ export async function buildModelsList(kindFilter, options = {}) {
     connections = await getProviderConnections();
     connections = connections.filter(c => c.isActive !== false);
   } catch (e) {
-    console.log("Could not fetch providers, returning all models");
+    console.log("Could not fetch providers, exposing only no-auth free providers");
   }
 
   let combos = [];
@@ -459,236 +459,201 @@ export async function buildModelsList(kindFilter, options = {}) {
     models.push(entry);
   }
 
-  if (connections.length === 0) {
-    // DB unavailable -> return static models, filtered by per-model kind
-    for (const [alias, providerModels] of Object.entries(PROVIDER_MODELS)) {
-      const providerId = ALIAS_TO_PROVIDER_ID[alias] || alias;
-      if (!providerMatchesKinds(providerId, kindFilter)) continue;
-      for (const model of providerModels) {
-        if (!kindFilter.includes(modelKind(model))) continue;
-        if (isDisabled(alias, model.id) || isDisabled(providerId, model.id)) continue;
-        models.push({
-          id: `${alias}/${model.id}`,
-          object: "model",
-          owned_by: alias,
-          capabilities: getCapabilitiesForModel(alias, model.id),
-        });
+  for (const [providerId, conn] of activeConnectionByProvider.entries()) {
+    if (!providerMatchesKinds(providerId, kindFilter)) continue;
+
+    const staticAlias = PROVIDER_ID_TO_ALIAS[providerId] || providerId;
+    const outputAlias = (
+      conn?.providerSpecificData?.prefix
+      || getProviderAlias(providerId)
+      || staticAlias
+    ).trim();
+    const providerModels = PROVIDER_MODELS[staticAlias] || [];
+    let enabledModels = conn?.providerSpecificData?.enabledModels;
+    if (providerId === "azure") {
+      const pooledModels = connections.filter((connection) => connection.provider === providerId)
+        .flatMap((connection) => getAzureDeploymentPool(connection.providerSpecificData));
+      enabledModels = [...(Array.isArray(enabledModels) ? enabledModels : []), ...pooledModels];
+    }
+    const hasExplicitEnabledModels =
+      Array.isArray(enabledModels) && enabledModels.length > 0;
+    const isCompatibleProvider =
+      isOpenAICompatibleProvider(providerId) || isAnthropicCompatibleProvider(providerId);
+    const catalogProvider = isCompatibleProvider ? outputAlias : providerId;
+
+    // Build kind lookup for static models so we can filter even when only IDs are exposed
+    const staticModelKindById = new Map(
+      providerModels.map((m) => [m.id, modelKind(m)])
+    );
+    let liveModelKindById = new Map();
+    let liveCapabilitiesById = new Map();
+
+    let rawModelIds = hasExplicitEnabledModels
+      ? Array.from(
+          new Set(
+            enabledModels.filter(
+              (modelId) => typeof modelId === "string" && modelId.trim() !== "",
+            ),
+          ),
+        )
+      : providerModels.map((model) => model.id);
+
+    if (isCompatibleProvider && rawModelIds.length === 0 && !skipDynamicFetch) {
+      rawModelIds = await fetchCompatibleModelIds(conn);
+    }
+
+    // Config-driven live catalog override (e.g. Kiro returns dynamic
+    // -thinking/-agentic variants per account). On failure, fall back to
+    // whatever rawModelIds already holds.
+    const liveResolver = LIVE_MODEL_RESOLVERS[providerId];
+    if (liveResolver && !hasExplicitEnabledModels) {
+      try {
+        const live = await liveResolver(conn);
+        if (live?.models?.length) {
+          rawModelIds = live.models.map((m) => m.id);
+          liveModelKindById = new Map(
+            live.models
+              .filter((m) => m?.id)
+              .map((m) => [m.id, modelKind(m)])
+          );
+          liveCapabilitiesById = new Map(
+            live.models
+              .filter((m) => m?.id && m.capabilities)
+              .map((m) => [m.id, m.capabilities])
+          );
+        }
+      } catch (err) {
+        console.log(`Live model fetch failed for ${providerId}: ${err?.message || err}`);
       }
     }
 
-    for (const customModel of customModels) {
-      if (!customModel?.id || (customModel.type && customModel.type !== "llm")) continue;
-      // Custom models without active connection are LLM-only by current schema
-      if (!kindFilter.includes(LLM_KIND)) continue;
-      const providerAlias = customModel.providerAlias;
-      if (!providerAlias) continue;
+    const modelIds = rawModelIds
+      .map((modelId) => {
+        if (modelId.startsWith(`${outputAlias}/`)) {
+          return modelId.slice(outputAlias.length + 1);
+        }
+        if (modelId.startsWith(`${staticAlias}/`)) {
+          return modelId.slice(staticAlias.length + 1);
+        }
+        if (modelId.startsWith(`${providerId}/`)) {
+          return modelId.slice(providerId.length + 1);
+        }
+        return modelId;
+      })
+      .filter((modelId) => typeof modelId === "string" && modelId.trim() !== "");
 
-      const modelId = String(customModel.id).trim();
-      if (!modelId) continue;
+    const customModelKindById = new Map();
+    const customModelIds = customModels
+      .filter((m) => {
+        if (!m?.id) return false;
+        const kind = getModelKind(m) || LLM_KIND;
+        // imageToText custom models are vision-capable chat models: expose them
+        // both in the default LLM list and in /v1/models/image-to-text.
+        if (!kindFilter.includes(kind) && !(kind === "imageToText" && kindFilter.includes(LLM_KIND))) return false;
+        const alias = m.providerAlias;
+        return alias === staticAlias || alias === outputAlias || alias === providerId;
+      })
+      .map((m) => {
+        const modelId = String(m.id).trim();
+        if (modelId) customModelKindById.set(modelId, getModelKind(m) || LLM_KIND);
+        return modelId;
+      })
+      .filter((modelId) => modelId !== "");
 
-      models.push({
-        id: `${providerAlias}/${modelId}`,
+    const aliasModelIds = Object.values(modelAliases || {})
+      .filter((fullModel) => {
+        if (typeof fullModel !== "string" || !fullModel.includes("/")) return false;
+        return (
+          fullModel.startsWith(`${outputAlias}/`) ||
+          fullModel.startsWith(`${staticAlias}/`) ||
+          fullModel.startsWith(`${providerId}/`)
+        );
+      })
+      .map((fullModel) => {
+        if (fullModel.startsWith(`${outputAlias}/`)) {
+          return fullModel.slice(outputAlias.length + 1);
+        }
+        if (fullModel.startsWith(`${staticAlias}/`)) {
+          return fullModel.slice(staticAlias.length + 1);
+        }
+        if (fullModel.startsWith(`${providerId}/`)) {
+          return fullModel.slice(providerId.length + 1);
+        }
+        return fullModel;
+      })
+      .filter((modelId) => typeof modelId === "string" && modelId.trim() !== "");
+
+    const mergedModelIds = Array.from(new Set([...modelIds, ...customModelIds, ...aliasModelIds]));
+
+    for (const modelId of mergedModelIds) {
+      // Resolve kind: prefer custom/live metadata, then static, then ID heuristics.
+      const customKind = customModelKindById.get(modelId);
+      const liveKind = liveModelKindById.get(modelId);
+      const kind = customKind || liveKind || staticModelKindById.get(modelId) || inferKindFromUnknownModelId(modelId);
+      // imageToText custom models stay in the LLM list (vision-capable chat models)
+      const allowAsLlm = kind === "imageToText" && kindFilter.includes(LLM_KIND);
+      if (!kindFilter.includes(kind) && !allowAsLlm) continue;
+      if (isDisabled(outputAlias, modelId) || isDisabled(staticAlias, modelId) || isDisabled(providerId, modelId)) continue;
+
+      const model = {
+        id: `${outputAlias}/${modelId}`,
         object: "model",
-        owned_by: providerAlias,
+        owned_by: outputAlias,
+      };
+      // Live-catalog resolvers (kiro/qoder/github/clinepass) mostly only return
+      // { id, name } — no per-model capability data. Fall back to the same
+      // pattern-matched capabilities the dashboard uses (useModelCaps.js) so
+      // dynamically-discovered LLM models still surface vision/reasoning/search/tools.
+      const liveCaps = liveCapabilitiesById.get(modelId);
+      const serviceCaps = capabilitiesFromServiceKind(customKind || liveKind);
+      const caps = liveCaps || serviceCaps || (kind === LLM_KIND ? getCapabilitiesForModel(providerId, modelId, catalogProvider) : null);
+      if (caps) model.capabilities = caps;
+      // Token limits under the snake_case names the OpenAI/OpenRouter
+      // convention uses. `capabilities.contextWindow` is camelCase and nested,
+      // so clients matching context_length find nothing, fall back to guessing
+      // the window from the model name, and guess high — a 372k model read as
+      // 1.05M never reaches its compaction threshold and hard-fails upstream.
+      // Emitted at top level because not every client recurses into nested
+      // objects; the camelCase `capabilities` block stays for compatibility.
+      if (kind === LLM_KIND || allowAsLlm) {
+        let contextWindow = caps?.contextWindow;
+        let maxOutput = caps?.maxOutput;
+        // Live-catalog and service-kind capabilities are usually partial
+        // (often just { tools: true }), so fill the gaps from the static
+        // table rather than emitting null and leaving clients to guess.
+        if (!Number.isFinite(contextWindow) || !Number.isFinite(maxOutput)) {
+          const fallback = getCapabilitiesForModel(providerId, modelId, catalogProvider);
+          if (!Number.isFinite(contextWindow)) contextWindow = fallback.contextWindow;
+          if (!Number.isFinite(maxOutput)) maxOutput = fallback.maxOutput;
+        }
+        if (Number.isFinite(contextWindow)) model.context_length = contextWindow;
+        if (Number.isFinite(maxOutput)) model.max_completion_tokens = maxOutput;
+        // Selectable reasoning levels (the set the dashboard picker shows) so clients
+        // can build their effort selector from the gateway instead of keeping a
+        // per-model table. Omitted when the model has no reasoning.
+        const thinkingLevels = getThinkingLevels(providerId, modelId);
+        if (Array.isArray(thinkingLevels) && thinkingLevels.length > 0) model.thinking_levels = thinkingLevels;
+      }
+      models.push(model);
+    }
+
+    // Web search/fetch — provider IS the model, expose as {alias}/search and/or {alias}/fetch with explicit kind
+    const providerInfo = AI_PROVIDERS[providerId];
+    if (kindFilter.includes("webSearch") && providerInfo?.searchConfig) {
+      models.push({
+        id: `${outputAlias}/search`,
+        object: "model",
+        kind: "webSearch",
+        owned_by: outputAlias,
       });
     }
-  } else {
-    for (const [providerId, conn] of activeConnectionByProvider.entries()) {
-      if (!providerMatchesKinds(providerId, kindFilter)) continue;
-
-      const staticAlias = PROVIDER_ID_TO_ALIAS[providerId] || providerId;
-      const outputAlias = (
-        conn?.providerSpecificData?.prefix
-        || getProviderAlias(providerId)
-        || staticAlias
-      ).trim();
-      const providerModels = PROVIDER_MODELS[staticAlias] || [];
-      let enabledModels = conn?.providerSpecificData?.enabledModels;
-      if (providerId === "azure") {
-        const pooledModels = connections.filter((connection) => connection.provider === providerId)
-          .flatMap((connection) => getAzureDeploymentPool(connection.providerSpecificData));
-        enabledModels = [...(Array.isArray(enabledModels) ? enabledModels : []), ...pooledModels];
-      }
-      const hasExplicitEnabledModels =
-        Array.isArray(enabledModels) && enabledModels.length > 0;
-      const isCompatibleProvider =
-        isOpenAICompatibleProvider(providerId) || isAnthropicCompatibleProvider(providerId);
-      const catalogProvider = isCompatibleProvider ? outputAlias : providerId;
-
-      // Build kind lookup for static models so we can filter even when only IDs are exposed
-      const staticModelKindById = new Map(
-        providerModels.map((m) => [m.id, modelKind(m)])
-      );
-      let liveModelKindById = new Map();
-      let liveCapabilitiesById = new Map();
-
-      let rawModelIds = hasExplicitEnabledModels
-        ? Array.from(
-            new Set(
-              enabledModels.filter(
-                (modelId) => typeof modelId === "string" && modelId.trim() !== "",
-              ),
-            ),
-          )
-        : providerModels.map((model) => model.id);
-
-      if (isCompatibleProvider && rawModelIds.length === 0 && !skipDynamicFetch) {
-        rawModelIds = await fetchCompatibleModelIds(conn);
-      }
-
-      // Config-driven live catalog override (e.g. Kiro returns dynamic
-      // -thinking/-agentic variants per account). On failure, fall back to
-      // whatever rawModelIds already holds.
-      const liveResolver = LIVE_MODEL_RESOLVERS[providerId];
-      if (liveResolver && !hasExplicitEnabledModels) {
-        try {
-          const live = await liveResolver(conn);
-          if (live?.models?.length) {
-            rawModelIds = live.models.map((m) => m.id);
-            liveModelKindById = new Map(
-              live.models
-                .filter((m) => m?.id)
-                .map((m) => [m.id, modelKind(m)])
-            );
-            liveCapabilitiesById = new Map(
-              live.models
-                .filter((m) => m?.id && m.capabilities)
-                .map((m) => [m.id, m.capabilities])
-            );
-          }
-        } catch (err) {
-          console.log(`Live model fetch failed for ${providerId}: ${err?.message || err}`);
-        }
-      }
-
-      const modelIds = rawModelIds
-        .map((modelId) => {
-          if (modelId.startsWith(`${outputAlias}/`)) {
-            return modelId.slice(outputAlias.length + 1);
-          }
-          if (modelId.startsWith(`${staticAlias}/`)) {
-            return modelId.slice(staticAlias.length + 1);
-          }
-          if (modelId.startsWith(`${providerId}/`)) {
-            return modelId.slice(providerId.length + 1);
-          }
-          return modelId;
-        })
-        .filter((modelId) => typeof modelId === "string" && modelId.trim() !== "");
-
-      const customModelKindById = new Map();
-      const customModelIds = customModels
-        .filter((m) => {
-          if (!m?.id) return false;
-          const kind = getModelKind(m) || LLM_KIND;
-          // imageToText custom models are vision-capable chat models: expose them
-          // both in the default LLM list and in /v1/models/image-to-text.
-          if (!kindFilter.includes(kind) && !(kind === "imageToText" && kindFilter.includes(LLM_KIND))) return false;
-          const alias = m.providerAlias;
-          return alias === staticAlias || alias === outputAlias || alias === providerId;
-        })
-        .map((m) => {
-          const modelId = String(m.id).trim();
-          if (modelId) customModelKindById.set(modelId, getModelKind(m) || LLM_KIND);
-          return modelId;
-        })
-        .filter((modelId) => modelId !== "");
-
-      const aliasModelIds = Object.values(modelAliases || {})
-        .filter((fullModel) => {
-          if (typeof fullModel !== "string" || !fullModel.includes("/")) return false;
-          return (
-            fullModel.startsWith(`${outputAlias}/`) ||
-            fullModel.startsWith(`${staticAlias}/`) ||
-            fullModel.startsWith(`${providerId}/`)
-          );
-        })
-        .map((fullModel) => {
-          if (fullModel.startsWith(`${outputAlias}/`)) {
-            return fullModel.slice(outputAlias.length + 1);
-          }
-          if (fullModel.startsWith(`${staticAlias}/`)) {
-            return fullModel.slice(staticAlias.length + 1);
-          }
-          if (fullModel.startsWith(`${providerId}/`)) {
-            return fullModel.slice(providerId.length + 1);
-          }
-          return fullModel;
-        })
-        .filter((modelId) => typeof modelId === "string" && modelId.trim() !== "");
-
-      const mergedModelIds = Array.from(new Set([...modelIds, ...customModelIds, ...aliasModelIds]));
-
-      for (const modelId of mergedModelIds) {
-        // Resolve kind: prefer custom/live metadata, then static, then ID heuristics.
-        const customKind = customModelKindById.get(modelId);
-        const liveKind = liveModelKindById.get(modelId);
-        const kind = customKind || liveKind || staticModelKindById.get(modelId) || inferKindFromUnknownModelId(modelId);
-        // imageToText custom models stay in the LLM list (vision-capable chat models)
-        const allowAsLlm = kind === "imageToText" && kindFilter.includes(LLM_KIND);
-        if (!kindFilter.includes(kind) && !allowAsLlm) continue;
-        if (isDisabled(outputAlias, modelId) || isDisabled(staticAlias, modelId) || isDisabled(providerId, modelId)) continue;
-
-        const model = {
-          id: `${outputAlias}/${modelId}`,
-          object: "model",
-          owned_by: outputAlias,
-        };
-        // Live-catalog resolvers (kiro/qoder/github/clinepass) mostly only return
-        // { id, name } — no per-model capability data. Fall back to the same
-        // pattern-matched capabilities the dashboard uses (useModelCaps.js) so
-        // dynamically-discovered LLM models still surface vision/reasoning/search/tools.
-        const liveCaps = liveCapabilitiesById.get(modelId);
-        const serviceCaps = capabilitiesFromServiceKind(customKind || liveKind);
-        const caps = liveCaps || serviceCaps || (kind === LLM_KIND ? getCapabilitiesForModel(providerId, modelId, catalogProvider) : null);
-        if (caps) model.capabilities = caps;
-        // Token limits under the snake_case names the OpenAI/OpenRouter
-        // convention uses. `capabilities.contextWindow` is camelCase and nested,
-        // so clients matching context_length find nothing, fall back to guessing
-        // the window from the model name, and guess high — a 372k model read as
-        // 1.05M never reaches its compaction threshold and hard-fails upstream.
-        // Emitted at top level because not every client recurses into nested
-        // objects; the camelCase `capabilities` block stays for compatibility.
-        if (kind === LLM_KIND || allowAsLlm) {
-          let contextWindow = caps?.contextWindow;
-          let maxOutput = caps?.maxOutput;
-          // Live-catalog and service-kind capabilities are usually partial
-          // (often just { tools: true }), so fill the gaps from the static
-          // table rather than emitting null and leaving clients to guess.
-          if (!Number.isFinite(contextWindow) || !Number.isFinite(maxOutput)) {
-            const fallback = getCapabilitiesForModel(providerId, modelId, catalogProvider);
-            if (!Number.isFinite(contextWindow)) contextWindow = fallback.contextWindow;
-            if (!Number.isFinite(maxOutput)) maxOutput = fallback.maxOutput;
-          }
-          if (Number.isFinite(contextWindow)) model.context_length = contextWindow;
-          if (Number.isFinite(maxOutput)) model.max_completion_tokens = maxOutput;
-          // Selectable reasoning levels (the set the dashboard picker shows) so clients
-          // can build their effort selector from the gateway instead of keeping a
-          // per-model table. Omitted when the model has no reasoning.
-          const thinkingLevels = getThinkingLevels(providerId, modelId);
-          if (Array.isArray(thinkingLevels) && thinkingLevels.length > 0) model.thinking_levels = thinkingLevels;
-        }
-        models.push(model);
-      }
-
-      // Web search/fetch — provider IS the model, expose as {alias}/search and/or {alias}/fetch with explicit kind
-      const providerInfo = AI_PROVIDERS[providerId];
-      if (kindFilter.includes("webSearch") && providerInfo?.searchConfig) {
-        models.push({
-          id: `${outputAlias}/search`,
-          object: "model",
-          kind: "webSearch",
-          owned_by: outputAlias,
-        });
-      }
-      if (kindFilter.includes("webFetch") && providerInfo?.fetchConfig) {
-        models.push({
-          id: `${outputAlias}/fetch`,
-          object: "model",
-          kind: "webFetch",
-          owned_by: outputAlias,
-        });
-      }
+    if (kindFilter.includes("webFetch") && providerInfo?.fetchConfig) {
+      models.push({
+        id: `${outputAlias}/fetch`,
+        object: "model",
+        kind: "webFetch",
+        owned_by: outputAlias,
+      });
     }
   }
 
