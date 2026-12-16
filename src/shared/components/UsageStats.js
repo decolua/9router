@@ -299,6 +299,14 @@ const ENDPOINT_COLUMNS = [
   { field: "lastUsed", label: "Last", align: "right" },
 ];
 
+const CLIENT_COLUMNS = [
+  { field: "client", label: "Client" },
+  { field: "rawModel", label: "Model" },
+  { field: "provider", label: "Provider" },
+  { field: "requests", label: "Requests", align: "right" },
+  { field: "lastUsed", label: "Last", align: "right" },
+];
+
 const MIN_ACTIVITY_FLASH_MS = 120;
 
 const TABLE_OPTIONS = [
@@ -306,6 +314,7 @@ const TABLE_OPTIONS = [
   { value: "account", label: "Usage by Account" },
   { value: "apiKey", label: "Usage by API Key" },
   { value: "endpoint", label: "Usage by Endpoint" },
+  { value: "client", label: "Usage by Client" },
 ];
 
 const PERIODS = [
@@ -583,6 +592,31 @@ export default function UsageStats({ period: periodProp, setPeriod: setPeriodPro
           renderDetailCells: (item) => (
             <>
               <td title={item.apiKeyMasked || item.keyName} className="px-3 py-2.5 font-medium font-mono text-xs">{item.apiKeyMasked || item.keyName}</td>
+              <td title={item.rawModel} className="px-3 py-2.5">{item.rawModel}</td>
+              <td className="px-3 py-2.5"><Badge variant="neutral" size="sm">{item.provider}</Badge></td>
+              <td className="px-3 py-2.5 text-right">{fmt(item.requests)}</td>
+              <td className="px-3 py-2.5 text-right text-text-muted whitespace-nowrap">{fmtTime(item.lastUsed)}</td>
+            </>
+          ),
+        };
+      }
+      case "client": {
+        return {
+          columns: CLIENT_COLUMNS,
+          groupedData: buildUsageGroups(stats.byClient, {}, sortBy, sortOrder, "client"),
+          storageKey: "usage-stats:expanded-clients",
+          emptyMessage: "No client usage recorded yet.",
+          renderSummaryCells: (group) => (
+            <>
+              <td className="px-3 py-2.5 text-text-muted">—</td>
+              <td className="px-3 py-2.5 text-text-muted">—</td>
+              <td className="px-3 py-2.5 text-right">{fmt(group.summary.requests)}</td>
+              <td className="px-3 py-2.5 text-right text-text-muted whitespace-nowrap">{fmtTime(group.summary.lastUsed)}</td>
+            </>
+          ),
+          renderDetailCells: (item) => (
+            <>
+              <td title={item.client} className="px-3 py-2.5 font-medium">{item.client}</td>
               <td title={item.rawModel} className="px-3 py-2.5">{item.rawModel}</td>
               <td className="px-3 py-2.5"><Badge variant="neutral" size="sm">{item.provider}</Badge></td>
               <td className="px-3 py-2.5 text-right">{fmt(item.requests)}</td>
