@@ -129,6 +129,9 @@ export const TABLES = {
       completionTokens: "INTEGER DEFAULT 0",
       cost: "REAL DEFAULT 0",
       status: "TEXT",
+      // Per-request timing in ms: total duration, and time to first token (streaming only).
+      latencyMs: "INTEGER",
+      ttftMs: "INTEGER",
       tokens: "TEXT",
       meta: "TEXT",
     },
