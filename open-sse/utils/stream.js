@@ -1,3 +1,4 @@
+import { hasDeferredTools, searchToolName } from "../translator/concerns/codexToolSearch.js";
 import { translateResponse, initState } from "../translator/index.js";
 import { FORMATS } from "../translator/formats.js";
 import { PROVIDERS } from "../config/providers.js";
@@ -77,6 +78,8 @@ export function createSSEStream(options = {}) {
 
   const state = mode === STREAM_MODE.TRANSLATE
     ? { ...initState(sourceFormat), provider, toolNameMap, customToolNames: new Set(customToolNames || []), model, sessionId: credentials?._clientSessionId || null,
+        searchToolName: provider === "codex" && sourceFormat === FORMATS.CLAUDE && hasDeferredTools(body)
+          ? searchToolName(body) : null,
         // Which upstream format this stream came from. A response translator can be
         // reached either directly (target === its registered source) or as the second
         // hop of a pivot, and on the terminal null chunk the pivot drops it — so a
