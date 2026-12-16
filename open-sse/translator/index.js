@@ -1,3 +1,5 @@
+import { hasDeferredTools } from "./concerns/codexToolSearch.js";
+import { claudeToCodexRequest } from "./request/claude-to-codex.js";
 import { FORMATS } from "./formats.js";
 import { ensureToolCallIds, fixMissingToolResponses } from "./concerns/toolCall.js";
 import { prepareClaudeRequest, ensureTrailingUserTurn } from "./formats/claude.js";
@@ -107,9 +109,12 @@ export function translateRequest(sourceFormat, targetFormat, model, body, stream
     // Direct route: if a translator is registered for this exact source:target
     // pair, use it instead of pivoting through OpenAI. This is lossless for
     // pairs like claude:kiro (avoids the claude->openai->kiro double-hop).
-    const directFn = requestRegistry.get(`${sourceFormat}:${targetFormat}`);
+    const claudeSearch = provider === "codex" && sourceFormat === FORMATS.CLAUDE
+      && targetFormat === FORMATS.OPENAI_RESPONSES && hasDeferredTools(result);
+    const directFn = claudeSearch ? claudeToCodexRequest : requestRegistry.get(`${sourceFormat}:${targetFormat}`);
     if (directFn) {
       result = directFn(model, result, stream, credentials, translationOptions);
+      if (claudeSearch && clientSessionId) result.prompt_cache_key = clientSessionId;
     } else {
       // Step 1: source -> openai (if source is not openai)
       if (sourceFormat !== FORMATS.OPENAI) {

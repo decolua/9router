@@ -1,3 +1,4 @@
+import { CLAUDE_SEARCH } from "../translator/concerns/codexToolSearch.js";
 import { BaseExecutor } from "./base.js";
 import { CODEX_DEFAULT_INSTRUCTIONS } from "../config/codexInstructions.js";
 import { PROVIDERS } from "../config/providers.js";
@@ -125,6 +126,7 @@ function normalizeCodexTools(body) {
     const parameters = (tool.parameters && typeof tool.parameters === "object" && !Array.isArray(tool.parameters))
       ? tool.parameters
       : (fn?.parameters && typeof fn.parameters === "object" && !Array.isArray(fn.parameters) ? fn.parameters : { type: "object", properties: {} });
+    const deferred = tool.defer_loading === true || fn?.defer_loading === true;
     const strict = typeof tool.strict === "boolean" ? tool.strict : fn?.strict;
     for (const k of Object.keys(tool)) delete tool[k];
     tool.type = "function";
@@ -132,6 +134,7 @@ function normalizeCodexTools(body) {
     if (description) tool.description = description;
     tool.parameters = stripCodexUnsupportedPatterns(parameters, patternStats);
     if (typeof strict === "boolean") tool.strict = strict;
+    if (deferred) tool.defer_loading = true;
     validNames.add(name);
     return true;
   });
@@ -295,7 +298,7 @@ export class CodexExecutor extends BaseExecutor {
    */
   buildHeaders(credentials, stream = true, _url = null, model = null, body = null) {
     const headers = super.buildHeaders(credentials, stream);
-    if (isCodexResponsesLiteModel(model && getModelUpstreamId("cx", model)) && !body?.tools?.some?.(tool => tool?.type === "web_search")) {
+    if (!body?.[CLAUDE_SEARCH] && isCodexResponsesLiteModel(model && getModelUpstreamId("cx", model)) && !body?.tools?.some?.(tool => tool?.type === "web_search")) {
       headers["x-openai-internal-codex-responses-lite"] = "true";
     }
     headers["session_id"] = this._currentSessionId || credentials?.connectionId || "default";
@@ -577,7 +580,7 @@ export class CodexExecutor extends BaseExecutor {
     // Hosted search cannot run from a Lite input prefix. When switching to
     // regular Responses, move all prefixed tools without duplicating definitions.
     let convertedLitePrefix = false;
-    if (isCodexResponsesLiteModel(upstreamModel) && Array.isArray(body.input)
+    if (!body[CLAUDE_SEARCH] && isCodexResponsesLiteModel(upstreamModel) && Array.isArray(body.input)
       && (body.tools?.some?.(tool => tool?.type === "web_search")
         || body.input.some(item => item?.type === "additional_tools" && item.tools?.some?.(tool => tool?.type === "web_search")))) {
       const tools = Array.isArray(body.tools) ? [...body.tools] : [];
@@ -593,7 +596,8 @@ export class CodexExecutor extends BaseExecutor {
       convertedLitePrefix = body.input.some(item => item?.type === "additional_tools");
       body.input = body.input.filter(item => item?.type !== "additional_tools");
     }
-    const responsesLite = isCodexResponsesLiteModel(upstreamModel)
+    // Claude search uses regular Responses, including inline loads after ToolSearch.
+    const responsesLite = !body[CLAUDE_SEARCH] && isCodexResponsesLiteModel(upstreamModel)
       && !body.tools?.some?.(tool => tool?.type === "web_search");
 
     // Ensure input is present and non-empty (Codex API rejects empty input)
@@ -607,6 +611,11 @@ export class CodexExecutor extends BaseExecutor {
     stripStoredItemReferences(body, responsesLite);
     // Flatten function tools + drop unsupported types
     normalizeCodexTools(body);
+    if (body[CLAUDE_SEARCH]) {
+      for (const item of body.input) {
+        if (Array.isArray(item.tools)) normalizeCodexTools(item);
+      }
+    }
 
     // Ensure streaming is enabled (Codex API requires it)
     body.stream = true;
