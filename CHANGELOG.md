@@ -1,3 +1,8 @@
+# 2026-12-17 · 1 change
+
+## Chores
+- **Release stamp 17.12.2026**: `package.json` version bumped for the December 17 build; the dashboard badge reads this day from the build stamp rather than staying on the December 15 label.
+
 # 2026-12-15 · 20 changes
 
 ## Features
