@@ -167,6 +167,26 @@ export default function ModelsCard({ providerId, kindFilter, providerAliasOverri
     } catch (e) { console.log("add custom model error:", e); }
   };
 
+  const handleSetCustomType = async (model, nextType) => {
+    try {
+      const res = await fetch("/api/models/custom", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          providerAlias,
+          id: model.id,
+          type: nextType,
+          previousType: model.type,
+          name: model.name,
+        }),
+      });
+      if (res.ok) {
+        await fetchData();
+        window.dispatchEvent(new CustomEvent("customModelChanged"));
+      }
+    } catch (e) { console.log("set custom type error:", e); }
+  };
+
   const handleDeleteCustomModel = async (modelId) => {
     try {
       const params = new URLSearchParams({ providerAlias, id: modelId, type: effectiveType });
@@ -245,19 +265,34 @@ export default function ModelsCard({ providerId, kindFilter, providerAliasOverri
           })}
 
           {myCustomModels.map((model) => (
-            <ModelRow
-              key={`${model.id}-${model.type}`}
-              model={{ id: model.id, name: model.name }}
-              fullModel={`${providerAlias}/${model.id}`}
-              copied={copied}
-              onCopy={copy}
-              onSetAlias={() => {}}
-              onDeleteAlias={() => handleDeleteCustomModel(model.id)}
-              testStatus={modelTestResults[model.id]}
-              onTest={() => handleTestModel(model.id)}
-              isTesting={testingModelId === model.id}
-              isCustom
-            />
+            <div key={`${model.id}-${model.type}`} className="flex flex-col gap-1 min-w-0">
+              <ModelRow
+                model={{ id: model.id, name: model.name }}
+                fullModel={`${providerAlias}/${model.id}`}
+                copied={copied}
+                onCopy={copy}
+                onSetAlias={() => {}}
+                onDeleteAlias={() => handleDeleteCustomModel(model.id)}
+                testStatus={modelTestResults[model.id]}
+                onTest={() => handleTestModel(model.id)}
+                isTesting={testingModelId === model.id}
+                isCustom
+              />
+              <div className="flex items-center gap-1.5 pl-1">
+                <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-text-muted">type</span>
+                <select
+                  value={getModelKind(model, "llm")}
+                  onChange={(e) => handleSetCustomType(model, e.target.value)}
+                  title="Change what this custom model is used for (chat, image, …)"
+                  className="text-[10px] font-mono px-1.5 py-0.5 rounded border border-border bg-surface-2 text-text-main focus:outline-none focus:border-primary/50"
+                >
+                  {["llm", "image", "embedding", "tts", "stt", "imageToText"].map((t) => (
+                    <option key={t} value={t}>{t}</option>
+                  ))}
+                </select>
+                <span className="text-[9px] text-text-muted/70">chat = llm</span>
+              </div>
+            </div>
           ))}
 
           <button

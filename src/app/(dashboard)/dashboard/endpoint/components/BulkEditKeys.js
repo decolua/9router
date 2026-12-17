@@ -33,20 +33,29 @@ export default function BulkEditKeys({ selectedCount, onApply, onClose }) {
 
   const toggle = (name) =>
     setFields((prev) => ({ ...prev, [name]: { ...prev[name], on: !prev[name].on } }));
-  const setValue = (name, value) =>
-    setFields((prev) => ({ ...prev, [name]: { ...prev[name], value } }));
+  const setValue = (name, valueOrFn) =>
+    setFields((prev) => {
+      // Accept a plain value or an updater over the current field value, so
+      // rapid successive edits (model picker per-model fallback) chain safely.
+      const value = typeof valueOrFn === "function" ? valueOrFn(prev[name]?.value) : valueOrFn;
+      return { ...prev, [name]: { ...prev[name], value } };
+    });
 
   // Allowed models is a comma-separated pattern list ("*" = all). The picker
   // edits it as a list; chips and the read-only input echo the raw value.
-  const allowedModelsList = () => {
-    const raw = String(fields.allowedModels.value || "").trim();
-    if (!raw || raw === "*") return [];
-    return raw.split(",").map((s) => s.trim()).filter(Boolean);
+  const allowedModelsList = () => parsePatternList(fields.allowedModels.value);
+  const parsePatternList = (raw) => {
+    const s = String(raw || "").trim();
+    if (!s || s === "*") return [];
+    return s.split(",").map((x) => x.trim()).filter(Boolean);
   };
   const addAllowedModel = (modelVal) => {
-    const list = allowedModelsList();
-    if (!modelVal || list.includes(modelVal)) return;
-    setValue("allowedModels", list.length ? [...list, modelVal].join(", ") : modelVal);
+    if (!modelVal) return;
+    setValue("allowedModels", (prev) => {
+      const list = parsePatternList(prev);
+      if (list.includes(modelVal)) return prev;
+      return list.length ? [...list, modelVal].join(", ") : modelVal;
+    });
   };
   // Batch handlers for the model picker's select-all / provider actions: the
   // modal falls back to calling onSelect per model, and each call would re-read
@@ -58,7 +67,8 @@ export default function BulkEditKeys({ selectedCount, onApply, onClose }) {
     setValue("allowedModels", [...new Set([...list, ...values])].join(", "));
   };
   const removeAllowedModel = (modelVal) => {
-    setValue("allowedModels", allowedModelsList().filter((m) => m !== modelVal).join(", "));
+    if (!modelVal) return;
+    setValue("allowedModels", (prev) => parsePatternList(prev).filter((m) => m !== modelVal).join(", "));
   };
   const removeAllowedModelsBatch = (models) => {
     const remove = new Set((models || []).map((m) => m?.value || m?.name || m).filter(Boolean));

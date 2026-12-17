@@ -1137,11 +1137,23 @@ export default function ModelSelectModal({
                 if (!allowProviderWildcard) return;
                 const names = groupModels.map((m) => m.callName);
                 const allIn = names.every((n) => addedModelValues.includes(n));
-                names.forEach((n) => {
-                  const has = addedModelValues.includes(n);
-                  if (allIn && has) handleSelect({ id: n, name: n, value: n });
-                  if (!allIn && !has) handleSelect({ id: n, name: n, value: n });
-                });
+                if (allIn) {
+                  // Remove everything in one shot when a batch handler exists —
+                  // the per-model fallback re-reads stale parent state and can
+                  // leave rows behind.
+                  const batch = names
+                    .filter((n) => addedModelValues.includes(n))
+                    .map((n) => ({ id: n, name: n, value: n }));
+                  if (onDeselectBatch) onDeselectBatch(batch);
+                  else batch.forEach((m) => handleSelect(m));
+                  return;
+                }
+                const batch = names
+                  .filter((n) => !addedModelValues.includes(n))
+                  .map((n) => ({ id: n, name: n, value: n }));
+                if (batch.length === 0) return;
+                if (onSelectBatch) onSelectBatch(batch);
+                else batch.forEach((m) => handleSelect(m));
               }}
               className={`prov-head ${allowProviderWildcard ? "is-pickable" : ""}`}
               title={allowProviderWildcard ? "Select every custom model in this group" : undefined}

@@ -39,16 +39,17 @@ export async function GET() {
 // POST /api/models/custom - Add custom model
 export async function POST(request) {
   try {
-    const { providerAlias, id, type, name, ownedBy, caps, transport, inputMultiplier, outputMultiplier, antiProbe } = await request.json();
+    const { providerAlias, id, type, previousType, name, ownedBy, caps, transport, inputMultiplier, outputMultiplier, antiProbe } = await request.json();
     if (!providerAlias || !id) {
       return NextResponse.json({ error: "providerAlias and id required" }, { status: 400 });
     }
     const cleanCaps = sanitizeCaps(caps);
     const cleanTransport = sanitizeTransport(transport, type || "llm");
+    const effectiveType = type || "llm";
     const added = await addCustomModel({
       providerAlias,
       id,
-      type: type || "llm",
+      type: effectiveType,
       name,
       // Optional free-form label; blank keeps the provider alias as before.
       ownedBy: typeof ownedBy === "string" ? ownedBy.trim() : "",
@@ -58,6 +59,12 @@ export async function POST(request) {
       outputMultiplier,
       antiProbe,
     });
+    // Type change: the kv key embeds the type, so re-registering under a new
+    // type creates a second row — drop the old one when the caller says which
+    // type it is replacing.
+    if (typeof previousType === "string" && previousType && previousType !== effectiveType) {
+      await deleteCustomModel({ providerAlias, id, type: previousType });
+    }
     return NextResponse.json({ success: true, added });
   } catch (error) {
     console.log("Error adding custom model:", error);
