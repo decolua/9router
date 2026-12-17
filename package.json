@@ -28,6 +28,7 @@
     "@monaco-editor/react": "^4.7.0",
     "@next/third-parties": "^16.4.6",
     "@node-saml/node-saml": "^5.1.0",
+    "@tanstack/react-virtual": "^3.15.3",
     "@xyflow/react": "^12.10.1",
     "bcryptjs": "^3.0.3",
     "chalk": "^5.6.2",

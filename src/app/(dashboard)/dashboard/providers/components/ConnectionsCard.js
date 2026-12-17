@@ -5,6 +5,7 @@ import { getStatusVariant as getConnectionStatusVariant } from "@/shared/utils/c
 import PropTypes from "prop-types";
 import { Card, Badge, Button, Modal, Select, Toggle, EditConnectionModal, ConfirmModal } from "@/shared/components";
 import WebLoginButton from "./WebLoginButton";
+import VirtualConnectionList from "./VirtualConnectionList";
 
 // ── CooldownTimer ──────────────────────────────────────────────
 function CooldownTimer({ until }) {
@@ -444,10 +445,11 @@ export default function ConnectionsCard({ providerId, isOAuth, loginProviderId =
           </div>
         ) : (
           <>
-            <div className="flex flex-col divide-y divide-black/[0.03] dark:divide-white/[0.03] max-h-[500px] overflow-y-auto pr-1">
-              {connections.map((conn, idx) => (
+            <VirtualConnectionList
+              key={providerId}
+              connections={connections}
+              renderConnection={(conn, idx) => (
                 <ConnectionRow
-                  key={conn.id}
                   connection={conn}
                   proxyPools={proxyPools}
                   isOAuth={isOAuth}
@@ -460,8 +462,8 @@ export default function ConnectionsCard({ providerId, isOAuth, loginProviderId =
                   onEdit={() => { setSelectedConnection(conn); setShowEditModal(true); }}
                   onDelete={() => handleDelete(conn.id)}
                 />
-              ))}
-            </div>
+              )}
+            />
             <div className="mt-4 flex justify-stretch gap-2 sm:justify-start">
               <Button size="sm" icon="add" onClick={() => setShowAddModal(true)}>Add</Button>
               {loginProviderId && (
