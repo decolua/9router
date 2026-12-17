@@ -40,7 +40,7 @@ export function line(tag, symbol, message) {
 
 // Like line() but always printed regardless of LOG_LEVEL (errors must never be hidden)
 export function errorLine(tag, symbol, message) {
-  console.log(`[${formatTime()}] ${tag} ${symbol} ${message}`);
+  console.error(`[${formatTime()}] ${tag} ${symbol} ${message}`);
 }
 
 // Format thinking intent for the request line ("high(10k)" / "off" / "auto")
@@ -69,7 +69,7 @@ function formatData(data) {
 export function debug(tag, message, data) {
   if (LEVEL <= LOG_LEVELS.DEBUG) {
     const dataStr = data ? ` ${formatData(data)}` : "";
-    console.log(`[${formatTime()}] 🔍 [${tag}] ${message}${dataStr}`);
+    console.debug(`[${formatTime()}] 🔍 [${tag}] ${message}${dataStr}`);
   }
 }
 
@@ -80,23 +80,31 @@ export function info(tag, message, data) {
   }
 }
 
+const paint = (code, stream) => {
+  const useColor = !process.env.NO_COLOR && Boolean(stream?.isTTY);
+  return (text) => (useColor ? `\x1b[${code}m${text}\x1b[0m` : text);
+};
+const yellow = paint("33", process.stderr);
+const red = paint("31", process.stderr);
+const cyan = paint("36", process.stdout);
+
 export function warn(tag, message, data) {
   if (LEVEL <= LOG_LEVELS.WARN) {
     const dataStr = data ? ` ${formatData(data)}` : "";
-    console.warn(`[${formatTime()}] ⚠️  [${tag}] ${message}${dataStr}`);
+    console.warn(yellow(`[${formatTime()}] ⚠️  [${tag}] ${message}${dataStr}`));
   }
 }
 
 export function error(tag, message, data) {
   if (LEVEL <= LOG_LEVELS.ERROR) {
     const dataStr = data ? ` ${formatData(data)}` : "";
-    console.log(`[${formatTime()}] ❌ [${tag}] ${message}${dataStr}`);
+    console.error(red(`[${formatTime()}] ❌ [${tag}] ${message}${dataStr}`));
   }
 }
 
 export function request(method, path, extra) {
   const dataStr = extra ? ` ${formatData(extra)}` : "";
-  console.log(`\x1b[36m[${formatTime()}] 📥 ${method} ${path}${dataStr}\x1b[0m`);
+  console.log(cyan(`[${formatTime()}] 📥 ${method} ${path}${dataStr}`));
 }
 
 export function response(status, duration, extra) {
