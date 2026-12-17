@@ -24,6 +24,7 @@ import { keyEditPatch } from "./components/keyAccessDraft";
 import styles from "./components/KeyEditor.module.css";
 import KeyLimitFields, { limitFormFromKey, limitFormError, limitPayloadFromForm } from "./components/KeyLimitFields";
 import { KeyLimitBadge, KeyLimitMeter } from "./components/KeyLimitStatus";
+import KeyUsageSummary from "./components/KeyUsageSummary";
 import { API_KEY_NAME_MAX_LENGTH, API_KEY_NOTE_MAX_LENGTH } from "@/shared/constants/apiKeys.js";
 export default function APIPageClient({ machineId }) {
   const [keys, setKeys] = useState([]);
@@ -1182,6 +1183,7 @@ export default function APIPageClient({ machineId }) {
                   <KeyAccessSummary access={key.access} onEdit={() => handleEditKey(key)} />
                   <KeyLimitMeter status={key.limitStatus} />
                 </div>
+                <KeyUsageSummary usage={key.usage} />
               </div>
             ))}
           </div>
