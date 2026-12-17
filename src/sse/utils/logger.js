@@ -80,11 +80,15 @@ export function info(tag, message, data) {
   }
 }
 
-// ANSI colors for log levels (disabled when NO_COLOR is set or stderr is piped)
-const useColor = !process.env.NO_COLOR && Boolean(process.stderr?.isTTY);
-const paint = (code) => (text) => (useColor ? `\x1b[${code}m${text}\x1b[0m` : text);
-const yellow = paint("33");
-const red = paint("31");
+// ANSI colors, only when the target stream is a terminal and NO_COLOR is unset.
+// isTTY is undefined (not false) on a piped stream, so test for truthiness.
+const paint = (code, stream) => {
+  const useColor = !process.env.NO_COLOR && Boolean(stream?.isTTY);
+  return (text) => (useColor ? `\x1b[${code}m${text}\x1b[0m` : text);
+};
+const yellow = paint("33", process.stderr);
+const red = paint("31", process.stderr);
+const cyan = paint("36", process.stdout);
 
 export function warn(tag, message, data) {
   if (LEVEL <= LOG_LEVELS.WARN) {
@@ -102,7 +106,7 @@ export function error(tag, message, data) {
 
 export function request(method, path, extra) {
   const dataStr = extra ? ` ${formatData(extra)}` : "";
-  console.log(`\x1b[36m[${formatTime()}] 📥 ${method} ${path}${dataStr}\x1b[0m`);
+  console.log(cyan(`[${formatTime()}] 📥 ${method} ${path}${dataStr}`));
 }
 
 export function response(status, duration, extra) {
