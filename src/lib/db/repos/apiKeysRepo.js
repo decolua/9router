@@ -117,3 +117,41 @@ export async function getApiKeyPeriodUsage(key, reset, now = new Date()) {
   );
   return { cost: row?.cost || 0, tokens: row?.tokens || 0 };
 }
+
+/**
+ * Usage totals for every key that has recorded requests, as a Map of
+ * key -> { today, last30d, total, lastUsedAt }, each period being
+ * { requests, tokens, cost }. Periods start at server-local midnight, matching
+ * the usage dashboard ("last30d" = today and the 29 days before it).
+ */
+export async function getApiKeyUsageSummaries(now = new Date()) {
+  const db = await getAdapter();
+  const y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
+  const today = new Date(y, m, d).toISOString();
+  const last30d = new Date(y, m, d - 29).toISOString();
+  const rows = db.all(
+    `SELECT apiKey, MAX(timestamp) AS lastUsedAt,
+       COUNT(*) AS totalRequests,
+       SUM(promptTokens + completionTokens) AS totalTokens,
+       SUM(cost) AS totalCost,
+       SUM(CASE WHEN timestamp >= ? THEN 1 ELSE 0 END) AS monthRequests,
+       SUM(CASE WHEN timestamp >= ? THEN promptTokens + completionTokens ELSE 0 END) AS monthTokens,
+       SUM(CASE WHEN timestamp >= ? THEN cost ELSE 0 END) AS monthCost,
+       SUM(CASE WHEN timestamp >= ? THEN 1 ELSE 0 END) AS todayRequests,
+       SUM(CASE WHEN timestamp >= ? THEN promptTokens + completionTokens ELSE 0 END) AS todayTokens,
+       SUM(CASE WHEN timestamp >= ? THEN cost ELSE 0 END) AS todayCost
+     FROM usageHistory WHERE apiKey IS NOT NULL GROUP BY apiKey`,
+    [last30d, last30d, last30d, today, today, today]
+  );
+  const period = (row, name) => ({
+    requests: row[`${name}Requests`] || 0,
+    tokens: row[`${name}Tokens`] || 0,
+    cost: row[`${name}Cost`] || 0,
+  });
+  return new Map(rows.map((row) => [row.apiKey, {
+    today: period(row, "today"),
+    last30d: period(row, "month"),
+    total: period(row, "total"),
+    lastUsedAt: row.lastUsedAt,
+  }]));
+}
