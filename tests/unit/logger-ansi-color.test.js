@@ -1,5 +1,3 @@
-// logger must only emit ANSI colors when the stream it writes to is a terminal.
-// A piped stream reports isTTY as undefined, not false.
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const original = { stdout: process.stdout.isTTY, stderr: process.stderr.isTTY };

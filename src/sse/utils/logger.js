@@ -80,8 +80,6 @@ export function info(tag, message, data) {
   }
 }
 
-// ANSI colors, only when the target stream is a terminal and NO_COLOR is unset.
-// isTTY is undefined (not false) on a piped stream, so test for truthiness.
 const paint = (code, stream) => {
   const useColor = !process.env.NO_COLOR && Boolean(stream?.isTTY);
   return (text) => (useColor ? `\x1b[${code}m${text}\x1b[0m` : text);

@@ -62,8 +62,6 @@ function formatArg(arg) {
   }
 }
 
-// Each entry is { line, level } so the dashboard can color by the console
-// method that emitted it.
 function appendLine(line, level) {
   const entry = { line, level };
   state.logs.push(entry);

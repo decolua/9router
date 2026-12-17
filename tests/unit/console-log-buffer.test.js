@@ -1,6 +1,3 @@
-// consoleLogBuffer keeps the console method level next to each line so the
-// dashboard's console-log page can color warn (yellow) and error (red) lines
-// instead of rendering everything with the default green.
 import { describe, expect, it, vi } from "vitest";
 
 describe("consoleLogBuffer keeps the level of each line", () => {

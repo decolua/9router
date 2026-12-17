@@ -4,16 +4,12 @@ import { useState, useEffect, useRef } from "react";
 import { Card, Button } from "@/shared/components";
 import { CONSOLE_LOG_CONFIG } from "@/shared/constants/config";
 
-// NestJS ConsoleLogger palette: log=green, warn=yellow, error=red,
-// debug=magenta. Hues follow the VS Code terminal, with lightness tuned for
-// the panel, which stays gray in both themes (so no dark: variants here).
 const GREEN = "text-[#23D18B]";
 const YELLOW = "text-[#E5E510]";
 const RED = "text-[#F87171]";
 const MAGENTA = "text-[#D9A9EC]";
 const MUTED = "text-[#9CA3AF]";
 
-// Keyed by the console method that emitted the line (see consoleLogBuffer).
 const LEVEL_COLORS = {
   log: GREEN,
   info: GREEN,
@@ -22,8 +18,6 @@ const LEVEL_COLORS = {
   debug: MAGENTA,
 };
 
-// The [Context] tag has one color whatever the level. Nest uses yellow, but that
-// reads as a warning here, so use a soft cyan (Nest's verbose hue, unused above).
 const CONTEXT_COLOR = "text-[#7FB4CA]";
 
 // "[12:34:56] " | symbols before the tag | "[CONTEXT]" | message
