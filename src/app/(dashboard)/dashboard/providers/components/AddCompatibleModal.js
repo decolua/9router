@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import PropTypes from "prop-types";
-import { Badge, Button, Input, Modal, Select } from "@/shared/components";
+import { Badge, Button, Input, Modal, Select, Toggle } from "@/shared/components";
 
 const VARIANT_CONFIG = {
   openai: {
@@ -39,7 +39,7 @@ function AddCompatibleModal({ variant, isOpen, onClose, onCreated }) {
   const initialFormData = () => ({
     name: "",
     prefix: "",
-    ...(config.hasApiType ? { apiType: "chat" } : {}),
+    ...(config.hasApiType ? { apiType: "chat", forceStream: false } : {}),
     baseUrl: config.defaultBaseUrl,
   });
 
@@ -71,7 +71,9 @@ function AddCompatibleModal({ variant, isOpen, onClose, onCreated }) {
         body: JSON.stringify({
           name: formData.name,
           prefix: formData.prefix,
-          ...(config.hasApiType ? { apiType: formData.apiType } : {}),
+          ...(config.hasApiType
+            ? { apiType: formData.apiType, forceStream: formData.forceStream === true }
+            : {}),
           baseUrl: formData.baseUrl,
           type: config.type,
         }),
@@ -165,6 +167,15 @@ function AddCompatibleModal({ variant, isOpen, onClose, onCreated }) {
           placeholder={config.defaultBaseUrl}
           hint={config.baseUrlHint}
         />
+        {config.hasApiType && (
+          <Toggle
+            checked={!!formData.forceStream}
+            onChange={(v) => setFormData((prev) => ({ ...prev, forceStream: v }))}
+            label="Force streaming upstream"
+            description="Always request streamed (SSE) responses from this upstream and buffer them back to JSON for non-streaming clients. Enable when non-streamed requests time out waiting for response headers."
+            size="sm"
+          />
+        )}
         <Input
           label="API Key (for Check)"
           type="password"

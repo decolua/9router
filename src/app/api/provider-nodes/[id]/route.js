@@ -6,7 +6,7 @@ export async function PUT(request, { params }) {
   try {
     const { id } = await params;
     const body = await request.json();
-    const { name, prefix, apiType, baseUrl } = body;
+    const { name, prefix, apiType, baseUrl, forceStream } = body;
     const node = await getProviderNodeById(id);
 
     if (!node) {
@@ -56,9 +56,13 @@ export async function PUT(request, { params }) {
 
     if (node.type === "openai-compatible") {
       updates.apiType = apiType;
+      if (typeof forceStream === "boolean") {
+        updates.forceStream = forceStream;
+      }
     }
 
     const updated = await updateProviderNode(id, updates);
+    const nextForceStream = typeof forceStream === "boolean" ? forceStream : updated.forceStream === true;
 
     const connections = await getProviderConnections({ provider: id });
     await Promise.all(connections.map((connection) => (
@@ -69,6 +73,7 @@ export async function PUT(request, { params }) {
           apiType: node.type === "openai-compatible" ? apiType : undefined,
           baseUrl: sanitizedBaseUrl,
           nodeName: updated.name,
+          forceStream: node.type === "openai-compatible" ? nextForceStream : undefined,
         }
       })
     )));
