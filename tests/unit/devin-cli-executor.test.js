@@ -130,6 +130,17 @@ async function runExecute(credentials = {}) {
   return { acc, child };
 }
 
+async function drain(response) {
+  const reader = response.body.getReader();
+  let acc = "";
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    acc += new TextDecoder().decode(value);
+  }
+  return acc;
+}
+
 describe("DevinCliExecutor ACP session/new", () => {
   it("sends session/new with mcpServers as an array", async () => {
     const { child } = await runExecute();
@@ -433,5 +444,45 @@ describe("DevinCliExecutor ACP session/new", () => {
     expect(fs.existsSync(scriptPath)).toBe(true);
     expect(fs.readFileSync(scriptPath, "utf8")).toContain("clientTools");
     expect(fs.readFileSync(scriptPath, "utf8")).toContain("DEVIN_MCP_TOOLS");
+  });
+
+  it("refuses to spawn when the requested workspace does not exist on this host", async () => {
+    // devin acp runs on the host running 9router. A remote caller's workspace
+    // (e.g. a local repo path) is absent there; the executor must fail loudly
+    // instead of silently falling back to os.tmpdir() and "working" on nothing.
+    const path = await import("node:path");
+    const child = makeFakeChild();
+    spawnMock.mockReturnValue(child);
+    spawnMock.mockClear(); // module-level mock: earlier tests in this file called it; count only this test
+    const missing = path.join(os.tmpdir(), `9router-devin-missing-${Date.now()}`);
+    const exec = new DevinCliExecutor();
+    const { response } = await exec.execute({
+      model: "swe-1.6-fast",
+      body: { cwd: missing, messages: [{ role: "user", content: "fix my repo" }] },
+      credentials: {},
+      log: { info() {}, debug() {} },
+    });
+    const acc = await drain(response);
+    expect(acc).toContain("foreign_workspace");
+    expect(acc).toContain(missing);
+    expect(spawnMock).not.toHaveBeenCalled();
+    expect(child.writes.length).toBe(0);
+  });
+
+  it("keeps the tmpdir fallback for relative cwd candidates", async () => {
+    const child = makeFakeChild();
+    spawnMock.mockImplementation((bin, args, opts) => {
+      child.opts = opts;
+      return child;
+    });
+    const exec = new DevinCliExecutor();
+    const { response } = await exec.execute({
+      model: "swe-1.6-fast",
+      body: { cwd: "some/relative/path", messages: [{ role: "user", content: "hi" }] },
+      credentials: {},
+      log: { info() {}, debug() {} },
+    });
+    await drain(response);
+    expect(child.opts.cwd).toBe(os.tmpdir());
   });
 });
