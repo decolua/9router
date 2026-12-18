@@ -77,6 +77,59 @@ export function filterToOpenAIFormat(body, opts = {}) {
     return true;
   });
 
+  // Consolidate leading system messages and fold mid-conversation system messages.
+  // Backends like DeepSeek, AMD Radeon, vLLM strictly require that system messages
+  // can ONLY appear at the very beginning (index 0). Mid-conversation system messages
+  // are folded into the neighbouring turn to prevent "System message must be at the beginning" errors.
+  if (body.messages.length > 1) {
+    const folded = [];
+    let hasSeenNonSystem = false;
+
+    for (const msg of body.messages) {
+      if (msg.role !== ROLE.SYSTEM) {
+        hasSeenNonSystem = true;
+        folded.push(msg);
+        continue;
+      }
+
+      const text = typeof msg.content === "string"
+        ? msg.content
+        : Array.isArray(msg.content)
+          ? msg.content.map(b => (typeof b === "string" ? b : b?.text || "")).join("\n")
+          : "";
+
+      if (!text.trim()) continue;
+
+      if (!hasSeenNonSystem) {
+        if (folded.length === 0) {
+          folded.push(msg);
+        } else {
+          const first = folded[0];
+          if (Array.isArray(first.content)) {
+            folded[0] = { ...first, content: [...first.content, { type: OPENAI_BLOCK.TEXT, text }] };
+          } else {
+            folded[0] = { ...first, content: `${typeof first.content === "string" ? first.content : ""}\n\n${text}`.trim() };
+          }
+        }
+      } else {
+        const prev = folded[folded.length - 1];
+        if (prev && prev.role === ROLE.USER) {
+          if (typeof prev.content === "string") {
+            folded[folded.length - 1] = { ...prev, content: `${prev.content}\n\n[System Instruction]\n${text}` };
+          } else if (Array.isArray(prev.content)) {
+            folded[folded.length - 1] = { ...prev, content: [...prev.content, { type: OPENAI_BLOCK.TEXT, text: `\n\n[System Instruction]\n${text}` }] };
+          }
+        } else {
+          folded.push({
+            role: ROLE.USER,
+            content: `[System Instruction]\n${text}`,
+          });
+        }
+      }
+    }
+    body.messages = folded;
+  }
+
   // Remove empty tools array (some providers like QWEN reject it)
   if (body.tools && Array.isArray(body.tools) && body.tools.length === 0) {
     delete body.tools;

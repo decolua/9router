@@ -403,7 +403,239 @@ function dropAdaptiveReasoningEffort(body) {
   if (body?.reasoning_effort === "auto") delete body.reasoning_effort;
 }
 
+function createReplayedStream(bufferedLines, remainingBuffer, reader) {
+  const encoder = new TextEncoder();
+  let replayed = false;
+
+  return new ReadableStream({
+    async pull(controller) {
+      if (!replayed) {
+        replayed = true;
+        let prefix = bufferedLines.join("\n");
+        if (prefix && remainingBuffer) {
+          prefix += "\n" + remainingBuffer;
+        } else if (remainingBuffer) {
+          prefix = remainingBuffer;
+        } else if (prefix) {
+          prefix += "\n";
+        }
+        if (prefix) {
+          controller.enqueue(encoder.encode(prefix));
+        }
+      }
+
+      try {
+        const { value, done } = await reader.read();
+        if (done) {
+          controller.close();
+        } else {
+          controller.enqueue(value);
+        }
+      } catch (err) {
+        controller.error(err);
+      }
+    },
+    async cancel(reason) {
+      try {
+        await reader.cancel(reason);
+      } catch { /* ignore */ }
+    }
+  });
+}
+
+export async function inspectAndWrapResponsesResponse(originalResponse, model, signal = null, timeoutMs = 60000) {
+  const reader = originalResponse.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  const bufferedLines = [];
+  let bufferedOutputText = "";
+  let detectedError = null;
+  let isTimeout = false;
+
+  let timeoutTimer = null;
+  const timeoutPromise = new Promise((_, reject) => {
+    if (timeoutMs > 0 && timeoutMs < Infinity) {
+      timeoutTimer = setTimeout(() => {
+        isTimeout = true;
+        reject(new Error(`Model ${model} timed out waiting for response (>60s)`));
+      }, timeoutMs);
+    }
+  });
+
+  try {
+    while (true) {
+      const readPromise = reader.read();
+      const abortPromise = signal
+        ? new Promise((_, reject) => {
+            if (signal.aborted) reject(signal.reason || new Error("Aborted"));
+            else signal.addEventListener("abort", () => reject(signal.reason || new Error("Aborted")), { once: true });
+          })
+        : null;
+
+      const raceTargets = [readPromise, timeoutPromise];
+      if (abortPromise) raceTargets.push(abortPromise);
+
+      const { value, done } = await Promise.race(raceTargets);
+      if (done) {
+        const trimmed = buffer.trim();
+        if (trimmed) bufferedLines.push(trimmed);
+        break;
+      }
+
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop() || "";
+
+      let stopLoop = false;
+      let currentEvent = "";
+
+      for (let lineIdx = 0; lineIdx < lines.length; lineIdx++) {
+        const line = lines[lineIdx];
+        const trimmed = line.trim();
+        if (!trimmed) {
+          bufferedLines.push(line);
+          continue;
+        }
+
+        if (trimmed.startsWith("event:")) {
+          currentEvent = trimmed.slice(6).trim();
+          bufferedLines.push(line);
+          continue;
+        }
+
+        if (trimmed.startsWith("data:")) {
+          const jsonStr = trimmed.slice(5).trim();
+          if (!jsonStr || jsonStr === "[DONE]") {
+            bufferedLines.push(line);
+            stopLoop = true;
+            break;
+          }
+
+          let data;
+          try {
+            data = JSON.parse(jsonStr);
+          } catch {
+            bufferedLines.push(line);
+            continue;
+          }
+
+          if (currentEvent === "response.failed" || currentEvent === "error" || data?.type === "response.failed" || data?.type === "error") {
+            detectedError = data?.response?.error || data?.error || { message: "The model failed to generate a response." };
+            stopLoop = true;
+            break;
+          }
+
+          bufferedLines.push(line);
+
+          // Check if output text delta is a hallucinated raw tool call string
+          const isOutputTextDelta = currentEvent === "response.output_text.delta" || data?.type === "response.output_text.delta";
+          if (isOutputTextDelta && typeof data?.delta === "string") {
+            bufferedOutputText += data.delta;
+            const stripped = bufferedOutputText.trim();
+            if (
+              stripped.startsWith('{"ol_calls') ||
+              stripped.startsWith('{"tool_calls') ||
+              stripped.startsWith('{"name"') ||
+              stripped.startsWith('<tool_call>')
+            ) {
+              detectedError = {
+                message: `Model ${model} emitted hallucinated tool call as plain text (${stripped.slice(0, 40)})`,
+                code: 503,
+                type: "server_error",
+              };
+              stopLoop = true;
+              break;
+            }
+            // If delta starts with suspicious prefix but too short to be sure, wait for more chunks
+            if ((stripped.startsWith('{"') || stripped.startsWith('<tool')) && stripped.length < 20) {
+              continue;
+            }
+          }
+
+          const isItemAdded = currentEvent === "response.output_item.added" || data?.type === "response.output_item.added";
+          const isContentPartAdded = currentEvent === "response.content_part.added" || data?.type === "response.content_part.added";
+
+          // Message/content containers haven't emitted actual text or tool call yet - wait for delta
+          if (isItemAdded && data?.item?.type === "message") {
+            continue;
+          }
+          if (isContentPartAdded) {
+            continue;
+          }
+
+          // Content delta / reasoning delta / item added (function_call): model has started generating!
+          if (
+            currentEvent === "response.output_text.delta" ||
+            currentEvent === "response.reasoning_summary_text.delta" ||
+            currentEvent === "response.function_call_arguments.delta" ||
+            (isItemAdded && data?.item?.type !== "message") ||
+            data?.type === "response.output_text.delta" ||
+            data?.type === "response.reasoning_summary_text.delta" ||
+            data?.type === "response.function_call_arguments.delta"
+          ) {
+            for (let j = lineIdx + 1; j < lines.length; j++) {
+              bufferedLines.push(lines[j]);
+            }
+            stopLoop = true;
+            break;
+          }
+        } else {
+          bufferedLines.push(line);
+        }
+      }
+
+      if (stopLoop) break;
+    }
+  } catch (err) {
+    if (isTimeout) {
+      detectedError = {
+        message: `Model ${model} timed out waiting for response (>60s)`,
+        code: 504,
+        type: "timeout_error",
+      };
+    } else {
+      try { reader.releaseLock(); } catch { /* ignore */ }
+      return originalResponse;
+    }
+  } finally {
+    if (timeoutTimer) clearTimeout(timeoutTimer);
+  }
+
+  if (detectedError) {
+    try { await reader.cancel(); } catch { /* ignore */ }
+    const message = detectedError.message || JSON.stringify(detectedError);
+    const statusCode = detectedError.code === 504 ? 504 : 503;
+    const type = detectedError.type || "server_error";
+
+    return new Response(
+      JSON.stringify({
+        error: {
+          message: `[OpenCode error: ${message}]`,
+          type,
+          code: statusCode,
+        },
+      }),
+      {
+        status: statusCode,
+        statusText: statusCode === 504 ? "Gateway Timeout" : "Service Unavailable",
+        headers: {
+          "Content-Type": "application/json",
+          "Access-Control-Allow-Origin": "*",
+        },
+      }
+    );
+  }
+
+  const combinedStream = createReplayedStream(bufferedLines, buffer, reader);
+  return new Response(combinedStream, {
+    status: originalResponse.status,
+    statusText: originalResponse.statusText,
+    headers: originalResponse.headers,
+  });
+}
+
 export class OpenCodeExecutor extends BaseExecutor {
+
   constructor() {
     super("opencode", PROVIDERS.opencode);
   }
@@ -465,6 +697,14 @@ export class OpenCodeExecutor extends BaseExecutor {
   // URL through when one is). Fail-open: without wreq-js the request still goes
   // out on native fetch instead of erroring here.
   async execute(args) {
+    const wrapResponses = async (result) => {
+      if (!result?.response?.ok || !result.response.body) return result;
+      const model = args.model || args.body?.model;
+      if (isResponsesModel(model)) {
+        result.response = await inspectAndWrapResponsesResponse(result.response, model, args.signal);
+      }
+      return result;
+    };
     const credentials = this.prepareRequestCredentials(args);
     const directFetch = (url, options, proxyUrl) => opencodeTlsFetch(url, {
       method: options.method,
@@ -489,12 +729,12 @@ export class OpenCodeExecutor extends BaseExecutor {
         if (forgetOpencodeSession(credentials[SESSION_FIELD])) {
           args.log?.debug?.("SESSION", `OpenCode ${result.response.status}: dropped cached session, next request re-mints`);
         }
-        return result;
+        return await wrapResponses(result);
       }
       // A disconnected client should not keep the retry loop (and the free lane)
       // busy for another ~20 s.
       if (rejection !== "overload" || attempt >= OPENCODE_OVERLOAD_ATTEMPTS || args.signal?.aborted) {
-        return result;
+        return await wrapResponses(result);
       }
       // Release the discarded 429 instead of leaving its stream half-read.
       result.response.body?.cancel?.().catch?.(() => {});

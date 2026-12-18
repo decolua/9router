@@ -148,6 +148,20 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
     // AWS static keys are a pair: a secret alone saves a connection that can never sign.
     if (usesAwsCredentialForm) return !!formData.apiKey && !!psd?.accessKeyId;
     return !!formData.apiKey;
+
+  };
+
+  // Compatible providers validate inference against the typed Default Model.
+  // Without it the server falls back to the node's stored defaultModel (or a
+  // generic fallback), which gateways like JustDoWork reject — the dialog must
+  // forward what the user typed so the pre-save Check tests the real model.
+  const buildValidateBody = () => {
+    const body = { provider, apiKey: formData.apiKey, providerSpecificData: buildProviderSpecificData() };
+    if (isCompatible && typeof formData.defaultModel === "string" && formData.defaultModel.trim()) {
+      body.defaultModel = formData.defaultModel.trim();
+    }
+    return body;
+
   };
 
   const handleValidate = async () => {
@@ -156,7 +170,7 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
       const res = await fetch("/api/providers/validate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ provider, apiKey: formData.apiKey, providerSpecificData: buildProviderSpecificData() }),
+        body: JSON.stringify(buildValidateBody()),
       });
       const data = await res.json();
       setValidationResult(data.valid ? "success" : "failed");
@@ -185,7 +199,7 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
         const res = await fetch("/api/providers/validate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ provider, apiKey: formData.apiKey, providerSpecificData: buildProviderSpecificData() }),
+          body: JSON.stringify(buildValidateBody()),
         });
         const data = await res.json();
         isValid = !!data.valid;

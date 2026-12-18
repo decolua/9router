@@ -79,6 +79,7 @@ export default function CompatibleModelsSection({ providerStorageAlias, provider
   const [newModel, setNewModel] = useState("");
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [importNotice, setImportNotice] = useState("");
   const [testingModelId, setTestingModelId] = useState(null);
   const [modelTestResults, setModelTestResults] = useState({});
 
@@ -134,16 +135,19 @@ export default function CompatibleModelsSection({ providerStorageAlias, provider
     if (!activeConnection) return;
 
     setImporting(true);
+    setImportNotice("");
     try {
       const res = await fetch(`/api/providers/${activeConnection.id}/models`);
       const data = await res.json();
       if (!res.ok) {
-        alert(data.error || "Failed to import models");
+        // Discovery is optional — never claim the key is bad here. Keep the
+        // manual entry path usable and tell the user to use Test Connection.
+        setImportNotice(data.error || "Model discovery is unavailable for this provider. Add model IDs manually above.");
         return;
       }
       const models = data.models || [];
       if (models.length === 0) {
-        alert("No models returned from /models.");
+        setImportNotice("This provider returned an empty model list. Add model IDs manually above.");
         return;
       }
       let importedCount = 0;
@@ -154,11 +158,12 @@ export default function CompatibleModelsSection({ providerStorageAlias, provider
         await onAddCustomModel(modelId);
         importedCount += 1;
       }
-      if (importedCount === 0) {
-        alert("No new models were added.");
-      }
+      setImportNotice(importedCount === 0
+        ? "No new models were added — all discovered models already exist."
+        : `Imported ${importedCount} model${importedCount === 1 ? "" : "s"}.`);
     } catch (error) {
       console.log("Error importing models:", error);
+      setImportNotice(`Model discovery request failed: ${error.message}. Add model IDs manually above.`);
     } finally {
       setImporting(false);
     }
@@ -197,6 +202,10 @@ export default function CompatibleModelsSection({ providerStorageAlias, provider
         <p className="text-xs text-text-muted">
           Add a connection to enable importing models.
         </p>
+      )}
+
+      {importNotice && (
+        <p className="text-xs text-text-muted">{importNotice}</p>
       )}
 
       {allModels.length > 0 && (

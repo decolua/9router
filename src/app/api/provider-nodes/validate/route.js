@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { assertPublicUrl } from "@/shared/utils/ssrfGuard.js";
 import { isLocalRequest } from "@/dashboardGuard";
+import { resolveAnthropicCompatMessagesUrl, resolveAnthropicCompatModelsUrl } from "open-sse/providers/shared.js";
 
 // Fetch with timeout wrapper
 const fetchWithTimeout = (url, options, timeout = 10000) => {
@@ -49,6 +50,16 @@ const getChatErrorMessage = (status) => {
   if (status === 404) return "Chat endpoint not found";
   if (status >= 500) return "Server error - try again later";
   return `Chat request failed (${status})`;
+};
+
+// Get status-specific error message for the Anthropic /messages endpoint
+const getMessagesErrorMessage = (status, url) => {
+  if (status === 401 || status === 403) return "API key unauthorized";
+  if (status === 400) return "Invalid model or bad request";
+  if (status === 404) return `Messages endpoint not found at ${url} - check the Base URL`;
+  if (status === 429) return "Rate limited (429) - auth succeeded but capacity is exhausted";
+  if (status >= 500) return "Server error - try again later";
+  return `Messages request failed (${status})`;
 };
 
 // POST /api/provider-nodes/validate - Validate API key against base URL
@@ -105,14 +116,39 @@ export async function POST(request) {
       });
     }
 
-    // Anthropic Compatible Validation
+    // Anthropic Compatible Validation.
+    // The Anthropic contract is POST <base>/messages — GET /models is not part of
+    // it and many gateways don't serve it. So when a Model ID is supplied we test
+    // inference directly and only fall back to discovery when it isn't.
     if (type === "anthropic-compatible") {
-      let normalizedBase = baseUrl.trim().replace(/\/$/, "");
-      if (normalizedBase.endsWith("/messages")) {
-        normalizedBase = normalizedBase.slice(0, -9);
+      const messagesUrl = resolveAnthropicCompatMessagesUrl(baseUrl);
+      const modelsUrl = resolveAnthropicCompatModelsUrl(baseUrl);
+
+      if (modelId) {
+        const msgRes = await fetchWithTimeout(messagesUrl, {
+          method: "POST",
+          headers: {
+            "x-api-key": apiKey,
+            "anthropic-version": "2023-06-01",
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${apiKey}`
+          },
+          body: JSON.stringify({
+            model: modelId,
+            max_tokens: 1,
+            messages: [{ role: "user", content: "ping" }]
+          })
+        });
+        if (msgRes.ok) {
+          return NextResponse.json({ valid: true, method: "messages" });
+        }
+        return NextResponse.json({
+          valid: false,
+          error: getMessagesErrorMessage(msgRes.status, messagesUrl),
+          method: "messages"
+        });
       }
 
-      const modelsUrl = `${normalizedBase}/models`;
       const res = await fetchWithTimeout(modelsUrl, {
         method: "GET",
         headers: {
@@ -122,40 +158,14 @@ export async function POST(request) {
         }
       });
 
-      if (res.ok) return NextResponse.json({ valid: true });
+      if (res.ok) return NextResponse.json({ valid: true, method: "models" });
 
-      // Auth errors - no point trying chat fallback
-      if (res.status === 401 || res.status === 403) {
-        return NextResponse.json({ valid: false, error: "API key unauthorized" });
-      }
-
-      // Fallback: try chat/completions if modelId provided
-      if (modelId) {
-        const chatRes = await fetchWithTimeout(`${normalizedBase}/chat/completions`, {
-          method: "POST",
-          headers: {
-            "Authorization": `Bearer ${apiKey}`,
-            "Content-Type": "application/json",
-            "x-api-key": apiKey,
-            "anthropic-version": "2023-06-01"
-          },
-          body: JSON.stringify({
-            model: modelId,
-            messages: [{ role: "user", content: "ping" }],
-            max_tokens: 1
-          })
-        });
-        if (chatRes.ok) {
-          return NextResponse.json({ valid: true, method: "chat" });
-        }
-        return NextResponse.json({
-          valid: false,
-          error: getChatErrorMessage(chatRes.status),
-          method: "chat"
-        });
-      }
-
-      return NextResponse.json({ valid: false, error: getModelsErrorMessage(res.status) });
+      // Discovery failed and we have no Model ID to test inference with — report
+      // that instead of asserting the key is bad (many gateways gate /models).
+      return NextResponse.json({
+        valid: false,
+        error: `${getModelsErrorMessage(res.status)} — enter a Model ID to validate via ${messagesUrl} instead`
+      });
     }
 
     // OpenAI Compatible Validation (Default)

@@ -281,9 +281,23 @@ export function normalizeClaudePassthrough(body, model = "", provider = null) {
   const keepSystemRole = provider === "claude" && shouldUseMidConversationSystem(body, model);
   if (!body || typeof body !== "object") return body;
 
+  // Foreign OpenAI reasoning parameter leak prevention
+  delete body.reasoning_effort;
+
   // 1. Downgrade adaptive thinking for models that don't support it
   if (body.thinking?.type === "adaptive" && isAdaptiveThinkingUnsupported(model)) {
     body.thinking = { type: "enabled", budget_tokens: 10000 };
+  }
+
+  // Anthropic 400: max_tokens must be greater than thinking.budget_tokens
+  if (body.thinking?.type === "enabled" && typeof body.thinking.budget_tokens === "number" && typeof body.max_tokens === "number") {
+    if (body.thinking.budget_tokens >= body.max_tokens) {
+      if (body.max_tokens > 2048) {
+        body.thinking.budget_tokens = Math.max(1024, body.max_tokens - 1024);
+      } else {
+        body.max_tokens = body.thinking.budget_tokens + 1024;
+      }
+    }
   }
 
   // 2. Strip effort param for models that don't support it (keep other output_config fields)

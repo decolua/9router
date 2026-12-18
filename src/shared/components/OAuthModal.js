@@ -295,6 +295,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
         "kilocode",
         "codebuddy-cn",
         "codebuddy-intl",
+        "workbuddy",
         "qoder",
         "qoder-cn",
         "grok-cli",
@@ -635,6 +636,10 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
     // Handler for callback data - only process once
     const handleCallback = async (data) => {
       if (callbackProcessedRef.current) return; // Already processed
+      // 9router-extra: a callback belongs to the current flow only when its OAuth state
+      // matches the flow's own state; a stale popup/broadcast/storage payload from an
+      // older attempt must never complete this request.
+      if (authData?.state && data?.state && data.state !== authData.state) return;
 
       const { code, token, state, error: callbackError, errorDescription } = data;
 
@@ -847,6 +852,9 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
   // proxy is stopped at most once across effect-close, button-close, and
   // Escape/backdrop-close — all funnel through here or the close effect).
   const handleClose = useCallback(() => {
+    // 9router-extra: closing the modal also stops a device-code poll still waiting.
+    pollingAbortRef.current = true;
+    setPolling(false);
     stopOwnedProxy();
     onCloseRef.current();
   }, [stopOwnedProxy]);

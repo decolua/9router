@@ -1,13 +1,15 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { restrictToVerticalAxis, restrictToParentElement } from "@dnd-kit/modifiers";
-import { Card, Button, Modal, Input, CardSkeleton, ModelSelectModal, ConfirmModal, CapacityBadges, Select, Toggle, Badge, SmartPolicyModal } from "@/shared/components";
+import { Card, Button, Modal, Input, CardSkeleton, ModelSelectModal, ConfirmModal, CapacityBadges, Select, Toggle, Badge, SmartPolicyModal, ComboPresetsModal, ComboShareModal } from "@/shared/components";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import { useModelCaps } from "@/shared/hooks/useModelCaps";
+import { sortComboModels } from "@/shared/utils/modelPriority";
+import { collapseProviderFailures } from "@/shared/utils/comboProbe";
 import { aggregateComboCapabilities } from "open-sse/providers/capabilities.js";
 import { resolveProviderId, AI_PROVIDERS } from "@/shared/constants/providers";
 import { translate } from "@/i18n/runtime";
@@ -81,6 +83,10 @@ export default function CombosPage() {
   const [selectedIds, setSelectedIds] = useState([]);
   const [bulkBusy, setBulkBusy] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [showPresetsModal, setShowPresetsModal] = useState(false);
+  const [presetModalContext, setPresetModalContext] = useState(null);
+  const [shareModalContext, setShareModalContext] = useState(null); // { name, models }
+  const [prefilledCreate, setPrefilledCreate] = useState(null);
   const { copied, copy } = useCopyToClipboard();
 
   useEffect(() => {
@@ -440,7 +446,15 @@ export default function CombosPage() {
               </button>
             )}
           </div>
-          <Button icon="add" onClick={() => setShowCreateModal(true)} className="w-full sm:w-64 whitespace-nowrap">
+          <Button
+            variant="secondary"
+            icon="bookmarks"
+            onClick={() => { setPresetModalContext(null); setShowPresetsModal(true); }}
+            className="w-full sm:w-auto whitespace-nowrap"
+          >
+            Presets
+          </Button>
+          <Button icon="add" onClick={() => { setPrefilledCreate(null); setShowCreateModal(true); }} className="w-full sm:w-auto whitespace-nowrap">
             Create Combo
           </Button>
           <div className="hidden">
@@ -577,8 +591,10 @@ export default function CombosPage() {
                   activeProviders={activeProviders}
                   copied={copied}
                   onCopy={copy}
+                  onShare={() => setShareModalContext({ name: combo.name, models: combo.models })}
                   onEdit={() => setEditingCombo(combo)}
                   onDelete={() => handleDelete(combo.id)}
+                  onSaveAsPreset={() => { setPresetModalContext({ models: combo.models, name: combo.name }); setShowPresetsModal(true); }}
                   strategy={comboStrategies[combo.name] || {}}
                   onSetStrategy={(patch) => handleSetComboStrategy(combo.name, patch)}
                   selected={selectedIds.includes(combo.id)}
@@ -603,7 +619,9 @@ export default function CombosPage() {
         <ComboFormModal
           key="create"
           isOpen={showCreateModal}
-          onClose={() => setShowCreateModal(false)}
+          initialModels={prefilledCreate?.models || []}
+          combo={prefilledCreate?.name ? { name: prefilledCreate.name, models: prefilledCreate.models } : null}
+          onClose={() => { setShowCreateModal(false); setPrefilledCreate(null); }}
           onSave={handleCreate}
           activeProviders={activeProviders}
         />
@@ -616,6 +634,32 @@ export default function CombosPage() {
           combo={editingCombo}
           onClose={() => setEditingCombo(null)}
           onSave={(data) => handleUpdate(editingCombo.id, data)}
+          activeProviders={activeProviders}
+        />
+      )}
+
+      {/* Presets Modal */}
+      {showPresetsModal && (
+        <ComboPresetsModal
+          isOpen={showPresetsModal}
+          onClose={() => { setShowPresetsModal(false); setPresetModalContext(null); }}
+          currentModels={presetModalContext?.models || null}
+          defaultName={presetModalContext?.name || ""}
+          onApply={(models) => {
+            setPrefilledCreate({ models, name: "" });
+            setShowCreateModal(true);
+          }}
+        />
+      )}
+
+      {/* Share Modal */}
+      {shareModalContext && (
+        <ComboShareModal
+          isOpen={!!shareModalContext}
+          onClose={() => setShareModalContext(null)}
+          name={shareModalContext.name}
+          models={shareModalContext.models}
+          health={shareModalContext.health || {}}
           activeProviders={activeProviders}
         />
       )}
@@ -666,7 +710,7 @@ function getRouterModelStatus(routerModel, activeProviders) {
   return { ready: false, label: "Not configured", providerId };
 }
 
-function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], copied, onCopy, onEdit, onDelete, strategy = {}, onSetStrategy, selected = false, onToggleSelect }) {
+function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], copied, onCopy, onShare, onEdit, onDelete, onSaveAsPreset, strategy = {}, onSetStrategy, selected = false, onToggleSelect }) {
   const [showJudgeSelect, setShowJudgeSelect] = useState(false);
   const [showRouterSelect, setShowRouterSelect] = useState(false);
   const [showPolicyModal, setShowPolicyModal] = useState(false);
@@ -812,7 +856,7 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
             />
           </div>
 
-          <div className="grid grid-cols-3 gap-1 sm:flex">
+          <div className="grid grid-cols-5 gap-1 sm:flex">
             <button
               onClick={(e) => { e.stopPropagation(); onCopy(combo.name, `combo-${combo.id}`); }}
               className="flex flex-col items-center rounded px-2 py-1 text-text-muted transition-colors hover:bg-black/5 hover:text-primary dark:hover:bg-white/5"
@@ -822,6 +866,22 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
                 {copied === `combo-${combo.id}` ? "check" : "content_copy"}
               </span>
               <span className="text-[10px] leading-tight">Copy</span>
+            </button>
+            <button
+              onClick={(e) => { e.stopPropagation(); onShare(); }}
+              className="flex flex-col items-center rounded px-2 py-1 text-text-muted transition-colors hover:bg-black/5 hover:text-primary dark:hover:bg-white/5"
+              title="Share / export models for Discord/Telegram"
+            >
+              <span className="material-symbols-outlined text-[18px]">share</span>
+              <span className="text-[10px] leading-tight">Share</span>
+            </button>
+            <button
+              onClick={onSaveAsPreset}
+              className="flex flex-col items-center rounded px-2 py-1 text-text-muted transition-colors hover:bg-black/5 hover:text-primary dark:hover:bg-white/5"
+              title="Save as Preset"
+            >
+              <span className="material-symbols-outlined text-[18px]">bookmark_add</span>
+              <span className="text-[10px] leading-tight">Preset</span>
             </button>
             <button
               onClick={onEdit}
@@ -935,11 +995,19 @@ function CapacityAdapterCap({ cap, entry, onChange, activeProviders, getCaps }) 
     patch({ models: next.length === 0 ? [DEFAULT_FALLBACK_MODEL] : next });
   };
 
-  const handleMove = (index, delta) => {
-    const target = index + delta;
-    if (target < 0 || target >= models.length) return;
+  const handleMove = (index, delta, e) => {
+    if (delta < 0 && index === 0) return;
+    if (delta > 0 && index === models.length - 1) return;
     const next = [...models];
-    [next[index], next[target]] = [next[target], next[index]];
+    if (e?.shiftKey) {
+      const [item] = next.splice(index, 1);
+      if (delta < 0) next.unshift(item);
+      else next.push(item);
+    } else {
+      const target = index + delta;
+      if (target < 0 || target >= next.length) return;
+      [next[index], next[target]] = [next[target], next[index]];
+    }
     patch({ models: next });
   };
 
@@ -1025,27 +1093,27 @@ function CapacityAdapterCap({ cap, entry, onChange, activeProviders, getCaps }) 
                     <div className="inline-flex items-center gap-1">
                       <button
                         type="button"
-                        onClick={() => handleMove(index, -1)}
+                        onClick={(e) => handleMove(index, -1, e)}
                         disabled={!enabled || index === 0}
                         className={`p-1 rounded transition-colors ${
                           !enabled || index === 0
                             ? "text-text-muted/20 cursor-not-allowed"
                             : "text-text-muted hover:text-primary hover:bg-black/5 dark:hover:bg-white/5"
                         }`}
-                        title="Move up"
+                        title="Move up (Shift+Click to top)"
                       >
                         <span className="material-symbols-outlined text-[16px] leading-none">arrow_upward</span>
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleMove(index, 1)}
+                        onClick={(e) => handleMove(index, 1, e)}
                         disabled={!enabled || index === models.length - 1}
                         className={`p-1 rounded transition-colors ${
                           !enabled || index === models.length - 1
                             ? "text-text-muted/20 cursor-not-allowed"
                             : "text-text-muted hover:text-primary hover:bg-black/5 dark:hover:bg-white/5"
                         }`}
-                        title="Move down"
+                        title="Move down (Shift+Click to bottom)"
                       >
                         <span className="material-symbols-outlined text-[16px] leading-none">arrow_downward</span>
                       </button>
@@ -1090,7 +1158,7 @@ function CapacityAdapterCap({ cap, entry, onChange, activeProviders, getCaps }) 
   );
 }
 
-function ModelItem({ id, index, model, isFirst, isLast, onEdit, onMoveUp, onMoveDown, onRemove }) {
+function ModelItem({ id, index, model, enabled = true, health, testing, isFirst, isLast, onEdit, onToggle, onTest, onMoveUp, onMoveDown, onRemove }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useSortable({ id });
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -1100,11 +1168,19 @@ function ModelItem({ id, index, model, isFirst, isLast, onEdit, onMoveUp, onMove
   };
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(model);
+  // Reordering keeps this row's identity but swaps in a different model, so the
+  // buffer has to follow the prop; a stale one would commit the previous model's
+  // name into this position and duplicate it.
+  useEffect(() => {
+    setDraft(model);
+  }, [model]);
   const commit = () => {
     const trimmed = draft.trim();
-    if (trimmed && trimmed !== model) onEdit(trimmed);
-    else setDraft(model);
-    setEditing(false);
+    if (trimmed && trimmed !== model && onEdit(trimmed) !== false) setEditing(false);
+    else {
+      setDraft(model);
+      setEditing(false);
+    }
   };
 
   const handleKeyDown = (e) => {
@@ -1116,8 +1192,18 @@ function ModelItem({ id, index, model, isFirst, isLast, onEdit, onMoveUp, onMove
     <div
       ref={setNodeRef}
       style={style}
-      className={`group flex min-w-0 items-center gap-1.5 rounded-md px-2 py-1 bg-black/[0.02] hover:bg-black/[0.04] dark:bg-white/[0.02] dark:hover:bg-white/[0.04] transition-colors ${isDragging ? "shadow-md ring-1 ring-primary/30" : ""}`}
+      className={`group flex min-w-0 items-center gap-1.5 rounded-md px-2 py-1 bg-black/[0.02] hover:bg-black/[0.04] dark:bg-white/[0.02] dark:hover:bg-white/[0.04] transition-colors ${enabled ? "" : "opacity-60"} ${isDragging ? "shadow-md ring-1 ring-primary/30" : ""}`}
     >
+      {/* Per-combo ON/OFF. Excluded from routing; never removed from the list. */}
+      <label className="flex shrink-0 cursor-pointer items-center" title={enabled ? "Enabled in this combo — click to switch OFF" : "Disabled in this combo — click to switch ON"}>
+        <input
+          type="checkbox"
+          checked={enabled}
+          onChange={() => onToggle(!enabled)}
+          className="h-3.5 w-3.5 rounded border-gray-300 text-primary focus:ring-primary"
+        />
+      </label>
+
       {/* Drag handle */}
       <button
         {...attributes}
@@ -1133,8 +1219,23 @@ function ModelItem({ id, index, model, isFirst, isLast, onEdit, onMoveUp, onMove
         </svg>
       </button>
 
+      {/* Per-model test: a tiny streamed probe cut at the first token, so it costs
+          one prompt and at most one generated token. */}
+      <button
+        onClick={onTest}
+        disabled={testing}
+        type="button"
+        className={`p-0.5 rounded shrink-0 ${testing ? "text-text-muted/30 cursor-wait" : "text-text-muted hover:text-primary hover:bg-black/5 dark:hover:bg-white/5"}`}
+        title="Test this model: OK + latency, or the provider's own message"
+      >
+        <span className={`material-symbols-outlined text-[14px] ${testing ? "animate-pulse" : ""}`}>network_ping</span>
+      </button>
+
       {/* Index badge */}
       <span className="text-[10px] font-medium text-text-muted w-3 text-center shrink-0">{index + 1}</span>
+      {!enabled && (
+        <span className="shrink-0 rounded bg-black/10 px-1 py-0.5 text-[9px] font-semibold text-text-muted dark:bg-white/10">OFF</span>
+      )}
 
       {/* Inline editable model value */}
       {editing ? (
@@ -1156,21 +1257,45 @@ function ModelItem({ id, index, model, isFirst, isLast, onEdit, onMoveUp, onMove
         </div>
       )}
 
+      {/* Verdict for the last test: OK with latency, or the provider's own words */}
+      {testing ? (
+        <span className="shrink-0 text-[10px] text-text-muted">testing…</span>
+      ) : health?.state === "alive" ? (
+        <span className="shrink-0 text-[10px] font-medium tabular-nums text-green-600"
+          title={health.latencyMs ? `First token in ${health.latencyMs} ms` : "Responsive"}>
+          OK{health.latencyMs ? ` ${health.latencyMs}ms` : ""}
+        </span>
+      ) : (health?.state === "error" || health?.state === "dead") && (health?.label || health?.reason) ? (
+        <span
+          className={`flex max-w-[45%] shrink-0 items-center gap-1 text-[10px] ${health.state === "dead" ? "text-red-500" : "text-amber-600"}`}
+          title={`${model}\n${health.label ? `${health.label}\n` : ""}${health.reason || ""}`}
+        >
+          {/* A cause shared by every model behind one provider is not this
+              model's fault, so it reads as a provider badge, not a red row. */}
+          {health.providerWide ? (
+            <span className="shrink-0 rounded bg-amber-500/15 px-1 py-px font-medium uppercase tracking-wide">
+              provider
+            </span>
+          ) : null}
+          <span className="truncate">{health.label || health.reason}</span>
+        </span>
+      ) : null}
+
       {/* Priority arrows */}
       <div className="flex shrink-0 items-center gap-0.5">
         <button
-          onClick={onMoveUp}
+          onClick={(e) => onMoveUp(e)}
           disabled={isFirst}
           className={`p-0.5 rounded ${isFirst ? "text-text-muted/20 cursor-not-allowed" : "text-text-muted hover:text-primary hover:bg-black/5 dark:hover:bg-white/5"}`}
-          title="Move up"
+          title="Move up (Shift+Click to top)"
         >
           <span className="material-symbols-outlined text-[12px]">arrow_upward</span>
         </button>
         <button
-          onClick={onMoveDown}
+          onClick={(e) => onMoveDown(e)}
           disabled={isLast}
           className={`p-0.5 rounded ${isLast ? "text-text-muted/20 cursor-not-allowed" : "text-text-muted hover:text-primary hover:bg-black/5 dark:hover:bg-white/5"}`}
-          title="Move down"
+          title="Move down (Shift+Click to bottom)"
         >
           <span className="material-symbols-outlined text-[12px]">arrow_downward</span>
         </button>
@@ -1192,10 +1317,20 @@ function ComboFormModal({ isOpen, combo, onClose, onSave, activeProviders, kindF
   // Initialize state with combo values - key prop on parent handles reset on remount
   const [name, setName] = useState(combo?.name || "");
   const [models, setModels] = useState(combo?.models || []);
+  const [disabledModels, setDisabledModels] = useState(() => new Set(Array.isArray(combo?.disabledModels) ? combo.disabledModels : []));
+  const [modelQuery, setModelQuery] = useState("");
+  const [providerFilter, setProviderFilter] = useState(() => new Set());
+  const [statusFilter, setStatusFilter] = useState("all");
   const [showModelSelect, setShowModelSelect] = useState(false);
   const [saving, setSaving] = useState(false);
   const [nameError, setNameError] = useState("");
   const [modelAliases, setModelAliases] = useState({});
+  const [health, setHealth] = useState({}); // model -> { state, reason, latencyMs }
+  const [testingRows, setTestingRows] = useState(() => new Set()); // models whose own probe is in flight
+  const [progress, setProgress] = useState(null); // { done, total } while Test all runs
+  const [showShareModal, setShowShareModal] = useState(false);
+  const [sortNote, setSortNote] = useState(null); // summary of the last Sort
+  const runningProbe = useRef(false);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -1204,6 +1339,39 @@ function ComboFormModal({ isOpen, combo, onClose, onSave, activeProviders, kindF
 
   // Use stable index-based IDs so duplicates and similar names are handled correctly
   const modelItems = models.map((model, i) => ({ uid: `item-${i}`, model }));
+
+  // ON/OFF is an overlay over the configured order: a disabled member keeps its
+  // row and position, but is filtered out of every routing path. The filters
+  // below are view-only; they never change what Save publishes.
+  const providerOf = (model) => String(model).split("/")[0] || "";
+  const providers = Array.from(new Set(models.map(providerOf))).sort();
+  const enabledModels = models.filter((m) => !disabledModels.has(m));
+  const disabledCount = models.length - enabledModels.length;
+  const filtering = modelQuery.trim() !== "" || providerFilter.size > 0 || statusFilter !== "all";
+  const visibleItems = modelItems.filter(({ model }) => {
+    const q = modelQuery.trim().toLowerCase();
+    if (q && !String(model).toLowerCase().includes(q)) return false;
+    if (providerFilter.size > 0 && !providerFilter.has(providerOf(model))) return false;
+    if (statusFilter === "on" && disabledModels.has(model)) return false;
+    if (statusFilter === "off" && !disabledModels.has(model)) return false;
+    return true;
+  });
+
+  const setEnabled = (targets, on) => {
+    setDisabledModels((prev) => {
+      const next = new Set(prev);
+      for (const model of targets) {
+        if (on) next.delete(model);
+        else next.add(model);
+      }
+      return next;
+    });
+  };
+
+  const setProviderEnabled = (on) => {
+    if (providerFilter.size === 0) return;
+    setEnabled(models.filter((m) => providerFilter.has(providerOf(m))), on);
+  };
 
   const handleDragEnd = (event) => {
     const { active, over } = event;
@@ -1216,8 +1384,125 @@ function ComboFormModal({ isOpen, combo, onClose, onSave, activeProviders, kindF
     }
   };
 
-  const fetchModalData = async () => {
+  // One row, one verdict. The endpoint resolves the provider prefix with no
+  // network call first and only then streams a tiny probe it cuts at the first
+  // token, so a click on a dead entry costs nothing and a live one costs one
+  // prompt plus at most one generated token.
+  const testModel = async (model) => {
+    const mark = (on) => setTestingRows((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(model); else next.delete(model);
+      return next;
+    });
+    mark(true);
     try {
+      const res = await fetch("/api/combos/probe-models", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ models: [model] }),
+      });
+      const data = await res.json().catch(() => ({}));
+      const r = data?.results?.[0];
+      setHealth((prev) => ({
+        ...prev,
+        [model]: r || { model, state: "error", reason: data?.error || `HTTP ${res.status}` },
+      }));
+    } catch (e) {
+      setHealth((prev) => ({ ...prev, [model]: { model, state: "error", reason: e?.message || String(e) } }));
+    } finally {
+      mark(false);
+    }
+  };
+
+  // Test all: strictly one model after another, so progress lands row by row and
+  // a provider never sees more than a single probe at a time. Stop is honoured
+  // between models, not by killing an in-flight request.
+  //
+  // Because each request carries a single model, the route cannot see that a
+  // whole provider is broken; the collapse runs here, over the finished run.
+  const testAll = async () => {
+    runningProbe.current = false;
+    setProgress({ done: 0, total: models.length, stopped: false });
+    const collected = [];
+    for (let i = 0; i < models.length; i += 1) {
+      if (runningProbe.current) break;
+      const m = models[i];
+      const mark = (on) => setTestingRows((prev) => {
+        const next = new Set(prev);
+        if (on) next.add(m); else next.delete(m);
+        return next;
+      });
+      mark(true);
+      try {
+        const res = await fetch("/api/combos/probe-models", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ models: [m] }),
+        });
+        const data = await res.json().catch(() => ({}));
+        const r = data?.results?.[0];
+        const verdict = r || { model: m, state: "error", reason: data?.error || `HTTP ${res.status}` };
+        collected.push(verdict);
+        setHealth((prev) => ({ ...prev, [m]: verdict }));
+      } catch (e) {
+        const verdict = { model: m, state: "error", reason: e?.message || String(e) };
+        collected.push(verdict);
+        setHealth((prev) => ({ ...prev, [m]: verdict }));
+      } finally {
+        mark(false);
+        setProgress((p) => (p ? { ...p, done: p.done + 1 } : p));
+      }
+    }
+    // A provider that answered every one of its models with the same failure is
+    // broken, not N dead models. Rewrite those verdicts together.
+    const settled = collapseProviderFailures(collected);
+    const broken = settled.filter((r) => r.providerWide);
+    if (broken.length) {
+      setHealth((prev) => {
+        const next = { ...prev };
+        for (const r of broken) next[r.model] = r;
+        return next;
+      });
+      setSortNote(
+        `${broken.length} models share one provider failure — marked as a broken provider, not as dead`,
+      );
+    }
+    setProgress(null);
+  };
+
+  // Only entries that cannot route at all — an unknown provider prefix, a
+  // provider with no active connection, or an upstream "does not exist". Auth
+  // failures, rate limits and timeouts stay: they are alive, just unhappy.
+  const deadModels = useMemo(() => models.filter((m) => health[m]?.state === "dead"), [models, health]);
+  const healthCounts = useMemo(() => {
+    const c = { alive: 0, error: 0, dead: 0, unchecked: 0 };
+    for (const m of models) {
+      const s = health[m]?.state || "unchecked";
+      c[s] = (c[s] || 0) + 1;
+    }
+    return c;
+  }, [models, health]);
+
+  // Why the errors happened, not just how many. A single provider failing every
+  // model it serves looks like a wall of errors in the list, so the summary
+  // names the cause once instead of repeating it per row.
+  const failureSummary = useMemo(() => {
+    const byCategory = new Map();
+    let providerWide = 0;
+    for (const m of models) {
+      const h = health[m];
+      if (!h || h.state === "alive" || h.state === "unchecked") continue;
+      const label = h.label || "Probe failed";
+      const entry = byCategory.get(label) || { label, count: 0, wide: 0 };
+      entry.count += 1;
+      if (h.providerWide) { entry.wide += 1; providerWide += 1; }
+      byCategory.set(label, entry);
+    }
+    const ordered = [...byCategory.values()].sort((a, b) => b.count - a.count);
+    return { ordered, providerWide };
+  }, [models, health]);
+
+  const fetchModalData = async () => {    try {
       const aliasesRes = await fetch("/api/models/alias");
       if (!aliasesRes.ok) return;
       const aliasesData = await aliasesRes.json();
@@ -1254,35 +1539,83 @@ function ComboFormModal({ isOpen, combo, onClose, onSave, activeProviders, kindF
   const handleAddModel = (model) => {
     if (!models.includes(model.value)) {
       setModels([...models, model.value]);
+      setEnabled([model.value], true);
     }
   };
 
   const handleDeselectModel = (model) => {
     setModels(models.filter((m) => m !== model.value));
+    setEnabled([model.value], true);
   };
 
   const handleRemoveModel = (index) => {
+    const removed = models[index];
     setModels(models.filter((_, i) => i !== index));
+    if (removed) setEnabled([removed], true);
   };
 
-  const handleMoveUp = (index) => {
+  // The removal is local until Save, so the operator can still back out with Cancel.
+  const removeDead = () => {
+    setModels(models.filter((m) => health[m]?.state !== "dead"));
+    setEnabled(deadModels, true);
+    setHealth((prev) => Object.fromEntries(Object.entries(prev).filter(([m]) => !deadModels.includes(m))));
+  };
+
+  // Sort closes the loop after Test all: dead entries are dropped and the rest
+  // is ordered Alive -> Untested -> Error, strongest model family first inside
+  // each bucket (see shared/utils/modelPriority.js). It rewrites routing
+  // priority, so it only ever runs from this explicit click; nothing is saved
+  // until the operator presses Save.
+  const sortByHealth = () => {
+    const dead = new Set(deadModels);
+    const survivors = models.filter((m) => !dead.has(m));
+    const ordered = sortComboModels(survivors, health);
+    const moved = ordered.filter((m, i) => survivors[i] !== m).length;
+    setModels(ordered);
+    setEnabled([...dead], true);
+    setHealth((prev) => Object.fromEntries(Object.entries(prev).filter(([m]) => !dead.has(m))));
+    const counts = { alive: 0, error: 0, unchecked: 0 };
+    for (const m of ordered) {
+      const s = health[m]?.state || "unchecked";
+      if (s in counts) counts[s] += 1;
+    }
+    setSortNote(
+      `Sorted ${ordered.length}: alive ${counts.alive} · untested ${counts.unchecked} · error ${counts.error}`
+      + (dead.size ? ` · removed dead ${dead.size}` : "")
+      + (moved ? ` · ${moved} moved` : " · order unchanged"),
+    );
+  };
+
+  const handleMoveUp = (index, e) => {
     if (index === 0) return;
     const newModels = [...models];
-    [newModels[index - 1], newModels[index]] = [newModels[index], newModels[index - 1]];
+    if (e?.shiftKey) {
+      const [item] = newModels.splice(index, 1);
+      newModels.unshift(item);
+    } else {
+      [newModels[index - 1], newModels[index]] = [newModels[index], newModels[index - 1]];
+    }
     setModels(newModels);
   };
 
-  const handleMoveDown = (index) => {
+  const handleMoveDown = (index, e) => {
     if (index === models.length - 1) return;
     const newModels = [...models];
-    [newModels[index], newModels[index + 1]] = [newModels[index + 1], newModels[index]];
+    if (e?.shiftKey) {
+      const [item] = newModels.splice(index, 1);
+      newModels.push(item);
+    } else {
+      [newModels[index], newModels[index + 1]] = [newModels[index + 1], newModels[index]];
+    }
     setModels(newModels);
   };
 
   const handleSave = async () => {
     if (!validateName(name)) return;
+    if (models.length > 0 && enabledModels.length === 0) return;
     setSaving(true);
-    await onSave({ name: name.trim(), models });
+    const disabledList = models.filter((m) => disabledModels.has(m));
+    await onSave({ name: name.trim(), models, disabledModels: disabledList });
     setSaving(false);
   };
 
@@ -1293,11 +1626,13 @@ function ComboFormModal({ isOpen, combo, onClose, onSave, activeProviders, kindF
       <Modal
         isOpen={isOpen}
         onClose={onClose}
+        size="max"
         title={isEdit ? "Edit Combo" : "Create Combo"}
+        bodyClassName="p-4 sm:p-6 flex-1 flex flex-col min-h-0 overflow-hidden"
       >
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 flex-1 min-h-0">
           {/* Name */}
-          <div>
+          <div className="shrink-0">
             <Input
               label="Combo Name"
               value={name}
@@ -1311,36 +1646,204 @@ function ComboFormModal({ isOpen, combo, onClose, onSave, activeProviders, kindF
           </div>
 
           {/* Models */}
-          <div>
-            <label className="text-sm font-medium mb-1.5 block">Models</label>
+          <div className="flex-1 flex flex-col min-h-0">
+            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
+              <label className="text-sm font-medium">
+                Models <span className="text-text-muted font-normal">({models.length})</span>
+                <span className="ml-2 text-[10px] font-normal text-text-muted">
+                  {enabledModels.length} ON · {disabledCount} OFF
+                </span>
+              </label>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {progress ? (
+                  <Button size="sm" variant="secondary" icon="stop_circle" onClick={() => { runningProbe.current = true; }}>
+                    Testing {progress.done}/{progress.total}
+                  </Button>
+                ) : (
+                  <Button size="sm" variant="secondary" icon="network_ping" disabled={!models.length} onClick={testAll}
+                    title="Probe every model here, one after another. Each probe costs one prompt and at most one generated token; an unresolvable entry is answered without any request.">
+                    Test all
+                  </Button>
+                )}
+                <Button size="sm" variant="secondary" icon="sort"
+                  disabled={!models.length || !!progress} onClick={sortByHealth}
+                  title="Order by health then model strength: Alive first, then Untested, Error last. Dead entries are removed. Run Test all first so live verdicts drive the order.">
+                  Sort
+                </Button>
+                <Button size="sm" variant={deadModels.length ? "danger" : "secondary"} icon="delete_sweep"
+                  disabled={!deadModels.length || !!progress} onClick={removeDead}
+                  title="Remove models that cannot route or that the provider says do not exist. Auth failures, rate limits and timeouts are kept.">
+                  Remove dead{deadModels.length ? ` (${deadModels.length})` : ""}
+                </Button>
+                <Button size="sm" variant="secondary" icon="share" disabled={!models.length} onClick={() => setShowShareModal(true)}
+                  title="Share / export models for Discord/Telegram">
+                  Share
+                </Button>
+              </div>
+            </div>
+
+            {models.length > 0 && (
+              <div className="mb-1.5 flex flex-wrap items-center gap-1.5 shrink-0">
+                <div className="relative min-w-[150px] flex-1">
+                  <span className="material-symbols-outlined pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[14px] text-text-muted">search</span>
+                  <input
+                    value={modelQuery}
+                    onChange={(e) => setModelQuery(e.target.value)}
+                    placeholder="Filter by model or provider…"
+                    className="w-full rounded-md border border-black/10 bg-white py-1 pl-7 pr-2 text-xs text-text-main outline-none focus:border-primary/50 dark:border-white/10 dark:bg-black/20"
+                  />
+                </div>
+                <select
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  className="rounded-md border border-black/10 bg-white px-2 py-1 text-xs text-text-main outline-none dark:border-white/10 dark:bg-black/20"
+                  title="Filter by ON/OFF state"
+                >
+                  <option value="all">All states</option>
+                  <option value="on">ON only</option>
+                  <option value="off">OFF only</option>
+                </select>
+                <details className="relative">
+                  <summary className="cursor-pointer list-none rounded-md border border-black/10 px-2 py-1 text-xs text-text-main dark:border-white/10">
+                    Providers{providerFilter.size ? ` (${providerFilter.size})` : ""}
+                  </summary>
+                  <div className="absolute right-0 z-30 mt-1 max-h-64 w-60 overflow-y-auto rounded-md border border-black/10 bg-white p-2 shadow-lg dark:border-white/10 dark:bg-neutral-900">
+                    <div className="mb-1 flex items-center gap-2 text-[10px]">
+                      <button type="button" onClick={() => setProviderFilter(new Set(providers))} className="text-primary">All</button>
+                      <button type="button" onClick={() => setProviderFilter(new Set())} className="text-text-muted">None</button>
+                    </div>
+                    {providers.map((p) => (
+                      <label key={p} className="flex cursor-pointer items-center gap-1.5 rounded px-1 py-0.5 text-[11px] hover:bg-black/5 dark:hover:bg-white/5">
+                        <input
+                          type="checkbox"
+                          checked={providerFilter.has(p)}
+                          onChange={(e) => {
+                            const next = new Set(providerFilter);
+                            if (e.target.checked) next.add(p); else next.delete(p);
+                            setProviderFilter(next);
+                          }}
+                          className="h-3 w-3 rounded border-gray-300 text-primary focus:ring-primary"
+                        />
+                        <span className="min-w-0 flex-1 truncate">{p}</span>
+                        <span className="text-[9px] text-text-muted">{models.filter((m) => providerOf(m) === p).length}</span>
+                      </label>
+                    ))}
+                  </div>
+                </details>
+                {filtering && (
+                  <button
+                    type="button"
+                    onClick={() => { setModelQuery(""); setProviderFilter(new Set()); setStatusFilter("all"); }}
+                    className="rounded px-1.5 py-1 text-[10px] text-text-muted hover:text-primary"
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
+            )}
+
+            {models.length > 0 && (
+              <div className="mb-1.5 flex flex-wrap items-center gap-1.5 text-[10px] shrink-0">
+                <span className="text-text-muted">Showing {visibleItems.length} of {models.length}</span>
+                <button type="button" onClick={() => setEnabled(visibleItems.map((i) => i.model), true)} disabled={!visibleItems.length}
+                  className="rounded border border-black/10 px-1.5 py-0.5 text-text-muted hover:border-primary/40 hover:text-primary disabled:opacity-40 dark:border-white/10"
+                  title="Switch every visible row ON (local draft until Save)">ON visible</button>
+                <button type="button" onClick={() => setEnabled(visibleItems.map((i) => i.model), false)} disabled={!visibleItems.length}
+                  className="rounded border border-black/10 px-1.5 py-0.5 text-text-muted hover:border-primary/40 hover:text-primary disabled:opacity-40 dark:border-white/10"
+                  title="Switch every visible row OFF (local draft until Save)">OFF visible</button>
+                <button type="button" onClick={() => setProviderEnabled(true)} disabled={providerFilter.size === 0}
+                  className="rounded border border-black/10 px-1.5 py-0.5 text-text-muted hover:border-primary/40 hover:text-primary disabled:opacity-40 dark:border-white/10"
+                  title="Switch ON every member of the providers selected in the filter">ON provider</button>
+                <button type="button" onClick={() => setProviderEnabled(false)} disabled={providerFilter.size === 0}
+                  className="rounded border border-black/10 px-1.5 py-0.5 text-text-muted hover:border-primary/40 hover:text-primary disabled:opacity-40 dark:border-white/10"
+                  title="Switch OFF every member of the providers selected in the filter">OFF provider</button>
+              </div>
+            )}
+
+            {models.length > 0 && (
+              <div className="mb-1.5 flex flex-col gap-1 shrink-0">
+                <div className="flex flex-wrap items-center gap-2 text-[10px] text-text-muted">
+                  <span className="inline-flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-green-500" />alive {healthCounts.alive}</span>
+                  <span className="inline-flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-amber-500" />error {healthCounts.error}</span>
+                  <span className="inline-flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-red-500" />dead {healthCounts.dead}</span>
+                  <span className="inline-flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-black/10 dark:bg-white/10" />untested {healthCounts.unchecked}</span>
+                  {failureSummary.providerWide > 0 && (
+                    <span className="inline-flex items-center gap-1 rounded bg-amber-500/15 px-1 py-px font-medium text-amber-700 dark:text-amber-500"
+                      title="These models all failed with the same provider-level error. The provider connection is broken; the models themselves are not dead, so Remove dead keeps them.">
+                      {failureSummary.providerWide} on a broken provider
+                    </span>
+                  )}
+                  {sortNote && <span className="ml-auto truncate" title="Result of the last Sort">{sortNote}</span>}
+                </div>
+                {failureSummary.ordered.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1 text-[10px]">
+                    {failureSummary.ordered.slice(0, 6).map((entry) => (
+                      <span key={entry.label}
+                        className={`rounded px-1 py-px ${entry.wide ? "bg-amber-500/15 text-amber-700 dark:text-amber-500" : "bg-black/5 text-text-muted dark:bg-white/5"}`}
+                        title={entry.wide
+                          ? `${entry.label} — ${entry.count} models, shared by the whole provider`
+                          : `${entry.label} — ${entry.count} ${entry.count === 1 ? "model" : "models"}`}>
+                        {entry.label} {entry.count}
+                      </span>
+                    ))}
+                    {failureSummary.ordered.length > 6 && (
+                      <span className="text-text-muted">+{failureSummary.ordered.length - 6} more causes</span>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
 
             {models.length === 0 ? (
-              <div className="text-center py-4 border border-dashed border-black/10 dark:border-white/10 rounded-lg bg-black/[0.01] dark:bg-white/[0.01]">
+              <div className="text-center py-8 border border-dashed border-black/10 dark:border-white/10 rounded-lg bg-black/[0.01] dark:bg-white/[0.01] flex-1 flex flex-col items-center justify-center">
                 <span className="material-symbols-outlined text-text-muted text-xl mb-1">layers</span>
                 <p className="text-xs text-text-muted">No models added yet</p>
               </div>
             ) : (
-            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd} modifiers={[restrictToVerticalAxis, restrictToParentElement]}>
-              <SortableContext items={modelItems.map((m) => m.uid)} strategy={verticalListSortingStrategy}>
-                <div className="flex max-h-[55vh] min-w-0 flex-col gap-1 overflow-y-auto sm:max-h-[350px]">
-                  {modelItems.map(({ uid, model }, index) => (
+            <DndContext sensors={filtering ? [] : sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd} modifiers={[restrictToVerticalAxis, restrictToParentElement]}>
+              <SortableContext items={visibleItems.map((m) => m.uid)} strategy={verticalListSortingStrategy}>
+                <div className="flex flex-1 min-h-0 min-w-0 flex-col gap-1 overflow-y-auto custom-scrollbar pr-1">
+                  {visibleItems.map(({ uid, model }) => {
+                    const index = models.indexOf(model);
+                    return (
                     <ModelItem
                       key={uid}
                       id={uid}
                       index={index}
                       model={model}
+                      enabled={!disabledModels.has(model)}
+                      health={health[model]}
+                      testing={testingRows.has(model)}
                       isFirst={index === 0}
-                      isLast={index === modelItems.length - 1}
+                      isLast={index === models.length - 1}
+                      onToggle={(on) => setEnabled([model], on)}
                       onEdit={(newVal) => {
+                        if (models.some((m, i) => i !== index && m === newVal)) return false;
+                        const old = models[index];
                         const updated = [...models];
                         updated[index] = newVal;
                         setModels(updated);
+                        if (old !== newVal) {
+                          setDisabledModels((prev) => {
+                            if (!prev.has(old)) return prev;
+                            const next = new Set(prev);
+                            next.delete(old);
+                            next.add(newVal);
+                            return next;
+                          });
+                        }
+                        return true;
                       }}
-                      onMoveUp={() => handleMoveUp(index)}
-                      onMoveDown={() => handleMoveDown(index)}
+                      onTest={() => testModel(model)}
+                      onMoveUp={(e) => handleMoveUp(index, e)}
+                      onMoveDown={(e) => handleMoveDown(index, e)}
                       onRemove={() => handleRemoveModel(index)}
                     />
-                  ))}
+                    );
+                  })}
+                  {visibleItems.length === 0 && (
+                    <p className="py-6 text-center text-xs text-text-muted">No models match the current filters.</p>
+                  )}
                 </div>
               </SortableContext>
             </DndContext>
@@ -1349,7 +1852,7 @@ function ComboFormModal({ isOpen, combo, onClose, onSave, activeProviders, kindF
             {/* Add Model button */}
             <button
               onClick={() => setShowModelSelect(true)}
-              className="w-full mt-2 py-2 border border-dashed border-black/10 dark:border-white/10 rounded-lg text-xs text-primary font-medium hover:text-primary hover:border-primary/50 transition-colors flex items-center justify-center gap-1"
+              className="w-full mt-2 py-2 border border-dashed border-black/10 dark:border-white/10 rounded-lg text-xs text-primary font-medium hover:text-primary hover:border-primary/50 transition-colors flex items-center justify-center gap-1 shrink-0"
             >
               <span className="material-symbols-outlined text-[16px]">add</span>
               Add Model
@@ -1357,15 +1860,20 @@ function ComboFormModal({ isOpen, combo, onClose, onSave, activeProviders, kindF
           </div>
 
           {/* Actions */}
-          <div className="flex flex-col gap-2 pt-1 sm:flex-row">
+          <div className="flex flex-col gap-2 pt-1 sm:flex-row shrink-0">
             <Button onClick={onClose} variant="ghost" fullWidth size="sm">
               Cancel
             </Button>
+            {models.length > 0 && enabledModels.length === 0 && (
+              <p className="text-[10px] text-red-500 shrink-0">
+                Keep at least one model ON: a combo with every model OFF cannot route.
+              </p>
+            )}
             <Button
               onClick={handleSave}
               fullWidth
               size="sm"
-              disabled={!name.trim() || !!nameError || saving}
+              disabled={!name.trim() || !!nameError || saving || (models.length > 0 && enabledModels.length === 0)}
             >
               {saving ? "Saving..." : isEdit ? "Save" : "Create"}
             </Button>
@@ -1386,6 +1894,18 @@ function ComboFormModal({ isOpen, combo, onClose, onSave, activeProviders, kindF
           kindFilter={kindFilter}
           addedModelValues={models}
           closeOnSelect={false}
+        />
+      )}
+
+      {/* Share Modal */}
+      {showShareModal && (
+        <ComboShareModal
+          isOpen={showShareModal}
+          onClose={() => setShowShareModal(false)}
+          name={name || "Combo"}
+          models={models}
+          health={health}
+          activeProviders={activeProviders}
         />
       )}
     </>

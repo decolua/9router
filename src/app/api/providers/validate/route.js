@@ -1,9 +1,11 @@
+import { validateCompatibleChat } from "@/lib/validateCompatibleChat";
 import { NextResponse } from "next/server";
 import { ACCEPT_ENCODING } from "open-sse/utils/zstdCompat.js";
 import { getProviderNodeById } from "@/models";
 import { isOpenAICompatibleProvider, isAnthropicCompatibleProvider, isCustomEmbeddingProvider, AI_PROVIDERS } from "@/shared/constants/providers";
 import { getDefaultModel } from "open-sse/config/providerModels.js";
 import { resolveOllamaLocalHost, resolveXiaomiTokenplanBaseUrl, PROVIDERS } from "open-sse/config/providers.js";
+import { resolveAnthropicCompatMessagesUrl } from "open-sse/providers/shared.js";
 import { openaiToCommandCodeRequest } from "open-sse/translator/request/openai-to-commandcode.js";
 import { buildCommandCodeHeaders } from "open-sse/shared/commandCodeHeaders.js";
 import { resolveQoderCredentials, resolveQoderModels } from "open-sse/services/qoderModels.js";
@@ -16,6 +18,7 @@ import {
 } from "open-sse/services/nous.js";
 import { normalizeProviderId } from "@/lib/providerNormalization";
 import { createKimiApiKeyProbe, isKimiApiKeyAccepted } from "open-sse/services/kimi.js";
+import { createOpenCodeGoSessionId } from "open-sse/utils/opencodeGoSession.js";
 
 // Probe a webSearch/webFetch provider using its searchConfig/fetchConfig.
 // Returns true if API key is accepted (status !== 401 && !== 403).
@@ -117,15 +120,10 @@ export async function POST(request) {
         if (!node) {
           return NextResponse.json({ error: "OpenAI Compatible node not found" }, { status: 404 });
         }
-        const modelsUrl = `${node.baseUrl?.replace(/\/$/, "")}/models`;
-        const res = await fetch(modelsUrl, {
-          headers: { "Authorization": `Bearer ${apiKey}` },
-        });
-        isValid = res.ok;
-        return NextResponse.json({
-          valid: isValid,
-          error: isValid ? null : "Invalid API key",
-        });
+        return NextResponse.json(await validateCompatibleChat({
+          baseUrl: node.baseUrl, apiKey,
+          model: body.defaultModel || node.defaultModel,
+        }));
       }
 
       // Custom Embedding nodes: probe /models (most embedding APIs are OpenAI-compatible)
@@ -165,13 +163,14 @@ export async function POST(request) {
           return NextResponse.json({ error: "Anthropic Compatible node not found" }, { status: 404 });
         }
 
-        let normalizedBase = node.baseUrl?.trim().replace(/\/$/, "") || "";
-        if (normalizedBase.endsWith("/messages")) {
-          normalizedBase = normalizedBase.slice(0, -9); // remove /messages
-        }
-
-        const messagesUrl = `${normalizedBase}/v1/messages`;
-        const model = node.defaultModel || "claude-3-haiku-20240307";
+        const messagesUrl = resolveAnthropicCompatMessagesUrl(node.baseUrl);
+        // The Add API Key dialog forwards the user's typed Default Model so the
+        // pre-save Check tests the real model (e.g. gpt-5.6-sol) instead of falling
+        // back to a generic Claude id the gateway may reject. Precedence:
+        // request body → stored node defaultModel → hardcoded fallback.
+        // A non-string or whitespace-only body.defaultModel counts as absent.
+        const requestedModel = typeof body?.defaultModel === "string" ? body.defaultModel.trim() : "";
+        const model = requestedModel || node.defaultModel || "claude-3-haiku-20240307";
 
         const res = await fetch(messagesUrl, {
           method: "POST",
@@ -350,15 +349,19 @@ export async function POST(request) {
         }
         case "glm":
         case "glm-cn":
+        case "zcode":
+        case "zai":
         case "minimax":
         case "minimax-cn":
         case "alicode-intl":
         case "alims-intl":
-        case "alicode":
-        case "agentrouter": {
+        case "alicode": {
           // Use baseUrl from PROVIDERS (DRY); separate openai-format vs claude-format flow
           const cfg = PROVIDERS[provider];
-          const isOpenAiFormat = provider === "glm-cn" || provider === "alicode" || provider === "alicode-intl" || provider === "alims-intl";
+          if (!cfg?.baseUrl) {
+            return NextResponse.json({ error: "Provider validation not supported" }, { status: 400 });
+          }
+          const isOpenAiFormat = provider === "glm-cn" || provider === "zcode" || provider === "alicode" || provider === "alicode-intl" || provider === "alims-intl";
 
           if (isOpenAiFormat) {
             const testModel = getDefaultModel(provider);
@@ -380,7 +383,7 @@ export async function POST(request) {
               },
               body: JSON.stringify({ model: testModel, max_tokens: 1, messages: [{ role: "user", content: "test" }] }),
             });
-            // 400 = model resolution error but auth passed (e.g. agentrouter "no available channel")
+            // 400 = model resolution error but auth passed (e.g. "no available channel")
             isValid = res.status !== 401 && res.status !== 403;
           }
           break;
@@ -392,6 +395,23 @@ export async function POST(request) {
             signal: AbortSignal.timeout(8000)
           });
           isValid = isKimiApiKeyAccepted(res.status);
+          break;
+        }
+        // AgentRouter gates its inference endpoints on a supported coding-agent
+        // User-Agent, so a server-side probe from the dashboard can never speak
+        // for a client. Validate the key against the account endpoint instead:
+        // it is key-scoped (200 live / 401 bad) and carries no client gate.
+        case "agentrouter": {
+          const validateUrl = PROVIDERS[provider]?.validateUrl;
+          if (!validateUrl) {
+            return NextResponse.json({ error: "Provider validation not supported" }, { status: 400 });
+          }
+          const res = await fetch(validateUrl, {
+            headers: { "Authorization": `Bearer ${apiKey}` },
+            signal: AbortSignal.timeout(8000),
+          });
+          isValid = res.status !== 401 && res.status !== 403;
+          if (!isValid) error = "Invalid API key";
           break;
         }
         case "volcengine-ark":
@@ -458,8 +478,7 @@ export async function POST(request) {
         }
 
         case "opencode-go": {
-          // ponytail: session id derived from key hash so validate looks like a normal session; upgrade path = per-request session from executor
-          const sessionId = "validate-" + (await import("node:crypto")).createHash("sha256").update(apiKey).digest("hex").slice(0, 16);
+          const sessionId = createOpenCodeGoSessionId();
           const res = await fetch("https://opencode.ai/inference/go/openai/v1/chat/completions", {
             method: "POST",
             headers: { "Content-Type": "application/json", "Authorization": `Bearer ${apiKey}`, "x-opencode-session": sessionId },

@@ -4,10 +4,11 @@ import { PROVIDERS } from "../config/providers.js";
 import { liftReasoningAliases } from "../translator/concerns/reasoning.js";
 import { appendRequestLog } from "@/lib/usageDb.js";
 import { extractUsage, mergeUsage, hasValidUsage, estimateUsage, logUsage, addBufferToUsage, filterUsageForFormat, COLORS } from "./usageTracking.js";
-import { parseSSELine, hasValuableContent, fixInvalidId, formatSSE, ensureStreamToolCallIds } from "./streamHelpers.js";
+import { parseSSELine, hasValuableContent, fixInvalidId, formatSSE, ensureStreamToolCallIds, sanitizeStreamToolCalls } from "./streamHelpers.js";
 import { restoreToolNames } from "./opencodeFingerprint.js";
 import { getOpenAIResponsesEventName, isOpenAIResponsesTerminalEvent, formatIncompleteOpenAIResponsesStreamFailure } from "./responsesStreamHelpers.js";
 import { dbg, isDebugEnabled } from "./debugLog.js";
+import { decloakStreamChunk } from "./claudeCloaking.js";
 
 import { SSE_DONE, SSE_HEADERS, SSE_HEADERS_NO_BUFFER } from "./sseConstants.js";
 
@@ -98,6 +99,7 @@ export function createSSEStream(options = {}) {
   let openAIResponsesTerminalSeen = false;
   let openAIResponsesDoneSent = false;
   let streamDoneSent = false;  // track duplicate [DONE] across transform + flush
+  const seenToolIndices = new Set();
   let finalized = false;
   let completionFlushTimer = null;
 
@@ -106,6 +108,7 @@ export function createSSEStream(options = {}) {
   // Free's MiMo route does. Lift it on every passthrough delta so OpenAI-shaped
   // clients, the thinking accumulation below and usage accounting see the text.
   const liftAliases = mode === STREAM_MODE.PASSTHROUGH && !!PROVIDERS[provider]?.quirks?.reasoningAliasFields;
+  let streamFailed = false;
 
   // Usage/logging tail, callable from transform() as well as flush(): a client that
   // closes right after the terminal event cancels the reader, and flush() never runs.
@@ -123,17 +126,16 @@ export function createSSEStream(options = {}) {
       if (isPassthrough) usage = finalUsage; else state.usage = finalUsage;
     }
 
-    if (hasValidUsage(finalUsage)) {
+    if (!streamFailed && hasValidUsage(finalUsage)) {
       logUsage(isPassthrough ? provider : (state?.provider || targetFormat), finalUsage, model, connectionId, apiKey);
     } else {
-      appendRequestLog({ model, provider, connectionId, tokens: null, status: "200 OK" }).catch(() => { });
+      appendRequestLog({ model, provider, connectionId, tokens: null, status: streamFailed ? "FAILED STREAM" : "200 OK" }).catch(() => { });
     }
 
     if (onStreamComplete) {
-      onStreamComplete({
-        content: accumulatedContent,
-        thinking: accumulatedThinking
-      }, finalUsage, ttftAt);
+      const completion = { content: accumulatedContent, thinking: accumulatedThinking };
+      if (streamFailed) completion.error = true;
+      onStreamComplete(completion, finalUsage, ttftAt);
     }
   };
 
@@ -176,21 +178,33 @@ export function createSSEStream(options = {}) {
           currentOpenAIResponsesEvent = trimmed.slice(6).trim();
         }
 
+        if (trimmed === 'data: [DONE]' && mode === STREAM_MODE.PASSTHROUGH) {
+          onTerminal?.();
+          if (streamDoneSent) continue;
+          streamDoneSent = true;
+        }
         // Passthrough mode: normalize and forward
         if (mode === STREAM_MODE.PASSTHROUGH) {
           let output;
           let injectedUsage = false;
           let responsesTerminal = false;
 
-          // Upstream already sent the sentinel; flush() must not append a second one.
-          if (trimmed.startsWith("data:") && trimmed.slice(5).trim() === "[DONE]") {
-            streamDoneSent = true;
-            onTerminal?.();
+          const isDataLine = trimmed.startsWith("data:") && trimmed.slice(5).trim() !== "[DONE]";
+          let jsonPayload = isDataLine ? trimmed.slice(5).trim() : trimmed;
+          let trailingDone = false;
+          if (jsonPayload.endsWith("data: [DONE]")) {
+            jsonPayload = jsonPayload.slice(0, -12).trim();
+            trailingDone = true;
+          } else if (jsonPayload.endsWith("[DONE]")) {
+            jsonPayload = jsonPayload.slice(0, -6).trim();
+            trailingDone = true;
           }
+          const isRawJsonLine = !isDataLine && jsonPayload.startsWith("{") && jsonPayload.endsWith("}");
 
-          if (trimmed.startsWith("data:") && trimmed.slice(5).trim() !== "[DONE]") {
+          if (isDataLine || isRawJsonLine) {
             try {
-              let parsed = JSON.parse(trimmed.slice(5).trim());
+              let parsed = JSON.parse(jsonPayload);
+              if (parsed.error || parsed.type === "error" || parsed.type === "response.failed") streamFailed = true;
 
               const idFixed = fixInvalidId(parsed);
 
@@ -253,15 +267,16 @@ export function createSSEStream(options = {}) {
               // `delta.tool_calls != null` — an empty array passes this check,
               // causing premature `reasoning-end` on every chunk.
               if (parsed?.choices) {
-                for (const choice of parsed.choices) {
-                  if (choice.delta?.tool_calls && Array.isArray(choice.delta.tool_calls) && choice.delta.tool_calls.length === 0) {
-                    delete choice.delta.tool_calls;
-                    fieldsInjected = true;
-                  }
+                if (toolNameMap?.size) {
+                  decloakStreamChunk(parsed, toolNameMap);
+                  fieldsInjected = true;
+                }
+                if (sanitizeStreamToolCalls(parsed, seenToolIndices)) {
+                  fieldsInjected = true;
                 }
               }
 
-              if (!hasValuableContent(parsed, FORMATS.OPENAI)) {
+              if (!parsed.error && !hasValuableContent(parsed, FORMATS.OPENAI)) {
                 continue;
               }
 
@@ -298,7 +313,13 @@ export function createSSEStream(options = {}) {
                 output = `data: ${JSON.stringify(parsed)}\n`;
                 injectedUsage = true;
               } else if (idFixed || fieldsInjected || toolCallIdFixed || toolNameRestored) {
-                output = `data: ${JSON.stringify(parsed)}\n`;
+                const prefix = isDataLine ? "data: " : "";
+                const suffix = trailingDone ? "\ndata: [DONE]\n" : "\n";
+                output = `${prefix}${JSON.stringify(parsed)}${suffix}`;
+                injectedUsage = true;
+              } else if (trailingDone) {
+                const prefix = isDataLine ? "data: " : "";
+                output = `${prefix}${JSON.stringify(parsed)}\ndata: [DONE]\n`;
                 injectedUsage = true;
               }
             } catch {
@@ -329,6 +350,7 @@ export function createSSEStream(options = {}) {
 
         const parsed = parseSSELine(trimmed, targetFormat);
         if (!parsed) continue;
+        if (parsed.error || parsed.type === "error" || parsed.type === "response.failed") streamFailed = true;
 
         // Responses API same-format passthrough: preserve event framing + track terminal state
         const isOpenAIResponsesStream = targetFormat === FORMATS.OPENAI_RESPONSES;
@@ -443,6 +465,12 @@ export function createSSEStream(options = {}) {
         if (translated?.length > 0) {
           for (const item of translated) {
             if (item === null || item === undefined) continue;
+            if (toolNameMap?.size) {
+              decloakStreamChunk(item, toolNameMap);
+            }
+            if (sourceFormat === FORMATS.OPENAI) {
+              sanitizeStreamToolCalls(item, seenToolIndices);
+            }
             // Filter empty chunks
             if (!hasValuableContent(item, sourceFormat)) {
               continue; // Skip this empty chunk
@@ -551,6 +579,9 @@ export function createSSEStream(options = {}) {
             if (translated?.length > 0) {
               for (const item of translated) {
                 if (item === null || item === undefined) continue;
+                if (sourceFormat === FORMATS.OPENAI) {
+                  sanitizeStreamToolCalls(item, seenToolIndices);
+                }
                 const output = formatSSE(item, sourceFormat);
                 reqLogger?.appendConvertedChunk?.(output);
                 controller.enqueue(sharedEncoder.encode(output));
@@ -571,6 +602,9 @@ export function createSSEStream(options = {}) {
         if (flushed?.length > 0) {
           for (const item of flushed) {
             if (item === null || item === undefined) continue;
+            if (sourceFormat === FORMATS.OPENAI) {
+              sanitizeStreamToolCalls(item, seenToolIndices);
+            }
             const output = formatSSE(item, sourceFormat);
             reqLogger?.appendConvertedChunk?.(output);
             controller.enqueue(sharedEncoder.encode(output));
@@ -586,7 +620,11 @@ export function createSSEStream(options = {}) {
           openAIResponsesTerminalSeen = true;
         }
 
-        if (keepsOpenAIResponsesFormat && !openAIResponsesDoneSent && !streamDoneSent) {
+        const shouldSendDone = !streamDoneSent && (
+          sourceFormat === FORMATS.OPENAI ||
+          keepsOpenAIResponsesFormat
+        );
+        if (shouldSendDone && !openAIResponsesDoneSent) {
           const doneOutput = "data: [DONE]\n\n";
           reqLogger?.appendConvertedChunk?.(doneOutput);
           controller.enqueue(sharedEncoder.encode(doneOutput));

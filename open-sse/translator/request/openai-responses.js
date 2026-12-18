@@ -344,11 +344,16 @@ export function openaiToOpenAIResponsesRequest(model, body, stream, credentials)
 
   for (const msg of messages) {
     if (msg.role === ROLE.SYSTEM || msg.role === ROLE.DEVELOPER) {
-      // Use the first instruction-bearing message as instructions.
+      // Use instruction-bearing messages as instructions.
       // OpenAI recommends role="developer" for GPT-5/Codex as the system-level prompt.
+      // 9router-extra: every instruction message is kept, joined in order (strict
+      // backends reject a system message after the first turn).
+      const text = extractInstructionsText(msg.content);
       if (!hasSystemMessage) {
-        result.instructions = extractInstructionsText(msg.content);
+        result.instructions = text;
         hasSystemMessage = true;
+      } else if (text) {
+        result.instructions = result.instructions ? `${result.instructions}\n\n${text}` : text;
       }
       continue; // Skip instruction messages in input
     }
@@ -364,27 +369,30 @@ export function openaiToOpenAIResponsesRequest(model, body, stream, credentials)
       }
 
       const contentType = msg.role === ROLE.USER ? RESPONSES_ITEM.INPUT_TEXT : RESPONSES_ITEM.OUTPUT_TEXT;
-      const content = typeof msg.content === "string"
-        ? [{ type: contentType, text: msg.content }]
-        : Array.isArray(msg.content)
-          ? msg.content.map(c => {
-            if (c.type === OPENAI_BLOCK.TEXT) return { type: contentType, text: c.text };
-            // Convert Chat Completions image_url → Responses API input_image
-            // Responses API expects: { type: "input_image", image_url: "<url string>" }
-            // Chat Completions sends: { type: "image_url", image_url: { url: "...", detail: "..." } }
-            if (c.type === OPENAI_BLOCK.IMAGE_URL) {
-              const url = typeof c.image_url === "string" ? c.image_url : c.image_url?.url;
-              return { type: RESPONSES_ITEM.INPUT_IMAGE, image_url: url, detail: c.image_url?.detail || "auto" };
-            }
-            if (c.type === RESPONSES_ITEM.INPUT_IMAGE) return c;
-            // Serialize any unknown type (tool_use, tool_result, thinking, etc.) as text
-            const text = c.text || c.content || JSON.stringify(c);
-            return { type: contentType, text: typeof text === "string" ? text : JSON.stringify(text) };
-          })
-          : [];
+      let content = [];
+      if (typeof msg.content === "string") {
+        if (msg.role === ROLE.USER || msg.content.trim().length > 0) {
+          content = [{ type: contentType, text: msg.content }];
+        }
+      } else if (Array.isArray(msg.content)) {
+        content = msg.content.map(c => {
+          if (c.type === OPENAI_BLOCK.TEXT) return { type: contentType, text: c.text };
+          // Convert Chat Completions image_url → Responses API input_image
+          // Responses API expects: { type: "input_image", image_url: "<url string>" }
+          // Chat Completions sends: { type: "image_url", image_url: { url: "...", detail: "..." } }
+          if (c.type === OPENAI_BLOCK.IMAGE_URL) {
+            const url = typeof c.image_url === "string" ? c.image_url : c.image_url?.url;
+            return { type: RESPONSES_ITEM.INPUT_IMAGE, image_url: url, detail: c.image_url?.detail || "auto" };
+          }
+          if (c.type === RESPONSES_ITEM.INPUT_IMAGE) return c;
+          // Serialize any unknown type (tool_use, tool_result, thinking, etc.) as text
+          const text = c.text || c.content || JSON.stringify(c);
+          return { type: contentType, text: typeof text === "string" ? text : JSON.stringify(text) };
+        });
+      }
 
       // Only push a message block if content is non-empty.
-      // Assistant messages with only tool_calls have content: null — skip the
+      // Assistant messages with only tool_calls have content: null/empty — skip the
       // message block in that case; the tool_calls are pushed separately below.
       if (content.length > 0) {
         result.input.push({

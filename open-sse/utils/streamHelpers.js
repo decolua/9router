@@ -1,7 +1,7 @@
 import { FORMATS } from "../translator/formats.js";
-import { fallbackToolCallId } from "../translator/concerns/toolCall.js";
 import { buildErrorBody } from "./error.js";
 import { SSE_DONE } from "./sseConstants.js";
+import { fallbackToolCallId } from "../translator/concerns/toolCall.js";
 
 const sharedEncoder = new TextEncoder();
 
@@ -41,13 +41,16 @@ export function parseSSELine(line, format = null) {
 // Check if chunk has valuable content (not empty)
 export function hasValuableContent(chunk, format) {
   // OpenAI format
-  if (format === FORMATS.OPENAI && chunk.choices?.[0]?.delta) {
-    const delta = chunk.choices[0].delta;
-    return delta.content && delta.content !== "" ||
-           delta.reasoning_content && delta.reasoning_content !== "" ||
-           delta.tool_calls && delta.tool_calls.length > 0 ||
-           chunk.choices[0].finish_reason ||
-           delta.role;
+  if (format === FORMATS.OPENAI) {
+    if (chunk.choices?.[0]?.message) return true;
+    if (chunk.choices?.[0]?.delta) {
+      const delta = chunk.choices[0].delta;
+      return delta.content && delta.content !== "" ||
+             delta.reasoning_content && delta.reasoning_content !== "" ||
+             delta.tool_calls && delta.tool_calls.length > 0 ||
+             chunk.choices[0].finish_reason ||
+             delta.role;
+    }
   }
 
   // Claude format
@@ -120,6 +123,48 @@ export function fixInvalidId(parsed) {
     return true;
   }
   return false;
+}
+
+// Ensure initial tool_call chunk in streaming has id, type and name to satisfy strict AI SDK clients (OpenCode, Cursor, etc.)
+export function sanitizeStreamToolCalls(parsed, seenIndices) {
+  if (!parsed?.choices || !Array.isArray(parsed.choices) || !seenIndices) return false;
+  let modified = false;
+  for (const choice of parsed.choices) {
+    const tcs = choice.delta?.tool_calls;
+    if (!tcs || !Array.isArray(tcs)) continue;
+    if (tcs.length === 0) {
+      delete choice.delta.tool_calls;
+      modified = true;
+      continue;
+    }
+    for (let i = 0; i < tcs.length; i++) {
+      const tc = tcs[i];
+      const idx = tc.index !== undefined ? tc.index : i;
+      if (tc.index === undefined) {
+        tc.index = idx;
+        modified = true;
+      }
+      if (!seenIndices.has(idx)) {
+        if (!tc.id || typeof tc.id !== "string") {
+          tc.id = fallbackToolCallId(idx);
+          modified = true;
+        }
+        if (tc.type !== "function") {
+          tc.type = "function";
+          modified = true;
+        }
+        if (!tc.function || typeof tc.function !== "object") {
+          tc.function = { name: "tool", arguments: "" };
+          modified = true;
+        } else if (!tc.function.name || typeof tc.function.name !== "string") {
+          tc.function.name = "tool";
+          modified = true;
+        }
+        seenIndices.add(idx);
+      }
+    }
+  }
+  return modified;
 }
 
 function cleanUsagePayload(payload) {

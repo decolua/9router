@@ -943,7 +943,35 @@ function isCommandCodeTextOnly(model) {
   }
   return false;
 }
+// Dynamic compat nodes ("openai-compatible-chat-<uuid>") speak the plain OpenAI
+// wire by definition, whatever their model ids are named. The tables below still
+// supply modalities, limits and the reasoning flag, but a vendor-native
+// thinkingFormat must not survive: "deepseek"/"zai"/"qwen" emit `thinking` or
+// `enable_thinking`, and a generic gateway rejects those (AMD Radeon answers
+// HTTP 400 unsupported_parameter on "thinking"). reasoning_effort is the only
+// portable control, so compat nodes are coerced to the openai format.
+const OPENAI_COMPATIBLE_PREFIX = "openai-compatible-";
+
+function isOpenAICompatibleProvider(provider) {
+  return typeof provider === "string" && provider.startsWith(OPENAI_COMPATIBLE_PREFIX);
+}
+
 export function getCapabilitiesForModel(provider, model, catalogProvider = provider) {
+  const caps = resolveCapabilities(provider, model, catalogProvider);
+  if (caps.reasoning && isOpenAICompatibleProvider(provider)) {
+    // DeepSeek-family ids on a custom host keep the DeepSeek wire so an explicit
+    // thinking budget is preserved (upstream budgetPassthrough); other vendor
+    // ids are coerced to the portable OpenAI reasoning_effort wire.
+    const baseModel = typeof model === "string" ? model.split("/").pop() : "";
+    const keepDeepSeekBudgetWire = caps.thinkingFormat === "deepseek" && /deepseek/i.test(baseModel);
+    if (!keepDeepSeekBudgetWire) {
+      return { ...caps, thinkingFormat: "openai", thinkingCanDisable: true };
+    }
+  }
+  return caps;
+}
+
+function resolveCapabilities(provider, model, catalogProvider = provider) {
   if (!model) return { ...DEFAULT_CAPABILITIES };
 
   // Canonical exact lookup strips vendor prefix: "anthropic/claude-opus-4.7" -> "claude-opus-4.7".

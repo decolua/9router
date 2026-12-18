@@ -150,6 +150,12 @@ export function getModelUpstreamId(aliasOrId, modelId, clientBody = null) {
     const resolvedBase = presetSuffix ? resolvedId.slice(0, presetMatch.index).trim() : resolvedId;
     return resolvedBase + (suffix || (presetSuffix && tier ? `(${tier})` : presetSuffix));
   }
+  if ((aliasOrId === "ag" || aliasOrId === "antigravity") && typeof baseId === "string") {
+    const flashTierMatch = baseId.match(/^gemini-([\d\.]+)-flash-(high|medium|low)$/);
+    if (flashTierMatch) {
+      return `gemini-${flashTierMatch[1]}-flash-${flashTierMatch[2]}(${flashTierMatch[2]})` + suffix;
+    }
+  }
   if (aliasOrId === "cx" && typeof baseId === "string" && baseId.endsWith(CODEX_REVIEW_SUFFIX)) {
     return baseId.slice(0, -CODEX_REVIEW_SUFFIX.length) + suffix;
   }

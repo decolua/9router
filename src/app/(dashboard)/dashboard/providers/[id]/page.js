@@ -36,7 +36,7 @@ const MCODE_LEASE_PROVIDERS = new Set(["minimax-code", "minimax-code-global"]);
 // Providers whose registry list is only an offline fallback: the dashboard
 // renders the live per-connection catalog from GET /api/providers/[id]/models
 // when one resolves, and falls back to the static rows otherwise.
-const LIVE_MODEL_CATALOG_PROVIDERS = new Set(["cursor", "zed", "claude", "commandcode", "antigravity"]);
+const LIVE_MODEL_CATALOG_PROVIDERS = new Set(["cursor", "zed", "claude", "commandcode", "antigravity", "cline"]);
 
 const AUTO_PING_SETTINGS_KEYS = {
   claude: "claudeAutoPing",
@@ -101,6 +101,7 @@ export default function ProviderDetailPage() {
   const stopOneByOneRef = useRef(false);
   const [importingQoderModels, setImportingQoderModels] = useState(false);
   const [importingClineModels, setImportingClineModels] = useState(false);
+  const [importingAllProviderModels, setImportingAllProviderModels] = useState(false);
   const { copied, copy } = useCopyToClipboard();
 
   const AG_RISK_STORAGE_KEY = "ag_risk_confirmed";
@@ -189,6 +190,7 @@ export default function ProviderDetailPage() {
     : providerId === "kimi" ? "Kimi Coding OAuth"
     : (providerId === "opencode-go" || providerId === "opencode-zen") ? "OpenCode Console Sign-in"
     : providerId === "opendesign-go" ? "OpenDesign Sign-in"
+    : providerId === "cline" ? "Cline Account (WorkOS Device Login)"
     : "OAuth";
   const apiKeyConnectionLabel =
     providerId === "xai" ? "xAI API Key"
@@ -494,7 +496,7 @@ export default function ProviderDetailPage() {
     fetchDisabledModels();
   }, [fetchConnections, fetchAliases, fetchCustomModels, fetchDisabledModels]);
 
-  // Live per-connection catalogs (cursor, zed): the static registry carries
+  // Live per-connection catalogs (cursor, zed, cline): the static registry carries
   // no usable list, so resolve from the active connection. Fires only when
   // the provider id or connection list changes — no polling, no loop.
   // Cursor path is statement-identical to before; zed adds error surfacing.
@@ -730,6 +732,61 @@ export default function ProviderDetailPage() {
       alert(translate("Error fetching models") + ": " + error.message);
     } finally {
       setImportingClineModels(false);
+    }
+  };
+
+  // Import every model the WorkBuddy AI catalog exposes. WorkBuddy has no
+  // public model-list endpoint — the backend serves the static registry
+  // catalog that the chat gateway actually accepts.
+  const handleImportAllProviderModels = async () => {
+    if (importingAllProviderModels) return;
+    const activeConnection = connections.find((conn) => conn.isActive !== false);
+    if (!activeConnection) {
+      alert(translate("Please add an active connection first"));
+      return;
+    }
+    setImportingAllProviderModels(true);
+    try {
+      const res = await fetch(`/api/providers/${activeConnection.id}/models`);
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.error || translate("Failed to fetch models"));
+        return;
+      }
+      const models = data.models || [];
+      if (models.length === 0) {
+        alert(translate("No models returned"));
+        return;
+      }
+      // Skip anything the provider already serves natively: a built-in registry
+      // model, a user custom model, or an alias. WorkBuddy's endpoint returns the
+      // static registry catalog, so without this the button would re-add every
+      // shipped model as a redundant custom row.
+      const knownIds = new Set([
+        ...staticModels.map((model) => model.id),
+        ...customModels
+          .filter((entry) => entry.providerAlias === providerStorageAlias)
+          .map((entry) => entry.id),
+        ...Object.values(modelAliases).map((full) => String(full).split("/").pop()),
+      ]);
+      let importedCount = 0;
+      for (const model of models) {
+        const modelId = model.id || model.name;
+        if (!modelId || knownIds.has(modelId)) continue;
+        await handleAddCustomModel(modelId, "llm", providerStorageAlias);
+        knownIds.add(modelId);
+        importedCount += 1;
+      }
+      if (importedCount === 0) {
+        alert(translate("All models already exist, no new models added"));
+      } else {
+        alert(translate("Successfully added") + ` ${importedCount} ` + translate("models"));
+      }
+    } catch (error) {
+      console.log("Error importing provider models:", error);
+      alert(translate("Error fetching models") + ": " + error.message);
+    } finally {
+      setImportingAllProviderModels(false);
     }
   };
 
@@ -1333,6 +1390,21 @@ export default function ProviderDetailPage() {
               {importingClineModels ? "progress_activity" : "download"}
             </span>
             {importingClineModels ? translate("Fetching...") : translate("Import from /models")}
+          </button>
+        )}
+
+        {/* Import every WorkBuddy AI catalog model — WorkBuddy exposes no
+            public model list, so the backend serves the static registry. */}
+        {providerId === "workbuddy" && connections.some((conn) => conn.isActive !== false) && (
+          <button
+            onClick={handleImportAllProviderModels}
+            disabled={importingAllProviderModels}
+            className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-blue-500/40 px-3 py-2 text-xs text-blue-600 dark:text-blue-400 transition-colors hover:border-blue-500 hover:bg-blue-500/5 sm:w-auto disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <span className="material-symbols-outlined text-sm" style={importingAllProviderModels ? { animation: "spin 1s linear infinite" } : undefined}>
+              {importingAllProviderModels ? "progress_activity" : "download"}
+            </span>
+            {importingAllProviderModels ? translate("Importing...") : translate("Import all models")}
           </button>
         )}
 

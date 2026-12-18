@@ -481,6 +481,7 @@ const BUILDERS = {
   "tinyfish": buildTinyfishRequest,
   "ollama-search": buildOllamaSearchRequest,
   "glm": buildGlmSearchRequest,
+  "zcode": buildGlmSearchRequest,
 };
 
 /**
