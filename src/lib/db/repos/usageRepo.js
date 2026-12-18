@@ -14,6 +14,8 @@ function maskApiKey(key) {
 const PENDING_IDLE_TIMEOUT_MS = 15 * 60 * 1000;
 const ERROR_HIGHLIGHT_MS = 10 * 1000;
 const RING_CAP = 50;
+const RECENT_REQUEST_LIMIT = 20;
+const IMAGE_GENERATION_ENDPOINT = /^\/(?:api\/)?v1\/images\/generations\/?$/;
 const CONN_CACHE_TTL_MS = 30 * 1000;
 const PERIOD_MS = { "24h": 86400000, "7d": 604800000, "30d": 2592000000, "60d": 5184000000 };
 
@@ -239,30 +241,41 @@ export async function getActiveRequests() {
   }
 
   await ensureRingInitialized();
-  const seen = new Set();
-  const recentRequests = [...recentRing.items]
-    .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
-    .map((e) => {
-      const t = e.tokens || {};
-      return {
-        timestamp: e.timestamp, model: e.model, provider: e.provider || "",
-        promptTokens: t.prompt_tokens || t.input_tokens || 0,
-        completionTokens: t.completion_tokens || t.output_tokens || 0,
-        status: e.status || "ok",
-      };
-    })
-    .filter((e) => {
-      if (e.promptTokens === 0 && e.completionTokens === 0) return false;
-      const minute = e.timestamp ? e.timestamp.slice(0, 16) : "";
-      const key = `${e.model}|${e.provider}|${e.promptTokens}|${e.completionTokens}|${minute}`;
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    })
-    .slice(0, 20);
+  const recentRequests = buildRecentRequests(
+    [...recentRing.items].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
+  );
 
   const errorProvider = (Date.now() - lastErrorProvider.ts < ERROR_HIGHLIGHT_MS) ? lastErrorProvider.provider : "";
   return { activeRequests, recentRequests, errorProvider };
+}
+
+function buildRecentRequests(rows) {
+  const seen = new Set();
+  const recent = [];
+  for (const row of rows) {
+    const { timestamp, model } = row;
+    const provider = row.provider || "";
+    const tokens = parseJson(row.tokens, {}) || {};
+    const promptTokens = tokens.prompt_tokens || tokens.input_tokens || 0;
+    const completionTokens = tokens.completion_tokens || tokens.output_tokens || 0;
+
+    // Distinct image requests often have identical or missing token counts.
+    if (!IMAGE_GENERATION_ENDPOINT.test(row.endpoint)) {
+      if (promptTokens === 0 && completionTokens === 0) continue;
+      const minute = timestamp ? timestamp.slice(0, 16) : "";
+      const key = `${model}|${provider}|${promptTokens}|${completionTokens}|${minute}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+    }
+
+    recent.push({
+      timestamp, model, provider, promptTokens, completionTokens,
+      cachedTokens: tokens.cached_tokens || tokens.cache_read_input_tokens || 0,
+      status: row.status || "ok",
+    });
+    if (recent.length === RECENT_REQUEST_LIMIT) break;
+  }
+  return recent;
 }
 
 export async function saveRequestUsage(entry) {
@@ -281,7 +294,8 @@ export async function saveRequestUsage(entry) {
     // All 3 writes (history insert, daily upsert, lifetime counter) in ONE transaction.
     // better-sqlite3 is sync → no JS yield mid-transaction → no race in same process.
     db.transaction(() => {
-      const existing = db.get(
+      // Each image completion is already reported once, even when two finish in the same millisecond.
+      const existing = !IMAGE_GENERATION_ENDPOINT.test(entry.endpoint) && db.get(
         `SELECT id, endpoint FROM usageHistory
          WHERE timestamp = ?
            AND COALESCE(provider, '') = COALESCE(?, '')
@@ -398,28 +412,8 @@ export async function getUsageStats(period = "all") {
   }
 
   // recentRequests from live history (last 100 entries enough for 20 deduped)
-  const recentRows = db.all(`SELECT timestamp, provider, model, tokens, status FROM usageHistory ORDER BY id DESC LIMIT 100`);
-  const seen = new Set();
-  const recentRequests = recentRows
-    .map((r) => {
-      const t = parseJson(r.tokens, {}) || {};
-      return {
-        timestamp: r.timestamp, model: r.model, provider: r.provider || "",
-        promptTokens: t.prompt_tokens || t.input_tokens || 0,
-        completionTokens: t.completion_tokens || t.output_tokens || 0,
-        cachedTokens: t.cached_tokens || t.cache_read_input_tokens || 0,
-        status: r.status || "ok",
-      };
-    })
-    .filter((e) => {
-      if (e.promptTokens === 0 && e.completionTokens === 0) return false;
-      const minute = e.timestamp ? e.timestamp.slice(0, 16) : "";
-      const key = `${e.model}|${e.provider}|${e.promptTokens}|${e.completionTokens}|${minute}`;
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    })
-    .slice(0, 20);
+  const recentRows = db.all(`SELECT timestamp, provider, model, endpoint, tokens, status FROM usageHistory ORDER BY id DESC LIMIT 100`);
+  const recentRequests = buildRecentRequests(recentRows);
 
   const stats = {
     totalRequests: 0,
