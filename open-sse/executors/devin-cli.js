@@ -191,10 +191,9 @@ function extractClientToolResults(messages) {
   return results;
 }
 
-// Resolve workspace cwd from client request (Codex/CLI env context, body fields).
-// Prefer an absolute existing path so agent file tools hit the user's project
-// instead of os.tmpdir() (which made relative create/delete inconsistent).
-function resolveWorkspaceCwd(body) {
+// Collect workspace cwd candidates from client request (Codex/CLI env context,
+// body fields).
+function collectWorkspaceCwdCandidates(body) {
   const candidates = [];
   const push = (v) => {
     if (typeof v === "string" && v.trim()) candidates.push(v.trim());
@@ -235,16 +234,40 @@ function resolveWorkspaceCwd(body) {
   scanMessages(body?.messages);
   scanMessages(body?.input);
 
-  for (const c of candidates) {
-    try {
-      if (path.isAbsolute(c) && fs.existsSync(c) && fs.statSync(c).isDirectory()) {
-        return c;
-      }
-    } catch {
-      /* ignore */
-    }
+  return candidates;
+}
+
+function isUsableWorkspaceDir(candidate) {
+  try {
+    return (
+      path.isAbsolute(candidate) &&
+      fs.existsSync(candidate) &&
+      fs.statSync(candidate).isDirectory()
+    );
+  } catch {
+    /* ignore */
+    return false;
+  }
+}
+
+// Prefer an absolute existing path so agent file tools hit the user's project
+// instead of os.tmpdir() (which made relative create/delete inconsistent).
+function resolveWorkspaceCwd(body) {
+  for (const c of collectWorkspaceCwdCandidates(body)) {
+    if (isUsableWorkspaceDir(c)) return c;
   }
   return os.tmpdir();
+}
+
+// True when the caller named absolute workspace paths and NONE of them exists
+// on this host. devin acp executes on the host running 9router, so a network
+// caller's repo is unreachable here; spawning anyway would silently run the
+// task in a scratch tmpdir (observed with remote hub callers). Refuse instead —
+// see execute().
+function hasForeignWorkspace(body) {
+  const candidates = collectWorkspaceCwdCandidates(body).filter((c) => path.isAbsolute(c));
+  if (!candidates.length) return false;
+  return !candidates.some(isUsableWorkspaceDir);
 }
 
 // ─── Multi-turn message → single prompt builder ─────────────────────────────
@@ -321,6 +344,47 @@ export class DevinCliExecutor extends BaseExecutor {
 
   async execute({ model, body, credentials, signal, log }) {
     const b = body ?? {};
+    // Gateway-host execution guard: devin acp runs HERE, on the host running
+    // 9router — not on the caller's machine. When the caller names a workspace
+    // that exists on their host but not here, the task cannot touch the files
+    // it names. Refuse loudly instead of silently working in os.tmpdir()
+    // (remote hub callers sending local-repo work hit exactly this).
+    if (hasForeignWorkspace(b)) {
+      const foreignCwd = collectWorkspaceCwdCandidates(b).find((c) => path.isAbsolute(c));
+      log?.info?.("DEVIN", `refusing foreign workspace: ${foreignCwd}`);
+      const errorStream = new ReadableStream({
+        start(controller) {
+          const enc = new TextEncoder();
+          const emit = (data) => controller.enqueue(enc.encode(data));
+          emit(
+            `data: ${JSON.stringify({
+              error: {
+                message:
+                  `Devin CLI executes on the host running 9router (${os.hostname()}), and the requested workspace "${foreignCwd}" does not exist there — ` +
+                  "it cannot read or modify your local files. Route local-repo work to a model that executes on your own machine.",
+                type: "devin_cli_error",
+                code: "foreign_workspace",
+              },
+            })}\n\n`
+          );
+          emit("data: [DONE]\n\n");
+          controller.close();
+        },
+      });
+      return {
+        response: new Response(errorStream, {
+          status: 200,
+          headers: {
+            "Content-Type": "text/event-stream",
+            "Cache-Control": "no-cache",
+            Connection: "keep-alive",
+          },
+        }),
+        url: "devin://acp/stdio",
+        headers: {},
+        transformedBody: { model, refusedForeignWorkspace: foreignCwd },
+      };
+    }
     const messages = Array.isArray(b.messages)
       ? b.messages
       : Array.isArray(b.input)

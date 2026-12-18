@@ -23,6 +23,7 @@ import { resolveMiniMaxModels } from "open-sse/services/minimaxModels.js";
 import { updateProviderCredentials } from "@/sse/services/tokenRefresh";
 import { resolveConnectionProxyConfig } from "@/lib/network/connectionProxy";
 import { capabilitiesFromServiceKind, getCapabilitiesForModel, aggregateComboCapabilities } from "open-sse/providers/capabilities.js";
+import { LOCAL_EXECUTION_PROVIDERS } from "open-sse/config/localExecutionProviders.js";
 import { getThinkingLevels } from "open-sse/providers/thinkingLevels.js";
 import { getAzureDeploymentPool } from "open-sse/providers/azureDeployment.js";
 
@@ -65,6 +66,29 @@ function comboSeatCapabilities(seat) {
   // misses the provider-scoped catalog entry and falls through to a default.
   const model = seat.slice(slash + 1).replace(/\([^()]+\)\s*$/, "").trim();
   return getCapabilitiesForModel(ALIAS_TO_PROVIDER_ID[alias] || alias, model);
+}
+
+// Providers in LOCAL_EXECUTION_PROVIDERS spawn their agent on the host running
+// 9router, so work sent to them never touches a network caller's own files.
+// /v1/models flags such entries remote_only — per provider model and derived
+// per combo seat — so routers and agents route local-repo work elsewhere.
+function providerIsRemoteOnly(providerIdOrAlias) {
+  return LOCAL_EXECUTION_PROVIDERS.has(providerIdOrAlias);
+}
+
+function comboIsRemoteOnly(seats, comboByName, seen = new Set()) {
+  for (const seat of Array.isArray(seats) ? seats : []) {
+    if (typeof seat !== "string" || !seat) continue;
+    if (comboByName[seat] && !seen.has(seat)) {
+      seen.add(seat);
+      if (comboIsRemoteOnly(comboByName[seat], comboByName, seen)) return true;
+      continue;
+    }
+    const slash = seat.indexOf("/");
+    const key = slash > 0 ? seat.slice(0, slash) : seat;
+    if (providerIsRemoteOnly(ALIAS_TO_PROVIDER_ID[key] || key)) return true;
+  }
+  return false;
 }
 
 // Per-provider live model resolvers. Each receives a connection record and
@@ -443,6 +467,7 @@ export async function buildModelsList(kindFilter, options = {}) {
       object: "model",
       owned_by: "combo",
     };
+    if (comboIsRemoteOnly(combo.models, comboByName)) entry.remote_only = true;
     if (combo.kind === "webSearch" || combo.kind === "webFetch") {
       entry.kind = combo.kind;
     } else {
@@ -467,12 +492,14 @@ export async function buildModelsList(kindFilter, options = {}) {
       for (const model of providerModels) {
         if (!kindFilter.includes(modelKind(model))) continue;
         if (isDisabled(alias, model.id) || isDisabled(providerId, model.id)) continue;
-        models.push({
+        const modelEntry = {
           id: `${alias}/${model.id}`,
           object: "model",
           owned_by: alias,
           capabilities: getCapabilitiesForModel(alias, model.id),
-        });
+        };
+        if (providerIsRemoteOnly(providerId)) modelEntry.remote_only = true;
+        models.push(modelEntry);
       }
     }
 
@@ -486,11 +513,13 @@ export async function buildModelsList(kindFilter, options = {}) {
       const modelId = String(customModel.id).trim();
       if (!modelId) continue;
 
-      models.push({
+      const customEntry = {
         id: `${providerAlias}/${modelId}`,
         object: "model",
         owned_by: providerAlias,
-      });
+      };
+      if (providerIsRemoteOnly(providerAlias)) customEntry.remote_only = true;
+      models.push(customEntry);
     }
   } else {
     for (const [providerId, conn] of activeConnectionByProvider.entries()) {
@@ -634,6 +663,7 @@ export async function buildModelsList(kindFilter, options = {}) {
           object: "model",
           owned_by: outputAlias,
         };
+        if (providerIsRemoteOnly(providerId)) model.remote_only = true;
         // Live-catalog resolvers (kiro/qoder/github/clinepass) mostly only return
         // { id, name } — no per-model capability data. Fall back to the same
         // pattern-matched capabilities the dashboard uses (useModelCaps.js) so
