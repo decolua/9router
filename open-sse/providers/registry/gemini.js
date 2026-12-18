@@ -6,7 +6,7 @@ export default {
   hasFree: true,
   alias: "gemini",
   display: {
-    name: "Gemini",
+    name: "Gemini (AI Studio)",
     icon: "diamond",
     color: "#4285F4",
     textIcon: "GE",
