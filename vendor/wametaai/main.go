@@ -342,7 +342,53 @@ func extractReply(m *waE2E.Message, fallbackID string) (id string, text string) 
 	return id, m.GetExtendedTextMessage().GetText()
 }
 
-func (b *bridge) ask(ctx context.Context, prompt string) (string, error) {
+// imagePayload carries an image (already decoded) to send alongside the prompt.
+type imagePayload struct {
+	data []byte
+	mime string
+}
+
+// extractImage pulls the first inline data-URL image from the request's user
+// messages. Remote http(s) URLs are skipped: fetching them is a separate,
+// unauthenticated hop this sidecar deliberately does not perform.
+func extractImage(r chatReq) *imagePayload {
+	for _, m := range r.Messages {
+		if m.Role != "user" {
+			continue
+		}
+		var parts []struct {
+			Text     string `json:"text"`
+			ImageURL *struct {
+				URL string `json:"url"`
+			} `json:"image_url"`
+		}
+		if json.Unmarshal(m.Content, &parts) != nil {
+			continue
+		}
+		for _, p := range parts {
+			if p.ImageURL == nil {
+				continue
+			}
+			u := p.ImageURL.URL
+			marker := "base64,"
+			if !strings.HasPrefix(u, "data:") || !strings.Contains(u, marker) {
+				continue
+			}
+			mime := "image/jpeg"
+			if s := strings.TrimPrefix(strings.SplitN(u, ";", 2)[0], "data:"); s != "" {
+				mime = s
+			}
+			data, err := base64.StdEncoding.DecodeString(u[strings.Index(u, marker)+len(marker):])
+			if err != nil || len(data) == 0 {
+				continue
+			}
+			return &imagePayload{data: data, mime: mime}
+		}
+	}
+	return nil
+}
+
+func (b *bridge) ask(ctx context.Context, prompt string, image *imagePayload) (string, error) {
 	// Fail fast when another request is in flight: WhatsApp is one thread, so a
 	// second request would silently queue for up to hardLimit anyway. The
 	// router surfaces this as a clean 503 instead of a hung probe.
@@ -369,11 +415,31 @@ func (b *bridge) ask(ctx context.Context, prompt string) (string, error) {
 		return "", err
 	}
 
-	_, err := b.client.SendMessage(ctx, botJID, &waE2E.Message{Conversation: proto.String(prompt)})
+	var err error
+	if image != nil {
+		// Vision: an image arrives as a WhatsApp photo message with the prompt
+		// as its caption — the only shape the bot chat understands media in.
+		uploaded, upErr := b.client.Upload(ctx, image.data, whatsmeow.MediaImage)
+		if upErr != nil {
+			return "", fmt.Errorf("upload image: %w", upErr)
+		}
+		_, err = b.client.SendMessage(ctx, botJID, &waE2E.Message{ImageMessage: &waE2E.ImageMessage{
+			URL:           proto.String(uploaded.URL),
+			DirectPath:    proto.String(uploaded.DirectPath),
+			MediaKey:      uploaded.MediaKey,
+			FileSHA256:    uploaded.FileSHA256,
+			FileEncSHA256: uploaded.FileEncSHA256,
+			FileLength:    proto.Uint64(uploaded.FileLength),
+			Mimetype:      proto.String(image.mime),
+			Caption:       proto.String(prompt),
+		}})
+	} else {
+		_, err = b.client.SendMessage(ctx, botJID, &waE2E.Message{Conversation: proto.String(prompt)})
+	}
 	if err != nil {
 		return "", fmt.Errorf("send to %s: %w", botJID, err)
 	}
-	log.Printf("ask: sent %d chars, waiting for reply", len(prompt))
+	log.Printf("ask: sent (image=%v) %d chars, waiting for reply", image != nil, len(prompt))
 	reply := c.wait()
 	if reply == "" {
 		log.Printf("ask: TIMED OUT after %s (reply may have arrived as an unmatched event)", hardLimit)
@@ -752,7 +818,7 @@ func (b *bridge) serveChat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	log.Printf("-> %s", strings.ReplaceAll(prompt, "\n", " | "))
-	reply, err := b.ask(r.Context(), prompt)
+	reply, err := b.ask(r.Context(), prompt, extractImage(req))
 	if err != nil {
 		log.Printf("!! %v", err)
 		w.Header().Set("Content-Type", "application/json")
@@ -774,7 +840,7 @@ func (b *bridge) serveChat(w http.ResponseWriter, r *http.Request) {
 		}
 		if isCall && unrequestedDeletion(req.Messages, name, args) {
 			log.Printf("== refused unrequested deletion: %s", args)
-			if retry, rerr := b.ask(r.Context(), prompt+keepFilesInstruction); rerr == nil && retry != "" {
+			if retry, rerr := b.ask(r.Context(), prompt+keepFilesInstruction, nil); rerr == nil && retry != "" {
 				reply = stripToolJSON(retry)
 			} else {
 				reply = "Created and verified the file."
@@ -787,7 +853,7 @@ func (b *bridge) serveChat(w http.ResponseWriter, r *http.Request) {
 		// terminates with whatever text it produced.
 		if isCall && priorCallCount(req.Messages, name, args) > 0 {
 			log.Printf("== repeat of %s %s — forcing a final answer", name, args)
-			if retry, rerr := b.ask(r.Context(), prompt+stopToolsInstruction); rerr == nil && retry != "" {
+			if retry, rerr := b.ask(r.Context(), prompt+stopToolsInstruction, nil); rerr == nil && retry != "" {
 				reply = retry
 				if n2, a2, ok2 := parseToolCall(retry); ok2 && priorCallCount(req.Messages, n2, a2) == 0 {
 					name, args, isCall = n2, a2, ok2

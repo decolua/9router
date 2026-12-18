@@ -1,4 +1,10 @@
-# 2026-12-17 · 1 change
+# 2026-12-17 · 3 changes
+
+## Features
+- **Meta AI can now see images — `wm/auto` works as a Vision Bridge eyes model**: the sidecar extracts inline `image_url` data-URLs from the chat request, uploads the image to WhatsApp (whatsmeow media upload) and sends it as a photo message with the prompt as its caption — the only shape the bot chat accepts media in. Meta AI's text answer flows back through the normal collector, so image-understanding requests get real descriptions instead of an empty context. Verified live: a cat photo came back as a detailed scene description (`vendor/wametaai/main.go`).
+
+## Fixes
+- **Requests racing a fresh sidecar spawn failed with "the store doesn't contain a device JID"**: the sidecar serves HTTP before the WhatsApp socket finishes connecting, and a send in that window dies. Every chat request now holds (bounded, 30 s) until the session is genuinely usable — ping/probe traffic kept the sidecar warm so the dashboard tests looked fine while real client traffic after an idle period hit the race (`vendor/wametaai/main.go`, guard in `open-sse/executors/wameta.js` also surfaces an actionable not-paired message instead of the raw whatsmeow error).
 
 ## Chores
 - **Release stamp 17.12.2026**: `package.json` version bumped for the December 17 build; the dashboard badge reads this day from the build stamp rather than staying on the December 15 label.
