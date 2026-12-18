@@ -6,7 +6,7 @@ export async function PUT(request, { params }) {
   try {
     const { id } = await params;
     const body = await request.json();
-    const { name, prefix, apiType, baseUrl } = body;
+    const { name, prefix, apiType, baseUrl, pricingProvider } = body;
     const node = await getProviderNodeById(id);
 
     if (!node) {
@@ -53,6 +53,10 @@ export async function PUT(request, { params }) {
       prefix: prefix.trim(),
       baseUrl: sanitizedBaseUrl,
     };
+
+    if (typeof pricingProvider === "string") {
+      updates.pricingProvider = pricingProvider.trim();
+    }
 
     if (node.type === "openai-compatible") {
       updates.apiType = apiType;

@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { canonicalizeUsage, extractUsage, mergeUsage } from "../../open-sse/utils/usageTracking.js";
 import { calculateCostFromTokens } from "../../open-sse/providers/pricing.js";
 import { buildUsage, toOpenAIUsage } from "../../open-sse/translator/concerns/usage.js";
+import { extractUsageFromResponse } from "../../open-sse/handlers/chatCore/requestDetail.js";
 
 // Canonical convention (single source of truth for storage + cost):
 //   prompt_tokens             = total input INCLUDING cache read + cache creation
@@ -196,5 +197,79 @@ describe("Kiro usage pass-through", () => {
     expect(out.prompt_tokens_details).toBeDefined();
     expect(out.prompt_tokens_details.cached_tokens).toBe(200);
     expect(out.prompt_tokens_details.cache_creation_tokens).toBe(50);
+  });
+});
+
+// Second canonical convention, parallel to the cache-inclusive prompt above:
+//   completion_tokens = output INCLUDING reasoning
+//   reasoning_tokens  = reasoning portion (subset of completion_tokens)
+// OpenAI already folds reasoning into completion_tokens; Gemini reports
+// thoughtsTokenCount OUTSIDE candidatesTokenCount, so ingest folds it in.
+describe("reasoning-inclusive completion convention", () => {
+  const rawGemini = { promptTokenCount: 100, candidatesTokenCount: 40, thoughtsTokenCount: 10, totalTokenCount: 150 };
+
+  it("folds Gemini thoughts into completion_tokens (stream and non-stream)", () => {
+    const streamed = extractUsage({ usageMetadata: rawGemini });
+    expect(streamed.completion_tokens).toBe(50);
+    expect(streamed.reasoning_tokens).toBe(10);
+
+    const nonStream = extractUsageFromResponse({ usageMetadata: rawGemini });
+    expect(nonStream.completion_tokens).toBe(50);
+    expect(nonStream.reasoning_tokens).toBe(10);
+  });
+
+  it("agrees with the toOpenAIUsage gemini extractor", () => {
+    expect(extractUsage({ usageMetadata: rawGemini }).completion_tokens)
+      .toBe(toOpenAIUsage(rawGemini, "gemini").completion_tokens);
+  });
+
+  it("leaves OpenAI usage alone (reasoning already inside completion_tokens)", () => {
+    const out = extractUsage({
+      usage: { prompt_tokens: 100, completion_tokens: 50, completion_tokens_details: { reasoning_tokens: 10 } },
+    });
+    expect(out.completion_tokens).toBe(50);
+    expect(out.reasoning_tokens).toBe(10);
+  });
+});
+
+describe("calculateCostFromTokens (reasoning is a subset of completion)", () => {
+  const pricing = { input: 3, output: 15, cached: 0.3, reasoning: 15, cache_creation: 3.75 };
+
+  it("does not bill reasoning twice when it is priced at the output rate", () => {
+    const withReasoning = calculateCostFromTokens(
+      { prompt_tokens: 22, completion_tokens: 267, reasoning_tokens: 85 }, pricing);
+    const withoutReasoning = calculateCostFromTokens(
+      { prompt_tokens: 22, completion_tokens: 267 }, pricing);
+    expect(withReasoning).toBeCloseTo(withoutReasoning, 12);
+    expect(withReasoning).toBeCloseTo((22 * 3 + 267 * 15) / 1e6, 12);
+  });
+
+  it("bills only the rate difference when reasoning is priced above output", () => {
+    const cost = calculateCostFromTokens(
+      { prompt_tokens: 22, completion_tokens: 267, reasoning_tokens: 85 },
+      { ...pricing, reasoning: 22.5 });
+    expect(cost).toBeCloseTo((22 * 3 + 267 * 15 + 85 * 7.5) / 1e6, 12);
+  });
+
+  it("ignores reasoning tokens when the model declares no reasoning price", () => {
+    const cost = calculateCostFromTokens(
+      { prompt_tokens: 22, completion_tokens: 267, reasoning_tokens: 85 },
+      { input: 3, output: 15 });
+    expect(cost).toBeCloseTo((22 * 3 + 267 * 15) / 1e6, 12);
+  });
+
+  it("keeps the folded Gemini cost equal to the old disjoint math", () => {
+    const cost = calculateCostFromTokens(
+      { prompt_tokens: 100, completion_tokens: 50, reasoning_tokens: 10 },
+      { input: 1, output: 4, reasoning: 10 });
+    // Old math: 40 candidates * output + 10 thoughts * reasoning
+    expect(cost).toBeCloseTo((100 * 1 + 40 * 4 + 10 * 10) / 1e6, 12);
+  });
+
+  it("still prices legacy unfolded rows (reasoning > completion) without losing output", () => {
+    const cost = calculateCostFromTokens(
+      { prompt_tokens: 0, completion_tokens: 9, reasoning_tokens: 78 },
+      { input: 1, output: 4, reasoning: 10 });
+    expect(cost).toBeCloseTo((9 * 4 + 78 * 10) / 1e6, 12);
   });
 });

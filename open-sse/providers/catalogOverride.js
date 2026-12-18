@@ -75,6 +75,40 @@ export function getCatalogPricing(provider, model) {
   return load().prices[`${provider}:${baseId(model)}`] || null;
 }
 
+// Multiplexer gateways (CodeBuddy, QwenWork, Qoder, custom nodes) resell models
+// from several vendors and have no single models.dev provider row. When their
+// own provider-specific lookup misses, fall back to the vendor's exact list price
+// before the stale wildcard table. Only exact ids are matched here.
+const FAMILY_PRICING_PROVIDERS = [
+  [/^glm-/, ["zai", "zhipuai", "alibaba-cn"]],
+  [/^kimi-/, ["kimi", "moonshotai", "alibaba-cn"]],
+  [/^deepseek-/, ["deepseek", "alibaba-cn"]],
+  [/^qwen/, ["alibaba-cn", "alibaba"]],
+  [/^minimax-/, ["minimax", "minimax-cn"]],
+  [/^step-/, ["stepfun", "stepfun-ai"]],
+  [/^mimo-/, ["xiaomi"]],
+  [/^claude-/, ["anthropic"]],
+  [/^gpt-/, ["openai"]],
+  [/^gemini-/, ["google"]],
+  [/^grok-/, ["xai"]],
+];
+
+export function getCanonicalCatalogPricing(model) {
+  if (!model) return null;
+  const id = baseId(String(model).trim().replace(/\s+/g, "-"));
+  if (!id) return null;
+  const prices = load().prices;
+  for (const [pattern, providers] of FAMILY_PRICING_PROVIDERS) {
+    if (!pattern.test(id)) continue;
+    for (const provider of providers) {
+      const hit = prices[`${provider}:${id}`];
+      if (hit) return hit;
+    }
+    return null;
+  }
+  return null;
+}
+
 // Force a re-read on the next lookup (called right after a sync writes the file).
 export function invalidateCatalog() {
   cachedMtime = -1;
