@@ -8,7 +8,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { CATALOG_FILE, CATALOG_RAW_FILE, CATALOG_VERSION, invalidateCatalog, installCatalogSource } from "open-sse/providers/catalogOverride.js";
 
-const CATALOG_URL = "https://models.dev/api.json";
+// models.dev omits special model types (e.g. TypeSafe Jev, Cloudflare Clef
+// Flash, marked type=decision) from the default API response. Request all types
+// so those rows reach the synced price table too.
+const CATALOG_URL = "https://models.dev/api.json?type=all";
 const FETCH_TIMEOUT_MS = 60000;
 
 export const SYNC_INTERVAL_MS = 24 * 60 * 60 * 1000;

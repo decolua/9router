@@ -154,7 +154,7 @@ export async function getPricingForModel(provider, model) {
     if (hit) return hit;
   }
 
-  const { getCatalogPricing, getCanonicalCatalogPricing } = await import("open-sse/providers/catalogOverride.js");
+  const { getCatalogPricing, getCanonicalCatalogPricing, getProviderFallbackCatalogPricing } = await import("open-sse/providers/catalogOverride.js");
   const pricingProvider = await resolveProviderNodePricingProvider(provider);
 
   const lookupSynced = (candidate) => {
@@ -166,7 +166,13 @@ export async function getPricingForModel(provider, model) {
       const mapped = getCatalogPricing(pricingProvider, candidate);
       if (mapped) return mapped;
     }
-    // 3. Multiplexer gateways with no own provider row: exact vendor list price.
+    // 3. Built-in multiplexers mapped to a reseller catalog (e.g. codebuddy-cn -> tencent-tokenhub).
+    for (const p of [provider, pricingProvider]) {
+      if (!p) continue;
+      const providerFallback = getProviderFallbackCatalogPricing(p, candidate);
+      if (providerFallback) return providerFallback;
+    }
+    // 4. Multiplexer gateways with no own provider row: exact vendor list price.
     return getCanonicalCatalogPricing(candidate);
   };
 

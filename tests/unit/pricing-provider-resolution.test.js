@@ -18,9 +18,16 @@ const prices = {
   "alibaba-cn:qwen4-max": PRICE(1.5, 4.5, 0.075),
   "alibaba-cn:glm-5.3-flashx": PRICE(0.3, 1.05, 0.085),
   "zai:glm-5.3-flash": PRICE(0.15, 0.5, 0.03),
+  "zai:glm-5.1": PRICE(1.4, 4.4, 0.26),
   "kimi:kimi-k3.1-pro": PRICE(2, 10, 0.2),
+  "tencent-tokenhub:glm-5.3-flash": PRICE(0.15, 0.5, 0.03),
+  "tencent-tokenhub:deepseek-v4-pro": PRICE(1.74, 3.48, 0.145),
+  "deepseek:deepseek-v4-pro": PRICE(0.66, 1.98, 0.022),
+  "tencent-tokenhub:kimi-k3": PRICE(3, 15, 0.3),
+  "tencent-tokenhub:hy3": PRICE(0.132, 0.528, 0.033),
+  "tencent-tokenhub:hy4": PRICE(0.834, 2.501, 0.042),
 };
-fs.writeFileSync(catalogFile, JSON.stringify({ v: 3, models: {}, providers: {}, prices }));
+fs.writeFileSync(catalogFile, JSON.stringify({ v: 4, models: {}, providers: {}, prices }));
 
 let pricingRepo;
 let nodesRepo;
@@ -94,11 +101,41 @@ describe("provider/model pricing resolution", () => {
   it("uses exact vendor catalog prices before the stale wildcard table", async () => {
     // glm-5.3-flash previously hit PATTERN_PRICING["glm-5*"] ($1/$4/$0.50) here.
     expect(await pricingRepo.getPricingForModel("codebuddy-cn", "glm-5.3-flash"))
-      .toEqual(prices["zai:glm-5.3-flash"]);
+      .toEqual(prices["tencent-tokenhub:glm-5.3-flash"]);
     expect(await pricingRepo.getPricingForModel("qwenwork-enterprise", "qwen4-max"))
       .toEqual(prices["alibaba-cn:qwen4-max"]);
     expect(await pricingRepo.getPricingForModel("qwenwork-enterprise", "kimi-k3.1-pro"))
       .toEqual(prices["kimi:kimi-k3.1-pro"]);
+  });
+
+  it("maps codebuddy-cn to Tencent TokenHub before canonical vendor prices", async () => {
+    // Both catalogs carry deepseek-v4-pro; CodeBuddy should use Tencent's list price.
+    expect(await pricingRepo.getPricingForModel("codebuddy-cn", "deepseek-v4-pro"))
+      .toEqual(prices["tencent-tokenhub:deepseek-v4-pro"]);
+    // Tencent-only model names (hy*) and CodeBuddy's aliases.
+    expect(await pricingRepo.getPricingForModel("codebuddy-cn", "hy3"))
+      .toEqual(prices["tencent-tokenhub:hy3"]);
+    expect(await pricingRepo.getPricingForModel("codebuddy-cn", "hy4-preview"))
+      .toEqual(prices["tencent-tokenhub:hy4"]);
+    expect(await pricingRepo.getPricingForModel("codebuddy-cn", "kimi-k3-1"))
+      .toEqual(prices["tencent-tokenhub:kimi-k3"]);
+    // Missing from TokenHub: still falls through to the canonical vendor catalog.
+    expect(await pricingRepo.getPricingForModel("codebuddy-cn", "glm-5.1"))
+      .toEqual(prices["zai:glm-5.1"]);
+  });
+
+  it("applies the codebuddy-cn TokenHub fallback to custom nodes inferred from baseUrl", async () => {
+    const id = "openai-compatible-chat-codebuddy-test";
+    await nodesRepo.createProviderNode({
+      id,
+      type: "openai-compatible",
+      prefix: "cbtest",
+      apiType: "chat",
+      baseUrl: "https://copilot.tencent.com/v2",
+      name: "CodeBuddy custom",
+    });
+    expect(await pricingRepo.getPricingForModel(id, "hy3"))
+      .toEqual(prices["tencent-tokenhub:hy3"]);
   });
 
   it("keeps free and unknown models on the existing fallback behavior", async () => {
