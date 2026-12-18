@@ -10,6 +10,7 @@ import { captureSessionId } from "../utils/sessionManager.js";
 import { ensureStreamToolCallIds } from "../utils/streamHelpers.js";
 import { AntigravityExecutor } from "../executors/antigravity.js";
 import { PROVIDERS } from "../providers/index.js";
+import { getCapabilitiesForModel } from "../providers/capabilities.js";
 import { ROLE, GEMINI_ROLE } from "./schema/roles.js";
 
 // Registry for translators. Lazy-init guards against circular-import order:
@@ -100,6 +101,10 @@ export function translateRequest(sourceFormat, targetFormat, model, body, stream
 
   const translationOptions = {
     preserveCacheControl: targetFormat === FORMATS.OPENAI && !!PROVIDERS[provider]?.quirks?.preserveCacheControl,
+    // Real output ceiling for this provider+model, threaded to the Claude→OpenAI
+    // leg so adjustMaxTokens caps at it instead of the conservative 64000 default
+    // (mirrors openai-to-claude). Undefined falls back to that default.
+    modelMaxOutput: getCapabilitiesForModel(provider, model).maxOutput || undefined,
   };
 
   // If same format, skip translation steps
