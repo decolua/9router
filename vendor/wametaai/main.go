@@ -292,6 +292,26 @@ func (b *bridge) handle(raw any) {
 	}
 }
 
+// waitConnected blocks (bounded) until the WhatsApp socket is genuinely usable,
+// so a request racing a fresh spawn or a reconnect does not fail with
+// "the store doesn't contain a device JID".
+func (b *bridge) waitConnected(ctx context.Context) error {
+	deadline := time.Now().Add(30 * time.Second)
+	for {
+		if b.client.IsConnected() && b.client.IsLoggedIn() && b.client.Store.ID != nil {
+			return nil
+		}
+		if time.Now().After(deadline) {
+			return fmt.Errorf("WhatsApp session is not connected — if this persists, re-pair from the dashboard (Providers → Meta AI → Add Connection)")
+		}
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("request cancelled while waiting for the WhatsApp connection")
+		case <-time.After(500 * time.Millisecond):
+		}
+	}
+}
+
 // extractReply pulls the reply text out of a received message, and returns the collector key it
 // belongs under.
 //
@@ -340,6 +360,14 @@ func (b *bridge) ask(ctx context.Context, prompt string) (string, error) {
 		b.active = nil
 		b.activeM.Unlock()
 	}()
+
+	// A request can race a fresh spawn: the sidecar process is up and serving
+	// before the WhatsApp socket finishes connecting, and a send in that window
+	// fails with "the store doesn't contain a device JID". Hold the request
+	// (bounded) until the session is genuinely usable.
+	if err := b.waitConnected(ctx); err != nil {
+		return "", err
+	}
 
 	_, err := b.client.SendMessage(ctx, botJID, &waE2E.Message{Conversation: proto.String(prompt)})
 	if err != nil {

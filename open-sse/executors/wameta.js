@@ -4,7 +4,7 @@
 // Replies arrive as WhatsApp messages, so latency is seconds, not millis —
 // the probe budget treats this provider as slow-fallback.
 import { BaseExecutor } from "./base.js";
-import { ensureSidecar } from "../../src/lib/wameta/sidecar.js";
+import { ensureSidecar, sidecarStatus } from "../../src/lib/wameta/sidecar.js";
 
 export class WametaExecutor extends BaseExecutor {
   constructor() {
@@ -22,6 +22,24 @@ export class WametaExecutor extends BaseExecutor {
       return {
         response: new Response(JSON.stringify({
           error: { message: `Meta AI sidecar not running: ${ensure.error || "unknown"}`, type: "upstream_error" },
+        }), { status: 502, headers: { "Content-Type": "application/json" } }),
+        url: ensure.base,
+        headers: {},
+        transformedBody: body,
+      };
+    }
+    // A running sidecar with no logged-in WhatsApp session answers every send
+    // with "the store doesn't contain a device JID" — catch it here so the
+    // caller gets an actionable message instead (happens after a redeploy
+    // wiped the session DB, or the device was unlinked).
+    const status = await sidecarStatus();
+    if (status.running === false || status.loggedIn === false || status.linked === false) {
+      return {
+        response: new Response(JSON.stringify({
+          error: {
+            message: "Meta AI WhatsApp session is not paired — open Providers → Meta AI (WhatsApp) → Add Connection to re-pair. On ephemeral hosts (Railway) set WAMETAI_HOME to a mounted volume so the pairing survives redeploys.",
+            type: "upstream_error",
+          },
         }), { status: 502, headers: { "Content-Type": "application/json" } }),
         url: ensure.base,
         headers: {},
