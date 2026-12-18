@@ -1,5 +1,6 @@
 import { FORMATS } from "../translator/formats.js";
 import { fallbackToolCallId } from "../translator/concerns/toolCall.js";
+import { OPENAI_FINISH } from "../translator/schema/finishReasons.js";
 import { buildErrorBody } from "./error.js";
 import { SSE_DONE } from "./sseConstants.js";
 
@@ -103,6 +104,29 @@ export function ensureStreamToolCallIds(chunk, seenIds) {
       const id = known || fallbackToolCallId(tc.index);
       tc.id = id;
       if (tc.index !== undefined) seenIds.set(tc.index, id);
+      changed = true;
+    }
+  }
+
+  return changed;
+}
+
+// Some providers stream tool calls, then finish with "stop": report "tool_calls"
+// so clients run them. "length"/"content_filter" are kept (cut-off turn).
+// Returns true when a chunk was modified.
+export function normalizeStreamToolCallFinish(chunk, toolCallChoices) {
+  if (!chunk?.choices?.length) return false;
+  let changed = false;
+
+  for (const choice of chunk.choices) {
+    if (!choice || typeof choice !== "object") continue;
+    const index = choice.index ?? 0;
+
+    const calls = choice.delta?.tool_calls;
+    if (Array.isArray(calls) && calls.length > 0) toolCallChoices.add(index);
+
+    if (choice.finish_reason === OPENAI_FINISH.STOP && toolCallChoices.has(index)) {
+      choice.finish_reason = OPENAI_FINISH.TOOL_CALLS;
       changed = true;
     }
   }
