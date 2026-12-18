@@ -1,11 +1,5 @@
-// Some OpenAI-compatible providers stream complete tool_calls deltas and then
-// finish the choice with "stop" instead of "tool_calls". Seen live on kiraai
-// (deepseek-v4.1-flash-free): reasoning, a short preamble ("Let me check..."),
-// the tool calls, then finish_reason "stop".
-//
-// Clients trust the finish reason. OpenClaw drops the calls when the turn also
-// has text and ends the turn on the preamble; the openai→claude translation maps
-// "stop" to end_turn, so Claude clients stop before running the tools as well.
+// Some OpenAI-compatible providers stream tool calls, then finish with "stop"
+// instead of "tool_calls", so clients end the turn without running them.
 import { describe, it, expect } from "vitest";
 
 import { normalizeStreamToolCallFinish } from "../../open-sse/utils/streamHelpers.js";

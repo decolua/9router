@@ -145,9 +145,7 @@ export function parseSSEToOpenAIResponse(rawSSE, fallbackModel) {
   if (reasoningParts.length > 0) message.reasoning_content = reasoningParts.join("");
   if (toolCallMap.size > 0) {
     message.tool_calls = [...toolCallMap.entries()].sort((a, b) => a[0] - b[0]).map(([, tc]) => tc);
-    // Some providers stream tool calls and then finish with "stop"; a client
-    // (or the Claude conversion below, which maps it to end_turn) would then
-    // not run them. Same rule as normalizeStreamToolCallFinish on the stream path.
+    // Some providers send "stop" with tool calls.
     if (finishReason === OPENAI_FINISH.STOP) finishReason = OPENAI_FINISH.TOOL_CALLS;
   }
 

@@ -111,19 +111,8 @@ export function ensureStreamToolCallIds(chunk, seenIds) {
   return changed;
 }
 
-// Report finish_reason "tool_calls" for a streamed choice that sent tool calls.
-//
-// OpenAI's streaming contract ends a tool-calling choice with finish_reason
-// "tool_calls". Some OpenAI-compatible providers stream complete tool_calls
-// deltas and then send finish_reason "stop". Clients trust the finish reason:
-// OpenClaw drops the calls when the turn also has text ("Let me check...") and
-// ends the turn there, and the Claude translation maps "stop" to end_turn, so
-// Claude clients stop before running the tools too.
-//
-// Fix: remember which choice indexes streamed tool calls, and turn a later
-// "stop" on one of them into "tool_calls". Other reasons ("length",
-// "content_filter") are kept: they describe a cut-off turn, not a finished one.
-//
+// Some providers stream tool calls, then finish with "stop": report "tool_calls"
+// so clients run them. "length"/"content_filter" are kept (cut-off turn).
 // Returns true when a chunk was modified.
 export function normalizeStreamToolCallFinish(chunk, toolCallChoices) {
   if (!chunk?.choices?.length) return false;
