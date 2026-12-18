@@ -7,6 +7,12 @@ const KNOWN_FREE_OPENCODE_MODELS = ["big-pickle"];
 const DEAD_FREE_OPENCODE_MODELS = new Set(["deepseek-v4-flash-free"]);
 
 export const FILTERS = {
+  // Public OpenAI-compatible catalogues (URLs are registry-allowlisted in the route).
+  openai: (models) =>
+    models
+      .filter((m) => typeof m?.id === "string" && m.id.trim() !== "")
+      .map((m) => ({ id: m.id, name: m.name || m.id })),
+
   "openrouter-free": (models) =>
     models
       .filter(

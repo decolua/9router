@@ -216,6 +216,12 @@ const minimaxApiPricing = {
 };
 
 export const PROVIDER_PRICING = {
+  // https://docs.deploy.com/models-and-pricing — USD per million tokens.
+  deploy: {
+    "deepseek-ai/deepseek-v4.1-flash-1214": { input: 0.10, output: 0.35, cached: 0.003, reasoning: 0.35 },
+    "deepseek-ai/deepseek-v4.1-flash-1017": { input: 0.10, output: 0.35, cached: 0.003, reasoning: 0.35 },
+    "zai-org/glm-5.3-flash": { input: 0.05, output: 0.17, cached: 0.01, reasoning: 0.17 },
+  },
   minimax: minimaxApiPricing,
   "minimax-cn": minimaxApiPricing,
   // GitHub Copilot (gh) — explicit override, matches canonical gpt-5.3-codex rate

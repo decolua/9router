@@ -1,3 +1,8 @@
+# Unreleased
+
+## Features
+- **Deploy**: add the OpenAI-compatible Deploy API provider with Secret Key authentication, DeepSeek V4.1 Flash (1214/1017) and GLM 5.3 Flash, public model discovery, multimodal capabilities, reasoning-effort controls and provider-specific pricing. Validate keys through a minimal chat request rather than the public model catalogue.
+
 # v0.6.3 (2026-12-15)
 
 ## Features

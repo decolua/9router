@@ -9,6 +9,7 @@ import { GOOGLE_AI_PLAN_USER_AGENT } from "open-sse/providers/registry/google-ai
 import { probeBedrockCredentials } from "open-sse/executors/bedrock.js";
 import { resolveOllamaLocalHost, PROVIDERS } from "open-sse/config/providers.js";
 import { createKimiApiKeyProbe, isKimiApiKeyAccepted } from "open-sse/services/kimi.js";
+import { createDeployApiKeyProbe, isDeployApiKeyAccepted, getDeployApiKeyValidationError } from "open-sse/services/deploy.js";
 import { proxyAwareFetch } from "open-sse/utils/proxyFetch.js";
 import { buildKiroIdentityHeaders } from "open-sse/shared/kiroIdentity.js";
 import { CODEX_CLI_VERSION } from "open-sse/config/appConstants.js";
@@ -719,6 +720,15 @@ async function testApiKeyConnection(connection, effectiveProxy = null) {
       case "openrouter": {
         const res = await fetchWithConnectionProxy("https://openrouter.ai/api/v1/auth/key", { headers: { Authorization: `Bearer ${connection.apiKey}` } }, effectiveProxy);
         return { valid: res.ok, error: res.ok ? null : "Invalid API key" };
+      }
+      case "deploy": {
+        const probe = createDeployApiKeyProbe(connection.apiKey);
+        const res = await fetchWithConnectionProxy(probe.url, {
+          ...probe.options,
+          signal: AbortSignal.timeout(10000),
+        }, effectiveProxy);
+        const valid = isDeployApiKeyAccepted(res.status);
+        return { valid, error: valid ? null : getDeployApiKeyValidationError(res.status) };
       }
       case "nous": {
         // /models is public on Nous; a minimal chat request is required to

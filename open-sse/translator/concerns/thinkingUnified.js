@@ -280,6 +280,18 @@ function applyFormat(fmt, body, cfg, caps, supportedLevels, display, model = "",
   const eff = none && !canDisable ? { mode: "level", level: "minimal" } : cfg;
 
   switch (fmt) {
+    case "deploy": {
+      // Deploy's OpenAI wire has only low/high/max (+ none for DeepSeek).
+      // Leave auto unset so each model keeps its own upstream default.
+      if (cfg.mode === "auto") break;
+      if (none && canDisable) { body.reasoning_effort = "none"; break; }
+      const level = toLevel(eff);
+      const mapped = level === "minimal" ? "low"
+        : level === "medium" ? "high"
+        : level === "xhigh" || level === "ultra" ? "max" : level;
+      body.reasoning_effort = supportedLevels?.includes(mapped) ? mapped : "high";
+      break;
+    }
     case "openai": {
       if (none && canDisable) { body.reasoning_effort = "none"; break; }
       const level = toLevel(eff);

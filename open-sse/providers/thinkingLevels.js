@@ -42,6 +42,9 @@ const CLAUDE_NO_XHIGH = ["none", "low", "medium", "high", "max"];
 const AG_CLAUDE_5_5_LEVELS = ["low", "medium", "high", "max"];
 // Model-name pattern overrides (glob, first match wins) — more precise than format default.
 const PATTERN_THINKING = [
+  // Deploy exposes a narrower effort enum than the first-party model APIs.
+  { provider: "deploy", pattern: "*deepseek-v4.1-flash*", levels: ["none", "low", "high", "max"] },
+  { provider: "deploy", pattern: "*glm-5.3-flash*", levels: ["low", "high", "max"] },
   // Gemini 4 Neon & Hydrogen support xhigh in addition to low/medium/high (no minimal/none).
   { pattern: "*gemini-4-neon*", levels: ["low", "medium", "high", "xhigh"] },
   { pattern: "*gemini-4-hydrogen*", levels: ["low", "medium", "high", "xhigh"] },

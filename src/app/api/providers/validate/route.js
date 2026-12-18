@@ -16,6 +16,7 @@ import {
 } from "open-sse/services/nous.js";
 import { normalizeProviderId } from "@/lib/providerNormalization";
 import { createKimiApiKeyProbe, isKimiApiKeyAccepted } from "open-sse/services/kimi.js";
+import { createDeployApiKeyProbe, isDeployApiKeyAccepted, getDeployApiKeyValidationError } from "open-sse/services/deploy.js";
 
 // Probe a webSearch/webFetch provider using its searchConfig/fetchConfig.
 // Returns true if API key is accepted (status !== 401 && !== 403).
@@ -656,6 +657,13 @@ export async function POST(request) {
           break;
         }
 
+        case "deploy": {
+          const probe = createDeployApiKeyProbe(apiKey);
+          const res = await fetch(probe.url, { ...probe.options, signal: AbortSignal.timeout(10000) });
+          isValid = isDeployApiKeyAccepted(res.status);
+          error = isValid ? null : getDeployApiKeyValidationError(res.status);
+          break;
+        }
         default: {
           // Generic probe for OpenAI-compatible providers (config-driven from PROVIDERS)
           const cfg = PROVIDERS[provider];
