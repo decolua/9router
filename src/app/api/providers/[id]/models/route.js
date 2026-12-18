@@ -30,6 +30,21 @@ import codexProvider from "open-sse/providers/registry/codex.js";
  * non-reasoning default for every live model. The local registry already knows
  * most of it, so only fill gaps and never overwrite what the provider said.
  */
+/**
+ * Context window a /models entry reports for itself, under any of the names
+ * OpenAI-style catalogs use: contextLength, context_length (OpenRouter and most
+ * gateways), context_window (Groq) or max_model_len (vLLM). Each means the total
+ * window in tokens; a numeric string counts. Returns null when none is listed.
+ */
+const listedContextLength = (model) => {
+  for (const field of [model?.contextLength, model?.context_length, model?.context_window, model?.max_model_len]) {
+    if (typeof field !== "number" && typeof field !== "string") continue;
+    const num = Number(field);
+    if (Number.isFinite(num) && num > 0) return num;
+  }
+  return null;
+};
+
 const withModelCapabilities = (provider, models) => {
   if (!Array.isArray(models)) return [];
 
@@ -42,7 +57,7 @@ const withModelCapabilities = (provider, models) => {
 
     return {
       ...model,
-      contextLength: model.contextLength ?? caps.contextWindow,
+      contextLength: listedContextLength(model) ?? caps.contextWindow,
       // MiniMax advertises its own output limit per model; without it the
       // generic rule hides the value the catalogue reports.
       ...(provider === "minimax" ? { maxOutputTokens: model.maxOutputTokens ?? caps.maxOutput } : {}),
