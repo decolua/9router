@@ -40,7 +40,7 @@ export const CLAUDE_API_HEADERS = {
   "Anthropic-Beta": "claude-code-20250219,interleaved-thinking-2025-05-14"
 };
 
-// Full Claude CLI fingerprint — required by providers that gate on client identity (e.g. agentrouter)
+// Full Claude CLI fingerprint — used by the first-party claude provider node and quota pings.
 export const CLAUDE_CLI_SPOOF_HEADERS = {
   "Anthropic-Version": ANTHROPIC_API_VERSION,
   "Anthropic-Beta": "claude-code-20250219,oauth-2025-04-20,interleaved-thinking-2025-05-14,context-management-2025-06-27,prompt-caching-scope-2026-01-05,advanced-tool-use-2025-11-20,effort-2025-11-24,structured-outputs-2025-12-15,fast-mode-2026-02-01,redact-thinking-2026-02-12,token-efficient-tools-2026-03-28",
@@ -98,6 +98,34 @@ export const KIMI_CODING_BASE_URL = "https://api.kimi.com/coding/v1/messages";
 // Default base for dynamic compat providers (openai-compatible-* / anthropic-compatible-*) when user gives no baseUrl
 export const OPENAI_COMPAT_BASE = "https://api.openai.com/v1";
 export const ANTHROPIC_COMPAT_BASE = "https://api.anthropic.com/v1";
+
+// Single source of truth for anthropic-compatible endpoint composition.
+// The stored base is expected to end in /v1 (UI contract + ANTHROPIC_COMPAT_BASE),
+// but a bare origin (https://gateway.example.com) is also accepted and upgraded to
+// /v1 — appending /messages straight onto an origin is never a valid Messages URL.
+// A base that already carries a path (e.g. .../api/anthropic) is left untouched.
+// Every caller (inference, Check, Test Connection, model import) must use this so
+// they cannot disagree about the endpoint and mask each other's failures.
+export function resolveAnthropicCompatBase(rawBaseUrl) {
+  let base = String(rawBaseUrl || ANTHROPIC_COMPAT_BASE).trim().replace(/\/+$/, "");
+  if (base.endsWith("/messages")) base = base.slice(0, -"/messages".length).replace(/\/+$/, "");
+  if (!base) return ANTHROPIC_COMPAT_BASE;
+  let pathname = "";
+  try {
+    pathname = new URL(base).pathname;
+  } catch {
+    return base;
+  }
+  return pathname === "" || pathname === "/" ? `${base}/v1` : base;
+}
+
+export function resolveAnthropicCompatMessagesUrl(rawBaseUrl) {
+  return `${resolveAnthropicCompatBase(rawBaseUrl)}/messages`;
+}
+
+export function resolveAnthropicCompatModelsUrl(rawBaseUrl) {
+  return `${resolveAnthropicCompatBase(rawBaseUrl)}/models`;
+}
 
 // Official Antigravity Hub Desktop fingerprint captured from macOS arm64.
 // Keep this static even when 9router runs on Linux: the provider profile is

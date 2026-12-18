@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import PropTypes from "prop-types";
 import {
   Card,
@@ -9,6 +9,7 @@ import {
   Button,
   Toggle,
   Modal,
+  ConfirmModal,
 } from "@/shared/components";
 import ProviderIcon from "@/shared/components/ProviderIcon";
 import { getProviderIconSrc } from "@/shared/utils/providerIcon";
@@ -28,6 +29,20 @@ import { useHeaderSearchStore } from "@/store/headerSearchStore";
 import { useHeaderFilterStore } from "@/store/headerFilterStore";
 import AddCompatibleModal from "./components/AddCompatibleModal";
 import { STATUS_FILTER_OPTIONS, matchesStatusFilter } from "./utils";
+import {
+  collectProbeTargets,
+  partitionProbeResults,
+  mergeAliveIntoCombo,
+  dropModels,
+  reconcileDisabledModels,
+  groupByProvider,
+} from "@/shared/utils/updateAllModels";
+
+// The live probe endpoint caps one request at 64 models; a batch well below the
+// cap keeps a single slow provider from stalling the whole run.
+const UPDATE_ALL_BATCH = 12;
+// Every candidate is appended to this combo by "Update all".
+const UPDATE_ALL_COMBO = "SAIFREN";
 
 function getStatusDisplay(connected, error, errorCode) {
   const parts = [];
@@ -111,6 +126,15 @@ export default function ProvidersPage() {
   const statusFilter = useHeaderFilterStore((s) => s.value);
   const registerFilter = useHeaderFilterStore((s) => s.register);
   const unregisterFilter = useHeaderFilterStore((s) => s.unregister);
+  const [importingModels, setImportingModels] = useState(false);
+  const [importResult, setImportResult] = useState(null);
+  const [deletingDead, setDeletingDead] = useState(false);
+  const [showDeleteDeadConfirm, setShowDeleteDeadConfirm] = useState(false);
+  const [deadCount, setDeadCount] = useState(null);
+  const [updateAllStep, setUpdateAllStep] = useState(null);
+  const [updateAllProgress, setUpdateAllProgress] = useState(null);
+  const [updateAllResult, setUpdateAllResult] = useState(null);
+  const updateAllCancel = useRef(false);
   const notify = useNotificationStore();
   const searchQuery = useHeaderSearchStore((s) => s.query);
   const registerSearch = useHeaderSearchStore((s) => s.register);
@@ -272,6 +296,226 @@ export default function ProvidersPage() {
     }
   };
 
+  // Import every model from every provider that has an active connection.
+  const handleImportAllModels = async () => {
+    if (importingModels) return;
+    setImportingModels(true);
+    setImportResult(null);
+    try {
+      const res = await fetch("/api/providers/import-all-models", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) {
+        notify.error(data.error || "Import failed");
+        return;
+      }
+      setImportResult(data);
+      const { totalImported, totalSkipped, failed, unsupported } = data.summary;
+      if (totalImported > 0) {
+        notify.success(`Imported ${totalImported} models · skipped ${totalSkipped} · ${failed} failed · ${unsupported} unsupported`);
+      } else {
+        notify.info(`No new models · ${failed} failed · ${unsupported} unsupported`);
+      }
+    } catch (error) {
+      console.log("Error importing all models:", error);
+      notify.error("Import failed");
+    } finally {
+      setImportingModels(false);
+    }
+  };
+
+  // Delete custom models that point at providers/nodes no longer resolvable.
+  // First ask the backend how many rows are dead (dry run), then confirm.
+  const handleDeleteDeadModels = async () => {
+    if (deletingDead) return;
+    setDeletingDead(true);
+    try {
+      const preview = await fetch("/api/models/delete-dead", { method: "POST" });
+      const previewData = await preview.json();
+      if (!preview.ok) {
+        notify.error(previewData.error || "Delete dead failed");
+        return;
+      }
+      if (!previewData.count) {
+        notify.info("No dead models found");
+        return;
+      }
+      setDeadCount(previewData.count);
+      setShowDeleteDeadConfirm(true);
+    } catch (error) {
+      console.log("Error scanning dead models:", error);
+      notify.error("Delete dead failed");
+    } finally {
+      setDeletingDead(false);
+    }
+  };
+
+  const confirmDeleteDeadModels = async () => {
+    if (deletingDead) return;
+    setDeletingDead(true);
+    try {
+      const res = await fetch("/api/models/delete-dead?apply=true", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) {
+        notify.error(data.error || "Delete dead failed");
+        return;
+      }
+      notify.success(data.deleted > 0 ? `Deleted ${data.deleted} dead models` : "No dead models found");
+      setShowDeleteDeadConfirm(false);
+      setDeadCount(null);
+    } catch (error) {
+      console.log("Error deleting dead models:", error);
+      notify.error("Delete dead failed");
+    } finally {
+      setDeletingDead(false);
+    }
+  };
+
+  // One button, the whole catalogue: import every listed model, probe each of
+  // them live, delete what the providers say does not exist, and append the
+  // rest to SAIFREN below its configured order.
+  //
+  // Ordering matters. The import runs first so the probe covers models the
+  // providers serve but the local catalogue had never seen; the dead custom
+  // models are deleted before the combo is rewritten, so a deleted entry is
+  // never merged back in by the same pass.
+  //
+  // Nothing is guessed from an error: only a verdict of "dead" (the provider
+  // says the model does not exist) removes a model. Auth failures, rate limits,
+  // quotas and provider-wide failures are kept, because those models are alive.
+  const handleUpdateAll = async () => {
+    if (updateAllStep) return;
+    updateAllCancel.current = false;
+    setUpdateAllResult(null);
+    const summary = {
+      imported: 0, importedFailed: 0, prefixDeadDeleted: 0,
+      probed: 0, alive: 0, dead: 0, error: 0, deadDeleted: 0, comboAdded: 0, comboRemoved: 0,
+      comboName: UPDATE_ALL_COMBO, comboError: null, stopped: false,
+    };
+    try {
+      // 1. Import every model every active provider lists.
+      setUpdateAllStep("Importing models");
+      try {
+        const res = await fetch("/api/providers/import-all-models", { method: "POST" });
+        const data = await res.json();
+        if (res.ok) {
+          summary.imported = data.summary?.totalImported || 0;
+          summary.importedFailed = data.summary?.failed || 0;
+        } else {
+          summary.importedFailed = -1;
+        }
+      } catch (e) {
+        console.log("Update all: import failed:", e);
+        summary.importedFailed = -1;
+      }
+
+      // 2. Drop custom models whose provider prefix no longer resolves at all.
+      //    They cannot route, so probing them would only burn requests.
+      setUpdateAllStep("Deleting unreachable models");
+      try {
+        const res = await fetch("/api/models/delete-dead?apply=true", { method: "POST" });
+        const data = await res.json();
+        if (res.ok) summary.prefixDeadDeleted = data.deleted || 0;
+      } catch (e) {
+        console.log("Update all: prefix cleanup failed:", e);
+      }
+
+      // 3. Probe every known model. The catalogue is fetched after the import so
+      //    the newly imported ids are already in it, and the target combo is
+      //    fetched here too because it can hold members the catalogue omits.
+      setUpdateAllStep("Loading catalogue");
+      const [modelsRes, combosRes] = await Promise.all([fetch("/api/models"), fetch("/api/combos")]);
+      const modelsData = await modelsRes.json();
+      if (!modelsRes.ok) throw new Error(modelsData.error || "Failed to load models");
+      const combosData = combosRes.ok ? await combosRes.json() : {};
+      const combo = (combosData.combos || []).find((c) => c.name === UPDATE_ALL_COMBO) || null;
+      const targets = [];
+      const seenTarget = new Set();
+      for (const name of [...collectProbeTargets(modelsData.models || []), ...(combo?.models || [])]) {
+        if (!name || seenTarget.has(name)) continue;
+        seenTarget.add(name);
+        targets.push(name);
+      }
+
+      setUpdateAllStep("Probing models");
+      setUpdateAllProgress({ done: 0, total: targets.length });
+      const verdicts = [];
+      for (let i = 0; i < targets.length; i += UPDATE_ALL_BATCH) {
+        if (updateAllCancel.current) { summary.stopped = true; break; }
+        const batch = targets.slice(i, i + UPDATE_ALL_BATCH);
+        try {
+          const res = await fetch("/api/combos/probe-models", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ models: batch }),
+          });
+          const data = await res.json();
+          if (res.ok) verdicts.push(...(data.results || []));
+        } catch (e) {
+          console.log("Update all: probe batch failed:", e);
+        }
+        setUpdateAllProgress({ done: Math.min(targets.length, i + batch.length), total: targets.length });
+      }
+
+      const { alive, dead, error } = partitionProbeResults(verdicts);
+      summary.probed = verdicts.length;
+      summary.alive = alive.length;
+      summary.dead = dead.length;
+      summary.error = error.length;
+
+      // 4. Delete the models the providers rejected as non-existent. One request
+      //    per provider covers every id it owns, so a large dead set stays cheap.
+      setUpdateAllStep("Deleting dead models");
+      for (const [alias, ids] of groupByProvider(dead)) {
+        try {
+          await Promise.allSettled(ids.map((id) =>
+            fetch(`/api/models/custom?providerAlias=${encodeURIComponent(alias)}&id=${encodeURIComponent(id)}&type=llm`, { method: "DELETE" }),
+          ));
+          summary.deadDeleted += ids.length;
+        } catch (e) {
+          console.log("Update all: delete dead failed:", e);
+        }
+      }
+
+      // 5. Append the responsive models to the bottom of the combo. The combo's
+      //    own order is the routing priority, so survivors go below it and an
+      //    entry already present keeps its place. Dead members are dropped even
+      //    when the catalogue delete could not reach them.
+      setUpdateAllStep("Updating combo");
+      try {
+        if (!combo) {
+          summary.comboError = `Combo '${UPDATE_ALL_COMBO}' not found`;
+        } else {
+          const survivors = dropModels(combo.models || [], dead);
+          summary.comboRemoved = (combo.models || []).length - survivors.length;
+          const { models, added } = mergeAliveIntoCombo(survivors, alive);
+          const disabled = reconcileDisabledModels(combo.disabledModels || [], dead, added);
+          const putRes = await fetch(`/api/combos/${combo.id}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ models, disabledModels: disabled }),
+          });
+          if (putRes.ok) summary.comboAdded = added.length;
+          else summary.comboError = "Combo update failed";
+        }
+      } catch (e) {
+        console.log("Update all: combo update failed:", e);
+        summary.comboError = e?.message || String(e);
+      }
+
+      setUpdateAllResult(summary);
+      notify.success(
+        `Update all: ${summary.alive} alive · ${summary.deadDeleted} dead removed · ${summary.comboAdded} added to ${UPDATE_ALL_COMBO}`,
+      );
+    } catch (error) {
+      console.log("Update all failed:", error);
+      setUpdateAllResult({ ...summary, error: error?.message || String(error) });
+      notify.error("Update all failed");
+    } finally {
+      setUpdateAllStep(null);
+      setUpdateAllProgress(null);
+    }
+  };
+
   const compatibleProviders = providerNodes
     .filter((node) => node.type === "openai-compatible")
     .map((node) => ({
@@ -413,6 +657,99 @@ export default function ProvidersPage() {
 
   return (
     <div className="flex min-w-0 flex-col gap-6 px-1 sm:px-0">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            size="sm"
+            icon="bolt"
+            onClick={handleUpdateAll}
+            loading={!!updateAllStep}
+            disabled={!!updateAllStep || importingModels || deletingDead}
+            title="Import every model from every provider, probe each one live, delete the ones the providers say do not exist, and append the responsive ones to the bottom of the SAIFREN combo"
+          >
+            {updateAllStep
+              ? updateAllProgress
+                ? `Probing ${updateAllProgress.done}/${updateAllProgress.total}`
+                : `${updateAllStep}...`
+              : "Update all"}
+          </Button>
+          {updateAllStep && (
+            <Button
+              size="sm"
+              variant="secondary"
+              icon="stop_circle"
+              onClick={() => { updateAllCancel.current = true; }}
+              title="Stop after the batch in flight"
+            >
+              Stop
+            </Button>
+          )}
+          <Button
+            size="sm"
+            variant="secondary"
+            icon="cloud_download"
+            onClick={handleImportAllModels}
+            loading={importingModels}
+            disabled={importingModels || deletingDead}
+            title="Import every model from every provider with an active connection"
+          >
+            {importingModels ? "Importing..." : "Import models (all providers)"}
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            icon="delete_sweep"
+            onClick={handleDeleteDeadModels}
+            loading={deletingDead}
+            disabled={importingModels || deletingDead}
+            title="Delete custom models whose provider or node no longer exists"
+          >
+            {deletingDead ? "Working..." : "Delete dead models"}
+          </Button>
+        </div>
+      </div>
+
+      {updateAllResult && (
+        <div className="flex flex-col gap-2 rounded-xl border border-border bg-black/[0.02] px-4 py-3 text-xs dark:bg-white/[0.02]">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-semibold">Update all — results</span>
+            <button
+              onClick={() => setUpdateAllResult(null)}
+              className="p-0.5 rounded hover:bg-black/5 text-text-muted hover:text-text-main dark:hover:bg-white/5"
+              aria-label="Dismiss update results"
+            >
+              <span className="material-symbols-outlined text-[16px]">close</span>
+            </button>
+          </div>
+          {updateAllResult.error ? (
+            <span className="text-red-400">{updateAllResult.error}</span>
+          ) : (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="text-emerald-400">{updateAllResult.alive} alive</span>
+              <span className="text-text-muted">{updateAllResult.probed} probed</span>
+              {updateAllResult.dead > 0 && (
+                <span className="text-red-400">{updateAllResult.dead} dead</span>
+              )}
+              {updateAllResult.error > 0 && (
+                <span className="text-amber-400">{updateAllResult.error} kept (failed, not removed)</span>
+              )}
+              <span className="text-text-muted">{updateAllResult.deadDeleted} deleted</span>
+              <span className="text-text-muted">
+                +{updateAllResult.imported} imported
+                {updateAllResult.prefixDeadDeleted > 0 && ` · ${updateAllResult.prefixDeadDeleted} unreachable removed`}
+              </span>
+              <span className={updateAllResult.comboError ? "text-red-400" : "text-text-muted"}>
+                {updateAllResult.comboError
+                  ? `${updateAllResult.comboName}: ${updateAllResult.comboError}`
+                  : `+${updateAllResult.comboAdded} added to ${updateAllResult.comboName}`}
+                {!updateAllResult.comboError && updateAllResult.comboRemoved > 0 && ` · ${updateAllResult.comboRemoved} dead removed`}
+              </span>
+              {updateAllResult.stopped && <span className="text-amber-400">stopped early</span>}
+            </div>
+          )}
+        </div>
+      )}
+
       {!hasAnyResult && (
         <div className="text-center py-8 border border-dashed border-border rounded-xl">
           <span className="material-symbols-outlined text-[32px] text-text-muted mb-2">
@@ -659,6 +996,92 @@ export default function ProvidersPage() {
       >
         {testResults && <ProviderTestResultsView results={testResults} />}
       </Modal>
+{/* Import All Models Results Modal */}
+      {importResult && (
+        <div
+          className="fixed inset-0 z-50 flex items-start justify-center px-3 pt-[6vh] sm:pt-[10vh]"
+          onClick={() => setImportResult(null)}
+        >
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
+          <div
+            className="relative bg-surface border border-border rounded-xl w-full max-w-[600px] max-h-[86vh] sm:max-h-[80vh] overflow-y-auto shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="sticky top-0 z-10 flex items-center justify-between px-5 py-3 border-b border-border bg-surface/95 backdrop-blur-sm rounded-t-xl">
+              <h3 className="font-semibold">Import models — results</h3>
+              <button
+                onClick={() => setImportResult(null)}
+                className="p-1 rounded-lg hover:bg-bg text-text-muted hover:text-text-main transition-colors"
+                aria-label="Close import results"
+              >
+                <span className="material-symbols-outlined text-lg">close</span>
+              </button>
+            </div>
+            <div className="p-5 flex flex-col gap-3">
+              {importResult.summary && (
+                <div className="flex flex-wrap items-center gap-2 text-xs sm:gap-3">
+                  <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 font-medium">
+                    {importResult.summary.totalImported} imported
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-black/[0.05] text-text-muted font-medium dark:bg-white/[0.06]">
+                    {importResult.summary.totalSkipped} already known
+                  </span>
+                  {importResult.summary.failed > 0 && (
+                    <span className="px-2 py-0.5 rounded bg-red-500/15 text-red-400 font-medium">
+                      {importResult.summary.failed} failed
+                    </span>
+                  )}
+                  {importResult.summary.unsupported > 0 && (
+                    <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-400 font-medium">
+                      {importResult.summary.unsupported} no listing
+                    </span>
+                  )}
+                  <span className="text-text-muted sm:ml-auto">
+                    {importResult.summary.providersChecked} providers
+                  </span>
+                </div>
+              )}
+              {(importResult.results || [])
+                .filter((r) => r.error || r.imported > 0)
+                .map((r, i) => (
+                  <div
+                    key={r.provider || i}
+                    className="flex min-w-0 items-center gap-2 rounded-lg bg-black/[0.03] px-3 py-2 text-xs dark:bg-white/[0.03]"
+                  >
+                    <span
+                      className={`material-symbols-outlined text-[16px] ${r.error ? "text-red-500" : "text-emerald-500"}`}
+                    >
+                      {r.error ? "error" : "check_circle"}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate font-medium">{r.provider}</span>
+                    {r.error ? (
+                      <span className="shrink-0 text-text-muted truncate max-w-[60%]" title={r.error}>
+                        {r.unsupported ? "no listing endpoint" : r.error}
+                      </span>
+                    ) : (
+                      <span className="shrink-0 text-text-muted font-mono tabular-nums">
+                        +{r.imported} / {r.skipped} known
+                      </span>
+                    )}
+                  </div>
+                ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      <ConfirmModal
+        isOpen={showDeleteDeadConfirm}
+        onClose={() => {
+          setShowDeleteDeadConfirm(false);
+          setDeadCount(null);
+        }}
+        onConfirm={confirmDeleteDeadModels}
+        loading={deletingDead}
+        title="Delete dead models"
+        message={`Delete ${deadCount ?? 0} custom model${deadCount === 1 ? "" : "s"} whose provider or compatible node no longer exists? This cannot be undone.`}
+        confirmText="Delete"
+      />
     </div>
   );
 }

@@ -324,6 +324,7 @@ const NORMALIZERS = {
   "tinyfish": normalizeTinyfish,
   "ollama-search": normalizeOllamaSearch,
   "glm": normalizeGlmSearch,
+  "zcode": normalizeGlmSearch,
 };
 
 /**

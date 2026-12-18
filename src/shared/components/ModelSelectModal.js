@@ -79,7 +79,7 @@ export default function ModelSelectModal({
   selectedModel,
   activeProviders = [],
   title = "Select Model",
-  size = "lg",
+  size = "full",
   modelAliases = {},
   kindFilter = null,
   capFilter = null,

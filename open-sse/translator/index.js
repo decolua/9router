@@ -1,5 +1,5 @@
 import { FORMATS } from "./formats.js";
-import { ensureToolCallIds, fixMissingToolResponses } from "./concerns/toolCall.js";
+import { ensureToolCallIds, fixMissingToolResponses, sanitizeTools } from "./concerns/toolCall.js";
 import { prepareClaudeRequest, ensureTrailingUserTurn } from "./formats/claude.js";
 import { cloakClaudeTools, decloakStreamChunk } from "../utils/claudeCloaking.js";
 import { restoreToolNames } from "../utils/opencodeFingerprint.js";
@@ -175,7 +175,12 @@ export function translateRequest(sourceFormat, targetFormat, model, body, stream
   //   if (toolNameMap?.size > 0) {
   //     result._toolNameMap = toolNameMap;
   //   }
-  // }
+  // Sanitize tool names for strict upstream validators (Bedrock, Anthropic, OpenAI: ^[a-zA-Z0-9_-]{1,64}$)
+  const effectiveToolMap = result._toolNameMap || new Map();
+  sanitizeTools(result, effectiveToolMap);
+  if (effectiveToolMap.size > 0) {
+    result._toolNameMap = effectiveToolMap;
+  }
 
   return result;
 }

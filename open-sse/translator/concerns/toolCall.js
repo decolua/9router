@@ -2,8 +2,8 @@
 
 import { FORMATS } from "../formats.js";
 
-// Anthropic tool_use.id must match: ^[a-zA-Z0-9_-]+$
-const TOOL_ID_PATTERN = /^[a-zA-Z0-9_-]+$/;
+// Anthropic & Bedrock tool_use.id must match: ^[a-zA-Z0-9_-]+$ (max 64 chars)
+const TOOL_ID_PATTERN = /^[a-zA-Z0-9_-]{1,64}$/;
 
 // Fallback streaming tool_call id when provider omits one (index optional)
 export function fallbackToolCallId(index) {
@@ -13,19 +13,90 @@ export function fallbackToolCallId(index) {
 // Generate deterministic tool call ID from position + tool name (cache-friendly)
 export function generateToolCallId(msgIndex = 0, tcIndex = 0, toolName = "") {
   const name = toolName ? `_${toolName.replace(/[^a-zA-Z0-9_-]/g, "")}` : "";
-  return `call_msg${msgIndex}_tc${tcIndex}${name}`;
+  return `call_msg${msgIndex}_tc${tcIndex}${name}`.slice(0, 64);
 }
 
-// Sanitize ID to match Anthropic pattern: keep only alphanumeric, underscore, hyphen
+// Sanitize ID to match Anthropic/Bedrock pattern: keep only alphanumeric, underscore, hyphen.
+// Crucially strip any ~ suffix (proxy-injected thinking signatures like ~sig1:...) so all providers
+// (GoRouter, Tabi, KKToken, Bedrock, Anthropic) accept the ID without throwing 400 Invalid tool use format.
 function sanitizeToolId(id) {
   if (!id || typeof id !== "string") return null;
-  const sanitized = id.replace(/[^a-zA-Z0-9_-]/g, "");
-  return sanitized.length > 0 ? sanitized : null;
+  const clean = id.includes("~") ? id.split("~")[0] : id;
+  const sanitized = clean.replace(/[^a-zA-Z0-9_-]/g, "");
+  return sanitized.length > 0 ? sanitized.slice(0, 64) : null;
+}
+
+// Anthropic & OpenAI tool function name must match: ^[a-zA-Z0-9_-]{1,64}$
+const TOOL_NAME_PATTERN = /^[a-zA-Z0-9_-]{1,64}$/;
+
+export function sanitizeToolName(name) {
+  if (!name || typeof name !== "string") return name;
+  if (TOOL_NAME_PATTERN.test(name)) return name;
+  return name.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 64);
+}
+
+// Sanitize tool names in tools, tool_choice, and messages (for Bedrock/Anthropic/OpenAI strict validation)
+export function sanitizeTools(body, toolNameMap = null) {
+  if (!body || typeof body !== "object") return body;
+
+  const sanitizeAndMap = (name) => {
+    if (!name || typeof name !== "string") return name;
+    // A blank name is not a name to repair: leave it for the provider-specific
+    // normalizers, which drop nameless tools (turning it into "__" kept it alive).
+    if (!name.trim()) return name;
+    if (TOOL_NAME_PATTERN.test(name)) return name;
+    const sanitized = name.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 64);
+    if (toolNameMap && sanitized !== name) {
+      toolNameMap.set(sanitized, name);
+    }
+    return sanitized;
+  };
+
+  if (Array.isArray(body.tools)) {
+    for (const tool of body.tools) {
+      if (tool?.function?.name) {
+        tool.function.name = sanitizeAndMap(tool.function.name);
+      } else if (tool?.name && !tool.type) {
+        tool.name = sanitizeAndMap(tool.name);
+      }
+    }
+  }
+
+  if (body.tool_choice && typeof body.tool_choice === "object") {
+    if (body.tool_choice.function?.name) {
+      body.tool_choice.function.name = sanitizeAndMap(body.tool_choice.function.name);
+    } else if (body.tool_choice.name) {
+      body.tool_choice.name = sanitizeAndMap(body.tool_choice.name);
+    }
+  }
+
+  if (Array.isArray(body.messages)) {
+    for (const msg of body.messages) {
+      if (msg?.role === "assistant" && Array.isArray(msg.tool_calls)) {
+        for (const tc of msg.tool_calls) {
+          if (tc?.function?.name) {
+            tc.function.name = sanitizeAndMap(tc.function.name);
+          }
+        }
+      }
+      if (Array.isArray(msg?.content)) {
+        for (const block of msg.content) {
+          if (block?.type === "tool_use" && block.name) {
+            block.name = sanitizeAndMap(block.name);
+          }
+        }
+      }
+    }
+  }
+
+  return body;
 }
 
 // Ensure all tool_calls have valid id field and arguments is string (some providers require it)
 export function ensureToolCallIds(body) {
   if (!body.messages || !Array.isArray(body.messages)) return body;
+
+  const idMap = new Map();
 
   for (let i = 0; i < body.messages.length; i++) {
     const msg = body.messages[i];
@@ -34,8 +105,11 @@ export function ensureToolCallIds(body) {
         const tc = msg.tool_calls[j];
         // Validate or regenerate ID for Anthropic compatibility
         if (!tc.id || !TOOL_ID_PATTERN.test(tc.id)) {
-          const sanitized = sanitizeToolId(tc.id);
-          tc.id = sanitized || generateToolCallId(i, j, tc.function?.name);
+          const rawId = tc.id;
+          const sanitized = sanitizeToolId(rawId);
+          const newId = sanitized || generateToolCallId(i, j, tc.function?.name);
+          if (rawId) idMap.set(rawId, newId);
+          tc.id = newId;
         }
         if (!tc.type) {
           tc.type = "function";
@@ -49,8 +123,8 @@ export function ensureToolCallIds(body) {
 
     // Validate tool_call_id in tool messages (role: "tool")
     if (msg.role === "tool" && msg.tool_call_id && !TOOL_ID_PATTERN.test(msg.tool_call_id)) {
-      const sanitized = sanitizeToolId(msg.tool_call_id);
-      msg.tool_call_id = sanitized || generateToolCallId(i, 0);
+      const rawId = msg.tool_call_id;
+      msg.tool_call_id = idMap.get(rawId) || sanitizeToolId(rawId) || generateToolCallId(i, 0);
     }
 
     // Also validate tool_use blocks in content (Claude format)
@@ -58,13 +132,16 @@ export function ensureToolCallIds(body) {
       for (let k = 0; k < msg.content.length; k++) {
         const block = msg.content[k];
         if (block.type === "tool_use" && block.id && !TOOL_ID_PATTERN.test(block.id)) {
-          const sanitized = sanitizeToolId(block.id);
-          block.id = sanitized || generateToolCallId(i, k, block.name);
+          const rawId = block.id;
+          const sanitized = sanitizeToolId(rawId);
+          const newId = sanitized || generateToolCallId(i, k, block.name);
+          if (rawId) idMap.set(rawId, newId);
+          block.id = newId;
         }
         // Validate tool_use_id in tool_result blocks
         if (block.type === "tool_result" && block.tool_use_id && !TOOL_ID_PATTERN.test(block.tool_use_id)) {
-          const sanitized = sanitizeToolId(block.tool_use_id);
-          block.tool_use_id = sanitized || generateToolCallId(i, k);
+          const rawId = block.tool_use_id;
+          block.tool_use_id = idMap.get(rawId) || sanitizeToolId(rawId) || generateToolCallId(i, k);
         }
       }
     }

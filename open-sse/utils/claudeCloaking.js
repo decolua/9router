@@ -962,9 +962,21 @@ function stripCloakSuffix(name) {
   return original.length > 0 ? original : null;
 }
 
-// Decloak tool_use names in non-streaming Claude response body (INPUT side)
+// Decloak tool_use names in non-streaming response body (Claude content, and
+// 9router-extra: OpenAI choices[].message.tool_calls too)
 export function decloakToolNames(body, toolNameMap) {
-  if (!Array.isArray(body?.content)) return body;
+  if (!body || typeof body !== "object") return body;
+  if (Array.isArray(body.choices)) {
+    if (toolNameMap?.size) {
+      for (const choice of body.choices) {
+        for (const tc of Array.isArray(choice?.message?.tool_calls) ? choice.message.tool_calls : []) {
+          if (tc?.function?.name && toolNameMap.has(tc.function.name)) tc.function.name = toolNameMap.get(tc.function.name);
+        }
+      }
+    }
+    return body;
+  }
+  if (!Array.isArray(body.content)) return body;
   const content = body.content.map(block => {
     if (block?.type !== "tool_use") return block;
     if (toolNameMap?.has(block.name)) {
@@ -979,7 +991,8 @@ export function decloakToolNames(body, toolNameMap) {
 }
 
 /**
- * Decloak the tool name inside a single streamed Claude SSE event.
+ * Decloak the tool name inside a single streamed SSE event (Claude, and
+ * 9router-extra: OpenAI delta/message tool_calls too).
  *
  * Streaming counterpart of decloakToolNames(). Required for claude→claude
  * proxying: translateResponse() returns same-format chunks untouched, so
@@ -999,6 +1012,20 @@ export function decloakToolNames(body, toolNameMap) {
  */
 export function decloakStreamChunk(chunk, toolNameMap) {
   if (!chunk || typeof chunk !== "object") return chunk;
+  if (Array.isArray(chunk.choices)) {
+    if (toolNameMap?.size) {
+      for (const choice of chunk.choices) {
+        const calls = [
+          ...(Array.isArray(choice?.delta?.tool_calls) ? choice.delta.tool_calls : []),
+          ...(Array.isArray(choice?.message?.tool_calls) ? choice.message.tool_calls : []),
+        ];
+        for (const tc of calls) {
+          if (tc?.function?.name && toolNameMap.has(tc.function.name)) tc.function.name = toolNameMap.get(tc.function.name);
+        }
+      }
+    }
+    return chunk;
+  }
   if (chunk.type !== "content_block_start") return chunk;
   const block = chunk.content_block;
   if (block?.type !== "tool_use" || typeof block.name !== "string") return chunk;

@@ -17,7 +17,8 @@ export function getComboModelsFromData(modelStr, combosData) {
   
   const combo = combos.find(c => c.name === modelStr);
   if (combo && combo.models && combo.models.length > 0) {
-    return combo.models;
+    const disabled = new Set(Array.isArray(combo.disabledModels) ? combo.disabledModels : []);
+    return combo.models.filter((m) => !disabled.has(m));
   }
   return null;
 }

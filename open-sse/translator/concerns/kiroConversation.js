@@ -206,7 +206,8 @@ function rawId(value) {
 }
 
 function reserveToolId(value, turnIndex, callIndex, name, usedIds) {
-  const sanitized = rawId(value).replace(/[^a-zA-Z0-9_-]/g, "");
+  const cleanRaw = rawId(value).includes("~sig") ? rawId(value).split("~")[0] : rawId(value);
+  const sanitized = cleanRaw.replace(/[^a-zA-Z0-9_-]/g, "");
   const generated = `call_msg${turnIndex}_tc${callIndex}_${name || "tool"}`;
   const base = trimCodePoints(
     TOOL_ID_PATTERN.test(sanitized) && sanitized ? sanitized : generated,

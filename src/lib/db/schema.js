@@ -102,6 +102,9 @@ export const TABLES = {
       name: "TEXT UNIQUE NOT NULL",
       kind: "TEXT",
       models: "TEXT NOT NULL",
+      // Models the combo keeps configured but excludes from routing. The
+      // positional order stays in `models`; this is the ON/OFF overlay.
+      disabledModels: "TEXT NOT NULL DEFAULT '[]'",
       createdAt: "TEXT NOT NULL",
       updatedAt: "TEXT NOT NULL",
     },

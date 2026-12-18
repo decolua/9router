@@ -57,4 +57,13 @@ export const FILTERS = {
       .sort((a, b) => String(a.id).localeCompare(String(b.id))),
 
   "nous-free": normalizeNousFreeModels,
+
+  // AgentRouter's /v1/models is client-gated; /api/pricing is the same
+  // catalogue and needs no credentials. Rows carry model_name plus the wire
+  // formats the model is served on.
+  agentrouter: (models) =>
+    (Array.isArray(models) ? models : [])
+      .map((m) => m?.model_name || m?.id)
+      .filter(Boolean)
+      .map((id) => ({ id, name: id })),
 };

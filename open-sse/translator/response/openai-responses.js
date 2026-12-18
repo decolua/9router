@@ -555,6 +555,18 @@ export function openaiResponsesToOpenAIResponse(chunk, state) {
     const delta = data.delta || "";
     if (!delta) return null;
 
+    if (!state.contentEmitted) {
+      const trimmed = delta.trim();
+      if (
+        trimmed.startsWith('{"ol_calls') ||
+        trimmed.startsWith('{"tool_calls') ||
+        trimmed.startsWith('<tool_call>')
+      ) {
+        return null;
+      }
+    }
+    state.contentEmitted = true;
+
     return buildChunk(
       { id: state.chatId, created: state.created, model: state.model || MODEL_FALLBACK },
       { content: delta }

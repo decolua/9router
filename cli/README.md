@@ -79,10 +79,10 @@ That's it! Start coding with FREE AI models.
 ## 🚀 CLI Options
 
 ```bash
-9router                    # Start with default settings
+9router                    # Start with default settings (update check skipped)
 9router --port 8080        # Custom port
 9router --no-browser       # Don't open browser
-9router --skip-update      # Skip auto-update check
+9router --update           # Check for updates on start (opt-in)
 9router --help             # Show all options
 ```
 

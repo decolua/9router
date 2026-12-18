@@ -1,4 +1,6 @@
 import "open-sse/index.js";
+import { isPolicyResponse } from 'open-sse/services/responseContract.js';
+import { tracedRequest, trace, requestShape } from "open-sse/services/requestTrace.js";
 
 import {
   getProviderCredentials,
@@ -49,9 +51,13 @@ function getClaudeCompactModel({ headers, endpoint }, body) {
  * Format detection and translation handled by translator
  */
 export async function handleChat(request, clientRawRequest = null) {
+  return tracedRequest(request, () => handleChatTraced(request, clientRawRequest));
+}
+async function handleChatTraced(request, clientRawRequest = null) {
   let body;
   try {
     body = await request.json();
+    trace('client_request', { shape: requestShape(body), selectedModel: body.model, protocol: 'endpoint-derived', endpoint: new URL(request.url).pathname });
   } catch {
     log.warn("CHAT", "Invalid JSON body");
     return errorResponse(HTTP_STATUS.BAD_REQUEST, "Invalid JSON body");
@@ -389,6 +395,9 @@ async function handleSingleModelChat(body, modelStr, clientRawRequest = null, re
       }
     });
 
+    if (result.response?.status === 403) {
+      try { if (isPolicyResponse(await result.response.clone().json())) return result.response; } catch {}
+    }
     if (result.success) return result.response;
 
     // A request-scoped Claude failure (model-level 429, entitlement refusal,

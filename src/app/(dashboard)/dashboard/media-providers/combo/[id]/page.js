@@ -140,11 +140,19 @@ export default function ComboDetailPage() {
     await saveCombo({ models: next });
   };
 
-  const handleMove = async (idx, dir) => {
+  const handleMove = async (idx, dir, e) => {
+    if (dir < 0 && idx === 0) return;
+    if (dir > 0 && idx === providers.length - 1) return;
     const next = [...providers];
-    const swap = idx + dir;
-    if (swap < 0 || swap >= next.length) return;
-    [next[idx], next[swap]] = [next[swap], next[idx]];
+    if (e?.shiftKey) {
+      const [item] = next.splice(idx, 1);
+      if (dir < 0) next.unshift(item);
+      else next.push(item);
+    } else {
+      const swap = idx + dir;
+      if (swap < 0 || swap >= next.length) return;
+      [next[idx], next[swap]] = [next[swap], next[idx]];
+    }
     setProviders(next);
     await saveCombo({ models: next });
   };
@@ -312,10 +320,10 @@ export default function ComboDetailPage() {
                     {model && <code className="text-[10px] text-text-muted font-mono truncate block">{model}</code>}
                   </div>
                   <div className="flex items-center gap-0.5">
-                    <button onClick={() => handleMove(idx, -1)} disabled={idx === 0} className={`p-1 rounded ${idx === 0 ? "text-text-muted/20" : "text-text-muted hover:text-primary hover:bg-black/5"}`} title="Move up">
+                    <button onClick={(e) => handleMove(idx, -1, e)} disabled={idx === 0} className={`p-1 rounded ${idx === 0 ? "text-text-muted/20" : "text-text-muted hover:text-primary hover:bg-black/5"}`} title="Move up (Shift+Click to top)">
                       <span className="material-symbols-outlined text-[16px]">arrow_upward</span>
                     </button>
-                    <button onClick={() => handleMove(idx, 1)} disabled={idx === providers.length - 1} className={`p-1 rounded ${idx === providers.length - 1 ? "text-text-muted/20" : "text-text-muted hover:text-primary hover:bg-black/5"}`} title="Move down">
+                    <button onClick={(e) => handleMove(idx, 1, e)} disabled={idx === providers.length - 1} className={`p-1 rounded ${idx === providers.length - 1 ? "text-text-muted/20" : "text-text-muted hover:text-primary hover:bg-black/5"}`} title="Move down (Shift+Click to bottom)">
                       <span className="material-symbols-outlined text-[16px]">arrow_downward</span>
                     </button>
                     <button onClick={() => handleRemoveProvider(idx)} className="p-1 rounded text-text-muted hover:text-red-500 hover:bg-red-500/10" title="Remove">

@@ -53,6 +53,22 @@ const withModelCapabilities = (provider, models) => {
   });
 };
 
+import { resolveAnthropicCompatModelsUrl } from "open-sse/providers/shared.js";
+
+// 9router-extra: model discovery is optional: a gateway can serve inference perfectly while
+// exposing no /models list. Say so instead of implying the key is bad — the
+// connection's own Test Connection is what decides validity.
+const discoveryErrorMessage = (status, url) => {
+  const suffix = `Add model IDs manually, or use Test Connection to verify the key.`;
+  if (status === 401 || status === 403) {
+    return `Model discovery unavailable (${status}) at ${url}. The endpoint rejected the listing request; this does not prove the API key is invalid. ${suffix}`;
+  }
+  if (status === 404 || status === 405) {
+    return `This provider has no model discovery endpoint (${status} at ${url}). ${suffix}`;
+  }
+  return `Failed to fetch models: ${status}. ${suffix}`;
+};
+
 const GEMINI_CLI_MODELS_URL = "https://cloudcode-pa.googleapis.com/v1internal:fetchAvailableModels";
 
 // Model discovery must identify as the same Codex CLI version as inference.
@@ -337,6 +353,8 @@ const PROVIDER_MODELS_CONFIG = {
       warning: "MiniMax returned no live models; falling back to static catalog.",
     },
   },
+  zcode: createOpenAIModelsConfig("https://api.z.ai/api/coding/paas/v4/models"),
+  glm: createOpenAIModelsConfig("https://api.z.ai/api/coding/paas/v4/models"),
   anthropic: {
     url: "https://api.anthropic.com/v1/models",
     method: "GET",
@@ -374,6 +392,21 @@ const PROVIDER_MODELS_CONFIG = {
   },
   "volcengine-ark": createOpenAIModelsConfig("https://ark.cn-beijing.volces.com/api/coding/v3/models"),
   byteplus: createOpenAIModelsConfig("https://ark.ap-southeast.bytepluses.com/api/coding/v3/models"),
+
+  // AgentRouter gates /v1/models behind a supported-client User-Agent, so the
+  // dashboard reads the same catalogue from the ungated public pricing feed.
+  agentrouter: {
+    url: "https://agentrouter.org/api/pricing",
+    method: "GET",
+    headers: { "Content-Type": "application/json" },
+    parseResponse: (data) => {
+      const rows = Array.isArray(data?.data) ? data.data : Array.isArray(data) ? data : [];
+      return rows
+        .map((m) => m?.model_name || m?.id)
+        .filter(Boolean)
+        .map((id) => ({ id, name: id }));
+    }
+  },
 
   // OpenAI-compatible API key providers
   deepseek: createOpenAIModelsConfig("https://api.deepseek.com/models"),
@@ -501,6 +534,15 @@ const PROVIDER_MODELS_CONFIG = {
       };
     },
   },
+  // WorkBuddy AI exposes no public model-list endpoint — the chat gateway is
+  // the only source of truth and it answers "service info not found" instead
+  // of a catalog listing. Serve the static registry catalog so the Import-all
+  // button imports exactly what 9Router can route today.
+  workbuddy: {
+    customResolver: async () => ({
+      models: getStaticProviderModels("workbuddy"),
+    }),
+  },
 
   // Custom resolvers (non-OpenAI-shaped APIs / token-refresh flows)
   kiro: {
@@ -618,21 +660,18 @@ const PROVIDER_MODELS_CONFIG = {
 };
 
 /**
- * GET /api/providers/[id]/models - Get models list from provider
+ * Resolve the model catalog for one connection. Shared by the per-provider
+ * route and the bulk "import all models" route so discovery semantics never
+ * diverge. Returns { models, warning?, error?, status?, unsupported? }.
  */
-export async function GET(request, { params }) {
+export async function discoverConnectionModels(connection) {
+  if (!connection) return { error: "Connection not found", status: 404 };
+
   try {
-    const { id } = await params;
-    const connection = await getProviderConnectionById(id);
-
-    if (!connection) {
-      return NextResponse.json({ error: "Connection not found" }, { status: 404 });
-    }
-
     if (isOpenAICompatibleProvider(connection.provider)) {
       const baseUrl = connection.providerSpecificData?.baseUrl;
       if (!baseUrl) {
-        return NextResponse.json({ error: "No base URL configured for OpenAI compatible provider" }, { status: 400 });
+        return { error: "No base URL configured for OpenAI compatible provider", status: 400 };
       }
       const url = `${baseUrl.replace(/\/$/, "")}/models`;
       const response = await fetch(url, {
@@ -646,34 +685,24 @@ export async function GET(request, { params }) {
       if (!response.ok) {
         const errorText = await response.text();
         console.log(`Error fetching models from ${connection.provider}:`, errorText);
-        return NextResponse.json(
-          { error: `Failed to fetch models: ${response.status}` },
-          { status: response.status }
-        );
+        return {
+          error: discoveryErrorMessage(response.status, url),
+          status: response.status,
+        };
       }
 
       const data = await response.json();
       const models = data.data || data.models || [];
-
-      return NextResponse.json({
-        provider: connection.provider,
-        connectionId: connection.id,
-        models: withModelCapabilities(connection.provider, models)
-      });
+      return { models };
     }
 
     if (isAnthropicCompatibleProvider(connection.provider)) {
-      let baseUrl = connection.providerSpecificData?.baseUrl;
-      if (!baseUrl) {
-        return NextResponse.json({ error: "No base URL configured for Anthropic compatible provider" }, { status: 400 });
+      const rawBase = connection.providerSpecificData?.baseUrl;
+      if (!rawBase) {
+        return { error: "No base URL configured for Anthropic compatible provider", status: 400 };
       }
 
-      baseUrl = baseUrl.replace(/\/$/, "");
-      if (baseUrl.endsWith("/messages")) {
-        baseUrl = baseUrl.slice(0, -9);
-      }
-
-      const url = `${baseUrl}/models`;
+      const url = resolveAnthropicCompatModelsUrl(rawBase);
       const response = await fetch(url, {
         method: "GET",
         headers: {
@@ -687,48 +716,39 @@ export async function GET(request, { params }) {
       if (!response.ok) {
         const errorText = await response.text();
         console.log(`Error fetching models from ${connection.provider}:`, errorText);
-        return NextResponse.json(
-          { error: `Failed to fetch models: ${response.status}` },
-          { status: response.status }
-        );
+        return {
+          error: discoveryErrorMessage(response.status, url),
+          status: response.status,
+        };
       }
 
       const data = await response.json();
       const models = data.data || data.models || [];
-
-      return NextResponse.json({
-        provider: connection.provider,
-        connectionId: connection.id,
-        models: withModelCapabilities(connection.provider, models)
-      });
+      return { models };
     }
 
     const config = PROVIDER_MODELS_CONFIG[connection.provider];
     if (!config) {
-      return NextResponse.json(
-        { error: `Provider ${connection.provider} does not support models listing` },
-        { status: 400 }
-      );
+      return {
+        error: `Provider ${connection.provider} does not support models listing`,
+        status: 400,
+        unsupported: true,
+      };
     }
 
     // Config-driven custom resolver path (OAuth refresh, non-OpenAI shape, etc.)
     if (typeof config.customResolver === "function") {
       const result = await config.customResolver(connection);
       if (result.error) {
-        return NextResponse.json({ error: result.error }, { status: result.status || 500 });
+        return { error: result.error, status: result.status || 500 };
       }
-      return NextResponse.json({
-        provider: connection.provider,
-        connectionId: connection.id,
-        models: withModelCapabilities(connection.provider, result.models),
-        ...(result.warning ? { warning: result.warning } : {})
-      });
+      return { models: result.models, ...(result.warning ? { warning: result.warning } : {}) };
     }
 
     // Get auth token
     const token = connection.providerSpecificData?.copilotToken || connection.accessToken || connection.apiKey;
     if (!token) {
-      return NextResponse.json({ error: "No valid token found" }, { status: 401 });
+      return { error: "No valid token found", status: 401 };
     }
 
     // Build request URL
@@ -758,19 +778,39 @@ export async function GET(request, { params }) {
     if (!response.ok) {
       const errorText = await response.text();
       console.log(`Error fetching models from ${connection.provider}:`, errorText);
-      return NextResponse.json(
-        { error: `Failed to fetch models: ${response.status}` },
-        { status: response.status }
-      );
+      return {
+        error: discoveryErrorMessage(response.status, url),
+        status: response.status,
+      };
     }
 
     const data = await response.json();
     const models = config.parseResponse(data);
+    return { models };
+  } catch (error) {
+    console.log("Error fetching provider models:", error);
+    return { error: "Failed to fetch models", status: 500 };
+  }
+}
+
+/**
+ * GET /api/providers/[id]/models - Get models list from provider
+ */
+export async function GET(request, { params }) {
+  try {
+    const { id } = await params;
+    const connection = await getProviderConnectionById(id);
+
+    const result = await discoverConnectionModels(connection);
+    if (result.error) {
+      return NextResponse.json({ error: result.error }, { status: result.status || 500 });
+    }
 
     return NextResponse.json({
       provider: connection.provider,
       connectionId: connection.id,
-      models: withModelCapabilities(connection.provider, models)
+      models: withModelCapabilities(connection.provider, result.models),
+      ...(result.warning ? { warning: result.warning } : {})
     });
   } catch (error) {
     console.log("Error fetching provider models:", error);

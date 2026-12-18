@@ -177,13 +177,52 @@ function toLevel(cfg) {
   return null;
 }
 
+// Clamp a requested thinking level against the model's declared supported levels.
+// Prevents HTTP 400 when a provider-wide max or unsupported level is sent upstream.
+export function clampThinkingLevel(level, supportedLevels) {
+  if (!level) return null;
+  const target = String(level).toLowerCase().trim();
+  if (!Array.isArray(supportedLevels) || supportedLevels.length === 0) {
+    if (target === "max" || target === "ultra" || target === "xhigh" || target === "auto") return "high";
+    if (target === "minimal") return "low";
+    if (target === "thinking") return "high";
+    return target;
+  }
+  if (target === "auto") {
+    if (supportedLevels.includes("high")) return "high";
+    const nonNone = supportedLevels.filter((l) => l !== "none");
+    return nonNone[nonNone.length - 1] || "high";
+  }
+  if (supportedLevels.includes(target)) return target;
+  if (target === "thinking") {
+    if (supportedLevels.includes("high")) return "high";
+    const nonNone = supportedLevels.filter((l) => l !== "none");
+    return nonNone[nonNone.length - 1] || "high";
+  }
+  if (target === "ultra") {
+    if (supportedLevels.includes("max")) return "max";
+    if (supportedLevels.includes("xhigh")) return "xhigh";
+    return "high";
+  }
+  if (target === "max") {
+    if (supportedLevels.includes("xhigh")) return "xhigh";
+    return "high";
+  }
+  if (target === "xhigh") {
+    return "high";
+  }
+  if (target === "minimal") {
+    return supportedLevels.includes("low") ? "low" : "none";
+  }
+  return target;
+}
+
 function normalizeOpenAILevel(level, supportedLevels) {
   if (level !== "max" && level !== "ultra") return level;
   if (supportedLevels?.includes(level)) return level;
   if (level === "ultra" && supportedLevels?.includes("max")) return "max";
   return "xhigh";
 }
-
 function toGeminiThinkingLevel(cfg, supportedLevels) {
   const raw = (cfg.mode === "auto" ? "high" : (toLevel(cfg) || "high")).toLowerCase();
   const level = raw === "ultra" ? "max" : raw;
@@ -322,7 +361,17 @@ function applyFormat(fmt, body, cfg, caps, supportedLevels, display, model = "",
     }
     case "claude-budget": {
       if (none && canDisable) { body.thinking = { type: "disabled" }; break; }
-      const budget = toBudget(eff, caps.thinkingRange);
+      let budget = toBudget(eff, caps.thinkingRange);
+      if (budget !== -1 && typeof body.max_tokens === "number") {
+        const val = budget || 8192;
+        if (body.max_tokens <= val) {
+          if (body.max_tokens > 2048) {
+            budget = Math.max(1024, body.max_tokens - 1024);
+          } else {
+            body.max_tokens = val + 1024;
+          }
+        }
+      }
       body.thinking = budget === -1 ? { type: "enabled", ...(display ? { display } : {}) } : { type: "enabled", budget_tokens: budget || 8192, ...(display ? { display } : {}) };
       break;
     }

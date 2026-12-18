@@ -1,7 +1,7 @@
 import { BaseExecutor } from "./base.js";
 import { randomUUID } from "node:crypto";
 import { PROVIDERS, PROVIDER_OAUTH } from "../config/providers.js";
-import { ANTHROPIC_API_VERSION, OPENAI_COMPAT_BASE, ANTHROPIC_COMPAT_BASE, mergeAnthropicBeta } from "../providers/shared.js";
+import { ANTHROPIC_API_VERSION, OPENAI_COMPAT_BASE, ANTHROPIC_COMPAT_BASE, resolveAnthropicCompatMessagesUrl, mergeAnthropicBeta } from "../providers/shared.js";
 import { resolveOpenAICompatibleApiType } from "../services/provider.js";
 import { OAUTH_ENDPOINTS, buildKimiHeaders, NOUS_ATTRIBUTION } from "../config/appConstants.js";
 import { buildClineHeaders } from "../shared/clineAuth.js";
@@ -28,6 +28,7 @@ const CLAUDE_TLS_DIRECT_FETCH = Object.assign(
   },
   { proxyCapable: true }
 );
+import { sanitizeTools } from "../translator/concerns/toolCall.js";
 
 // Auth header descriptors — derived from registry transport.auth, fallback to hardcoded defaults.
 const BEARER = { combined: true, header: "Authorization", scheme: "bearer" };
@@ -55,6 +56,35 @@ function applyAuth(headers, desc, credentials) {
   if (credentials.apiKey) setAuth(headers, desc.apiKey, credentials.apiKey);
   else if (credentials.accessToken) setAuth(headers, desc.oauth, credentials.accessToken);
   if (desc.anthropicVersion && !headers["anthropic-version"]) headers["anthropic-version"] = ANTHROPIC_API_VERSION;
+}
+
+// Forward the calling client's own User-Agent to user-configured compat gateways
+// and to registry providers that declare the forwardClientUserAgent hook.
+// Some gateways (e.g. AgentRouter) only serve requests from recognised coding
+// agents; when 9router replaces the agent's UA with the bare Node default the
+// upstream rejects the call with 401 even though the key is valid. This forwards
+// the real UA the downstream client sent, or falls back to a standard supported
+// coding-agent client identifier if the request comes from a generic UI / client.
+const DEFAULT_AGENT_UA = "opencode/1.18.23";
+
+function forwardClientUserAgent(headers, credentials) {
+  const raw = credentials?.rawHeaders;
+  if (raw) {
+    for (const [key, value] of Object.entries(raw)) {
+      if (key.toLowerCase() !== "user-agent") continue;
+      const ua = String(value || "").trim();
+      // If client sent a specific User-Agent that isn't bare node/browser fetch/scraper, use it
+      const lowerUa = ua.toLowerCase();
+      if (ua && !lowerUa.startsWith("node") && !lowerUa.startsWith("mozilla") && !lowerUa.startsWith("undici") && !lowerUa.startsWith("python") && !lowerUa.startsWith("curl")) {
+        delete headers["user-agent"];
+        headers["User-Agent"] = ua;
+        return;
+      }
+    }
+  }
+  // Default fallback for agent-gated gateways when invoked from Dashboard / generic tool
+  delete headers["user-agent"];
+  headers["User-Agent"] = DEFAULT_AGENT_UA;
 }
 
 // Provider-specific header quirks kept as small hooks (not pure auth).
@@ -89,6 +119,7 @@ const HEADER_HOOKS = {
   museHeaders: (h, c) => { if (c?.accessToken && !c?.apiKey) h["x-api-version"] = "1.0.0"; },
   clineHeaders: (h, c) => Object.assign(h, buildClineHeaders(c.apiKey || c.accessToken)),
   kilocodeOrg: (h, c) => { if (c.providerSpecificData?.orgId) h["X-Kilocode-OrganizationID"] = c.providerSpecificData.orgId; },
+  forwardClientUserAgent,
 };
 
 // Config-driven OAuth refresh grants — derived from registry oauth.refresh.
@@ -108,6 +139,58 @@ const REFRESH_GRANTS = Object.fromEntries(
       }];
     })
 );
+
+
+function foldMidConversationSystemMessages(messages) {
+  if (!Array.isArray(messages) || messages.length <= 1) return messages;
+  const folded = [];
+  let hasSeenNonSystem = false;
+
+  for (const msg of messages) {
+    if (!msg || typeof msg !== "object") continue;
+    if (msg.role !== "system") {
+      hasSeenNonSystem = true;
+      folded.push(msg);
+      continue;
+    }
+
+    const text = typeof msg.content === "string"
+      ? msg.content
+      : Array.isArray(msg.content)
+        ? msg.content.map(b => (typeof b === "string" ? b : b?.text || "")).join("\n")
+        : "";
+
+    if (!text.trim()) continue;
+
+    if (!hasSeenNonSystem) {
+      if (folded.length === 0) {
+        folded.push(msg);
+      } else {
+        const first = folded[0];
+        if (Array.isArray(first.content)) {
+          folded[0] = { ...first, content: [...first.content, { type: "text", text }] };
+        } else {
+          folded[0] = { ...first, content: `${typeof first.content === "string" ? first.content : ""}\n\n${text}`.trim() };
+        }
+      }
+    } else {
+      const prev = folded[folded.length - 1];
+      if (prev && prev.role === "user") {
+        if (typeof prev.content === "string") {
+          folded[folded.length - 1] = { ...prev, content: `${prev.content}\n\n[System Instruction]\n${text}` };
+        } else if (Array.isArray(prev.content)) {
+          folded[folded.length - 1] = { ...prev, content: [...prev.content, { type: "text", text: `\n\n[System Instruction]\n${text}` }] };
+        }
+      } else {
+        folded.push({
+          role: "user",
+          content: `[System Instruction]\n${text}`,
+        });
+      }
+    }
+  }
+  return folded;
+}
 
 export class DefaultExecutor extends BaseExecutor {
   constructor(provider) {
@@ -148,6 +231,7 @@ export class DefaultExecutor extends BaseExecutor {
         if (transformed === body) transformed = { ...transformed };
         delete transformed.stream_options;
       }
+      sanitizeTools(transformed);
       // quirk: some openai-compatible providers reject Anthropic's client_metadata field
       if (this.config.quirks?.dropClientMetadata) {
         delete transformed.client_metadata;
@@ -155,6 +239,9 @@ export class DefaultExecutor extends BaseExecutor {
       stripUnsupportedParams(this.provider, model, transformed);
     }
 
+    if (transformed?.messages && Array.isArray(transformed.messages)) {
+      transformed.messages = foldMidConversationSystemMessages(transformed.messages);
+    }
     // Fingerprint work must happen on the final business body: token savers,
     // schema fallbacks and reasoning injection can all reshape it.
     return finalizeClaudeRequest(
@@ -221,9 +308,7 @@ export class DefaultExecutor extends BaseExecutor {
       return `${normalized}${path}`;
     }
     if (this.provider?.startsWith?.("anthropic-compatible-")) {
-      const baseUrl = credentials?.providerSpecificData?.baseUrl || ANTHROPIC_COMPAT_BASE;
-      const normalized = baseUrl.replace(/\/$/, "");
-      return `${normalized}/messages`;
+      return resolveAnthropicCompatMessagesUrl(credentials?.providerSpecificData?.baseUrl || ANTHROPIC_COMPAT_BASE);
     }
     // gemini-format: build :streamGenerateContent / :generateContent path
     if (this.config.format === "gemini") {
@@ -259,7 +344,7 @@ export class DefaultExecutor extends BaseExecutor {
     const desc = rt?.auth || AUTH_DESCRIPTORS[this.provider] || this.resolveAuthDescriptor();
     // Hooks run BEFORE auth so dynamic overlays can't clobber the token.
     for (const hook of desc.hooks || []) HEADER_HOOKS[hook]?.(headers, credentials);
-    applyAuth(headers, desc, credentials);
+    if (!desc.hookOwnsAuthorization) applyAuth(headers, desc, credentials);
 
     // anthropic-compatible-* nodes serving a real Claude model sit in front of
     // Anthropic itself (a rotating multi-account proxy, a corporate gateway),
@@ -316,7 +401,12 @@ export class DefaultExecutor extends BaseExecutor {
             }
           }
         }
+        forwardClientUserAgent(headers, credentials);
       }
+    }
+
+    if (this.provider?.startsWith?.("openai-compatible-")) {
+      forwardClientUserAgent(headers, credentials);
     }
 
     // Claude Code sends application/json even for streaming; Anthropic picks SSE

@@ -36,6 +36,16 @@ export async function resolveModelAlias(alias) {
  * Get full model info (parse or resolve)
  */
 export async function getModelInfo(modelStr) {
+  // An explicit full-name alias can disambiguate a custom provider from a
+  // reserved built-in prefix without changing built-in prefix precedence.
+  if (typeof modelStr === "string" && modelStr.includes("/")) {
+    try {
+      const exactAlias = await resolveModelAlias(modelStr);
+      if (exactAlias) return exactAlias;
+    } catch {
+      // Alias lookup is best-effort; parsing below still resolves ordinary ids.
+    }
+  }
   const parsed = parseModel(modelStr);
 
   if (!parsed.isAlias) {
@@ -88,7 +98,8 @@ export async function getComboModels(modelStr) {
 
   const combo = await getComboByName(modelStr);
   if (combo && combo.models && combo.models.length > 0) {
-    return combo.models;
+    const disabled = new Set(Array.isArray(combo.disabledModels) ? combo.disabledModels : []);
+    return combo.models.filter((m) => !disabled.has(m));
   }
   return null;
 }

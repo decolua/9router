@@ -86,7 +86,9 @@ export const ERROR_RULES = [
   { text: "quota exceeded",           backoff: true },
   { text: "insufficient credit",      backoff: true },
   { text: "credit balance is too low", backoff: true },
-  { text: "capacity",                 backoff: true },
+  { text: "insufficient",             cooldownMs: COOLDOWN.long },
+  { text: "balance",                  cooldownMs: COOLDOWN.long },
+  { text: "credit",                   cooldownMs: COOLDOWN.long },  { text: "capacity",                 backoff: true },
   { text: "overloaded",               backoff: true },
 
   // --- Status-based rules (fallback when text doesn't match) ---

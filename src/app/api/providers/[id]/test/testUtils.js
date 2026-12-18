@@ -1,10 +1,11 @@
+import { validateCompatibleChat } from "@/lib/validateCompatibleChat";
 import { getProviderConnectionById, updateProviderConnection } from "@/lib/localDb";
 import { resolveConnectionProxyConfig } from "@/lib/network/connectionProxy";
 import { testProxyUrl } from "@/lib/network/proxyTest";
 import { isOpenAICompatibleProvider, isAnthropicCompatibleProvider, AI_PROVIDERS } from "@/shared/constants/providers";
 import { getDefaultModel } from "open-sse/config/providerModels.js";
 import { probeDesearchApiKey } from "open-sse/services/desearch.js";
-import { ANTIGRAVITY_IDE_USER_AGENT } from "open-sse/providers/shared.js";
+import { ANTIGRAVITY_IDE_USER_AGENT, resolveAnthropicCompatMessagesUrl } from "open-sse/providers/shared.js";
 import { GOOGLE_AI_PLAN_USER_AGENT } from "open-sse/providers/registry/google-ai-plan.js";
 import { probeBedrockCredentials } from "open-sse/executors/bedrock.js";
 import { resolveOllamaLocalHost, PROVIDERS } from "open-sse/config/providers.js";
@@ -20,6 +21,7 @@ import {
   getNousApiKeyValidationError,
   isNousApiKeyAccepted,
 } from "open-sse/services/nous.js";
+import { createOpenCodeGoSessionId } from "open-sse/utils/opencodeGoSession.js";
 import {
   refreshProviderCredentials,
   shouldRefreshCredentials,
@@ -578,25 +580,18 @@ async function testApiKeyConnection(connection, effectiveProxy = null) {
   }
 
   if (isOpenAICompatibleProvider(connection.provider)) {
-    const modelsBase = connection.providerSpecificData?.baseUrl;
-    if (!modelsBase) return { valid: false, error: "Missing base URL" };
-    try {
-      const res = await fetchWithConnectionProxy(`${modelsBase.replace(/\/$/, "")}/models`, {
-        headers: { "Authorization": `Bearer ${connection.apiKey}` },
-      }, effectiveProxy);
-      return { valid: res.ok, error: res.ok ? null : "Invalid API key or base URL" };
-    } catch (err) {
-      return { valid: false, error: err.message };
-    }
+    return validateCompatibleChat({
+      baseUrl: connection.providerSpecificData?.baseUrl,
+      apiKey: connection.apiKey, model: connection.defaultModel,
+      fetcher: (url, options) => fetchWithConnectionProxy(url, options, effectiveProxy),
+    });
   }
 
   if (isAnthropicCompatibleProvider(connection.provider)) {
-    let modelsBase = connection.providerSpecificData?.baseUrl;
-    if (!modelsBase) return { valid: false, error: "Missing base URL" };
+    const rawBase = connection.providerSpecificData?.baseUrl;
+    if (!rawBase) return { valid: false, error: "Missing base URL" };
     try {
-      modelsBase = modelsBase.replace(/\/$/, "");
-      if (modelsBase.endsWith("/messages")) modelsBase = modelsBase.slice(0, -9);
-      const messagesUrl = `${modelsBase}/v1/messages`;
+      const messagesUrl = resolveAnthropicCompatMessagesUrl(rawBase);
       const model = connection.defaultModel || "claude-3-haiku-20240307";
       const res = await fetchWithConnectionProxy(messagesUrl, {
         method: "POST",
@@ -612,7 +607,12 @@ async function testApiKeyConnection(connection, effectiveProxy = null) {
           messages: [{ role: "user", content: "test" }],
         }),
       }, effectiveProxy);
-      // 400/529 still confirms key accepted; only 401/403 = bad key
+      // 400/529 still confirms the key was accepted; 401/403 = bad key.
+      // 404 means the endpoint itself is wrong (bad Base URL) — treating it as
+      // "valid" hid misconfigured gateways behind a green check.
+      if (res.status === 404) {
+        return { valid: false, error: `Messages endpoint not found (404) at ${messagesUrl} — check the Base URL` };
+      }
       const valid = res.status !== 401 && res.status !== 403;
       return { valid, error: valid ? null : "Invalid API key or base URL" };
     } catch (err) {
@@ -734,7 +734,9 @@ async function testApiKeyConnection(connection, effectiveProxy = null) {
           error: valid ? null : getNousApiKeyValidationError(res.status),
         };
       }
-      case "glm": {
+      case "glm":
+      case "zcode":
+      case "zai": {
         const res = await fetchWithConnectionProxy("https://api.z.ai/api/anthropic/v1/messages", {
           method: "POST",
           headers: { "x-api-key": connection.apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
@@ -792,6 +794,18 @@ async function testApiKeyConnection(connection, effectiveProxy = null) {
           method: "POST",
           headers: { "Authorization": `Bearer ${connection.apiKey}`, "content-type": "application/json" },
           body: JSON.stringify({ model: getDefaultModel(connection.provider), max_tokens: 1, messages: [{ role: "user", content: "test" }] }),
+        }, effectiveProxy);
+        const valid = res.status !== 401 && res.status !== 403;
+        return { valid, error: valid ? null : "Invalid API key" };
+      }
+      // AgentRouter's inference endpoints require a supported coding-agent
+      // User-Agent, which this server-side probe cannot legitimately supply.
+      // Test the key against the ungated account endpoint instead.
+      case "agentrouter": {
+        const validateUrl = PROVIDERS[connection.provider]?.validateUrl;
+        if (!validateUrl) return { valid: false, error: "Provider test not supported" };
+        const res = await fetchWithConnectionProxy(validateUrl, {
+          headers: { "Authorization": `Bearer ${connection.apiKey}` },
         }, effectiveProxy);
         const valid = res.status !== 401 && res.status !== 403;
         return { valid, error: valid ? null : "Invalid API key" };
@@ -930,9 +944,10 @@ async function testApiKeyConnection(connection, effectiveProxy = null) {
         return { valid: res.ok, error: res.ok ? null : "OpenCode free tier unavailable" };
       }
       case "opencode-go": {
+        const sessionId = createOpenCodeGoSessionId();
         const res = await fetchWithConnectionProxy("https://opencode.ai/inference/go/openai/v1/chat/completions", {
           method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${connection.apiKey}` },
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${connection.apiKey}`, "x-opencode-session": sessionId },
           body: JSON.stringify({ model: getDefaultModel("opencode-go"), messages: [{ role: "user", content: "ping" }], max_tokens: 1, stream: false }),
         }, effectiveProxy);
         const valid = res.status !== 401 && res.status !== 403;

@@ -89,6 +89,7 @@ export default function Modal({
   showTrafficLights = true,
   inert = false,
   className,
+  bodyClassName,
 }) {
   const panelRef = useRef(null);
   const sizes = {
@@ -97,6 +98,7 @@ export default function Modal({
     lg: "max-w-lg",
     xl: "max-w-xl",
     full: "max-w-4xl",
+    max: "w-[calc(100vw-24px)] max-w-[calc(100vw-24px)] sm:w-[calc(100vw-32px)] sm:max-w-[calc(100vw-32px)] md:w-[calc(100vw-48px)] md:max-w-[calc(100vw-48px)] h-[calc(100vh-24px)] max-h-[calc(100vh-24px)] sm:h-[calc(100vh-32px)] sm:max-h-[calc(100vh-32px)] md:h-[calc(100vh-48px)] md:max-h-[calc(100vh-48px)] flex flex-col",
   };
 
   useDialogBehavior({ isOpen, onClose, panelRef });
@@ -104,7 +106,10 @@ export default function Modal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 md:p-6"
+      onClick={closeOnOverlay ? (e) => { if (e.target === e.currentTarget) onClose(); } : undefined}
+    >
       {/* Overlay */}
       <div
         className="absolute inset-0 lg-scrim fade-in"
@@ -119,6 +124,7 @@ export default function Modal({
         aria-modal="true"
         aria-label={title || "Dialog"}
         tabIndex={-1}
+        onClick={(e) => e.stopPropagation()}
         className={cn(
           "relative w-full lg-glass-strong",
           "rounded-[28px]",
@@ -129,7 +135,7 @@ export default function Modal({
       >
         {/* Header */}
         {(title || showTrafficLights) && (
-          <div className="flex min-h-12 items-center justify-between gap-3 border-b border-border p-2 pl-4">
+          <div className="flex min-h-12 items-center justify-between gap-3 border-b border-border p-2 pl-4 shrink-0">
             {title ? (
               <h2 className="min-w-0 truncate text-lg font-semibold text-text-main">{title}</h2>
             ) : (
@@ -147,11 +153,11 @@ export default function Modal({
         )}
 
         {/* Body */}
-        <div className="p-6 max-h-[calc(85vh-100px)] overflow-y-auto custom-scrollbar">{children}</div>
+        <div className={cn(bodyClassName || "p-6 max-h-[calc(85vh-100px)] overflow-y-auto custom-scrollbar")}>{children}</div>
 
         {/* Footer */}
         {footer && (
-          <div className="flex items-center justify-end gap-3 p-5 px-6 border-t border-border">
+          <div className="flex items-center justify-end gap-3 p-5 px-6 border-t border-border shrink-0">
             {footer}
           </div>
         )}
