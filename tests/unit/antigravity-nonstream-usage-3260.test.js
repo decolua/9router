@@ -17,7 +17,9 @@ const USAGE_METADATA = {
 
 const EXPECTED = {
   prompt_tokens: 1234,
-  completion_tokens: 56,
+  // Gemini thoughts sit outside candidatesTokenCount upstream; storage folds them
+  // into completion_tokens (reasoning-inclusive convention).
+  completion_tokens: 56 + 90,
   cached_tokens: 78,
   reasoning_tokens: 90,
 };

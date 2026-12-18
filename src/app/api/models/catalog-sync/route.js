@@ -9,10 +9,16 @@ export async function GET() {
   let catalog = null;
   try {
     const parsed = JSON.parse(fs.readFileSync(CATALOG_FILE, "utf8"));
+    const pricingProviders = [...new Set(
+      Object.keys(parsed.prices || {})
+        .map((key) => key.split(":")[0])
+        .filter(Boolean)
+    )].sort();
     catalog = {
       syncedAt: parsed.syncedAt,
       models: Object.keys(parsed.models || {}).length,
       providers: Object.keys(parsed.providers || {}).length,
+      pricingProviders,
       bytes: fs.statSync(CATALOG_FILE).size,
     };
   } catch {
