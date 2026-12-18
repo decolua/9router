@@ -26,6 +26,7 @@ const prices = {
   "tencent-tokenhub:kimi-k3": PRICE(3, 15, 0.3),
   "tencent-tokenhub:hy3": PRICE(0.132, 0.528, 0.033),
   "tencent-tokenhub:hy4": PRICE(0.834, 2.501, 0.042),
+  "openai:gpt-6.2-sol": PRICE(2, 10, 0.1),
 };
 fs.writeFileSync(catalogFile, JSON.stringify({ v: 4, models: {}, providers: {}, prices }));
 
@@ -136,6 +137,11 @@ describe("provider/model pricing resolution", () => {
     });
     expect(await pricingRepo.getPricingForModel(id, "hy3"))
       .toEqual(prices["tencent-tokenhub:hy3"]);
+  });
+
+  it("resolves codex prices through the same provider pricing source config", async () => {
+    expect(await pricingRepo.getPricingForModel("codex", "gpt-6.2-sol[1m]"))
+      .toEqual(prices["openai:gpt-6.2-sol"]);
   });
 
   it("keeps free and unknown models on the existing fallback behavior", async () => {

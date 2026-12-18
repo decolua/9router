@@ -1,6 +1,9 @@
 import { getAdapter } from "../driver.js";
 import { parseJson, stringifyJson } from "../helpers/jsonCol.js";
 import { makeKv } from "../helpers/kvStore.js";
+import { inferPricingProviderFromBaseUrl, resolveCatalogPricing } from "open-sse/providers/pricingSources.js";
+
+export { inferPricingProviderFromBaseUrl };
 
 const pricingKv = makeKv("pricing");
 const CACHE_TTL_MS = 5000;
@@ -13,26 +16,6 @@ function invalidate() {
 
 async function getUserPricing() {
   return await pricingKv.getAll();
-}
-
-// Infer a models.dev/catalog provider for custom OpenAI-compatible nodes when
-// the node has no explicit pricingProvider. Keep this narrow: only hosts whose
-// list-price namespace we know.
-export function inferPricingProviderFromBaseUrl(baseUrl) {
-  if (typeof baseUrl !== "string" || !baseUrl.trim()) return null;
-  let host;
-  try {
-    host = new URL(baseUrl).hostname.toLowerCase();
-  } catch {
-    return null;
-  }
-  if (host === "dashscope-intl.aliyuncs.com") return "alibaba";
-  if (host === "dashscope.aliyuncs.com" || host.endsWith(".maas.aliyuncs.com")) return "alibaba-cn";
-  if (host === "copilot.tencent.com") return "codebuddy-cn";
-  if (host === "api.openai.com") return "openai";
-  if (host === "api.anthropic.com") return "anthropic";
-  if (host === "openrouter.ai") return "openrouter";
-  return null;
 }
 
 let registryInfoPromise = null;
@@ -154,27 +137,8 @@ export async function getPricingForModel(provider, model) {
     if (hit) return hit;
   }
 
-  const { getCatalogPricing, getCanonicalCatalogPricing, getProviderFallbackCatalogPricing } = await import("open-sse/providers/catalogOverride.js");
   const pricingProvider = await resolveProviderNodePricingProvider(provider);
-
-  const lookupSynced = (candidate) => {
-    // 1. Provider-specific models.dev row (catalog handles codex -> openai price fallback).
-    const direct = getCatalogPricing(provider, candidate);
-    if (direct) return direct;
-    // 2. Custom OpenAI/Anthropic-compatible node mapped to its upstream catalog provider.
-    if (pricingProvider && pricingProvider !== provider) {
-      const mapped = getCatalogPricing(pricingProvider, candidate);
-      if (mapped) return mapped;
-    }
-    // 3. Built-in multiplexers mapped to a reseller catalog (e.g. codebuddy-cn -> tencent-tokenhub).
-    for (const p of [provider, pricingProvider]) {
-      if (!p) continue;
-      const providerFallback = getProviderFallbackCatalogPricing(p, candidate);
-      if (providerFallback) return providerFallback;
-    }
-    // 4. Multiplexer gateways with no own provider row: exact vendor list price.
-    return getCanonicalCatalogPricing(candidate);
-  };
+  const lookupSynced = (candidate) => resolveCatalogPricing(provider, candidate, pricingProvider);
 
   // Provider-specific hand-written overrides and synced catalog prices beat static/pattern tables.
   for (const candidate of candidates) {
