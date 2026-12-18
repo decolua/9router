@@ -229,6 +229,9 @@ const MODEL_TYPE_TO_KIND = {
   stt: "stt",
   imageToText: "imageToText",
   video: "video",
+  // Decision models (e.g. oc/jev-1.13-free) only speak /v1/systemone. Listing
+  // them as LLMs makes clients pick them for chat, where the upstream rejects
+  // the protocol with 400 ModelProtocolUnsupported.
   systemone: "systemone",
 };
 
@@ -548,7 +551,13 @@ export async function buildModelsList(kindFilter, options = {}) {
             liveModelKindById = new Map(
               live.models
                 .filter((m) => m?.id)
-                .map((m) => [m.id, modelKind(m)])
+                .map((m) => {
+                  // Live catalogs often omit `type`. Keep a known non-LLM
+                  // static classification (e.g. oc/jev-1.13-free is
+                  // systemone-only) instead of treating every live id as chat.
+                  const staticKind = staticModelKindById.get(m.id);
+                  return [m.id, staticKind && staticKind !== LLM_KIND ? staticKind : modelKind(m)];
+                })
             );
             liveCapabilitiesById = new Map(
               live.models

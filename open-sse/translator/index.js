@@ -10,6 +10,7 @@ import { captureSessionId } from "../utils/sessionManager.js";
 import { ensureStreamToolCallIds } from "../utils/streamHelpers.js";
 import { AntigravityExecutor } from "../executors/antigravity.js";
 import { PROVIDERS } from "../providers/index.js";
+import opencode from "../providers/registry/opencode.js";
 import { ROLE, GEMINI_ROLE } from "./schema/roles.js";
 
 // Registry for translators. Lazy-init guards against circular-import order:
@@ -198,6 +199,12 @@ export function translateResponse(targetFormat, sourceFormat, chunk, state) {
     return [restoreToolNames(decloakStreamChunk(chunk, state?.toolNameMap), state?.toolNameMap)];
   }
 
+  // Restore OpenCode names once, before custom tool detection and argument validation.
+  let outputNameMap = state?.toolNameMap;
+  if (state?.provider === opencode.id && outputNameMap?.size) {
+    chunk = restoreToolNames(chunk, outputNameMap);
+    outputNameMap = null;
+  }
   let results = [chunk];
   let openaiResults = null; // Store OpenAI intermediate results
 
@@ -209,7 +216,7 @@ export function translateResponse(targetFormat, sourceFormat, chunk, state) {
   if (directFn) {
     const converted = directFn(chunk, state);
     const directResults = converted ? (Array.isArray(converted) ? converted : [converted]) : [];
-    return restoreToolNames(directResults, state?.toolNameMap);
+    return restoreToolNames(directResults, outputNameMap);
   }
 
   // Step 1: target -> openai (if target is not openai)
@@ -240,7 +247,7 @@ export function translateResponse(targetFormat, sourceFormat, chunk, state) {
     }
   }
 
-  results = restoreToolNames(results, state?.toolNameMap);
+  results = restoreToolNames(results, outputNameMap);
 
   // Attach OpenAI intermediate results for logging
   if (openaiResults && sourceFormat !== FORMATS.OPENAI && targetFormat !== FORMATS.OPENAI) {
