@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { uiConfirm, uiPrompt } from "@/shared/ui/dialogBus";
 import GroupPickerModal from "@/shared/components/GroupPickerModal";
 import PropTypes from "prop-types";
@@ -325,15 +325,21 @@ function ModelStudioContent({ antiProbe = true }) {
     } catch {}
   }, []);
 
-  const persistStudioGroups = (list) => {
+  // Resolves against a ref, not the render closure: two group actions in one
+  // Manage-session must not overwrite each other with stale snapshots.
+  const studioGroupRegistryRef = useRef(studioGroupRegistry);
+  const persistStudioGroups = (next) => {
+    const list = typeof next === "function" ? next(studioGroupRegistryRef.current) : next;
+    studioGroupRegistryRef.current = list;
     setStudioGroupRegistry(list);
     try { localStorage.setItem("9router.studioGroups", JSON.stringify(list)); } catch {}
+    return Promise.resolve(list);
   };
 
   const createStudioGroup = async () => {
     const name = ((await uiPrompt("New group name")) || "").trim();
     if (!name) return;
-    persistStudioGroups([...new Set([...studioGroupRegistry, name])].sort());
+    persistStudioGroups((cur) => [...new Set([...cur, name])].sort());
     setStudioGroupFilter(name);
   };
 
@@ -400,7 +406,7 @@ function ModelStudioContent({ antiProbe = true }) {
         const m = groupTarget;
         const name = ((await uiPrompt("New group name")) || "").trim();
         if (!name) return;
-        persistStudioGroups([...new Set([...studioGroupRegistry, name])].sort());
+        persistStudioGroups((cur) => [...new Set([...cur, name])].sort());
         setGroupTarget(null);
         if (m) moveModelToGroup(m, name);
       }}
@@ -500,31 +506,58 @@ function ModelStudioContent({ antiProbe = true }) {
         showNone
         onSelect={setStudioGroupFilter}
         onCreate={(name) => {
-          persistStudioGroups([...new Set([...studioGroupRegistry, name])].sort());
+          persistStudioGroups((cur) => [...new Set([...cur, name])].sort());
           setStudioGroupFilter(name);
         }}
         onRename={async (from, to) => {
-          persistStudioGroups(studioGroupRegistry.map((g) => (g === from ? to : g)));
+          try {
+            await persistStudioGroups((cur) => cur.map((g) => (g === from ? to : g)));
+          } catch (err) {
+            alert(`Failed to save the group registry: ${err?.message || err}`);
+            return;
+          }
           const names = models.filter((m) => (m.group || "").trim() === from).map((m) => m.callName);
           if (names.length) {
-            await fetch("/api/model-editor/bulk", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ names, patch: { group: to } }),
-            }).catch(() => {});
+            try {
+              const res = await fetch("/api/model-editor/bulk", {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ names, patch: { group: to } }),
+              });
+              if (!res.ok) {
+                const data = await res.json().catch(() => ({}));
+                throw new Error(data.error || `HTTP ${res.status}`);
+              }
+            } catch (err) {
+              alert(`Group renamed, but moving ${names.length} model(s) failed: ${err?.message || err}`);
+            }
             await fetchData();
           }
+          if (studioGroupFilter === from) setStudioGroupFilter(to);
         }}
         onDelete={async (name) => {
           if (!(await uiConfirm(`Delete group "${name}"? Models stay, they just lose the group.`))) return;
-          persistStudioGroups(studioGroupRegistry.filter((g) => g !== name));
+          try {
+            await persistStudioGroups((cur) => cur.filter((g) => g !== name));
+          } catch (err) {
+            alert(`Failed to save the group registry: ${err?.message || err}`);
+            return;
+          }
           const names = models.filter((m) => (m.group || "").trim() === name).map((m) => m.callName);
           if (names.length) {
-            await fetch("/api/model-editor/bulk", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ names, patch: { group: "" } }),
-            }).catch(() => {});
+            try {
+              const res = await fetch("/api/model-editor/bulk", {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ names, patch: { group: "" } }),
+              });
+              if (!res.ok) {
+                const data = await res.json().catch(() => ({}));
+                throw new Error(data.error || `HTTP ${res.status}`);
+              }
+            } catch (err) {
+              alert(`Models failed to leave the group: ${err?.message || err}`);
+            }
             await fetchData();
           }
           if (studioGroupFilter === name) setStudioGroupFilter("__all");
@@ -634,7 +667,7 @@ function ModelStudioContent({ antiProbe = true }) {
                           onClick={async () => {
                             const name = ((await uiPrompt("New group name")) || "").trim();
                             if (!name) return;
-                            persistStudioGroups([...new Set([...studioGroupRegistry, name])].sort());
+                            persistStudioGroups((cur) => [...new Set([...cur, name])].sort());
                             moveModelToGroup(model, name);
                           }}
                           className="mt-1 block w-full rounded-lg border-t border-border/40 px-2 py-1.5 text-left text-xs text-text-muted hover:text-text-main"

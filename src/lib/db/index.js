@@ -848,6 +848,15 @@ export async function importDbProgressive(payload, onProgress) {
     await finishStage("autoBackup", stages.findIndex(([name]) => name === "autoBackup"));
   }
 
+  // Catch-all data (kvScopes like autoBackup's own schedule, log tables, meta)
+  // also belongs to progressive imports: a backup that carries it must not
+  // silently drop it just because it has no dedicated stage.
+  if (payload.kvScopes !== undefined || payload.meta !== undefined) {
+    db.transaction(() => {
+      restoreCatchAll(db, payload, stringifyJson);
+    })();
+  }
+
   return await exportDb();
 }
 

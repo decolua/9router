@@ -1,13 +1,12 @@
-# 2026-12-17 · 3 changes
+# 2026-12-18 · 3 changes
 
 ## Features
 - **Meta AI can now see images — `wm/auto` works as a Vision Bridge eyes model**: the sidecar extracts inline `image_url` data-URLs from the chat request, uploads the image to WhatsApp (whatsmeow media upload) and sends it as a photo message with the prompt as its caption — the only shape the bot chat accepts media in. Meta AI's text answer flows back through the normal collector, so image-understanding requests get real descriptions instead of an empty context. Verified live: a cat photo came back as a detailed scene description (`vendor/wametaai/main.go`).
 
 ## Fixes
 - **Requests racing a fresh sidecar spawn failed with "the store doesn't contain a device JID"**: the sidecar serves HTTP before the WhatsApp socket finishes connecting, and a send in that window dies. Every chat request now holds (bounded, 30 s) until the session is genuinely usable — ping/probe traffic kept the sidecar warm so the dashboard tests looked fine while real client traffic after an idle period hit the race (`vendor/wametaai/main.go`, guard in `open-sse/executors/wameta.js` also surfaces an actionable not-paired message instead of the raw whatsmeow error).
-
-## Chores
-- **Release stamp 17.12.2026**: `package.json` version bumped for the December 17 build; the dashboard badge reads this day from the build stamp rather than staying on the December 15 label.
+- **Model Studio group actions silently failed — moving a model to another group errored and renames never stuck**: the page called `POST /api/model-editor/bulk` but that route only exports `PATCH`, so every group move died with 405 (surfaced as "kadang error") and the silent `.catch()` left models in the old group, making renamed groups resurrect. Calls now use `PATCH` with real error reporting, the group registry persists through a ref instead of a render-closure snapshot (two actions in one Manage session no longer overwrite each other), and the active filter follows a rename (`src/app/(dashboard)/dashboard/model-editor/page.js`).
+- **Import Backup dropped the auto-backup schedule and other kv-only data**: the progressive importer (the path the dashboard Import uses) had no catch-all stage, so `kvScopes` like the auto-backup config vanished even though the backup file carried them. The progressive import now restores the catch-all payload (kv scopes, log tables, meta) like the full importer does — verified end-to-end through the jobs API: config survives wipe + partial import (`src/lib/db/index.js`).
 
 # 2026-12-15 · 20 changes
 
