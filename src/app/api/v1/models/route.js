@@ -20,6 +20,8 @@ import { resolveCursorModels } from "open-sse/services/cursorModels.js";
 import { resolveZedModels } from "open-sse/shared/zedAuth.js";
 import { resolveCommandCodeModels } from "open-sse/services/commandcodeModels.js";
 import { resolveMiniMaxModels } from "open-sse/services/minimaxModels.js";
+import { resolveCodeBuddyModels } from "open-sse/services/codebuddyModels.js";
+import { installCodeBuddyMetadataSource } from "open-sse/providers/codebuddyMetadataOverride.js";
 import { updateProviderCredentials } from "@/sse/services/tokenRefresh";
 import { resolveConnectionProxyConfig } from "@/lib/network/connectionProxy";
 import { capabilitiesFromServiceKind, getCapabilitiesForModel, aggregateComboCapabilities } from "open-sse/providers/capabilities.js";
@@ -70,7 +72,23 @@ function comboSeatCapabilities(seat) {
 // Per-provider live model resolvers. Each receives a connection record and
 // returns { models: [{ id, name? }, ...] } | null on failure.
 // Adding a provider here makes /v1/models prefer the live catalog for it.
+const codeBuddyLiveResolver = (providerId) => async (conn) => {
+  installCodeBuddyMetadataSource();
+  const result = await resolveCodeBuddyModels(conn, providerId, {
+    log: console,
+    onCredentialsRefreshed: async (refreshed) => {
+      await updateProviderCredentials(conn.id, {
+        ...refreshed,
+        existingProviderSpecificData: conn.providerSpecificData || {},
+      });
+    },
+  });
+  return result?.models?.length ? { models: result.models } : null;
+};
+
 const LIVE_MODEL_RESOLVERS = {
+  "codebuddy-cn": codeBuddyLiveResolver("codebuddy-cn"),
+  "codebuddy-intl": codeBuddyLiveResolver("codebuddy-intl"),
   minimax: (conn) => resolveMiniMaxModels(conn),
   opencode: async (conn) => {
     try {
