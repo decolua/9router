@@ -39,9 +39,7 @@ export function openAICompletionToClaudeMessage(responseBody) {
   }
   if (content.length === 0) content.push({ type: CLAUDE_BLOCK.TEXT, text: "" });
 
-  // Some providers return tool calls with finish_reason "stop". As end_turn the
-  // Claude client would not run them, so report tool_use. "length" is kept: the
-  // turn was cut off, which the client must still see.
+  // Some providers send "stop" with tool calls; "length" still means a cut-off turn.
   const hasToolCalls = Array.isArray(message.tool_calls) && message.tool_calls.length > 0;
   const finishReason = hasToolCalls && (!choice.finish_reason || choice.finish_reason === OPENAI_FINISH.STOP)
     ? OPENAI_FINISH.TOOL_CALLS

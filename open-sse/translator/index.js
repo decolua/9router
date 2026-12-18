@@ -183,9 +183,7 @@ export function translateRequest(sourceFormat, targetFormat, model, body, stream
 // Translate response chunk: target -> openai -> source
 export function translateResponse(targetFormat, sourceFormat, chunk, state) {
   ensureInitialized();
-  // An OpenAI-format upstream may stream tool calls and then finish with "stop".
-  // Fix the finish reason before any branch: the passthrough client and every
-  // translator (openai→claude maps it to stop_reason) must see "tool_calls".
+  // Before any branch, so every translator from OpenAI sees "tool_calls".
   if (targetFormat === FORMATS.OPENAI && state && chunk && typeof chunk === "object") {
     if (!state.streamToolCallChoices) state.streamToolCallChoices = new Set();
     normalizeStreamToolCallFinish(chunk, state.streamToolCallChoices);

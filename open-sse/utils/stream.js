@@ -71,8 +71,6 @@ export function createSSEStream(options = {}) {
   // client as-is: strict OpenAI-compatible SDKs abort the turn on a
   // tool_call without a string id (#4992).
   const seenToolCallIds = new Map();
-  // Choice indexes that streamed tool calls: their finish_reason must be
-  // "tool_calls", even when the provider sends "stop".
   const toolCallChoices = new Set();
 
   // Per-stream decoder with stream:true to correctly handle multi-byte chars split across chunks
@@ -201,9 +199,6 @@ export function createSSEStream(options = {}) {
               // strict OpenAI-compatible clients. Mint/reuse one before the
               // chunk reaches the client.
               const toolCallIdFixed = ensureStreamToolCallIds(parsed, seenToolCallIds);
-
-              // A choice that streamed tool calls and then finished with "stop"
-              // would end the client's turn without running them.
               const toolCallFinishFixed = normalizeStreamToolCallFinish(parsed, toolCallChoices);
 
               // The fingerprint pass renames a colliding caller tool to an alias
