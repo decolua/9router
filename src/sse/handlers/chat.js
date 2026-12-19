@@ -8,7 +8,7 @@ import {
   isValidApiKey,
 } from "../services/auth.js";
 import { handleAntigravityQuotaError, clearAntigravityStrikes } from "../services/antigravityQuota.js";
-import { getSettings } from "@/lib/localDb";
+import { getSettings, getCombos } from "@/lib/localDb";
 import { getModelInfo, getComboModels } from "../services/model.js";
 import { handleChatCore } from "open-sse/handlers/chatCore.js";
 import { DEFAULT_HEADROOM_URL } from "@/lib/headroom/detect";
@@ -170,6 +170,8 @@ export async function handleChat(request, clientRawRequest = null) {
     return handleComboChat({
       body,
       models: augmentedModels,
+      comboLookup: requiredCapabilities.size && augmentedModels.some((m) => !m.includes("/"))
+        ? Object.fromEntries((await getCombos()).map((c) => [c.name, c.models])) : null,
       handleSingleModel: withCapacityAdapterStripping(
         (b, m) => handleSingleModelChat(b, m, clientRawRequest, request, apiKey),
         adapterAdded
@@ -265,6 +267,8 @@ async function handleSingleModelChat(body, modelStr, clientRawRequest = null, re
       return handleComboChat({
         body,
         models: augmentedModels,
+        comboLookup: requiredCapabilities.size && augmentedModels.some((m) => !m.includes("/"))
+          ? Object.fromEntries((await getCombos()).map((c) => [c.name, c.models])) : null,
         handleSingleModel: withCapacityAdapterStripping(
           (b, m) => handleSingleModelChat(b, m, clientRawRequest, request, apiKey),
           adapterAdded

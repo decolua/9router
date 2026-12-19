@@ -84,12 +84,18 @@ function flattenToolHistory(messages) {
 
 // Reorder combo models by capability fit. Stable; never drops a model (fallback intact).
 // Tier 0: satisfies all hard + all soft. Tier 1: all hard only. Tier 2: rest.
-export function reorderByCapabilities(models, required) {
+export function reorderByCapabilities(models, required, comboLookup = null) {
   if (!required || required.size === 0 || !Array.isArray(models) || models.length <= 1) return models;
   const hard = [...required].filter((c) => HARD_CAPS.has(c));
   const soft = [...required].filter((c) => !HARD_CAPS.has(c));
 
-  const tierOf = (m) => {
+  const tierOf = (m, ancestors = new Set()) => {
+    if (typeof m === "string" && !m.includes("/") && comboLookup && Object.hasOwn(comboLookup, m)) {
+      const members = comboLookup[m];
+      if (ancestors.has(m) || !Array.isArray(members) || members.length === 0) return 2;
+      const path = new Set(ancestors).add(m);
+      return members.reduce((best, member) => Math.min(best, tierOf(member, path)), 2);
+    }
     const slash = typeof m === "string" ? m.indexOf("/") : -1;
     const provider = slash > 0 ? m.slice(0, slash) : "";
     const model = slash > 0 ? m.slice(slash + 1) : m;
@@ -99,10 +105,11 @@ export function reorderByCapabilities(models, required) {
   };
 
   // Stable sort by tier (Array.prototype.sort is stable in modern engines).
-  return models
+  const reordered = models
     .map((m, i) => ({ m, i, t: tierOf(m) }))
     .sort((a, b) => a.t - b.t || a.i - b.i)
     .map((x) => x.m);
+  return reordered.every((m, i) => m === models[i]) ? models : reordered;
 }
 
 /**
@@ -361,6 +368,7 @@ export async function handleComboChat({
   comboStrategy,
   comboStickyLimit = 1,
   autoSwitch = true,
+  comboLookup = null,
   sessionId = null,
   smartPolicy = "smart",
   sessionSticky = true,
@@ -456,7 +464,7 @@ export async function handleComboChat({
   if (autoSwitch) {
     const required = detectRequiredCapabilities(body);
     if (required.size > 0) {
-      const reordered = reorderByCapabilities(rotatedModels, required);
+      const reordered = reorderByCapabilities(rotatedModels, required, comboLookup);
       if (reordered[0] !== rotatedModels[0]) {
         log.info("COMBO", `auto-switch for [${[...required].join(",")}] → ${reordered[0]}`);
       }
