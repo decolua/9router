@@ -10,7 +10,7 @@ vi.mock("node:child_process", () => ({
   spawn: (...args) => spawnMock(...args),
 }));
 
-const { default: DevinCliExecutor } = await import("open-sse/executors/devin-cli.js");
+const { default: DevinCliExecutor, extractImages } = await import("open-sse/executors/devin-cli.js");
 
 // Fake devin ACP subprocess. Mirrors the real CLI's session/new validation:
 // it requires `mcpServers` to be an array, otherwise returns -32602 — this is
@@ -188,6 +188,70 @@ describe("DevinCliExecutor ACP session/new", () => {
     expect(promptMsg.params.content).toBeUndefined();
   });
 
+  it("initializes with the integer ACP protocol version", async () => {
+    const { child } = await runExecute();
+    const init = child.writes.map((w) => JSON.parse(w.trim())).find((m) => m.method === "initialize");
+    expect(init.params.protocolVersion).toBe(1);
+  });
+
+  it("passes the requested model on the command line", async () => {
+    const { child } = await runExecute();
+    expect(child.args.slice(-2)).toEqual(["--model", "swe-1.6-fast"]);
+  });
+
+  it("sends image parts as ACP image blocks after the text", async () => {
+    const child = makeFakeChild();
+    spawnMock.mockImplementation(() => child);
+    const { response } = await new DevinCliExecutor().execute({
+      model: "swe-1.6-fast",
+      body: { messages: [{ role: "user", content: [
+        { type: "text", text: "what color is this?" },
+        { type: "image_url", image_url: { url: "data:image/png;base64,iVBORw0KGgo=" } },
+      ] }] },
+      credentials: {},
+      log: { info() {}, debug() {} },
+    });
+    const reader = response.body.getReader();
+    while (!(await reader.read()).done);
+    const prompt = child.writes.map((w) => JSON.parse(w.trim())).find((m) => m.method === "session/prompt");
+    expect(prompt.params.prompt[0].type).toBe("text");
+    expect(prompt.params.prompt.slice(1)).toEqual([{ type: "image", data: "iVBORw0KGgo=", mimeType: "image/png" }]);
+  });
+
+  describe("extractImages", () => {
+    it("reads OpenAI image_url data URLs, as an object or a string", () => {
+      const images = extractImages([{ role: "user", content: [
+        { type: "image_url", image_url: { url: "data:image/jpeg;base64,AAAA" } },
+        { type: "image_url", image_url: "data:image/png;base64,BBBB" },
+      ] }]);
+      expect(images).toEqual([
+        { type: "image", data: "AAAA", mimeType: "image/jpeg" },
+        { type: "image", data: "BBBB", mimeType: "image/png" },
+      ]);
+    });
+
+    it("reads Anthropic base64 sources and AI SDK image files", () => {
+      const images = extractImages([{ role: "user", content: [
+        { type: "image", source: { type: "base64", media_type: "image/webp", data: "CCCC" } },
+        { type: "file", mediaType: "image/gif", data: "DDDD" },
+      ] }]);
+      expect(images).toEqual([
+        { type: "image", data: "CCCC", mimeType: "image/webp" },
+        { type: "image", data: "DDDD", mimeType: "image/gif" },
+      ]);
+    });
+
+    it("skips remote URLs, non-image files and plain text", () => {
+      expect(extractImages([
+        { role: "user", content: "just text" },
+        { role: "user", content: [
+          { type: "image_url", image_url: { url: "https://example.com/cat.png" } },
+          { type: "file", mediaType: "application/pdf", data: "EEEE" },
+        ] },
+      ])).toEqual([]);
+    });
+  });
+
   it("completes the prompt without a -32602 Invalid params error", async () => {
     const { acc } = await runExecute();
     expect(acc).not.toContain("-32602");
@@ -207,7 +271,7 @@ describe("DevinCliExecutor ACP session/new", () => {
 
   it("spawns the default agent (with built-in tools) by default", async () => {
     const { child } = await runExecute();
-    expect(child.args).toEqual(["acp"]);
+    expect(child.args).toEqual(["acp", "--model", "swe-1.6-fast"]);
   });
 
   it("seeds MCP with tool_result from prior client round-trip", async () => {
@@ -347,7 +411,7 @@ describe("DevinCliExecutor ACP session/new", () => {
     process.env.CLI_DEVIN_AGENT_TYPE = "summarizer";
     try {
       const { child } = await runExecute();
-      expect(child.args).toEqual(["acp", "--agent-type", "summarizer"]);
+      expect(child.args).toEqual(["acp", "--agent-type", "summarizer", "--model", "swe-1.6-fast"]);
     } finally {
       delete process.env.CLI_DEVIN_AGENT_TYPE;
     }
