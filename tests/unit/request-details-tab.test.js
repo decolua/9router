@@ -11,12 +11,28 @@ let tempDir;
 let db;
 let adapter;
 
+// driver.js keeps the adapter on globalThis so it survives module reloads.
+// Close it and reset the slot before removing a temp dir (required on Windows).
+async function resetDbAdapter() {
+  const state = globalThis._dbAdapter;
+  if (state?.initPromise) {
+    try {
+      await state.initPromise;
+    } catch {}
+  }
+  try {
+    state?.instance?.close?.();
+  } catch {}
+  globalThis._dbAdapter = { instance: null, initPromise: null, logged: false };
+}
+
 async function saveDetail(detail) {
   await db.saveRequestDetail(detail);
   await new Promise((r) => setTimeout(r, 120));
 }
 
 beforeAll(async () => {
+  await resetDbAdapter();
   tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "9router-details-tab-"));
   process.env.DATA_DIR = tempDir;
   vi.resetModules();
@@ -30,7 +46,8 @@ beforeAll(async () => {
   adapter = await getAdapter();
 });
 
-afterAll(() => {
+afterAll(async () => {
+  await resetDbAdapter();
   if (tempDir) fs.rmSync(tempDir, { recursive: true, force: true });
   if (originalDataDir === undefined) delete process.env.DATA_DIR;
   else process.env.DATA_DIR = originalDataDir;
