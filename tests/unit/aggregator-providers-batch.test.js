@@ -42,6 +42,13 @@ const BATCH = [
     modelsUrl: "https://api.b.ai/v1/models",
     aliases: ["b-ai"],
   },
+  {
+    id: "malibu",
+    category: "apikey",
+    baseUrl: "https://api.malibu.tech/v1/chat/completions",
+    modelsUrl: "https://api.malibu.tech/v1/models",
+    aliases: ["malibu-ai", "malibu-tech"],
+  },
 ];
 
 describe.each(BATCH)("$id provider", (p) => {
