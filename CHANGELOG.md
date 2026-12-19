@@ -1,3 +1,8 @@
+# Unreleased
+
+## Fixes
+- **OpenAI Compatible**: add a per-node "Force streaming upstream" switch. It sends `stream: true` on OpenAI-family requests (Chat Completions and Responses) and buffers SSE back to JSON for non-streaming clients, avoiding the 60s response-header timeout that failed slow full-generation requests with 502 after 4 retries (249s).
+
 # v0.6.3 (2026-12-15)
 
 ## Features

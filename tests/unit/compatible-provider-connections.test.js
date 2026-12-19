@@ -115,6 +115,25 @@ describe("compatible provider connections API", () => {
     });
   });
 
+  it("copies node forceStream into connection providerSpecificData", async () => {
+    const ctx = await setupTestContext({
+      id: "openai-compatible-force-stream-test",
+      type: "openai-compatible",
+      name: "Force Stream Node",
+      prefix: "fst",
+      apiType: "chat",
+      baseUrl: "https://force-stream.test/v1",
+      forceStream: true,
+    });
+    cleanup = ctx.cleanup;
+
+    const response = await ctx.POST(makeRequest(ctx.node.id));
+    const body = await response.json();
+
+    expect(response.status).toBe(201);
+    expect(body.connection.providerSpecificData.forceStream).toBe(true);
+  });
+
   it("creates one API-key connection for an Anthropic-compatible node", async () => {
     const ctx = await setupTestContext({
       id: "anthropic-compatible-test",

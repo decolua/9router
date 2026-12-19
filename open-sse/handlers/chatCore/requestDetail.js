@@ -98,6 +98,35 @@ export function buildRequestDetail(base, overrides = {}) {
   };
 }
 
+/**
+ * Build the client-response summary stored in request details.
+ * Keeps the legacy single-choice fields (content/thinking/finish_reason) and
+ * adds the full list only for multi-choice responses so older records/UI stay compatible.
+ */
+export function buildResponseDetail(responseBody) {
+  if (!responseBody || typeof responseBody !== "object") return {};
+
+  const choices = Array.isArray(responseBody.choices)
+    ? responseBody.choices
+        .map((choice, position) => ({
+          index: Number.isInteger(choice?.index) ? choice.index : position,
+          content: choice?.message?.content ?? null,
+          thinking: choice?.message?.reasoning_content ?? null,
+          finish_reason: choice?.finish_reason ?? "unknown",
+        }))
+        .sort((a, b) => a.index - b.index)
+    : [];
+
+  const first = choices[0];
+  const detail = {
+    content: first?.content || responseBody.content || null,
+    thinking: first?.thinking || responseBody.reasoning_content || null,
+    finish_reason: first?.finish_reason || "unknown",
+  };
+  if (choices.length > 1) detail.choices = choices;
+  return detail;
+}
+
 // Build the "done" summary: duration, ttft, in/out tokens with cache breakdown
 export function formatDoneLine({ usage, latency }) {
   const u = canonicalizeUsage(usage) || usage || {};

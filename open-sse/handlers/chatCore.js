@@ -144,7 +144,8 @@ export async function handleChatCore({ body, modelInfo, credentials, log, onCred
   if (preTranslateRtkLine) console.log(preTranslateRtkLine);
 
   const clientRequestedStreaming = body.stream === true || sourceFormat === FORMATS.ANTIGRAVITY || sourceFormat === FORMATS.GEMINI || sourceFormat === FORMATS.GEMINI_CLI;
-  const providerRequiresStreaming = PROVIDERS[provider]?.forceStream === true;
+  const providerRequiresStreaming = PROVIDERS[provider]?.forceStream === true
+    || credentials?.providerSpecificData?.forceStream === true;
   let stream = providerRequiresStreaming ? true : (body.stream !== false);
 
   // Image generation models require non-streaming (Google v1internal:generateContent)
@@ -354,6 +355,21 @@ export async function handleChatCore({ body, modelInfo, credentials, log, onCred
   // system/tools/messages, and a stale anchor costs a full prefix rewrite.
   if (passthrough && clientTool === "claude") anchorClaudeCache(translatedBody);
 
+  // Forced streaming must be explicit in OpenAI-family bodies. Same-format
+  // translation skips request translators, so a non-streaming client behind a
+  // forced-stream upstream would otherwise reach it without `stream: true` and
+  // still wait for full-generation headers (the 60s header-timeout/502 path).
+  if (
+    stream
+    && translatedBody
+    && typeof translatedBody === "object"
+    && !Array.isArray(translatedBody)
+    && (finalFormat === FORMATS.OPENAI || finalFormat === FORMATS.OPENAI_RESPONSES)
+    && translatedBody.stream !== true
+  ) {
+    translatedBody.stream = true;
+  }
+
   const executor = getExecutor(provider);
   const pending = trackPendingRequest(model, provider, connectionId, true);
   const trackDone = () => pending?.finish();
@@ -547,8 +563,10 @@ export async function handleChatCore({ body, modelInfo, credentials, log, onCred
     if (result) { streamController.handleComplete(); return result; }
   }
 
-  // True non-streaming response
-  if (!stream) {
+  // True non-streaming response. Also covers a forced-stream upstream that
+  // ignored `stream: true` and answered with regular JSON (handleForcedSSEToJson
+  // returns null without consuming non-SSE bodies).
+  if (!stream || (!clientRequestedStreaming && providerRequiresStreaming)) {
     const result = await handleNonStreamingResponse({ ...sharedCtx, providerResponse, sourceFormat, targetFormat: providerResponseFormat, reqLogger, toolNameMap, customToolNames, trackDone, appendLog });
     streamController.handleComplete();
     return result;
