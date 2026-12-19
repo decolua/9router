@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { detectRequiredCapabilities, reorderByCapabilities } from "../../open-sse/services/combo.js";
+import { detectRequiredCapabilities, reorderByCapabilities, handleComboChat } from "../../open-sse/services/combo.js";
 
 describe("detectRequiredCapabilities", () => {
   it("text-only -> empty", () => {
@@ -74,5 +74,58 @@ describe("reorderByCapabilities", () => {
   it("single model -> unchanged", () => {
     const models = ["a/x"];
     expect(reorderByCapabilities(models, new Set(["vision"]))).toBe(models);
+  });
+});
+
+
+describe("nested combo capability routing", () => {
+  const wrapper = "wrapper-pool";
+  const direct = "gemini/gemini-4-hydrogen";
+  const members = ["gemini-wrapper/gemini-4-hydrogen-medium", "gw-other/gemini-4-hydrogen-medium"];
+  const lookup = { [wrapper]: members, outer: [wrapper] };
+
+  it.each(["audioInput", "vision", "pdf", "videoInput"])("keeps capable nested first for %s", (cap) => {
+    const models = ["outer", direct];
+    expect(reorderByCapabilities(models, new Set([cap]), lookup)).toEqual(models);
+  });
+
+  it("promotes a capable nested combo over an incompatible model", () => {
+    expect(reorderByCapabilities(["deepseek/deepseek-chat", wrapper], new Set(["audioInput"]), lookup))
+      .toEqual([wrapper, "deepseek/deepseek-chat"]);
+  });
+
+  it("requires all hard capabilities on one leaf, not a union", () => {
+    const mixed = { mixed: ["gemini/gemini-2.5-flash", "anthropic/claude-sonnet-4.6"] };
+    expect(reorderByCapabilities(["mixed", direct], new Set(["audioInput", "pdf"]), mixed))
+      .toEqual([direct, "mixed"]);
+  });
+
+  it("ignores recursive cycles and still recognizes reachable leaves", () => {
+    const cyclic = { a: ["b"], b: ["a"], c: ["c", ...members] };
+    expect(reorderByCapabilities(["a", "c", direct], new Set(["audioInput"]), cyclic))
+      .toEqual(["c", direct, "a"]);
+  });
+
+  it("does not infer capabilities from an incompatible combo name", () => {
+    const named = "gemini-4-hydrogen";
+    expect(reorderByCapabilities([named, direct], new Set(["audioInput"]), { [named]: ["deepseek/deepseek-chat"] }))
+      .toEqual([direct, named]);
+  });
+
+  it("keeps text-only routing untouched", () => {
+    const models = [wrapper, direct];
+    expect(reorderByCapabilities(models, new Set(), lookup)).toBe(models);
+  });
+
+  it("dispatches audio to the configured nested fallback first", async () => {
+    const seen = [];
+    const body = { messages: [{ role: "user", content: [{ type: "input_audio", input_audio: { data: "AA==", format: "wav" } }] }] };
+    const response = await handleComboChat({
+      body, models: [wrapper, direct], comboName: "audio-routing-test", comboStrategy: "fallback", comboLookup: lookup,
+      log: { info() {}, warn() {}, error() {}, debug() {} },
+      handleSingleModel: async (_body, model) => { seen.push(model); return new Response("ok"); },
+    });
+    expect(response.ok).toBe(true);
+    expect(seen).toEqual([wrapper]);
   });
 });
