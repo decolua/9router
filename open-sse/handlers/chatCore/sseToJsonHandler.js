@@ -133,53 +133,84 @@ export function parseSSEToOpenAIResponse(rawSSE, fallbackModel) {
   if (chunks.length === 0) return null;
 
   const first = chunks[0];
-  const contentParts = [];
-  const reasoningParts = [];
-  const toolCallMap = new Map(); // index -> { id, type, function: { name, arguments } }
-  let finishReason = "stop";
-  let usage = null;
+  let finalUsage = null;
+  const choiceStates = new Map();
+
+  const getChoiceState = (index) => {
+    let state = choiceStates.get(index);
+    if (!state) {
+      state = {
+        contentParts: [],
+        reasoningParts: [],
+        toolCallMap: new Map(), // index -> { id, type, function: { name, arguments } }
+        finishReason: null,
+      };
+      choiceStates.set(index, state);
+    }
+    return state;
+  };
 
   for (const chunk of chunks) {
-    const choice = chunk?.choices?.[0];
-    const delta = choice?.delta || {};
-    if (typeof delta.content === "string" && delta.content.length > 0) contentParts.push(delta.content);
-    // Vendor aliases (`reasoning`, `reasoning_details[]`) count as reasoning too:
-    // without this an alias lane's thinking is silently dropped before the
-    // empty-content rescue below could keep it.
-    const reasoningText = extractReasoningText(delta);
-    if (reasoningText.length > 0) reasoningParts.push(reasoningText);
-    if (choice?.finish_reason) finishReason = choice.finish_reason;
-    if (chunk?.usage && typeof chunk.usage === "object") usage = chunk.usage;
+    if (chunk?.usage && typeof chunk.usage === "object") finalUsage = chunk.usage;
+    if (!Array.isArray(chunk?.choices)) continue;
 
-    // Accumulate tool_calls from streaming deltas
-    if (Array.isArray(delta.tool_calls)) {
-      for (const tc of delta.tool_calls) {
-        const idx = tc.index ?? 0;
-        if (!toolCallMap.has(idx)) {
-          toolCallMap.set(idx, { id: tc.id || "", type: "function", function: { name: "", arguments: "" } });
+    for (const choice of chunk.choices) {
+      const index = Number.isInteger(choice?.index) ? choice.index : 0;
+      const state = getChoiceState(index);
+      const delta = choice?.delta || {};
+
+      if (typeof delta.content === "string" && delta.content.length > 0) state.contentParts.push(delta.content);
+      // Vendor aliases (`reasoning`, `reasoning_details[]`) count as reasoning too:
+      // without this an alias lane's thinking is silently dropped before the
+      // empty-content rescue below could keep it.
+      const reasoningText = extractReasoningText(delta);
+      if (reasoningText.length > 0) state.reasoningParts.push(reasoningText);
+      if (choice?.finish_reason) state.finishReason = choice.finish_reason;
+
+      // Accumulate tool_calls from streaming deltas for this choice only.
+      if (Array.isArray(delta.tool_calls)) {
+        for (const tc of delta.tool_calls) {
+          const idx = tc.index ?? 0;
+          if (!state.toolCallMap.has(idx)) {
+            state.toolCallMap.set(idx, { id: tc.id || "", type: "function", function: { name: "", arguments: "" } });
+          }
+          const existing = state.toolCallMap.get(idx);
+          if (tc.id) existing.id = tc.id;
+          if (tc.function?.name) existing.function.name += tc.function.name;
+          if (tc.function?.arguments) existing.function.arguments += tc.function.arguments;
         }
-        const existing = toolCallMap.get(idx);
-        if (tc.id) existing.id = tc.id;
-        if (tc.function?.name) existing.function.name += tc.function.name;
-        if (tc.function?.arguments) existing.function.arguments += tc.function.arguments;
       }
     }
   }
 
-  const message = { role: "assistant", content: contentParts.join("") || (toolCallMap.size > 0 ? null : "") };
-  if (reasoningParts.length > 0) message.reasoning_content = reasoningParts.join("");
-  if (toolCallMap.size > 0) {
-    message.tool_calls = [...toolCallMap.entries()].sort((a, b) => a[0] - b[0]).map(([, tc]) => tc);
-  }
+  // Keep the historical single-choice fallback for streams that only carry usage
+  // or finish markers with no choices array.
+  if (choiceStates.size === 0) getChoiceState(0);
+
+  const choices = [...choiceStates.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([index, state]) => {
+      const message = {
+        role: "assistant",
+        content: state.contentParts.join("") || (state.toolCallMap.size > 0 ? null : ""),
+      };
+      if (state.reasoningParts.length > 0) message.reasoning_content = state.reasoningParts.join("");
+      if (state.toolCallMap.size > 0) {
+        message.tool_calls = [...state.toolCallMap.entries()]
+          .sort((a, b) => a[0] - b[0])
+          .map(([, tc]) => tc);
+      }
+      return { index, message, finish_reason: state.finishReason || "stop" };
+    });
 
   const result = {
     id: first.id || `chatcmpl-${Date.now()}`,
     object: "chat.completion",
     created: first.created || Math.floor(Date.now() / 1000),
     model: first.model || fallbackModel || "unknown",
-    choices: [{ index: 0, message, finish_reason: finishReason }]
+    choices
   };
-  if (usage) result.usage = usage;
+  if (finalUsage) result.usage = finalUsage;
   return result;
 }
 

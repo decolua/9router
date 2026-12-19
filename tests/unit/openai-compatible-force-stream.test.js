@@ -128,8 +128,18 @@ function sseResponse(text = "hello") {
   }), { status: 200, headers: { "content-type": "text/event-stream" } });
 }
 
-function makeOptions({ forceStream }) {
-  const body = {
+function sseResponseFromEvents(events) {
+  const encoder = new TextEncoder();
+  const sse = events
+    .map((event) => `data: ${typeof event === "string" ? event : JSON.stringify(event)}`)
+    .join("\n\n") + "\n\n";
+  return new Response(new ReadableStream({
+    start(controller) { controller.enqueue(encoder.encode(sse)); controller.close(); },
+  }), { status: 200, headers: { "content-type": "text/event-stream" } });
+}
+
+function makeOptions({ forceStream, body: bodyOverride }) {
+  const body = bodyOverride ?? {
     model: MODEL,
     messages: [{ role: "user", content: "hello" }],
   };
@@ -231,6 +241,109 @@ describe("openai-compatible node forceStream", { timeout: 20_000 }, () => {
     const call = executeMock.mock.calls[0][0];
     expect(call.stream).toBe(false);
     expect(call.body.stream).toBeUndefined();
+  });
+
+  it("preserves independent choices (n>1) returned in the same SSE frame", async () => {
+    const { handleChatCore } = await import("../../open-sse/handlers/chatCore.js");
+    const body = {
+      model: MODEL,
+      messages: [{ role: "user", content: "hello" }],
+      n: 2,
+    };
+    executeMock.mockImplementation(async (args) => ({
+      response: sseResponseFromEvents([
+        {
+          id: "chatcmpl-multi",
+          object: "chat.completion.chunk",
+          created: 1700000000,
+          model: MODEL,
+          choices: [
+            { index: 0, delta: { role: "assistant", content: "alpha" }, finish_reason: null },
+            { index: 1, delta: { role: "assistant", content: "beta" }, finish_reason: null },
+          ],
+        },
+        {
+          id: "chatcmpl-multi",
+          object: "chat.completion.chunk",
+          created: 1700000000,
+          model: MODEL,
+          choices: [
+            { index: 0, delta: {}, finish_reason: "stop" },
+            { index: 1, delta: {}, finish_reason: "length" },
+          ],
+          usage: { prompt_tokens: 5, completion_tokens: 2, total_tokens: 7 },
+        },
+        "[DONE]",
+      ]),
+      url: "https://llm.example.test/compatible-mode/v1/chat/completions",
+      headers: {},
+      transformedBody: args.body,
+      responseFormat: "openai",
+    }));
+
+    const result = await handleChatCore(makeOptions({ forceStream: true, body }));
+
+    expect(result.success).toBe(true);
+    const json = await result.response.json();
+    expect(json.choices).toEqual([
+      { index: 0, message: { role: "assistant", content: "alpha" }, finish_reason: "stop" },
+      { index: 1, message: { role: "assistant", content: "beta" }, finish_reason: "length" },
+    ]);
+  });
+
+  it("keeps interleaved choice frames separate instead of concatenating them", async () => {
+    const { handleChatCore } = await import("../../open-sse/handlers/chatCore.js");
+    const body = {
+      model: MODEL,
+      messages: [{ role: "user", content: "hello" }],
+      n: 2,
+    };
+    executeMock.mockImplementation(async (args) => ({
+      response: sseResponseFromEvents([
+        {
+          id: "chatcmpl-split",
+          object: "chat.completion.chunk",
+          created: 1700000000,
+          model: MODEL,
+          choices: [{ index: 1, delta: { role: "assistant", content: "beta-1" }, finish_reason: null }],
+        },
+        {
+          id: "chatcmpl-split",
+          object: "chat.completion.chunk",
+          created: 1700000000,
+          model: MODEL,
+          choices: [{ index: 0, delta: { role: "assistant", content: "alpha-1" }, finish_reason: null }],
+        },
+        {
+          id: "chatcmpl-split",
+          object: "chat.completion.chunk",
+          created: 1700000000,
+          model: MODEL,
+          choices: [{ index: 0, delta: { content: "alpha-2" }, finish_reason: "stop" }],
+        },
+        {
+          id: "chatcmpl-split",
+          object: "chat.completion.chunk",
+          created: 1700000000,
+          model: MODEL,
+          choices: [{ index: 1, delta: { content: "beta-2" }, finish_reason: "length" }],
+        },
+        "[DONE]",
+      ]),
+      url: "https://llm.example.test/compatible-mode/v1/chat/completions",
+      headers: {},
+      transformedBody: args.body,
+      responseFormat: "openai",
+    }));
+
+    const result = await handleChatCore(makeOptions({ forceStream: true, body }));
+
+    expect(result.success).toBe(true);
+    const json = await result.response.json();
+    expect(json.choices).toEqual([
+      { index: 0, message: { role: "assistant", content: "alpha-1alpha-2" }, finish_reason: "stop" },
+      { index: 1, message: { role: "assistant", content: "beta-1beta-2" }, finish_reason: "length" },
+    ]);
   });
 
   it("falls back to the non-streaming handler if a forceStream upstream returns plain JSON", async () => {
