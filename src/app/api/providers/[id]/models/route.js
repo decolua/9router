@@ -21,6 +21,29 @@ import { getCapabilitiesForModel } from "open-sse/providers/capabilities.js";
 import { getThinkingLevels } from "open-sse/providers/thinkingLevels.js";
 import codexProvider from "open-sse/providers/registry/codex.js";
 
+const firstPositiveLength = (...fields) => {
+  for (const field of fields) {
+    if (typeof field !== "number" && typeof field !== "string") continue;
+    const num = Number(field);
+    if (Number.isFinite(num) && num > 0) return num;
+  }
+  return null;
+};
+
+const contextFields = (model, fallback) => {
+  const limit = firstPositiveLength(model.context_window, model.max_model_len);
+  // A gateway can put an estimate in either display field alongside a
+  // server limit. Keep both spellings consistent when replacing the estimate.
+  if (model.contextLengthEstimated === true && limit !== null) {
+    return {
+      contextLength: limit,
+      ...(model.context_length != null ? { context_length: limit } : {}),
+      contextLengthEstimated: false,
+    };
+  }
+  return { contextLength: firstPositiveLength(model.contextLength, model.context_length) ?? limit ?? fallback };
+};
+
 /**
  * Fill in what the provider omitted, in the field names the pickers already read.
  *
@@ -42,7 +65,7 @@ const withModelCapabilities = (provider, models) => {
 
     return {
       ...model,
-      contextLength: model.contextLength ?? caps.contextWindow,
+      ...contextFields(model, caps.contextWindow),
       // MiniMax advertises its own output limit per model; without it the
       // generic rule hides the value the catalogue reports.
       ...(provider === "minimax" ? { maxOutputTokens: model.maxOutputTokens ?? caps.maxOutput } : {}),
