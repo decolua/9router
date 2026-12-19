@@ -42,7 +42,7 @@ afterEach(() => {
 
 describe("provider models route keeps the listed context window", () => {
   it("reads vLLM's max_model_len on an OpenAI-compatible node", async () => {
-    // The id matches the generic *deepseek* pattern (128k) on purpose.
+    // The model name matches a static rule with a different window.
     listing([{ id: "DeepSeek-V4-Flash-local", object: "model", owned_by: "vllm", max_model_len: 1048576 }]);
     const [model] = await getModels();
     expect(model.contextLength).toBe(1048576);
@@ -59,6 +59,30 @@ describe("provider models route keeps the listed context window", () => {
     listing([{ id: "deepseek-custom", context_window: 131072 }]);
     const [model] = await getModels();
     expect(model.contextLength).toBe(131072);
+  });
+
+  it.each(["contextLength", "context_length"])("prefers max_model_len over an estimated %s", async (field) => {
+    listing([{ id: "local", [field]: 1000000, contextLengthEstimated: true, max_model_len: 8192 }]);
+    const [model] = await getModels();
+    expect(model.contextLength).toBe(8192);
+    expect(model[field]).toBe(8192);
+    expect(model.contextLengthEstimated).toBe(false);
+  });
+
+  it("keeps an estimate for display when the server supplies no valid limit", async () => {
+    listing([{ id: "local", context_length: 64000, contextLengthEstimated: true, max_model_len: 0 }]);
+    const [model] = await getModels();
+    expect(model).toMatchObject({ contextLength: 64000, contextLengthEstimated: true });
+  });
+
+  it("keeps the usual field order unless a gateway flags an estimate", async () => {
+    listing([
+      { id: "measured", contextLength: 32768, context_window: 8192 },
+      { id: "estimated", contextLength: 32768, contextLengthEstimated: true, context_window: "8192" },
+    ]);
+    const [measured, estimated] = await getModels();
+    expect(measured.contextLength).toBe(32768);
+    expect(estimated).toMatchObject({ contextLength: 8192, contextLengthEstimated: false });
   });
 
   it("still fills the static guess when the listing reports nothing", async () => {
