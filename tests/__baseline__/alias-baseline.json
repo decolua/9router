@@ -143,7 +143,10 @@
     "qwencloud": "qwencloud",
     "qwen-cloud": "qwencloud",
     "gaip": "google-ai-plan",
-    "google-ai-plan": "google-ai-plan"
+    "google-ai-plan": "google-ai-plan",
+    "malibu": "malibu",
+    "malibu-ai": "malibu",
+    "malibu-tech": "malibu"
   },
   "idToAlias": {
     "agnes": "agnes",
@@ -225,6 +228,7 @@
     "linkup": "linkup",
     "llm7": "llm7",
     "local-device": "local-device",
+    "malibu": "malibu",
     "mimo-free": "mmf",
     "minimax": "minimax",
     "minimax-cn": "minimax-cn",
@@ -363,6 +367,7 @@
     "kr",
     "llm7",
     "local-device",
+    "malibu",
     "minimax",
     "minimax-cn",
     "mistral",
