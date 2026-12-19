@@ -474,6 +474,26 @@ export async function POST(request) {
           break;
         }
 
+        case "nodehelix": {
+          // /api/v1/models is public (returns 200 without auth); probe chat/completions instead.
+          const res = await fetch(PROVIDERS.nodehelix.baseUrl, {
+            method: "POST",
+            headers: {
+              "Authorization": `Bearer ${apiKey}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              model: getDefaultModel("nodehelix"),
+              messages: [{ role: "user", content: "ping" }],
+              max_tokens: 1,
+              stream: false,
+            }),
+            signal: AbortSignal.timeout(8000),
+          });
+          isValid = res.status !== 401 && res.status !== 403;
+          break;
+        }
+
         case "commandcode": {
           const cfg = PROVIDERS.commandcode;
           const model = getDefaultModel("commandcode");

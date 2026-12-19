@@ -143,7 +143,9 @@
     "qwencloud": "qwencloud",
     "qwen-cloud": "qwencloud",
     "gaip": "google-ai-plan",
-    "google-ai-plan": "google-ai-plan"
+    "google-ai-plan": "google-ai-plan",
+    "nh": "nodehelix",
+    "nodehelix": "nodehelix"
   },
   "idToAlias": {
     "agnes": "agnes",
@@ -238,6 +240,7 @@
     "nace": "nace",
     "nanobanana": "nanobanana",
     "nebius": "nebius",
+    "nodehelix": "nodehelix",
     "nous": "nous",
     "nvidia": "nvidia",
     "ollama": "ollama",
@@ -375,6 +378,7 @@
     "nace",
     "nanobanana",
     "nebius",
+    "nodehelix",
     "nous",
     "nvidia",
     "oc",
