@@ -346,6 +346,101 @@ describe("openai-compatible node forceStream", { timeout: 20_000 }, () => {
     ]);
   });
 
+  it("keeps per-choice tool_calls isolated for n>1 responses", async () => {
+    const { handleChatCore } = await import("../../open-sse/handlers/chatCore.js");
+    const body = {
+      model: MODEL,
+      messages: [{ role: "user", content: "call two tools" }],
+      n: 2,
+    };
+    executeMock.mockImplementation(async (args) => ({
+      response: sseResponseFromEvents([
+        {
+          id: "chatcmpl-tools",
+          object: "chat.completion.chunk",
+          created: 1700000000,
+          model: MODEL,
+          choices: [
+            {
+              index: 0,
+              delta: {
+                role: "assistant",
+                tool_calls: [{ index: 0, id: "call_alpha", type: "function", function: { name: "get_weather", arguments: "{\"city\":" } }],
+              },
+              finish_reason: null,
+            },
+            {
+              index: 1,
+              delta: {
+                role: "assistant",
+                tool_calls: [{ index: 0, id: "call_beta", type: "function", function: { name: "get_time", arguments: "{\"tz\":" } }],
+              },
+              finish_reason: null,
+            },
+          ],
+        },
+        {
+          id: "chatcmpl-tools",
+          object: "chat.completion.chunk",
+          created: 1700000000,
+          model: MODEL,
+          choices: [
+            { index: 1, delta: { tool_calls: [{ index: 0, function: { arguments: "\"UTC\"}" } }] }, finish_reason: null },
+            { index: 0, delta: { tool_calls: [{ index: 0, function: { arguments: "\"Beijing\"}" } }] }, finish_reason: null },
+          ],
+        },
+        {
+          id: "chatcmpl-tools",
+          object: "chat.completion.chunk",
+          created: 1700000000,
+          model: MODEL,
+          choices: [
+            { index: 0, delta: {}, finish_reason: "tool_calls" },
+            { index: 1, delta: {}, finish_reason: "tool_calls" },
+          ],
+        },
+        "[DONE]",
+      ]),
+      url: "https://llm.example.test/compatible-mode/v1/chat/completions",
+      headers: {},
+      transformedBody: args.body,
+      responseFormat: "openai",
+    }));
+
+    const result = await handleChatCore(makeOptions({ forceStream: true, body }));
+
+    expect(result.success).toBe(true);
+    const json = await result.response.json();
+    expect(json.choices).toEqual([
+      {
+        index: 0,
+        message: {
+          role: "assistant",
+          content: null,
+          tool_calls: [{
+            id: "call_alpha",
+            type: "function",
+            function: { name: "get_weather", arguments: "{\"city\":\"Beijing\"}" },
+          }],
+        },
+        finish_reason: "tool_calls",
+      },
+      {
+        index: 1,
+        message: {
+          role: "assistant",
+          content: null,
+          tool_calls: [{
+            id: "call_beta",
+            type: "function",
+            function: { name: "get_time", arguments: "{\"tz\":\"UTC\"}" },
+          }],
+        },
+        finish_reason: "tool_calls",
+      },
+    ]);
+  });
+
   it("falls back to the non-streaming handler if a forceStream upstream returns plain JSON", async () => {
     const { handleChatCore } = await import("../../open-sse/handlers/chatCore.js");
     executeMock.mockImplementation(async (args) => ({
