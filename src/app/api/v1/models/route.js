@@ -67,18 +67,35 @@ function comboSeatCapabilities(seat) {
   return getCapabilitiesForModel(ALIAS_TO_PROVIDER_ID[alias] || alias, model);
 }
 
-// Per-provider live model resolvers. Each receives a connection record and
-// returns { models: [{ id, name? }, ...] } | null on failure.
-// Adding a provider here makes /v1/models prefer the live catalog for it.
-const LIVE_MODEL_RESOLVERS = {
-  minimax: (conn) => resolveMiniMaxModels(conn),
-  opencode: async (conn) => {
+const OPENCODE_CACHE_TTL_MS = 5 * 60 * 1000;
+const OPENCODE_ERROR_TTL_MS = 30 * 1000;
+const OPENCODE_FETCH_TIMEOUT_MS = 4000;
+let opencodeModelsCache = { result: null, expiresAt: 0 };
+let opencodeModelsInflight = null;
+
+export function resetOpencodeModelsCache() {
+  opencodeModelsCache = { result: null, expiresAt: 0 };
+  opencodeModelsInflight = null;
+}
+
+async function fetchOpencodeLiveModels() {
+  const now = Date.now();
+  if (opencodeModelsCache.expiresAt > now) {
+    return opencodeModelsCache.result;
+  }
+  if (opencodeModelsInflight) return opencodeModelsInflight;
+
+  opencodeModelsInflight = (async () => {
     try {
       const res = await fetch("https://opencode.ai/zen/v1/models", {
         headers: { "x-opencode-client": "desktop" },
         cache: "no-store",
+        signal: AbortSignal.timeout(OPENCODE_FETCH_TIMEOUT_MS),
       });
-      if (!res.ok) return null;
+      if (!res.ok) {
+        opencodeModelsCache = { result: opencodeModelsCache.result, expiresAt: Date.now() + OPENCODE_ERROR_TTL_MS };
+        return opencodeModelsCache.result;
+      }
       const data = await res.json();
       const raw = Array.isArray(data?.models) ? data.models : Array.isArray(data?.data) ? data.data : [];
       const KNOWN_FREE = new Set(["big-pickle"]);
@@ -99,11 +116,26 @@ const LIVE_MODEL_RESOLVERS = {
           if (m.capabilities?.tools?.supported) caps.tools = true;
           return { id, name: m.name || id, capabilities: Object.keys(caps).length ? caps : undefined };
         });
-      return models.length ? { models } : null;
+      const result = models.length ? { models } : null;
+      opencodeModelsCache = { result, expiresAt: Date.now() + OPENCODE_CACHE_TTL_MS };
+      return result;
     } catch {
-      return null;
+      opencodeModelsCache = { result: opencodeModelsCache.result, expiresAt: Date.now() + OPENCODE_ERROR_TTL_MS };
+      return opencodeModelsCache.result;
+    } finally {
+      opencodeModelsInflight = null;
     }
-  },
+  })();
+
+  return opencodeModelsInflight;
+}
+
+// Per-provider live model resolvers. Each receives a connection record and
+// returns { models: [{ id, name? }, ...] } | null on failure.
+// Adding a provider here makes /v1/models prefer the live catalog for it.
+const LIVE_MODEL_RESOLVERS = {
+  minimax: (conn) => resolveMiniMaxModels(conn),
+  opencode: () => fetchOpencodeLiveModels(),
   kiro: async (conn) => {
     const result = await resolveKiroModels({
       accessToken: conn.accessToken,
@@ -407,7 +439,11 @@ export async function buildModelsList(kindFilter, options = {}) {
   } catch (e) {
     console.log("Could not fetch disabled models");
   }
-  const isDisabled = (alias, modelId) => Array.isArray(disabledByAlias[alias]) && disabledByAlias[alias].includes(modelId);
+  const isProviderDisabled = (alias) =>
+    Array.isArray(disabledByAlias[alias]) && disabledByAlias[alias].includes("*");
+  const isDisabled = (alias, modelId) =>
+    Array.isArray(disabledByAlias[alias]) &&
+    (disabledByAlias[alias].includes("*") || disabledByAlias[alias].includes(modelId));
 
   const activeConnectionByProvider = new Map();
   for (const conn of connections) {
@@ -502,6 +538,11 @@ export async function buildModelsList(kindFilter, options = {}) {
         || getProviderAlias(providerId)
         || staticAlias
       ).trim();
+      // Skip providers disabled via the "*" wildcard sentinel before running
+      // any live catalog fetch (including noAuth providers such as opencode).
+      if (isProviderDisabled(outputAlias) || isProviderDisabled(staticAlias) || isProviderDisabled(providerId)) {
+        continue;
+      }
       const providerModels = PROVIDER_MODELS[staticAlias] || [];
       let enabledModels = conn?.providerSpecificData?.enabledModels;
       if (providerId === "azure") {
@@ -640,7 +681,11 @@ export async function buildModelsList(kindFilter, options = {}) {
         // dynamically-discovered LLM models still surface vision/reasoning/search/tools.
         const liveCaps = liveCapabilitiesById.get(modelId);
         const serviceCaps = capabilitiesFromServiceKind(customKind || liveKind);
-        const caps = liveCaps || serviceCaps || (kind === LLM_KIND ? getCapabilitiesForModel(providerId, modelId, catalogProvider) : null);
+        let staticCaps = null;
+        if (!liveCaps && !serviceCaps && kind === LLM_KIND) {
+          staticCaps = getCapabilitiesForModel(providerId, modelId, catalogProvider);
+        }
+        const caps = liveCaps || serviceCaps || staticCaps;
         if (caps) model.capabilities = caps;
         // Token limits under the snake_case names the OpenAI/OpenRouter
         // convention uses. `capabilities.contextWindow` is camelCase and nested,
@@ -655,17 +700,17 @@ export async function buildModelsList(kindFilter, options = {}) {
           // Live-catalog and service-kind capabilities are usually partial
           // (often just { tools: true }), so fill the gaps from the static
           // table rather than emitting null and leaving clients to guess.
-          if (!Number.isFinite(contextWindow) || !Number.isFinite(maxOutput)) {
-            const fallback = getCapabilitiesForModel(providerId, modelId, catalogProvider);
-            if (!Number.isFinite(contextWindow)) contextWindow = fallback.contextWindow;
-            if (!Number.isFinite(maxOutput)) maxOutput = fallback.maxOutput;
+          if ((!Number.isFinite(contextWindow) || !Number.isFinite(maxOutput)) && !staticCaps) {
+            staticCaps = getCapabilitiesForModel(providerId, modelId, catalogProvider);
+            if (!Number.isFinite(contextWindow)) contextWindow = staticCaps.contextWindow;
+            if (!Number.isFinite(maxOutput)) maxOutput = staticCaps.maxOutput;
           }
           if (Number.isFinite(contextWindow)) model.context_length = contextWindow;
           if (Number.isFinite(maxOutput)) model.max_completion_tokens = maxOutput;
           // Selectable reasoning levels (the set the dashboard picker shows) so clients
           // can build their effort selector from the gateway instead of keeping a
           // per-model table. Omitted when the model has no reasoning.
-          const thinkingLevels = getThinkingLevels(providerId, modelId);
+          const thinkingLevels = getThinkingLevels(providerId, modelId, staticCaps);
           if (Array.isArray(thinkingLevels) && thinkingLevels.length > 0) model.thinking_levels = thinkingLevels;
         }
         models.push(model);
