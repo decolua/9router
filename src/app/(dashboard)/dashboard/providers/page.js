@@ -103,9 +103,7 @@ export default function ProvidersPage() {
   const [providerNodes, setProviderNodes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showAllApikey, setShowAllApikey] = useState(false);
-  const [showAddCompatibleModal, setShowAddCompatibleModal] = useState(false);
-  const [showAddAnthropicCompatibleModal, setShowAddAnthropicCompatibleModal] =
-    useState(false);
+  const [compatibleVariant, setCompatibleVariant] = useState(null);
   const [testingMode, setTestingMode] = useState(null);
   const [testResults, setTestResults] = useState(null);
   const statusFilter = useHeaderFilterStore((s) => s.value);
@@ -430,11 +428,20 @@ export default function ProvidersPage() {
           <h2 className="text-lg sm:text-xl font-semibold flex items-center gap-2 leading-tight">
             Custom Providers
           </h2>
-          <div className="grid grid-cols-1 gap-2 sm:flex sm:w-auto">
+          <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:justify-end sm:w-auto">
+            <Button
+              size="sm"
+              variant="secondary"
+              icon="add"
+              onClick={() => setCompatibleVariant("freebuff")}
+              className="w-full sm:w-auto"
+            >
+              Add Freebuff
+            </Button>
             <Button
               size="sm"
               icon="add"
-              onClick={() => setShowAddAnthropicCompatibleModal(true)}
+              onClick={() => setCompatibleVariant("anthropic")}
               className="w-full sm:w-auto"
             >
               Add Anthropic Compatible
@@ -443,7 +450,7 @@ export default function ProvidersPage() {
               size="sm"
               variant="secondary"
               icon="add"
-              onClick={() => setShowAddCompatibleModal(true)}
+              onClick={() => setCompatibleVariant("openai")}
               className="w-full sm:w-auto"
             >
               Add OpenAI Compatible
@@ -632,24 +639,17 @@ export default function ProvidersPage() {
       </div>
       )}
 
-      <AddCompatibleModal
-        variant="openai"
-        isOpen={showAddCompatibleModal}
-        onClose={() => setShowAddCompatibleModal(false)}
-        onCreated={(node) => {
-          setProviderNodes((prev) => [...prev, node]);
-          setShowAddCompatibleModal(false);
-        }}
-      />
-      <AddCompatibleModal
-        variant="anthropic"
-        isOpen={showAddAnthropicCompatibleModal}
-        onClose={() => setShowAddAnthropicCompatibleModal(false)}
-        onCreated={(node) => {
-          setProviderNodes((prev) => [...prev, node]);
-          setShowAddAnthropicCompatibleModal(false);
-        }}
-      />
+      {compatibleVariant && (
+        <AddCompatibleModal
+          variant={compatibleVariant}
+          isOpen
+          onClose={() => setCompatibleVariant(null)}
+          onCreated={(node) => {
+            setProviderNodes((prev) => [...prev, node]);
+            setCompatibleVariant(null);
+          }}
+        />
+      )}
 
       <Modal
         isOpen={!!testResults}

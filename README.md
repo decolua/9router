@@ -489,6 +489,18 @@ Default URLs:
   <p><i>...and 20+ more providers including Nebius, Chutes, Hyperbolic, and custom OpenAI/Anthropic compatible endpoints</i></p>
 </div>
 
+### Freebuff via a compatible gateway
+
+Requires an authorized gateway that exposes OpenAI Chat Completions for Freebuff.
+9Router does not install a gateway or sign in to the Freebuff CLI.
+
+1. Open **Dashboard → Providers → Custom Providers → Add Freebuff**.
+2. Enter the gateway URL ending in `/v1`, reachable from the 9Router server.
+   **Check** uses a gateway key for validation only. Supply a model ID if the gateway lacks `/models`.
+3. Click **Create**, open **Freebuff**, then choose **Add API Key** to save the gateway key.
+4. Select or add a gateway model and use `freebuff/<model-id>` in your client.
+   If you changed the prefix, use that prefix instead.
+
 ### 🏠 Self-hosted Providers
 
 For speech and embeddings served from **your own** machine — whisper.cpp,

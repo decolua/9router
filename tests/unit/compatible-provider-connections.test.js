@@ -83,6 +83,31 @@ describe("compatible provider connections API", () => {
     else process.env.DATA_DIR = originalDataDir;
   });
 
+  it("uses the Freebuff gateway and chat API for the saved connection", async () => {
+    const { FREEBUFF_PRESET } = await import("@/shared/constants/providers.js");
+    expect(FREEBUFF_PRESET).toMatchObject({
+      name: "Freebuff",
+      prefix: "freebuff",
+      type: "openai-compatible",
+      apiType: "chat",
+      baseUrl: "",
+    });
+    const ctx = await setupTestContext({
+      ...FREEBUFF_PRESET,
+      id: "openai-compatible-chat-freebuff",
+      baseUrl: "https://gateway.test/v1",
+    });
+    cleanup = ctx.cleanup;
+
+    const response = await ctx.POST(makeRequest(ctx.node.id));
+    expect(response.status).toBe(201);
+    const [saved] = await ctx.getProviderConnections({ provider: ctx.node.id });
+    expectCompatibleConnection(saved, ctx.node, { apiType: "chat" });
+    const { DefaultExecutor } = await import("open-sse/executors/default.js");
+    const executor = new DefaultExecutor(saved.provider);
+    expect(executor.buildUrl("test-model", true, 0, saved)).toBe("https://gateway.test/v1/chat/completions");
+  });
+
   it("creates one API-key connection for an OpenAI-compatible node", async () => {
     const ctx = await setupTestContext({
       id: "openai-compatible-test",

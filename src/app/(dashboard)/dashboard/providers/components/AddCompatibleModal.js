@@ -1,10 +1,18 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import PropTypes from "prop-types";
 import { Badge, Button, Input, Modal, Select } from "@/shared/components";
+import { FREEBUFF_PRESET } from "@/shared/constants/providers";
 
 const VARIANT_CONFIG = {
+  freebuff: {
+    title: "Add Freebuff",
+    preset: FREEBUFF_PRESET,
+    baseUrlHint: "Enter your authorized Freebuff gateway URL ending in /v1. Use its API key for Check, then save it under Add API Key.",
+    modelIdPlaceholder: "Model ID from your gateway",
+    errorLabel: "Freebuff",
+  },
   openai: {
     title: "Add OpenAI Compatible",
     type: "openai-compatible",
@@ -36,11 +44,12 @@ const API_TYPE_OPTIONS = [
 
 function AddCompatibleModal({ variant, isOpen, onClose, onCreated }) {
   const config = VARIANT_CONFIG[variant];
-  const initialFormData = () => ({
+  const initialFormData = () => config.preset || ({
     name: "",
     prefix: "",
     ...(config.hasApiType ? { apiType: "chat" } : {}),
     baseUrl: config.defaultBaseUrl,
+    type: config.type,
   });
 
   const [formData, setFormData] = useState(initialFormData);
@@ -50,17 +59,6 @@ function AddCompatibleModal({ variant, isOpen, onClose, onCreated }) {
   const [validating, setValidating] = useState(false);
   const [validationResult, setValidationResult] = useState(null);
 
-  // openai: reset baseUrl when apiType changes; anthropic: reset checks when opened
-  useEffect(() => {
-    if (config.hasApiType) {
-      setFormData((prev) => ({ ...prev, baseUrl: config.defaultBaseUrl }));
-    } else if (isOpen) {
-      setValidationResult(null);
-      setCheckKey("");
-      setCheckModelId("");
-    }
-  }, [config.hasApiType ? formData.apiType : isOpen]);
-
   const handleSubmit = async () => {
     if (!formData.name.trim() || !formData.prefix.trim() || !formData.baseUrl.trim()) return;
     setSubmitting(true);
@@ -68,13 +66,7 @@ function AddCompatibleModal({ variant, isOpen, onClose, onCreated }) {
       const res = await fetch("/api/provider-nodes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: formData.name,
-          prefix: formData.prefix,
-          ...(config.hasApiType ? { apiType: formData.apiType } : {}),
-          baseUrl: formData.baseUrl,
-          type: config.type,
-        }),
+        body: JSON.stringify(formData),
       });
       const data = await res.json();
       if (res.ok) {
@@ -99,7 +91,7 @@ function AddCompatibleModal({ variant, isOpen, onClose, onCreated }) {
         body: JSON.stringify({
           baseUrl: formData.baseUrl,
           apiKey: checkKey,
-          type: config.type,
+          type: formData.type,
           modelId: checkModelId.trim() || undefined,
         }),
       });
@@ -155,14 +147,14 @@ function AddCompatibleModal({ variant, isOpen, onClose, onCreated }) {
             label="API Type"
             options={API_TYPE_OPTIONS}
             value={formData.apiType}
-            onChange={(e) => setFormData({ ...formData, apiType: e.target.value })}
+            onChange={(e) => setFormData({ ...formData, apiType: e.target.value, baseUrl: config.defaultBaseUrl })}
           />
         )}
         <Input
           label="Base URL"
           value={formData.baseUrl}
           onChange={(e) => setFormData({ ...formData, baseUrl: e.target.value })}
-          placeholder={config.defaultBaseUrl}
+          placeholder={config.defaultBaseUrl || "https://gateway.example.com/v1"}
           hint={config.baseUrlHint}
         />
         <Input
@@ -212,7 +204,7 @@ function AddCompatibleModal({ variant, isOpen, onClose, onCreated }) {
 }
 
 AddCompatibleModal.propTypes = {
-  variant: PropTypes.oneOf(["openai", "anthropic"]).isRequired,
+  variant: PropTypes.oneOf(Object.keys(VARIANT_CONFIG)).isRequired,
   isOpen: PropTypes.bool.isRequired,
   onClose: PropTypes.func.isRequired,
   onCreated: PropTypes.func.isRequired,
