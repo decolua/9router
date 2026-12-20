@@ -1,3 +1,10 @@
+# Unreleased
+
+## Fixes
+- **Claude OAuth**: re-anchor prompt-cache breakpoints after Token Saver mutations and OAuth tool cloaking, including translated OpenAI clients, so RTK/Caveman/Ponytail/REA and decoy tools no longer leave stale `cache_control` markers.
+- **Claude OAuth**: map Anthropic's extra-usage 400 to HTTP 402 so account fallback can continue, and keep that billing status when every Claude account is locked.
+- **OpenAI-compatible / local Claude Code adapter**: keep the outbound `stream` flag aligned with the gateway decision when the client omits `stream`, so a JSON completion is not parsed as an empty event stream.
+
 # v0.6.3 (2026-12-15)
 
 ## Features

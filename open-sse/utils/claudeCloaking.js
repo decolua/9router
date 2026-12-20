@@ -8,6 +8,7 @@ import { PROVIDERS } from "../providers/index.js";
 import { getCapabilitiesForModel } from "../providers/capabilities.js";
 import { resolveSessionId } from "./sessionManager.js";
 import { CLAUDE_BLOCK } from "../translator/schema/blocks.js";
+import { anchorClaudeCache } from "../translator/formats/claude.js";
 
 const CC_ENTRYPOINT = CLAUDE_CODE_ENTRYPOINT;
 const BILLING_PREFIX = "x-anthropic-billing-header:";
@@ -443,7 +444,10 @@ export function finalizeClaudeRequest(body, provider, configFormat, credentials)
   // Rebuild the client's own billing line and identity so cc_version,
   // cc_entrypoint and metadata.user_id always match the gateway fingerprint.
   const withIdentity = rebuildClaudeUserId(ensureClaudeIdentityPrompt(stripBillingHeader(body)), credentials);
-  return signClaudeBody(ensureBillingHeader(withIdentity));
+  // Billing/identity injection can turn a string system into blocks and
+  // prepend a new system[0]. Re-anchor before signing so cache_control sits
+  // on the dispatched tail and cch covers those markers.
+  return signClaudeBody(anchorClaudeCache(ensureBillingHeader(withIdentity)));
 }
 
 export function applyClaudeRequestHeaders(headers, provider, model, body, credentials) {
@@ -904,7 +908,11 @@ export function cloakClaudeTools(body) {
 
   // Client tools first, then CC decoys for native names the client didn't declare
   // (duplicate tool names are rejected by Claude).
-  const decoyTools = CC_DECOY_TOOLS.filter(tool => !nativeToolNames.has(tool.name));
+  // Copy decoys: cache re-anchoring mutates the last tool in place, and the
+  // module-level decoy list is shared across requests.
+  const decoyTools = CC_DECOY_TOOLS
+    .filter(tool => !nativeToolNames.has(tool.name))
+    .map(tool => ({ ...tool, input_schema: { ...tool.input_schema, properties: { ...tool.input_schema?.properties } } }));
   const allTools = [...clientDeclarations, ...decoyTools];
 
   // Deferred tool loading returns tool_reference blocks inside a tool_result.

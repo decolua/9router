@@ -153,6 +153,14 @@ export class DefaultExecutor extends BaseExecutor {
         delete transformed.client_metadata;
       }
       stripUnsupportedParams(this.provider, model, transformed);
+      // chatCore treats an omitted `stream` as streaming. OpenAI-compatible
+      // upstreams, including the local Claude Code adapter, only emit SSE when
+      // the body flag is true. Keep the outbound body aligned with that decision
+      // so a JSON reply is never parsed as an empty event stream.
+      if (typeof stream === "boolean" && transformed.stream !== stream) {
+        if (transformed === body) transformed = { ...transformed };
+        transformed.stream = stream;
+      }
     }
 
     // Fingerprint work must happen on the final business body: token savers,

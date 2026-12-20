@@ -451,15 +451,21 @@ function markFinalToolResults(body) {
   return markLastCacheableBlock(last);
 }
 
-// Re-anchor cache breakpoints on a Claude passthrough body (same policy as
+// Re-anchor cache breakpoints on a Claude body (same policy as
 // prepareClaudeRequest): last tool + last system block at 1h, last assistant at 5m.
-// The client's own markers point at pre-normalization offsets, so they are dropped.
+// Client or translator markers point at pre-reshape offsets, so they are dropped.
 // Must run LAST, after every step that can reshape system/tools/messages
-// (normalize, tool dedupe, token savers) — otherwise the anchor drifts off the tail.
+// (normalize, tool dedupe, OAuth cloaking, token savers) — otherwise the
+// anchor drifts off the tail.
 export function anchorClaudeCache(body) {
   if (!body || typeof body !== "object") return body;
   if (Array.isArray(body.messages)) {
     for (const msg of body.messages) normalizeMessageContent(msg);
+  }
+  // Token savers can leave system as a string when the request had none.
+  // cache_control only attaches to blocks, so promote it before pinning.
+  if (typeof body.system === "string" && body.system.trim()) {
+    body.system = [{ type: CLAUDE_BLOCK.TEXT, text: body.system }];
   }
   // Invalid markers first, whatever the budget: Anthropic rejects a tool that
   // carries BOTH defer_loading and cache_control (#3567). The re-anchor path

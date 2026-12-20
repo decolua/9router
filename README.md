@@ -1491,6 +1491,16 @@ Notes:
 
 ## 📝 API Reference
 
+### Local Claude Code adapter (experimental)
+
+For single-user, local text chat, 9Router can connect to an OpenAI Compatible adapter that runs your installed Claude Code CLI. Claude Code uses its own sign-in and applies the account's usage limits.
+
+1. Install a current Claude Code CLI and sign in with `claude auth login`.
+2. Set `LOCAL_CLAUDE_CODE_KEY` to a random secret of at least 32 characters, then run `node scripts/local-claude-code.mjs`.
+3. In a local 9Router dashboard, enable API key authentication for the gateway. Add an **OpenAI Compatible** provider with API type **Chat Completions**, prefix `local-claude`, base URL `http://127.0.0.1:20129/v1`, and the adapter secret. Add `claude-sonnet-5-5` or `claude-opus-5-5`, then select `local-claude/claude-sonnet-5-5` or `local-claude/claude-opus-5-5` in your client.
+
+Both processes must share the same loopback interface. The adapter accepts one text-only request at a time; it rejects tool calls and media, and streaming clients receive the text once the CLI finishes.
+
 ### Chat Completions
 
 ```bash

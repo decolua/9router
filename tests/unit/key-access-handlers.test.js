@@ -12,6 +12,7 @@ const fx = vi.hoisted(() => ({
 const mocks = vi.hoisted(() => ({
   getProviderCredentials: vi.fn(),
   handleChatCore: vi.fn(),
+  markAccountUnavailable: vi.fn(),
 }));
 
 vi.mock("@/lib/localDb", () => ({
@@ -30,7 +31,7 @@ vi.mock("@/lib/db/repos/apiKeysRepo.js", () => ({ getApiKeyByKey: async (k) => f
 vi.mock("@/lib/usageDb.js", () => ({ saveRequestUsage: vi.fn() }));
 vi.mock("@/sse/services/auth.js", () => ({
   getProviderCredentials: mocks.getProviderCredentials,
-  markAccountUnavailable: vi.fn(async () => ({ shouldFallback: false })),
+  markAccountUnavailable: mocks.markAccountUnavailable,
   clearAccountError: vi.fn(),
   extractApiKey: (request) => {
     const a = request.headers.get("Authorization");
@@ -89,6 +90,7 @@ beforeEach(() => {
     },
   };
   mocks.getProviderCredentials.mockResolvedValue(null);
+  mocks.markAccountUnavailable.mockResolvedValue({ shouldFallback: false });
   // model-a always fails upstream (500), so a combo of [model-a, model-b] only
   // succeeds by failing over to model-b.
   mocks.handleChatCore.mockImplementation(async ({ modelInfo }) => (modelInfo.model === "model-a"
@@ -140,6 +142,30 @@ describe("chat (/v1/chat/completions, /v1/messages, /v1/responses all use handle
     expect(text).toContain("from-model-b");
     const tried = mocks.handleChatCore.mock.calls.map(([a]) => a.modelInfo.model);
     expect(tried).toEqual(["model-a", "model-b"]);
+  });
+  it("tries another Claude connection and retains the billing error when none can serve the request", async () => {
+    const message = "Third-party apps now draw from your extra usage, not your plan limits.";
+    const locked = { allRateLimited: true, lastErrorCode: 402, lastError: message };
+    mocks.getProviderCredentials
+      .mockResolvedValueOnce({ connectionId: "conn" })
+      .mockResolvedValueOnce({ connectionId: "backup" })
+      .mockResolvedValue(locked);
+    mocks.handleChatCore.mockResolvedValue({ success: false, status: 402, error: message });
+    mocks.markAccountUnavailable.mockResolvedValue({ shouldFallback: true });
+
+    const model = "cc/claude-sonnet-5-5";
+    const response = await chat(model, "sk-open");
+    expect(mocks.handleChatCore).toHaveBeenCalledTimes(2);
+    expect(mocks.markAccountUnavailable).toHaveBeenLastCalledWith(
+      "backup", 402, message, "claude", "claude-sonnet-5-5", undefined,
+    );
+    for (const result of [response, await chat(model, "sk-open")]) {
+      expect(result.status).toBe(402);
+      await expect(result.json()).resolves.toMatchObject({
+        error: { message, type: "billing_error", code: "payment_required" },
+      });
+    }
+    expect(mocks.handleChatCore).toHaveBeenCalledTimes(2);
   });
   it("bypass check: a restricted key sent as x-goog-api-key on the Gemini-compatible route is still restricted", async () => {
     const res = await geminiRoute.POST(

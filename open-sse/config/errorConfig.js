@@ -13,6 +13,8 @@ export const ERROR_TYPES = {
   504: { type: "server_error", code: "gateway_timeout" }
 };
 
+export const CLAUDE_EXTRA_USAGE_ERROR = "third-party apps now draw from your extra usage";
+
 // Default error messages per status code (client-facing)
 export const DEFAULT_ERROR_MESSAGES = {
   400: "Bad request",
