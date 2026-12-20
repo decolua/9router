@@ -1,3 +1,8 @@
+# Unreleased
+
+## Fixes
+- **Request logs**: record response logs on the forced SSE→JSON path — pass `reqLogger` into the forced-stream handler so raw upstream SSE is written to `5_res_provider.txt` and the converted JSON to `7_res_client.json` (both Chat Completions and Responses SSE conversion), matching the regular non-streaming and streaming paths.
+
 # v0.6.3 (2026-12-15)
 
 ## Features
