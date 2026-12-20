@@ -46,9 +46,10 @@ const EMPTY_RESPONSE = { input_tokens: 0, output_tokens: 0, total_tokens: 0 };
 /**
  * Convert Responses API SSE stream to single JSON response
  * @param {ReadableStream} stream - SSE stream from provider
+ * @param {function(string): void} [onRawText] - Optional callback receiving decoded raw SSE chunks
  * @returns {Promise<Object>} Final JSON response in Responses API format
  */
-export async function convertResponsesStreamToJson(stream) {
+export async function convertResponsesStreamToJson(stream, onRawText = null) {
   if (!stream || typeof stream.getReader !== "function") {
     return { id: `resp_${Date.now()}`, object: "response", created_at: Math.floor(Date.now() / 1000), status: "failed", output: [], usage: { ...EMPTY_RESPONSE } };
   }
@@ -70,7 +71,11 @@ export async function convertResponsesStreamToJson(stream) {
       const { done, value } = await readResponsesJsonChunk(reader);
       if (done) break;
 
-      buffer += decoder.decode(value, { stream: true });
+      const decoded = decoder.decode(value, { stream: true });
+      if (onRawText) {
+        try { onRawText(decoded); } catch { /* logging must never break conversion */ }
+      }
+      buffer += decoded;
       const messages = buffer.split("\n\n");
       buffer = messages.pop() || "";
 
