@@ -311,6 +311,10 @@ async function handleSingleModelChat(body, modelStr, clientRawRequest = null, re
     if (!credentials || credentials.allRateLimited) {
       if (credentials?.allRateLimited) {
         const errorMsg = lastError || credentials.lastError || "Unavailable";
+        const errorStatus = lastStatus ?? Number(credentials.lastErrorCode);
+        if (provider === "claude" && errorStatus === HTTP_STATUS.PAYMENT_REQUIRED) {
+          return errorResponse(errorStatus, errorMsg, lastHeaders);
+        }
         const status = HTTP_STATUS.SERVICE_UNAVAILABLE;
         log.warn("CHAT", `[${provider}/${model}] ${errorMsg} (${credentials.retryAfterHuman})`);
         return unavailableResponse(status, `[${provider}/${model}] ${errorMsg}`, credentials.retryAfter, credentials.retryAfterHuman, lastHeaders);

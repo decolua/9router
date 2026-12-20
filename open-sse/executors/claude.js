@@ -1,4 +1,5 @@
 import { DefaultExecutor } from "./default.js";
+import { CLAUDE_EXTRA_USAGE_ERROR } from "../config/errorConfig.js";
 import { HTTP_STATUS } from "../config/runtimeConfig.js";
 import { storeClaudeThinking, rememberClaudeSignatures, buildThinkingRecoveryBody } from "../services/claudeThinkingStore.js";
 
@@ -14,6 +15,21 @@ const NATIVE_CLIENT_TOOL = "claude";
 export class ClaudeExecutor extends DefaultExecutor {
   constructor() {
     super("claude");
+  }
+
+  parseError(response, bodyText) {
+    if (response.status === HTTP_STATUS.BAD_REQUEST) {
+      try {
+        const { error } = JSON.parse(bodyText);
+        const message = error?.message;
+        if (typeof message === "string" && message.toLowerCase().startsWith(CLAUDE_EXTRA_USAGE_ERROR)) {
+          return { status: HTTP_STATUS.PAYMENT_REQUIRED, message };
+        }
+      } catch {
+        // Keep the original error for non-JSON upstream responses.
+      }
+    }
+    return super.parseError(response, bodyText);
   }
 
   async execute(args) {
