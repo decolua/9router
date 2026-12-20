@@ -135,6 +135,10 @@ createServer(async (request, response) => {
   }
   if (!models.includes(body?.model)) return fail(response, 400, "Select a model from /v1/models.");
   const { messages, tools, functions, response_format: format } = body;
+  // 9Router streams upstream whenever the client omitted `stream`, and it
+  // advertises that with Accept: text/event-stream even if the body flag is absent.
+  const stream = body.stream === true
+    || String(request.headers.accept || "").includes("text/event-stream");
   if (tools?.length || functions?.length || (format && format.type !== "text")) {
     return fail(response, 400, "The local Claude Code adapter supports text chat only.");
   }
@@ -153,7 +157,7 @@ createServer(async (request, response) => {
   active = true;
   try {
     const result = await complete(messages, body.model, abort.signal);
-    if (!response.destroyed) respondWithCompletion(response, body, result);
+    if (!response.destroyed) respondWithCompletion(response, { model: body.model, stream }, result);
   } catch (error) {
     if (response.destroyed) return;
     if (error.code === "ENOENT") return fail(response, 503, "Install Claude Code and put claude on PATH.");
