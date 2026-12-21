@@ -79,11 +79,11 @@ html.materialyou [data-hero] p { max-width: 46ch; }
 html.materialyou .provider-logo-frame {
   border: 0 !important;
   border-radius: 24% !important;
-  background: #fff !important;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.10) !important;
+  background: transparent !important;
+  box-shadow: none !important;
 }
 html.materialyou a:hover > .provider-logo-frame,
-html.materialyou .provider-row:hover .provider-logo-frame { transform: none !important; box-shadow: 0 2px 6px rgb(0 0 0 / 0.16) !important; }
+html.materialyou .provider-row:hover .provider-logo-frame { transform: none !important; box-shadow: none !important; }
 
 /* Spinner: glyph berputar, tanpa border kotak (sisa aturan neobrutalism) */
 html.materialyou main .animate-spin,

@@ -950,3 +950,9 @@ h1, h2, .text-display {
   --elev-3: none;
   --elev-4: none;
 }
+
+/* dashed outlines off everywhere (cards carry no dashed lines) */
+html.materialyou [class*="border-dashed"],
+html.materialyou main .border-dashed {
+  border: 0 !important;
+}

@@ -12,6 +12,7 @@
 
 - Stop the small-host OOM crashes: `custom-server.js` caps the V8 heap at 75% of the cgroup memory limit via a supervisor re-exec, `src/lib/db/repos/usageRepo.js` trims `usageHistory` past 100k rows, and `src/app/api/usage/history/route.js` serves windowed reads instead of loading the whole table (measured spike was 82MB -> 556MB RSS on 300k rows).
 - Fix the cramped guide strip: `src/shared/components/PageTips.js` stacks title and description inside each tip card again.
+- Memory telemetry: `custom-server.js` logs `rss/heap/cgroup` every five minutes with an 85% pressure warning, and the container-aware heap cap tightens from 75% to 60% of the limit with an 8MB semi-space so native overhead cannot push RSS past the cgroup.
 - Unify the palette on the dark canvas: sweep dark ink leftovers (`#A53F0C`, `#2b2720` borders, cream-on-cream fields) so every menu reads light-on-dark.
 
 ## Chores

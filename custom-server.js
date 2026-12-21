@@ -39,12 +39,12 @@ const { spawn } = require("child_process");
         } catch {}
       }
       if (!limit || limit >= 8 * 1024 * 1024 * 1024) return; // generous host: keep V8 defaults
-      capMb = Math.max(96, Math.floor((limit * 0.75) / (1024 * 1024)));
+      capMb = Math.max(96, Math.floor((limit * 0.6) / (1024 * 1024)));
     }
     console.log(`[heap] capping old-space heap to ${capMb}MB (container-aware)`);
     const child = spawn(
       process.execPath,
-      [`--max-old-space-size=${capMb}`, __filename, ...process.argv.slice(2)],
+      [`--max-old-space-size=${capMb}`, "--max-semi-space-size=8", __filename, ...process.argv.slice(2)],
       { stdio: "inherit" }
     );
     child.on("exit", (code, signal) => process.exit(code ?? (signal ? 1 : 0)));
@@ -59,6 +59,26 @@ const { spawn } = require("child_process");
     // best effort: fall through and run uncapped rather than not start at all
   }
 })();
+
+
+// Memory watchdog: the cgroup limit killed the container before anyone could
+// see what grew. Log the numbers every five minutes (and shout at 85% heap
+// pressure) so Railway's log shows the growth pattern instead of a corpse.
+const v8 = require("v8");
+setInterval(() => {
+  try {
+    const m = process.memoryUsage();
+    const heapLimit = v8.getHeapStatistics().heap_size_limit;
+    const usedPct = Math.round((m.heapUsed / heapLimit) * 100);
+    const cgroupCurrent = (() => {
+      try { return parseInt(fs.readFileSync("/sys/fs/cgroup/memory.current", "utf8").trim(), 10); } catch { return null; }
+    })();
+    const line = `[mem] rss=${Math.round(m.rss / 1048576)}MB heap=${Math.round(m.heapUsed / 1048576)}MB/${Math.round(heapLimit / 1048576)}MB (${usedPct}%) ext=${Math.round(m.external / 1048576)}MB${cgroupCurrent ? ` cgroup=${Math.round(cgroupCurrent / 1048576)}MB` : ""}`;
+    if (usedPct >= 85) console.warn(`[mem] PRESSURE ${usedPct}% of the capped heap - GC cannot keep up, expect failures: ${line}`);
+    else console.log(line);
+  } catch { /* telemetry must never take the server down */ }
+}, 5 * 60 * 1000).unref();
+setTimeout(() => { try { console.log(`[mem] boot reading: rss=${Math.round(process.memoryUsage().rss / 1048576)}MB heapUsed=${Math.round(process.memoryUsage().heapUsed / 1048576)}MB`); } catch {} }, 10 * 1000).unref();
 
 const origCreate = http.createServer.bind(http);
 

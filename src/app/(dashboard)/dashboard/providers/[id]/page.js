@@ -1684,7 +1684,7 @@ export default function ProviderDetailPage() {
 
   return (
     <div className="provider-surface provider-console px-1 sm:px-0">
-      {providerNoticeText && !providerInfo?.deprecated && (
+      {providerNoticeText && !providerInfo?.deprecated && !providerNoticeText.includes("Sign in to the provider in your browser") && (
         <div className="pv-notice">
           <span className="material-symbols-outlined text-[16px] shrink-0">help</span>
           <p>{providerNoticeText}</p>

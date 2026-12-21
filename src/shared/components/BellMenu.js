@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { cn } from "@/shared/utils/cn";
 
 /** Panel width on a desktop; capped so a phone keeps a thumb-width margin. */
-const WIDTH = 384;
+const WIDTH = 560;
 const MARGIN = 8;
 /** Smallest usable panel before the scroll region takes over. */
 const MIN_HEIGHT = 160;
@@ -38,11 +38,10 @@ export default function BellMenu({ open, onClose, triggerRef, label, header, chi
     const rect = triggerRef.current?.getBoundingClientRect();
     if (!rect) return;
     const width = Math.min(WIDTH, window.innerWidth - MARGIN * 2);
-    const left = Math.min(
-      Math.max(MARGIN, rect.right - width),
-      Math.max(MARGIN, window.innerWidth - width - MARGIN)
-    );
-    const top = rect.bottom + MARGIN;
+    // Floating sheets are centered on the viewport now, not anchored to the
+    // trigger: they read as a sheet, not a tooltip.
+    const left = Math.max(MARGIN, (window.innerWidth - width) / 2);
+    const top = Math.max(MARGIN, window.innerHeight * 0.14);
     // Whatever room the viewport has left below the header, with a floor so a
     // landscape phone still shows a usable slice instead of one row.
     const maxHeight = Math.max(MIN_HEIGHT, window.innerHeight - top - MARGIN);

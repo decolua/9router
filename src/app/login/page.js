@@ -11,7 +11,7 @@ import { APP_CONFIG } from "@/shared/constants/config";
 const FIELD = "lgx-input";
 
 const PRIMARY_BTN =
-  "min-h-12 w-full rounded-xl bg-brand-500 text-white shadow-none hover:bg-brand-600 active:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500";
+  "min-h-12 w-full rounded-xl bg-brand-500 text-[#2A2118] shadow-none hover:bg-brand-600 active:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500";
 
 const FEATURES = [
   ["hub", "Provider mesh", "OpenAI, Anthropic, Gemini and compatible routers behind one address."],
@@ -35,14 +35,14 @@ function AuthBackground() {
       <svg className="lgx-feathers" viewBox="0 0 1440 900" preserveAspectRatio="none">
         <defs>
           <linearGradient id="lgx-f1" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#f2b263" stopOpacity="0" />
-            <stop offset=".45" stopColor="#f2b263" stopOpacity=".55" />
-            <stop offset="1" stopColor="#f2c14e" stopOpacity="0" />
+            <stop offset="0" stopColor="#FF8A70" stopOpacity="0" />
+            <stop offset=".45" stopColor="#FF8A70" stopOpacity=".55" />
+            <stop offset="1" stopColor="#FF7A59" stopOpacity="0" />
           </linearGradient>
           <linearGradient id="lgx-f2" x1="1" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#f0a04b" stopOpacity="0" />
-            <stop offset=".5" stopColor="#f0a04b" stopOpacity=".4" />
-            <stop offset="1" stopColor="#d97706" stopOpacity="0" />
+            <stop offset="0" stopColor="#FF7A59" stopOpacity="0" />
+            <stop offset=".5" stopColor="#FF7A59" stopOpacity=".4" />
+            <stop offset="1" stopColor="#FF7A59" stopOpacity="0" />
           </linearGradient>
         </defs>
         <g className="lgx-strand lgx-strand-1"><path d="M-80 620C240 470 460 760 760 600S1180 380 1520 520" fill="none" stroke="url(#lgx-f1)" strokeWidth="1.6" /></g>
@@ -279,7 +279,6 @@ export default function LoginPage() {
                 <LogoMark size={34} />
                 <span>9Router</span>
               </div>
-              <span className="lgx-chip"><span className="material-symbols-outlined">shield_lock</span> Secure access</span>
             </div>
             {children}
             <div className="lgx-trust">
