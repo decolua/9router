@@ -629,6 +629,13 @@ export async function GET(request, { params }) {
       return NextResponse.json({ error: "Connection not found" }, { status: 404 });
     }
 
+    if (new URL(request.url).searchParams.has("supported")) {
+      const supported = isOpenAICompatibleProvider(connection.provider)
+        || isAnthropicCompatibleProvider(connection.provider)
+        || Boolean(PROVIDER_MODELS_CONFIG[connection.provider]);
+      return NextResponse.json({ provider: connection.provider, supported });
+    }
+
     if (isOpenAICompatibleProvider(connection.provider)) {
       const baseUrl = connection.providerSpecificData?.baseUrl;
       if (!baseUrl) {
