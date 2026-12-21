@@ -4,7 +4,7 @@ import { useState } from "react";
 import PropTypes from "prop-types";
 import { Button } from "@/shared/components";
 import { getProviderCustomModelRows } from "@/shared/utils/providerCustomModels";
-function CompatibleModelRow({ modelId, fullModel, copied, onCopy, onDeleteAlias, onTest, testResult, isTesting }) {
+function CompatibleModelRow({ modelId, fullModel, copied, onCopy, onDeleteAlias, onTest, testResult, isTesting, showAudioInput, audioInput, onToggleAudioInput, isSavingCaps }) {
   const testStatus = testResult ? (testResult.ok ? "ok" : "error") : null;
   const borderColor = testStatus === "ok"
     ? "border-green-500/40"
@@ -64,6 +64,18 @@ function CompatibleModelRow({ modelId, fullModel, copied, onCopy, onDeleteAlias,
           <p role="status" className="mt-1 break-words text-xs text-red-500">{testResult.error}</p>
         )}
       </div>
+      {showAudioInput && (
+        <label className="flex items-center gap-1.5 text-xs text-text-muted whitespace-nowrap cursor-pointer">
+          <input
+            type="checkbox"
+            checked={Boolean(audioInput)}
+            disabled={isSavingCaps}
+            onChange={(e) => onToggleAudioInput(e.target.checked)}
+            className="rounded border-border"
+          />
+          Audio Input
+        </label>
+      )}
       <button
         onClick={onDeleteAlias}
         className="p-1 hover:bg-red-50 rounded text-red-500"
@@ -77,7 +89,9 @@ function CompatibleModelRow({ modelId, fullModel, copied, onCopy, onDeleteAlias,
 
 export default function CompatibleModelsSection({ providerStorageAlias, providerDisplayAlias, modelAliases, customModels, copied, onCopy, onDeleteAlias, onAddCustomModel, onDeleteCustomModel, connections, isAnthropic }) {
   const [newModel, setNewModel] = useState("");
+  const [newAudioInput, setNewAudioInput] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [savingModelId, setSavingModelId] = useState(null);
   const [importing, setImporting] = useState(false);
   const [testingModelId, setTestingModelId] = useState(null);
   const [modelTestResults, setModelTestResults] = useState({});
@@ -119,12 +133,28 @@ export default function CompatibleModelsSection({ providerStorageAlias, provider
 
     setAdding(true);
     try {
-      await onAddCustomModel(modelId);
-      setNewModel("");
+      const caps = !isAnthropic && newAudioInput ? { audioInput: true } : undefined;
+      const ok = await onAddCustomModel(modelId, caps);
+      if (ok) {
+        setNewModel("");
+        setNewAudioInput(false);
+      }
     } catch (error) {
       console.log("Error adding model:", error);
     } finally {
       setAdding(false);
+    }
+  };
+
+  const handleToggleAudioInput = async (modelId, currentCaps, checked) => {
+    if (savingModelId) return;
+    setSavingModelId(modelId);
+    try {
+      await onAddCustomModel(modelId, { ...(currentCaps || {}), audioInput: checked });
+    } catch (error) {
+      console.log("Error updating model capabilities:", error);
+    } finally {
+      setSavingModelId(null);
     }
   };
 
@@ -185,6 +215,18 @@ export default function CompatibleModelsSection({ providerStorageAlias, provider
             className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-background focus:outline-none focus:border-primary"
           />
         </div>
+        {!isAnthropic && (
+          <label className="flex items-center gap-1.5 text-xs text-text-muted pb-2.5 whitespace-nowrap cursor-pointer">
+            <input
+              type="checkbox"
+              checked={newAudioInput}
+              disabled={adding}
+              onChange={(e) => setNewAudioInput(e.target.checked)}
+              className="rounded border-border"
+            />
+            Audio Input
+          </label>
+        )}
         <Button size="sm" icon="add" onClick={handleAdd} disabled={!newModel.trim() || adding}>
           {adding ? "Adding..." : "Add"}
         </Button>
@@ -201,19 +243,32 @@ export default function CompatibleModelsSection({ providerStorageAlias, provider
 
       {allModels.length > 0 && (
         <div className="flex flex-col gap-3">
-          {allModels.map(({ id, alias, source }) => (
-            <CompatibleModelRow
-              key={`${source}-${providerStorageAlias}/${id}`}
-              modelId={id}
-              fullModel={`${providerDisplayAlias}/${id}`}
-              copied={copied}
-              onCopy={onCopy}
-              onDeleteAlias={() => source === "custom" ? onDeleteCustomModel(id) : onDeleteAlias(alias)}
-              onTest={connections.length > 0 ? () => handleTestModel(id) : undefined}
-              testResult={modelTestResults[id]}
-              isTesting={testingModelId === id}
-            />
-          ))}
+          {allModels.map(({ id, alias, source }) => {
+            const existingModel = (customModels || []).find(
+              (model) =>
+                model.providerAlias === providerStorageAlias &&
+                (model.id === id || (alias && model.legacyAlias === alias)) &&
+                (model.type || "llm") === "llm"
+            );
+            const currentCaps = existingModel?.caps;
+            return (
+              <CompatibleModelRow
+                key={`${source}-${providerStorageAlias}/${id}`}
+                modelId={id}
+                fullModel={`${providerDisplayAlias}/${id}`}
+                copied={copied}
+                onCopy={onCopy}
+                onDeleteAlias={() => source === "custom" ? onDeleteCustomModel(id) : onDeleteAlias(alias)}
+                onTest={connections.length > 0 ? () => handleTestModel(id) : undefined}
+                testResult={modelTestResults[id]}
+                isTesting={testingModelId === id}
+                showAudioInput={!isAnthropic}
+                audioInput={currentCaps?.audioInput === true}
+                isSavingCaps={Boolean(savingModelId)}
+                onToggleAudioInput={(checked) => handleToggleAudioInput(id, currentCaps, checked)}
+              />
+            );
+          })}
         </div>
       )}
     </div>
