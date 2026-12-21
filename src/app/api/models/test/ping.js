@@ -67,6 +67,95 @@ async function getInternalHeaders(model) {
   return headers;
 }
 
+const PROBE_PROMPT = "hi";
+// Reasoning models burn the whole budget on chain-of-thought before emitting
+// anything (issue #3010), so the budget only has to be big enough that the
+// upstream accepts the request; the stream is cut at the first token below.
+const PROBE_MAX_TOKENS = 1024;
+
+/**
+ * First-token probe. Sends a streaming completion with the tiniest prompt and
+ * aborts the moment the model emits its first token, so at most one output
+ * token is generated — the time-to-first-token it returns is what the caller
+ * reorders on, and any HTTP or provider error surfaces verbatim.
+ * @param {string} model
+ * @param {string} [baseUrl]
+ */
+export async function pingModelFirstToken(model, baseUrl = `http://127.0.0.1:${process.env.PORT || UPDATER_CONFIG.appPort}`) {
+  const headers = await getInternalHeaders();
+  const start = Date.now();
+  let res;
+  try {
+    res = await fetch(`${baseUrl}/api/v1/chat/completions`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        model,
+        max_tokens: PROBE_MAX_TOKENS,
+        stream: true,
+        messages: [{ role: "user", content: PROBE_PROMPT }],
+      }),
+      signal: AbortSignal.timeout(30000),
+    });
+  } catch (err) {
+    return { ok: false, latencyMs: Date.now() - start, status: 0, error: err?.name === "TimeoutError" ? "Probe timed out" : (err?.message || String(err)) };
+  }
+  const latencyMs = Date.now() - start;
+
+  if (!res.ok) {
+    const rawText = await res.text().catch(() => "");
+    let parsed = null;
+    try { parsed = rawText ? JSON.parse(rawText) : null; } catch {}
+    const detail = parsed?.error?.message || parsed?.error?.msg || parsed?.msg || parsed?.message || parsed?.error || rawText;
+    return { ok: false, latencyMs, status: res.status, error: `HTTP ${res.status}${detail ? `: ${String(detail).slice(0, 500)}` : ""}` };
+  }
+
+  // Some providers answer a 200 with an error object; only the body tells.
+  const reader = res.body?.getReader?.();
+  if (!reader) return { ok: true, latencyMs, error: null, status: res.status };
+
+  let buffer = "";
+  const decoder = new TextDecoder();
+  const cut = async (reason) => {
+    // Measured here, not when the headers arrived: the row shows time to first
+    // token, which is the number that says how responsive the model really is.
+    const elapsedMs = Date.now() - start;
+    try { await reader.cancel(); } catch {}
+    return { ok: !reason, latencyMs: elapsedMs, status: res.status, error: reason || null };
+  };
+
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let nl;
+      while ((nl = buffer.indexOf("\n")) !== -1) {
+        const line = buffer.slice(0, nl).trim();
+        buffer = buffer.slice(nl + 1);
+        if (!line.startsWith("data:")) continue;
+        const payload = line.slice(5).trim();
+        if (!payload || payload === "[DONE]") continue;
+        let chunk;
+        try { chunk = JSON.parse(payload); } catch { continue; }
+        const errMsg = chunk?.error?.message || chunk?.error || chunk?.msg || chunk?.message;
+        if (errMsg) return await cut(`Provider returned an error: ${String(errMsg).slice(0, 240)}`);
+        const choice = chunk?.choices?.[0];
+        const delta = choice?.delta || choice?.message || {};
+        const content = delta.reasoning_content ?? delta.reasoning ?? delta.thinking ?? delta.content;
+        if (content || choice?.finish_reason) return await cut(null);
+      }
+    }
+  } catch (err) {
+    // The abort we fire on the first token shows up here; that is the success path.
+    if (err?.name === "AbortError") return { ok: true, latencyMs: Date.now() - start, status: res.status, error: null };
+    return await cut(err?.message || String(err));
+  } finally {
+    try { reader.releaseLock(); } catch {}
+  }
+  return await cut("Stream ended before the model produced a token");
+}
+
 export async function pingModelByKind(model, kind, baseUrl = `http://127.0.0.1:${process.env.PORT || UPDATER_CONFIG.appPort}`) {
   // Chat strips the context marker before enforcing key access.
   const accessModel = kind === "llm" ? stripModelContextMarker(model).model : model;

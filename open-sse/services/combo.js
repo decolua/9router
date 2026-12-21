@@ -1,7 +1,10 @@
+import { eligibleModels } from './verifiedEligibility.js';
 /**
  * Shared combo (model combo) handling with fallback support
  */
 
+import { inspectResponse, isPolicyResponse } from './responseContract.js';
+import { requestTrace, trace } from './requestTrace.js';
 import { checkFallbackError, formatRetryAfter } from "./accountFallback.js";
 import { classifyClaudeError } from "../utils/claudeCloaking.js";
 import { unavailableResponse } from "../utils/error.js";
@@ -261,6 +264,53 @@ export function getRotatedModels(models, comboName, strategy, stickyLimit = 1) {
 }
 
 /**
+ * In-memory circuit breaker to avoid repeatedly stalling on dead/cooldown models
+ * @type {Map<string, { cooldownUntil: number, status: number, error: string }>}
+ */
+const comboCircuitBreaker = new Map();
+
+function getCircuitBreakerKey(comboName, modelStr) {
+  return `${comboName || "__default__"}::${modelStr}`;
+}
+
+export function isModelInCircuitCooldown(comboName, modelStr) {
+  const key = getCircuitBreakerKey(comboName, modelStr);
+  const entry = comboCircuitBreaker.get(key);
+  if (!entry || (entry.failures || 0) < 2) return false;
+  if (Date.now() < entry.cooldownUntil) return true;
+  comboCircuitBreaker.delete(key);
+  return false;
+}
+
+export function tripCircuitBreaker(comboName, modelStr, status, errorText) {
+  const key = getCircuitBreakerKey(comboName, modelStr);
+  const lower = typeof errorText === "string" ? errorText.toLowerCase() : "";
+  let cooldownMs = 5 * 60 * 1000; // default 5 min
+  if (status === 402 || lower.includes("balance") || lower.includes("quota") || lower.includes("credit")) {
+    cooldownMs = 15 * 60 * 1000; // 15 min for balance exhaustion
+  } else if (status === 429 || lower.includes("rate limit") || lower.includes("too many requests")) {
+    cooldownMs = 3 * 60 * 1000;  // 3 min for rate limits
+  } else if (status === 503 || status === 502 || status === 504 || lower.includes("overload") || lower.includes("timeout")) {
+    cooldownMs = 2 * 60 * 1000;  // 2 min for overload / gateway errors
+  } else if (status === 401 || status === 403) {
+    cooldownMs = 10 * 60 * 1000; // 10 min for auth failures
+  }
+  const previous = comboCircuitBreaker.get(key);
+  const failures = (previous?.failures || 0) + 1;
+  comboCircuitBreaker.set(key, {
+    cooldownUntil: failures >= 2 ? Date.now() + cooldownMs : 0,
+    status,
+    error: errorText,
+    failures,
+  });
+}
+
+export function resetCircuitBreaker(comboName, modelStr) {
+  const key = getCircuitBreakerKey(comboName, modelStr);
+  comboCircuitBreaker.delete(key);
+}
+
+/**
  * Reset in-memory rotation state when combo/settings change
  * @param {string} [comboName] - Combo name to reset; omit to clear all
  */
@@ -271,6 +321,7 @@ export function resetComboRotation(comboName) {
   } else {
     comboRotationState.clear();
     clearStickyComboSession();
+    comboCircuitBreaker.clear();
   }
 }
 
@@ -289,7 +340,11 @@ export function getComboModelsFromData(modelStr, combosData) {
   
   const combo = combos.find(c => c.name === modelStr);
   if (combo && combo.models && combo.models.length > 0) {
-    return combo.models;
+    // Per-model ON/OFF overlay: disabled members keep their configured position
+    // but are never routed. An all-OFF combo returns [] (still a combo), so the
+    // caller reports the combo failure instead of treating it as a provider.
+    const disabled = new Set(Array.isArray(combo.disabledModels) ? combo.disabledModels : []);
+    return combo.models.filter((m) => !disabled.has(m));
   }
   return null;
 }
@@ -367,6 +422,8 @@ export async function handleComboChat({
   confidenceThreshold = 0.8,
   resolveSmartChoice = null,
 }) {
+  models = eligibleModels(models, body, comboName);
+  if (!models.length) return new Response(JSON.stringify({error:{message:'No verified compatible combo member for this request shape',code:'no_compatible_member'}}),{status:422,headers:{'content-type':'application/json'}});
   let rotatedModels = models;
   let activeStickyModel = null;
 
@@ -469,12 +526,33 @@ export async function handleComboChat({
   let lastStatus = null;
   let requestScopedResult = null;
 
-  for (let i = 0; i < rotatedModels.length; i++) {
-    const modelStr = rotatedModels[i];
-    log.info("COMBO", `Trying model ${i + 1}/${rotatedModels.length}: ${modelStr}`);
+  // Circuit breaker: prioritize models not currently in cooldown
+  const activeModels = [];
+  const coolingDownModels = [];
+  for (const m of rotatedModels) {
+    if (isModelInCircuitCooldown(comboName, m)) {
+      coolingDownModels.push(m);
+    } else {
+      activeModels.push(m);
+    }
+  }
+  const orderedModels = process.env.NINEROUTER_COMBO_CIRCUIT_BREAKER === "1" && activeModels.length > 0
+    ? [...activeModels, ...coolingDownModels]
+    : rotatedModels;
+
+  for (let i = 0; i < orderedModels.length; i++) {
+    const modelStr = orderedModels[i];
+    log.info("COMBO", `Trying model ${i + 1}/${orderedModels.length}: ${modelStr}`);
 
     try {
-      const result = await handleSingleModel(body, modelStr);
+      const attemptContext = { ...requestTrace.getStore(), combo: comboName, member: modelStr, attempt: i + 1 };
+      const result = await requestTrace.run(attemptContext, async () => {
+        trace('member_attempt');
+        return inspectResponse(await handleSingleModel(body, modelStr), { onOutcome: outcome => {
+          trace('member_terminal', outcome, attemptContext);
+          if (outcome.outcome === 'success') { log.info('COMBO', `Model ${modelStr} succeeded`); resetCircuitBreaker(comboName, modelStr); }
+        } });
+      });
       
       // Success (2xx). A 2xx is necessary but NOT sufficient: Gemini aborts (e.g.
       // MALFORMED_FUNCTION_CALL) still return 200 and stream empty content, which would
@@ -560,6 +638,7 @@ export async function handleComboChat({
       let retryAfter = null;
       try {
         const errorBody = await result.clone().json();
+        if (isPolicyResponse(errorBody)) { trace('fallback', { decision: 'stop', category: 'PROVIDER_POLICY_REFUSAL', status: result.status }, attemptContext); return result; }
         errorText = errorBody?.error?.message || errorBody?.error || errorBody?.message || errorText;
         retryAfter = errorBody?.retryAfter || null;
       } catch {
@@ -589,6 +668,8 @@ export async function handleComboChat({
           }
         : checkFallbackError(result.status, errorText, 0, provider);
 
+      if (!requestScoped) tripCircuitBreaker(comboName, modelStr, result.status, errorText);
+
       if (!shouldFallback && !requestScoped) {
         log.warn("COMBO", `Model ${modelStr} failed (no fallback)`, { status: result.status });
         return result;
@@ -602,6 +683,7 @@ export async function handleComboChat({
       // checkFallbackError() reports no account fallback here on purpose (a
       // request-scoped fault must not evict a healthy account from rotation).
       if (requestScoped) {
+        trace('fallback', { decision: 'next_member', status: result.status, requestScoped: true }, attemptContext);
         log.warn("COMBO", `Model ${modelStr} rejected the request (${result.status}), trying next`, { status: result.status });
         lastError = errorText || String(result.status);
         if (!lastStatus) lastStatus = result.status;
@@ -618,11 +700,13 @@ export async function handleComboChat({
         await new Promise(r => setTimeout(r, cooldownMs));
       }
 
+      trace('fallback', { decision: 'next_member', status: result.status }, attemptContext);
       // Fallback to next model
       lastError = errorText || String(result.status);
       if (!lastStatus) lastStatus = result.status;
       log.warn("COMBO", `Model ${modelStr} failed, trying next`, { status: result.status });
     } catch (error) {
+      tripCircuitBreaker(comboName, modelStr, 500, error.message);
       // Catch unexpected exceptions to ensure fallback continues
       if (comboStrategy === "smart" && sessionId && modelStr === activeStickyModel) {
         clearStickyComboSession(comboName, sessionId);

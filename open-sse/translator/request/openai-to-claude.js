@@ -241,10 +241,15 @@ function resolveToolResultIsError(source) {
   return false;
 }
 
+function cleanToolCallId(rawId) {
+  const raw = rawId || "";
+  return raw.includes("~sig") ? raw.split("~")[0] : raw;
+}
+
 function buildToolResultBlock(toolUseId, content, source) {
   return {
     type: CLAUDE_BLOCK.TOOL_RESULT,
-    tool_use_id: toolUseId,
+    tool_use_id: cleanToolCallId(toolUseId),
     content,
     is_error: resolveToolResultIsError(source),
   };
@@ -303,7 +308,9 @@ function getContentBlocksFromMessage(msg, toolNameMap = new Map()) {
           blocks.push({ type: CLAUDE_BLOCK.TEXT, text: part.text });
         } else if (part.type === CLAUDE_BLOCK.TOOL_USE) {
           // Tool name already has prefix from tool declarations, keep as-is
-          blocks.push({ type: CLAUDE_BLOCK.TOOL_USE, id: part.id, name: part.name, input: part.input });
+          const rawId = part.id || "";
+          const cleanId = rawId.includes("~sig") ? rawId.split("~")[0] : rawId;
+          blocks.push({ type: CLAUDE_BLOCK.TOOL_USE, id: cleanId, name: part.name, input: part.input });
         } else if (part.type === CLAUDE_BLOCK.THINKING) {
           // Include thinking block but strip cache_control (not allowed on thinking blocks)
           const { cache_control, ...thinkingBlock } = part;
@@ -322,9 +329,11 @@ function getContentBlocksFromMessage(msg, toolNameMap = new Map()) {
         if (tc.type === OPENAI_BLOCK.FUNCTION) {
           // Apply prefix to tool name
           const toolName = CLAUDE_OAUTH_TOOL_PREFIX + tc.function.name;
+          const rawId = tc.id || "";
+          const cleanId = rawId.includes("~sig") ? rawId.split("~")[0] : rawId;
           blocks.push({
             type: CLAUDE_BLOCK.TOOL_USE,
-            id: tc.id,
+            id: cleanId,
             name: toolName,
             input: safeParseJSON(tc.function.arguments, tc.function.arguments)
           });

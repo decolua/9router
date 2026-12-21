@@ -1,7 +1,7 @@
 import { detectFormat, getTargetFormat, resolveTransport } from "../services/provider.js";
 import { translateRequest } from "../translator/index.js";
 import { AntigravityInlineDataError } from "../translator/errors.js";
-import { applyThinking, extractThinking, stripThinkingSuffix } from "../translator/concerns/thinkingUnified.js";
+import { applyThinking, extractThinking, stripThinkingSuffix, clampThinkingLevel } from "../translator/concerns/thinkingUnified.js";
 import { FORMATS } from "../translator/formats.js";
 import { normalizeClaudePassthrough, anchorClaudeCache } from "../translator/formats/claude.js";
 import { createStreamController } from "../utils/streamHandler.js";
@@ -10,6 +10,8 @@ import { createRequestLogger } from "../utils/requestLogger.js";
 import { getModelTargetFormat, getModelSupportedFormats, getModelStrip, getModelUpstreamId, getModelType, PROVIDER_ID_TO_ALIAS } from "../config/providerModels.js";
 import { PROVIDERS } from "../config/providers.js";
 import { createErrorResult, parseUpstreamError, formatProviderError } from "../utils/error.js";
+import { inspectResponse, isPolicyResponse, errorEvidence } from '../services/responseContract.js';
+import { trace, requestTrace, requestShape } from '../services/requestTrace.js';
 import { upstreamResponseHeaders } from "../utils/upstreamHeaders.js";
 import { HTTP_STATUS, TOKEN_SAVER_HEADER } from "../config/runtimeConfig.js";
 import { handleBypassRequest } from "../utils/bypassHandler.js";
@@ -31,9 +33,10 @@ import { compressMessages, formatRtkLog } from "../rtk/index.js";
 import { compressWithHeadroom, formatHeadroomLog, formatHeadroomSizeLog, isHeadroomPhantomSavings } from "../rtk/headroom.js";
 import { compressWithPxpipe } from "../rtk/pxpipe.js";
 import { getCapabilitiesForModel } from "../providers/capabilities.js";
+import { getThinkingLevels } from "../providers/thinkingLevels.js";
 import { stripUnsupportedModalities } from "../translator/concerns/modality.js";
 import { prefetchRemoteImages } from "../translator/concerns/prefetch.js";
-import { defaultClaudeToolType, shouldDefaultClaudeToolType } from "../translator/concerns/toolCall.js";
+import { defaultClaudeToolType, shouldDefaultClaudeToolType, sanitizeTools, ensureToolCallIds } from "../translator/concerns/toolCall.js";
 import { resolveSessionId } from "../utils/sessionManager.js";
 
 /**
@@ -115,16 +118,53 @@ export async function handleChatCore({ body, modelInfo, credentials, log, onCred
   const stripList = getModelStrip(alias, model);
 
   // Inject provider-level thinking config override (only if client hasn't set)
-  // on/off → extended type (body.thinking), none/low/medium/high → effort type (body.reasoning_effort)
-  if (providerThinking?.mode && providerThinking.mode !== "auto") {
-    const mode = providerThinking.mode;
-    if (mode === "on" && !body.thinking) {
-      console.log("Injecting provider-level thinking config override: on");
-      body = { ...body, thinking: { type: "enabled", budget_tokens: 10000 } };
-    } else if (mode === "off" && !body.thinking) {
-      body = { ...body, thinking: { type: "disabled" } };
-    } else if (!body.reasoning_effort) {
-      body = { ...body, reasoning_effort: mode };
+  // Check model capabilities: non-reasoning models must NEVER receive thinking params (prevents upstream 400).
+  const modelCaps = getCapabilitiesForModel(provider, model);
+  if (!modelCaps?.reasoning) {
+    if (body.reasoning_effort !== undefined || body.thinking !== undefined || body.reasoning !== undefined || body.output_config !== undefined) {
+      body = { ...body };
+      delete body.reasoning_effort;
+      delete body.thinking;
+      delete body.reasoning;
+      if (body.output_config) {
+        body.output_config = { ...body.output_config };
+        delete body.output_config.effort;
+        if (Object.keys(body.output_config).length === 0) delete body.output_config;
+      }
+    }
+  } else {
+    const clientHasThinking = extractThinking(body) !== null;
+    if (!clientHasThinking && providerThinking?.mode && providerThinking.mode !== "auto") {
+      const mode = String(providerThinking.mode).toLowerCase().trim();
+      const supportedLevels = getThinkingLevels(provider, model) || [];
+      const fmt = modelCaps.thinkingFormat;
+
+      if (mode === "off" || mode === "none") {
+        if (modelCaps.thinkingCanDisable !== false) {
+          if (fmt === "claude-adaptive" || fmt === "claude-budget" || fmt === "minimax" || fmt === "deepseek") {
+            body = { ...body, thinking: { type: "disabled" } };
+          } else {
+            body = { ...body, reasoning_effort: "none" };
+          }
+        }
+      } else if (fmt === "claude-adaptive") {
+        const clamped = clampThinkingLevel(mode === "on" || mode === "thinking" ? "high" : mode, supportedLevels) || "high";
+        body = { ...body, thinking: { type: "adaptive" }, output_config: { effort: clamped } };
+      } else if (fmt === "claude-budget" || fmt === "gemini-budget" || fmt === "qwen" || fmt === "hunyuan") {
+        let budget = 10000;
+        if (mode === "max" || mode === "xhigh") budget = 24576;
+        else if (mode === "low" || mode === "minimal") budget = 4096;
+        if (modelCaps.thinkingRange?.max) budget = Math.min(budget, modelCaps.thinkingRange.max);
+        if (modelCaps.thinkingRange?.min) budget = Math.max(budget, modelCaps.thinkingRange.min);
+        if (typeof body.max_tokens === "number" && body.max_tokens > 2048) {
+          budget = Math.min(budget, body.max_tokens - 1024);
+        }
+        body = { ...body, thinking: { type: "enabled", budget_tokens: budget } };
+      } else {
+        const targetLvl = (mode === "on" || mode === "thinking") ? "high" : mode;
+        const clamped = clampThinkingLevel(targetLvl, supportedLevels) || "high";
+        body = { ...body, reasoning_effort: clamped };
+      }
     }
   }
 
@@ -201,6 +241,12 @@ export async function handleChatCore({ body, modelInfo, credentials, log, onCred
   if (passthrough) {
     log?.debug?.("PASSTHROUGH", `${clientTool} → ${provider} | native lossless`);
     translatedBody = { ...body, model: stripThinkingSuffix(upstreamModel) };
+    ensureToolCallIds(translatedBody);
+    const pToolMap = new Map();
+    sanitizeTools(translatedBody, pToolMap);
+    if (pToolMap.size > 0) {
+      toolNameMap = pToolMap;
+    }
     if (provider === "codex") {
       const suffixThinking = {};
       applyThinking(sourceFormat, upstreamModel, suffixThinking, provider);
@@ -215,6 +261,24 @@ export async function handleChatCore({ body, modelInfo, credentials, log, onCred
     }
     // Normalize newer Cowork/CC beta shapes (adaptive thinking, mid-conversation system) the API rejects
     if (clientTool === "claude") normalizeClaudePassthrough(translatedBody, translatedBody.model, provider);
+    if (clientTool === "claude") normalizeClaudePassthrough(translatedBody, translatedBody.model);
+    if (!modelCaps?.reasoning) {
+      delete translatedBody.reasoning_effort;
+      delete translatedBody.thinking;
+      delete translatedBody.reasoning;
+      if (translatedBody.output_config?.effort) {
+        delete translatedBody.output_config.effort;
+        if (Object.keys(translatedBody.output_config).length === 0) delete translatedBody.output_config;
+      }
+    } else {
+      if (provider === "deepseek") {
+        delete translatedBody.reasoning_effort;
+        delete translatedBody.thinking;
+      } else if (translatedBody.reasoning_effort) {
+        const supported = getThinkingLevels(provider, model);
+        translatedBody.reasoning_effort = clampThinkingLevel(translatedBody.reasoning_effort, supported) || translatedBody.reasoning_effort;
+      }
+    }
   } else {
     try {
       translatedBody = translateRequest(sourceFormat, targetFormat, upstreamModel, body, stream, credentials, provider, reqLogger, stripList, connectionId, clientTool);
@@ -425,7 +489,21 @@ export async function handleChatCore({ body, modelInfo, credentials, log, onCred
       proxyOptions,
       providerOverrides,
     });
-    providerResponse = result.response;
+    const traceContext = requestTrace.getStore();
+    trace('executor_response', { provider, model, account: connectionId, executor: executor.constructor.name,
+      sourceFormat, targetFormat, shape: requestShape(result.transformedBody || translatedBody), httpStatus: result.response.status });
+    providerResponse = await inspectResponse(result.response, { onOutcome: outcome => {
+      trace('upstream_terminal', outcome, traceContext);
+      if (stream && outcome.outcome === 'success') Promise.resolve(onRequestSuccess?.()).catch(() => {});
+    } });
+    if (!providerResponse.ok) {
+      try { const e = await providerResponse.clone().json(); trace('upstream_error', errorEvidence(e, providerResponse.status));
+        if (result.response.ok || isPolicyResponse(e)) {
+          trackPendingRequest(model, provider, connectionId, false, true);
+          return { success: false, status: providerResponse.status, error: e.error?.type || 'UPSTREAM_UNAVAILABLE', response: providerResponse };
+        }
+      } catch {}
+    }
     providerUrl = result.url;
     providerHeaders = result.headers;
     finalBody = result.transformedBody;
@@ -460,6 +538,9 @@ export async function handleChatCore({ body, modelInfo, credentials, log, onCred
     return createErrorResult(HTTP_STATUS.BAD_GATEWAY, errMsg);
   }
 
+  if (providerResponse.status === 403) {
+    try { const e = await providerResponse.clone().json(); if (isPolicyResponse(e)) { trace('policy_stop', errorEvidence(e, 403)); return { success: false, response: providerResponse }; } } catch {}
+  }
   // Handle 401/403 - try token refresh (skip for noAuth providers)
   if (!executor.noAuth && (providerResponse.status === HTTP_STATUS.UNAUTHORIZED || providerResponse.status === HTTP_STATUS.FORBIDDEN)) {
     try {

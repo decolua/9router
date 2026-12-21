@@ -1,0 +1,12 @@
+data: {"id":"chatcmpl-c0364db4673a3c68b0f922df","object":"chat.completion.chunk","created":1793738111,"model":"deepseek-v4.1","system_fingerprint":"fp_6ba86393e38b","choices":[{"index":0,"delta":{"role":"assistant","content":""},"logprobs":null,"finish_reason":null}]}
+
+data: {"id":"chatcmpl-c0364db4673a3c68b0f922df","object":"chat.completion.chunk","created":1793738111,"model":"deepseek-v4.1","system_fingerprint":"fp_6ba86393e38b","choices":[{"index":0,"delta":{"content":"\n\n"},"logprobs":null,"finish_reason":null}]}
+
+data: {"id":"chatcmpl-c0364db4673a3c68b0f922df","object":"chat.completion.chunk","created":1793738111,"model":"deepseek-v4.1","system_fingerprint":"fp_6ba86393e38b","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"call-36c3fd63-c2c2-447f-bbe6-ceb6a16903f3","type":"function","function":{"name":"echo","arguments":"{\"text\":\"OK\"}"}}]},"logprobs":null,"finish_reason":null}]}
+
+data: {"id":"chatcmpl-c0364db4673a3c68b0f922df","object":"chat.completion.chunk","created":1793738111,"model":"deepseek-v4.1","system_fingerprint":"fp_6ba86393e38b","choices":[{"index":0,"delta":{},"logprobs":null,"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":2935,"completion_tokens":1,"total_tokens":2936,"estimated":true}}
+
+data: [DONE]
+
+data: [DONE]
+

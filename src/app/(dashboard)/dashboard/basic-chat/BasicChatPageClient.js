@@ -4,18 +4,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Badge, Button } from "@/shared/components";
 import { getModelsByProviderId } from "@/shared/constants/models";
 import { isAnthropicCompatibleProvider, isOpenAICompatibleProvider } from "@/shared/constants/providers";
-
-const STORAGE_KEYS = {
-  sessions: "basic-chat.sessions",
-  activeSessionId: "basic-chat.activeSessionId",
-  activeProviderId: "basic-chat.activeProviderId",
-  draft: "basic-chat.draft",
-};
-
-function createId() {
-  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
-  return `chat_${Date.now()}_${Math.random().toString(16).slice(2)}`;
-}
+import {
+  BASIC_CHAT_STORAGE_KEYS as STORAGE_KEYS,
+  createBasicChatId as createId,
+  createBasicChatSession,
+  loadBasicChatSessions,
+} from "./sessionLifecycle.js";
 
 function safeParse(value, fallback) {
   try {
@@ -172,13 +166,7 @@ export default function BasicChatPageClient() {
   const [loadError, setLoadError] = useState("");
   const [sessions, setSessions] = useState(() => {
     if (typeof window === "undefined") return [];
-    try {
-      const saved = safeParse(globalThis.localStorage.getItem(STORAGE_KEYS.sessions), []);
-      return Array.isArray(saved) ? saved.map((session) => ({
-        ...session,
-        messages: Array.isArray(session.messages) ? session.messages : [],
-      })) : [];
-    } catch { return []; }
+    return loadBasicChatSessions(globalThis.localStorage);
   });
   const [activeSessionId, setActiveSessionId] = useState(() => {
     if (typeof window === "undefined") return "";
@@ -396,17 +384,11 @@ export default function BasicChatPageClient() {
       return;
     }
 
-    const session = {
-      id: createId(),
-      title: "New chat",
+    const session = createBasicChatSession({
+      ...savedModel,
       providerId: savedProvider.providerId,
       providerName: savedProvider.providerName,
-      modelId: savedModel.id,
-      modelName: savedModel.name,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      messages: [],
-    };
+    });
 
     initializedRef.current = true;
     setSessions([session]);
@@ -420,18 +402,7 @@ export default function BasicChatPageClient() {
   };
 
   const ensureSessionForModel = (model) => {
-    if (!model) return null;
-    return {
-      id: createId(),
-      title: "New chat",
-      providerId: model.providerId,
-      providerName: model.providerName,
-      modelId: model.id,
-      modelName: model.name,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      messages: [],
-    };
+    return createBasicChatSession(model);
   };
 
   const handleNewChat = () => {
@@ -641,6 +612,7 @@ export default function BasicChatPageClient() {
         headers: {
           "Content-Type": "application/json",
           Accept: "text/event-stream",
+          ...(model.providerId === "opencode-go" ? { "x-opencode-session": sessionId } : {}),
         },
         body: JSON.stringify({
           model: model.requestModel || model.id,

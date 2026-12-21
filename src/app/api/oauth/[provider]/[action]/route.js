@@ -354,6 +354,7 @@ export async function GET(request, { params }) {
         "opencode-go",
         "opencode-zen",
         "opendesign-go",
+        "cline",
       ];
       let deviceData;
       if (noPkceDeviceProviders.includes(provider)) {
@@ -654,8 +655,8 @@ export async function POST(request, { params }) {
         });
       }
 
-      // Cline and ClinePass use authorization_code without PKCE. Kimchi returns a browser token.
-      const noPkceExchangeProviders = ["cline", "clinepass", "kimchi"];
+      // ClinePass still uses authorization_code without PKCE. Cline itself uses WorkOS device OAuth.
+      const noPkceExchangeProviders = ["clinepass", "kimchi"];
       if (!code || !redirectUri || (!codeVerifier && !noPkceExchangeProviders.includes(provider))) {
         return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
       }
@@ -691,14 +692,14 @@ export async function POST(request, { params }) {
     }
 
     if (action === "poll") {
-      const { deviceCode, codeVerifier, extraData, reconnectConnectionId } = body;
+      const { deviceCode, codeVerifier, extraData, reconnectConnectionId, requestId } = body;
 
       if (!deviceCode) {
         return NextResponse.json({ error: "Missing device code" }, { status: 400 });
       }
 
       // Providers that don't use PKCE for device code
-      const noPkceProviders = ["github", "kimi", "kimi-coding", "kilocode", "codebuddy-cn", "codebuddy-intl", "glm", "nous", "opencode-go", "opencode-zen", "opendesign-go"];
+      const noPkceProviders = ["github", "kimi", "kimi-coding", "kilocode", "codebuddy-cn", "codebuddy-intl", "glm", "nous", "opencode-go", "opencode-zen", "opendesign-go", "cline"];
       let result;
       if (noPkceProviders.includes(provider)) {
         // kimi needs extraData._kimiDeviceId for stable X-Msh-Device-Id (CLIProxyAPI parity)
@@ -737,6 +738,7 @@ export async function POST(request, { params }) {
 
         return NextResponse.json({ 
           success: true, 
+          requestId: requestId || null,
           connection: {
             id: connection.id,
             provider: connection.provider,
@@ -749,6 +751,7 @@ export async function POST(request, { params }) {
 
       return NextResponse.json({
         success: false,
+        requestId: requestId || null,
         error: result.error,
         errorDescription: result.errorDescription,
         pending: isPending,

@@ -446,7 +446,8 @@ export async function buildModelsList(kindFilter, options = {}) {
     if (combo.kind === "webSearch" || combo.kind === "webFetch") {
       entry.kind = combo.kind;
     } else {
-      const comboCaps = aggregateComboCapabilities(combo.models, comboByName, comboSeatCapabilities);
+      const disabled = new Set(Array.isArray(combo.disabledModels) ? combo.disabledModels : []);
+      const comboCaps = aggregateComboCapabilities(combo.models.filter((m) => !disabled.has(m)), comboByName, comboSeatCapabilities);
       if (comboCaps) entry.capabilities = comboCaps;
       // Any seat can serve the request, so the only window a combo can promise is
       // its smallest. Combo entries were the only models on this endpoint that
@@ -521,6 +522,7 @@ export async function buildModelsList(kindFilter, options = {}) {
       );
       let liveModelKindById = new Map();
       let liveCapabilitiesById = new Map();
+      let liveFreeModelIds = new Set();
 
       let rawModelIds = hasExplicitEnabledModels
         ? Array.from(
@@ -554,6 +556,9 @@ export async function buildModelsList(kindFilter, options = {}) {
               live.models
                 .filter((m) => m?.id && m.capabilities)
                 .map((m) => [m.id, m.capabilities])
+            );
+            liveFreeModelIds = new Set(
+              live.models.filter((m) => m?.id && m.isFree === true).map((m) => m.id)
             );
           }
         } catch (err) {
@@ -634,6 +639,7 @@ export async function buildModelsList(kindFilter, options = {}) {
           object: "model",
           owned_by: outputAlias,
         };
+        if (liveFreeModelIds.has(modelId)) model.isFree = true;
         // Live-catalog resolvers (kiro/qoder/github/clinepass) mostly only return
         // { id, name } — no per-model capability data. Fall back to the same
         // pattern-matched capabilities the dashboard uses (useModelCaps.js) so

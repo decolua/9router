@@ -22,7 +22,7 @@ const VARIANT_CONFIG = {
     defaultBaseUrl: "https://api.anthropic.com/v1",
     namePlaceholder: "Anthropic Compatible (Prod)",
     prefixPlaceholder: "ac-prod",
-    baseUrlHint: "Use the base URL (ending in /v1) for your Anthropic-compatible API. The system will append /messages.",
+    baseUrlHint: "Use the base URL ending in /v1; the system appends /messages. A bare origin (https://gateway.example.com) is upgraded to /v1 automatically.",
     modelIdPlaceholder: "e.g. claude-3-opus",
     errorLabel: "Anthropic Compatible",
     hasApiType: false,
@@ -116,12 +116,15 @@ function AddCompatibleModal({ variant, isOpen, onClose, onCreated }) {
     if (!validationResult) return null;
     const { valid, error, method } = validationResult;
     if (valid) {
+      const label = method === "messages"
+        ? "(via /messages inference test)"
+        : method === "chat"
+        ? "(via inference test)"
+        : null;
       return (
         <>
           <Badge variant="success">Valid</Badge>
-          {method === "chat" && (
-            <span className="text-sm text-text-muted">(via inference test)</span>
-          )}
+          {label && <span className="text-sm text-text-muted">{label}</span>}
         </>
       );
     }
@@ -176,7 +179,9 @@ function AddCompatibleModal({ variant, isOpen, onClose, onCreated }) {
           value={checkModelId}
           onChange={(e) => setCheckModelId(e.target.value)}
           placeholder={config.modelIdPlaceholder}
-          hint="If provider lacks /models endpoint, enter a model ID to validate via chat/completions instead."
+          hint={variant === "anthropic"
+            ? "Recommended: with a Model ID, Check tests real inference via /messages instead of relying on /models, which many gateways don't serve."
+            : "If provider lacks /models endpoint, enter a model ID to validate via chat/completions instead."}
         />
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <Button

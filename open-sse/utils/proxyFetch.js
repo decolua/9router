@@ -433,8 +433,28 @@ async function createBypassRequest(parsedUrl, realIP, options) {
 
   return new Promise((resolve, reject) => {
     const socket = new net.Socket();
+    const connectTimeoutMs = 5000;
+    let connectTimer = setTimeout(() => {
+      socket.destroy(new Error("socket connect timeout"));
+      reject(new Error("socket connect timeout"));
+    }, connectTimeoutMs);
+
+    if (options.signal) {
+      const onAbort = () => {
+        clearTimeout(connectTimer);
+        socket.destroy(new Error("aborted"));
+        reject(new Error("aborted"));
+      };
+      if (options.signal.aborted) {
+        clearTimeout(connectTimer);
+        socket.destroy();
+        return reject(new Error("aborted"));
+      }
+      options.signal.addEventListener("abort", onAbort, { once: true });
+    }
 
     socket.connect(HTTPS_PORT, realIP, () => {
+      clearTimeout(connectTimer);
       const reqOptions = {
         socket,
         // SNI + cert hostname are validated against the hostname the caller
@@ -476,7 +496,10 @@ async function createBypassRequest(parsedUrl, realIP, options) {
       req.end();
     });
 
-    socket.on("error", reject);
+    socket.on("error", (err) => {
+      clearTimeout(connectTimer);
+      reject(err);
+    });
   });
 }
 

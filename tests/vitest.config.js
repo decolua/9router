@@ -1,12 +1,16 @@
 import { defineConfig } from "vitest/config";
 import { resolve } from "path";
 import { fileURLToPath } from "url";
+import { mkdtempSync } from "fs";
+import { tmpdir } from "os";
 
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 
 export default defineConfig({
   test: {
     environment: "node",
+    // Never the real database: a test run once left 1421 "seed" providers in it.
+    env: { DATA_DIR: mkdtempSync(resolve(tmpdir(), "9router-tests-")) },
     globals: true,
     include: ["**/*.test.js"],
     // Don't scan into git worktrees nested under .claude/ — they carry their

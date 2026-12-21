@@ -211,6 +211,23 @@ export async function GET(request, { params }) {
       }
     }
 
+    // Auto-lock exhausted models (e.g. Antigravity 0% flash models until resetTime)
+    if (usage?.quotas && connection?.id) {
+      const lockUpdates = {};
+      const now = Date.now();
+      for (const [modelKey, quota] of Object.entries(usage.quotas)) {
+        if (quota?.remainingPercentage === 0 && quota?.resetAt) {
+          const resetTime = new Date(quota.resetAt).getTime();
+          if (resetTime > now) {
+            lockUpdates[`modelLock_${modelKey}`] = new Date(resetTime).toISOString();
+          }
+        }
+      }
+      if (Object.keys(lockUpdates).length > 0) {
+        await updateProviderConnection(connection.id, lockUpdates);
+      }
+    }
+
     return Response.json(usage);
   } catch (error) {
     const provider = connection?.provider ?? "unknown";

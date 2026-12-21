@@ -147,7 +147,14 @@ const PROCESS_IDENTIFIERS = [
 let port = DEFAULT_PORT;
 let host = DEFAULT_HOST;
 let noBrowser = false;
-let skipUpdate = false;
+// Auto-update check is opt-in: 9router historically shipped it on by default, but
+// an unattended self-update can replace a locally patched install mid-session.
+// Pass --update (or -u) to explicitly ask for the check.
+let skipUpdate = true;
+// Tracks whether --skip-update was passed explicitly. The post-update relaunch
+// spawns a detached, TTY-less process with that flag, and the tray fallback below
+// keys off it — so the flag has to stay distinguishable from the new default.
+let skipUpdateExplicit = false;
 let showLog = false;
 let trayMode = false;
 
@@ -164,6 +171,9 @@ for (let i = 0; i < args.length; i++) {
     showLog = true;
   } else if (args[i] === "--skip-update") {
     skipUpdate = true;
+    skipUpdateExplicit = true;
+  } else if (args[i] === "--update" || args[i] === "-u") {
+    skipUpdate = false;
   } else if (args[i] === "--tray" || args[i] === "-t") {
     trayMode = true;
     process.env.TRAY_MODE = "1";
@@ -177,7 +187,8 @@ Options:
   -n, --no-browser    Don't open browser automatically
   -l, --log           Show server logs (default: hidden)
   -t, --tray          Run in system tray mode (background)
-  --skip-update       Skip auto-update check
+  -u, --update        Check for updates on start (default: skipped)
+  --skip-update       Skip auto-update check (default)
   -h, --help          Show this help message
   -v, --version       Show version
 
@@ -197,8 +208,8 @@ Commands:
   }
 }
 
-// Auto-relaunch after update: detached process has no TTY → fallback to tray
-if (skipUpdate && !trayMode && !process.stdin.isTTY) {
+// Auto-relaunch after update or headless launch: detached/non-interactive process has no TTY → fallback to tray
+if (!trayMode && !process.stdin.isTTY) {
   trayMode = true;
   process.env.TRAY_MODE = "1";
 }
@@ -597,6 +608,7 @@ stopPreviousInstance(port).then(() => {
 
 // Show interface selection menu
 async function showInterfaceMenu(latestVersion) {
+  if (!process.stdin.isTTY) return "hide";
   const { selectMenu } = require("./src/cli/utils/input");
   const { clearScreen } = require("./src/cli/utils/display");
   const { getEndpoint } = require("./src/cli/utils/endpoint");
@@ -880,6 +892,7 @@ function startServer(updatePromise) {
           console.log("\nExiting...");
           cleanup();
           setTimeout(() => process.exit(0), 100);
+          break;
         }
       }
     } catch (err) {
