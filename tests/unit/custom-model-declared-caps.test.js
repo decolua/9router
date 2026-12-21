@@ -22,6 +22,7 @@ const { getDeclaredCaps, installCustomCapsSource, reloadCustomCaps } = await imp
 const { augmentModelsWithCapacityAdapter } = await import("../../open-sse/services/capacityAdapter.js");
 const { FORMATS } = await import("../../open-sse/translator/formats.js");
 const { stripUnsupportedModalities } = await import("../../open-sse/translator/concerns/modality.js");
+const { CAPACITY_META } = await import("../../src/shared/constants/models.js");
 const { buildModelsList } = await import("../../src/app/api/v1/models/route.js");
 
 const NODE = "openai-compatible-chat-00000000-0000-0000-0000-000000000000";
@@ -58,6 +59,19 @@ describe("declared caps of a custom model", () => {
     // The gap the declared caps close: the id matches the qwen pattern, which
     // knows the thinking side but nothing about images.
     expect(getCapabilitiesForModel(NODE, MODEL)).toMatchObject({ vision: false, reasoning: true });
+  });
+
+  it("preserves Helium input audio only for the declaring provider while Hydrogen stays enabled", async () => {
+    expect(CAPACITY_META.audioInput).toBeDefined();
+    await declare([saved(NODE, "gemini-helium-medium", { audioInput: true })]);
+    const body = () => ({ messages: [{ content: [{ type: "input_audio", input_audio: { data: "abc", format: "wav" } }] }] });
+    const declared = body();
+    stripUnsupportedModalities(declared, FORMATS.OPENAI, getCapabilitiesForModel(NODE, "gemini-helium-medium"));
+    expect(declared.messages[0].content[0].type).toBe("input_audio");
+    const undeclared = body();
+    stripUnsupportedModalities(undeclared, FORMATS.OPENAI, getCapabilitiesForModel(OTHER_NODE, "gemini-helium-medium"));
+    expect(undeclared.messages[0].content.some((block) => block.type === "input_audio")).toBe(false);
+    expect(getCapabilitiesForModel(NODE, "gemini-4-hydrogen-medium").audioInput).toBe(true);
   });
 
   it("turns on what the user ticked, by node id and by node prefix", async () => {
