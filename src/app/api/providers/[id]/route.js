@@ -6,6 +6,8 @@ import {
   deleteProviderConnection,
 } from "@/models";
 import { toProviderConnectionResponse, usesAwsCredentialForm } from "@/lib/providerConnectionResponse";
+import { normalizeServiceKinds } from "@/lib/connectionServiceKinds.js";
+import { AI_PROVIDERS } from "@/shared/constants/providers";
 
 function normalizeProxyConfig(body = {}) {
   const hasAnyProxyField =
@@ -108,6 +110,14 @@ export async function PUT(request, { params }) {
     const proxyPoolResult = await normalizeProxyPoolUpdate(body.proxyPoolId);
     if (proxyPoolResult.error) {
       return NextResponse.json({ error: proxyPoolResult.error }, { status: 400 });
+    }
+
+    if (providerSpecificData?.serviceKinds !== undefined) {
+      const scope = normalizeServiceKinds(providerSpecificData.serviceKinds, AI_PROVIDERS[existing.provider]?.serviceKinds);
+      if (scope.error) {
+        return NextResponse.json({ error: scope.error }, { status: 400 });
+      }
+      providerSpecificData.serviceKinds = scope.kinds;
     }
 
     const updateData = {};
