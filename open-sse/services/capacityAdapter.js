@@ -2,11 +2,7 @@
  * Capacity Adapter — global fallback pools of models per input-modality capability
  * (vision / pdf / audioInput / videoInput).
  *
- * The pool models are appended as extra fallback candidates behind whatever models
- * were already going to be tried (a combo's members, or a single target model).
- * combo.js's existing reorderByCapabilities then floats a capable pool model to the
- * front only when none of the original models can handle the request — so this
- * never overrides a combo that already has a member covering the capability.
+ * Only add a pool when no configured route can handle all required inputs.
  */
 import { getCapabilitiesForModel } from "../providers/capabilities.js";
 import { resolveProviderAlias } from "./model.js";
@@ -78,30 +74,54 @@ export function getActiveAdapterStrategy(requiredCapabilities, settings) {
   return "fallback";
 }
 
-function modelSatisfies(modelStr, requiredHard) {
-  const slash = modelStr.indexOf("/");
-  // Combo members keep the operator-facing alias (e.g. "kr/auto"); capability
-  // entries are keyed by provider id ("kiro"), so resolve it before lookup.
-  const provider = slash > 0 ? resolveProviderAlias(modelStr.slice(0, slash)) : "";
-  const model = slash > 0 ? modelStr.slice(slash + 1) : modelStr;
-  const caps = getCapabilitiesForModel(provider, model);
-  return requiredHard.every((c) => caps[c] === true);
+export const CAPABILITY_TIER = { FULL: 0, HARD_ONLY: 1, UNSUPPORTED: 2 };
+
+// Score each leaf separately; two partial matches cannot serve one multimodal request.
+export function createCapabilityRanker(required, comboLookup = null, ancestors = null) {
+  const hard = [...required].filter((cap) => HARD_CAPS.has(cap));
+  const soft = [...required].filter((cap) => !HARD_CAPS.has(cap));
+  const scores = new Map();
+
+  function leafTier(id) {
+    const slash = id.indexOf("/");
+    const provider = slash > 0 ? resolveProviderAlias(id.slice(0, slash)) : "";
+    const model = slash > 0 ? id.slice(slash + 1) : id;
+    const caps = getCapabilitiesForModel(provider, model);
+    if (!hard.every((cap) => caps[cap] === true)) return CAPABILITY_TIER.UNSUPPORTED;
+    return soft.every((cap) => caps[cap] === true) ? CAPABILITY_TIER.FULL : CAPABILITY_TIER.HARD_ONLY;
+  }
+
+  return (id) => {
+    if (scores.has(id)) return scores.get(id);
+    let best = CAPABILITY_TIER.UNSUPPORTED;
+    // A growing Set visits shared children once; only cache final ranks, never partial cycles.
+    const pending = new Set([id]);
+    for (const member of pending) {
+      if (typeof member !== "string" || !member || ancestors?.has(member)) continue;
+      if (!scores.has(member)) {
+        if (comboLookup && !member.includes("/") && Object.hasOwn(comboLookup, member)) {
+          const children = comboLookup[member];
+          if (Array.isArray(children)) for (const child of children) pending.add(child);
+          continue;
+        }
+        scores.set(member, leafTier(member));
+      }
+      best = Math.min(best, scores.get(member));
+      if (best === CAPABILITY_TIER.FULL) break;
+    }
+    scores.set(id, best);
+    return best;
+  };
 }
 
-// Prepend capacity-adapter models as priority candidates when NONE of the
-// original models (combo members, or the single target model) can satisfy the
-// request's required capabilities. Adapter models go FIRST (priority); the
-// original models follow as fallback. Leaves `models` untouched when the
-// original list already covers it (combo.js's reorderByCapabilities handles
-// that case via autoSwitch).
-export function augmentModelsWithCapacityAdapter(models, requiredCapabilities, settings) {
-  const hard = [...(requiredCapabilities || [])].filter((c) => HARD_CAPS.has(c));
-  if (hard.length === 0 || !Array.isArray(models) || models.length === 0) return models;
-  if (models.some((m) => modelSatisfies(m, hard))) return models;
+export function augmentModelsWithCapacityAdapter(models, requiredCapabilities, settings, rank = null) {
+  if (!Array.isArray(models) || !models.length || ![...(requiredCapabilities || [])].some((cap) => HARD_CAPS.has(cap))) return models;
+  const tierOf = rank || createCapabilityRanker(requiredCapabilities);
+  const supportsInput = (id) => tierOf(id) !== CAPABILITY_TIER.UNSUPPORTED;
+  if (models.some(supportsInput)) return models;
 
-  const pool = getCapacityAdapterModels(settings).filter((m) => !models.includes(m) && modelSatisfies(m, hard));
-  if (pool.length === 0) return models;
-  return [...pool, ...models];
+  const pool = getCapacityAdapterModels(settings).filter((m) => !models.includes(m) && supportsInput(m));
+  return pool.length ? [...pool, ...models] : models;
 }
 
 const CHARS_PER_TOKEN = 4; // rough estimate; avoids pulling in a tokenizer dependency
