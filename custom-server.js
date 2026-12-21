@@ -13,6 +13,14 @@ const origCreate = http.createServer.bind(http);
 const PEER_TOKEN = crypto.randomBytes(24).toString("hex");
 process.env.NINEROUTER_PEER_TOKEN = PEER_TOKEN;
 
+// Prevent transient stream/socket/fetch errors from crashing the server process on Node 24/26
+process.on("uncaughtException", (err) => {
+  console.error("[9Router Server] Uncaught exception (recovered):", err && err.stack ? err.stack : err);
+});
+process.on("unhandledRejection", (reason) => {
+  console.error("[9Router Server] Unhandled rejection (recovered):", reason && reason.stack ? reason.stack : reason);
+});
+
 let backgroundRefreshStarted = false;
 
 function startBackgroundTokenRefreshFromCustomServer() {
