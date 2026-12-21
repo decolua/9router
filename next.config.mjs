@@ -88,8 +88,14 @@ const nextConfig = {
     serverComponentsHmrCache: true,
     // Tree-shake heavy barrel imports to cut compile + bundle size
     optimizePackageImports: ["@xyflow/react", "@dnd-kit/core", "@dnd-kit/sortable", "material-symbols", "marked"],
+    // 1GB-capable runtime: smaller webpack arenas and fewer long-lived caches
+    // so a container with 1GB stops trading GC pressure for build comfort.
+    webpackMemoryOptimizations: true,
   },
-  webpack: (config, { isServer }) => {
+  webpack: (config, { isServer, dev }) => {
+    // Server source maps keep several MB of map data resident in production;
+    // a traceback with line numbers only matters in dev.
+    if (isServer && !dev) config.devtool = false;
     // Ignore fs/path modules in browser bundle
     if (!isServer) {
       config.resolve.fallback = {
