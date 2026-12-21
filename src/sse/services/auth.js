@@ -7,6 +7,7 @@ import { resolveProviderId, FREE_PROVIDERS } from "@/shared/constants/providers.
 import { getAntigravityQuotaCache, getAntigravityModelQuota } from "./antigravityQuota.js";
 import { recoverCodexRateLimitLocks } from "./codexQuotaRecovery.js";
 import { recoverClaudeRateLimitLocks, isClaudeUsageAvailable } from "./claudeQuotaRecovery.js";
+import { connectionServesKind } from "@/lib/connectionServiceKinds.js";
 import * as log from "../utils/logger.js";
 
 // Providers whose usage endpoint can prove an upstream rate limit was reset early.
@@ -65,6 +66,7 @@ async function selectProviderCredentials(provider, excludeConnectionIds = null, 
   const preferredConnectionId = options?.preferredConnectionId || null;
   const requestedModel = options?.requestedModel || model;
   const requiredAuthType = options?.authType;
+  const requiredServiceKind = options?.serviceKind;
   // Acquire mutex to prevent race conditions
   const currentMutex = selectionMutex;
   let resolveMutex;
@@ -105,9 +107,9 @@ async function selectProviderCredentials(provider, excludeConnectionIds = null, 
     }
 
     const activeConnections = await getProviderConnections({ provider: providerId, isActive: true });
-    const connections = requiredAuthType
-      ? activeConnections.filter((connection) => connection.authType === requiredAuthType)
-      : activeConnections;
+    const connections = activeConnections.filter((connection) =>
+      (!requiredAuthType || connection.authType === requiredAuthType)
+      && (!requiredServiceKind || connectionServesKind(connection, requiredServiceKind)));
     log.debug("AUTH", `${provider} | total connections: ${connections.length}, excludeIds: ${excludeSet.size > 0 ? [...excludeSet].join(",") : "none"}, model: ${model || "any"}`);
 
     if (connections.length === 0) {

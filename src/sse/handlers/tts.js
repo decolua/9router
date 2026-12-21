@@ -91,8 +91,8 @@ async function handleSingleModelTts(body, modelStr, responseFormat, language, st
 
   while (true) {
     const credentials = provider === "xai"
-      ? await getProviderCredentials(provider, excludeConnectionIds, model, { authType: "apikey" })
-      : await getProviderCredentials(provider, excludeConnectionIds, model);
+      ? await getProviderCredentials(provider, excludeConnectionIds, model, { authType: "apikey", serviceKind: "tts" })
+      : await getProviderCredentials(provider, excludeConnectionIds, model, { serviceKind: "tts" });
 
     if (!credentials || credentials.allRateLimited) {
       if (credentials?.allRateLimited) {

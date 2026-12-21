@@ -88,8 +88,8 @@ export async function handleStt(request) {
 
   while (true) {
     let credentials = isXai
-      ? await getProviderCredentials(provider, excludeConnectionIds, model, { authType: "apikey" })
-      : await getProviderCredentials(provider, excludeConnectionIds, model);
+      ? await getProviderCredentials(provider, excludeConnectionIds, model, { authType: "apikey", serviceKind: "stt" })
+      : await getProviderCredentials(provider, excludeConnectionIds, model, { serviceKind: "stt" });
 
     if (!credentials || credentials.allRateLimited) {
       if (credentials?.allRateLimited) {

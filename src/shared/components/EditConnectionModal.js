@@ -10,6 +10,7 @@ import { isOpenAICompatibleProvider, isAnthropicCompatibleProvider, AI_PROVIDERS
 import Select from "@/shared/components/Select";
 import AzureDeploymentPoolFields from "@/shared/components/AzureDeploymentPoolFields";
 import { getAzureDeploymentPool, parseAzureDeploymentNames } from "open-sse/providers/azureDeployment.js";
+import { toggleServiceKind } from "@/lib/connectionServiceKinds.js";
 
 export default function EditConnectionModal({ isOpen, connection, proxyPools, onSave, onClose, onReconnect }) {
   const [formData, setFormData] = useState({
@@ -30,6 +31,7 @@ export default function EditConnectionModal({ isOpen, connection, proxyPools, on
   const [awsData, setAwsData] = useState({ profile: "", region: "", accessKeyId: "", sessionToken: "" });
   const [clearAwsSessionToken, setClearAwsSessionToken] = useState(false);
   const [region, setRegion] = useState("");
+  const [serviceKinds, setServiceKinds] = useState([]);
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState(null);
   const [validating, setValidating] = useState(false);
@@ -43,6 +45,7 @@ export default function EditConnectionModal({ isOpen, connection, proxyPools, on
         priority: connection.priority || 1,
         apiKey: "",
       });
+      setServiceKinds(connection.providerSpecificData?.serviceKinds || []);
       // Load Azure-specific data if present
       if (connection.provider === "azure" && connection.providerSpecificData) {
         setAzureData({
@@ -86,6 +89,7 @@ export default function EditConnectionModal({ isOpen, connection, proxyPools, on
     ? (isOpenAICompatibleProvider(connection.provider) || isAnthropicCompatibleProvider(connection.provider))
     : false;
   const providerRegions = connection ? (AI_PROVIDERS?.[connection.provider]?.regions || null) : null;
+  const providerKinds = AI_PROVIDERS?.[connection?.provider]?.serviceKinds || [];
 
   // Build providerSpecificData for region-aware providers
   const buildRegionSpecificData = () => {
@@ -209,6 +213,9 @@ export default function EditConnectionModal({ isOpen, connection, proxyPools, on
       if (providerRegions && region) {
         updates.providerSpecificData = buildRegionSpecificData();
       }
+      if (providerKinds.length > 1) {
+        updates.providerSpecificData = { ...(updates.providerSpecificData || {}), serviceKinds };
+      }
       
       await onSave(updates);
     } finally {
@@ -264,6 +271,28 @@ export default function EditConnectionModal({ isOpen, connection, proxyPools, on
               </Badge>
             )}
           </>
+        )}
+
+        {providerKinds.length > 1 && (
+          <div className="flex flex-col gap-2">
+            <span className="text-sm font-medium">Services this key can use</span>
+            <div className="flex flex-wrap gap-3">
+              {providerKinds.map((kind) => (
+                <label key={kind} className="flex items-center gap-1.5 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={serviceKinds.length === 0 || serviceKinds.includes(kind)}
+                    onChange={() => setServiceKinds(toggleServiceKind(serviceKinds, kind, providerKinds))}
+                  />
+                  {kind}
+                </label>
+              ))}
+            </div>
+            <p className="text-xs text-text-muted">
+              Untick services this key cannot use (for example a search-only key): their models are not listed
+              and requests for them skip this key.
+            </p>
+          </div>
         )}
 
         {isAzure && (
