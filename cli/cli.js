@@ -710,10 +710,15 @@ function startServer(updatePromise) {
       killTunnelByPidFile();
       // Kill server process directly
       if (server.pid) {
-        process.kill(server.pid, "SIGKILL");
+        if (process.platform === "win32") {
+          try { execSync(`taskkill /PID ${server.pid} /T /F`, { stdio: "ignore", windowsHide: true }); } catch (e) { }
+        }
+        try { process.kill(server.pid, "SIGKILL"); } catch (e) { }
       }
-      // Also try to kill process group
-      process.kill(-server.pid, "SIGKILL");
+      // Also try to kill process group (POSIX only)
+      if (process.platform !== "win32" && server.pid) {
+        try { process.kill(-server.pid, "SIGKILL"); } catch (e) { }
+      }
     } catch (e) { }
   }
 
@@ -765,6 +770,9 @@ function startServer(updatePromise) {
       if (typeof callbacks.onError === "function") callbacks.onError(err);
     }
   };
+
+  // Attach crash/restart handlers before trayMode early return so tray mode also auto-restarts on crash
+  attachServerEvents();
 
   // Tray-only mode: no TUI, just tray icon
   if (trayMode) {
@@ -860,6 +868,10 @@ function startServer(updatePromise) {
           // Windows/Linux: spawn detached bgProcess (systray works fine in child)
           console.log(`\n⏳ Starting background process... (tray icon will appear in ~3s)`);
 
+          // cleanup() kills current server first so bgProcess can claim the port without race condition
+          isShuttingDown = true;
+          cleanup();
+
           const bgProcess = spawn(process.execPath, [__filename, "--tray", "--skip-update", "-p", port.toString()], {
             detached: true,
             stdio: "ignore",
@@ -872,8 +884,6 @@ function startServer(updatePromise) {
           console.log(`   Server: http://${displayHost}:${port}`);
           console.log(`\n💡 You can close this terminal. Right-click tray icon to quit.\n`);
 
-          // cleanup() kills server so bgProcess can claim the port fresh
-          cleanup();
           process.exit(0);
         } else if (choice === "exit") {
           isShuttingDown = true;
@@ -940,6 +950,4 @@ function startServer(updatePromise) {
       attachServerEvents();
     }, delay);
   }
-
-  attachServerEvents();
 }
