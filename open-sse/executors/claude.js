@@ -1,6 +1,6 @@
 import { DefaultExecutor } from "./default.js";
 import { HTTP_STATUS } from "../config/runtimeConfig.js";
-import { storeClaudeThinking, rememberClaudeSignatures, buildThinkingRecoveryBody } from "../services/claudeThinkingStore.js";
+import { storeClaudeThinking, buildThinkingRecoveryBody } from "../services/claudeThinkingStore.js";
 
 // Claude Code replays its own signed thinking; it only needs its signatures remembered, not stored.
 const NATIVE_CLIENT_TOOL = "claude";
@@ -17,16 +17,17 @@ export class ClaudeExecutor extends DefaultExecutor {
   }
 
   async execute(args) {
+    const binding = args.claudeBinding;
     let result = await super.execute(args);
+    if (!binding?.sessionKey || !binding.connectionId) return result;
     const recoveryBody = result.response?.status === HTTP_STATUS.BAD_REQUEST
-      ? await buildThinkingRecoveryBody(result.response, args.body)
+      ? await buildThinkingRecoveryBody(result.response, args.body, binding)
       : null;
     if (recoveryBody) {
       args.log?.warn?.("THINKING", `claude/${args.model} rejected restored thinking, resending without it`);
       result = await super.execute({ ...args, body: recoveryBody });
     }
     if (!result.response?.ok) return result;
-    const binding = { provider: this.provider, model: args.model, connectionId: args.credentials?.connectionId };
     return { ...result, response: captureSignedThinking(result.response, binding, args.clientTool !== NATIVE_CLIENT_TOOL) };
   }
 }
@@ -39,11 +40,9 @@ function captureSignedThinking(response, binding, storeBlocks) {
   collect(captureBranch, isStream)
     .then((message) => {
       if (!message) return;
-      const captured = { content: message.content, ...binding, model: message.model || binding.model };
-      rememberClaudeSignatures(captured);
-      if (storeBlocks) storeClaudeThinking(captured);
+      storeClaudeThinking({ ...binding, content: message.content }, storeBlocks);
     })
-    .catch(() => { /* capture is best-effort; the client response is unaffected */ });
+    .catch(() => console.warn("[THINKING] Skipped unreadable Claude response"));
   return new Response(clientBranch, { status: response.status, statusText: response.statusText, headers: response.headers });
 }
 
@@ -55,12 +54,13 @@ async function collect(stream, isStream) {
 // Rebuild the assistant content (thinking + tool_use only) from Anthropic SSE events.
 function assembleFromSse(text) {
   const blocks = [];
-  let model = null;
+  let complete = false;
   for (const line of text.split("\n")) {
     if (!line.startsWith("data:")) continue;
     let ev;
     try { ev = JSON.parse(line.slice(5)); } catch { continue; }
-    if (ev.type === "message_start") model = ev.message?.model || null;
+    if (ev.type === "error") return null;
+    if (ev.type === "message_stop") complete = true;
     else if (ev.type === "content_block_start") blocks[ev.index] = { ...ev.content_block };
     else if (ev.type === "content_block_delta" && blocks[ev.index]) {
       const block = blocks[ev.index];
@@ -68,5 +68,5 @@ function assembleFromSse(text) {
       else if (ev.delta?.type === "signature_delta") block.signature = (block.signature || "") + ev.delta.signature;
     }
   }
-  return { model, content: blocks.filter(Boolean) };
+  return complete ? { content: blocks.filter(Boolean) } : null;
 }

@@ -35,6 +35,7 @@ import { stripUnsupportedModalities } from "../translator/concerns/modality.js";
 import { prefetchRemoteImages } from "../translator/concerns/prefetch.js";
 import { defaultClaudeToolType, shouldDefaultClaudeToolType } from "../translator/concerns/toolCall.js";
 import { resolveSessionId } from "../utils/sessionManager.js";
+import { captureReasoning, isolateThinkingBlocks, prepareReasoningInput, reasoningScope } from "../services/codexThinkingStore.js";
 
 /**
  * Core chat handler - shared between SSE and Worker
@@ -54,16 +55,21 @@ import { resolveSessionId } from "../utils/sessionManager.js";
  */
 export function stripContinuityFields(body) {
   if (!body || !Array.isArray(body.messages)) return body;
-  for (const msg of body.messages) {
-    if (msg && typeof msg === "object") {
-      delete msg.encrypted_content;
-      delete msg.reasoning_encrypted_content;
+  body.messages = body.messages.map(msg => {
+    if (!msg || (msg.encrypted_content === undefined && msg.reasoning_encrypted_content === undefined && msg.reasoning?.encrypted_content === undefined)) return msg;
+    const clean = { ...msg };
+    delete clean.encrypted_content;
+    delete clean.reasoning_encrypted_content;
+    if (msg.reasoning?.encrypted_content !== undefined) {
+      clean.reasoning = { ...msg.reasoning };
+      delete clean.reasoning.encrypted_content;
     }
-  }
+    return clean;
+  });
   return body;
 }
 
-export async function handleChatCore({ body, modelInfo, credentials, log, onCredentialsRefreshed, onRequestSuccess, onDisconnect, clientRawRequest, connectionId, userAgent, apiKey, ccFilterNaming, rtkEnabled, headroomEnabled, headroomUrl, headroomCompressUserMessages, headroomTimeoutMs, cavemanEnabled, cavemanLevel, ponytailEnabled, ponytailLevel, customPromptEnabled, customPrompt, customPromptPairs, reaAllowEnabled, pxpipeEnabled, pxpipeMinChars, pxpipeTimeoutMs, pxpipeTransform, onPxpipeEvent, sourceFormatOverride, providerThinking, providerOverrides }) {
+export async function handleChatCore({ body, modelInfo, credentials, accountChanged = false, log, onCredentialsRefreshed, onRequestSuccess, onDisconnect, clientRawRequest, connectionId, userAgent, apiKey, ccFilterNaming, rtkEnabled, headroomEnabled, headroomUrl, headroomCompressUserMessages, headroomTimeoutMs, cavemanEnabled, cavemanLevel, ponytailEnabled, ponytailLevel, customPromptEnabled, customPrompt, customPromptPairs, reaAllowEnabled, pxpipeEnabled, pxpipeMinChars, pxpipeTimeoutMs, pxpipeTransform, onPxpipeEvent, sourceFormatOverride, providerThinking, providerOverrides }) {
   const { provider, model } = modelInfo;
   const requestStartTime = Date.now();
   // Stable per-session color so all lines of one CLI conversation share a tag
@@ -77,6 +83,7 @@ export async function handleChatCore({ body, modelInfo, credentials, log, onCred
   const reqTag = log?.tagForSession ? log.tagForSession(sessionSeed) : (log?.nextTag ? log.nextTag() : "");
 
   const sourceFormat = sourceFormatOverride || detectFormat(body);
+  body = isolateThinkingBlocks(body, provider === FORMATS.CODEX);
 
   // Check for bypass patterns (warmup, skip, cc naming)
   const bypassResponse = handleBypassRequest(body, model, userAgent, ccFilterNaming);
@@ -195,6 +202,13 @@ export async function handleChatCore({ body, modelInfo, credentials, log, onCred
     } catch (e) { log?.warn?.("MODALITY", `image prefetch failed: ${e.message}`); }
   }
 
+  const reasoning = provider === FORMATS.CODEX || provider === FORMATS.CLAUDE || targetFormat === FORMATS.OPENAI_RESPONSES || sourceFormat === FORMATS.OPENAI_RESPONSES || Array.isArray(body.input)
+    ? reasoningScope({ provider, model: stripThinkingSuffix(upstreamModel), connectionId, credentials,
+      headers: clientRawRequest?.headers, body, apiKey, sourceFormat, accountChanged })
+    : null;
+  const claudeBinding = provider === FORMATS.CLAUDE && reasoning?.sessionKey
+    ? { provider, model: stripThinkingSuffix(upstreamModel), connectionId: connectionId || credentials?.connectionId, sessionKey: reasoning.sessionKey }
+    : null;
   let translatedBody;
   let toolNameMap;
   let customToolNames;
@@ -214,10 +228,10 @@ export async function handleChatCore({ body, modelInfo, credentials, log, onCred
       }
     }
     // Normalize newer Cowork/CC beta shapes (adaptive thinking, mid-conversation system) the API rejects
-    if (clientTool === "claude") normalizeClaudePassthrough(translatedBody, translatedBody.model, provider);
+    if (clientTool === "claude") normalizeClaudePassthrough(translatedBody, translatedBody.model, provider, claudeBinding);
   } else {
     try {
-      translatedBody = translateRequest(sourceFormat, targetFormat, upstreamModel, body, stream, credentials, provider, reqLogger, stripList, connectionId, clientTool);
+      translatedBody = translateRequest(sourceFormat, targetFormat, upstreamModel, body, stream, credentials, provider, reqLogger, stripList, connectionId, clientTool, claudeBinding);
     } catch (error) {
       if (error instanceof AntigravityInlineDataError) return createErrorResult(HTTP_STATUS.BAD_REQUEST, error.message);
       throw error;
@@ -230,7 +244,10 @@ export async function handleChatCore({ body, modelInfo, credentials, log, onCred
     customToolNames = translatedBody._customToolNames;
     delete translatedBody._customToolNames;
     translatedBody.model = stripThinkingSuffix(upstreamModel);
-    stripContinuityFields(translatedBody);
+  }
+  stripContinuityFields(translatedBody);
+  if (reasoning && !reasoning.codex && Array.isArray(translatedBody.input)) {
+    translatedBody = { ...translatedBody, input: prepareReasoningInput(translatedBody.input, reasoning) };
   }
 
   // Tool normalization: MCP-equivalent built-in dedup (Claude clients) + same-name
@@ -419,6 +436,8 @@ export async function handleChatCore({ body, modelInfo, credentials, log, onCred
       clientRequestedStreaming,
       credentials,
       providerSessionId: sessionSeed,
+      ...(reasoning?.codex && { reasoningScope: reasoning }),
+      ...(claudeBinding && { claudeBinding }),
       clientTool,
       signal: streamController.signal,
       log,
@@ -489,6 +508,8 @@ export async function handleChatCore({ body, modelInfo, credentials, log, onCred
             clientRequestedStreaming,
             credentials,
             providerSessionId: sessionSeed,
+            ...(reasoning?.codex && { reasoningScope: reasoning }),
+            ...(claudeBinding && { claudeBinding }),
             clientTool,
             signal: streamController.signal,
             log,
@@ -534,6 +555,10 @@ export async function handleChatCore({ body, modelInfo, credentials, log, onCred
     return createErrorResult(statusCode, errMsg, resetsAtMs, upstreamResponseHeaders(providerResponse.headers));
   }
 
+  // Native Responses clients may send a different provider's encrypted history back to Codex.
+  if (reasoning && !reasoning.codex && providerResponseFormat === FORMATS.OPENAI_RESPONSES && sourceFormat === FORMATS.OPENAI_RESPONSES) {
+    providerResponse = captureReasoning(providerResponse, reasoning);
+  }
   const sharedCtx = { provider, model, body, stream, translatedBody, finalBody, requestStartTime, connectionId, apiKey, clientRawRequest, onRequestSuccess, pxpipe: pxpipeSummary, reqTag, log };
   const appendLog = (extra) => appendRequestLog({ model, provider, connectionId, ...extra }).catch(() => { });
   pending?.touch();

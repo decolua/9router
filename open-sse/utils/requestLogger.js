@@ -1,3 +1,39 @@
+import { FORMATS } from "../translator/formats.js";
+
+export function redactReasoning(key, value) {
+  if (key === "encrypted_content" || key === "reasoning_encrypted_content" || key === "signature" || key === "thoughtSignature") return "[redacted]";
+  return value;
+}
+
+// Raw network chunks can split even the field name. Only log complete, parseable SSE lines.
+function createReasoningLogFilter() {
+  const maxLineChars = 1024 * 1024;
+  let pending = "";
+  let skipping = false;
+  return chunk => {
+    const lines = (pending + chunk).split("\n");
+    pending = lines.pop();
+    let result = "";
+    for (const line of lines) {
+      if (!skipping && line.length <= maxLineChars) {
+        const text = line.trim();
+        if (!text || text.startsWith("event:") || text === "data: [DONE]") result += line + "\n";
+        else if (text.startsWith("data:")) {
+          try {
+            result += "data: " + JSON.stringify(JSON.parse(text.slice(5)), redactReasoning) + "\n";
+          } catch {
+            result += "data: [omitted]\n";
+          }
+        }
+      }
+      skipping = false;
+    }
+    if (pending.length > maxLineChars) skipping = true;
+    if (skipping) pending = "";
+    return result;
+  };
+}
+
 // Check if running in Node.js environment (has fs module)
 const isNode = typeof process !== "undefined" && process.versions?.node && typeof window === "undefined";
 
@@ -63,7 +99,7 @@ function writeJsonFile(sessionPath, filename, data) {
   
   try {
     const filePath = path.join(sessionPath, filename);
-    fs.writeFileSync(filePath, JSON.stringify(data, null, 2));
+    fs.writeFileSync(filePath, JSON.stringify(data, redactReasoning, 2));
   } catch (err) {
     console.log(`[LOG] Failed to write ${filename}:`, err.message);
   }
@@ -122,6 +158,8 @@ export async function createRequestLogger(sourceFormat, targetFormat, model) {
   
   // Wait for session to be created before returning logger
   const sessionPath = await createLogSession(sourceFormat, targetFormat, model);
+  const providerFilter = targetFormat === FORMATS.OPENAI_RESPONSES ? createReasoningLogFilter() : null;
+  const clientFilter = sourceFormat === FORMATS.OPENAI_RESPONSES ? createReasoningLogFilter() : null;
   
   return {
     get sessionPath() { return sessionPath; },
@@ -180,7 +218,8 @@ export async function createRequestLogger(sourceFormat, targetFormat, model) {
       if (!fs || !sessionPath) return;
       try {
         const filePath = path.join(sessionPath, "5_res_provider.txt");
-        fs.appendFileSync(filePath, chunk);
+        const safeChunk = providerFilter ? providerFilter(chunk) : chunk;
+        if (safeChunk) fs.appendFileSync(filePath, safeChunk);
       } catch (err) {
         // Ignore append errors
       }
@@ -210,7 +249,8 @@ export async function createRequestLogger(sourceFormat, targetFormat, model) {
       if (!fs || !sessionPath) return;
       try {
         const filePath = path.join(sessionPath, "7_res_client.txt");
-        fs.appendFileSync(filePath, chunk);
+        const safeChunk = clientFilter ? clientFilter(chunk) : chunk;
+        if (safeChunk) fs.appendFileSync(filePath, safeChunk);
       } catch (err) {
         // Ignore append errors
       }
@@ -253,7 +293,7 @@ export function logError(provider, { error, url, model, requestBody }) {
       requestBody
     };
     
-    fs.appendFileSync(logPath, JSON.stringify(logEntry) + "\n");
+    fs.appendFileSync(logPath, JSON.stringify(logEntry, redactReasoning) + "\n");
   } catch (err) {
     console.log("[LOG] Failed to write error log:", err.message);
   }
