@@ -3,7 +3,6 @@
 import { useState, useMemo } from "react";
 import PropTypes from "prop-types";
 import Card from "@/shared/components/Card";
-import ModelTierBadge from "@/shared/components/ModelTierBadge";
 
 const COLORS = ["#386a20", "#14b8a6", "#9ba3b1", "#ef4444", "#3f7f26"];
 
@@ -89,7 +88,6 @@ export default function TopModelsChart({ byModel }) {
                     <span className="font-mono text-xs text-text-main truncate" title={item.id}>
                       {item.name}
                     </span>
-                    <ModelTierBadge model={item.id} />
                   </div>
                   <span className="font-mono text-xs text-text-muted shrink-0 whitespace-nowrap">
                     <strong className="text-text-main font-semibold">{fmt(item[viewMode])}</strong> {unit}

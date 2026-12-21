@@ -1,3 +1,24 @@
+# 2026-12-21 · 9 changes
+
+## Features
+
+- Add on-demand CLI installs: the dashboard downloads heavy provider binaries on first use — `cli/cli.js` spawn flag dropped from the Docker image, `src/lib/cliTools/installCli.js` runs single-flight npm/binary installs, and `src/app/api/cli-tools/[toolId]/install/route.js` exposes `GET/POST/DELETE` per tool.
+- Move the Meta AI sidecar out of the image: `.github/workflows/wametaai-sidecar.yml` publishes a linux/amd64 build to the `wametaai/latest` release, `src/app/api/wameta/sidecar-install/route.js` downloads it to `<dataDir>/bin/wametaai`, and the pairing modal (`src/shared/components/OAuthModal.js`) carries a download button with status polling.
+- Provider cards (`src/app/(dashboard)/dashboard/providers/page.js`) gain an icon-only download/remove button with a confirm card for every provider that needs an on-disk artifact (OpenCode CLI, Meta AI sidecar), graying the card until its binary exists.
+- Make the model catalog sync manual: `src/instrumentation.js` no longer auto-starts it, and the model page (`src/app/(dashboard)/dashboard/model-editor/page.js`) has a "Sync catalog" button posting to the existing `/api/models/catalog-sync` route.
+- Refresh the whole dashboard look: cocoa/aurora canvas restored from the mocha theme, Hey Comic type, transparent line-ruled surfaces, blurred overlay backdrops, rebuilt sidebar, notifications panel and changelog ledger, and the landing page is removed in favor of a redirect to the login.
+
+## Fixes
+
+- Stop the small-host OOM crashes: `custom-server.js` caps the V8 heap at 75% of the cgroup memory limit via a supervisor re-exec, `src/lib/db/repos/usageRepo.js` trims `usageHistory` past 100k rows, and `src/app/api/usage/history/route.js` serves windowed reads instead of loading the whole table (measured spike was 82MB -> 556MB RSS on 300k rows).
+- Fix the cramped guide strip: `src/shared/components/PageTips.js` stacks title and description inside each tip card again.
+- Unify the palette on the dark canvas: sweep dark ink leftovers (`#A53F0C`, `#2b2720` borders, cream-on-cream fields) so every menu reads light-on-dark.
+
+## Chores
+
+- Delete the dead provider logo shelves `public/providers/v7..v9` (841 files, ~15MB), drop 15 unused dependencies (`cheerio`, `gsap`, `i18next`-era leftovers incl. `@prisma/client`, `monaco-editor`), untrack `.cache/models-dev.json` and `server.log`.
+- Remove the FREE tier badge component `src/shared/components/ModelTierBadge.js` and its seven usages; the `/v1/models` free-model logic is untouched.
+
 # 2026-12-18 · 3 changes
 
 ## Features

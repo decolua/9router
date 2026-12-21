@@ -8,7 +8,7 @@ import Image from "next/image";
 import { getProviderIconSrc, markProviderIconMissing } from "@/shared/utils/providerIcon";
 import { getCustomLogo } from "@/shared/utils/providerLogo";
 import { buildStudioTargetIndex } from "@/shared/utils/studioModelVisibility";
-import { Card, Button, Badge, Input, Modal, CardSkeleton, OAuthModal, KiroOAuthWrapper, CursorAuthModal, ZedAuthModal, XiaomiMimoAuthModal, IFlowCookieModal, GitLabAuthModal, Toggle, Select, EditConnectionModal, NoAuthProxyCard, ConfirmModal, ModelTierBadge } from "@/shared/components";
+import { Card, Button, Badge, Input, Modal, CardSkeleton, OAuthModal, KiroOAuthWrapper, CursorAuthModal, ZedAuthModal, XiaomiMimoAuthModal, IFlowCookieModal, GitLabAuthModal, Toggle, Select, EditConnectionModal, NoAuthProxyCard, ConfirmModal } from "@/shared/components";
 import { OAUTH_PROVIDERS, DEVICE_PROVIDERS, APIKEY_PROVIDERS, FREE_PROVIDERS, WEB_COOKIE_PROVIDERS, getProviderAlias, resolveProviderId, isOpenAICompatibleProvider, isAnthropicCompatibleProvider, AI_PROVIDERS } from "@/shared/constants/providers";
 import { getModelsByProviderId, getModelKind } from "@/shared/constants/models";
 import { getThinkingLevels } from "open-sse/providers/thinkingLevels.js";
@@ -1559,7 +1559,6 @@ export default function ProviderDetailPage() {
                       >
                         <span className="material-symbols-outlined text-[13px] leading-none">add_circle</span>
                         <span>{m.id.split("/").pop()}</span>
-                        <ModelTierBadge model={m.id} providerId={providerStorageAlias} isFree={m.isFree} />
                       </button>
                     ))}
                   </div>
@@ -1586,7 +1585,6 @@ export default function ProviderDetailPage() {
                       >
                         <span className="material-symbols-outlined text-[13px] leading-none">add_circle</span>
                         <span>{m.id.split("/").pop()}</span>
-                        <ModelTierBadge model={m.id} providerId={providerStorageAlias} isFree={m.isFree} />
                       </button>
                     ))}
                   </div>

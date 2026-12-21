@@ -4,6 +4,62 @@ const fs = require("fs");
 const crypto = require("crypto");
 const { pathToFileURL } = require("url");
 
+// Keep V8's old-space heap inside the container's memory limit so GC runs
+// before the cgroup OOM killer does. Without a cap, Node sizes its default
+// heap from the HOST's total memory (not the cgroup limit), so on a 1 GB
+// Railway container GC stays lazy, RSS climbs past the limit, and the
+// process is killed "randomly" — the classic small-host OOM. 75% of the
+// cgroup limit leaves room for buffers, native memory and the code heap.
+//
+// The cap must be a real CLI flag: setting --max-old-space-size after V8
+// boots (v8.setFlagsFromString) does NOT re-arm the heap limit, so this
+// re-execs itself with the flag when needed and stays as a supervisor
+// forwarding exit codes and signals. HEAP_CAP_MB overrides the detected
+// value, DISABLE_HEAP_CAP=1 opts out, and an explicit --max-old-space-size
+// in NODE_OPTIONS or execArgv always wins.
+const { spawn } = require("child_process");
+(function capHeapToContainer() {
+  const alreadyCapped =
+    (process.env.NODE_OPTIONS || "").includes("max-old-space-size") ||
+    process.execArgv.some((a) => String(a).includes("max-old-space-size"));
+  if (alreadyCapped || process.env.DISABLE_HEAP_CAP === "1") return;
+  try {
+    let capMb = parseInt(process.env.HEAP_CAP_MB, 10);
+    if (!Number.isFinite(capMb)) {
+      let limit = null;
+      try {
+        const s = fs.readFileSync("/sys/fs/cgroup/memory.max", "utf8").trim();
+        if (s && s !== "max") limit = parseInt(s, 10);
+      } catch {}
+      if (!limit) {
+        try {
+          const s = fs.readFileSync("/sys/fs/cgroup/memory/memory.limit_in_bytes", "utf8").trim();
+          const n = parseInt(s, 10);
+          if (n > 0 && n < 9007199254740991) limit = n;
+        } catch {}
+      }
+      if (!limit || limit >= 8 * 1024 * 1024 * 1024) return; // generous host: keep V8 defaults
+      capMb = Math.max(96, Math.floor((limit * 0.75) / (1024 * 1024)));
+    }
+    console.log(`[heap] capping old-space heap to ${capMb}MB (container-aware)`);
+    const child = spawn(
+      process.execPath,
+      [`--max-old-space-size=${capMb}`, __filename, ...process.argv.slice(2)],
+      { stdio: "inherit" }
+    );
+    child.on("exit", (code, signal) => process.exit(code ?? (signal ? 1 : 0)));
+    for (const sig of ["SIGTERM", "SIGINT"]) {
+      process.on(sig, () => child.kill(sig));
+    }
+    // Park the supervisor: the capped child below is the actual server, so
+    // this process must not fall through to start its own.
+    global.__SUPERVISED__ = true;
+    return;
+  } catch {
+    // best effort: fall through and run uncapped rather than not start at all
+  }
+})();
+
 const origCreate = http.createServer.bind(http);
 
 /**
@@ -517,7 +573,7 @@ http.createServer = (...args) => {
   return server;
 };
 
-if (require.main === module) {
+if (require.main === module && !global.__SUPERVISED__) {
   const standalone = path.join(__dirname, "server.js");
   if (fs.existsSync(standalone)) {
     require(standalone);

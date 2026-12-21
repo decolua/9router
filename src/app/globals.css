@@ -1,3 +1,19 @@
+/* Custom display fonts (dafont, personal-use editions) */
+@font-face {
+  font-family: "Bouncy";
+  src: url("/fonts/Bouncy.otf") format("opentype");
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Hey Comic";
+  src: url("/fonts/HeyComic.ttf") format("truetype");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* source() sets scan base to src/ for both webpack + Turbopack; auto-detection still skips binaries + gitignore */
 @import "tailwindcss" source("../../");
 /* Chrome design tokens. Unlayered here on purpose: unlayered rules outrank
@@ -73,8 +89,8 @@ html:not(.fonts-loading) .material-symbols-outlined { opacity: 1; transition: op
   --color-primary-hover: var(--color-brand-600);
 
   /* Surfaces & backgrounds (light) */
-  --color-bg: #FDFAF6;
-  --color-bg-alt: #F7F3EE;
+  --color-bg: #6D3914;
+  --color-bg-alt: #5e3011;
   --color-surface: #ffffff;
   --color-surface-2: #f4f4f5;
   --color-surface-3: #e7e7e9;
@@ -82,13 +98,13 @@ html:not(.fonts-loading) .material-symbols-outlined { opacity: 1; transition: op
   --color-sidebar: rgba(244, 241, 236, 0.85);
 
   /* Borders */
-  --color-border: #e5e7eb;
-  --color-border-subtle: #f1f1f3;
+  --color-border: rgba(255,246,233,0.35);
+  --color-border-subtle: rgba(255,246,233,0.18);
 
   /* Text */
   --color-text: #0a0a0a;
-  --color-text-main: #0a0a0a;
-  --color-text-muted: #6B7280;
+  --color-text-main: #FFF6E9;
+  --color-text-muted: #E8C9A8;
   --color-text-subtle: #9CA3AF;
 
   /* Status */
@@ -157,8 +173,8 @@ html:not(.fonts-loading) .material-symbols-outlined { opacity: 1; transition: op
   --color-primary-hover: #8b93a1;
 
   /* Surfaces (dark - Claude-like neutral warm) */
-  --color-bg: #1a1a1a;
-  --color-bg-alt: #1F1F1E;
+  --color-bg: #4a2a0f;
+  --color-bg-alt: #42240d;
   --color-surface: #262626;
   --color-surface-2: #303030;
   --color-surface-3: #3a3a3a;
@@ -289,7 +305,8 @@ select {
   --shadow-focus: var(--shadow-focus);
 
   /* Font - Inter primary, Apple system fallback */
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', system-ui, sans-serif;
+  --font-sans: 'Hey Comic', 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-display: 'Hey Comic', 'Inter', sans-serif;
 }
 
 /* Base */
@@ -908,4 +925,28 @@ button:has(> .material-symbols-outlined:only-child):not([class*="px-"]):not([cla
 img[src*="/providers/"] {
   border-radius: 22%;
   object-fit: contain;
+}
+/* ===== Redesign: type scale ===== */
+h1, h2, .text-display {
+  font-family: var(--font-display);
+  letter-spacing: 0.01em;
+}
+
+/* ===== Redesign: cards tanpa background ===== */
+.bg-surface {
+  background-color: transparent !important;
+}
+.card, .neo-panel {
+  background-color: transparent !important;
+}
+.provider-directory-card {
+  background-color: transparent !important;
+}
+
+/* ===== cocoa: no card shadows, elevation flat ===== */
+:root, html.materialyou {
+  --elev-1: none;
+  --elev-2: none;
+  --elev-3: none;
+  --elev-4: none;
 }

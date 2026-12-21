@@ -116,3 +116,5 @@ preview-*.png
 .preview-password
 .gh-token
 .askpass.sh
+server.log
+.cache/

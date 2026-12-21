@@ -5,7 +5,6 @@ import PropTypes from "prop-types";
 import Modal from "./Modal";
 import ProviderIcon from "./ProviderIcon";
 import CapacityBadges from "./CapacityBadges";
-import ModelTierBadge from "./ModelTierBadge";
 import { Spinner } from "./Loading";
 import { useModelCaps } from "@/shared/hooks/useModelCaps";
 import { getModelsByProviderId, getModelKind } from "@/shared/constants/models";
@@ -1182,7 +1181,6 @@ export default function ModelSelectModal({
                   >
                     <span className="min-w-0 flex-1 break-all">{studio.displayName || studio.callName}</span>
                     <span className="border border-[var(--md-outline-variant)] px-1.5 py-0.5 text-[9px] font-bold">custom</span>
-                    <ModelTierBadge model={studio.callName} />
                     <ContextTag caps={getCaps(studio.callName)} />
                     <CapacityBadges caps={getCaps(studio.callName)} />
                   </ModelChoiceRow>
@@ -1248,14 +1246,12 @@ export default function ModelSelectModal({
                       ) : model.isCustom ? (
                         <>
                           {model.name}
-                          <ModelTierBadge model={model.id || model.value} providerId={providerId} isFree={model.isFree} />
                           <ContextTag caps={getCaps(model.value)} />
                           <CapacityBadges caps={getCaps(model.value)} />
                         </>
                       ) : (
                         <>
                           {model.name}
-                          <ModelTierBadge model={model.id || model.value} providerId={providerId} isFree={model.isFree} />
                           <ContextTag caps={getCaps(model.value)} />
                           <CapacityBadges caps={getCaps(model.value)} />
                         </>

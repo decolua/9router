@@ -304,15 +304,16 @@ html.materialyou .pt-toggle {
   border: 0; border-radius: 7px; background: transparent; color: var(--color-text-muted); cursor: pointer;
 }
 html.materialyou .pt-toggle:hover { background: var(--color-surface-2); color: var(--color-text-main); }
-html.materialyou .pt-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+html.materialyou .pt-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 12px; }
 @media (max-width: 760px) { html.materialyou .pt-grid { grid-template-columns: 1fr; } }
 html.materialyou .pt-card {
-  display: flex; gap: 8px; padding: 10px 12px; border-radius: 10px;
-  background: var(--color-surface-2); border: 1px solid var(--color-border-subtle);
+  display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 10px;
+  background: transparent; border: 1.5px dashed var(--color-border-subtle);
 }
+html.materialyou .pt-card > .material-symbols-outlined { margin-top: 1px; }
 html.materialyou .pt-card > .material-symbols-outlined { font-size: 16px; color: var(--color-brand-400); }
-html.materialyou .pt-title { margin: 0; font-size: 11.5px; font-weight: 700; color: var(--color-text-main); }
-html.materialyou .pt-text { margin: 2px 0 0; font-size: 11px; line-height: 1.45; color: var(--color-text-muted); }
+html.materialyou .pt-title { margin: 0; font-size: 13px; font-weight: 500; color: var(--color-text-main); }
+html.materialyou .pt-text { margin: 3px 0 0; font-size: 12px; line-height: 1.5; color: var(--color-text-muted); }
 
 /* ---------- model picker: richer layout ---------- */
 html.materialyou .picker-v3 {

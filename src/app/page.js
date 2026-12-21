@@ -1,5 +1,6 @@
-import LandingPage from "./landing/page";
+import { redirect } from "next/navigation";
 
-export default function HomePage() {
-  return <LandingPage />;
+/** The landing page is gone: the root sends visitors straight to the login. */
+export default function Home() {
+  redirect("/login");
 }

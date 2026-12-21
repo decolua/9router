@@ -8,9 +8,9 @@ export async function register() {
     const { installCatalogSource } = await import("open-sse/providers/catalogOverride.js");
     await installCatalogSource();
 
-    const { startModelCatalogSync } = await import("@/lib/modelCatalog/sync.js");
-    startModelCatalogSync();
-
+    // Model catalog sync is manual now: the dashboard's model page has a
+    // "Sync catalog" button that POSTs /api/models/catalog-sync. Auto-sync
+    // forced a full-file reparse every 24h for data most servers never ask.
     const { startAutoPrune } = await import("@/lib/autoPrune.js");
     startAutoPrune();
   }

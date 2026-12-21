@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import PropTypes from "prop-types";
-import { Button, ModelTierBadge } from "@/shared/components";
+import { Button } from "@/shared/components";
 import { getProviderCustomModelRows } from "@/shared/utils/providerCustomModels";
 
 function PassthroughModelRow({ modelId, fullModel, copied, onCopy, onDeleteAlias, onTest, testStatus, isTesting }) {
@@ -30,7 +30,6 @@ function PassthroughModelRow({ modelId, fullModel, copied, onCopy, onDeleteAlias
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-1.5 flex-wrap">
           <p className="text-sm font-medium truncate">{modelId}</p>
-          <ModelTierBadge model={modelId} />
         </div>
 
         <div className="flex items-center gap-1 mt-1">

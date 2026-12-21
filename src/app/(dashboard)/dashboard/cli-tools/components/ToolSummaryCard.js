@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { useState } from "react";
 import { cn } from "@/shared/utils/cn";
 
 // Derive simple connected/configured/not-installed status from API payload
@@ -13,8 +14,46 @@ function getStatus(status, tool) {
   return { label: "Not configured", dot: "bg-warning", cls: "bg-warning/10 text-warning border-warning/20" };
 }
 
+// CLIs the image no longer ships; the server downloads them on first use.
+const INSTALLABLE = new Set(["opencode", "freebuff"]);
+
 export default function ToolSummaryCard({ toolId, tool, status }) {
   const s = getStatus(status, tool);
+  const [installing, setInstalling] = useState(false);
+  const [installError, setInstallError] = useState("");
+
+  async function runInstall(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    setInstalling(true);
+    setInstallError("");
+    try {
+      const res = await fetch(`/api/cli-tools/${toolId}/install`, { method: "POST" });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        setInstallError(body.error || "Install failed to start");
+        return;
+      }
+      // Poll until the install finishes, then refresh the card state.
+      for (;;) {
+        await new Promise((r) => setTimeout(r, 4000));
+        const poll = await fetch(`/api/cli-tools/${toolId}/install`);
+        const st = await poll.json().catch(() => ({}));
+        if (!st.running) {
+          if (st.lastError) setInstallError(st.lastError);
+          window.location.reload();
+          return;
+        }
+      }
+    } catch (error) {
+      setInstallError(error?.message || "Install failed");
+    } finally {
+      setInstalling(false);
+    }
+  }
+
+  const showInstall = INSTALLABLE.has(toolId) && !status?.installed;
+
   return (
     <Link href={`/dashboard/cli-tools/${toolId}`} className="block group">
       <div className={cn(
@@ -48,7 +87,24 @@ export default function ToolSummaryCard({ toolId, tool, status }) {
             <span className={cn("size-1.5 rounded-full", s.dot)} />
             {s.label}
           </span>
-          <span className="text-[10px] text-text-muted">Setup →</span>
+          {showInstall ? (
+            <button
+              type="button"
+              onClick={runInstall}
+              disabled={installing}
+              className={cn(
+                "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium",
+                "border-primary/30 bg-primary/10 text-primary hover:bg-primary/20",
+                "disabled:opacity-60 disabled:cursor-not-allowed"
+              )}
+            >
+              <span className="material-symbols-outlined text-[12px] leading-none">{installing ? "progress_activity" : "download"}</span>
+              {installing ? "Installing..." : "Install"}
+            </button>
+          ) : (
+            <span className="text-[10px] text-text-muted">Setup →</span>
+          )}
+          {installError && <span className="text-[10px] text-red-500 truncate">{installError}</span>}
         </div>
       </div>
     </Link>

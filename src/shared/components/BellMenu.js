@@ -85,8 +85,8 @@ export default function BellMenu({ open, onClose, triggerRef, label, header, chi
         aria-label={label}
         className={cn(
           "fixed z-50 flex flex-col overflow-hidden slide-in-top",
-          // M3 sheet: tonal container, hairline outline, no drop shadow.
-          "md-sheet rounded-[16px] bg-[var(--md-surface-container)]"
+          // Sketchbook note: dark paper, top rule, hand-drawn corners.
+          "bell-panel"
         )}
         style={{ left: pos.left, top: pos.top, width: pos.width, maxHeight: pos.maxHeight }}
       >

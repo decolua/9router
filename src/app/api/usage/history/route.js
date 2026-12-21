@@ -13,7 +13,16 @@ export async function GET(request) {
     const filter = {};
     if (ctx.apiKeyFilter) filter.apiKey = ctx.apiKeyFilter;
 
-    const history = await getUsageHistory(filter);
+    // Windowed reads keep responses bounded: without them a long-running
+    // server's full-table load (and its JSON copy) could reach hundreds of MB
+    // — the shape behind small-host OOM crashes. limit=0 streams everything.
+    const rawLimit = parseInt(searchParams.get("limit"), 10);
+    const window = {
+      limit: Number.isFinite(rawLimit) ? Math.min(rawLimit, 100000) : undefined,
+      offset: Math.max(0, parseInt(searchParams.get("offset"), 10) || 0),
+    };
+
+    const history = await getUsageHistory(filter, window);
 
     if (format === "csv") {
       const headers = ["timestamp", "provider", "model", "connectionId", "apiKeyMasked", "endpoint", "status", "cost", "promptTokens", "completionTokens"];

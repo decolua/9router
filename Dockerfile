@@ -25,12 +25,11 @@ ARG RAILWAY_GIT_COMMIT_SHA
 RUN apk add --no-cache python3 make g++ linux-headers
 
 COPY package.json ./
-# Install opencode-ai CLI globally so runner image has access to opencode binary
-RUN npm install -g opencode-ai --registry="${NPM_REGISTRY}" || true
-# Ensure opencode binary is executable and linked in /usr/local/bin
-RUN if [ ! -f /usr/local/bin/opencode ]; then \
-      find /usr/local/lib/node_modules/opencode* -name "opencode" -type f -exec cp {} /usr/local/bin/opencode \; 2>/dev/null || true; \
-    fi && touch /usr/local/bin/opencode && chmod +x /usr/local/bin/opencode
+# The opencode CLI (~203MB) is NOT baked into the image anymore: only the CLI
+# lane of the opencode provider (settings.opencodeCliMode) needs it, and the
+# dashboard's CLI Tools page installs it on demand
+# (POST /api/cli-tools/opencode/install). The default "direct" lane never
+# touches the binary, so deploys without it stay fully functional.
 # No cache mount here on purpose. Railway's builder requires the id to be
 # prefixed with a key it generates per service, and the documented form is
 # rejected as well, so the mount only breaks the build there. The layer above
@@ -64,14 +63,10 @@ RUN mkdir -p /opt/lazy-runtime && cd /opt/lazy-runtime && \
       --fetch-timeout=300000 \
       wreq-js playwright-core
 
-# Meta AI (WhatsApp) sidecar: build the vendored Go source in its own stage
-# (the sqlite store needs CGO) and ship the binary in the runner image so a
-# Railway deploy can pair Meta AI without any manual binary install.
-FROM golang:1.26-alpine AS wameta-sidecar
-RUN apk add --no-cache gcc musl-dev
-COPY vendor/wametaai /sidecar-src
-WORKDIR /sidecar-src
-RUN CGO_ENABLED=1 go build -trimpath -o /wametaai .
+# The Meta AI (WhatsApp) sidecar binary is NOT baked into the image anymore:
+# the wametaai-sidecar GitHub workflow publishes it to the wametaai/latest
+# release, and the pairing modal downloads it on demand
+# (POST /api/wameta/sidecar-install) to <dataDir>/bin/wametaai.
 
 FROM ${NODE_IMAGE} AS runner
 ARG ALPINE_MIRROR
@@ -123,10 +118,8 @@ COPY --from=builder /app/node_modules/next ./node_modules/next
 COPY --from=builder /app/node_modules/sql.js ./node_modules/sql.js
 # node-machine-id is createRequire-loaded at runtime; tracing omits it.
 COPY --from=builder /app/node_modules/node-machine-id ./node_modules/node-machine-id
-# Copy opencode binary from builder stage
-COPY --from=builder /usr/local/bin/opencode /usr/local/bin/opencode
-# Meta AI sidecar binary (built from vendor/wametaai) — found by sidecar.js
-COPY --from=wameta-sidecar /wametaai ./vendor/wametaai/wametaai
+# (the opencode binary is no longer copied: it installs on demand from
+# the CLI Tools page when the opencode CLI lane is actually used)
 # wreq-js + playwright-core (and deps) are lazy-loaded at runtime and omitted by
 # tracing. See https://github.com/serenhope/9router/issues/5245
 COPY --from=builder /opt/lazy-runtime/node_modules/. ./node_modules/

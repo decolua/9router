@@ -54,6 +54,42 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
   const [ideStatus, setIdeStatus] = useState(null);
   // Meta AI (WhatsApp): pairing state for the wa_pair flow (QR or phone code).
   const [waPair, setWaPair] = useState({ mode: null, phone: "", code: null, qrPng: null, busy: false, sidecarError: null });
+  const [waSidecarInstalling, setWaSidecarInstalling] = useState(false);
+  const [waSidecarError, setWaSidecarError] = useState("");
+
+  // Runtime download of the Meta AI sidecar binary (no longer baked into the
+  // image). Polls the install endpoint until the download settles, then
+  // re-probes /api/wameta/status so the modal drops the error when the
+  // sidecar comes up.
+  const installWaSidecar = async () => {
+    setWaSidecarInstalling(true);
+    setWaSidecarError("");
+    try {
+      const start = await fetch("/api/wameta/sidecar-install", { method: "POST" });
+      if (!start.ok) {
+        const body = await start.json().catch(() => ({}));
+        setWaSidecarError(body.error || "Failed to start download");
+        return;
+      }
+      for (;;) {
+        await new Promise((r) => setTimeout(r, 3000));
+        const poll = await fetch("/api/wameta/sidecar-install");
+        const st = await poll.json().catch(() => ({}));
+        if (!st.running) {
+          if (st.lastError) { setWaSidecarError(st.lastError); return; }
+          break;
+        }
+      }
+      const status = await fetch("/api/wameta/status");
+      const data = await status.json().catch(() => ({}));
+      if (data.running) setWaPair((w) => ({ ...w, sidecarError: null }));
+      else setWaSidecarError(data.error || "Sidecar still not running after install");
+    } catch (error) {
+      setWaSidecarError(error?.message || "Download failed");
+    } finally {
+      setWaSidecarInstalling(false);
+    }
+  };
   const popupRef = useRef(null);
   const pollingAbortRef = useRef(false);
   const openedRef = useRef(false);
@@ -953,8 +989,21 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
                 <span className="min-w-0 break-words">
                   Meta AI sidecar unavailable: {waPair.sidecarError}
                   <span className="block text-xs text-text-muted mt-1">
-                    The sidecar binary ships inside the Docker image (built from vendor/wametaai). On bare-metal installs, set WAMETAI_BIN or place the binary at ~/.9router/bin/wametaai.
+                    {waSidecarInstalling
+                      ? "Downloading the sidecar binary (~20MB), hang on..."
+                      : "The binary is no longer baked into the image - download it with the button below, or set WAMETAI_BIN / place it at <dataDir>/bin/wametaai on bare metal."}
                   </span>
+                  {!waSidecarInstalling && (
+                    <button
+                      type="button"
+                      onClick={installWaSidecar}
+                      className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-primary/40 bg-primary/10 px-2.5 py-1.5 text-xs font-medium text-primary hover:bg-primary/20 transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-[14px] leading-none">download</span>
+                      Download sidecar binary
+                    </button>
+                  )}
+                  {waSidecarError && <span className="block text-xs text-danger mt-1">{waSidecarError}</span>}
                 </span>
               </div>
             )}

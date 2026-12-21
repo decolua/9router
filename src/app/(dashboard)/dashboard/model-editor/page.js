@@ -207,6 +207,7 @@ function ModelStudioContent({ antiProbe = true }) {
   const [modelAliases, setModelAliases] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [catalogSyncing, setCatalogSyncing] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState(null);
   const [skillMap, setSkillMap] = useState({});
@@ -250,6 +251,17 @@ function ModelStudioContent({ antiProbe = true }) {
       setError(e?.message || "Failed to load models");
     } finally {
       setLoading(false);
+    }
+  }, []);
+
+  const syncCatalog = useCallback(async () => {
+    setCatalogSyncing(true);
+    try {
+      const res = await fetch("/api/models/catalog-sync", { method: "POST" });
+      const body = await res.json().catch(() => ({}));
+      setError(res.ok ? "" : body.error || "Catalog sync failed");
+    } finally {
+      setCatalogSyncing(false);
     }
   }, []);
 
@@ -422,9 +434,14 @@ function ModelStudioContent({ antiProbe = true }) {
           </div>
           {error && <span className="text-xs text-red-500 truncate">{error}</span>}
         </div>
-        <Button size="sm" icon="add_circle" onClick={openCreate} className="w-full sm:w-auto lg:w-full">
-          Create model
-        </Button>
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row lg:w-full lg:flex-col">
+          <Button size="sm" variant="secondary" icon="sync" onClick={syncCatalog} disabled={catalogSyncing} className="w-full sm:w-auto lg:w-full">
+            {catalogSyncing ? "Syncing..." : "Sync catalog"}
+          </Button>
+          <Button size="sm" icon="add_circle" onClick={openCreate} className="w-full sm:w-auto lg:w-full">
+            Create model
+          </Button>
+        </div>
       <div className="md-search-shell relative w-full">
           <span className="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-text-muted">
             manage_search

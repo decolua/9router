@@ -14,6 +14,12 @@ function maskApiKey(key) {
 }
 
 const PENDING_TIMEOUT_MS = 60 * 1000;
+// usageHistory retention (see the trim call in the insert transaction).
+const USAGE_HISTORY_KEEP = parseInt(process.env.USAGE_HISTORY_KEEP || "100000", 10);
+// Cap for /api/usage/history responses when the caller does not ask for a window.
+const USAGE_HISTORY_DEFAULT_LIMIT = parseInt(process.env.USAGE_HISTORY_DEFAULT_LIMIT || "1000", 10);
+const USAGE_TRIM_EVERY = 500;
+let usageInsertsSinceTrim = 0;
 const RING_CAP = 50;
 const PERIOD_MS = { "24h": 86400000, "7d": 604800000, "30d": 2592000000, "60d": 5184000000 };
 
@@ -331,6 +337,19 @@ export async function saveRequestUsage(entry) {
         ]
       );
 
+      // Retention: usageHistory is one row per request and nothing pruned it,
+      // so a long-running server's table grew unbounded — every full read
+      // (history API, export, backup) then loaded the whole table into RAM.
+      // Trim in place past USAGE_HISTORY_KEEP rows; daily aggregates in
+      // usageDaily keep the charts complete beyond the raw window.
+      usageInsertsSinceTrim += 1;
+      if (usageInsertsSinceTrim === 1 || usageInsertsSinceTrim % USAGE_TRIM_EVERY === 0) {
+        db.run(
+          `DELETE FROM usageHistory WHERE id <= (SELECT MAX(id) - ? FROM usageHistory)`,
+          [USAGE_HISTORY_KEEP]
+        );
+      }
+
       const dateKey = getLocalDateKey(entry.timestamp);
       const row = db.get(`SELECT data FROM usageDaily WHERE dateKey = ?`, [dateKey]);
       const day = row ? parseJson(row.data, {}) : {
@@ -407,7 +426,7 @@ export async function saveRequestUsage(entry) {
   }
 }
 
-export async function getUsageHistory(filter = {}) {
+export async function getUsageHistory(filter = {}, { limit, offset } = {}) {
   const db = await getAdapter();
   const conds = [];
   const params = [];
@@ -418,8 +437,16 @@ export async function getUsageHistory(filter = {}) {
   if (filter.endDate) { conds.push("timestamp <= ?"); params.push(new Date(filter.endDate).toISOString()); }
   if (filter.apiKey) { conds.push("apiKey = ?"); params.push(filter.apiKey); }
 
+  // Server-side window: loading the whole table into JS objects (and then
+  // serializing it again) was the spike behind small-host OOM crashes once
+  // usageHistory grew to hundreds of thousands of rows. Callers that truly
+  // need everything can pass limit: 0, but the default keeps responses —
+  // and the memory behind them — bounded.
+  const windowSql = limit == null ? "LIMIT ?" : (limit > 0 ? "LIMIT ? OFFSET ?" : "");
+  if (limit == null) params.push(USAGE_HISTORY_DEFAULT_LIMIT);
+  else if (limit > 0) { params.push(limit, Math.max(0, parseInt(offset, 10) || 0)); }
   const where = conds.length ? `WHERE ${conds.join(" AND ")}` : "";
-  const rows = db.all(`SELECT timestamp, provider, model, connectionId, apiKey, endpoint, cost, status, tokens, meta FROM usageHistory ${where} ORDER BY id ASC`, params);
+  const rows = db.all(`SELECT timestamp, provider, model, connectionId, apiKey, endpoint, cost, status, tokens, meta FROM usageHistory ${where} ORDER BY id ASC ${windowSql}`, params);
 
   return rows.map((r) => ({
     timestamp: r.timestamp, provider: r.provider, model: r.model,

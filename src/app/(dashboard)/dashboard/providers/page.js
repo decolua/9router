@@ -9,6 +9,7 @@ import {
   Button,
   Toggle,
   Modal,
+  ConfirmModal,
 } from "@/shared/components";
 import ProviderIcon from "@/shared/components/ProviderIcon";
 import PageShell from "@/shared/components/PageShell";
@@ -115,6 +116,12 @@ export default function ProvidersPage() {
   const [testResults, setTestResults] = useState(null);
   const [statusFilter, setStatusFilter] = useState("all");
   const [opencodeInstalled, setOpencodeInstalled] = useState(true);
+  // ?install-demo=1 forces the on-demand Install pills to show so the UI can
+  // be reviewed without uninstalling the binaries first.
+  const [installDemo] = useState(() =>
+    typeof window !== "undefined" && new URLSearchParams(window.location.search).has("install-demo")
+  );
+  const [wametaBinaryFound, setWametaBinaryFound] = useState(true);
   // OpenCode Free is one card with two lanes; the hammer on that card flips this.
   const [opencodeCliMode, setOpencodeCliMode] = useState(false);
   const [selectedLaneMode, setSelectedLaneMode] = useState(false);
@@ -159,10 +166,11 @@ export default function ProvidersPage() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [connectionsRes, nodesRes, settingsRes] = await Promise.all([
+        const [connectionsRes, nodesRes, settingsRes, wametaInstallRes] = await Promise.all([
           fetch("/api/providers"),
           fetch("/api/provider-nodes"),
           fetch("/api/settings"),
+          fetch("/api/wameta/sidecar-install").catch(() => null),
         ]);
         const connectionsData = await connectionsRes.json();
         const nodesData = await nodesRes.json();
@@ -179,6 +187,10 @@ export default function ProvidersPage() {
           }
         }
         if (nodesRes.ok) setProviderNodes(nodesData.nodes || []);
+        if (wametaInstallRes && wametaInstallRes.ok) {
+          const wametaData = await wametaInstallRes.json().catch(() => ({}));
+          setWametaBinaryFound(wametaData.binaryFound !== false);
+        }
       } catch (error) {
         console.log("Error fetching data:", error);
       } finally {
@@ -621,6 +633,16 @@ export default function ProvidersPage() {
               stats={getProviderStats(key, ["oauth"])}
               authType="oauth"
               onToggle={(active) => handleToggleProvider(key, ["oauth"], active)}
+              installTool={
+                installDemo || key === "wameta"
+                  ? {
+                      endpoint: "wameta/sidecar-install",
+                      label: "Meta AI sidecar",
+                      uninstall: installDemo ? true : wametaBinaryFound,
+                      sizeHint: "~20MB, one-time download from the release",
+                    }
+                  : null
+              }
             />
           ))}
         </div>
@@ -646,6 +668,16 @@ export default function ProvidersPage() {
                 stats={getProviderStats(key, unauthAuthTypes)}
                 authType="free"
                 onToggle={(active) => handleToggleProvider(key, unauthAuthTypes, active)}
+                installTool={
+                  installDemo || key === "opencode"
+                    ? {
+                        endpoint: "cli-tools/opencode/install",
+                        label: "OpenCode CLI",
+                        uninstall: installDemo ? true : !!opencodeInstalled,
+                        sizeHint: "~200MB, one-time download from npm",
+                      }
+                    : null
+                }
               />
             );
           })}
@@ -872,7 +904,47 @@ export default function ProvidersPage() {
   );
 }
 
-function ProviderCard({ providerId, provider, stats, authType, onToggle, opencodeInstalled = true, cliMode = false, onOpenLaneModal = null, connectLabel = "", onConnect = null }) {
+function ProviderCard({ providerId, provider, stats, authType, onToggle, opencodeInstalled = true, cliMode = false, onOpenLaneModal = null, connectLabel = "", onConnect = null, installTool = null }) {
+  const [installBusy, setInstallBusy] = useState(false);
+  const [installError, setInstallError] = useState("");
+  const [confirmOpen, setConfirmOpen] = useState(false);
+
+  // On-demand install for providers whose heavy binary is no longer baked
+  // into the image (opencode CLI, Meta AI sidecar, freebuff CLI). The card
+  // carries an icon-only download/trash button; the action itself runs behind
+  // a confirm card (Cancel / Confirm) and polls until it settles, then
+  // reloads so the status recomputes from the freshly installed binary.
+  const needsDownload = !!(installTool && !installTool.uninstall);
+  const startAction = async () => {
+    if (!installTool || installBusy) return;
+    setInstallBusy(true);
+    setInstallError("");
+    const method = installTool.uninstall ? "DELETE" : "POST";
+    try {
+      const start = await fetch(`/api/${installTool.endpoint}`, { method });
+      if (!start.ok) {
+        const body = await start.json().catch(() => ({}));
+        setInstallError(body.error || "Request failed to start");
+        return;
+      }
+      for (;;) {
+        await new Promise((r) => setTimeout(r, 4000));
+        const poll = await fetch(`/api/${installTool.endpoint}`);
+        const st = await poll.json().catch(() => ({}));
+        if (!st.running) {
+          if (st.lastError) { setInstallError(st.lastError); return; }
+          window.location.reload();
+          return;
+        }
+      }
+    } catch (error) {
+      setInstallError(error?.message || "Request failed");
+    } finally {
+      setInstallBusy(false);
+      setConfirmOpen(false);
+    }
+  };
+
   const { connected, error, errorCode, errorTime, allDisabled } = stats;
   const isNoAuth = !!provider.noAuth;
 
@@ -890,11 +962,15 @@ function ProviderCard({ providerId, provider, stats, authType, onToggle, opencod
   };
 
   return (
-    <Link href={`/dashboard/providers/${providerId}`} className="group min-w-0 chrome-focus">
+    <Link
+      href={`/dashboard/providers/${providerId}`}
+      className="group min-w-0 chrome-focus"
+      onClick={(e) => { if (needsDownload) e.preventDefault(); }}
+    >
       <Card
         padding="xs"
-        hover
-        className={`provider-directory-card h-full min-h-[92px] ${allDisabled ? "opacity-50" : ""}`}
+        hover={!needsDownload}
+        className={`provider-directory-card h-full min-h-[92px] ${allDisabled ? "opacity-50" : ""} ${needsDownload ? "opacity-60 grayscale-[35%] cursor-not-allowed" : ""}`}
       >
         <div className="flex min-w-0 items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
@@ -958,6 +1034,24 @@ function ProviderCard({ providerId, provider, stats, authType, onToggle, opencod
                 {connectLabel || "Connect"}
               </Button>
             )}
+            {installTool && (
+              <button
+                type="button"
+                onClick={(e) => { e.preventDefault(); e.stopPropagation(); if (!installBusy) setConfirmOpen(true); }}
+                disabled={installBusy}
+                title={installTool.uninstall ? `Remove ${installTool.label}` : `Download ${installTool.label}`}
+                aria-label={installTool.uninstall ? `Remove ${installTool.label}` : `Download ${installTool.label}`}
+                className={`flex size-7 shrink-0 items-center justify-center rounded-lg border transition-all ${
+                  installBusy
+                    ? "border-border/60 bg-surface text-text-muted"
+                    : installTool.uninstall
+                      ? "border-danger/40 bg-danger/10 text-danger hover:bg-danger/20"
+                      : "border-primary/40 bg-primary/10 text-primary hover:bg-primary/20"
+                } disabled:cursor-not-allowed disabled:opacity-60`}
+              >
+                <span className="material-symbols-outlined text-[16px]">{installBusy ? "progress_activity" : installTool.uninstall ? "delete" : "download"}</span>
+              </button>
+            )}
             {providerId === "opencode" && onOpenLaneModal && (
               <button
                 type="button"
@@ -997,6 +1091,24 @@ function ProviderCard({ providerId, provider, stats, authType, onToggle, opencod
           </div>
         </div>
       </Card>
+
+      {installTool && (
+        <ConfirmModal
+          isOpen={confirmOpen}
+          onClose={() => setConfirmOpen(false)}
+          onConfirm={startAction}
+          title={`${installTool.uninstall ? "Remove" : "Download"} ${installTool.label}?`}
+          message={
+            installTool.uninstall
+              ? `${installTool.label} will be removed from this server. The provider stops working until you download it again.`
+              : `${installTool.label} will be downloaded to this server (${installTool.sizeHint || "one-time download"}).`
+          }
+          confirmText={installTool.uninstall ? "Remove" : "Download"}
+          cancelText="Cancel"
+          variant={installTool.uninstall ? "danger" : "primary"}
+          loading={installBusy}
+        />
+      )}
     </Link>
   );
 }
@@ -1019,6 +1131,7 @@ ProviderCard.propTypes = {
   onToggle: PropTypes.func,
   cliMode: PropTypes.bool,
   onOpenLaneModal: PropTypes.func,
+  installTool: PropTypes.shape({ endpoint: PropTypes.string.isRequired, label: PropTypes.string.isRequired, uninstall: PropTypes.bool, sizeHint: PropTypes.string }),
   connectLabel: PropTypes.string,
   onConnect: PropTypes.func,
 };

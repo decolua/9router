@@ -72,26 +72,26 @@ function NavLink({ href, icon, label, active, onClick, sub = false }) {
       onClick={onClick}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "group relative flex min-h-11 min-w-0 items-center gap-3 rounded-[9px] px-3 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
-        sub && "ml-2 min-h-10 pl-3",
-        active
-          ? "bg-primary/10 text-primary font-semibold"
-          : "text-text-muted hover:bg-surface-2 hover:text-text-main"
+        "group relative flex min-h-10 min-w-0 items-center gap-2.5 rounded-lg px-3 py-1.5 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
+        sub && "ml-3 min-h-9",
+        active ? "sb-link-active" : "sb-link"
       )}
     >
-      {active && (
-        <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-[3px] rounded-r-full bg-primary" />
-      )}
       <span
         className={cn(
           "material-symbols-outlined size-[18px] shrink-0 text-[18px] leading-none",
-          active ? "fill-1 text-primary" : "group-hover:text-primary transition-colors"
+          active ? "fill-1" : "opacity-80 group-hover:opacity-100 transition-opacity"
         )}
         aria-hidden="true"
       >
         {icon}
       </span>
-      <span className="text-[13px] font-medium leading-none min-w-0 truncate" title={label}>{label}</span>
+      <span className="text-[13.5px] leading-none min-w-0 truncate" title={label}>{label}</span>
+      {active && (
+        <span className="material-symbols-outlined ml-auto text-[14px]" aria-hidden="true">
+          check
+        </span>
+      )}
     </Link>
   );
 }
@@ -100,13 +100,11 @@ function NavSection({ title, items, isActive, onClose, badge }) {
   if (!items.length) return null;
 
   return (
-    <section aria-label={title} className="border-t border-border-subtle pt-3 first:border-0 first:pt-0">
-      <h2 className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-text-muted">
+    <section aria-label={title} className="pt-2 first:pt-0">
+      <h2 className="sb-head px-3 pb-1.5">
         {title}
         {badge && (
-          <span className="ml-2 rounded-[12px] bg-green-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-green-400">
-            {badge}
-          </span>
+          <span className="sb-badge">{badge}</span>
         )}
       </h2>
       <div className="space-y-0.5">
@@ -249,16 +247,16 @@ export default function Sidebar({ onClose, side = "right" }) {
       >
 
         {/* Logo */}
-        <div className="flex flex-col gap-2 border-b border-border-subtle px-5 py-5 sm:px-6">
-          <Link href="/dashboard" className="flex items-center gap-3">
-            <div className="flex items-center justify-center size-9 shrink-0 overflow-hidden rounded-[10px]">
+        <div className="flex flex-col gap-2 px-5 py-5 sm:px-6">
+          <Link href="/dashboard" className="sb-stamp flex items-center gap-3 self-start">
+            <div className="flex items-center justify-center size-9 shrink-0 overflow-hidden">
               <Image src="/providers/v11/9router-logo.png" alt={APP_CONFIG.name} width={36} height={36} className="size-full object-contain" sizes="36px" priority unoptimized />
             </div>
             <div className="flex flex-col">
-              <div className="text-lg font-semibold tracking-tight text-text-main">
+              <div className="text-lg text-text-main">
                 {APP_CONFIG.name}
               </div>
-              <span className="text-xs text-text-muted">v{APP_CONFIG.release}</span>
+              <span className="text-[11px] text-text-muted">v{APP_CONFIG.release}</span>
             </div>
           </Link>
           {sessionReady && isApiKeyUser && (
@@ -276,8 +274,8 @@ export default function Sidebar({ onClose, side = "right" }) {
           <NavSection title="Observe" items={filteredMonitorItems} isActive={isActive} onClose={onClose} />
 
           {sessionReady && (!isApiKeyUser || filteredSystemItems.length > 0 || filteredSystemDebugItems.length > 0) && (
-            <section aria-label="Instance" className="border-t border-border-subtle pt-3">
-              <h2 className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-text-muted">
+            <section aria-label="Instance" className="pt-2">
+              <h2 className="sb-head px-3 pb-1.5">
                 Instance
               </h2>
               <div className="space-y-0.5">

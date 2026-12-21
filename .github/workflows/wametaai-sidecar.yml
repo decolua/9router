@@ -1,0 +1,61 @@
+name: Build Meta AI sidecar (linux/amd64)
+
+# The wametaai sidecar binary is no longer baked into the Docker image; the
+# dashboard downloads it on demand (POST /api/wameta/sidecar-install) from the
+# `wametaai/latest` release this workflow publishes. Manual-only: run it after
+# changing vendor/wametaai so the asset matches the vendored source.
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Upload to the wametaai/latest release"
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: wametaai-sidecar-${{ github.repository }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build linux/amd64 (musl, CGO)
+    runs-on: ubuntu-latest
+    container: golang:1.26-alpine
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - name: Install build tools (CGO sqlite needs musl gcc)
+        run: apk add --no-cache gcc musl-dev git
+
+      - uses: actions/checkout@v4
+
+      - name: Build
+        working-directory: vendor/wametaai
+        run: CGO_ENABLED=1 go build -trimpath -o /wametaai-linux-amd64 .
+
+      - name: Smoke test
+        run: /wametaai-linux-amd64 --help 2>&1 | head -5 || true
+
+      - name: Upload artifact (dry run)
+        if: ${{ inputs.publish != true }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: wametaai-linux-amd64
+          path: /wametaai-linux-amd64
+
+      - name: Publish to wametaai/latest
+        if: ${{ inputs.publish == true }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create wametaai/latest \
+            --title "wametaai sidecar (linux/amd64)" \
+            --notes "Auto-built from ${GITHUB_SHA::12}. Downloaded by 9router's dashboard (Meta AI sidecar install)." \
+            --clobber 2>/dev/null || true
+          gh release upload wametaai/latest /wametaai-linux-amd64 --clobber
