@@ -258,7 +258,7 @@ describe("getCapabilitiesForModel — codebuddy-cn provider overrides", () => {
     expect(caps.vision).toBe(true);
     expect(caps.reasoning).toBe(true);
     expect(caps.thinkingFormat).toBe("openai");
-    expect(caps.thinkingCanDisable).toBe(true);
+    expect(caps.thinkingCanDisable).toBe(false);
   });
 
   it("minimax-m3 via codebuddy-cn has vision (provider override)", () => {

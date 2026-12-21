@@ -4,6 +4,24 @@ import { getCapabilitiesForModel } from "./capabilities.js";
 import { matchPattern } from "./pricing.js";
 import { resolveKiroEffortPath } from "../config/kiroConstants.js";
 import { getProviderModels } from "../config/providerModels.js";
+import {
+  getStaticCodeBuddyThinkingLevels,
+  normalizeCodeBuddyProvider,
+} from "./codebuddyCatalog.js";
+
+// Live per-model effort sets (CodeBuddy product-config supportedEfforts) are
+// pushed in from the server, mirroring capabilities.js's source hooks.
+let providerThinkingLevelsSource = null;
+
+export function setProviderThinkingLevelsSource(source) {
+  providerThinkingLevelsSource = source;
+  if (typeof globalThis !== "undefined") globalThis.__9rProviderThinkingLevelsSource = source;
+}
+
+function getProviderThinkingLevelsSource() {
+  if (typeof globalThis === "undefined") return providerThinkingLevelsSource;
+  return globalThis.__9rProviderThinkingLevelsSource || null;
+}
 
 // Shared level sets (deduped) — verified against provider docs + wire in thinkingUnified.applyFormat.
 const L = {
@@ -91,16 +109,15 @@ const PATTERN_THINKING = [
   { pattern: "*deepseek-v4.1-flash-free*", levels: ["low", "high", "max"] },
   { pattern: "*deepseek-v4.*", levels: ["none", "low", "medium", "high", "xhigh", "max"] },
   // codebuddy-cn per-model effort sets — the server's product-config payload
-  // publishes `reasoning.supportedEfforts` per model. NOTE: the chat endpoint
-  // accepts any level you send (probed none/minimal/low/medium/high/xhigh/max
-  // → all 200), but values outside a model's supportedEfforts are silently
-  // clamped, so the declared set stays authoritative for the picker. Models
-  // that publish no supportedEfforts (glm-5.1 / kimi-k3-1 / minimax-m3)
-  // fall through to the openai format default.
+  // publishes `reasoning.supportedEfforts` per model. The static snapshot in
+  // codebuddyModelData.js (and the live refresh) supplies these per model ahead
+  // of this table; the rows below remain for legacy ids and as a pattern-level
+  // fallback. Models that publish no supportedEfforts (glm-5.1 / kimi-k3-1 /
+  // minimax-m3) fall through to the openai format default.
   { provider: "codebuddy-cn", pattern: "glm-5.3",      levels: ["low", "high", "max"] },
   { provider: "codebuddy-cn", pattern: "glm-5.3-flash", levels: ["low", "high", "max"] },
   { provider: "codebuddy-cn", pattern: "glm-5.2",      levels: ["high", "xhigh"] },
-  { provider: "codebuddy-cn", pattern: "kimi-k2.8-preview",  levels: ["low", "medium", "high"] },
+  { provider: "codebuddy-cn", pattern: "kimi-k2.8-preview",  levels: ["low", "high", "max"] },
   { provider: "codebuddy-cn", pattern: "hy3",          levels: ["low", "high"] },
   { provider: "codebuddy-cn", pattern: "hy4-preview",  levels: ["high"] },
   // codebuddy-intl rides the same gateway catalog, so its deepseek levels match.
@@ -123,7 +140,8 @@ const isOpenAICompatibleNode = (provider) => String(provider || "").startsWith("
 
 // Returns valid thinking levels for a model, or null when the model has no reasoning.
 export function getThinkingLevels(provider, model, precomputedCaps = null) {
-  const normalizedProvider = provider === "ag" ? "antigravity" : provider;
+  const normalizedProvider = normalizeCodeBuddyProvider(provider)
+    || (provider === "ag" ? "antigravity" : provider);
   if (normalizedProvider === "kiro" && resolveKiroEffortPath(model) === null) return null;
   const caps = precomputedCaps || getCapabilitiesForModel(normalizedProvider, model);
   if (!caps.reasoning) return null;
@@ -131,10 +149,27 @@ export function getThinkingLevels(provider, model, precomputedCaps = null) {
   const modelLevels = normalizedProvider === "codex"
     ? getProviderModels("cx").find((entry) => entry.id === baseId)?.thinkingLevels
     : null;
+  const isCodeBuddy = Boolean(normalizeCodeBuddyProvider(normalizedProvider));
+  const liveLevels = isCodeBuddy
+    ? (getProviderThinkingLevelsSource()?.getLevels(normalizedProvider, model)
+      || getProviderThinkingLevelsSource()?.getLevels(normalizedProvider, baseId))
+    : null;
+  const staticLevels = isCodeBuddy
+    ? getStaticCodeBuddyThinkingLevels(normalizedProvider, baseId)
+    : null;
   const hit = PATTERN_THINKING.find((entry) =>
-    (!entry.provider || entry.provider === normalizedProvider) && matchPattern(entry.pattern, model)
+    (
+      !entry.provider
+      || entry.provider === normalizedProvider
+      || (entry.provider === "codebuddy-cn" && normalizedProvider === "codebuddy-intl")
+      || (entry.provider === "codebuddy-intl" && normalizedProvider === "codebuddy-cn")
+    )
+    && matchPattern(entry.pattern, model)
   );
-  let levels = modelLevels || hit?.levels
+  let levels = modelLevels
+    || (Array.isArray(liveLevels) && liveLevels.length ? liveLevels : null)
+    || staticLevels
+    || hit?.levels
     || (isOpenAICompatibleNode(normalizedProvider) && OPENAI_MAX_EFFORT_MODEL.test(baseId) ? CODEX_GPT_5_6_LEVELS : null)
     || FORMAT_LEVELS[caps.thinkingFormat] || L.base;
   if (caps.thinkingCanDisable === false) levels = levels.filter((l) => l !== "none");
