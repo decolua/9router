@@ -67,6 +67,12 @@ const PATTERN_THINKING = [
   // deepseek wire branch clamps max→high when the declared set lacks it).
   { provider: "opencode", pattern: "*mimo*v2.6*", levels: ["none", "minimal", "low", "medium", "high", "xhigh", "max"] },
   { pattern: "*mimo*v2.6*", levels: ["none", "low", "medium", "high", "xhigh"] },
+  // Muse Ember lists minimal/low/medium/high/xhigh/max in both lanes that serve it:
+  // OpenCode Go (console API reasoning.effort) and OpenRouter (models.dev). Provider-qualified
+  // rows first — first-match-wins means the unqualified row below must not shadow them.
+  { provider: "opencode-go", pattern: "*muse-ember*", levels: ["none", "minimal", "low", "medium", "high", "xhigh", "max"] },
+  { provider: "openrouter", pattern: "*muse-ember*", levels: ["none", "minimal", "low", "medium", "high", "xhigh", "max"] },
+  { pattern: "*muse-ember*", levels: ["none", "minimal", "low", "medium", "high", "xhigh", "max"] },
   // mimo-v2.5-pro on opencode-go rejects reasoning_effort "max" (probed live); v2.5 accepts it.
   { pattern: "*mimo*v2.5-pro*", levels: ["none", "low", "medium", "high", "xhigh"] },
   // DeepSeek v4.* (Alibaba MaaS, probed live): effort low|medium|high|xhigh|max
