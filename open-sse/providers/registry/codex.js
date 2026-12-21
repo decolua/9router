@@ -40,6 +40,7 @@ export default {
     defaultMode: "auto",
   },
   transport: {
+    thinkingReplay: { scope: "session", recovery: "retry", protocol: "codex", captureInExecutor: true },
     baseUrl: "https://chatgpt.com/backend-api/codex/responses",
     format: "openai-responses",
     forceStream: true,

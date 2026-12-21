@@ -3,7 +3,7 @@ import { translateRequest } from "../translator/index.js";
 import { AntigravityInlineDataError } from "../translator/errors.js";
 import { applyThinking, extractThinking, stripThinkingSuffix } from "../translator/concerns/thinkingUnified.js";
 import { FORMATS } from "../translator/formats.js";
-import { normalizeClaudePassthrough, anchorClaudeCache } from "../translator/formats/claude.js";
+import { normalizeClaudePassthrough, anchorClaudeCache, addDefaultThinking } from "../translator/formats/claude.js";
 import { createStreamController } from "../utils/streamHandler.js";
 import { refreshWithRetry } from "../services/tokenRefresh.js";
 import { createRequestLogger } from "../utils/requestLogger.js";
@@ -35,7 +35,14 @@ import { stripUnsupportedModalities } from "../translator/concerns/modality.js";
 import { prefetchRemoteImages } from "../translator/concerns/prefetch.js";
 import { defaultClaudeToolType, shouldDefaultClaudeToolType } from "../translator/concerns/toolCall.js";
 import { resolveSessionId } from "../utils/sessionManager.js";
-import { captureReasoning, isolateThinkingBlocks, prepareReasoningInput, reasoningScope } from "../services/codexThinkingStore.js";
+import { captureReasoning, prepareReasoningInput } from "../services/codexThinkingStore.js";
+import { captureSignedTurns, cleanChatMessage, isolateThinkingBlocks, prepareSignedTurns, reasoningScope } from "../services/thoughtSignatureStore.js";
+import { captureClaudeThinking, prepareClaudeTurns } from "../services/claudeThinkingStore.js";
+
+export function stripContinuityFields(body) {
+  if (Array.isArray(body?.messages)) body.messages = body.messages.map(cleanChatMessage);
+  return body;
+}
 
 /**
  * Core chat handler - shared between SSE and Worker
@@ -44,31 +51,6 @@ import { captureReasoning, isolateThinkingBlocks, prepareReasoningInput, reasoni
  * @param {object} options.credentials - Provider credentials
  * @param {string} options.sourceFormatOverride - Override detected source format (e.g. "openai-responses")
  */
-/**
- * Remove translator-internal continuity fields from the outbound upstream
- * body. The Responses→Chat request translator stashes reasoning
- * `encrypted_content` on assistant messages so a later openai→responses
- * round-trip can restore the store=false continuity blob; that stash must
- * never reach an upstream provider. Chat-native proxies reject the unknown
- * assistant-message field and answer every turn with a literal "400" body
- * (observed with multi-turn Codex sessions via OpenAI-compatible nodes).
- */
-export function stripContinuityFields(body) {
-  if (!body || !Array.isArray(body.messages)) return body;
-  body.messages = body.messages.map(msg => {
-    if (!msg || (msg.encrypted_content === undefined && msg.reasoning_encrypted_content === undefined && msg.reasoning?.encrypted_content === undefined)) return msg;
-    const clean = { ...msg };
-    delete clean.encrypted_content;
-    delete clean.reasoning_encrypted_content;
-    if (msg.reasoning?.encrypted_content !== undefined) {
-      clean.reasoning = { ...msg.reasoning };
-      delete clean.reasoning.encrypted_content;
-    }
-    return clean;
-  });
-  return body;
-}
-
 export async function handleChatCore({ body, modelInfo, credentials, accountChanged = false, log, onCredentialsRefreshed, onRequestSuccess, onDisconnect, clientRawRequest, connectionId, userAgent, apiKey, ccFilterNaming, rtkEnabled, headroomEnabled, headroomUrl, headroomCompressUserMessages, headroomTimeoutMs, cavemanEnabled, cavemanLevel, ponytailEnabled, ponytailLevel, customPromptEnabled, customPrompt, customPromptPairs, reaAllowEnabled, pxpipeEnabled, pxpipeMinChars, pxpipeTimeoutMs, pxpipeTransform, onPxpipeEvent, sourceFormatOverride, providerThinking, providerOverrides }) {
   const { provider, model } = modelInfo;
   const requestStartTime = Date.now();
@@ -83,7 +65,6 @@ export async function handleChatCore({ body, modelInfo, credentials, accountChan
   const reqTag = log?.tagForSession ? log.tagForSession(sessionSeed) : (log?.nextTag ? log.nextTag() : "");
 
   const sourceFormat = sourceFormatOverride || detectFormat(body);
-  body = isolateThinkingBlocks(body, provider === FORMATS.CODEX);
 
   // Check for bypass patterns (warmup, skip, cc naming)
   const bypassResponse = handleBypassRequest(body, model, userAgent, ccFilterNaming);
@@ -202,13 +183,10 @@ export async function handleChatCore({ body, modelInfo, credentials, accountChan
     } catch (e) { log?.warn?.("MODALITY", `image prefetch failed: ${e.message}`); }
   }
 
-  const reasoning = provider === FORMATS.CODEX || provider === FORMATS.CLAUDE || targetFormat === FORMATS.OPENAI_RESPONSES || sourceFormat === FORMATS.OPENAI_RESPONSES || Array.isArray(body.input)
-    ? reasoningScope({ provider, model: stripThinkingSuffix(upstreamModel), connectionId, credentials,
-      headers: clientRawRequest?.headers, body, apiKey, sourceFormat, accountChanged })
-    : null;
-  const claudeBinding = provider === FORMATS.CLAUDE && reasoning?.sessionKey
-    ? { provider, model: stripThinkingSuffix(upstreamModel), connectionId: connectionId || credentials?.connectionId, sessionKey: reasoning.sessionKey }
-    : null;
+  const reasoning = reasoningScope({ provider, model: stripThinkingSuffix(upstreamModel), connectionId, credentials,
+    headers: clientRawRequest?.headers, body, apiKey, sourceFormat, targetFormat, accountChanged });
+  const claudeBinding = reasoning.policy.adapter === "claude" && reasoning.capture ? reasoning : null;
+  body = isolateThinkingBlocks(body, reasoning);
   let translatedBody;
   let toolNameMap;
   let customToolNames;
@@ -245,10 +223,7 @@ export async function handleChatCore({ body, modelInfo, credentials, accountChan
     delete translatedBody._customToolNames;
     translatedBody.model = stripThinkingSuffix(upstreamModel);
   }
-  stripContinuityFields(translatedBody);
-  if (reasoning && !reasoning.codex && Array.isArray(translatedBody.input)) {
-    translatedBody = { ...translatedBody, input: prepareReasoningInput(translatedBody.input, reasoning) };
-  }
+  if (Array.isArray(body.input) || sourceFormat === FORMATS.OPENAI_RESPONSES) stripContinuityFields(translatedBody);
 
   // Tool normalization: MCP-equivalent built-in dedup (Claude clients) + same-name
   // dedup for DeepSeek models (upstream rejects duplicate tool names on all endpoints).
@@ -370,6 +345,16 @@ export async function handleChatCore({ body, modelInfo, credentials, accountChan
   // Pin cache breakpoints to the final body — every saver above can reshape
   // system/tools/messages, and a stale anchor costs a full prefix rewrite.
   if (passthrough && clientTool === "claude") anchorClaudeCache(translatedBody);
+
+  // Restore after prompt and tool transforms so changed history cannot match an old turn.
+  if (!reasoning.codex && reasoning.policy.adapter === "responses" && Array.isArray(translatedBody.input)) {
+    translatedBody = { ...translatedBody, input: prepareReasoningInput(translatedBody.input, reasoning, translatedBody) };
+  } else if (claudeBinding) {
+    prepareClaudeTurns(translatedBody, claudeBinding);
+  } else if (!isImageGenModel) {
+    prepareSignedTurns(translatedBody, reasoning);
+  }
+  if (targetFormat === FORMATS.CLAUDE) addDefaultThinking(translatedBody, provider, reasoning.policy);
 
   const executor = getExecutor(provider);
   const pending = trackPendingRequest(model, provider, connectionId, true);
@@ -555,9 +540,11 @@ export async function handleChatCore({ body, modelInfo, credentials, accountChan
     return createErrorResult(statusCode, errMsg, resetsAtMs, upstreamResponseHeaders(providerResponse.headers));
   }
 
-  // Native Responses clients may send a different provider's encrypted history back to Codex.
-  if (reasoning && !reasoning.codex && providerResponseFormat === FORMATS.OPENAI_RESPONSES && sourceFormat === FORMATS.OPENAI_RESPONSES) {
-    providerResponse = captureReasoning(providerResponse, reasoning);
+  // Claude OAuth and Codex observe their own responses after handling provider-specific retries.
+  if ((reasoning.capture || reasoning.trackIssuer) && !reasoning.policy.captureInExecutor && providerResponseFormat === targetFormat) {
+    if (reasoning.policy.adapter === "responses") providerResponse = captureReasoning(providerResponse, reasoning);
+    else if (claudeBinding) providerResponse = captureClaudeThinking(providerResponse, claudeBinding);
+    else providerResponse = captureSignedTurns(providerResponse, reasoning);
   }
   const sharedCtx = { provider, model, body, stream, translatedBody, finalBody, requestStartTime, connectionId, apiKey, clientRawRequest, onRequestSuccess, pxpipe: pxpipeSummary, reqTag, log };
   const appendLog = (extra) => appendRequestLog({ model, provider, connectionId, ...extra }).catch(() => { });

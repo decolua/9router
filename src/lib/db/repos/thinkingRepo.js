@@ -3,13 +3,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { DATA_DIR } from "../../dataDir.js";
 import { getAdapterSync } from "../driver.js";
+import { THINKING_LIMITS } from "../../../../open-sse/config/runtimeConfig.js";
 
-const TTL_MS = 7 * 24 * 60 * 60 * 1000;
-const CLEANUP_MS = 60 * 60 * 1000;
-const MAX_ROWS = 10_000;
-const MAX_BYTES = 32 * 1024 * 1024;
-const MAX_SQLJS_BYTES = 4 * 1024 * 1024;
-const MAX_ITEM_BYTES = 3 * 1024 * 1024;
+const {
+  ttlMs: TTL_MS, cleanupMs: CLEANUP_MS, maxRows: MAX_ROWS, maxBytes: MAX_BYTES,
+  maxSqlJsBytes: MAX_SQLJS_BYTES, entryBytes: MAX_ITEM_BYTES,
+} = THINKING_LIMITS;
 const ALGORITHM = "aes-256-gcm";
 const KEY_BYTES = 32;
 const IV_BYTES = 12;

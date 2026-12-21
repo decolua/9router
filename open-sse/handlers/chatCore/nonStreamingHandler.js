@@ -95,7 +95,7 @@ export function translateNonStreamingResponse(responseBody, targetFormat, source
         else if (part.text !== undefined) textContent += part.text;
         if (part.functionCall) {
           toolCalls.push({
-            id: (grouped && part.functionCall.id) || `call_${part.functionCall.name}_${Date.now()}_${toolCalls.length}`,
+            id: part.functionCall.id || `call_${part.functionCall.name}_${Date.now()}_${toolCalls.length}`,
             type: "function",
             function: { name: part.functionCall.name, arguments: JSON.stringify(part.functionCall.args || {}) }
           });

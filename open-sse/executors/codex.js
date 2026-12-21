@@ -409,7 +409,7 @@ export class CodexExecutor extends BaseExecutor {
     let attempt = 0;
     let recovered = false;
     while (true) {
-      const nextBody = { ...body, [REASONING_SCOPE]: recovered ? { ...scope, replay: false, accountChanged: true } : scope };
+      const nextBody = { ...body, [REASONING_SCOPE]: recovered ? { ...scope, replay: false, allowHistory: false } : scope };
       if (Array.isArray(body.tools)) nextBody.tools = body.tools.map(tool => tool && typeof tool === "object" ? { ...tool } : tool);
       if (body.reasoning && typeof body.reasoning === "object") nextBody.reasoning = { ...body.reasoning };
       const result = await super.execute({ ...args, body: nextBody });
@@ -424,7 +424,7 @@ export class CodexExecutor extends BaseExecutor {
         if (!result.response.bodyUsed) {
           await result.response.body?.cancel().catch(() => args.log?.debug?.("CODEX", "Rejected response already closed"));
         }
-        if (!recovered && !body._compact && !args.signal?.aborted && Array.isArray(input)
+        if (!recovered && scope.policy.recovery === "retry" && !body._compact && !args.signal?.aborted && Array.isArray(input)
           && input.some(item => item?.type === RESPONSES_ITEM.REASONING && item.encrypted_content)) {
           rejectReasoningInput(input, scope);
           recovered = true;
@@ -627,7 +627,7 @@ export class CodexExecutor extends BaseExecutor {
     const normalized = normalizeResponsesInput(body.input);
     if (normalized) {
       const scope = body[REASONING_SCOPE] || reasoningScope({ model, body, credentials });
-      body.input = prepareReasoningInput(normalized, scope);
+      body.input = prepareReasoningInput(normalized, scope, body);
     }
     if (body.reasoning && typeof body.reasoning === "object") {
       delete body.reasoning.encrypted_content;

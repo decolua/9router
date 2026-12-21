@@ -1,41 +1,23 @@
-import { createHash } from "node:crypto";
+import { THINKING_LIMITS } from "../config/runtimeConfig.js";
 import { readThinking, writeThinking } from "../../src/lib/db/repos/thinkingRepo.js";
-import { FORMATS } from "../translator/formats.js";
-import { CLAUDE_BLOCK, RESPONSES_EVENT, RESPONSES_ITEM, RESPONSES_STATUS, ROLE } from "../translator/schema/index.js";
-import { extractClientSessionId } from "../utils/sessionManager.js";
-import { parseSSELine } from "../utils/streamHelpers.js";
+import {
+  RESPONSES_EVENT, RESPONSES_ITEM, RESPONSES_STATUS, ROLE, PRIVATE_REASONING_FIELDS, THINKING_FIELD, THOUGHT_FIELDS,
+} from "../translator/schema/index.js";
+import {
+  CODEX_PREFIX, digest, historySeed, isSignature, issuerMatches, ISSUER, MAX_THINKING_ITEMS, observeThinking, THOUGHT_TYPES,
+} from "./thoughtSignatureStore.js";
 
-const OWNER = "responses-owner";
-const ANCHOR = "codex-turn";
-const MAX_TURN_CHARS = 2 * 1024 * 1024;
-const MAX_ITEMS = 256;
+export { reasoningScope, isolateThinkingBlocks } from "./thoughtSignatureStore.js";
+
+const { ENCRYPTED, SIGNATURE, THOUGHT, LEGACY_ENCRYPTED } = THINKING_FIELD;
+const ANCHOR = "responses-turn";
 const RESPONSE_DONE = "response.done";
-const MAX_NATIVE_CHARS = 32 * 1024 * 1024;
-const CODEX_PREFIX = "gAAAA";
+const REJECTED = "responses-rejected";
 const GROK_ITEM = /^(?:tco_|rs_[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$)/i;
-
-function digest(value) {
-  return createHash("sha256").update(value).digest("hex");
-}
-
-// An explicit conversation is required for insertion; never use an account-wide session fallback.
-export function reasoningScope({ provider = FORMATS.CODEX, model, connectionId, credentials, headers = credentials?.rawHeaders, body, apiKey, sourceFormat, accountChanged }) {
-  const session = extractClientSessionId(headers, body, provider, true);
-  const connection = connectionId || credentials?.connectionId;
-  const account = credentials?.providerSpecificData;
-  const workspace = account?.workspaceId || account?.chatgptAccountId || account?.accountId;
-  const sessionKey = session && digest(JSON.stringify([workspace, apiKey, session,
-    headers?.["x-claude-code-session-id"], headers?.["x-claude-code-agent-id"]]));
-  const owner = digest(JSON.stringify([provider, connection, model, sessionKey || [workspace, apiKey, body?.prompt_cache_key]]));
-  const codex = provider === FORMATS.CODEX;
-  const replay = codex && connection && model && session && !body?._compact && !Array.isArray(body?.input)
-    && (sourceFormat === FORMATS.CLAUDE || sourceFormat === FORMATS.OPENAI);
-  return { provider, codex, owner, sessionKey, replay: Boolean(replay), accountChanged, native: Array.isArray(body?.input) };
-}
 
 // A cold native history has no provenance yet. This checks transport shape only, not authenticity.
 function nativeEnvelope(value) {
-  if (!value.startsWith(CODEX_PREFIX) || value.length > MAX_NATIVE_CHARS || !/^[\w-]+={0,2}$/.test(value)) return false;
+  if (!value.startsWith(CODEX_PREFIX) || !/^[\w-]+={0,2}$/.test(value)) return false;
   const chars = value.length - (value.endsWith("==") ? 2 : value.endsWith("=") ? 1 : 0);
   if (chars % 4 === 1 || (chars !== value.length && value.length % 4 !== 0)) return false;
   const headerAndTag = 1 + 8 + 16 + 32;
@@ -44,48 +26,16 @@ function nativeEnvelope(value) {
   return size > 0 && size % blockBytes === 0;
 }
 
-function canKeep(item, scope) {
-  const value = item.encrypted_content;
-  if (typeof value !== "string" || !value || value.length > MAX_NATIVE_CHARS) return false;
-  const known = readThinking(OWNER, digest(value));
-  if (known) {
-    if (!scope.codex) return known.provider !== FORMATS.CODEX;
-    return !scope.accountChanged && !known.rejected && known.owner === scope.owner;
-  }
-  if (!scope.codex) return !value.startsWith(CODEX_PREFIX);
-  return scope.native && !scope.accountChanged && !GROK_ITEM.test(item.id) && nativeEnvelope(value);
-}
-
-function codexValue(value) {
-  if (typeof value !== "string" || !value) return false;
-  if (value.startsWith(CODEX_PREFIX)) return true;
-  const known = readThinking(OWNER, digest(value));
-  return known?.provider === FORMATS.CODEX;
-}
-
-const THOUGHT_TYPES = new Set([CLAUDE_BLOCK.THINKING, CLAUDE_BLOCK.REDACTED_THINKING, RESPONSES_ITEM.REASONING]);
-const PRIVATE_FIELDS = ["signature", "thoughtSignature", "reasoning_encrypted_content", "encrypted_content"];
-
-// Strip foreign blocks before a translator can serialize them as text. Never change a shared history.
-function cleanMessage(item, codex, chat = false) {
-  if (!item || (!item.role && !isCall(item) && item.type !== RESPONSES_ITEM.MESSAGE)) return item;
-  let clean = item;
-  for (const field of chat ? [] : PRIVATE_FIELDS) {
-    if (item[field] === undefined || (!codex && !codexValue(item[field]))) continue;
-    if (clean === item) clean = { ...item };
-    delete clean[field];
-  }
-  if (item.role !== ROLE.ASSISTANT || !Array.isArray(item.content)) return clean;
-  const content = item.content.filter(part => !THOUGHT_TYPES.has(part?.type) ||
-    (!codex && !codexValue(part.data) && !PRIVATE_FIELDS.some(field => codexValue(part[field]))));
-  if (content.length === item.content.length) return clean;
-  return content.length || item.tool_calls?.length ? { ...clean, content } : null;
-}
-
-export function isolateThinkingBlocks(body, codex) {
-  if (!Array.isArray(body?.messages)) return body;
-  const messages = body.messages.map(msg => cleanMessage(msg, codex, true));
-  return messages.some((msg, i) => msg !== body.messages[i]) ? { ...body, messages: messages.filter(Boolean) } : body;
+function canKeep(value, scope, itemId) {
+  if (!scope.allowHistory || (!scope.native && !scope.replay)) return false;
+  const limit = scope.native && scope.codex ? THINKING_LIMITS.nativeChars : undefined;
+  if (!isSignature(value, limit)) return false;
+  if (scope.codex && scope.capture && readThinking(REJECTED, [scope.owner, scope.connectionId, digest(value)])) return false;
+  const known = issuerMatches(value, scope, limit);
+  if (known !== null) return known;
+  if (!scope.native) return false;
+  if (!scope.codex) return !value.startsWith(CODEX_PREFIX) && (!GROK_ITEM.test(itemId) || scope.policy.protocol === "grok");
+  return !GROK_ITEM.test(itemId) && nativeEnvelope(value);
 }
 
 function isCall(item) {
@@ -99,170 +49,150 @@ function itemHash(item) {
     if (typeof args === "string") {
       try { args = JSON.parse(args); } catch { /* Freeform tool input stays a string. */ }
     }
-    return digest(JSON.stringify([item.call_id, item.name, args]));
+    return digest([item.type, item.call_id, item.name, args]);
   }
   if (item?.type === RESPONSES_ITEM.FUNCTION_CALL_OUTPUT || item?.type === RESPONSES_ITEM.CUSTOM_TOOL_CALL_OUTPUT) {
-    return digest(JSON.stringify([item.type, item.call_id, item.output]));
+    return digest([item.type, item.call_id, item.output]);
   }
-  if (item?.role !== ROLE.USER && item?.role !== ROLE.ASSISTANT) return null;
+  if (item?.role !== ROLE.USER && item?.role !== ROLE.ASSISTANT) return item ? digest(item) : null;
   const content = item.content;
-  if (typeof content === "string") return content ? digest(JSON.stringify([item.role, content])) : null;
+  if (typeof content === "string") return content ? digest([item.role, content]) : null;
   if (!Array.isArray(content) || !content.length) return null;
   const parts = content.map(part => typeof part?.text === "string" ? part.text : part);
-  return digest(JSON.stringify([item.role, parts.length === 1 ? parts[0] : parts]));
+  return digest([item.role, parts.length === 1 ? parts[0] : parts]);
 }
 
-// Only the current response is buffered. Owner records contain no message or tool content.
+function supportsCallSignature(item) {
+  return isCall(item) || item?.type === RESPONSES_ITEM.MCP_APPROVAL_REQUEST;
+}
+
+function opaque(item) {
+  if (item?.type === RESPONSES_ITEM.REASONING) return item[ENCRYPTED] || item[SIGNATURE];
+  if (supportsCallSignature(item)) return item[THOUGHT];
+}
+
 function remember(items, scope) {
-  let prefix = scope.prefix || scope.owner;
-  const changes = [];
-  let pending = [];
-  for (const [, { value, marker }] of [...items].sort(([a], [b]) => a - b)) {
-    if (value) {
-      const id = digest(value);
-      const prior = readThinking(OWNER, id);
-      if (prior && (prior.owner !== scope.owner || prior.rejected)) continue;
+  let prefix = scope.prefix;
+  const changes = [], pending = [], seen = new Set();
+  for (const [, item] of [...items].sort(([a], [b]) => a - b)) {
+    const value = opaque(item);
+    if (value && !isSignature(value)) return;
+    if (isSignature(value)) {
+      if (issuerMatches(value, scope) === false || seen.has(value)) return;
       const owner = { owner: scope.owner, provider: scope.provider };
-      changes.push({ kind: OWNER, id, value: owner });
-      if (scope.replay && !pending.some(item => item.value === value)) pending.push({ owner, value });
-      continue;
+      seen.add(value);
+      changes.push({ kind: ISSUER, id: digest(value), value: owner });
+      if (item.type === RESPONSES_ITEM.REASONING) pending.push(item);
     }
-    prefix = digest(prefix + marker);
-    for (const item of pending) item.owner.anchor = prefix;
-    if (pending.length) changes.push({ kind: ANCHOR, id: prefix, value: pending.map(item => item.value) });
-    else if (readThinking(ANCHOR, prefix)) changes.push({ kind: ANCHOR, id: prefix, value: null });
-    pending = [];
+    if (!prefix || (!isCall(item) && item?.role !== ROLE.ASSISTANT)) continue;
+    const marker = itemHash(item);
+    if (!marker) return;
+    prefix = digest([prefix, marker]);
+    const signature = isCall(item) && isSignature(value) ? value : undefined;
+    if (pending.length || signature) {
+      changes.push({ kind: ANCHOR, id: prefix, value: { items: pending.splice(0), signature } });
+    } else if (scope.policy.scope !== "session" && readThinking(ANCHOR, prefix)) {
+      changes.push({ kind: ANCHOR, id: prefix, value: null });
+    }
   }
   writeThinking(changes);
 }
 
-// One bounded, pass-through observer before the streaming and buffered paths diverge.
 export function captureReasoning(response, scope) {
-  if (!scope || !response?.ok || !response.body) return response;
-  const contentType = response.headers.get("content-type") || "";
-  const json = contentType.includes("application/json");
-  if (contentType && !json && !contentType.includes("text/event-stream")) return response;
+  if (!scope?.trackIssuer) return response;
   const items = new Map();
-  const decoder = new TextDecoder();
-  let size = 0, pending = "", eventName = "", stopped = false;
-
-  function collect(item, index) {
-    if (!item || stopped || !Number.isSafeInteger(index) || index < 0) return;
-    const value = item.type === RESPONSES_ITEM.REASONING ? item.encrypted_content : null;
-    const marker = scope.replay && !value && (isCall(item) || item.role === ROLE.ASSISTANT) && itemHash(item);
-    if (!marker && (typeof value !== "string" || !value)) return;
-    size += marker ? marker.length : value.length;
-    if (items.size >= MAX_ITEMS || size > MAX_TURN_CHARS) stopped = true;
-    else items.set(index, marker ? { marker } : { value });
-  }
-
-  function complete(result) {
-    if (result && !result.error && (!result.status || result.status === RESPONSES_STATUS.COMPLETED)) {
-      if (Array.isArray(result.output)) result.output.forEach((item, i) => { if (!items.has(i)) collect(item, i); });
-      if (!stopped) remember(items, scope);
+  return observeThinking(response, (event, json, type) => {
+    if (event.error || event.done || type === RESPONSES_EVENT.FAILED || type === RESPONSES_EVENT.INCOMPLETE) return false;
+    if (type === RESPONSES_EVENT.OUTPUT_ITEM_DONE && event.item) {
+      const index = event.output_index ?? items.size;
+      if (!Number.isSafeInteger(index) || index < 0 || index >= MAX_THINKING_ITEMS) return false;
+      items.set(index, event.item);
     }
-    stopped = true;
-  }
-
-  function read(chunk) {
-    if (stopped) return;
-    try {
-      pending += decoder.decode(chunk, { stream: !!chunk });
-      if (json) {
-        if (pending.length > MAX_TURN_CHARS) stopped = true;
-        else if (!chunk) complete(JSON.parse(pending));
-        return;
-      }
-      const lines = pending.split("\n");
-      pending = chunk ? lines.pop() : "";
-      for (const line of lines) {
-        if (stopped || line.length > MAX_TURN_CHARS) { stopped = true; break; }
-        if (line.startsWith("event:")) eventName = line.slice(6).trim();
-        if (!line.startsWith("data:")) continue;
-        const event = parseSSELine(line);
-        const type = event?.type || eventName;
-        eventName = "";
-        if (!event || event.error || type === "error" || type === RESPONSES_EVENT.FAILED || type === RESPONSES_EVENT.INCOMPLETE) stopped = true;
-        else if (type === RESPONSES_EVENT.OUTPUT_ITEM_DONE) collect(event.item, event.output_index ?? items.size);
-        else if (type === RESPONSES_EVENT.COMPLETED || type === RESPONSE_DONE) complete(event.response);
-      }
-      if (pending.length > MAX_TURN_CHARS) stopped = true;
-    } catch {
-      // Discard a malformed turn without interrupting the client.
-      stopped = true;
-    } finally {
-      if (stopped) { pending = ""; items.clear(); }
+    if (!json && type !== RESPONSES_EVENT.COMPLETED && type !== RESPONSE_DONE) return;
+    const result = json ? event : event.response;
+    if (!result || result.error || (result.status && result.status !== RESPONSES_STATUS.COMPLETED)) return false;
+    if (Array.isArray(result.output)) {
+      if (result.output.length > MAX_THINKING_ITEMS) return false;
+      result.output.forEach((item, i) => {
+        if (!items.has(i) || opaque(item)) items.set(i, item);
+      });
     }
-  }
-  return new Response(response.body.pipeThrough(new TransformStream({
-    transform(chunk, controller) { read(chunk); controller.enqueue(chunk); },
-    flush() { read(); },
-  })), response);
+    remember(items, scope);
+    return false;
+  });
 }
 
-// Strip on a copy: another combo member may still need the original history.
-export function prepareReasoningInput(input, scope) {
+function replayItem(item, scope) {
+  if (!scope.codex) return { ...item };
+  return { type: item.type, [ENCRYPTED]: item[ENCRYPTED], summary: Array.isArray(item.summary) ? item.summary : [] };
+}
+
+export function prepareReasoningInput(input, scope, body = {}) {
   if (!Array.isArray(input) || !scope) return input;
-  const result = [];
-  const outputs = new Set();
-  const present = new Set();
-  if (scope.replay) {
+  const result = [], outputs = new Set(), present = new Set();
+  if (scope.translated && scope.replay) {
     for (const item of input) {
       if (item?.type === RESPONSES_ITEM.FUNCTION_CALL_OUTPUT || item?.type === RESPONSES_ITEM.CUSTOM_TOOL_CALL_OUTPUT) outputs.add(item.call_id);
-      if (item?.type === RESPONSES_ITEM.REASONING) present.add(item.encrypted_content);
+      if (opaque(item)) present.add(opaque(item));
     }
   }
-  let prefix = scope.owner;
+  let prefix = scope.translated && scope.capture && historySeed(scope, body);
   let hasReasoning = false;
   for (const item of input) {
     if (item?.type === RESPONSES_ITEM.REASONING) {
-      if (item.encrypted_content !== undefined && canKeep(item, scope)) {
-        result.push(scope.codex ? { type: item.type, encrypted_content: item.encrypted_content, summary: Array.isArray(item.summary) ? item.summary : [] } : item);
+      const value = opaque(item);
+      if (value && canKeep(value, scope, item.id) && (!scope.codex || item[ENCRYPTED]) &&
+          (!item[SIGNATURE] || !item[ENCRYPTED] || canKeep(item[SIGNATURE], scope))) {
+        result.push(replayItem(item, scope));
         hasReasoning = true;
-      } else if (!scope.codex && item.encrypted_content === undefined && !codexValue(item.signature) && !codexValue(item.reasoning_encrypted_content)) {
+      } else if (!scope.codex && !value && !item[LEGACY_ENCRYPTED] && !THOUGHT_FIELDS.some(key => item[key])) {
         result.push(item);
       } else if (Array.isArray(item.summary) && item.summary.length) {
         result.push({ type: item.type, summary: item.summary });
       }
       continue;
     }
-    if (scope.replay) {
+    if (THOUGHT_TYPES.has(item?.type)) continue;
+    let clean = item;
+    if (item?.role || supportsCallSignature(item)) {
+      clean = { ...item };
+      for (const field of PRIVATE_REASONING_FIELDS) delete clean[field];
+      const value = opaque(item);
+      if (!scope.codex && value && canKeep(value, scope)) clean[THOUGHT] = value;
+      if (item.role === ROLE.ASSISTANT && Array.isArray(item.content)) {
+        clean.content = item.content.filter(part => !THOUGHT_TYPES.has(part?.type));
+        if (!clean.content.length && item.content.length) continue;
+      }
+    }
+    if (prefix) {
       const marker = itemHash(item);
-      const key = marker && digest(prefix + marker);
-      if (key) prefix = key;
+      prefix = marker ? digest([prefix, marker]) : null;
       const matched = isCall(item) ? outputs.has(item.call_id) : item?.role === ROLE.ASSISTANT;
-      const values = key && matched && !hasReasoning && !scope.accountChanged && readThinking(ANCHOR, key);
-      if (Array.isArray(values)) {
-        for (const value of values) {
-          if (present.has(value) || !canKeep({ encrypted_content: value }, scope)) continue;
-          const last = result.at(-1);
-          if (last?.type === RESPONSES_ITEM.REASONING && !last.encrypted_content) {
-            result[result.length - 1] = { ...last, encrypted_content: value };
-          } else {
-            result.push({ type: RESPONSES_ITEM.REASONING, encrypted_content: value, summary: [] });
-          }
-          present.add(value);
+      const saved = marker && matched && !hasReasoning && scope.replay && readThinking(ANCHOR, prefix);
+      if (saved && saved.items.every(r => !present.has(opaque(r)) && canKeep(opaque(r), scope, r.id))) {
+        if (saved.items.length && result.at(-1)?.type === RESPONSES_ITEM.REASONING && !opaque(result.at(-1))) result.pop();
+        for (const r of saved.items) {
+          result.push(replayItem(r, scope));
+          present.add(opaque(r));
         }
+        if (isCall(item) && saved.signature && !scope.codex && issuerMatches(saved.signature, scope)) clean[THOUGHT] = saved.signature;
       }
     }
     hasReasoning = false;
-    if (scope.codex && (item?.type === CLAUDE_BLOCK.THINKING || item?.type === CLAUDE_BLOCK.REDACTED_THINKING)) continue;
-    const clean = cleanMessage(item, scope.codex);
-    if (clean !== null) result.push(clean);
+    result.push(clean);
   }
   scope.prefix = prefix;
   return result;
 }
 
 export function rejectReasoningInput(input, scope) {
+  if (!scope.capture || !scope.codex) return;
   const changes = [];
   for (const item of input) {
-    if (item?.type !== RESPONSES_ITEM.REASONING || typeof item.encrypted_content !== "string" || !item.encrypted_content) continue;
-    const id = digest(item.encrypted_content);
-    const prior = readThinking(OWNER, id);
-    if (!prior || prior.owner !== scope.owner) continue;
-    if (prior.anchor) changes.push({ kind: ANCHOR, id: prior.anchor, value: null });
-    changes.push({ kind: OWNER, id, value: { owner: scope.owner, provider: scope.provider, rejected: true } });
+    if (item?.type !== RESPONSES_ITEM.REASONING || !isSignature(item[ENCRYPTED], THINKING_LIMITS.nativeChars)) continue;
+    // A rejection on one upstream account does not invalidate another account's history.
+    const id = [scope.owner, scope.connectionId, digest(item[ENCRYPTED])];
+    changes.push({ kind: REJECTED, id, value: true });
   }
   writeThinking(changes);
 }

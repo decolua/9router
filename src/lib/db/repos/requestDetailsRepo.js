@@ -80,8 +80,8 @@ function generateDetailId(model) {
 
 function truncateField(obj, maxSize) {
   let redacted = false;
-  const str = JSON.stringify(obj || {}, (key, value) => {
-    const safe = redactReasoning(key, value);
+  const str = JSON.stringify(obj || {}, function (key, value) {
+    const safe = redactReasoning.call(this, key, value);
     if (safe !== value) redacted = true;
     return safe;
   });

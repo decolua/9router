@@ -8,7 +8,8 @@ import { isValidClaudeSignature } from "../../utils/claudeSignature.js";
 import { restoreClaudeThinking, claudeSignatureMatch } from "../../services/claudeThinkingStore.js";
 import { PROVIDERS } from "../../providers/index.js";
 import { getCapabilitiesForModel } from "../../providers/capabilities.js";
-import { isDeepSeekModel } from "../../providers/models/helpers.js";
+import { resolveThinkingReplay } from "../../providers/schema.js";
+import { FORMATS } from "../formats.js";
 import { DEFAULT_MAX_TOKENS } from "../../config/runtimeConfig.js";
 
 const CACHE_CONTROL_5M = { type: "ephemeral" };
@@ -179,32 +180,26 @@ function isAdaptiveThinkingUnsupported(model = "") {
   return m ? Number(m[1] || m[2]) < 5 : true;
 }
 
-function handlesThinkingBlocks(provider) {
-  return provider === "claude" || provider?.startsWith("anthropic-compatible") || provider === "deepseek";
+function claudeReplayPolicy(provider, model) {
+  return resolveThinkingReplay(PROVIDERS[provider], FORMATS.CLAUDE, model);
 }
 
-// Keep a signature Anthropic issued through this gateway whatever its format; otherwise fall back
-// to the format check. A dropped one is warned once per prefix so a new format is noticed.
-const warnedSignaturePrefixes = new Set();
-const SIGNATURE_WARN_PREFIX_LEN = 4;
-const MAX_WARNED_SIGNATURE_PREFIXES = 100;
+function handlesThinkingBlocks(provider, policy) {
+  return policy.protocol === "anthropic" || policy.textOnly || provider?.startsWith("anthropic-compatible");
+}
 
-function isKeepableClaudeSignature(signature, provider, model, binding) {
-  const known = claudeSignatureMatch(signature, binding);
-  if (known !== null) return known;
-  if (isValidClaudeSignature(signature)) return true;
-  const prefix = typeof signature === "string" ? signature.trim().slice(0, SIGNATURE_WARN_PREFIX_LEN) : "";
-  if (prefix && !warnedSignaturePrefixes.has(prefix) && warnedSignaturePrefixes.size < MAX_WARNED_SIGNATURE_PREFIXES) {
-    warnedSignaturePrefixes.add(prefix);
-    console.warn(`[THINKING] ${provider}/${model}: dropped thinking with unrecognized signature (prefix "${prefix}")`);
-  }
-  return false;
+// Redacted blocks carry data, not a signature field. Never log either value.
+function isKeepableClaudeBlock(block, binding) {
+  const redacted = block.type === CLAUDE_BLOCK.REDACTED_THINKING;
+  const value = redacted ? block.data : block.signature;
+  if (typeof value !== "string" || !value) return false;
+  return claudeSignatureMatch(value, binding) ?? (redacted || isValidClaudeSignature(value));
 }
 
 // Splice stored signed thinking back in front of the tool_use it preceded. Only when thinking
 // is on: replaying thinking into a thinking-off request is not something Claude emitted.
 function restoreSignedThinking(msg, body, binding) {
-  if (!binding) return false;
+  if (!binding || binding.owner) return false;
   const type = body.thinking?.type;
   if (type !== "enabled" && type !== "adaptive") return false;
   const toolUseIds = msg.content.filter((b) => b.type === CLAUDE_BLOCK.TOOL_USE).map((b) => b.id);
@@ -222,21 +217,21 @@ function restoreSignedThinking(msg, body, binding) {
   return restored;
 }
 
-function buildThinkingPlaceholder(provider, unsigned = false) {
-  const block = {
-    type: CLAUDE_BLOCK.THINKING,
-    thinking: ".",
-  };
-
-  // DeepSeek's Anthropic-compatible endpoint requires a thinking block in
-  // thinking mode, but it does not need Anthropic's signed-thinking fallback.
-  // The same applies to DeepSeek models served through other providers'
-  // Claude transports (opencode-go /messages).
-  if (provider !== "deepseek" && !unsigned) {
-    block.signature = DEFAULT_THINKING_CLAUDE_SIGNATURE;
-  }
-
-  return block;
+// Apply placeholders only after native and restored thinking have been considered.
+export function addDefaultThinking(body, provider, policy = claudeReplayPolicy(provider, body?.model)) {
+  const { textOnly } = policy;
+  if (!handlesThinkingBlocks(provider, policy)) return body;
+  if (body?.thinking?.type !== "enabled" && !(textOnly && body?.thinking?.type === "adaptive")) return body;
+  if (!Array.isArray(body.messages) || body.messages.at(-1)?.role !== ROLE.USER) return body;
+  body.messages = body.messages.map((msg) => {
+    if (msg.role !== ROLE.ASSISTANT || !Array.isArray(msg.content)) return msg;
+    const isThinking = (b) => b.type === CLAUDE_BLOCK.THINKING || b.type === CLAUDE_BLOCK.REDACTED_THINKING;
+    if (msg.content.some(isThinking) || !msg.content.some((b) => b.type === CLAUDE_BLOCK.TOOL_USE)) return msg;
+    const placeholder = { type: CLAUDE_BLOCK.THINKING, thinking: "." };
+    if (!textOnly) placeholder.signature = DEFAULT_THINKING_CLAUDE_SIGNATURE;
+    return { ...msg, content: [placeholder, ...msg.content] };
+  });
+  return body;
 }
 
 // Anthropic validates server_tool_use ids against this pattern and rejects the
@@ -341,18 +336,14 @@ export function normalizeClaudePassthrough(body, model = "", provider = null, bi
 
   // 5. Drop thinking blocks whose signature is not Claude's (combo mixes models,
   // so foreign signatures leak into history and Anthropic rejects them).
-  const thinkingEnabled = body.thinking?.type === "enabled";
   const droppedServerToolUseIds = new Set();
   if (Array.isArray(body.messages)) {
     for (const msg of body.messages) {
       if (msg.role !== ROLE.ASSISTANT || !Array.isArray(msg.content)) continue;
-      let hasToolUse = false;
-      let hasKeptThinking = false;
       const kept = [];
       for (const block of msg.content) {
         if (block.type === CLAUDE_BLOCK.THINKING || block.type === CLAUDE_BLOCK.REDACTED_THINKING) {
-          if (isKeepableClaudeSignature(block.signature, provider, model, binding)) {
-            hasKeptThinking = true;
+          if (isKeepableClaudeBlock(block, binding)) {
             kept.push(block);
           }
           continue;
@@ -361,13 +352,9 @@ export function normalizeClaudePassthrough(body, model = "", provider = null, bi
           if (block.id != null) droppedServerToolUseIds.add(String(block.id));
           continue;
         }
-        if (block.type === CLAUDE_BLOCK.TOOL_USE) hasToolUse = true;
         kept.push(block);
       }
       msg.content = kept;
-      if (thinkingEnabled && !hasKeptThinking && hasToolUse) {
-        msg.content.unshift(buildThinkingPlaceholder("claude"));
-      }
     }
   }
 
@@ -394,7 +381,7 @@ export function normalizeClaudePassthrough(body, model = "", provider = null, bi
   // text (400 "each thinking block must contain non-whitespace thinking"), and such
   // a block rides along in the client's replayed history on every later turn.
   // Exception: real Anthropic accepts an empty-text thinking block whose signature is genuine.
-  const keepSignedEmptyThinking = provider === "claude" || provider === "anthropic";
+  const keepSignedEmptyThinking = (binding?.policy ?? claudeReplayPolicy(provider, model)).protocol === "anthropic";
   if (Array.isArray(body.messages)) {
     body.messages = body.messages.filter(msg => {
       if (typeof msg.content === "string") return msg.content.trim().length > 0;
@@ -402,7 +389,7 @@ export function normalizeClaudePassthrough(body, model = "", provider = null, bi
       msg.content = msg.content.filter(block =>
         !(block?.type === CLAUDE_BLOCK.TEXT && !String(block.text ?? "").trim())
         && !(block?.type === CLAUDE_BLOCK.THINKING && !String(block.thinking ?? "").trim()
-          && !(keepSignedEmptyThinking && isKeepableClaudeSignature(block.signature, provider, model, binding))));
+          && !(keepSignedEmptyThinking && isKeepableClaudeBlock(block, binding))));
       return msg.content.length > 0;
     });
     body.messages = ensureTrailingUserTurn(body.messages, originalLastRole);
@@ -659,16 +646,12 @@ export function prepareClaudeRequest(body, provider = null, apiKey = null, conne
     const lastMessage = filtered[filtered.length - 1];
     const lastMessageIsUser = lastMessage?.role === "user";
 
-    // DeepSeek models also arrive behind OpenCode Go's /messages transport.
-    // They carry the same thinking pass-back constraint as the official
-    // DeepSeek provider (verified live 2026-08-15, PR #3332 discussion), so
-    // they get the identical keep/placeholder handling below.
-    const deepSeekServed =
-      provider === "deepseek" ||
-      (provider === "opencode-go" && isDeepSeekModel(body?.model));
+    const policy = binding?.policy ?? claudeReplayPolicy(provider, body.model);
+    const isClaudeNative = policy.protocol === "anthropic";
+    const { textOnly } = policy;
     const thinkingEnabled = lastMessageIsUser && (
       body.thinking?.type === "enabled" ||
-      (deepSeekServed && body.thinking?.type === "adaptive")
+      (textOnly && body.thinking?.type === "adaptive")
     );
 
     // Pass 2 (reverse): add cache_control to last assistant + handle thinking for Anthropic
@@ -691,38 +674,20 @@ export function prepareClaudeRequest(body, provider = null, apiKey = null, conne
         }
 
         // Handle thinking blocks for Anthropic-compatible endpoints.
-        if (handlesThinkingBlocks(provider) || deepSeekServed) {
+        if (handlesThinkingBlocks(provider, policy)) {
           let hasToolUse = false;
           let hasKeptThinking = false;
 
-          // Claude native: preserve valid signatures, drop invalid blocks.
-          // anthropic-compatible: replace with default (safe fallback for lenient upstreams).
-          // DeepSeek (official + opencode-go models): keep existing thinking as-is;
-          // add an unsigned placeholder only if missing.
-          // Every branch: a block with no visible thinking text goes — the upstream
-          // Messages API rejects it outright (400 "each thinking block must contain
-          // non-whitespace thinking"), and a valid signature does not save it.
-          const isClaudeNative = provider === "claude";
           const kept = [];
           for (const block of msg.content) {
             const isThinking = block.type === CLAUDE_BLOCK.THINKING || block.type === CLAUDE_BLOCK.REDACTED_THINKING;
             if (isThinking) {
-              // Anthropic accepts an empty-text block when its signature is genuine (newest models stream no thinking text).
-              const hasText = !!String(block.thinking ?? "").trim();
-              if (!hasText && !(isClaudeNative && isKeepableClaudeSignature(block.signature, provider, body.model, binding))) continue;
-              if (isClaudeNative) {
-                if (isKeepableClaudeSignature(block.signature, provider, body.model, binding)) {
-                  hasKeptThinking = true;
-                  kept.push(block);
-                }
-              } else if (deepSeekServed) {
-                hasKeptThinking = true;
-                kept.push(block);
-              } else {
-                block.signature = DEFAULT_THINKING_CLAUDE_SIGNATURE;
-                hasKeptThinking = true;
-                kept.push(block);
-              }
+              const valid = isKeepableClaudeBlock(block, binding);
+              if (isClaudeNative && !valid) continue;
+              if (!String(block.thinking ?? "").trim() && !valid) continue;
+              if (textOnly && !String(block.thinking ?? "").trim()) continue;
+              hasKeptThinking = true;
+              kept.push(block);
               continue;
             }
             if (block.type === CLAUDE_BLOCK.TOOL_USE) hasToolUse = true;
@@ -736,8 +701,8 @@ export function prepareClaudeRequest(body, provider = null, apiKey = null, conne
           }
 
           // Add thinking block if thinking enabled + has tool_use but no thinking
-          if (thinkingEnabled && !hasKeptThinking && hasToolUse) {
-            msg.content.unshift(buildThinkingPlaceholder(provider, deepSeekServed));
+          if (textOnly && !binding?.capture && thinkingEnabled && !hasKeptThinking && hasToolUse) {
+            msg.content.unshift({ type: CLAUDE_BLOCK.THINKING, thinking: "." });
           }
         }
       }
