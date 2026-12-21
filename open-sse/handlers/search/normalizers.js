@@ -308,9 +308,20 @@ function normalizeGlmSearch(data, _query, _searchType) {
   return { results, totalResults: results.length };
 }
 
+function normalizeJina(data) {
+  const now = new Date().toISOString();
+  const items = data?.data;
+  if (!Array.isArray(items)) return { results: [], totalResults: null };
+  const results = items.map((item, idx) =>
+    makeResult("jina-reader", { title: item.title, url: item.url, snippet: item.description, published_at: item.date }, idx, now)
+  );
+  return { results, totalResults: results.length };
+}
+
 const NORMALIZERS = {
   "serper": normalizeSerper,
   "brave-search": normalizeBrave,
+  "jina-reader": normalizeJina,
   "desearch": normalizeDesearch,
   "perplexity": normalizePerplexity,
   "exa": normalizeExa,
