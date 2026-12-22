@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Badge, Button } from "@/shared/components";
-import { getModelsByProviderId } from "@/shared/constants/models";
+import { selectCatalogAccount } from "@/shared/utils/selectableModels";
+import { getModelsByProviderId, getModelKind } from "@/shared/constants/models";
 import { isAnthropicCompatibleProvider, isOpenAICompatibleProvider } from "@/shared/constants/providers";
 
 const STORAGE_KEYS = {
@@ -113,6 +114,11 @@ function getProviderLabel(connection) {
   return connection?.name || humanize(connection?.provider || connection?.id || "provider");
 }
 
+function isChatModel(model) {
+  const kind = getModelKind(model);
+  return !kind || kind === "llm" || kind === "imageToText";
+}
+
 function normalizeStaticModel(model, connection) {
   if (!model?.id) return null;
   return {
@@ -135,7 +141,7 @@ function normalizeLiveModel(model, connection) {
 
   let requestModel = rawId;
   const isCompatible = isOpenAICompatibleProvider(connection.provider) || isAnthropicCompatibleProvider(connection.provider);
-  if (isCompatible && !rawId.includes("/")) {
+  if (isCompatible ? !rawId.includes("/") : !rawId.startsWith(`${connection.provider}/`)) {
     requestModel = `${connection.provider}/${rawId}`;
   }
 
@@ -218,7 +224,7 @@ export default function BasicChatPageClient() {
       setLoadError("");
 
       try {
-        const providersRes = await fetch("/api/providers", { cache: "no-store" });
+        const providersRes = await fetch("/api/providers?include=models", { cache: "no-store" });
         const providersData = await providersRes.json().catch(() => ({}));
         const connections = Array.isArray(providersData.connections)
           ? providersData.connections.filter((connection) => connection?.isActive !== false)
@@ -258,19 +264,27 @@ export default function BasicChatPageClient() {
           group.providerType = group.providerType || providerType;
           group.connections.push(connection);
 
-          const staticModels = getModelsByProviderId(providerId)
-            .map((model) => normalizeStaticModel(model, connection))
+          if (group.connections.length > 1) continue;
+          const saved = providersData.liveModels?.[providerId];
+          const normalize = saved?.length ? normalizeLiveModel : normalizeStaticModel;
+          group.models = (saved?.length ? saved : getModelsByProviderId(providerId))
+            .filter(isChatModel)
+            .map((model) => normalize(model, connection))
             .filter(Boolean);
-          group.models.push(...staticModels);
         }
 
+        const compatible = Array.from(providerMap.values())
+          .filter(({ providerId }) => isOpenAICompatibleProvider(providerId) || isAnthropicCompatibleProvider(providerId))
+          .map((group) => selectCatalogAccount(group.connections))
+          .filter(Boolean);
         const liveResults = await Promise.all(
-          connections.map(async (connection) => {
+          compatible.map(async (connection) => {
             try {
               const response = await fetch(`/api/providers/${connection.id}/models`, { cache: "no-store" });
               const data = await response.json().catch(() => ({}));
               if (!response.ok) return { connection, models: [] };
               const models = parseProviderModelsPayload(data)
+                .filter(isChatModel)
                 .map((model) => normalizeLiveModel(model, connection))
                 .filter(Boolean);
               return { connection, models };

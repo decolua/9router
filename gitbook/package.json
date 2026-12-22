@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "lucide-react": "^0.563.0",
-    "next": "16.4.6",
+    "next": "16.5.3",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-markdown": "^9.0.1",
@@ -21,5 +21,8 @@
   "devDependencies": {
     "@tailwindcss/postcss": "^4.2.0",
     "tailwindcss": "^4.2.0"
+  },
+  "overrides": {
+    "semver@7": "^7.8.6"
   }
 }
