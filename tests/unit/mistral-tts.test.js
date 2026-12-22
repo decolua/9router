@@ -20,6 +20,7 @@ vi.mock("@/sse/services/auth.js", () => ({
   isValidApiKey: async (key) => fixtures.keys[key]?.isActive === true,
   getProviderCredentials: fixtures.getProviderCredentials,
   markAccountUnavailable: async () => ({ shouldFallback: false }),
+  clearAccountError: async () => {},
 }));
 vi.mock("open-sse/utils/proxyFetch.js", () => ({ proxyAwareFetch: fixtures.proxyAwareFetch }));
 

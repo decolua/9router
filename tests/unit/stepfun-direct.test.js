@@ -4,12 +4,19 @@ import { getExecutor } from "open-sse/executors/index.js";
 import { parseModel } from "open-sse/services/model.js";
 import { getCapabilitiesForModel } from "open-sse/providers/capabilities.js";
 import { getProviderConnectionById } from "@/models";
+import { getProviderConnections } from "@/lib/db/repos/connectionsRepo.js";
 import { POST as validateProvider } from "../../src/app/api/providers/validate/route.js";
 import { GET as listModels } from "../../src/app/api/providers/[id]/models/route.js";
 
 vi.mock("@/models", async (importOriginal) => ({
   ...await importOriginal(),
   getProviderConnectionById: vi.fn(),
+}));
+vi.mock("@/lib/db/repos/connectionsRepo.js", async (importOriginal) => ({
+  ...await importOriginal(),
+  getProviderConnections: vi.fn(),
+  readProviderCatalogs: async () => new Map(),
+  saveProviderCatalog: async () => true,
 }));
 
 const key = "fixture-stepfun";
@@ -56,7 +63,9 @@ test.each([200, 401])("validates the StepFun API key against its live model cata
 });
 
 test("saved-connection model discovery returns available StepFun chat models only", async () => {
-  getProviderConnectionById.mockResolvedValue({ id: "step-connection", provider: "stepfun", apiKey: key });
+  const connection = { id: "step-connection", provider: "stepfun", apiKey: key, isActive: true };
+  getProviderConnectionById.mockResolvedValue(connection);
+  getProviderConnections.mockResolvedValue([connection]);
   const fetcher = vi.fn().mockResolvedValue(Response.json({
     object: "list",
     data: [{ id: "step-3.7-flash" }, { id: "stepaudio-3-tts" }, { id: "step-5" }],

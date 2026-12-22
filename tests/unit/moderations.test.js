@@ -5,7 +5,10 @@ const { settings, lookup, credentials, validate, fetchUpstream } = vi.hoisted(()
 }));
 
 vi.mock("@/lib/localDb", () => ({ getSettings: settings }));
-vi.mock("@/lib/db/repos/apiKeysRepo.js", () => ({ getApiKeyByKey: lookup }));
+vi.mock("@/lib/db/repos/apiKeysRepo.js", () => ({
+  getApiKeyByKey: lookup,
+  getApiKeyPeriodUsage: async () => ({ tokens: 10 }),
+}));
 vi.mock("@/lib/db/repos/combosRepo.js", () => ({ getCombos: async () => [] }));
 vi.mock("@/sse/services/model.js", () => ({
   async getModelInfo(id) {
@@ -94,6 +97,18 @@ describe("POST /v1/moderations", () => {
     expect(credentials).not.toHaveBeenCalled();
     expect(fetchUpstream).not.toHaveBeenCalled();
     expect((await send({ model: `openai/${snapshot}`, input: "text" })).status).toBe(200);
+  });
+
+  it.each([
+    [{ expiresAt: "2000-01-01T00:00:00.000Z" }, 401, "key_expired"],
+    [{ limit: { type: "tokens", value: 10, reset: "never" } }, 429, "quota_exceeded"],
+  ])("denies expired or exhausted unrestricted keys before credential lookup", async (limits, status, code) => {
+    lookup.mockResolvedValue({ id: "fixture", key: "gateway-key", isActive: true, ...limits });
+    const response = await send({ input: "text" });
+    expect(response.status).toBe(status);
+    expect((await response.json()).error.code).toBe(code);
+    expect(credentials).not.toHaveBeenCalled();
+    expect(fetchUpstream).not.toHaveBeenCalled();
   });
 
   it("reports missing credentials or a rate-limited pool", async () => {

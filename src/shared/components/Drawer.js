@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
+import { useRef } from "react";
 import { cn } from "@/shared/utils/cn";
+import { useDialogBehavior } from "./Modal";
 
 export default function Drawer({
   isOpen,
@@ -11,6 +12,7 @@ export default function Drawer({
   width = "md",
   className
 }) {
+  const panelRef = useRef(null);
   const widths = {
     sm: "w-[400px]",
     md: "w-[500px]",
@@ -19,22 +21,7 @@ export default function Drawer({
     full: "w-full",
   };
 
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
-    return () => { document.body.style.overflow = ""; };
-  }, [isOpen]);
-
-  useEffect(() => {
-    const handleEscape = (e) => {
-      if (e.key === "Escape" && isOpen) onClose();
-    };
-    document.addEventListener("keydown", handleEscape);
-    return () => document.removeEventListener("keydown", handleEscape);
-  }, [isOpen, onClose]);
+  useDialogBehavior({ isOpen, onClose, panelRef });
 
   if (!isOpen) return null;
 
@@ -42,22 +29,29 @@ export default function Drawer({
     <div className="fixed inset-0 z-50">
       {/* Overlay */}
       <div
-        className="absolute inset-0 bg-black/50 backdrop-blur-[2px] fade-in cursor-pointer"
+        className="absolute inset-0 lg-scrim fade-in cursor-pointer"
         onClick={onClose}
         aria-hidden="true"
       />
 
       {/* Drawer panel */}
-      <div className={cn(
-        "absolute right-0 top-0 h-full bg-surface flex flex-col",
-        "shadow-[var(--shadow-elev)]",
-        "slide-in-right",
-        "border-l border-border-subtle",
-        widths[width] || widths.md,
-        className
-      )}>
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title || "Panel"}
+        tabIndex={-1}
+        className={cn(
+          "absolute right-0 top-0 h-full lg-glass-strong flex flex-col",
+          "max-w-full slide-in-right",
+          "border-l border-border",
+          "rounded-l-[28px] overflow-hidden",
+          widths[width] || widths.md,
+          className
+        )}
+      >
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-border-subtle flex-shrink-0">
+        <div className="flex items-center justify-between p-6 border-b border-border flex-shrink-0">
           <div className="flex items-center gap-3">
             {title && (
               <h2 className="text-lg font-semibold text-text-main">{title}</h2>
@@ -66,7 +60,8 @@ export default function Drawer({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-[10px] text-text-muted hover:bg-surface-2 hover:text-text-main transition-colors"
+            aria-label="Close panel"
+            className="p-2.5 rounded-full text-text-muted hover:bg-white/45 dark:hover:bg-white/8 hover:text-text-main transition-colors"
           >
             <span className="material-symbols-outlined text-[20px]">close</span>
           </button>

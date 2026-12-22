@@ -87,7 +87,7 @@ import p82 from "./serper.js";
 import p83 from "./siliconflow.js";
 import p139 from "./sensenova.js";
 import p84 from "./stability-ai.js";
-import p159 from "./stepfun.js";
+import p162 from "./stepfun.js";
 import p85 from "./tavily.js";
 import p86 from "./together.js";
 import p87 from "./topaz.js";
@@ -153,6 +153,9 @@ import p155 from "./synthetic.js";
 import p156 from "./opendesign-go.js";
 import p157 from "./deeprelay.js";
 import p158 from "./qwencloud.js";
+import p159 from "./desearch.js";
+import p160 from "./google-ai-plan.js";
+import p161 from "./chatgpt.js";
 export default [
   p0,
   p1,
@@ -242,7 +245,7 @@ export default [
   p83,
   p139,
   p84,
-  p159,
+  p162,
   p85,
   p86,
   p87,
@@ -306,4 +309,7 @@ export default [
   p156,
   p157,
   p158,
+  p159,
+  p160,
+  p161,
 ];

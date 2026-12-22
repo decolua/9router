@@ -19,6 +19,7 @@ vi.mock("@/lib/localDb", () => ({
 }));
 vi.mock("@/lib/db/repos/apiKeysRepo.js", () => ({
   getApiKeyByKey: async (key) => fixtures.keys[key] ?? null,
+  getApiKeyPeriodUsage: async () => ({ tokens: 10 }),
 }));
 vi.mock("@/lib/db/repos/combosRepo.js", () => ({ getCombos: async () => [] }));
 vi.mock("@/lib/disabledModelsDb", () => ({ getDisabledModels: async () => ({}) }));
@@ -73,6 +74,18 @@ beforeEach(() => {
 });
 
 describe("POST /v1/rerank", () => {
+  it.each([
+    [{ expiresAt: "2000-01-01T00:00:00.000Z" }, 401, "key_expired"],
+    [{ limit: { type: "tokens", value: 10, reset: "never" } }, 429, "quota_exceeded"],
+  ])("denies expired or exhausted unrestricted keys before credential lookup", async (limits, status, code) => {
+    Object.assign(fixtures.keys["router-key"], { key: "router-key", ...limits });
+    const response = await POST(rerankRequest({ model: cohereModel, query, documents }));
+    expect(response.status).toBe(status);
+    expect((await response.json()).error.code).toBe(code);
+    expect(fixtures.getProviderCredentials).not.toHaveBeenCalled();
+    expect(fixtures.proxyAwareFetch).not.toHaveBeenCalled();
+  });
+
   it("routes to Cohere v2 using only the connection key and preserves results and span offsets", async () => {
     const options = { top_n: 1, max_tokens_per_doc: 128, relevant_spans: { mode: "enabled" }, priority: 2 };
     const response = await POST(rerankRequest({ model: cohereModel, query, documents, ...options }, {
