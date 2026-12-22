@@ -65,9 +65,11 @@ export default {
   },
   models: [
     { id: "claude-fable-5-2", name: "Claude Fable 5.2" },
+    { id: "claude-opus-5-6", name: "Claude Opus 5.6" },
     { id: "claude-opus-5-5", name: "Claude Opus 5.5" },
     { id: "claude-opus-5", name: "Claude Opus 5" },
     { id: "claude-fable-5", name: "Claude Fable 5" },
+    { id: "claude-sonnet-5-6", name: "Claude Sonnet 5.6" },
     { id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5" },
     { id: "claude-sonnet-5", name: "Claude Sonnet 5" },
     { id: "claude-haiku-5-5", name: "Claude Haiku 5.5" },

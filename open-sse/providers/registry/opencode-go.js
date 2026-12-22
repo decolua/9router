@@ -47,6 +47,13 @@ export default {
   // supportedFormats follow the endpoint table in https://opencode.ai/docs/go/
   models: [
     { id: "deepseek-flash", name: "DeepSeek Flash", supportedFormats: ["openai"] },
+    { id: "step-5", name: "Step 5", supportedFormats: ["openai"] },
+    { id: "glm-5.4", name: "GLM 5.4", supportedFormats: ["openai"] },
+    { id: "minimax-m4", name: "MiniMax M4", supportedFormats: ["openai", "claude"] },
+    { id: "qwen4-max", name: "Qwen4 Max", targetFormat: "claude", supportedFormats: ["claude"] },
+    { id: "deepseek-v4.1-flash-fast", name: "DeepSeek V4.1 Flash Fast", supportedFormats: ["openai"] },
+    { id: "glm-5.3-fast", name: "GLM 5.3 Fast", supportedFormats: ["openai"] },
+    { id: "kimi-k3.1-pro-fast", name: "Kimi K3.1 Pro Fast", supportedFormats: ["openai"] },
     { id: "glm-5.3-flash", name: "GLM 5.3 Flash (Vision)", supportedFormats: ["openai"] },
     { id: "glm-5.3", name: "GLM 5.3", supportedFormats: ["openai"] },
     { id: "glm-5.2", name: "GLM 5.2", supportedFormats: ["openai"] },

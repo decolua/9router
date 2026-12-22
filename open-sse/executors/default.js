@@ -10,7 +10,7 @@ import { proxyAwareFetch } from "../utils/proxyFetch.js";
 import { injectReasoningContent } from "../utils/reasoningContentInjector.js";
 import { stripUnsupportedParams } from "../translator/concerns/paramSupport.js";
 import { extractClaudeSessionIdFromUserId, finalizeClaudeRequest, applyClaudeRequestHeaders, isOfficialAnthropicBase, needsClaudeIdentity, ensureClaudeAccountIdentity } from "../utils/claudeCloaking.js";
-import { wantsGeminiLongDecode, withGeminiLongDecode } from "../utils/geminiLongDecode.js";
+import { getGeminiLongDecodeHops, withGeminiLongDecode } from "../utils/geminiLongDecode.js";
 import { claudeTlsFetch, isClaudeTlsReady, isClaudeTlsCertError, disableClaudeTls } from "../services/claudeTlsClient.js";
 
 // wreq-js drives the proxy tunnel itself, so proxyAwareFetch hands it the resolved proxy URL.
@@ -125,10 +125,11 @@ export class DefaultExecutor extends BaseExecutor {
     }
     const result = await super.execute(args);
     if (this.config.format !== "gemini" || !result?.response?.ok) return result;
-    if (!wantsGeminiLongDecode(this.provider, args.model, result.transformedBody?.generationConfig)) return result;
+    const maxHops = getGeminiLongDecodeHops(this.provider, args.model, result.transformedBody?.generationConfig, args.stream);
+    if (!maxHops) return result;
     const nextHop = async (continuationToken) =>
       (await super.execute({ ...args, body: { ...args.body, continuationToken } })).response;
-    return withGeminiLongDecode(result, { stream: args.stream, nextHop, signal: args.signal, log: args.log });
+    return withGeminiLongDecode(result, { stream: args.stream, maxHops, nextHop, signal: args.signal, log: args.log });
   }
 
   // Claude OAuth to first-party Anthropic rides the Claude Code TLS/header wire once wreq-js is loaded.

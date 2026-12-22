@@ -278,7 +278,18 @@ function applyFormat(fmt, body, cfg, caps, supportedLevels, display, model = "",
   const none = cfg.mode === "none";
   const canDisable = caps.thinkingCanDisable !== false;
   // Model cannot disable thinking → clamp "none" to minimal effort instead.
-  const eff = none && !canDisable ? { mode: "level", level: "minimal" } : cfg;
+  let eff = none && !canDisable ? { mode: "level", level: "minimal" } : cfg;
+
+  // Some endpoints expose only a subset of the standard effort levels.
+  if (caps.thinkingLevels && supportedLevels?.length && eff.mode !== "none") {
+    const level = toLevel(eff);
+    if (!supportedLevels.includes(level)) {
+      let fallback = "high";
+      if (level === "minimal") fallback = "low";
+      if (level === "xhigh" || level === "max" || level === "ultra") fallback = supportedLevels.at(-1);
+      eff = { mode: "level", level: fallback };
+    }
+  }
 
   switch (fmt) {
     case "openai": {

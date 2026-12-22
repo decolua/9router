@@ -1,5 +1,6 @@
 // Resolve valid thinking levels per model — drives UI level picker (suffix "model(level)").
 // Reuses capabilities.js (thinkingFormat/canDisable) so this file only maps format→levels (DRY).
+import { AG_HELIUM_LEVELS } from "../config/models.js";
 import { getCapabilitiesForModel } from "./capabilities.js";
 import { matchPattern } from "./pricing.js";
 import { resolveKiroEffortPath } from "../config/kiroConstants.js";
@@ -60,6 +61,8 @@ const CLAUDE_NO_XHIGH = ["none", "low", "medium", "high", "max"];
 const AG_CLAUDE_5_5_LEVELS = ["low", "medium", "high", "max"];
 // Model-name pattern overrides (glob, first match wins) — more precise than format default.
 const PATTERN_THINKING = [
+  { provider: "antigravity", pattern: "*gemini-helium*", levels: AG_HELIUM_LEVELS },
+  { pattern: "*gemini-helium*", levels: [...L.gemini, "xhigh"] },
   // Gemini 4 Neon & Hydrogen support xhigh in addition to low/medium/high (no minimal/none).
   { pattern: "*gemini-4-neon*", levels: ["low", "medium", "high", "xhigh"] },
   { pattern: "*gemini-4-hydrogen*", levels: ["low", "medium", "high", "xhigh"] },
@@ -169,6 +172,7 @@ export function getThinkingLevels(provider, model, precomputedCaps = null) {
   let levels = modelLevels
     || (Array.isArray(liveLevels) && liveLevels.length ? liveLevels : null)
     || staticLevels
+    || caps.thinkingLevels
     || hit?.levels
     || (isOpenAICompatibleNode(normalizedProvider) && OPENAI_MAX_EFFORT_MODEL.test(baseId) ? CODEX_GPT_5_6_LEVELS : null)
     || FORMAT_LEVELS[caps.thinkingFormat] || L.base;
