@@ -19,6 +19,30 @@ describe("getCapabilitiesForModel", () => {
     });
     // the superseded text-only Flash id stays text-only
     expect(getCapabilitiesForModel("opencode-go", "deepseek-v4-flash").vision).toBe(false);
+    // Space-separated / dotless Blablador-style IDs match V4.1 vision + 1M context
+    for (const id of [
+      "DeepSeek V4.1 Flash 1214 - fast reasoning & coding, 1M context",
+      "DeepSeek V4.1 Flash 1214 - fast reasoning & coding, 1M context at HZDR",
+      "DeepSeek V4.1 Flash - fast reasoning & coding, 1M context",
+      "DeepSeek_V4.1_Flash_1214",
+      "alias-deepseek-v41-flash-booster",
+    ]) {
+      expect(getCapabilitiesForModel("Blablador", id)).toMatchObject({
+        vision: true,
+        reasoning: true,
+        thinkingFormat: "deepseek",
+        contextWindow: 1000000,
+      });
+    }
+    // Space-separated DeepSeek V4 Pro / Flash stay text-only with 1M context
+    for (const id of ["DeepSeek V4 Pro", "DeepSeek V4 Flash"]) {
+      expect(getCapabilitiesForModel("Blablador", id)).toMatchObject({
+        vision: false,
+        reasoning: true,
+        thinkingFormat: "deepseek",
+        contextWindow: 1000000,
+      });
+    }
   });
   const claudeSonnet5Expected = {
     contextWindow: 1000000,
@@ -234,7 +258,7 @@ describe("getCapabilitiesForModel — codebuddy-cn provider overrides", () => {
     expect(caps.vision).toBe(true);
     expect(caps.reasoning).toBe(true);
     expect(caps.thinkingFormat).toBe("openai");
-    expect(caps.thinkingCanDisable).toBe(true);
+    expect(caps.thinkingCanDisable).toBe(false);
   });
 
   it("minimax-m3 via codebuddy-cn has vision (provider override)", () => {
@@ -286,7 +310,7 @@ describe("getCapabilitiesForModel — codebuddy-cn provider overrides", () => {
     // the generic fallback still governs unlisted commandcode models
     expect(getCapabilitiesForModel("commandcode", "deepseek/deepseek-v4.1-flash")).toMatchObject({
       contextWindow: 1000000,
-      maxOutput: 384000,
+      maxOutput: 200000,
     });
   });
 });

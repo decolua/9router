@@ -100,6 +100,13 @@ const PHONON_DEFAULT_VOICE = [
 ];
 
 // ── TTS Config (config-driven, single source of truth) ─────────────────────
+// Voice IDs advertised by OpenRouter's speech models API.
+const OPENROUTER_ELEVENLABS_VOICES = [
+  "george", "sarah", "adam", "alice", "bella", "bill", "brian", "callum",
+  "charlie", "chris", "daniel", "eric", "harry", "jessica", "laura", "liam",
+  "lily", "matilda", "river", "roger", "will",
+].map(id => ({ id, name: id[0].toUpperCase() + id.slice(1), type: "tts" }));
+
 export const TTS_MODELS_CONFIG = {
   openai: {
     models: [
@@ -117,11 +124,15 @@ export const TTS_MODELS_CONFIG = {
   },
   openrouter: {
     models: [
+      { id: "elevenlabs/eleven-v4-turbo", name: "Eleven v4 Turbo", type: "tts" },
+      { id: "fish-audio/drama-3", name: "Fish Audio Drama 3", type: "tts" },
       { id: "openai/gpt-4o-mini-tts", name: "GPT-4o Mini TTS", type: "tts" },
       { id: "openai/tts-1-hd",        name: "TTS-1 HD",        type: "tts" },
       { id: "openai/tts-1",           name: "TTS-1",           type: "tts" },
     ],
     voices: {
+      "elevenlabs/eleven-v4-turbo": OPENROUTER_ELEVENLABS_VOICES,
+      "fish-audio/drama-3": [],
       "openai/gpt-4o-mini-tts": VOICES_FULL,
       "openai/tts-1":           VOICES_STANDARD,
       "openai/tts-1-hd":        VOICES_STANDARD,
@@ -129,11 +140,15 @@ export const TTS_MODELS_CONFIG = {
     allVoices: VOICES_FULL,
   },
   elevenlabs: {
+    // GA models only (ids per https://elevenlabs.io/docs/overview/models). Deprecated
+    // turbo_v2/v2_5 and monolingual_v1 stay callable by id but are no longer offered.
     models: [
-      { id: "eleven_flash_v2_5",      name: "Flash v2.5 (Fastest)",      type: "tts" },
-      { id: "eleven_turbo_v2_5",      name: "Turbo v2.5 (Fast)",         type: "tts" },
-      { id: "eleven_multilingual_v2", name: "Multilingual v2 (Quality)",  type: "tts" },
-      { id: "eleven_monolingual_v1",  name: "Monolingual v1 (English)",  type: "tts" },
+      { id: "eleven_v4",              name: "Eleven v4 (Best quality)",   type: "tts" },
+      { id: "eleven_v4_turbo",        name: "Eleven v4 Turbo (Realtime)", type: "tts" },
+      { id: "eleven_flash_v2_5",      name: "Flash v2.5 (Fastest, cheap)", type: "tts" },
+      { id: "eleven_flash_v2",        name: "Flash v2 (English)",         type: "tts" },
+      { id: "eleven_multilingual_v2", name: "Multilingual v2 (Stable)",   type: "tts" },
+      { id: "eleven_v3",              name: "Eleven v3 (Previous gen)",   type: "tts" },
     ],
     // voices come from API, not hardcoded
   },

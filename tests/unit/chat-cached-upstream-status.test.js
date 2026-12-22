@@ -82,7 +82,11 @@ describe("cached upstream chat errors (#4663)", () => {
     mocks.handleChatCore.mockImplementation(async ({ modelInfo }) => ({
       success: false, status: 429, error: modelInfo.provider === "opencode" ? "FreeUsageLimitError" : "rate_limit_error",
       response: new Response(JSON.stringify({ error: { message: "usage limit reached" } }), {
-        status: 429, headers: { "content-type": "application/json", "retry-after": "60" },
+        status: 429, headers: {
+          "content-type": "application/json",
+          "retry-after": "60",
+          ...(modelInfo.provider === "claude" ? { "anthropic-ratelimit-unified-status": "rejected" } : {}),
+        },
       }),
     }));
     mocks.markAccountUnavailable.mockImplementation(async (id) => ({ shouldFallback: id !== "noauth", cooldownMs: 0 }));

@@ -20,12 +20,15 @@ import { DEFAULT_RETRY_CONFIG, FETCH_CONNECT_TIMEOUT_MS } from "../config/runtim
  * @property {Object}  [oauth]        OAuth flow config (see OAuthConfig). Builds PROVIDER_OAUTH[id].
  * @property {Object}  [media]        Non-LLM services (see MediaConfig). Builds PROVIDER_MEDIA[id].
  * @property {Array}   [models]       Model list; omit = no model key, [] = explicit empty.
+ *                                   Each entry may declare `params: [...]` — extra request
+ *                                   params the model requires (e.g. ["input_type"] for
+ *                                   NVIDIA's asymmetric embedding models).
  * @property {Object}  [features]     Feature flags, e.g. {usage:true}.
  * @property {Object}  [thinkingConfig] Reasoning UI: {options:[...],defaultMode}.
  * @property {boolean} [passthroughModels] Forward client model id untouched.
  *
  * TransportConfig: { baseUrl, format, headers, auth, forceStream, urlSuffix, quirks, retry, timeoutMs,
- *   executor, clientId, clientSecret, tokenUrl, refreshUrl, usage, cliVersion, apiClient, regions,
+ *   executor, thinkingReplay, clientId, clientSecret, tokenUrl, refreshUrl, usage, cliVersion, apiClient, regions,
  *   defaultRegion, modelsFetcher, validateUrl, responsesUrl } — clientId/clientSecret/tokenUrl are
  *   injected from `oauth` automatically (single source); declare them in `oauth`, not here.
  *
@@ -61,6 +64,32 @@ export const PROVIDER_DEFAULTS = {
   timeoutMs: FETCH_CONNECT_TIMEOUT_MS,
   executor: "default"
 };
+
+// Endpoint overrides win over provider settings and wire-format defaults.
+const REPLAY_FORMATS = {
+  openai: "chat",
+  "openai-responses": "responses",
+  claude: "claude",
+  gemini: "gemini",
+  "gemini-cli": "gemini",
+  vertex: "gemini",
+  antigravity: "gemini",
+};
+
+export function resolveThinkingReplay(transport, format, model) {
+  const endpoint = transport?.transports?.find(t => t.format === format);
+  const adapter = REPLAY_FORMATS[format];
+  const policy = {
+    enabled: !!adapter,
+    scope: "connection",
+    recovery: "none",
+    ...transport?.thinkingReplay,
+    ...endpoint?.thinkingReplay,
+    adapter,
+  };
+  if (typeof policy.textOnly === "function") policy.textOnly = policy.textOnly(model);
+  return policy;
+}
 
 // Default endpoints per format (provider only overrides what differs)
 export const ENDPOINT_DEFAULTS = {
