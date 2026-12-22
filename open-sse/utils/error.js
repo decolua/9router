@@ -106,6 +106,14 @@ export function createErrorResult(statusCode, message, resetsAtMs, extraHeaders 
   };
 }
 
+// Mark cooldown responses locally so combo fallback can distinguish them from
+// upstream request-scoped errors without adding a public response header.
+const cooldownResponses = new WeakSet();
+
+export function isCooldownResponse(response) {
+  return cooldownResponses.has(response);
+}
+
 /**
  * Create unavailable response when all accounts are rate limited
  * @param {number} statusCode - Original error status code
@@ -117,7 +125,7 @@ export function createErrorResult(statusCode, message, resetsAtMs, extraHeaders 
 export function unavailableResponse(statusCode, message, retryAfter, retryAfterHuman, extraHeaders = null) {
   const retryAfterSec = Math.max(Math.ceil((new Date(retryAfter).getTime() - Date.now()) / 1000), 1);
   const msg = `${message} (${retryAfterHuman})`;
-  return new Response(
+  const response = new Response(
     JSON.stringify({ error: { message: msg } }),
     {
       status: statusCode,
@@ -129,6 +137,8 @@ export function unavailableResponse(statusCode, message, retryAfter, retryAfterH
       }
     }
   );
+  cooldownResponses.add(response);
+  return response;
 }
 
 /**
