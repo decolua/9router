@@ -5,6 +5,7 @@ import { resolveCliApiKey } from "../resolveApiKey.js";
 import { ALIAS_TO_ID } from "@/shared/constants/providers";
 import { PROVIDER_ID_TO_ALIAS } from "@/shared/constants/models";
 import { getThinkingLevels } from "open-sse/providers/thinkingLevels.js";
+import { getCapabilitiesForModel, aggregateComboCapabilities } from "open-sse/providers/capabilities.js";
 import { exec } from "child_process";
 import { promisify } from "util";
 import fs from "fs/promises";
@@ -31,6 +32,48 @@ const buildEffortVariants = (fullModelId) => {
   const levels = getThinkingLevels(ALIAS_TO_PROVIDER_ID[alias] || alias, fullModelId.slice(slash + 1));
   if (!Array.isArray(levels) || levels.length === 0) return null;
   return Object.fromEntries(levels.map((level) => [level, { reasoningEffort: level }]));
+};
+
+// OpenCode falls back to a 200k context default when a custom model has no
+// `limit` block. Resolve provider/model ids, aliases, and model combos so the
+// generated config matches what 9Router publishes on /v1/models.
+const buildModelLimitResolver = async (modelIds) => {
+  let combos = [];
+  let aliases = {};
+  // Bare names can be combos or user aliases; don't hit the DB for ordinary provider/model ids.
+  if (modelIds.some((m) => typeof m === "string" && !m.includes("/"))) {
+    try {
+      const { getCombos, getModelAliases } = await import("@/lib/localDb");
+      [combos, aliases] = await Promise.all([getCombos(), getModelAliases()]);
+    } catch { /* DB unavailable: still resolve static provider/model ids */ }
+  }
+
+  const combosByName = new Map(
+    (combos || [])
+      .filter((combo) => typeof combo?.name === "string" && Array.isArray(combo.models))
+      .map((combo) => [combo.name, combo.models]),
+  );
+  const comboLookup = Object.fromEntries(combosByName);
+
+  const resolve = (modelId, depth = 0) => {
+    if (typeof modelId !== "string" || !modelId.trim() || depth > 6) return null;
+    const normalized = modelId.replace(/\([^()]+\)\s*$/, "").trim();
+    if (aliases?.[normalized]) return resolve(aliases[normalized], depth + 1);
+    if (combosByName.has(normalized)) {
+      return aggregateComboCapabilities(
+        combosByName.get(normalized),
+        comboLookup,
+        (seat) => resolve(seat, depth + 1),
+      );
+    }
+    const slash = normalized.indexOf("/");
+    if (slash <= 0) return null;
+    const alias = normalized.slice(0, slash);
+    const capsModel = normalized.slice(slash + 1);
+    return getCapabilitiesForModel(ALIAS_TO_PROVIDER_ID[alias] || alias, capsModel);
+  };
+
+  return resolve;
 };
 
 // Check if opencode CLI is installed (via which/where or config file exists)
@@ -151,13 +194,25 @@ export async function POST(request) {
 
     // Ensure models map exists
     existingProvider.models = existingProvider.models || {};
+    const resolveLimit = await buildModelLimitResolver(modelsArray);
 
     // Add or update entries for all requested models
     for (const m of modelsArray) {
       if (!m || typeof m !== "string") continue;
-      const entry = { name: m, modalities: { input: ["text", "image"], output: ["text"] } };
+      const existingEntry = existingProvider.models[m] || {};
+      const entry = {
+        ...existingEntry,
+        name: m,
+        modalities: existingEntry.modalities || { input: ["text", "image"], output: ["text"] },
+      };
+      const caps = resolveLimit(m);
+      const limit = {};
+      if (Number.isFinite(caps?.contextWindow)) limit.context = caps.contextWindow;
+      if (Number.isFinite(caps?.maxOutput)) limit.output = caps.maxOutput;
+      if (Object.keys(limit).length > 0) entry.limit = limit;
+      else if (existingEntry.limit) entry.limit = existingEntry.limit;
       // Keep variants the user already tuned; only generate them when absent.
-      const variants = existingProvider.models[m]?.variants || buildEffortVariants(m);
+      const variants = existingEntry.variants || buildEffortVariants(m);
       if (variants) entry.variants = variants;
       existingProvider.models[m] = entry;
     }
