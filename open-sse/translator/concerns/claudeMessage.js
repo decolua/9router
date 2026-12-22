@@ -1,6 +1,6 @@
 import { FORMATS } from "../formats.js";
 import { fromOpenAIFinish } from "./finishReason.js";
-import { CLAUDE_BLOCK, MODEL_FALLBACK, RESPONSES_ITEM, ROLE } from "../schema/index.js";
+import { CLAUDE_BLOCK, MODEL_FALLBACK, OPENAI_FINISH, RESPONSES_ITEM, ROLE } from "../schema/index.js";
 
 function parseToolArguments(value) {
   if (!value) return {};
@@ -39,6 +39,12 @@ export function openAICompletionToClaudeMessage(responseBody) {
   }
   if (content.length === 0) content.push({ type: CLAUDE_BLOCK.TEXT, text: "" });
 
+  // Some providers send "stop" with tool calls; "length" still means a cut-off turn.
+  const hasToolCalls = Array.isArray(message.tool_calls) && message.tool_calls.length > 0;
+  const finishReason = hasToolCalls && (!choice.finish_reason || choice.finish_reason === OPENAI_FINISH.STOP)
+    ? OPENAI_FINISH.TOOL_CALLS
+    : choice.finish_reason;
+
   const usage = responseBody.usage || {};
   return {
     id: String(responseBody.id || `msg_${Date.now()}`).replace(/^chatcmpl-/, ""),
@@ -46,7 +52,7 @@ export function openAICompletionToClaudeMessage(responseBody) {
     role: ROLE.ASSISTANT,
     model: responseBody.model || MODEL_FALLBACK,
     content,
-    stop_reason: fromOpenAIFinish(choice.finish_reason, FORMATS.CLAUDE),
+    stop_reason: fromOpenAIFinish(finishReason, FORMATS.CLAUDE),
     stop_sequence: null,
     usage: {
       input_tokens: usage.prompt_tokens || usage.input_tokens || 0,

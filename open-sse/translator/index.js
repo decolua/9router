@@ -7,7 +7,7 @@ import { filterToOpenAIFormat } from "./formats/openai.js";
 import { normalizeThinkingConfig } from "../services/provider.js";
 import { applyThinking, captureThinking } from "./concerns/thinkingUnified.js";
 import { captureSessionId } from "../utils/sessionManager.js";
-import { ensureStreamToolCallIds } from "../utils/streamHelpers.js";
+import { ensureStreamToolCallIds, normalizeStreamToolCallFinish } from "../utils/streamHelpers.js";
 import { AntigravityExecutor } from "../executors/antigravity.js";
 import { PROVIDERS } from "../providers/index.js";
 import opencode from "../providers/registry/opencode.js";
@@ -200,6 +200,11 @@ export function translateRequest(sourceFormat, targetFormat, model, body, stream
 // Translate response chunk: target -> openai -> source
 export function translateResponse(targetFormat, sourceFormat, chunk, state) {
   ensureInitialized();
+  // Before any branch, so every translator from OpenAI sees "tool_calls".
+  if (targetFormat === FORMATS.OPENAI && state && chunk && typeof chunk === "object") {
+    if (!state.streamToolCallChoices) state.streamToolCallChoices = new Set();
+    normalizeStreamToolCallFinish(chunk, state.streamToolCallChoices);
+  }
   // If same format, return as-is — except the tool name may still be cloaked:
   // translateRequest() suffixes client tools for OAuth-cloaked Claude providers
   // even when no format conversion is needed, so streamed tool_use blocks must
