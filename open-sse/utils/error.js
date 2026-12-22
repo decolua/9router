@@ -70,7 +70,10 @@ export async function parseUpstreamError(response, executor = null) {
       const parsed = executor.parseError(response, bodyText);
       if (parsed && typeof parsed === "object") {
         const msg = parsed.message || DEFAULT_ERROR_MESSAGES[response.status] || `Upstream error: ${response.status}`;
-        return { statusCode: parsed.status || response.status, message: msg, resetsAtMs: parsed.resetsAtMs };
+        return {
+          statusCode: parsed.status || response.status, message: msg, resetsAtMs: parsed.resetsAtMs,
+          verificationRequired: parsed.verificationRequired, verificationUrl: parsed.verificationUrl,
+        };
       }
     } catch { /* fall through to default parsing */ }
   }
@@ -96,12 +99,13 @@ export async function parseUpstreamError(response, executor = null) {
  * @param {number} [resetsAtMs] - Optional precise cooldown expiry (ms epoch) for provider-specific quota errors
  * @returns {{ success: false, status: number, error: string, response: Response, resetsAtMs?: number }}
  */
-export function createErrorResult(statusCode, message, resetsAtMs, extraHeaders = null) {
+export function createErrorResult(statusCode, message, resetsAtMs, extraHeaders = null, extra = null) {
   return {
     success: false,
     status: statusCode,
     error: message,
     resetsAtMs,
+    ...extra,
     response: errorResponse(statusCode, message, extraHeaders)
   };
 }

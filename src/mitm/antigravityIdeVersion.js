@@ -12,15 +12,35 @@
 // Official Antigravity Hub Desktop fingerprint captured from macOS arm64.
 // Keep this static even when 9router runs on Linux: the provider profile is
 // intentionally matching the Hub client, not the server host.
-const ANTIGRAVITY_IDE_VERSION = "2.33.0";
+// Floor only: the executor follows the hub release feed at runtime
+// (open-sse/services/antigravityVersion.js) and never advertises less than this.
+// Port of OmniRoute's hub floor (MIT, (c) 2026 Cheaper Inference).
+const ANTIGRAVITY_IDE_VERSION = "2.38.0";
 const ANTIGRAVITY_IDE_VERSION_OVERRIDE_ENABLED = true;
 
 const ANTIGRAVITY_UA_HUB_PREFIX = "antigravity/hub/";
 const ANTIGRAVITY_UA_BARE_PREFIX = "antigravity/";
-const ANTIGRAVITY_UA_PLATFORM_SUFFIX = " darwin/arm64";
+const ANTIGRAVITY_UA_PLATFORM_SUFFIX = " (aidev_client; os_type=darwin; arch=arm64";
 
+// Released builds of the Go binary the IDE spawns in hub mode. `changelist` is Google's
+// internal Piper changelist: not derivable from a version, so it is recorded per captured
+// build. A version without a row sends no `cl=` at all, because a stale changelist paired
+// with a newer version is a worse fingerprint than none. Captured live from Antigravity IDE
+// 2.9.0 on macOS arm64 (2026-12-05); ported from OmniRoute (MIT, (c) 2026 Cheaper Inference).
+const ANTIGRAVITY_HUB_KNOWN_BUILDS = [
+  { hub: "2.38.0", changelist: "1036773067" },
+];
+
+function resolveHubChangelist(version) {
+  const override = String(process.env.ANTIGRAVITY_HUB_CL || "").trim();
+  if (/^\d{1,12}$/.test(override)) return override;
+  return ANTIGRAVITY_HUB_KNOWN_BUILDS.find((build) => build.hub === version)?.changelist ?? null;
+}
+
+// `antigravity/hub/2.38.0 (aidev_client; os_type=darwin; arch=arm64; cl=1036773067)`
 function buildAntigravityUserAgent(version) {
-  return `${ANTIGRAVITY_UA_HUB_PREFIX}${version}${ANTIGRAVITY_UA_PLATFORM_SUFFIX}`;
+  const cl = resolveHubChangelist(version);
+  return `${ANTIGRAVITY_UA_HUB_PREFIX}${version}${ANTIGRAVITY_UA_PLATFORM_SUFFIX}${cl ? `; cl=${cl}` : ""})`;
 }
 
 function shouldRewriteMetadata(metadata) {
@@ -81,5 +101,6 @@ module.exports = {
   ANTIGRAVITY_IDE_VERSION,
   applyAntigravityIdeVersionOverride,
   buildAntigravityUserAgent,
+  resolveHubChangelist,
   rewriteAntigravityUserAgent,
 };

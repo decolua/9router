@@ -1,6 +1,7 @@
 import { convertResponsesStreamToJson } from "../../transformer/streamToJsonConverter.js";
 import { restoreToolNames } from "../../utils/opencodeFingerprint.js";
 import { createErrorResult } from "../../utils/error.js";
+import { bodyErrorFromJson } from "../../utils/upstreamBodyError.js";
 import { HTTP_STATUS } from "../../config/runtimeConfig.js";
 import { ResponsesJsonIdleTimeoutError } from "../../utils/responsesJsonIdleTimeout.js";
 import { FORMATS } from "../../translator/formats.js";
@@ -191,7 +192,7 @@ async function readForcedSSE({ providerResponse, sourceFormat, targetFormat, pro
 
       const usage = jsonResponse.usage || {};
       appendLog({ tokens: usage, status: "200 OK" });
-      saveUsageStats({ provider, model, tokens: usage, connectionId, apiKey, endpoint: clientRawRequest?.endpoint, silent: true });
+      saveUsageStats({ provider, model, tokens: usage, connectionId, apiKey, endpoint: clientRawRequest?.endpoint, combo: clientRawRequest?.combo, silent: true });
       if (log?.line) log.line(reqTag, "📊", formatDoneLine({ usage, latency: { total: Date.now() - requestStartTime } }));
 
       // Same cache-inclusive total for the recorded detail, so the DB and the
@@ -292,14 +293,13 @@ async function readForcedSSE({ providerResponse, sourceFormat, targetFormat, pro
       // Structured error chunks may carry the real upstream status (e.g. the
       // Qoder executor emits status 403 for billing envelopes). Preserve it so
       // the account loop locks/falls back on the right status instead of a
-      // generic 502. Anything outside 400-599 still maps to 502.
-      const upstreamStatus = Number(parsed.error.status);
-      const status = Number.isInteger(upstreamStatus) && upstreamStatus >= 400 && upstreamStatus <= 599
-        ? upstreamStatus
-        : HTTP_STATUS.BAD_GATEWAY;
+      // generic 502. Anything outside 400-599 is classified by its wording
+      // (credits gone → 402, rate/capacity → 429) and otherwise maps to 502. The
+      // error may also be a bare string, which has no `.message` to read.
+      const failure = bodyErrorFromJson({ error: parsed.error });
       return createErrorResult(
-        status,
-        parsed.error.message || "Upstream SSE stream failed"
+        failure?.status || HTTP_STATUS.BAD_GATEWAY,
+        failure?.message || "Upstream SSE stream failed"
       );
     }
 
@@ -307,7 +307,7 @@ async function readForcedSSE({ providerResponse, sourceFormat, targetFormat, pro
 
     const usage = parsed.usage || {};
     appendLog({ tokens: usage, status: "200 OK" });
-    saveUsageStats({ provider, model, tokens: usage, connectionId, apiKey, endpoint: clientRawRequest?.endpoint, silent: true });
+    saveUsageStats({ provider, model, tokens: usage, connectionId, apiKey, endpoint: clientRawRequest?.endpoint, combo: clientRawRequest?.combo, silent: true });
     if (log?.line) log.line(reqTag, "📊", formatDoneLine({ usage, latency: { total: Date.now() - requestStartTime } }));
 
     const totalLatency = Date.now() - requestStartTime;
@@ -344,15 +344,21 @@ async function readForcedSSE({ providerResponse, sourceFormat, targetFormat, pro
       }
     }
 
-    // A Responses-format client (e.g. Codex) forced this provider to stream,
-    // but wants JSON back. parseSSEToOpenAIResponse yields a Chat Completions
-    // body; convert it to the Responses `output` shape so tool_calls are not
-    // lost on the non-streaming return path. Inlined (not imported from
-    // nonStreamingHandler.js) to avoid a circular import: nonStreamingHandler
-    // already imports parseSSEToOpenAIResponse from this module.
-    const finalBody = sourceFormat === FORMATS.OPENAI_RESPONSES
-      ? chatCompletionToResponses(parsed, customToolNames, toolNameMap)
-      : restoreToolNames(sourceFormat === FORMATS.CLAUDE ? openAICompletionToClaudeMessage(parsed) : parsed, toolNameMap);
+    // The client forced this provider to stream but wants JSON back, and
+    // parseSSEToOpenAIResponse yields a Chat Completions body. Convert it to the
+    // client's own shape. The generic translator is imported dynamically because
+    // nonStreamingHandler.js imports parseSSEToOpenAIResponse from this module.
+    let finalBody;
+    if (sourceFormat === FORMATS.OPENAI_RESPONSES) {
+      finalBody = chatCompletionToResponses(parsed, customToolNames, toolNameMap);
+    } else if (sourceFormat === FORMATS.CLAUDE) {
+      finalBody = restoreToolNames(openAICompletionToClaudeMessage(parsed), toolNameMap);
+    } else if (sourceFormat && sourceFormat !== FORMATS.OPENAI) {
+      const { translateNonStreamingResponse } = await import("./nonStreamingHandler.js");
+      finalBody = restoreToolNames(translateNonStreamingResponse(parsed, FORMATS.OPENAI, sourceFormat, customToolNames), toolNameMap);
+    } else {
+      finalBody = restoreToolNames(parsed, toolNameMap);
+    }
 
     return { success: true, response: new Response(JSON.stringify(finalBody), { headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } }) };
   } catch (err) {
