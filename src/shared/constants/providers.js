@@ -2,6 +2,30 @@
 import REGISTRY from "open-sse/providers/registry/index.js";
 import { RISK_NOTICE } from "@/shared/constants/providersDisplay.js";
 
+export const LOCAL_PROVIDER_ALIASES = {
+  xmtp: "xiaomi-tokenplan",
+  "xiaomi-tokenplan": "xiaomi-tokenplan",
+};
+
+const RESERVED_PROVIDER_PREFIXES = new Set(Object.keys(LOCAL_PROVIDER_ALIASES));
+for (const entry of REGISTRY) {
+  RESERVED_PROVIDER_PREFIXES.add(entry.id);
+  if (entry.alias) RESERVED_PROVIDER_PREFIXES.add(entry.alias);
+  for (const alias of entry.aliases || []) RESERVED_PROVIDER_PREFIXES.add(alias);
+}
+
+export function isReservedProviderPrefix(prefix) {
+  return RESERVED_PROVIDER_PREFIXES.has(prefix);
+}
+
+export function getReservedProviderPrefixError(prefix, existingPrefix) {
+  const trimmed = prefix.trim();
+  if (trimmed !== existingPrefix && isReservedProviderPrefix(trimmed)) {
+    return `The prefix "${trimmed}" is reserved for a built-in provider. Choose a different prefix.`;
+  }
+  return null;
+}
+
 const MEDIA_ENTRY_KEYS = [
   "serviceKinds", "ttsConfig", "sttConfig", "embeddingConfig",
   "imageConfig", "imageToTextConfig", "videoConfig", "musicConfig",
