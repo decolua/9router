@@ -519,7 +519,7 @@ describe("claude-cli model validation", () => {
 /**
  * The routed model list was partly invented: it offered five generic rows, and
  * omitted opusplan and the 1M-context variants entirely. Every id below was
- * checked against the installed Claude Code (2.1.278) — an alias it does not
+ * checked against the installed Claude Code (2.1.355) — an alias it does not
  * know is refused with "isn't described by this version's model catalog".
  */
 describe("claude-cli exposes the models the CLI actually accepts", () => {
@@ -551,9 +551,8 @@ describe("claude-cli exposes the models the CLI actually accepts", () => {
   });
 
   it("declares the windows the CLI reports, not the ones the alias suggests", async () => {
-    // Measured from the CLI's own `modelUsage` on 2.1.280: every current Claude
-    // model already answers with a 1M window, so the [1m] suffix no longer
-    // changes the size and plain opus is not 200k. Only haiku is smaller.
+    // Measured from the CLI's own `modelUsage` on 2.1.355: every alias answers
+    // with a 1M window, haiku included, and the [1m] suffix does not change it.
     const registry = await import("open-sse/providers/registry/claude-cli.js");
     const models = registry.default?.models || registry.models;
     const byId = Object.fromEntries(models.map((m) => [m.id, m]));
@@ -561,7 +560,7 @@ describe("claude-cli exposes the models the CLI actually accepts", () => {
     expect(byId["claude-cli-opus-1m"].contextLength).toBe(1_000_000);
     expect(byId["claude-cli-opus"].contextLength).toBe(1_000_000);
     expect(byId["claude-cli-sonnet"].contextLength).toBe(1_000_000);
-    expect(byId["claude-cli-haiku"].contextLength).toBe(200_000);
+    expect(byId["claude-cli-haiku"].contextLength).toBe(1_000_000);
   });
 
   it("registers exactly the ids it maps — no row without a mapping", async () => {

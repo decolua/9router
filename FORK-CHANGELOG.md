@@ -54,17 +54,28 @@ until it succeeds the last good figures are served, marked `"stale": true` with 
 `error`. The cache is per process. E-mail addresses in account names are masked, since
 the caller holds an API key and not a dashboard login.
 
-#### Claude Code CLI 2.1.330, and a Jenkins job
+#### Claude Code CLI 2.1.355, and a Jenkins job
 
-The image's `CLAUDE_CODE_VERSION` moves from 2.1.281 to 2.1.330 (npm `latest`; the
-`stable` tag is 2.1.323). The image must be rebuilt for it to take effect. It was first moved to 2.1.301, then to 2.1.325 and 2.1.330 without
-re-measuring anything below. `Jenkinsfile` builds and pushes through the shared
+The image's `CLAUDE_CODE_VERSION` moves from 2.1.281 to 2.1.355 (npm `latest`; the
+`stable` tag is 2.1.352; last moved from 2.1.346 on 2026-12-22). The image must be rebuilt for it to take effect. It was first moved to 2.1.301, then to 2.1.325, 2.1.330, 2.1.337 and 2.1.346.
+Checked on 2.1.355 (Windows, against the local fake API): the ack-replay check passes
+33/33, and the model aliases below. The live cache figures were not measured again. `Jenkinsfile` builds and pushes through the shared
 library with `deployToK8s: false`; the Kubernetes-Application tag stays manual.
 Not changed: `CLAUDE_CLI_VERSION` in `open-sse/providers/shared.js` (the plain
 `claude` provider's user-agent) is still 2.1.281, and the `claude-cli` code cites
 behaviour measured on 2.1.281 — neither re-checked against 2.1.301, except
 `--json-schema` and the rate-limit events (see Fixes), which were read from, and run
 against, the 2.1.301 binary (the rate-limit schema is the same as on 2.1.295).
+
+#### Claude Opus 5.6 and Sonnet 5.6
+
+The `cc/claude-opus-5-6` and `cc/claude-sonnet-5-6` entries (list, price, limits) come from
+upstream v0.6.5 (`5d2e921c`). The fork adds a test for them and the `claude-cli` side below.
+
+The `claude-cli` aliases follow the CLI. What 2.1.355 sends for each: `opus` → Opus 5.6,
+`sonnet` → Sonnet 5.6, `fable` → Fable 5.2, `haiku` → Haiku 5.5. The names and limits in the
+dashboard say so; every alias is now 1M context and 128k output, where haiku was 200k/32k
+and sonnet and fable 64k output. An image still on an older CLI resolves them to older models.
 
 ### Fixes
 

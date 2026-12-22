@@ -52,26 +52,25 @@ export default {
   // These map to `claude --model <alias>` (see CLAUDE_CLI_UPSTREAM_MODELS).
   // Aliases rather than pinned ids, so the CLI keeps resolving "latest" and
   // this list does not go stale the day a new model ships — the names say what
-  // each alias resolves to in Claude Code 2.1.278, which is where they were
-  // read from.
+  // each alias resolves to in Claude Code 2.1.355, read from the requests that
+  // binary sends.
   //
   // Every id below was accepted by the installed CLI. An unknown alias is
   // rejected with "isn't described by this version's model catalog", so this
   // is checked, not guessed.
   models: [
-    // Context lengths read from the CLI's own `modelUsage` report on 2.1.280,
-    // not inferred from the alias: every current Claude model already answers
-    // with a 1M window, so only haiku is smaller, and the [1m] suffix no longer
-    // changes the size it reports.
+    // Context lengths read from the CLI's own `modelUsage` report on 2.1.355,
+    // not inferred from the alias: every alias answers with a 1M window, haiku
+    // included, and the [1m] suffix does not change the size it reports.
     { id: "claude-cli-default", name: "Claude Code (your configured default)", contextLength: 200000 },
-    { id: "claude-cli-opus", name: "Opus (alias → claude-opus-5)", contextLength: 1000000 },
+    { id: "claude-cli-opus", name: "Opus (alias → claude-opus-5-6)", contextLength: 1000000 },
     { id: "claude-cli-opus-1m", name: "Opus, 1M context (opus[1m])", contextLength: 1000000 },
     // Opus plans, Sonnet executes — Claude Code's own mode, not a model id.
     { id: "claude-cli-opusplan", name: "Opus plan + Sonnet execute (opusplan)", contextLength: 1000000 },
-    { id: "claude-cli-sonnet", name: "Sonnet (alias → claude-sonnet-5)", contextLength: 1000000 },
+    { id: "claude-cli-sonnet", name: "Sonnet (alias → claude-sonnet-5-6)", contextLength: 1000000 },
     { id: "claude-cli-sonnet-1m", name: "Sonnet, 1M context (sonnet[1m])", contextLength: 1000000 },
-    { id: "claude-cli-fable", name: "Fable (alias → claude-fable-5-1)", contextLength: 1000000 },
-    { id: "claude-cli-haiku", name: "Haiku (alias → claude-haiku-4-5)", contextLength: 200000 },
+    { id: "claude-cli-fable", name: "Fable (alias → claude-fable-5-2)", contextLength: 1000000 },
+    { id: "claude-cli-haiku", name: "Haiku (alias → claude-haiku-5-5)", contextLength: 1000000 },
   ],
   passthroughModels: true,
 };

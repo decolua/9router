@@ -10,9 +10,9 @@ import PROVIDER_REGISTRY from "open-sse/providers/registry/index.js";
  * all, so the badge — which reads capabilities — fell through to the generic
  * default. Two sources, one of them silent.
  *
- * The figures come from the CLI's own `modelUsage` report on 2.1.280, not from
- * the alias: every current Claude model already answers with a 1M window, so
- * the [1m] suffix no longer changes the size, and only haiku is smaller.
+ * The figures come from the CLI's own `modelUsage` report on 2.1.355, not from
+ * the alias: every alias answers with a 1M window and a 128k output ceiling, so
+ * the [1m] suffix does not change the size.
  */
 
 const registry = PROVIDER_REGISTRY.find((p) => p.id === "claude-cli");
@@ -36,14 +36,15 @@ describe("claude-cli model limits", () => {
     expect(getCapabilitiesForModel("ccli", "ccli/claude-cli-opus-1m").contextWindow).toBe(1000000);
   });
 
-  it("keeps haiku at its real, smaller window", () => {
-    expect(capsFor("claude-cli-haiku").contextWindow).toBe(200000);
-    expect(capsFor("claude-cli-haiku").maxOutput).toBe(32000);
+  it("gives haiku the window of Haiku 5.5, which the alias now resolves to", () => {
+    expect(capsFor("claude-cli-haiku").contextWindow).toBe(1000000);
+    expect(capsFor("claude-cli-haiku").maxOutput).toBe(128000);
   });
 
-  it("gives opus the larger output ceiling the CLI reports for it", () => {
-    expect(capsFor("claude-cli-opus-1m").maxOutput).toBe(128000);
-    expect(capsFor("claude-cli-sonnet").maxOutput).toBe(64000);
+  it("gives every alias the output ceiling the CLI reports for it", () => {
+    for (const id of ["claude-cli-opus-1m", "claude-cli-opus", "claude-cli-sonnet-1m", "claude-cli-sonnet", "claude-cli-fable"]) {
+      expect(capsFor(id).maxOutput, id).toBe(128000);
+    }
   });
 
   it("marks every model as taking images and reasoning, because the CLI does", () => {

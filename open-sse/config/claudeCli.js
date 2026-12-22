@@ -317,7 +317,7 @@ export const CLAUDE_CLI_DEFAULT_SYSTEM_PROMPT = "You are a helpful assistant res
 // Routed model id → value passed to `claude --model`. Aliases stay as-is so the
 // CLI keeps resolving "latest" itself; pinned ids pass through unchanged.
 //
-// Every value here was checked against the installed CLI (2.1.278) rather than
+// Every value here was checked against the installed CLI (2.1.355) rather than
 // assumed: an unknown one is refused with "isn't described by this version's
 // model catalog", and none of these are.
 //

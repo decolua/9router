@@ -113,19 +113,19 @@ export const MODEL_CAPABILITIES = {
   // under the canonical id — which is how a 1M model came to be advertised
   // with the generic 200k default.
   //
-  // Figures from the CLI's own `modelUsage` report on 2.1.280: every current
-  // Claude model already answers with a 1M window, so the [1m] suffix no
-  // longer changes the size and plain opus was understated too. Only haiku is
-  // smaller. claude-cli-default is left to the floor deliberately — it is
-  // whatever the account is configured for, which this server cannot know.
+  // Figures from the CLI's own `modelUsage` report on 2.1.355: every alias
+  // answers with a 1M window and a 128k output ceiling, haiku included now that
+  // it resolves to Haiku 5.5, and the [1m] suffix does not change the size.
+  // claude-cli-default is left to the floor deliberately — it is whatever the
+  // account is configured for, which this server cannot know.
   "claude-cli-opus": { vision: true, reasoning: true, thinkingFormat: "claude-adaptive", contextWindow: 1000000, maxOutput: 128000 },
   "claude-cli-opus-1m": { vision: true, reasoning: true, thinkingFormat: "claude-adaptive", contextWindow: 1000000, maxOutput: 128000 },
   // Opus plans and Sonnet executes, so the planner's window is the binding one.
   "claude-cli-opusplan": { vision: true, reasoning: true, thinkingFormat: "claude-adaptive", contextWindow: 1000000, maxOutput: 128000 },
-  "claude-cli-sonnet": { vision: true, reasoning: true, thinkingFormat: "claude-adaptive", contextWindow: 1000000, maxOutput: 64000 },
-  "claude-cli-sonnet-1m": { vision: true, reasoning: true, thinkingFormat: "claude-adaptive", contextWindow: 1000000, maxOutput: 64000 },
-  "claude-cli-fable": { vision: true, reasoning: true, thinkingFormat: "claude-adaptive", contextWindow: 1000000, maxOutput: 64000 },
-  "claude-cli-haiku": { vision: true, reasoning: true, thinkingFormat: "claude-adaptive", contextWindow: 200000, maxOutput: 32000 },
+  "claude-cli-sonnet": { vision: true, reasoning: true, thinkingFormat: "claude-adaptive", contextWindow: 1000000, maxOutput: 128000 },
+  "claude-cli-sonnet-1m": { vision: true, reasoning: true, thinkingFormat: "claude-adaptive", contextWindow: 1000000, maxOutput: 128000 },
+  "claude-cli-fable": { vision: true, reasoning: true, thinkingFormat: "claude-adaptive", contextWindow: 1000000, maxOutput: 128000 },
+  "claude-cli-haiku": { vision: true, reasoning: true, thinkingFormat: "claude-adaptive", contextWindow: 1000000, maxOutput: 128000 },
   "claude-cli-default": { vision: true, reasoning: true, thinkingFormat: "claude-adaptive" },
   "claude-fable-5-1": { vision: true, pdf: true, reasoning: true, search: true, thinkingFormat: "claude-adaptive", thinkingCanDisable: false, contextWindow: 1000000, maxOutput: 128000 },
   // Haiku 5.5 is adaptive-only, like the rest of the 5.x line; the *claude*haiku-5*
