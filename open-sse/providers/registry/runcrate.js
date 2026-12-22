@@ -26,6 +26,9 @@ export default {
   models: [
     { id: "deepseek-ai/DeepSeek-V4.1-Flash", name: "DeepSeek V4.1 Flash" },
     { id: "deepseek-ai/DeepSeek-V4.1-Flash-1017", name: "DeepSeek V4.1 Flash 1017" },
+    { id: "deepseek-ai/DeepSeek-V4.1-Flash-1214", name: "DeepSeek V4.1 Flash 1214" },
+    { id: "Qwen/Qwen3.8-27B", name: "Qwen 3.8 27B" },
+    { id: "MiniMaxAI/minimax-m3-1-flash", name: "MiniMax M3.1 Flash" },
     { id: "zai-org/GLM-5.3", name: "GLM 5.3" },
     { id: "zai-org/GLM-5.3-Flash", name: "GLM 5.3 Flash" },
     { id: "Qwen/Qwen3.8-Flash", name: "Qwen3.8 Flash" },
