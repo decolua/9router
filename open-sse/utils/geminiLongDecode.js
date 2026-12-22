@@ -16,7 +16,6 @@ export const GEMINI_HOP_OUTPUT_TOKENS = 65536;
 export const GEMINI_LONG_DECODE_MAX_OUTPUT = 1048576;
 export const GEMINI_FINISH_CONTINUATION = "CONTINUATION";
 const GEMINI_FINISH_MAX_TOKENS = "MAX_TOKENS";
-// 1M / 64K = 16 hops; the cap only guards against a runaway upstream.
 const MAX_HOPS = 20;
 
 export function supportsGeminiLongDecode(provider, model) {
@@ -24,9 +23,17 @@ export function supportsGeminiLongDecode(provider, model) {
 }
 
 // Long decode only runs when the caller asked for more than a single hop can return.
-export function wantsGeminiLongDecode(provider, model, generationConfig) {
-  return Number(generationConfig?.maxOutputTokens) > GEMINI_HOP_OUTPUT_TOKENS
-    && supportsGeminiLongDecode(provider, model);
+export function getGeminiLongDecodeHops(provider, model, generationConfig, stream = false) {
+  const requested = Number(generationConfig?.maxOutputTokens);
+  if (!requested) return 0;
+  const caps = getCapabilitiesForModel(provider, model);
+  const limit = stream ? GEMINI_HOP_OUTPUT_TOKENS : caps.nonStreamingHopTokens ?? GEMINI_HOP_OUTPUT_TOKENS;
+  if (!caps.longDecode || requested <= limit) return 0;
+  return Math.max(MAX_HOPS, Math.ceil(GEMINI_LONG_DECODE_MAX_OUTPUT / limit));
+}
+
+export function wantsGeminiLongDecode(provider, model, generationConfig, stream = false) {
+  return getGeminiLongDecodeHops(provider, model, generationConfig, stream) > 0;
 }
 
 // Antigravity wraps the Gemini response as { response: {...} }; the Gemini API does not.
@@ -78,7 +85,7 @@ async function safeNextHop(nextHop, token, log) {
  * Non-streaming: run every hop and return one combined generateContent response.
  * A failed later hop ends the turn as MAX_TOKENS so clients see a truncated finish.
  */
-export async function continueGeminiJson(firstResponse, nextHop, { log } = {}) {
+export async function continueGeminiJson(firstResponse, nextHop, { log, maxHops = MAX_HOPS } = {}) {
   const init = { status: firstResponse.status, statusText: firstResponse.statusText, headers: rebuiltHeaders(firstResponse.headers) };
   const text = await firstResponse.text();
   let root;
@@ -91,7 +98,7 @@ export async function continueGeminiJson(firstResponse, nextHop, { log } = {}) {
   let last = first;
   let hops = 1;
 
-  while (token && hops < MAX_HOPS) {
+  while (token && hops < maxHops) {
     const response = await safeNextHop(nextHop, token, log);
     if (!response) break;
     let next;
@@ -218,7 +225,7 @@ export function continueGeminiStream(firstResponse, nextHop, { log, signal } = {
  * Executor hook: given a successful hop-1 result, return a result whose response runs
  * the remaining hops. `nextHop(token)` must re-send the identical request with the token.
  */
-export async function withGeminiLongDecode(result, { stream, nextHop, signal, log }) {
+export async function withGeminiLongDecode(result, { stream, nextHop, signal, log, maxHops }) {
   const { response } = result;
   if (stream) {
     const body = continueGeminiStream(response, nextHop, { log, signal });
@@ -227,5 +234,5 @@ export async function withGeminiLongDecode(result, { stream, nextHop, signal, lo
       response: new Response(body, { status: response.status, statusText: response.statusText, headers: rebuiltHeaders(response.headers) }),
     };
   }
-  return { ...result, response: await continueGeminiJson(response, nextHop, { log }) };
+  return { ...result, response: await continueGeminiJson(response, nextHop, { log, maxHops }) };
 }

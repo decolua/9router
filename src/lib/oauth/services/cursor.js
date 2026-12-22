@@ -103,6 +103,10 @@ export class CursorService {
     }
 
     // Token format validation (Cursor tokens are typically long strings)
+    if (accessToken.startsWith("cursor-safe-storage:")) {
+      throw new Error("This Cursor login is encrypted at rest. Auto-import decrypts the Cursor Safe Storage keychain item; pasting the database value will not work.");
+    }
+
     if (accessToken.length < 50) {
       throw new Error("Invalid token format. Token appears too short.");
     }
