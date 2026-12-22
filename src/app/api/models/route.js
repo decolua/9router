@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getModelAliases, setModelAlias, getCustomModels } from "@/models";
 import { getDisabledModels } from "@/lib/disabledModelsDb";
-import { AI_MODELS } from "@/shared/constants/config";
+import { AI_MODELS } from "@/shared/constants/models";
 import { getProviderAlias, ALIAS_TO_ID } from "@/shared/constants/providers";
 import { getCapabilitiesForModel } from "open-sse/providers/capabilities.js";
 import { getThinkingLevels } from "open-sse/providers/thinkingLevels.js";
@@ -14,7 +14,8 @@ export async function GET() {
     const disabled = await getDisabledModels();
 
     const openCodeAlias = getProviderAlias("opencode");
-    const liveModels = new Map((await resolveOpenCodeFreeModels()).map((model) => [model.id, model]));
+    const openCodeDisabled = [disabled[openCodeAlias], disabled.opencode].some((ids) => ids?.includes("*"));
+    const liveModels = new Map(openCodeDisabled ? [] : (await resolveOpenCodeFreeModels()).map((model) => [model.id, model]));
     const staticOpenCodeIds = new Set(AI_MODELS.filter((m) => m.provider === openCodeAlias).map((m) => m.model));
     const sourceModels = [...AI_MODELS, ...Array.from(liveModels.values())
       .filter((m) => !staticOpenCodeIds.has(m.id))

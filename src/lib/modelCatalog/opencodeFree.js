@@ -1,9 +1,13 @@
 import { AI_PROVIDERS } from "@/shared/constants/providers";
 import { getCapabilitiesForModel, PROVIDER_CAPABILITIES } from "open-sse/providers/capabilities.js";
 
-const CATALOG_TTL_MS = 60_000;
+const CATALOG_TTL_MS = 5 * 60_000;
+const ERROR_TTL_MS = 30_000;
+const FETCH_TIMEOUT_MS = 4000;
 const UNAVAILABLE_IDS = new Set(["deepseek-v4-flash-free"]);
 let catalog;
+let expiresAt = 0;
+let inflight;
 
 async function fetchModels() {
   const provider = AI_PROVIDERS.opencode;
@@ -11,7 +15,7 @@ async function fetchModels() {
     const response = await fetch(provider.modelsFetcher.url, {
       headers: { "x-opencode-client": "desktop" },
       cache: "no-store",
-      signal: AbortSignal.timeout(3000),
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
     if (!response.ok) return [];
     const data = await response.json();
@@ -39,9 +43,23 @@ async function fetchModels() {
   }
 }
 
+export function resetOpencodeModelsCache() {
+  catalog = undefined;
+  expiresAt = 0;
+  inflight = undefined;
+}
+
 export function resolveOpenCodeFreeModels() {
-  if (!catalog || catalog.expiresAt <= Date.now()) {
-    catalog = { models: fetchModels(), expiresAt: Date.now() + CATALOG_TTL_MS };
-  }
-  return catalog.models;
+  if (expiresAt > Date.now()) return Promise.resolve(catalog || []);
+  if (inflight) return inflight;
+
+  const request = fetchModels().then((models) => {
+    if (inflight !== request) return models;
+    if (models.length) catalog = models;
+    expiresAt = Date.now() + (models.length ? CATALOG_TTL_MS : ERROR_TTL_MS);
+    inflight = undefined;
+    return catalog || [];
+  });
+  inflight = request;
+  return request;
 }
