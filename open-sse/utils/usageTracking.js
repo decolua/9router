@@ -225,6 +225,7 @@ export function hasValidUsage(usage) {
   const tokenFields = [
     "prompt_tokens", "completion_tokens", "total_tokens",  // OpenAI
     "input_tokens", "output_tokens",                        // Claude
+    "cache_read_input_tokens", "cache_creation_input_tokens",
     "promptTokenCount", "candidatesTokenCount"              // Gemini
   ];
 
