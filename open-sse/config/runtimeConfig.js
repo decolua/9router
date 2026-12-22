@@ -23,6 +23,21 @@ export const CACHE_TTL = {
   modelAlias: 3600  // 1 hour
 };
 
+// Bound capture independently from client-supplied native history.
+const REPLAY_FRAME_CHARS = 2 * 1024 * 1024;
+export const THINKING_LIMITS = {
+  frameChars: REPLAY_FRAME_CHARS,
+  streamChars: 4 * REPLAY_FRAME_CHARS,
+  nativeChars: 32 * 1024 * 1024,
+  items: 256,
+  entryBytes: 3 * 1024 * 1024,
+  ttlMs: 7 * 24 * 60 * 60 * 1000,
+  cleanupMs: 60 * 60 * 1000,
+  maxRows: 30_000,
+  maxBytes: 128 * 1024 * 1024,
+  maxSqlJsBytes: 4 * 1024 * 1024,
+};
+
 // Memory management config
 export const MEMORY_CONFIG = {
   sessionTtlMs: 2 * 60 * 60 * 1000,

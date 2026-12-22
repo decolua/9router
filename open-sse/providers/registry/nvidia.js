@@ -23,10 +23,20 @@ export default {
     timeoutMs: 90000,
     quirks: {
       dropClientMetadata: true,
+      forceNonEmptyContentModels: [
+        "nvidia/nemotron-3.5-lightning-30b-a3b",
+      ],
     },
   },
   models: [
     { id: "nvidia/nemotron-3.5-lightning-30b-a3b", name: "Nemotron 3.5 Lightning" },
+    { id: "qwen/qwen4-35b-a3b", name: "Qwen4 35B A3B" },
+    { id: "stepfun-ai/step-5-preview", name: "Step 5 Preview" },
+    { id: "thinkingmachines/inkling-2-mini", name: "Inkling 2 Mini" },
+    { id: "thinkingmachines/inkling-2-small", name: "Inkling 2 Small" },
+    { id: "nvidia/nemotron-3.5-super-vl-120b-a12b", name: "Nemotron 3.5 Super VL 120B" },
+    { id: "moonshotai/kimi-k3.1-pro", name: "Kimi K3.1 Pro" },
+    { id: "z-ai/glm-5.3-flash", name: "GLM 5.3 Flash" },
     { id: "nvidia/nemotron-3.5-bolt-e4b", name: "Nemotron 3.5 Bolt" },
     { id: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning", name: "Nemotron 3 Nano Omni" },
     { id: "nvidia/nemotron-3-ultra-550b-a55b", name: "Nemotron 3 Ultra" },

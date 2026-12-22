@@ -19,16 +19,23 @@ function isRecord(value) {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
-function checkTools(tools, depth = 0) {
+// Keep only tool types the ChatGPT plan endpoint accepts. Unsupported types
+// (tool_search, image_generation, code_interpreter, ...) are dropped instead of
+// failing the whole request; namespace wrappers are flattened so their client
+// tools can be moved into additional_tools consistently.
+function sanitizeTools(tools, depth = 0) {
   if (!Array.isArray(tools) || depth > 5) throw new Error("Invalid ChatGPT tools.");
+  const result = [];
   for (const item of tools) {
     if (!isRecord(item)) throw new Error("Invalid ChatGPT tools.");
     const type = String(item.type || "");
-    if (type === "namespace") checkTools(item.tools, depth + 1);
-    else if (!HOSTED_TOOL_TYPES.has(type) && !CLIENT_TOOL_TYPES.has(type)) {
-      throw new Error(`ChatGPT does not support tool type: ${type.slice(0, 60)}`);
+    if (type === "namespace") {
+      result.push(...sanitizeTools(item.tools, depth + 1));
+      continue;
     }
+    if (HOSTED_TOOL_TYPES.has(type) || CLIENT_TOOL_TYPES.has(type)) result.push(item);
   }
+  return result;
 }
 
 export function prepareChatGptRequest(model, source) {
@@ -42,14 +49,14 @@ export function prepareChatGptRequest(model, source) {
   body.input = input.map((value) => {
     if (!isRecord(value)) return value;
     const item = { ...value };
-    if (item.type === "additional_tools") checkTools(item.tools);
+    if (item.type === "additional_tools") item.tools = sanitizeTools(item.tools);
     return item.role === "system" ? { ...item, role: "developer" } : item;
   });
 
   if (body.tools !== undefined) {
-    checkTools(body.tools);
-    const clientTools = body.tools.filter((tool) => isRecord(tool) && CLIENT_TOOL_TYPES.has(tool.type));
-    body.tools = body.tools.filter((tool) => isRecord(tool) && !CLIENT_TOOL_TYPES.has(tool.type));
+    const supportedTools = sanitizeTools(body.tools);
+    const clientTools = supportedTools.filter((tool) => CLIENT_TOOL_TYPES.has(tool.type));
+    body.tools = supportedTools.filter((tool) => !CLIENT_TOOL_TYPES.has(tool.type));
     if (clientTools.length) {
       body.input.unshift({ type: "additional_tools", role: "developer", tools: clientTools });
     }
