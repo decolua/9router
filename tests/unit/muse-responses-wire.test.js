@@ -36,6 +36,12 @@ function selectTransport(provider, model, sourceFormat) {
 }
 
 describe("Muse Responses wire routing", () => {
+  it("routes Muse Ember 1.1 from Chat Completions to Meta Responses", () => {
+    const { targetFormat, useTransport } = selectTransport("muse", "muse-ember-1.1", FORMATS.OPENAI);
+    expect(targetFormat).toBe(FORMATS.OPENAI_RESPONSES);
+    expect(useTransport?.baseUrl).toBe("https://api.meta.ai/v1/responses");
+  });
+
   it("routes an OpenAI client to the Responses transport, matching the translated body", () => {
     const { targetFormat, useTransport } = selectTransport("muse", "muse-spark-1.3-contributor(xhigh)", FORMATS.OPENAI);
     expect(targetFormat).toBe(FORMATS.OPENAI_RESPONSES);
