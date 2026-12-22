@@ -80,6 +80,21 @@ npm install -g 9router
 9router
 ```
 
+**Homebrew alternative (macOS):**
+
+Choose one installation method to avoid conflicts over the `9router` command.
+The explicit URL lets Homebrew use this repository as the tap.
+
+```bash
+brew tap decolua/9router https://github.com/decolua/9router.git
+brew install decolua/9router/ninerouter
+9router --skip-update
+```
+
+Use `--skip-update` to skip the CLI’s npm update check. To upgrade when the
+formula changes, run `brew update && brew upgrade decolua/9router/ninerouter`.
+The CLI may download runtime dependencies on first launch.
+
 🎉 Dashboard opens at `http://localhost:20128`
 
 **2. Connect a FREE provider (no signup needed):**
