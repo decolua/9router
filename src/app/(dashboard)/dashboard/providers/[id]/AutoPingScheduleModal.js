@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import PropTypes from "prop-types";
-import { Button, Input, Modal } from "@/shared/components";
+import { Button, Input, Modal, Toggle } from "@/shared/components";
 import { cn } from "@/shared/utils/cn";
 import {
   PING_SCHEDULE_DEFAULTS,
@@ -18,9 +18,10 @@ const MODE_OPTIONS = [
   { value: "schedule", label: "Schedule", icon: "schedule" },
 ];
 
-function toFormState(schedule, reactive) {
+function toFormState(schedule, reactive, autoRedeem) {
   return {
     mode: schedule?.enabled === true ? "schedule" : reactive === true ? "reset" : "off",
+    autoRedeem: autoRedeem === true,
     anchor: schedule?.anchor || PING_SCHEDULE_DEFAULTS.anchor,
     timezone: getLocalTimezone(),
     windowHours: String(schedule?.windowHours ?? PING_SCHEDULE_DEFAULTS.windowHours),
@@ -28,9 +29,9 @@ function toFormState(schedule, reactive) {
   };
 }
 
-export default function AutoPingScheduleModal({ isOpen, onClose, onSave, connection, reactive = false, schedule = null }) {
+export default function AutoPingScheduleModal({ isOpen, onClose, onSave, connection, reactive = false, schedule = null, autoRedeem = false }) {
   // Mounted only while the modal is open, so the initial state is always fresh.
-  const [form, setForm] = useState(() => toFormState(schedule, reactive));
+  const [form, setForm] = useState(() => toFormState(schedule, reactive, autoRedeem));
 
   const windowHours = Number(form.windowHours);
   const slotsPerDay = Number(form.slotsPerDay);
@@ -69,6 +70,7 @@ export default function AutoPingScheduleModal({ isOpen, onClose, onSave, connect
           slotsPerDay,
         }
         : { enabled: false },
+      autoRedeem: form.autoRedeem,
     });
     onClose();
   };
@@ -174,6 +176,16 @@ export default function AutoPingScheduleModal({ isOpen, onClose, onSave, connect
             )}
           </div>
         )}
+
+        <div className="border-t border-black/5 pt-4 dark:border-white/10">
+          <Toggle
+            size="sm"
+            checked={form.autoRedeem}
+            onChange={(checked) => update({ autoRedeem: checked })}
+            label="Redeem resets before they expire"
+            description="Irreversible. Spends a quota reset within 48h of its expiry, only when a window it clears is blocked, or at the last call (3h before expiry) if the window was used."
+          />
+        </div>
       </div>
     </Modal>
   );
@@ -186,4 +198,5 @@ AutoPingScheduleModal.propTypes = {
   connection: PropTypes.object,
   reactive: PropTypes.bool,
   schedule: PropTypes.object,
+  autoRedeem: PropTypes.bool,
 };

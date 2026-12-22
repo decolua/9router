@@ -22,6 +22,17 @@ vi.mock("@/shared/constants/config", () => ({
     pingLeadMs: 5000,
     refreshAheadMs: 300000,
     failureCooldownMs: 900000,
+    autoRedeem: {
+      leadMs: 172800000,
+      blockedPct: 95,
+      minNaturalResetMs: 10800000,
+      lastCallMs: 10800000,
+      lastCallMinUsedPct: 10,
+      minRedeemIntervalMs: 21600000,
+      checkIntervalMs: 900000,
+      claudeClearsQuotaKeys: { five_hour: "session (5h)", seven_day: "weekly (7d)" },
+      claudeModelWeeklyClearPrefix: "seven_day_",
+    },
     providers: {
       claude: {
         settingsKey: "claudeAutoPing",
@@ -136,6 +147,31 @@ describe("quota auto-ping", () => {
     configureQuotaAutoPing({ claudeAutoPing: { connections: { "claude-1": false } } });
 
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("starts the scheduler when only auto-redeem is enabled", async () => {
+    vi.useFakeTimers();
+    const { hasAnyAutoPingEnabled } = await import("../../src/shared/services/quotaAutoPing.js");
+
+    expect(hasAnyAutoPingEnabled({ claudeAutoPing: { connections: {}, autoRedeem: { "claude-1": false } } })).toBe(false);
+    expect(hasAnyAutoPingEnabled({ claudeAutoPing: { connections: {}, autoRedeem: { "claude-1": true } } })).toBe(true);
+
+    configureQuotaAutoPing({ codexAutoPing: { connections: { "codex-1": false }, autoRedeem: { "codex-1": true } } });
+    expect(vi.getTimerCount()).toBe(1);
+  });
+
+  it("runs auto-redeem without pinging when only auto-redeem is on", async () => {
+    deps.getSettings.mockResolvedValue({ codexAutoPing: { connections: { "codex-1": false }, autoRedeem: { "codex-1": true } } });
+    deps.getProviderConnections.mockImplementation(async ({ provider }) => (
+      provider === "codex" ? [{ id: "codex-1", provider: "codex", authType: "oauth", accessToken: "token" }] : []
+    ));
+    deps.getCodexRateLimitResetCredits = vi.fn().mockResolvedValue({ availableCount: 0, credits: [] });
+
+    await runQuotaAutoPingTick(deps, state);
+
+    expect(deps.getCodexRateLimitResetCredits).toHaveBeenCalledTimes(1);
+    expect(getCodexUsage).not.toHaveBeenCalled();
+    expect(deps.getExecutor).not.toHaveBeenCalled();
   });
 
   it("does not ping Codex on the first resetAt observation", async () => {

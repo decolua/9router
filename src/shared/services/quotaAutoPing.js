@@ -11,6 +11,7 @@ import { resolveConnectionProxyConfig } from "@/lib/network/connectionProxy";
 import { refreshAndUpdateCredentials } from "@/app/api/usage/[connectionId]/route.js";
 import { QUOTA_AUTOPING_CONFIG } from "@/shared/constants/config";
 import { getDuePingSlot, normalizePingSchedule } from "@/shared/services/quotaPingSchedule";
+import { autoRedeemKey, runAutoRedeemForConnection } from "@/shared/services/quotaAutoRedeem";
 
 const C = QUOTA_AUTOPING_CONFIG;
 const CLAUDE_PING_URL = "https://api.anthropic.com/v1/messages?beta=true";
@@ -32,6 +33,7 @@ const g = (global.__quotaAutoPing ??= {
   running: false,
   resetCache: {},
   failureCache: {},
+  redeemCheckCache: {},
 });
 
 function cacheKey(provider, connectionId) {
@@ -303,23 +305,36 @@ export async function runQuotaAutoPingTick(deps = createDefaultDeps(), state = g
 
       const enabledMap = settings?.[providerConfig.settingsKey]?.connections || {};
       const scheduleMap = settings?.[providerConfig.settingsKey]?.schedules || {};
-      if (Object.keys(enabledMap).length === 0 && Object.keys(scheduleMap).length === 0) continue;
+      const redeemMap = settings?.[providerConfig.settingsKey]?.autoRedeem || {};
+      if (Object.keys(enabledMap).length === 0 && Object.keys(scheduleMap).length === 0 && Object.keys(redeemMap).length === 0) continue;
 
       const conns = await deps.getProviderConnections({ provider, isActive: true });
       // A schedule stands on its own: an account can run only on its slots, with the
-      // reactive ping left off.
+      // reactive ping left off. Auto-redeem likewise runs with or without pings.
       const targets = conns.filter((conn) => (
         conn.authType === "oauth"
-        && (enabledMap[conn.id] === true || normalizePingSchedule(scheduleMap[conn.id]) !== null)
+        && (enabledMap[conn.id] === true
+          || normalizePingSchedule(scheduleMap[conn.id]) !== null
+          || redeemMap[conn.id] === true)
       ));
       for (const conn of targets) {
-        try {
-          const schedule = getConnectionSchedule(settings, providerConfig, conn.id);
-          const reactive = enabledMap[conn.id] === true;
-          await pingConnection(conn, provider, providerConfig, handler, deps, state, schedule, reactive);
-        } catch (e) {
-          state.failureCache[cacheKey(provider, conn.id)] = Date.now();
-          console.warn(`[AutoPing] ${provider}:${conn.id}: ${e.message}`);
+        const schedule = getConnectionSchedule(settings, providerConfig, conn.id);
+        const reactive = enabledMap[conn.id] === true;
+        if (reactive || schedule) {
+          try {
+            await pingConnection(conn, provider, providerConfig, handler, deps, state, schedule, reactive);
+          } catch (e) {
+            state.failureCache[cacheKey(provider, conn.id)] = Date.now();
+            console.warn(`[AutoPing] ${provider}:${conn.id}: ${e.message}`);
+          }
+        }
+        if (redeemMap[conn.id] === true) {
+          try {
+            await runAutoRedeemForConnection(conn, provider, deps, state);
+          } catch (e) {
+            state.failureCache[autoRedeemKey(provider, conn.id)] = Date.now();
+            console.warn(`[AutoRedeem] ${provider}:${conn.id}: ${e.message}`);
+          }
         }
       }
     }
@@ -345,12 +360,13 @@ export function stopQuotaAutoPing() {
   console.log("[AutoPing] scheduler stopped");
 }
 
-// An opted-in account or a single enabled schedule is enough to need the scheduler.
+// An opted-in account, a single enabled schedule or an auto-redeem opt-in is enough to need the scheduler.
 export function hasAnyAutoPingEnabled(settings) {
   return Object.values(C.providers).some((providerConfig) => {
     const config = settings?.[providerConfig.settingsKey];
     return Object.values(config?.connections || {}).some(Boolean)
-      || Object.values(config?.schedules || {}).some((schedule) => normalizePingSchedule(schedule) !== null);
+      || Object.values(config?.schedules || {}).some((schedule) => normalizePingSchedule(schedule) !== null)
+      || Object.values(config?.autoRedeem || {}).some(Boolean);
   });
 }
 

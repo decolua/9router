@@ -79,7 +79,7 @@ export default function ProviderDetailPage() {
   const [providerStrategy, setProviderStrategy] = useState(null);
   const [providerStickyLimit, setProviderStickyLimit] = useState("");
   const [thinkingMode, setThinkingMode] = useState("auto");
-  const [autoPing, setAutoPing] = useState({ enabled: false, connections: {}, schedules: {} });
+  const [autoPing, setAutoPing] = useState({ enabled: false, connections: {}, schedules: {}, autoRedeem: {} });
   const [scheduleConnection, setScheduleConnection] = useState(null);
   const [suggestedModels, setSuggestedModels] = useState([]);
   const [liveModels, setLiveModels] = useState([]);
@@ -351,7 +351,7 @@ export default function ProviderDetailPage() {
       setThinkingMode(thinkingCfg.mode || "auto");
       const autoPingSettingsKey = AUTO_PING_SETTINGS_KEYS[providerId];
       const apCfg = autoPingSettingsKey ? settingsData[autoPingSettingsKey] || {} : {};
-      setAutoPing({ enabled: apCfg.enabled === true, connections: apCfg.connections || {}, schedules: apCfg.schedules || {} });
+      setAutoPing({ enabled: apCfg.enabled === true, connections: apCfg.connections || {}, schedules: apCfg.schedules || {}, autoRedeem: apCfg.autoRedeem || {} });
       if (nodesRes.ok) {
         let node = (nodesData.nodes || []).find((entry) => entry.id === providerId) || null;
 
@@ -480,11 +480,12 @@ export default function ProviderDetailPage() {
     }
   };
 
-  const handleSaveAutoPing = (connectionId, { reactive, schedule }) => {
+  const handleSaveAutoPing = (connectionId, { reactive, schedule, autoRedeem }) => {
     saveAutoPing({
       ...autoPing,
       connections: { ...autoPing.connections, [connectionId]: reactive },
       schedules: { ...autoPing.schedules, [connectionId]: schedule },
+      autoRedeem: { ...(autoPing.autoRedeem || {}), [connectionId]: autoRedeem === true },
     });
   };
 
@@ -1096,8 +1097,9 @@ export default function ProviderDetailPage() {
                 onMoveDown={() => handleSwapPriority(index, index + 1)}
                 onToggleActive={(isActive) => handleUpdateConnectionStatus(conn.id, isActive)}
                 autoPing={AUTO_PING_SETTINGS_KEYS[providerId] && conn.authType === "oauth" ? {
-                  isActive: autoPing.connections[conn.id] === true || autoPing.schedules?.[conn.id]?.enabled === true,
+                  isActive: autoPing.connections[conn.id] === true || autoPing.schedules?.[conn.id]?.enabled === true || autoPing.autoRedeem?.[conn.id] === true,
                   reactiveOn: autoPing.connections[conn.id] === true,
+                  redeemOn: autoPing.autoRedeem?.[conn.id] === true,
                   provider: providerId,
                   scheduleOn: autoPing.schedules?.[conn.id]?.enabled === true,
                   scheduleSummary: getScheduleSlotLabels(autoPing.schedules?.[conn.id]).join(" / "),
@@ -2040,6 +2042,7 @@ export default function ProviderDetailPage() {
           connection={scheduleConnection}
           reactive={autoPing.connections[scheduleConnection.id] === true}
           schedule={autoPing.schedules?.[scheduleConnection.id] || null}
+          autoRedeem={autoPing.autoRedeem?.[scheduleConnection.id] === true}
           onSave={(result) => handleSaveAutoPing(scheduleConnection.id, result)}
         />
       )}
