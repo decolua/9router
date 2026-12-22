@@ -116,16 +116,10 @@ function rememberAccount(key, result) {
   accounts.set(key, { expiresAt: Date.now() + TTL_MS, result });
 }
 
-function buildCatalog(rawModels) {
-  const entries = [];
+export function restoreCodeBuddyCatalog(providerId, entries) {
   const byModel = new Map();
   const aliasToModel = new Map();
-
-  for (const raw of rawModels || []) {
-    if (!isCodeBuddyChatModel(raw)) continue;
-    const entry = normalizeCodeBuddyModel(raw);
-    if (!entry) continue;
-    entries.push(entry);
+  for (const entry of entries) {
     byModel.set(entry.id, entry);
     aliasToModel.set(entry.id, entry.id);
     for (const alias of entry.aliases) aliasToModel.set(alias, entry.id);
@@ -133,11 +127,7 @@ function buildCatalog(rawModels) {
   for (const [alias, id] of Object.entries(getCodeBuddyLegacyAliases())) {
     if (byModel.has(id)) aliasToModel.set(alias, id);
   }
-  return { entries, byModel, aliasToModel };
-}
-
-function saveProviderCatalog(providerId, rawModels) {
-  getStore().providers.set(providerId, buildCatalog(rawModels));
+  getStore().providers.set(providerId, { entries, byModel, aliasToModel });
 }
 
 function findCatalogEntry(providerId, model) {
@@ -231,25 +221,26 @@ export async function resolveCodeBuddyModels(conn, provider, options = {}) {
     const rawModels = Array.isArray(data?.models) ? data.models : null;
     if (!rawModels || rawModels.length === 0) return null;
 
-    const models = [];
+    const entries = [];
     for (const raw of rawModels) {
       if (!isCodeBuddyChatModel(raw)) continue;
       const entry = normalizeCodeBuddyModel(raw);
       if (!entry) continue;
-      models.push({ id: entry.id, name: entry.name });
+      entries.push(entry);
     }
     // Do not wipe an existing valid catalog when the response has no usable
     // chat models (e.g. only media/default entries); let the caller fall back
     // to the next connection or the static snapshot.
-    if (models.length === 0) return null;
-    saveProviderCatalog(providerId, rawModels);
+    if (entries.length === 0) return null;
+    restoreCodeBuddyCatalog(providerId, entries);
+    const models = entries.map(({ id, name }) => ({ id, name }));
     const seen = new Set(models.map((model) => model.id));
     for (const legacy of getCodeBuddyLegacyPublishedModels(providerId)) {
       if (seen.has(legacy.id)) continue;
       seen.add(legacy.id);
       models.push({ id: legacy.id, name: legacy.name });
     }
-    const result = { models };
+    const result = { models, metadata: entries };
     rememberAccount(cacheKey, result);
     return result;
   } catch (err) {

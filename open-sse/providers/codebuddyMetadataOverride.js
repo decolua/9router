@@ -54,6 +54,7 @@ export function installCodeBuddyMetadataSource() {
 }
 
 function maybeRefresh() {
+  if (globalThis.__routerModelSync) return;
   const state = getState();
   if (Date.now() - state.lastRefreshAttempt < REFRESH_MS) return;
   state.lastRefreshAttempt = Date.now();
@@ -64,6 +65,7 @@ function maybeRefresh() {
  * Warm/refresh the catalog for the active CodeBuddy connections. Never rejects.
  */
 export async function refreshCodeBuddyMetadataFromDb(options = {}) {
+  if (globalThis.__routerModelSync) return;
   const state = getState();
   if (state.refreshPromise) return state.refreshPromise;
   state.lastRefreshAttempt = Date.now();

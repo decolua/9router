@@ -8,6 +8,8 @@ import {
   isOpenAICompatibleProvider,
 } from "@/shared/constants/providers";
 import { getProviderConnections, getCombos, getCustomModels, getModelAliases } from "@/lib/localDb";
+import { readProviderCatalogs } from "@/lib/db/repos/connectionsRepo.js";
+import { activeCatalogProviders, catalogModelsByProvider, selectCatalogAccount, supportsLiveCatalog } from "@/shared/utils/selectableModels";
 import { getDisabledModels } from "@/lib/disabledModelsDb";
 import { getKeyAccessContext, filterModelsListForKey } from "@/sse/services/keyAccess.js";
 import { resolveKiroModels } from "open-sse/services/kiroModels.js";
@@ -466,6 +468,22 @@ export async function buildModelsList(kindFilter, options = {}) {
     Array.isArray(disabledByAlias[alias]) &&
     (disabledByAlias[alias].includes("*") || disabledByAlias[alias].includes(modelId));
 
+  let savedModels = {};
+  try {
+    const catalogs = await readProviderCatalogs(activeCatalogProviders(connections));
+    for (const entry of catalogs.values()) {
+      if (entry.routable?.length) {
+        const visible = new Set(entry.models.map((m) => m.id));
+        for (const id of entry.routable) {
+          if (!visible.has(id)) entry.models.push({ id });
+        }
+      }
+    }
+    savedModels = catalogModelsByProvider(catalogs);
+  } catch (error) {
+    console.warn("[models] Failed to load saved catalogs", error.name);
+  }
+
   const activeConnectionByProvider = new Map();
   for (const conn of connections) {
     if (!activeConnectionByProvider.has(conn.provider)) {
@@ -582,7 +600,7 @@ export async function buildModelsList(kindFilter, options = {}) {
         providerModels.map((m) => [m.id, modelKind(m)])
       );
       let liveModelKindById = new Map();
-      let liveCapabilitiesById = new Map();
+      let liveById = new Map();
 
       let rawModelIds = hasExplicitEnabledModels
         ? Array.from(
@@ -595,16 +613,22 @@ export async function buildModelsList(kindFilter, options = {}) {
         : providerModels.map((model) => model.id);
 
       if (isCompatibleProvider && rawModelIds.length === 0 && !skipDynamicFetch) {
-        rawModelIds = await fetchCompatibleModelIds(conn);
+        const account = selectCatalogAccount(connections.filter((c) =>
+          c.provider === providerId && c.apiKey && c.providerSpecificData?.baseUrl
+        ));
+        rawModelIds = await fetchCompatibleModelIds(account);
       }
 
       // Config-driven live catalog override (e.g. Kiro returns dynamic
       // -thinking/-agentic variants per account). On failure, fall back to
       // whatever rawModelIds already holds.
-      const liveResolver = LIVE_MODEL_RESOLVERS[providerId];
-      if (liveResolver && !hasExplicitEnabledModels) {
+      // The scheduler owns initial discovery and retries for active accounts.
+      const scheduled = globalThis.__routerModelSync && supportsLiveCatalog(conn);
+      const liveResolver = scheduled ? null : LIVE_MODEL_RESOLVERS[providerId];
+      const saved = savedModels[providerId];
+      if ((saved?.length || liveResolver) && !hasExplicitEnabledModels) {
         try {
-          const live = await liveResolver(conn);
+          const live = saved?.length ? { models: saved } : await liveResolver(conn);
           if (live?.models?.length) {
             rawModelIds = live.models.map((m) => m.id);
             liveModelKindById = new Map(
@@ -618,11 +642,7 @@ export async function buildModelsList(kindFilter, options = {}) {
                   return [m.id, staticKind && staticKind !== LLM_KIND ? staticKind : modelKind(m)];
                 })
             );
-            liveCapabilitiesById = new Map(
-              live.models
-                .filter((m) => m?.id && m.capabilities)
-                .map((m) => [m.id, m.capabilities])
-            );
+            liveById = new Map(live.models.map((m) => [m.id, m]));
           }
         } catch (err) {
           console.log(`Live model fetch failed for ${providerId}: ${err?.message || err}`);
@@ -706,14 +726,23 @@ export async function buildModelsList(kindFilter, options = {}) {
         // { id, name } — no per-model capability data. Fall back to the same
         // pattern-matched capabilities the dashboard uses (useModelCaps.js) so
         // dynamically-discovered LLM models still surface vision/reasoning/search/tools.
-        const liveCaps = liveCapabilitiesById.get(modelId);
+        const liveModel = liveById.get(modelId);
+        const liveCaps = Array.isArray(liveModel?.capabilities) ? null : liveModel?.capabilities;
         const serviceCaps = capabilitiesFromServiceKind(customKind || liveKind);
         let staticCaps = null;
         if (!liveCaps && !serviceCaps && kind === LLM_KIND) {
           staticCaps = getCapabilitiesForModel(providerId, modelId, catalogProvider);
         }
         const caps = liveCaps || serviceCaps || staticCaps;
-        if (caps) model.capabilities = caps;
+        if (caps) {
+          model.capabilities = liveModel && kind === LLM_KIND ? {
+            ...caps,
+            ...(Number.isFinite(liveModel.contextLength) && { contextWindow: liveModel.contextLength }),
+            ...(Number.isFinite(liveModel.maxOutputTokens) && { maxOutput: liveModel.maxOutputTokens }),
+            ...(typeof liveModel.isVL === "boolean" && { vision: liveModel.isVL }),
+            ...(typeof liveModel.isReasoning === "boolean" && { reasoning: liveModel.isReasoning }),
+          } : caps;
+        }
         // Token limits under the snake_case names the OpenAI/OpenRouter
         // convention uses. `capabilities.contextWindow` is camelCase and nested,
         // so clients matching context_length find nothing, fall back to guessing
@@ -722,8 +751,8 @@ export async function buildModelsList(kindFilter, options = {}) {
         // Emitted at top level because not every client recurses into nested
         // objects; the camelCase `capabilities` block stays for compatibility.
         if (kind === LLM_KIND || allowAsLlm) {
-          let contextWindow = caps?.contextWindow;
-          let maxOutput = caps?.maxOutput;
+          let contextWindow = model.capabilities?.contextWindow;
+          let maxOutput = model.capabilities?.maxOutput;
           // Live-catalog and service-kind capabilities are usually partial
           // (often just { tools: true }), so fill the gaps from the static
           // table rather than emitting null and leaving clients to guess.
