@@ -73,11 +73,15 @@ export function sortVisibleConnections(
     return [...connections].sort((a, b) => {
       const remainingA = getConnectionQuotaRemaining(a, quotaData);
       const remainingB = getConnectionQuotaRemaining(b, quotaData);
-      const remainingDiff =
-        quotaSortMode === "remaining-asc"
+      // A missing quota is not a high quota. Keep unknowns last in both directions.
+      const knownA = Number.isFinite(remainingA);
+      const knownB = Number.isFinite(remainingB);
+      if (knownA !== knownB) return knownA ? -1 : 1;
+      if (knownA && remainingA !== remainingB) {
+        return quotaSortMode === "remaining-asc"
           ? remainingA - remainingB
           : remainingB - remainingA;
-      if (remainingDiff !== 0) return remainingDiff;
+      }
       return (getConnectionLabel(a) || "").localeCompare(
         getConnectionLabel(b) || "",
       );
