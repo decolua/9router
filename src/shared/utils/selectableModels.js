@@ -81,7 +81,7 @@ export function mergeCatalogModels(provider, models) {
     if (byId.has(model.id)) continue;
     const kind = getModelKind(model);
     const base = model.upstreamModelId || (model.id.endsWith("[1m]") && model.id.slice(0, -4));
-    if ((kind && kind !== "llm") || (base && byId.has(base))) {
+    if ((kind && kind !== "llm") || model.virtual === true || (base && byId.has(base))) {
       byId.set(model.id, model);
     }
   }
