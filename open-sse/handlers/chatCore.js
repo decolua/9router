@@ -223,6 +223,7 @@ export async function handleChatCore({ body, modelInfo, credentials, accountChan
     delete translatedBody._toolNameMap;
     customToolNames = translatedBody._customToolNames;
     delete translatedBody._customToolNames;
+    delete translatedBody._thinkingClampedFromNone;
     translatedBody.model = stripThinkingSuffix(upstreamModel);
   }
   if (Array.isArray(body.input) || sourceFormat === FORMATS.OPENAI_RESPONSES) stripContinuityFields(translatedBody);
