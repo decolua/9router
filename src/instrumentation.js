@@ -23,5 +23,8 @@ export async function register() {
     const { startModelCatalogSync, startProviderModelSync } = await import("@/lib/modelCatalog/sync.js");
     startModelCatalogSync();
     startProviderModelSync();
+
+    // Start the background services even if the server only serves prerendered pages or API requests.
+    await import("@/shared/services/bootstrap");
   }
 }
