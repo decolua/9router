@@ -9,6 +9,7 @@ import {
   clearCopilotModelCache,
   resolveCopilotModels,
 } from "../../open-sse/services/copilotModels.js";
+import { mergeCatalogModels } from "../../src/shared/utils/selectableModels.js";
 
 const credentials = { accessToken: "access", providerSpecificData: { copilotToken: "copilot" } };
 const response = (data) => new Response(JSON.stringify({ data }), {
@@ -34,5 +35,15 @@ describe("Copilot Fusion live catalog", () => {
   it("does not treat an empty live catalog as a catalog containing only fusion", async () => {
     proxyAwareFetch.mockResolvedValue(response([]));
     await expect(resolveCopilotModels(credentials)).resolves.toBeNull();
+  });
+
+  it("merges the virtual fusion model into an older cached GitHub catalog", () => {
+    const merged = mergeCatalogModels("github", [{ id: "gpt-6-luna", name: "GPT-6 Luna" }]);
+    expect(merged.map((model) => model.id)).toContain("fusion");
+    expect(merged.find((model) => model.id === "fusion")).toMatchObject({
+      name: "Copilot Fusion",
+      virtual: true,
+    });
+    expect(merged.map((model) => model.id)).toContain("gpt-6-luna");
   });
 });

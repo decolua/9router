@@ -47,4 +47,84 @@ describe("GithubExecutor.fetchFusionDecision", () => {
       credentials, prompt: "hello", hasImage: false,
     })).rejects.toMatchObject({ response: { status: 502 } });
   });
+
+  it("turns an /auto timeout into a 504 TimeoutError", async () => {
+    let timeoutCallback;
+    const setTimeoutSpy = vi.spyOn(globalThis, "setTimeout").mockImplementation((fn) => {
+      timeoutCallback = fn;
+      return 1;
+    });
+    const clearTimeoutSpy = vi.spyOn(globalThis, "clearTimeout").mockImplementation(() => {});
+    try {
+      proxyAwareFetch.mockImplementationOnce((url, init) => new Promise((_, reject) => {
+        init.signal.addEventListener("abort", () => reject(init.signal.reason || new Error("aborted")));
+      }));
+      const exec = new GithubExecutor();
+      const pending = exec.fetchFusionDecision({
+        credentials, prompt: "hello", hasImage: false,
+      });
+      expect(proxyAwareFetch).toHaveBeenCalledTimes(1);
+      timeoutCallback();
+      await expect(pending).rejects.toMatchObject({
+        name: "TimeoutError",
+        response: { status: 504 },
+      });
+    } finally {
+      setTimeoutSpy.mockRestore();
+      clearTimeoutSpy.mockRestore();
+    }
+  });
+
+  it("keeps the timeout active while reading the /auto response body", async () => {
+    let timeoutCallback;
+    const setTimeoutSpy = vi.spyOn(globalThis, "setTimeout").mockImplementation((fn) => {
+      timeoutCallback = fn;
+      return 1;
+    });
+    const clearTimeoutSpy = vi.spyOn(globalThis, "clearTimeout").mockImplementation(() => {});
+    try {
+      proxyAwareFetch.mockImplementationOnce(async (url, init) => ({
+        ok: true,
+        status: 200,
+        json: () => new Promise((_, reject) => {
+          init.signal.addEventListener("abort", () => reject(init.signal.reason || new Error("aborted")));
+        }),
+      }));
+      const exec = new GithubExecutor();
+      const pending = exec.fetchFusionDecision({
+        credentials, prompt: "hello", hasImage: false,
+      });
+      await Promise.resolve();
+      timeoutCallback();
+      await expect(pending).rejects.toMatchObject({
+        name: "TimeoutError",
+        response: { status: 504 },
+      });
+    } finally {
+      setTimeoutSpy.mockRestore();
+      clearTimeoutSpy.mockRestore();
+    }
+  });
+
+  it("omits reasoning_effort none on the /responses bridge", async () => {
+    proxyAwareFetch.mockResolvedValue(new Response("data: [DONE]\n\n", {
+      status: 200,
+      headers: { "content-type": "text/event-stream" },
+    }));
+    const exec = new GithubExecutor();
+    await exec.executeWithResponsesEndpoint({
+      model: "gpt-6-luna",
+      body: {
+        messages: [{ role: "user", content: "hi" }],
+        reasoning_effort: "none",
+        reasoning: { effort: "none" },
+      },
+      stream: true,
+      credentials,
+      log: { debug: vi.fn() },
+    });
+    const body = JSON.parse(proxyAwareFetch.mock.calls[0][1].body);
+    expect(body.reasoning).toBeUndefined();
+    expect(body.reasoning_effort).toBeUndefined();
+  });
 });

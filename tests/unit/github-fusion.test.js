@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { GithubExecutor } from "../../open-sse/executors/github.js";
+import { BaseExecutor } from "../../open-sse/executors/base.js";
 import {
   FusionSessionStore,
   createFusionDecision,
@@ -172,6 +173,17 @@ describe("Fusion multi-turn cadence", () => {
     await expect(routeFusionTurn({ state, turn: turn("aborted", 2), callAuto })).rejects.toBe(abort);
   });
 
+  it("keeps the anchor when a drift check times out", async () => {
+    const state = { decision: decision("gpt-6-luna"), fusion: null, lastTurnKey: "", lastUsedAt: 0 };
+    state.fusion = fusionAnchorCadence(state.decision);
+    const timeout = Object.assign(new Error("timed out"), { name: "TimeoutError" });
+    const callAuto = vi.fn(async () => { throw timeout; });
+    const routed = await routeFusionTurn({ state, turn: turn("timeout", 2), callAuto });
+    expect(routed.note).toBe("check failed, kept");
+    expect(routed.decision.modelId).toBe("gpt-6-luna");
+    expect(state.fusion.turnsSinceAnchor).toBe(1);
+  });
+
   it("re-anchors every turn when the server does not offer drift controls", async () => {
     const state = { decision: null, fusion: null, lastTurnKey: "", lastUsedAt: 0 };
     const plain = decision("gpt-6-luna", { multi_turn_mode: undefined });
@@ -259,8 +271,7 @@ describe("GithubExecutor Fusion branch", () => {
       model: "fusion",
       body: { messages: [{ role: "user", content: "hi" }] },
       stream: true,
-      credentials: { connectionId: "conn-1", copilotToken: "token" },
-      providerSessionId: "session-1",
+      credentials: { connectionId: "conn-1", copilotToken: "token", rawHeaders: { "x-session-id": "session-1" } },
       log: { info: vi.fn(), warn: vi.fn() },
     });
 
@@ -288,8 +299,7 @@ describe("GithubExecutor Fusion branch", () => {
       model: "fusion",
       body: { messages: [{ role: "user", content: "hi" }] },
       stream: true,
-      credentials: { connectionId: "conn-1", copilotToken: "token" },
-      providerSessionId: "session-1",
+      credentials: { connectionId: "conn-1", copilotToken: "token", rawHeaders: { "x-session-id": "session-1" } },
       log: { info: vi.fn(), warn: vi.fn() },
     });
     expect(result.headers.Authorization).toBe("[REDACTED]");
@@ -306,10 +316,59 @@ describe("GithubExecutor Fusion branch", () => {
       model: "fusion",
       body: { messages: [{ role: "user", content: "hi" }] },
       stream: true,
-      credentials: { connectionId: "conn-1", copilotToken: "token" },
-      providerSessionId: "session-1",
+      credentials: { connectionId: "conn-1", copilotToken: "token", rawHeaders: { "x-session-id": "session-1" } },
       log: { info: vi.fn(), warn: vi.fn() },
     });
     expect(exec.fusionSessions.get("conn-1:session-1")).toBeUndefined();
+  });
+
+  it("does not share fusion state without an explicit client session", async () => {
+    const exec = new GithubExecutor();
+    exec.fetchFusionDecision = vi.fn(async () => decision("gpt-6-luna"));
+    exec.executeWithResponsesEndpoint = vi.fn(async () => ({
+      response: { status: 200 }, url: "u", headers: {}, transformedBody: {},
+    }));
+    const run = (text) => exec.execute({
+      model: "fusion",
+      body: { messages: [{ role: "user", content: text }] },
+      stream: true,
+      credentials: { connectionId: "conn-1", copilotToken: "token", rawHeaders: {} },
+      providerSessionId: "conn-1",
+      log: { info: vi.fn(), warn: vi.fn() },
+    });
+    await run("first conversation");
+    await run("second conversation");
+    expect(exec.fetchFusionDecision).toHaveBeenCalledTimes(2);
+    expect(exec.fusionSessions.entries.size).toBe(0);
+  });
+
+  it("routes a non-Responses/non-Claude selection through the chat completions executor", async () => {
+    const exec = new GithubExecutor();
+    exec.fetchFusionDecision = vi.fn(async () => decision("gemini-3.8-flash"));
+    const spy = vi.spyOn(BaseExecutor.prototype, "execute").mockResolvedValue({
+      response: { status: 200 }, url: "u", headers: {}, transformedBody: {},
+    });
+    try {
+      const result = await exec.execute({
+        model: "fusion",
+        body: { model: "fusion", messages: [{ role: "user", content: "hi" }] },
+        stream: true,
+        credentials: { connectionId: "conn-1", copilotToken: "token", rawHeaders: { "x-session-id": "session-1" } },
+        log: { info: vi.fn(), warn: vi.fn() },
+      });
+      expect(result.response.status).toBe(200);
+      expect(spy).toHaveBeenCalledWith(expect.objectContaining({
+        model: "gemini-3.8-flash",
+        body: expect.objectContaining({ model: "gemini-3.8-flash" }),
+        providerOverrides: expect.objectContaining({
+          headers: expect.objectContaining({
+            "Copilot-Session-Token": "session-gemini-3.8-flash",
+            "x-github-api-version": "2026-08-01",
+          }),
+        }),
+      }));
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

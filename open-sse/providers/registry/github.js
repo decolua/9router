@@ -72,7 +72,7 @@ export default {
     // Copilot Fusion Standard (AutoV2). The executor routes this virtual model
     // through POST /auto, then calls the selected concrete model with the
     // returned Copilot-Session-Token. High/Max are not exposed here.
-    { id: "fusion", name: "Copilot Fusion" },
+    { id: "fusion", name: "Copilot Fusion", virtual: true },
     // Note: routing to Copilot's Anthropic-native /v1/messages shim (see
     // executors/github.js) is decided by model-NAME pattern at request time, not by
     // a static targetFormat field here — Copilot's live model catalog (see

@@ -11,6 +11,7 @@ import { proxyAwareFetch } from "../utils/proxyFetch.js";
 import { stripUnsupportedParams } from "../translator/concerns/paramSupport.js";
 import { SSE_DONE } from "../utils/sseConstants.js";
 import { ANTHROPIC_API_VERSION } from "../providers/shared.js";
+import { extractClientSessionId } from "../utils/sessionManager.js";
 import crypto from "crypto";
 import {
   FUSION_API_VERSION,
@@ -41,6 +42,15 @@ function redactFusionHeaders(headers) {
     redacted[key] = FUSION_SENSITIVE_HEADER.test(key) ? "[REDACTED]" : value;
   }
   return redacted;
+}
+
+function fusionTimeoutError() {
+  const error = new Error("Copilot Fusion /auto timed out");
+  error.name = "TimeoutError";
+  error.response = new Response(JSON.stringify({
+    error: { message: "Copilot Fusion routing timed out", type: "server_error" },
+  }), { status: HTTP_STATUS.GATEWAY_TIMEOUT, headers: { "content-type": "application/json" } });
+  return error;
 }
 
 export class GithubExecutor extends BaseExecutor {
@@ -217,35 +227,47 @@ export class GithubExecutor extends BaseExecutor {
     if (multiTurn) payload.multi_turn = multiTurn;
 
     const timeoutController = new AbortController();
-    const timeout = setTimeout(() => timeoutController.abort(), FUSION_AUTO_TIMEOUT_MS);
+    let timedOut = false;
+    const timeout = setTimeout(() => {
+      timedOut = true;
+      timeoutController.abort();
+    }, FUSION_AUTO_TIMEOUT_MS);
     const combinedSignal = signal ? AbortSignal.any([signal, timeoutController.signal]) : timeoutController.signal;
     let response;
-    try {
-      response = await proxyAwareFetch(url, {
-        method: "POST",
-        headers,
-        body: JSON.stringify(payload),
-        signal: combinedSignal,
-      }, proxyOptions);
-    } finally {
-      clearTimeout(timeout);
-    }
-    if (!response.ok) {
-      log?.warn?.("GITHUB", `Fusion /auto failed: HTTP ${response.status}`);
-      const error = new Error(`Copilot Fusion routing failed (HTTP ${response.status})`);
-      error.response = response;
-      error.body = await response.clone().text().catch(() => "");
-      throw error;
-    }
     let data;
     try {
-      data = await response.json();
-    } catch {
-      const error = new Error("Copilot Fusion /auto returned invalid JSON");
-      error.response = new Response(JSON.stringify({
-        error: { message: "Copilot Fusion routing returned invalid JSON", type: "server_error" },
-      }), { status: HTTP_STATUS.BAD_GATEWAY, headers: { "content-type": "application/json" } });
-      throw error;
+      try {
+        response = await proxyAwareFetch(url, {
+          method: "POST",
+          headers,
+          body: JSON.stringify(payload),
+          signal: combinedSignal,
+        }, proxyOptions);
+      } catch (error) {
+        if (!signal?.aborted && (timedOut || timeoutController.signal.aborted)) {
+          throw fusionTimeoutError();
+        }
+        throw error;
+      }
+      if (!response.ok) {
+        log?.warn?.("GITHUB", `Fusion /auto failed: HTTP ${response.status}`);
+        const error = new Error(`Copilot Fusion routing failed (HTTP ${response.status})`);
+        error.response = response;
+        throw error;
+      }
+      try {
+        data = await response.json();
+      } catch (error) {
+        if (signal?.aborted) throw error;
+        if (timedOut || timeoutController.signal.aborted) throw fusionTimeoutError();
+        const invalid = new Error("Copilot Fusion /auto returned invalid JSON");
+        invalid.response = new Response(JSON.stringify({
+          error: { message: "Copilot Fusion routing returned invalid JSON", type: "server_error" },
+        }), { status: HTTP_STATUS.BAD_GATEWAY, headers: { "content-type": "application/json" } });
+        throw invalid;
+      }
+    } finally {
+      clearTimeout(timeout);
     }
     const decision = createFusionDecision(data);
     if (!decision) {
@@ -258,10 +280,11 @@ export class GithubExecutor extends BaseExecutor {
     return decision;
   }
 
-  async executeFusion({ body, stream, credentials, signal, log, proxyOptions = null, providerSessionId = "" }) {
+  async executeFusion({ body, stream, credentials, signal, log, proxyOptions = null, providerOverrides = null }) {
     const turn = extractFusionTurn(body);
-    const sessionKey = providerSessionId
-      ? `${fusionConnectionKey(credentials)}:${providerSessionId}`
+    const clientSessionId = extractClientSessionId(credentials?.rawHeaders, body, "github", true);
+    const sessionKey = clientSessionId
+      ? `${fusionConnectionKey(credentials)}:${clientSessionId}`
       : null;
     const state = (sessionKey && this.fusionSessions.get(sessionKey)) || {
       decision: null,
@@ -326,17 +349,22 @@ export class GithubExecutor extends BaseExecutor {
         extraHeaders,
       });
     } else {
-      result = {
-        response: new Response(JSON.stringify({
-          error: {
-            message: `Copilot Fusion selected model ${decision.modelId}, which is not supported by this executor`,
-            type: "server_error",
+      result = await super.execute({
+        model: decision.modelId,
+        body: this.sanitizeMessagesForChatCompletions({ ...body, model: decision.modelId }),
+        stream,
+        credentials,
+        signal,
+        log,
+        proxyOptions: proxyOptions || null,
+        providerOverrides: {
+          ...(providerOverrides || {}),
+          headers: {
+            ...(providerOverrides?.headers || {}),
+            ...extraHeaders,
           },
-        }), { status: HTTP_STATUS.BAD_GATEWAY, headers: { "content-type": "application/json" } }),
-        url: this.config.responsesUrl,
-        headers: {},
-        transformedBody: null,
-      };
+        },
+      });
     }
     // A rejected session token must not poison the next retry; let chatCore
     // refresh the account token and route a fresh anchor.
@@ -350,7 +378,11 @@ export class GithubExecutor extends BaseExecutor {
     const url = this.config.responsesUrl;
     const headers = { ...this.buildHeaders(credentials, stream), ...(extraHeaders || {}) };
 
-    const transformedBody = openaiToOpenAIResponsesRequest(model, body, stream, credentials);
+    const responseBody = { ...(body || {}) };
+    if (responseBody.reasoning_effort === "none") delete responseBody.reasoning_effort;
+    if (responseBody.reasoning?.effort === "none") delete responseBody.reasoning;
+    stripUnsupportedParams("github", model, responseBody);
+    const transformedBody = openaiToOpenAIResponsesRequest(model, responseBody, stream, credentials);
 
     log?.debug("GITHUB", "Sending translated request to /responses");
 
