@@ -18,6 +18,7 @@ export default {
   authType: "apikey",
   authModes: ["apikey"],
   transport: {
+    thinkingReplay: { preserveDetails: true },
     baseUrl: "https://openrouter.ai/api/v1/chat/completions",
     thinkingFormat: "openai",
     headers: {
@@ -76,4 +77,5 @@ export default {
   },
   modelsFetcher: { url: "https://openrouter.ai/api/v1/models", type: "openrouter-free" },
   passthroughModels: true,
+  features: { usage: true, usageApikey: true },
 };
