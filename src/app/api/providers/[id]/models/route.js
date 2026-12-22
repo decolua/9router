@@ -31,7 +31,7 @@ async function listModels({ params }, forceRefresh) {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${connection.apiKey}`,
+          ...(connection.apiKey ? { "Authorization": `Bearer ${connection.apiKey}` } : {}),
         },
       });
 
@@ -70,9 +70,8 @@ async function listModels({ params }, forceRefresh) {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
-          "x-api-key": connection.apiKey,
+          ...(connection.apiKey ? { "x-api-key": connection.apiKey, "Authorization": `Bearer ${connection.apiKey}` } : {}),
           "anthropic-version": "2023-06-01",
-          "Authorization": `Bearer ${connection.apiKey}`
         },
       });
 
