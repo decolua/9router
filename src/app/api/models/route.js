@@ -36,6 +36,7 @@ export async function GET() {
             vision: c.vision,
             search: c.search,
             reasoning: c.reasoning,
+            audioInput: Boolean(c.audioInput),
             contextWindow: c.contextWindow,
             maxOutput: c.maxOutput,
           },
@@ -72,12 +73,12 @@ export async function GET() {
         alias: modelAliases[fullModel] || m.id,
         ...(Array.isArray(thinkingLevels) && thinkingLevels.length > 0 ? { thinking_levels: thinkingLevels } : {}),
         caps: {
-          vision: c.vision,
-          search: c.search,
-          reasoning: c.reasoning,
+          vision: Boolean(c.vision || m.caps?.vision === true),
+          search: Boolean(c.search || m.caps?.search === true),
+          reasoning: Boolean(c.reasoning || m.caps?.reasoning === true),
+          audioInput: Boolean(c.audioInput || m.caps?.audioInput === true),
           contextWindow: c.contextWindow,
           maxOutput: c.maxOutput,
-          ...(m.caps || {}),
         },
       });
     }
