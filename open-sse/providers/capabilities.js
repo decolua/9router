@@ -995,6 +995,14 @@ export function aggregateComboCapabilities(comboModels, comboLookup = null, reso
  * @returns {object} full capabilities object
  */
 const MODALITY_KEYS = ["vision", "pdf", "audioInput", "videoInput"];
+const LIMIT_KEYS = ["contextWindow", "maxOutput"];
+
+function mergeWithLimitSources(base, label, sources) {
+  if (sources) {
+    for (const key of LIMIT_KEYS) sources[key] = Object.hasOwn(base || {}, key) ? label : "default";
+  }
+  return { ...DEFAULT_CAPABILITIES, ...base };
+}
 
 // Catalog lookups, installed by the server at startup. Left as no-ops in the
 // browser bundle, where there is no file to read.
@@ -1094,8 +1102,8 @@ function getRemoteCaps(provider, catalogProvider, model, baseModel = model) {
 // table-resolved result. Strictly additive: a capability already true stays
 // true, and a false one only flips when an outside source positively declares
 // support.
-function refine(base, catalogProvider, model, provider) {
-  const result = { ...DEFAULT_CAPABILITIES, ...base };
+function refine(base, catalogProvider, model, provider, sources, label) {
+  const result = mergeWithLimitSources(base, label, sources);
 
   const source = getCatalogSource();
   if (source) {
@@ -1108,8 +1116,12 @@ function refine(base, catalogProvider, model, provider) {
 
     const limits = source.getLimits(catalogProvider, model);
     if (limits) {
-      if (limits.contextWindow > 0) result.contextWindow = limits.contextWindow;
-      if (limits.maxOutput > 0) result.maxOutput = limits.maxOutput;
+      for (const key of LIMIT_KEYS) {
+        if (limits[key] > 0) {
+          result[key] = limits[key];
+          if (sources) sources[key] = `catalog:${catalogProvider ? `${catalogProvider}/` : ""}${model}`;
+        }
+      }
     }
   }
 
@@ -1166,7 +1178,20 @@ function isCommandCodeTextOnly(model) {
   return false;
 }
 export function getCapabilitiesForModel(provider, model, catalogProvider = provider) {
-  if (!model) return { ...DEFAULT_CAPABILITIES };
+  return resolveCapabilities(provider, model, null, catalogProvider);
+}
+
+// Same resolver, with per-limit provenance for diagnostic API consumers.
+// builtin: canonical exact entry; override: provider table; provider: wire-wide
+// defaults; pattern: first matching glob; catalog: synced overlay; default: floor.
+export function getCapabilitiesWithSource(provider, model, catalogProvider = provider) {
+  const capsSource = {};
+  const caps = resolveCapabilities(provider, model, capsSource, catalogProvider);
+  return { caps, capsSource };
+}
+
+function resolveCapabilities(provider, model, sources = null, catalogProvider = provider) {
+  if (!model) return mergeWithLimitSources(null, "default", sources);
 
   // Canonical exact lookup strips vendor prefix: "anthropic/claude-opus-4.7" -> "claude-opus-4.7".
   const baseModel = model.includes("/") ? model.split("/").pop() : model;
@@ -1182,29 +1207,16 @@ export function getCapabilitiesForModel(provider, model, catalogProvider = provi
   // (deepseek-v4 → thinkingFormat:deepseek, vision:false) must not win here.
   if (provider === "commandcode" || provider === "cmc") {
     const providerCaps = PROVIDER_CAPABILITIES.commandcode;
-    if (providerCaps?.[model] || providerCaps?.[baseModel]) {
-      const entry = providerCaps[model] || providerCaps[baseModel];
-      return applyDeclaredCaps(
-        { ...DEFAULT_CAPABILITIES, ...entry },
-        provider,
-        catalogProvider,
-        model
-      );
-    }
-    const result = {
-      ...DEFAULT_CAPABILITIES,
+    if (providerCaps?.[model]) return mergeWithLimitSources(providerCaps[model], "override:commandcode", sources);
+    if (providerCaps?.[baseModel]) return mergeWithLimitSources(providerCaps[baseModel], "override:commandcode", sources);
+    return mergeWithLimitSources({
       reasoning: true,
       thinkingFormat: "commandcode",
       thinkingEffortSupported: true,
       vision: !isCommandCodeTextOnly(model),
       contextWindow: 1000000,
-      // The Command Code gateway (including the `cmc` wire alias) rejects
-      // max_tokens above 200000. Publishing the generic 384k pattern here
-      // makes clients that trust /v1/models send a request the upstream
-      // rejects, so advertise the cap the route actually enforces (#5268).
       maxOutput: 200000,
-    };
-    return applyDeclaredCaps(result, provider, catalogProvider, model);
+    }, "provider:commandcode", sources);
   }
 
   // Live provider metadata (CodeBuddy product config) is authoritative and
@@ -1214,7 +1226,7 @@ export function getCapabilitiesForModel(provider, model, catalogProvider = provi
     const remoteCaps = getRemoteCaps(provider, catalogProvider, model, baseModel);
     if (remoteCaps) {
       return applyDeclaredCaps(
-        { ...DEFAULT_CAPABILITIES, ...remoteCaps },
+        mergeWithLimitSources(remoteCaps, `provider:${provider}`, sources),
         provider,
         catalogProvider,
         model
@@ -1228,7 +1240,7 @@ export function getCapabilitiesForModel(provider, model, catalogProvider = provi
     const providerEntry = providerCaps?.[model] || providerCaps?.[baseModel];
     if (providerEntry) {
       return applyDeclaredCaps(
-        { ...DEFAULT_CAPABILITIES, ...providerEntry },
+        mergeWithLimitSources(providerEntry, `override:${provider}`, sources),
         provider,
         catalogProvider,
         model
@@ -1239,8 +1251,11 @@ export function getCapabilitiesForModel(provider, model, catalogProvider = provi
   // 2. Canonical exact, then catalog overlay so provider-scoped models.dev
   //    deltas still apply. Step 1 above still short-circuits.
   const normalizedModel = baseModel.replace(/^glm-(\d+)-(\d+)(?=-|$)/i, "glm-$1.$2");
-  const exact = MODEL_CAPABILITIES[baseModel] || MODEL_CAPABILITIES[model] || MODEL_CAPABILITIES[normalizedModel];
-  if (exact) return refine(exact, catalogProvider, model, provider);
+  for (const id of [baseModel, model, normalizedModel]) {
+    if (MODEL_CAPABILITIES[id]) {
+      return refine(MODEL_CAPABILITIES[id], catalogProvider, model, provider, sources, `builtin:${id}`);
+    }
+  }
 
   // 3. Pattern match (first match wins), refined by catalog + name heuristic
   const patternModel = normalizedModel.replace(/[\s_]+/g, "-");
@@ -1250,12 +1265,12 @@ export function getCapabilitiesForModel(provider, model, catalogProvider = provi
       matchPattern(pattern, model) ||
       (patternModel !== normalizedModel && matchPattern(pattern, patternModel))
     ) {
-      return refine(caps, catalogProvider, model, provider);
+      return refine(caps, catalogProvider, model, provider, sources, `pattern:${pattern}`);
     }
   }
 
   // 4. Floor
-  return refine(null, catalogProvider, model, provider);
+  return refine(null, catalogProvider, model, provider, sources, "default");
 }
 
 // Gemini 4 (Hydrogen/Carbon/Argon) drops sampling params and requires functionResponse-last merged user turns.
