@@ -28,6 +28,7 @@ import { updateProviderCredentials } from "@/sse/services/tokenRefresh";
 import { resolveConnectionProxyConfig } from "@/lib/network/connectionProxy";
 import { capabilitiesFromServiceKind, getCapabilitiesForModel, aggregateComboCapabilities } from "open-sse/providers/capabilities.js";
 import { getThinkingLevels } from "open-sse/providers/thinkingLevels.js";
+import { getCompatibleModelCatalog, INTERNAL_MODELS_FETCH_HEADER } from "open-sse/services/compatibleModelCatalog.js";
 import { getAzureDeploymentPool } from "open-sse/providers/azureDeployment.js";
 
 // Qoder shares one live resolver across intl (qoder) and CN (qoder-cn); the
@@ -265,10 +266,6 @@ const parseOpenAIStyleModels = (data) => {
   return data?.data || data?.models || data?.results || [];
 };
 
-// Header sent by fetchCompatibleModelIds to detect cross-instance /models fetches
-// and break recursive loops between 9router instances connected to each other.
-const INTERNAL_MODELS_FETCH_HEADER = "x-9r-internal-models-fetch";
-
 // LLM kind sentinel — combos/models with no explicit kind default to LLM
 const LLM_KIND = "llm";
 
@@ -317,9 +314,7 @@ async function fetchCompatibleModelIds(connection) {
     "Content-Type": "application/json",
   };
 
-  if (isOpenAICompatibleProvider(connection.provider)) {
-    headers.Authorization = `Bearer ${connection.apiKey}`;
-  } else if (isAnthropicCompatibleProvider(connection.provider)) {
+  if (isAnthropicCompatibleProvider(connection.provider)) {
     if (url.endsWith("/messages/models")) {
       url = url.slice(0, -9);
     } else if (url.endsWith("/messages")) {
@@ -612,11 +607,21 @@ export async function buildModelsList(kindFilter, options = {}) {
           )
         : providerModels.map((model) => model.id);
 
-      if (isCompatibleProvider && rawModelIds.length === 0 && !skipDynamicFetch) {
+      const liveVisionById = new Map();
+      if (isCompatibleProvider && !skipDynamicFetch && (!rawModelIds.length || isOpenAICompatibleProvider(providerId))) {
         const account = selectCatalogAccount(connections.filter((c) =>
-          c.provider === providerId && c.apiKey && c.providerSpecificData?.baseUrl
+          c.provider === providerId && c.providerSpecificData?.baseUrl && (c.apiKey || isOpenAICompatibleProvider(providerId))
         ));
-        rawModelIds = await fetchCompatibleModelIds(account);
+        if (account && isOpenAICompatibleProvider(providerId)) {
+          const proxy = await resolveConnectionProxyConfig(account.providerSpecificData || {});
+          const upstreamModels = await getCompatibleModelCatalog(providerId, account, proxy);
+          if (!rawModelIds.length) rawModelIds = [...new Set(upstreamModels.map(({ id }) => id))];
+          for (const { id, vision } of upstreamModels) {
+            if (typeof vision === "boolean") liveVisionById.set(id, vision);
+          }
+        } else if (account) {
+          rawModelIds = await fetchCompatibleModelIds(account);
+        }
       }
 
       // Config-driven live catalog override (e.g. Kiro returns dynamic
@@ -742,6 +747,10 @@ export async function buildModelsList(kindFilter, options = {}) {
             ...(typeof liveModel.isVL === "boolean" && { vision: liveModel.isVL }),
             ...(typeof liveModel.isReasoning === "boolean" && { reasoning: liveModel.isReasoning }),
           } : caps;
+        }
+        const liveVision = liveVisionById.get(modelId) ?? liveVisionById.get(`${outputAlias}/${modelId}`);
+        if (kind === LLM_KIND && typeof liveVision === "boolean" && model.capabilities) {
+          model.capabilities = { ...model.capabilities, vision: liveVision };
         }
         // Token limits under the snake_case names the OpenAI/OpenRouter
         // convention uses. `capabilities.contextWindow` is camelCase and nested,
