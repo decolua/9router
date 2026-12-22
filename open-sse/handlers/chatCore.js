@@ -221,7 +221,8 @@ export async function handleChatCore({ body, modelInfo, credentials, accountChan
     }
     toolNameMap = translatedBody._toolNameMap;
     delete translatedBody._toolNameMap;
-    customToolNames = translatedBody._customToolNames;
+    // The translator hands the names over as an array; every reader calls .has() on it.
+    if (Array.isArray(translatedBody._customToolNames)) customToolNames = new Set(translatedBody._customToolNames);
     delete translatedBody._customToolNames;
     translatedBody.model = stripThinkingSuffix(upstreamModel);
   }
