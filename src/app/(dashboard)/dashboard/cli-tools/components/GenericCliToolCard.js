@@ -7,7 +7,7 @@ import BaseUrlSelect from "./BaseUrlSelect";
 import { rememberEndpoint } from "./cliEndpointPresets";
 import ApiKeySelect from "./ApiKeySelect";
 import { matchKnownEndpoint } from "./cliEndpointMatch";
-import { buildModelGroups, collectModelValues, LIVE_CATALOG_PROVIDERS } from "@/shared/utils/selectableModels";
+import { buildModelGroups, collectModelValues } from "@/shared/utils/selectableModels";
 import {
   PI_CONTEXT_WINDOWS,
   PI_MAX_TOKENS,
@@ -258,7 +258,7 @@ export default function GenericCliToolCard({
     };
 
     const [providersData, aliasData, customData, disabledData] = await Promise.all([
-      readJson("/api/providers"),
+      readJson("/api/providers?include=models"),
       readJson("/api/models/alias"),
       readJson("/api/models/custom"),
       readJson("/api/models/disabled"),
@@ -267,16 +267,7 @@ export default function GenericCliToolCard({
     const allConnections = providersData?.connections ?? activeProviders ?? [];
     const connections = allConnections.filter((conn) => conn && conn.isActive !== false);
 
-    // Live per-account catalogs (cursor/cline/clinepass/zed) are not in the registry.
-    const liveModels = {};
-    await Promise.all(
-      LIVE_CATALOG_PROVIDERS.map(async (providerId) => {
-        const connectionIds = connections.filter((conn) => conn.provider === providerId).map((conn) => conn.id);
-        if (connectionIds.length === 0) return;
-        const lists = await Promise.all(connectionIds.map((id) => readJson(`/api/providers/${id}/models`)));
-        liveModels[providerId] = lists.flatMap((data) => (Array.isArray(data?.models) ? data.models : []));
-      })
-    );
+    const liveModels = providersData?.liveModels || {};
 
     const groups = buildModelGroups({
       connections,
@@ -596,7 +587,7 @@ export default function GenericCliToolCard({
 
                 {/* Current configured */}
                 {currentBaseUrl ? (
-                  <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr_auto] sm:items-center sm:gap-2">
+                  <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-center sm:gap-2">
                     <span className="text-xs font-medium text-text-muted sm:text-right">Current</span>
                     <span className="material-symbols-outlined hidden text-text-muted sm:inline" style={{ fontSize: "14px" }}>arrow_forward</span>
                     <span className="flex h-9 min-w-0 items-center truncate rounded-full px-3 text-xs text-text-muted lg-inset">
@@ -606,7 +597,7 @@ export default function GenericCliToolCard({
                 ) : null}
 
                 {/* API Key */}
-                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr_auto] sm:items-center sm:gap-2">
+                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-center sm:gap-2">
                   <span className="text-xs font-medium text-text-muted sm:text-right">API Key</span>
                   <span className="material-symbols-outlined hidden text-text-muted sm:inline" style={{ fontSize: "14px" }}>arrow_forward</span>
                   <ApiKeySelect value={selectedApiKey} onChange={setSelectedApiKey} apiKeys={apiKeys} cloudEnabled={cloudEnabled} />
@@ -738,7 +729,7 @@ export default function GenericCliToolCard({
 
                 {/* Model (one model for other tools except omp) */}
                 {tool.id !== "omp" && tool.id !== "pi" && (
-                  <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr_auto] sm:items-center sm:gap-2">
+                  <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-center sm:gap-2">
                     <span className="text-xs font-medium text-text-muted sm:text-right">Model</span>
                     <span className="material-symbols-outlined hidden text-text-muted sm:inline" style={{ fontSize: "14px" }}>arrow_forward</span>
                     <div className="relative w-full min-w-0">

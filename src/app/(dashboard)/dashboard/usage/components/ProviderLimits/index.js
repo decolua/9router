@@ -41,8 +41,10 @@ import {
   QUOTA_SORT_OPTIONS,
 } from "./utils";
 import Card from "@/shared/components/Card";
+import Button from "@/shared/components/Button";
 import { ConfirmModal, EditConnectionModal } from "@/shared/components";
 import AutoPingScheduleModal from "@/app/(dashboard)/dashboard/providers/[id]/AutoPingScheduleModal";
+import UsageCredentialModal from "./UsageCredentialModal";
 import { getScheduleSlotLabels } from "@/shared/services/quotaPingSchedule";
 import { USAGE_SUPPORTED_PROVIDERS, AI_PROVIDERS } from "@/shared/constants/providers";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
@@ -143,6 +145,37 @@ function formatCreditDate(value) {
   });
 }
 
+// Isolated 1s countdown so the whole Quota page does not re-render each tick.
+function RefreshCountdown() {
+  const [countdown, setCountdown] = useState(60);
+
+  useEffect(() => {
+    let id = null;
+    const start = () => {
+      if (!id) id = setInterval(() => setCountdown((prev) => (prev <= 1 ? 60 : prev - 1)), 1000);
+    };
+    const stop = () => {
+      if (id) {
+        clearInterval(id);
+        id = null;
+      }
+    };
+    const onVisibilityChange = () => (document.hidden ? stop() : start());
+    if (!document.hidden) start();
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      stop();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, []);
+
+  return (
+    <span className="text-[10px] text-text-muted tabular-nums">
+      ({countdown}s)
+    </span>
+  );
+}
+
 function formatTimeRemaining(value) {
   if (!value) return "N/A";
   const diffMs = new Date(value).getTime() - Date.now();
@@ -169,7 +202,6 @@ export default function ProviderLimits() {
   const [lastUpdated, setLastUpdated] = useState(null);
   const [hasHydratedAutoRefresh, setHasHydratedAutoRefresh] = useState(false);
   const [refreshingAll, setRefreshingAll] = useState(false);
-  const [countdown, setCountdown] = useState(60);
   const [connectionsLoading, setConnectionsLoading] = useState(true);
   const [deletingId, setDeletingId] = useState(null);
   const [togglingId, setTogglingId] = useState(null);
@@ -184,6 +216,7 @@ export default function ProviderLimits() {
   });
   const [showEditModal, setShowEditModal] = useState(false);
   const [selectedConnection, setSelectedConnection] = useState(null);
+  const [usageCredentialConnection, setUsageCredentialConnection] = useState(null);
   const [proxyPools, setProxyPools] = useState([]);
   // Initialize providerFilter from URL ?provider= param so the page
   // can be bookmarked / deep-linked to a specific provider (#4217).
@@ -229,7 +262,6 @@ export default function ProviderLimits() {
   });
 
   const intervalRef = useRef(null);
-  const countdownRef = useRef(null);
   const tickCountRef = useRef(0);
 
   const fetchConnections = useCallback(
@@ -537,7 +569,6 @@ export default function ProviderLimits() {
     if (refreshingAll) return;
 
     setRefreshingAll(true);
-    setCountdown(60);
 
     // Throttle Claude: poll its quota every Nth auto-tick (manual force bypasses)
     const tick = (tickCountRef.current += 1);
@@ -733,10 +764,6 @@ export default function ProviderLimits() {
         clearInterval(intervalRef.current);
         intervalRef.current = null;
       }
-      if (countdownRef.current) {
-        clearInterval(countdownRef.current);
-        countdownRef.current = null;
-      }
       return;
     }
 
@@ -745,17 +772,8 @@ export default function ProviderLimits() {
       refreshAll();
     }, REFRESH_INTERVAL_MS);
 
-    // Countdown interval
-    countdownRef.current = setInterval(() => {
-      setCountdown((prev) => {
-        if (prev <= 1) return 60;
-        return prev - 1;
-      });
-    }, 1000);
-
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
-      if (countdownRef.current) clearInterval(countdownRef.current);
     };
   }, [autoRefresh, refreshAll, hasHydratedAutoRefresh]);
 
@@ -767,16 +785,9 @@ export default function ProviderLimits() {
           clearInterval(intervalRef.current);
           intervalRef.current = null;
         }
-        if (countdownRef.current) {
-          clearInterval(countdownRef.current);
-          countdownRef.current = null;
-        }
       } else if (autoRefresh && hasHydratedAutoRefresh) {
         // Resume auto-refresh when tab becomes visible
         intervalRef.current = setInterval(() => refreshAll(), REFRESH_INTERVAL_MS);
-        countdownRef.current = setInterval(() => {
-          setCountdown((prev) => (prev <= 1 ? 60 : prev - 1));
-        }, 1000);
       }
     };
 
@@ -1080,11 +1091,7 @@ export default function ProviderLimits() {
             <span className="hidden text-text-primary sm:inline">
               Auto-refresh
             </span>
-            {autoRefresh && (
-              <span className="text-[10px] text-text-muted tabular-nums">
-                ({countdown}s)
-              </span>
-            )}
+            {autoRefresh && <RefreshCountdown key={lastUpdated?.getTime?.() ?? 0} />}
           </button>
 
 
@@ -1131,6 +1138,7 @@ export default function ProviderLimits() {
           const rawQuotas = quota?.quotas || [];
           const visibleQuotas = filterQuotasByVisibility(conn.provider, rawQuotas, quotaVisibility);
           const hiddenQuotaRows = getHiddenQuotaRows(conn.provider, rawQuotas, quotaVisibility);
+          const usageCredential = AI_PROVIDERS?.[conn.provider]?.usageCredential;
 
           return (
             <Card
@@ -1379,8 +1387,26 @@ export default function ProviderLimits() {
                     onHideQuota={(quotaRow) => handleHideQuota(conn.provider, quotaRow)}
                   />
                 ) : null}
+                {usageCredential && !isLoading && rawQuotas.length === 0 && (
+                  <div className="flex flex-col items-center justify-center gap-2 py-5 text-center">
+                    <span className="material-symbols-outlined text-[26px] text-text-muted">
+                      key
+                    </span>
+                    <p className="max-w-[280px] text-xs leading-relaxed text-text-muted">
+                      {usageCredential.prompt}
+                    </p>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      icon="add"
+                      onClick={() => setUsageCredentialConnection(conn)}
+                    >
+                      Add {usageCredential.title}
+                    </Button>
+                  </div>
+                )}
                 {quota?.message && !error && !isLoading && (
-                  <p className={rawQuotas.length > 0 ? "mt-2 px-1 text-[10px] leading-relaxed text-text-muted" : "py-5 text-center text-xs text-text-muted"}>
+                  <p className={rawQuotas.length > 0 ? "mt-2 px-1 text-[10px] leading-relaxed text-text-muted" : usageCredential ? "px-2 pb-4 text-center text-[10px] leading-relaxed text-text-muted" : "py-5 text-center text-xs text-text-muted"}>
                     {quota.message}
                   </p>
                 )}
@@ -1411,6 +1437,7 @@ export default function ProviderLimits() {
         })}
       </div>
 
+      {pagination.totalPages > 1 && (
       <div className="rounded-xl border border-border bg-surface-2 px-3 py-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs text-text-muted">{connectionsPageSummary}</span>
@@ -1533,6 +1560,7 @@ export default function ProviderLimits() {
             </div>
           </div>
         </div>
+      )}
 
       <ConfirmModal
         isOpen={Boolean(resetConfirmState)}
@@ -1672,6 +1700,22 @@ export default function ProviderLimits() {
             </div>
           </div>
         </div>
+      )}
+
+      {usageCredentialConnection && (
+        <UsageCredentialModal
+          isOpen
+          connection={usageCredentialConnection}
+          credential={
+            AI_PROVIDERS?.[usageCredentialConnection.provider]?.usageCredential
+          }
+          onClose={() => setUsageCredentialConnection(null)}
+          onSaved={() => {
+            fetchQuota(usageCredentialConnection.id, usageCredentialConnection.provider, {
+              force: true,
+            });
+          }}
+        />
       )}
 
       <EditConnectionModal
