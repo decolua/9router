@@ -854,7 +854,7 @@ export async function importDbProgressive(payload, onProgress) {
   if (payload.kvScopes !== undefined || payload.meta !== undefined) {
     db.transaction(() => {
       restoreCatchAll(db, payload, stringifyJson);
-    })();
+    });
   }
 
   return await exportDb();
