@@ -95,6 +95,15 @@ test("NVIDIA model capabilities distinguish tools support", () => {
   assert.equal(minimaxCaps.tools, false);
 });
 
+test("NVIDIA minimax-m3.1-flash uses openai reasoning_effort, not native thinking", () => {
+  const caps = getCapabilitiesForModel("nvidia", "minimaxai/minimax-m3.1-flash");
+  assert.equal(caps.thinkingFormat, "openai");
+  assert.equal(caps.tools, true);
+  assert.equal(caps.vision, true);
+  assert.equal(caps.contextWindow, 262144);
+  assert.equal(nvidiaConfig.models.some((m) => m.id === "minimaxai/minimax-m3.1-flash"), true);
+});
+
 test("NVIDIA registry drops the deleted nv-embedqa-e5-v5 model", () => {
   const ids = nvidiaConfig.models.map((m) => m.id);
   assert.equal(ids.includes("nvidia/nv-embedqa-e5-v5"), false);

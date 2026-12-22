@@ -23,6 +23,11 @@ export default {
   },
   models: [
     { id: "Doubao-Seed-2.0-Code", name: "Doubao-Seed-2.0-Code" },
+    { id: "doubao-seed-2.1-pro", name: "Doubao Seed 2.1 Pro" },
+    { id: "doubao-seed-2.1-lite", name: "Doubao Seed 2.1 Lite" },
+    { id: "glm-5.4", name: "GLM 5.4" },
+    { id: "deepseek-v4.1-flash-1214", name: "DeepSeek V4.1 Flash 1214" },
+    { id: "kimi-k3.1-pro", name: "Kimi K3.1 Pro" },
     { id: "Doubao-Seed-2.0-pro", name: "Doubao-Seed-2.0-pro" },
     { id: "Doubao-Seed-2.0-lite", name: "Doubao-Seed-2.0-lite" },
     { id: "Doubao-Seed-Code", name: "Doubao-Seed-Code" },

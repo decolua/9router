@@ -1,43 +1,29 @@
-// OpenRouter TTS — via chat completions + audio modality (SSE stream)
+import { TTS_MODELS_CONFIG } from "../../config/ttsModels.js";
 import { PROVIDER_MEDIA } from "../../providers/index.js";
+import { parseModelVoice, responseToBase64 } from "./_base.js";
 
-const TTS_CFG = PROVIDER_MEDIA["openrouter"]?.ttsConfig || {};
+const { baseUrl, defaultModel, headers } = PROVIDER_MEDIA.openrouter.ttsConfig;
+const { voices } = TTS_MODELS_CONFIG.openrouter;
 
 export default {
-  async synthesize(text, model, credentials) {
+  async synthesize(text, model, credentials, responseFormat, { options = {} } = {}) {
     if (!credentials?.apiKey) throw new Error("No OpenRouter API key configured");
 
-    // model format: "tts-model/voice" e.g. "openai/gpt-4o-mini-tts/alloy"
-    let ttsModel = TTS_CFG.defaultModel;
-    let voice = "alloy";
-    if (model && model.includes("/")) {
-      const lastSlash = model.lastIndexOf("/");
-      const maybVoice = model.slice(lastSlash + 1);
-      const maybeModel = model.slice(0, lastSlash);
-      if (maybeModel.includes("/")) {
-        ttsModel = maybeModel;
-        voice = maybVoice;
-      } else {
-        voice = model;
-      }
-    } else if (model) {
-      voice = model;
-    }
+    // OpenRouter model IDs already contain a slash: vendor/model[/voice].
+    const [vendor, slug] = model?.split("/", 2) || [];
+    const namespacedModel = vendor && slug ? `${vendor}/${slug}` : defaultModel;
+    const { modelId, voiceId } = parseModelVoice(model, defaultModel, "", [namespacedModel]);
+    const voice = voiceId || options.voice || voices[modelId]?.[0]?.id;
+    const format = responseFormat === "json" ? "mp3" : responseFormat;
 
-    const res = await fetch(TTS_CFG.baseUrl, {
+    const res = await fetch(baseUrl, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "Authorization": `Bearer ${credentials.apiKey}`,
-        ...(TTS_CFG.headers || {}),
+        Authorization: `Bearer ${credentials.apiKey}`,
+        ...headers,
       },
-      body: JSON.stringify({
-        model: ttsModel,
-        modalities: ["text", "audio"],
-        audio: { voice, format: "wav" },
-        stream: true,
-        messages: [{ role: "user", content: text }],
-      }),
+      body: JSON.stringify({ model: modelId, input: text, voice, response_format: format }),
     });
 
     if (!res.ok) {
@@ -45,29 +31,16 @@ export default {
       throw new Error(err?.error?.message || `OpenRouter TTS failed: ${res.status}`);
     }
 
-    // Parse SSE stream, accumulate base64 audio chunks
-    const chunks = [];
-    const reader = res.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = "";
+    if (responseFormat === "json") return responseToBase64(res, format);
 
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split("\n");
-      buffer = lines.pop();
-      for (const line of lines) {
-        if (!line.startsWith("data: ") || line === "data: [DONE]") continue;
-        try {
-          const json = JSON.parse(line.slice(6));
-          const audioData = json.choices?.[0]?.delta?.audio?.data;
-          if (audioData) chunks.push(audioData);
-        } catch {}
-      }
-    }
-
-    if (chunks.length === 0) throw new Error("OpenRouter TTS returned no audio data");
-    return { base64: chunks.join(""), format: "wav" };
+    return {
+      success: true,
+      response: new Response(res.body, {
+        headers: {
+          "Content-Type": res.headers.get("content-type") || (format === "mp3" ? "audio/mpeg" : `audio/${format}`),
+          "Access-Control-Allow-Origin": "*",
+        },
+      }),
+    };
   },
 };

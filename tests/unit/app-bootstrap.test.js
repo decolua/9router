@@ -5,7 +5,7 @@ const { initializeApp } = vi.hoisted(() => ({ initializeApp: vi.fn(async () => {
 vi.mock("@/shared/services/initializeApp.js", () => ({ default: initializeApp }));
 vi.mock("@/lib/consoleLogBuffer", () => ({ initConsoleLogCapture: vi.fn() }));
 vi.mock("open-sse/providers/catalogOverride.js", () => ({ installCatalogSource: vi.fn() }));
-vi.mock("@/lib/modelCatalog/sync.js", () => ({ startModelCatalogSync: vi.fn() }));
+vi.mock("@/lib/modelCatalog/sync.js", () => ({ startModelCatalogSync: vi.fn(), startProviderModelSync: vi.fn() }));
 
 describe("server startup bootstrap", () => {
   beforeEach(() => {
