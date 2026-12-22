@@ -11,7 +11,7 @@ vi.mock("@/lib/localDb", () => db);
 vi.mock("@/lib/disabledModelsDb", () => ({ getDisabledModels: disabled }));
 
 const { loadLiveRouteModels } = await import("../../src/lib/modelCatalog/liveRoutes.js");
-const { augmentModelsWithCapacityAdapter } = await import("../../open-sse/services/capacityAdapter.js");
+const { augmentModelsWithCapacityAdapter, createCapabilityRanker } = await import("../../open-sse/services/capacityAdapter.js");
 const { reorderByCapabilities } = await import("../../open-sse/services/combo.js");
 const { buildModelsList } = await import("../../src/app/api/v1/models/route.js");
 const rows = [
@@ -90,11 +90,16 @@ it("lets live provider declarations drive capability-based routing", async () =>
   const required = new Set(["vision"]);
   const find = await loadLiveRouteModels(await db.getProviderConnections(), [flash, text]);
   const resolve = (route) => find(route)?.capabilities;
+  const rank = createCapabilityRanker(required, null, null, resolve);
   const settings = { capacityAdapter: { vision: { enabled: true, models: [flash] } } };
 
-  expect(reorderByCapabilities([text, flash], required, resolve)).toEqual([flash, text]);
-  expect(augmentModelsWithCapacityAdapter([text], required, settings, resolve)).toEqual([flash, text]);
-  expect(augmentModelsWithCapacityAdapter([flash], required, settings, resolve)).toEqual([flash]);
+  expect(reorderByCapabilities([text, flash], required, null, rank)).toEqual([flash, text]);
+  expect(augmentModelsWithCapacityAdapter([text], required, settings, rank)).toEqual([flash, text]);
+  expect(augmentModelsWithCapacityAdapter([flash], required, settings, rank)).toEqual([flash]);
+  const combos = { outer: ["inner"], inner: ["outer", flash] };
+  const nestedRank = createCapabilityRanker(required, combos, null, resolve);
+  expect(reorderByCapabilities([text, "outer"], required, combos, nestedRank)).toEqual(["outer", text]);
+  expect(augmentModelsWithCapacityAdapter(["outer"], required, settings, nestedRank)).toEqual(["outer"]);
 });
 
 it("matches image support across the Refuseless dashboard roster", async () => {

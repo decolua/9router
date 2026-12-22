@@ -10,7 +10,7 @@ const PUBLIC_CATALOGS = new Map([
   ["openrouter", "https://openrouter.ai/api/v1/models"],
 ]);
 const CAPABILITY_KEYS = ["vision", "pdf", "audioInput", "videoInput", "imageOutput", "audioOutput", "tools", "reasoning", "search", "thinkingCanDisable"];
-const LEVELS = new Set(["none", "off", "minimal", "low", "medium", "high", "xhigh", "max", "ultra", "thinking"]);
+const LEVELS = new Set(["none", "off", "minimal", "low", "medium", "high", "xhigh", "max", "ultra", "thinking", "persistent"]);
 const isTokenLimit = (value) => Number.isSafeInteger(value) && value > 0;
 const isBoolean = (value) => typeof value === "boolean";
 const includesModality = (values, kind) => values.some((value) =>
@@ -59,7 +59,7 @@ export function readModelMetadata(row) {
   }
   for (const [field, limits] of [
     ["contextWindow", [row.context_length, row.contextLength, row.limit?.context, declared.contextWindow]],
-    ["maxOutput", [row.max_completion_tokens, row.max_output_tokens, row.limit?.output, row.top_provider?.max_completion_tokens, declared.maxOutput]],
+    ["maxOutput", [row.max_completion_tokens, row.max_output_tokens, row.maxOutputTokens, row.limit?.output, row.top_provider?.max_completion_tokens, declared.maxOutput]],
   ]) {
     const limit = limits.find(isTokenLimit);
     if (limit !== undefined) capabilities[field] = limit;

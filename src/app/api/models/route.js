@@ -4,10 +4,9 @@ import { getProviderConnections } from "@/lib/localDb";
 import { loadLiveRouteModels } from "@/lib/modelCatalog/liveRoutes.js";
 import { resolveCatalogThinkingLevels } from "open-sse/services/providerModelCatalog.js";
 import { getDisabledModels } from "@/lib/disabledModelsDb";
-import { AI_MODELS } from "@/shared/constants/config";
+import { AI_MODELS } from "@/shared/constants/models";
 import { getProviderAlias, ALIAS_TO_ID } from "@/shared/constants/providers";
 import { getCapabilitiesForModel } from "open-sse/providers/capabilities.js";
-
 
 // GET /api/models - Get models with aliases
 export async function GET() {
@@ -19,7 +18,12 @@ export async function GET() {
       ...AI_MODELS.map((m) => `${getProviderAlias(m.provider) || m.provider}/${m.model}`),
       ...customRows.map((m) => `${m.providerAlias}/${m.id}`),
     ];
-    const liveModel = await loadLiveRouteModels(await getProviderConnections(), routes);
+    let liveModel = () => null;
+    try {
+      liveModel = await loadLiveRouteModels(await getProviderConnections(), routes);
+    } catch (error) {
+      console.warn("[models] Live metadata unavailable", error.name);
+    }
 
     const models = AI_MODELS
       .filter((m) => {
