@@ -1,13 +1,13 @@
-import { convertResponsesStreamToJson } from "../../transformer/streamToJsonConverter.js";
+import { convertResponsesStreamToJson, ResponsesStreamTerminalError } from "../../transformer/streamToJsonConverter.js";
 import { restoreToolNames } from "../../utils/opencodeFingerprint.js";
-import { createErrorResult } from "../../utils/error.js";
+import { buildErrorBody, createErrorResult } from "../../utils/error.js";
 import { HTTP_STATUS } from "../../config/runtimeConfig.js";
 import { ResponsesJsonIdleTimeoutError } from "../../utils/responsesJsonIdleTimeout.js";
 import { FORMATS } from "../../translator/formats.js";
 import { openAICompletionToClaudeMessage } from "../../translator/concerns/claudeMessage.js";
 import { PROVIDERS } from "../../config/providers.js";
 import { buildRequestDetail, extractRequestConfig, saveUsageStats, formatDoneLine } from "./requestDetail.js";
-import { ROLE, RESPONSES_ITEM } from "../../translator/schema/index.js";
+import { ROLE, RESPONSES_ITEM, RESPONSES_STATUS, RESPONSES_INCOMPLETE_REASON, OPENAI_FINISH, GEMINI_FINISH } from "../../translator/schema/index.js";
 import { extractReasoningText } from "../../translator/concerns/reasoning.js";
 
 // Responses-API providers (e.g. codex) may emit SSE without content-type + use Responses output shape
@@ -212,10 +212,12 @@ async function readForcedSSE({ providerResponse, sourceFormat, targetFormat, pro
   if (isCodexResponsesApi) {
     try {
       const jsonResponse = await convertResponsesStreamToJson(providerResponse.body, (text) => reqLogger?.appendProviderChunk?.(text));
-      if (onRequestSuccess) await onRequestSuccess();
+      const incomplete = jsonResponse.status === RESPONSES_STATUS.INCOMPLETE;
+      const filtered = jsonResponse.incomplete_details?.reason === RESPONSES_INCOMPLETE_REASON.CONTENT_FILTER;
+      if (!incomplete && onRequestSuccess) await onRequestSuccess();
 
       const usage = jsonResponse.usage || {};
-      appendLog({ tokens: usage, status: "200 OK" });
+      appendLog({ tokens: usage, status: incomplete ? "200 INCOMPLETE" : "200 OK" });
       saveUsageStats({ provider, model, tokens: usage, connectionId, apiKey, endpoint: clientRawRequest?.endpoint, silent: true });
       if (log?.line) log.line(reqTag, "📊", formatDoneLine({ usage, latency: { total: Date.now() - requestStartTime } }));
 
@@ -232,7 +234,7 @@ async function readForcedSSE({ providerResponse, sourceFormat, targetFormat, pro
         latency: { ttft: totalLatency, total: totalLatency },
         tokens: { prompt_tokens: inTokensForLog, completion_tokens: usage.output_tokens || 0 },
         response: { content: textContent, thinking: null, finish_reason: jsonResponse.status || "unknown" },
-        status: "success"
+        status: incomplete ? RESPONSES_STATUS.INCOMPLETE : "success"
       }, { endpoint: clientRawRequest?.endpoint || null })).catch(() => {});
 
       // Client is Responses API → return as-is
@@ -274,7 +276,7 @@ async function readForcedSSE({ providerResponse, sourceFormat, targetFormat, pro
       if (sourceFormat === FORMATS.ANTIGRAVITY || sourceFormat === FORMATS.GEMINI || sourceFormat === FORMATS.GEMINI_CLI) {
         finalResp = {
           response: {
-            candidates: [{ content: { role: "model", parts: [{ text: textContent || "" }] }, finishReason: "STOP", index: 0 }],
+            candidates: [{ content: { role: "model", parts: [{ text: textContent || "" }] }, finishReason: incomplete ? (filtered ? GEMINI_FINISH.SAFETY : GEMINI_FINISH.MAX_TOKENS) : GEMINI_FINISH.STOP, index: 0 }],
             usageMetadata: { promptTokenCount: inTokens, candidatesTokenCount: outTokens, totalTokenCount: inTokens + outTokens },
             modelVersion: model,
             responseId: jsonResponse.id || `resp_${Date.now()}`
@@ -283,8 +285,9 @@ async function readForcedSSE({ providerResponse, sourceFormat, targetFormat, pro
       } else {
         const message = { role: "assistant", content: textContent || (hasToolCalls ? null : "") };
         if (hasToolCalls) message.tool_calls = toolCalls;
-        const responseDone = jsonResponse.status === "completed" || jsonResponse.status === "done";
-        const finishReason = hasToolCalls ? "tool_calls" : (responseDone ? "stop" : (jsonResponse.status || "stop"));
+        const finishReason = incomplete
+          ? (filtered ? OPENAI_FINISH.CONTENT_FILTER : OPENAI_FINISH.LENGTH)
+          : (hasToolCalls ? OPENAI_FINISH.TOOL_CALLS : OPENAI_FINISH.STOP);
         finalResp = {
           id: jsonResponse.id || `chatcmpl-${Date.now()}`,
           object: "chat.completion",
@@ -304,6 +307,19 @@ async function readForcedSSE({ providerResponse, sourceFormat, targetFormat, pro
 
       return { success: true, response: new Response(JSON.stringify(clientBody), { headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } }) };
     } catch (err) {
+      if (err instanceof ResponsesStreamTerminalError) {
+        const status = HTTP_STATUS.BAD_GATEWAY;
+        appendLog({ status: `FAILED ${status}` });
+        const totalLatency = Date.now() - requestStartTime;
+        saveRequestDetail(buildRequestDetail({
+          ...ctx,
+          latency: { ttft: totalLatency, total: totalLatency },
+          response: { finish_reason: err.reason },
+          status: "error"
+        }, { endpoint: clientRawRequest?.endpoint || null })).catch(() => {});
+        reqLogger?.logConvertedResponse?.(buildErrorBody(status, err.message));
+        return createErrorResult(status, err.message);
+      }
       console.error("[ChatCore] Responses API SSE→JSON failed:", err);
       if (err instanceof ResponsesJsonIdleTimeoutError) {
         appendLog({ status: `FAILED ${HTTP_STATUS.GATEWAY_TIMEOUT}` });
