@@ -24,6 +24,9 @@ export default {
     baseUrl: "https://api.perplexity.ai/v1/responses",
     validateUrl: "https://api.perplexity.ai/v1/models",
     format: "openai-responses",
+    headers: {
+      "X-Pplx-Integration": "9router",
+    },
   },
   models: [
     { id: "perplexity/sonar", name: "Perplexity Sonar" },
