@@ -36,7 +36,9 @@ import { prefetchRemoteImages } from "../translator/concerns/prefetch.js";
 import { defaultClaudeToolType, shouldDefaultClaudeToolType } from "../translator/concerns/toolCall.js";
 import { resolveSessionId } from "../utils/sessionManager.js";
 import { captureReasoning, prepareReasoningInput } from "../services/codexThinkingStore.js";
-import { captureSignedTurns, cleanChatMessage, isolateThinkingBlocks, prepareSignedTurns, reasoningScope } from "../services/thoughtSignatureStore.js";
+import {
+  captureSignedTurns, cleanChatMessage, completeImportedToolHistory, isolateThinkingBlocks, prepareSignedTurns, reasoningScope,
+} from "../services/thoughtSignatureStore.js";
 import { captureClaudeThinking, prepareClaudeTurns } from "../services/claudeThinkingStore.js";
 
 export function stripContinuityFields(body) {
@@ -353,6 +355,7 @@ export async function handleChatCore({ body, modelInfo, credentials, accountChan
     prepareClaudeTurns(translatedBody, claudeBinding);
   } else if (!isImageGenModel) {
     prepareSignedTurns(translatedBody, reasoning);
+    completeImportedToolHistory(translatedBody, reasoning);
   }
   if (targetFormat === FORMATS.CLAUDE) addDefaultThinking(translatedBody, provider, reasoning.policy);
 

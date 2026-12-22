@@ -10,14 +10,14 @@ import { extractClientSessionId } from "../utils/sessionManager.js";
 import { parseSSELine } from "../utils/streamHelpers.js";
 import {
   DEFAULT_THINKING_AG_SIGNATURE, DEFAULT_THINKING_GEMINI_CLI_SIGNATURE,
-  DEFAULT_THINKING_VERTEX_SIGNATURE, DEFAULT_THINKING_CLAUDE_SIGNATURE,
+  DEFAULT_THINKING_VERTEX_SIGNATURE, DEFAULT_THINKING_CLAUDE_SIGNATURE, GEMINI_IMPORTED_HISTORY,
 } from "../config/defaultThinkingSignature.js";
 import { PROVIDERS } from "../providers/index.js";
 import { resolveThinkingReplay } from "../providers/schema.js";
 import { THINKING_LIMITS } from "../config/runtimeConfig.js";
 
 const PLACEHOLDERS = new Set([DEFAULT_THINKING_AG_SIGNATURE, DEFAULT_THINKING_GEMINI_CLI_SIGNATURE,
-  DEFAULT_THINKING_VERTEX_SIGNATURE, DEFAULT_THINKING_CLAUDE_SIGNATURE, "skip_thought_signature_validator"]);
+  DEFAULT_THINKING_VERTEX_SIGNATURE, DEFAULT_THINKING_CLAUDE_SIGNATURE, GEMINI_IMPORTED_HISTORY]);
 const TURN = "signed-turn";
 export const CODEX_PREFIX = "gAAAA";
 const { SIGNATURE, THOUGHT, THOUGHT_CAMEL, ENCRYPTED } = THINKING_FIELD;
@@ -426,6 +426,29 @@ export function prepareSignedTurns(body, scope) {
     return restored;
   });
   scope.prefix = prefix;
+}
+
+// Final wire step only: never include the migration marker in the history key or stored turn.
+export function completeImportedToolHistory(body, scope) {
+  if (!scope.gemini || !scope.policy.enabled || !scope.policy.importedToolFallback) return;
+  const fallback = scope.policy.importedToolFallback(scope.model);
+  const contents = (body.request ?? body).contents;
+  if (!fallback || !Array.isArray(contents)) return;
+
+  for (const [index, turn] of contents.entries()) {
+    if (turn?.role !== GEMINI_ROLE.MODEL || !Array.isArray(turn.parts)) continue;
+    const next = contents[index + 1];
+    if (next?.role !== GEMINI_ROLE.USER || !Array.isArray(next.parts)) continue;
+    // A parallel group has one signed position, on its first call only.
+    const first = turn.parts.findIndex(part => part?.functionCall);
+    if (first < 0 || thought(turn.parts[first])) continue;
+    const call = turn.parts[first].functionCall;
+    const reply = next.parts.find(part => part?.functionResponse)?.functionResponse;
+    if (!call.name || reply?.name !== call.name || (reply.id && call.id && reply.id !== call.id)) continue;
+    const parts = [...turn.parts];
+    parts[first] = { ...parts[first], [THOUGHT_CAMEL]: fallback };
+    contents[index] = { ...turn, parts };
+  }
 }
 
 function rememberTurn(scope, msg) {

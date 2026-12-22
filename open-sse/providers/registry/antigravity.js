@@ -1,4 +1,5 @@
 import { ANTIGRAVITY_IDE_BASE_URL, ANTIGRAVITY_IDE_USER_AGENT, ANTIGRAVITY_OAUTH_CLIENT } from "../shared.js";
+import { antigravityToolFallback } from "../../config/defaultThinkingSignature.js";
 
 export const ANTIGRAVITY_AICODE_SCOPE = "https://www.googleapis.com/auth/aicode";
 
@@ -23,6 +24,7 @@ export default {
   transport: {
     baseUrls: [ANTIGRAVITY_IDE_BASE_URL],
     format: "antigravity",
+    thinkingReplay: { importedToolFallback: antigravityToolFallback },
     headers: {
       "User-Agent": ANTIGRAVITY_IDE_USER_AGENT,
     },
