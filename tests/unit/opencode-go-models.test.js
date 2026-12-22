@@ -35,7 +35,7 @@ describe("OpenCode Go model catalog", () => {
       "minimax-m3", "minimax-m2.7", "minimax-m2.5", "space-bunny-free",
       "qwen3.8-max", "qwen3.8-flash", "qwen3.7-max", "qwen3.7-plus", "qwen3.6-plus", "qwen3.5-plus",
       "hy4-preview", "hy3", "hy3-preview", "omen-alpha",
-      "grok-4.7", "grok-4.6", "grok-4.5", "gpt-5.6-luna", "gpt-6-luna",
+      "grok-4.7", "grok-4.6", "grok-4.5", "gpt-5.6-luna", "gpt-6-luna", "muse-ember-1.1",
       "muse-spark-1.2-contributor", "muse-spark-1.3-contributor",
       "claude-haiku-5-5", "jev-1.14",
     ]);
