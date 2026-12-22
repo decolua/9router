@@ -153,8 +153,8 @@ function killProcess(pid, force = false, sudoPassword = null) {
 
 function deriveKey() {
   try {
-    const { machineIdSync } = require("node-machine-id");
-    const raw = machineIdSync();
+    const readMachineId = require("../../open-sse/shared/readMachineId.cjs");
+    const raw = readMachineId();
     return crypto.createHash("sha256").update(raw + ENCRYPT_SALT).digest();
   } catch {
     return crypto.createHash("sha256").update(ENCRYPT_SALT).digest();
