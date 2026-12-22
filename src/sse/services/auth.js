@@ -5,6 +5,7 @@ import { MAX_RATE_LIMIT_COOLDOWN_MS } from "open-sse/config/errorConfig.js";
 import { getAzureDeploymentPool } from "open-sse/providers/azureDeployment.js";
 import { resolveProviderId, FREE_PROVIDERS } from "@/shared/constants/providers.js";
 import { getAntigravityQuotaCache, getAntigravityModelQuota } from "./antigravityQuota.js";
+import { getQuotaBlockReason, clearUsageSnapshot } from "open-sse/services/quotaGate.js";
 import { recoverCodexRateLimitLocks } from "./codexQuotaRecovery.js";
 import { recoverClaudeRateLimitLocks, isClaudeUsageAvailable } from "./claudeQuotaRecovery.js";
 import * as log from "../utils/logger.js";
@@ -122,7 +123,9 @@ async function selectProviderCredentials(provider, excludeConnectionIds = null, 
     const azurePoolOwnsModel = isAzureDeployment && connections.some((conn) =>
       getAzureDeploymentPool(conn.providerSpecificData).includes(model));
 
-    // Filter out model-locked, excluded, and Antigravity quota-exhausted connections.
+    const now = Date.now();
+    // Filter out model-locked, excluded, and quota-exhausted connections.
+    const quotaBlocks = new Map();
     const availableConnections = connections.filter(c => {
       if (excludeSet.has(c.id)) return false;
       if (isModelLockActive(c, model)) return false;
@@ -140,6 +143,17 @@ async function selectProviderCredentials(provider, excludeConnectionIds = null, 
         if (quota && quota.remainingPercentage <= 0 && quota.resetAt && new Date(quota.resetAt).getTime() > Date.now()) {
           const account = c.id?.slice(0, 8) || "unknown";
           log.info("AG_QUOTA", `${account} | CACHE_BLOCK ${model} — skip upstream until ${quota.resetAt}`);
+          return false;
+        }
+      }
+      // Any other provider with a fresh measured usage snapshot: skip while a
+      // quota window is exhausted and its resetAt is still in the future (#6105).
+      if (!isAntigravity) {
+        const block = getQuotaBlockReason(c, model, now);
+        if (block) {
+          quotaBlocks.set(c.id, block);
+          const account = c.id?.slice(0, 8) || "unknown";
+          log.info("QUOTA_GATE", `${account} | QUOTA_BLOCK ${model || "all"} (${block.keys.join(", ")}) — skip upstream until ${block.resetAt}`);
           return false;
         }
       }
@@ -166,6 +180,12 @@ async function selectProviderCredentials(provider, excludeConnectionIds = null, 
           const quota = getAntigravityModelQuota(connQuotas, model) || connQuotas?.[model];
           const resetAt = quota?.resetAt;
           if (resetAt && new Date(resetAt).getTime() > Date.now()) expiries.push(resetAt);
+        });
+      }
+      if (!isAntigravity) {
+        connections.forEach((c) => {
+          const block = quotaBlocks.get(c.id) || getQuotaBlockReason(c, model, now);
+          if (block?.resetAt) expiries.push(block.resetAt);
         });
       }
       const earliest = expiries.sort()[0] || null;
@@ -456,6 +476,7 @@ export async function releaseRateLimitFromUsage(connectionId, usage, readStarted
     Object.assign(update, { testStatus: "active", lastError: null, errorCode: null, lastErrorAt: null, backoffLevel: 0 });
   }
   await updateProviderConnection(conn.id, update);
+  clearUsageSnapshot(conn.id);
   log.info("AUTH", `${conn.provider} | usage shows quota available, released ${released.length || "stale"} 429 lock(s) for ${conn.id?.slice(0, 8)}`);
   return true;
 }

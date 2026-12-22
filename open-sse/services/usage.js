@@ -40,6 +40,7 @@ import {
   getVercelAiGatewayUsage,
   getQoderUsage,
 } from "./usage/misc.js";
+import { recordUsageSnapshot } from "./quotaGate.js";
 
 /**
  * Get usage data for a provider connection
@@ -112,7 +113,7 @@ export async function getUsageForProvider(connection, proxyOptions = null, optio
 
   const handler = USAGE_HANDLERS[provider];
   if (!handler) return { message: `Usage API not implemented for ${provider}` };
-  return await handler({
+  const result = await handler({
     provider,
     authType: connection.authType,
     accessToken,
@@ -122,4 +123,6 @@ export async function getUsageForProvider(connection, proxyOptions = null, optio
     proxyOptions,
     force: options.force === true,
   });
+  recordUsageSnapshot(connection.id, result);
+  return result;
 }
