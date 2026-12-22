@@ -1,8 +1,26 @@
 import { NextResponse } from "next/server";
 import { createProxyPool } from "@/models";
+import { buildCloudflareWorkerUploadRequest } from "@/lib/cloudflare-worker-upload";
 
 // Relay worker source code deployed to Cloudflare
 const RELAY_WORKER_CODE = `
+const DROP_HEADERS = new Set([
+  "host",
+  "connection",
+  "keep-alive",
+  "proxy-authenticate",
+  "proxy-authorization",
+  "proxy-connection",
+  "te",
+  "trailer",
+  "transfer-encoding",
+  "upgrade",
+  "content-length",
+  "x-relay-target",
+  "x-relay-path",
+  "x-real-ip",
+]);
+
 export default {
   async fetch(request, env, ctx) {
     const target = request.headers.get("x-relay-target");
@@ -16,19 +34,22 @@ export default {
     }
 
     const targetUrl = target.replace(/\\/$/, "") + relayPath;
+    const headers = new Headers();
+    for (const [key, value] of request.headers) {
+      const name = key.toLowerCase();
+      if (DROP_HEADERS.has(name) || name.startsWith("cf-") || name.startsWith("x-forwarded-")) continue;
+      headers.set(key, value);
+    }
+
     const newRequestInit = {
       method: request.method,
-      headers: new Headers(request.headers),
+      headers,
     };
 
     if (request.method !== "GET" && request.method !== "HEAD") {
       newRequestInit.body = request.body;
       newRequestInit.duplex = "half";
     }
-
-    newRequestInit.headers.delete("x-relay-target");
-    newRequestInit.headers.delete("x-relay-path");
-    newRequestInit.headers.delete("host");
 
     try {
       const response = await fetch(targetUrl, newRequestInit);
@@ -60,22 +81,24 @@ export async function POST(request) {
 
     // 1. Upload Worker Script
     const workerScriptUrl = `https://api.cloudflare.com/client/v4/accounts/${accountId}/workers/scripts/${projectName}`;
-    
-    // Cloudflare requires multipart/form-data for worker script upload
-    const formData = new FormData();
-    formData.append("index.js", new Blob([RELAY_WORKER_CODE], { type: "application/javascript+module" }), "index.js");
-    formData.append("metadata", new Blob([JSON.stringify({
-      main_module: "index.js",
-      compatibility_date: "2024-03-20",
-      observability: { enabled: true }
-    })], { type: "application/json" }), "metadata.json");
+
+    const { body: uploadBody, contentType: uploadContentType } = buildCloudflareWorkerUploadRequest({
+      scriptName: "index.js",
+      scriptContent: RELAY_WORKER_CODE,
+      bindings: [],
+      metadata: {
+        compatibility_date: "2024-03-20",
+        observability: { enabled: true },
+      },
+    });
 
     const uploadRes = await fetch(workerScriptUrl, {
       method: "PUT",
       headers: {
         Authorization: `Bearer ${apiToken}`,
+        "Content-Type": uploadContentType,
       },
-      body: formData,
+      body: uploadBody,
     });
 
     if (!uploadRes.ok) {

@@ -25,6 +25,9 @@
  */
 function parseLine(line, opts = {}) {
   const { isCloudflareAi = false } = opts;
+  if (!isCloudflareAi && /^LLM\|/i.test(line.trim())) {
+    return { baseName: 'LLM', apiKey: line.trim() };
+  }
   const parts = line.split("|");
 
   if (isCloudflareAi && parts.length >= 3) {
@@ -49,6 +52,34 @@ function parseLine(line, opts = {}) {
   // apiKey only — auto-named "Key N"
   const apiKey = parts[0].trim();
   return { baseName: "Key", apiKey };
+}
+
+/**
+ * Smallest free "<base> <n>" not present in `used` (lowercased names).
+ * @param {string} base
+ * @param {Set<string>} used
+ * @returns {string}
+ */
+function nextFreeName(base, used) {
+  let idx = 1;
+  for (;;) {
+    const name = `${base} ${idx}`;
+    if (!used.has(name.toLowerCase())) return name;
+    idx += 1;
+  }
+}
+
+/**
+ * Default connection name for a single add, based on the provider name and
+ * the indexes already used by saved connections (same rule as bulk add).
+ * @param {string} base provider display name
+ * @param {string[]|null|undefined} existingNames
+ * @returns {string}
+ */
+export function nextConnectionName(base, existingNames) {
+  const safeExisting = Array.isArray(existingNames) ? existingNames : [];
+  const used = new Set(safeExisting.map((n) => (typeof n === "string" ? n.toLowerCase() : "")));
+  return nextFreeName(base?.trim() || "Key", used);
 }
 
 /**
@@ -77,13 +108,7 @@ export function planBulkAdd(lines, existingNames, opts = {}) {
 
     // Gap-fill from 1: smallest free "<base> <n>" not in `used`.
     // O(batch * existing) — fine for bulk add (tens to low hundreds of keys).
-    let idx = 1;
-    let name;
-    for (;;) {
-      name = `${base} ${idx}`;
-      if (!used.has(name.toLowerCase())) break;
-      idx += 1;
-    }
+    const name = nextFreeName(base, used);
     used.add(name.toLowerCase());
 
     const entry = { name, apiKey: parsed.apiKey, skipped: false };
