@@ -1262,3 +1262,8 @@ export function getCapabilitiesForModel(provider, model, catalogProvider = provi
 export function isGemini4Model(model) {
   return /(?:^|\/)gemini-(?:4|helium)(?:$|[-.(])/i.test(String(model || ""));
 }
+
+// GenerateContent supports combining built-in tools and functions on Gemini 3 and 4.
+export function supportsGeminiToolCombination(model) {
+  return /(?:^|\/)gemini-[34](?:$|[-.])/i.test(String(model || ""));
+}

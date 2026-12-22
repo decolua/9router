@@ -92,7 +92,7 @@ function prepareTools(tools, choice) {
 /**
  * Convert OpenAI Responses API request to OpenAI Chat Completions format
  */
-export function openaiResponsesToOpenAIRequest(model, body, stream, credentials) {
+export function openaiResponsesToOpenAIRequest(model, body, stream, credentials, { targetFormat } = {}) {
   const result = { ...body };
   // Only the translator may populate these request-local lookups.
   delete result._toolNameMap;
@@ -261,9 +261,13 @@ export function openaiResponsesToOpenAIRequest(model, body, stream, credentials)
   // explicit `name` field and cannot be represented as Chat Completions function declarations.
   // Filter them out to avoid sending nameless functionDeclarations to downstream providers
   // such as Gemini, which strictly validates function names.
+  const supportsNativeSearch = targetFormat === FORMATS.GEMINI || targetFormat === FORMATS.VERTEX;
   if (responseTools.length > 0) {
     result.tools = flattenedTools
       .map(tool => {
+        if (supportsNativeSearch && tool && (
+          tool.type === OPENAI_BLOCK.WEB_SEARCH || tool.type === OPENAI_BLOCK.WEB_SEARCH_PREVIEW
+        )) return tool;
         if (!tool || (tool.type && ![RESPONSES_TOOL.FUNCTION, RESPONSES_TOOL.CUSTOM].includes(tool.type))) return null;
         // Already in Chat Completions format: { type: "function", function: { name, ... } }
         if (tool.function) return tool;
