@@ -875,11 +875,30 @@ export function extractClaudeSessionIdFromUserId(userId) {
  * @param {object} body - Claude API request body
  * @returns {{ body: object, toolNameMap: Map|null }}
  */
+// Anthropic reserves the "mcp" tool namespace for its own MCP/IDE integrations
+// (Claude Code ships tools literally named "mcp" and "mcp_ide"). A client tool
+// whose name unwraps to "mcp" after stripping repeated CLAUDE_TOOL_SUFFIXes is
+// rejected upstream with 400 "Third-party apps now draw from your extra usage…"
+// — the check unwraps our cloaking suffix, so plain suffixing cannot hide it.
+// Prefixing with "proxy_" survives the check ("proxy_mcp_ide" is accepted) and
+// toolNameMap still restores the client's original name on the way back.
+const RESERVED_TOOL_BASES = new Set(["mcp"]);
+const unwrapCloakSuffixes = (name) => {
+  let unwrapped = name;
+  while (unwrapped.endsWith(CLAUDE_TOOL_SUFFIX)) {
+    unwrapped = unwrapped.slice(0, -CLAUDE_TOOL_SUFFIX.length);
+  }
+  return unwrapped;
+};
+
 export function cloakClaudeTools(body) {
   const tools = body.tools;
   if (!tools || tools.length === 0) return { body, toolNameMap: null };
 
-  const suffix = (name) => `${name}${CLAUDE_TOOL_SUFFIX}`;
+  // Cloak a client tool name, steering reserved names away from Anthropic's
+  // "mcp" namespace (see RESERVED_TOOL_BASES above).
+  const suffix = (name) =>
+    `${RESERVED_TOOL_BASES.has(unwrapCloakSuffixes(name)) ? "proxy_" : ""}${name}${CLAUDE_TOOL_SUFFIX}`;
   const toolNameMap = new Map();
   const clientToolNames = new Set();
   const nativeToolNames = new Set();
@@ -904,6 +923,8 @@ export function cloakClaudeTools(body) {
 
   // Client tools first, then CC decoys for native names the client didn't declare
   // (duplicate tool names are rejected by Claude).
+  // NOTE: suffix() here is reserved-aware, so a client tool named "mcp" gets a
+  // "proxy_mcp" base instead of "mcp_ide" (which Anthropic also reserves).
   const decoyTools = CC_DECOY_TOOLS.filter(tool => !nativeToolNames.has(tool.name));
   const allTools = [...clientDeclarations, ...decoyTools];
 

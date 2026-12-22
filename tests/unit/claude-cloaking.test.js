@@ -181,3 +181,65 @@ describe("decloakStreamChunk", () => {
     expect(decloakStreamChunk(toolUseStart("uncloaked_tool"), null).content_block.name).toBe("uncloaked_tool");
   });
 });
+
+describe("reserved tool names (mcp namespace)", () => {
+  // Anthropic rejects client tools whose name unwraps to "mcp" after stripping
+  // repeated CLAUDE_TOOL_SUFFIXes — 400 "Third-party apps now draw from your
+  // extra usage…". The cloak must steer those names into a safe namespace.
+  const mcpBody = {
+    tools: [
+      { name: "mcp", description: "MCP gateway", input_schema: { type: "object", properties: {} } },
+      { name: "mcp_ide", description: "ide tools", input_schema: { type: "object", properties: {} } },
+      { name: "read", description: "Read file", input_schema: { type: "object", properties: {} } }
+    ],
+    messages: [{ role: "user", content: [{ type: "text", text: "hi" }] }]
+  };
+
+  it("renames a client tool named 'mcp' into a non-reserved namespace", () => {
+    const { body, toolNameMap } = cloakClaudeTools(mcpBody);
+    const names = body.tools.map(t => t.name);
+    // "mcp_ide" is reserved too, so plain suffixing must never be the result.
+    expect(names).toContain("proxy_mcp_ide");
+    expect(names).not.toContain("mcp_ide");
+    expect(names).not.toContain("mcp");
+    expect(toolNameMap.get("proxy_mcp_ide")).toBe("mcp");
+  });
+
+  it("renames the reserved 'mcp_ide' name as well", () => {
+    const { body, toolNameMap } = cloakClaudeTools(mcpBody);
+    const suffixed = body.tools.find(t => toolNameMap.get(t.name) === "mcp_ide").name;
+    // Whatever the final name is, unwrapping the cloak suffixes must not land on "mcp".
+    let unwrapped = suffixed;
+    while (unwrapped.endsWith(CLAUDE_TOOL_SUFFIX)) unwrapped = unwrapped.slice(0, -CLAUDE_TOOL_SUFFIX.length);
+    expect(unwrapped).toBe("proxy_mcp");
+  });
+
+  it("keeps ordinary client tools on the plain suffix path", () => {
+    const { body, toolNameMap } = cloakClaudeTools(mcpBody);
+    expect(body.tools.some(t => t.name === `read${CLAUDE_TOOL_SUFFIX}`)).toBe(true);
+    expect(toolNameMap.get(`read${CLAUDE_TOOL_SUFFIX}`)).toBe("read");
+  });
+
+  it("renames 'mcp' in message-history tool_use blocks to match the declaration", () => {
+    const { body } = cloakClaudeTools({
+      tools: [{ name: "mcp", description: "MCP gateway", input_schema: { type: "object", properties: {} } }],
+      messages: [
+        { role: "assistant", content: [{ type: "tool_use", id: "t1", name: "mcp", input: {} }] },
+        { role: "user", content: [{ type: "tool_result", tool_use_id: "t1", content: "ok" }] }
+      ]
+    });
+    const declared = body.tools.map(t => t.name);
+    const historyName = body.messages[0].content[0].name;
+    expect(declared).toContain(historyName);
+    expect(historyName.startsWith("proxy_")).toBe(true);
+  });
+
+  it("suffixes a forced tool_choice for 'mcp' to the safe name", () => {
+    const { body } = cloakClaudeTools({
+      tools: [{ name: "mcp", description: "MCP gateway", input_schema: { type: "object", properties: {} } }],
+      messages: [{ role: "user", content: [{ type: "text", text: "hi" }] }],
+      tool_choice: { type: "tool", name: "mcp" }
+    });
+    expect(body.tool_choice.name).toBe("proxy_mcp_ide");
+  });
+});
