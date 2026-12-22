@@ -20,6 +20,7 @@ import {
   refreshMiniMaxCodeToken,
   refreshNousToken,
   refreshOpencodeToken,
+  refreshChatgptToken,
   classifyOAuthRefreshError,
 } from "./tokenRefresh/providers.js";
 import { refreshGoogleAiPlanToken } from "./googleAiPlanAuth.js";
@@ -44,6 +45,7 @@ export {
   refreshMiniMaxCodeToken,
   refreshNousToken,
   refreshOpencodeToken,
+  refreshChatgptToken,
   classifyOAuthRefreshError,
 };
 
@@ -146,6 +148,7 @@ const REFRESH_HANDLERS = {
   "google-ai-plan": (c, log) => refreshGoogleAiPlanToken(c, log),
   claude: (c, log) => refreshClaudeOAuthToken(c.refreshToken, log),
   codex: (c, log) => refreshCodexToken(c.refreshToken, log),
+  chatgpt: (c, log) => refreshChatgptToken(c, log),
   iflow: (c, log) => refreshIflowToken(c.refreshToken, log),
   github: (c, log) => refreshGitHubToken(c.refreshToken, log),
   kiro: (c, log) => refreshKiroToken(c.refreshToken, c.providerSpecificData, log),

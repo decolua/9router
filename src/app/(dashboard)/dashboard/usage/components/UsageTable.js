@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useMemo, Fragment } from "react";
 import PropTypes from "prop-types";
 import Card from "@/shared/components/Card";
 import Badge from "@/shared/components/Badge";
+import { USAGE_VALUE_COLUMNS } from "@/shared/utils/usageGrouping";
 
 const fmt = (n) => new Intl.NumberFormat().format(n || 0);
 const fmtCost = (n) => `$${(n || 0).toFixed(2)}`;
@@ -66,7 +67,7 @@ function ValueCells({ item, viewMode, isSummary = false }) {
         {isSummary && item.outputCost === undefined ? "—" : fmtCost(item.outputCost)}
       </td>
       <td className={`${CELL} text-right`}>
-        <span className="inline-flex items-center rounded-full border border-primary/15 bg-primary/10 px-2.5 py-0.5 text-[13px] font-semibold text-primary">
+        <span className="text-[13px] font-semibold text-warning">
           {fmtCost(item.totalCost || item.cost)}
         </span>
       </td>
@@ -141,22 +142,7 @@ export default function UsageTable({
     });
   }, []);
 
-  const valueColumns = useMemo(() => {
-    if (viewMode === "tokens") {
-      return [
-        { field: "promptTokens", label: "Input" },
-        { field: "cachedTokens", label: "Cached" },
-        { field: "completionTokens", label: "Output" },
-        { field: "totalTokens", label: "Total" },
-      ];
-    }
-    return [
-      { field: "promptTokens", label: "Input" },
-      { field: "cachedCost", label: "Cached" },
-      { field: "completionTokens", label: "Output" },
-      { field: "cost", label: "Total" },
-    ];
-  }, [viewMode]);
+  const valueColumns = viewMode === "tokens" ? USAGE_VALUE_COLUMNS.tokens : USAGE_VALUE_COLUMNS.costs;
 
   const totalColSpan = columns.length + valueColumns.length;
 

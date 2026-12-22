@@ -900,6 +900,7 @@ export function parseQuotaData(provider, data) {
               total: quota.total || 0,
               remainingPercentage: quota.remainingPercentage,
               percentage: quota.percentage,
+              unit: quota.unit || null,
               colorPercentage: quota.colorPercentage,
               percentageIsUsed: quota.percentageIsUsed === true,
               resetAt: quota.resetAt || null,
