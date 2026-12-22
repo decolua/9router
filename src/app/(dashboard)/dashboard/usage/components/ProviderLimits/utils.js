@@ -357,6 +357,56 @@ export function getHiddenQuotaRows(provider, quotas = [], quotaVisibility = {}) 
   return quotas.filter((quota) => hidden.has(getQuotaVisibilityKey(quota)));
 }
 
+// ─── Connection visibility helpers ─────────────────────────────────────────
+export function getConnectionVisibilityKey(connection) {
+  return connection?.id || null;
+}
+
+function getProviderHiddenConnectionSet(provider, connectionVisibility, connections = []) {
+  const hidden = connectionVisibility?.[provider]?.hidden;
+  if (!Array.isArray(hidden) || hidden.length === 0) return new Set();
+  const validIds = new Set(connections.map(getConnectionVisibilityKey).filter(Boolean));
+  return new Set(hidden.map(String).filter((id) => validIds.has(id)));
+}
+
+export function filterConnectionsByVisibility(connections = [], connectionVisibility = {}) {
+  if (!Array.isArray(connections) || connections.length === 0) return connections;
+  // Build per-provider maps for efficient lookup
+  const byProvider = new Map();
+  for (const conn of connections) {
+    const p = conn.provider || "";
+    if (!byProvider.has(p)) byProvider.set(p, []);
+    byProvider.get(p).push(conn);
+  }
+  const result = [];
+  for (const [provider, conns] of byProvider) {
+    const hidden = getProviderHiddenConnectionSet(provider, connectionVisibility, conns);
+    if (hidden.size === 0) {
+      result.push(...conns);
+      continue;
+    }
+    result.push(...conns.filter((conn) => !hidden.has(getConnectionVisibilityKey(conn))));
+  }
+  return result;
+}
+
+export function getHiddenConnections(connections = [], connectionVisibility = {}) {
+  if (!Array.isArray(connections) || connections.length === 0) return [];
+  const byProvider = new Map();
+  for (const conn of connections) {
+    const p = conn.provider || "";
+    if (!byProvider.has(p)) byProvider.set(p, []);
+    byProvider.get(p).push(conn);
+  }
+  const result = [];
+  for (const [provider, conns] of byProvider) {
+    const hidden = getProviderHiddenConnectionSet(provider, connectionVisibility, conns);
+    if (hidden.size === 0) continue;
+    result.push(...conns.filter((conn) => hidden.has(getConnectionVisibilityKey(conn))));
+  }
+  return result;
+}
+
 /**
  * Parse provider-specific quota structures into normalized array
  * @param {string} provider - Provider name (github, antigravity, codex, kiro, claude)
