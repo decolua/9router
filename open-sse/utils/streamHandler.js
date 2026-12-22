@@ -19,7 +19,6 @@ export function createStreamController({ onDisconnect, onError, onFinish, onActi
   const abortController = new AbortController();
   const startTime = Date.now();
   let disconnected = false;
-  let abortTimeout = null;
 
   // Only abnormal terminations are logged; normal completion is covered by "📊 done".
   // isError uses errorLine (always shown, ignores LOG_LEVEL) so failures survive quiet levels.
@@ -47,10 +46,8 @@ export function createStreamController({ onDisconnect, onError, onFinish, onActi
       // socket on every completed request. "📊 done" is the authoritative outcome line.
       dbg("CTRL", `${provider}/${model} | disconnect=${reason} | dur=${Date.now() - startTime}ms`);
 
-      // Delay abort to allow cleanup
-      abortTimeout = setTimeout(() => {
-        abortController.abort();
-      }, 500);
+      // Stop upstream work before running disconnect observers (#4914).
+      abortController.abort();
 
       onDisconnect?.({ reason, duration: Date.now() - startTime });
     },
@@ -60,11 +57,6 @@ export function createStreamController({ onDisconnect, onError, onFinish, onActi
       if (disconnected) return;
       disconnected = true;
       onFinish?.();
-
-      if (abortTimeout) {
-        clearTimeout(abortTimeout);
-        abortTimeout = null;
-      }
     },
 
     // Call on error
@@ -72,11 +64,6 @@ export function createStreamController({ onDisconnect, onError, onFinish, onActi
       if (disconnected) return;
       disconnected = true;
       onFinish?.();
-
-      if (abortTimeout) {
-        clearTimeout(abortTimeout);
-        abortTimeout = null;
-      }
 
       if (error.name === "AbortError") {
         logStream("⚡", "ABORTED");
