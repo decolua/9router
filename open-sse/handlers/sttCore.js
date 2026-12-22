@@ -4,6 +4,7 @@ import { transcribeGeminiLive } from "./geminiLiveStt.js";
 import { transcribeCodex } from "./codexStt.js";
 import { PROVIDER_MODELS, PROVIDER_ID_TO_ALIAS } from "../config/providerModels.js";
 import { HTTP_STATUS } from "../config/runtimeConfig.js";
+import { proxyAwareFetch } from "../utils/proxyFetch.js";
 
 // Next.js polyfills globalThis.FormData with a Web API implementation that lacks
 // internal undici symbols. When passed to fetch(), undici cannot serialize it as
@@ -47,6 +48,55 @@ async function upstreamError(res) {
   let msg = txt || `Upstream error (${res.status})`;
   try { const j = JSON.parse(txt); msg = j?.error?.message || j?.error || j?.message || msg; } catch {}
   return createErrorResult(res.status, typeof msg === "string" ? msg : JSON.stringify(msg));
+}
+
+// xAI file transcription uses a fixed endpoint and requires the file field last.
+async function transcribeXai(cfg, file, model, token, formData, signal, proxyOptions) {
+  if (typeof file.arrayBuffer !== "function" || file.size === 0) {
+    return createErrorResult(HTTP_STATUS.BAD_REQUEST, "Expected a non-empty audio file");
+  }
+  const responseFormat = String(formData.get("response_format") ?? "").trim().toLowerCase() || "json";
+  if (!["json", "text", "verbose_json"].includes(responseFormat) || formData.get("stream") === "true") {
+    return createErrorResult(HTTP_STATUS.BAD_REQUEST, "xAI file transcription supports json, text, and verbose_json without streaming");
+  }
+  const timestamps = [...formData.getAll("timestamp_granularities"), ...formData.getAll("timestamp_granularities[]")];
+  if (timestamps.some((value) => value !== "word")) {
+    return createErrorResult(HTTP_STATUS.BAD_REQUEST, "xAI file transcription supports word timestamps");
+  }
+
+  const fd = new FormData();
+  fd.append("model", model);
+  for (const key of ["language", "format", "multichannel", "channels", "diarize", "filler_words",
+    "vad_threshold", "show_redacted_text", "keyterm", "redact"]) {
+    const values = formData.getAll(key);
+    const repeatable = key === "keyterm" || key === "redact";
+    if ((!repeatable && values.length > 1) || values.some((value) => typeof value !== "string" || !value.trim())) {
+      return createErrorResult(HTTP_STATUS.BAD_REQUEST, `Invalid xAI transcription parameter: ${key}`);
+    }
+    for (const value of values) fd.append(key, value);
+  }
+  fd.append("file", file, file.name || "audio.wav");
+
+  let res;
+  try {
+    res = await proxyAwareFetch(cfg.baseUrl, {
+      method: "POST", headers: buildAuthHeaders(cfg, token), body: fd, signal, redirect: "error",
+    }, proxyOptions);
+  } catch {
+    return createErrorResult(HTTP_STATUS.BAD_GATEWAY, "xAI transcription endpoint unavailable");
+  }
+  if (!res.ok) {
+    await res.body?.cancel();
+    return createErrorResult(res.status >= 400 ? res.status : HTTP_STATUS.BAD_GATEWAY, "xAI transcription request failed");
+  }
+  const data = await res.json().catch(() => null);
+  if (typeof data?.text !== "string") return createErrorResult(HTTP_STATUS.BAD_GATEWAY, "xAI did not return a transcript");
+  if (responseFormat === "text") return textResponse(data.text);
+  if (responseFormat === "verbose_json" && Array.isArray(data.words)) {
+    const words = data.words.map((word) => typeof word?.text === "string" ? { ...word, word: word.text } : word);
+    return jsonResponse({ ...data, words });
+  }
+  return jsonResponse(data);
 }
 
 // Deepgram: raw binary POST + model query param
@@ -295,6 +345,10 @@ export async function handleSttCore({ provider, model, formData, credentials, st
   if (provider === "codex" && cfg.format === "codex-transcribe") {
     return transcribeCodex({ formData, credentials, signal, proxyOptions });
   }
+  if (provider === "xai" && cfg.format === "xai-stt") {
+    if (!credentials?.apiKey) return createErrorResult(HTTP_STATUS.UNAUTHORIZED, "No API key for xAI transcription");
+    return transcribeXai(cfg, file, model, credentials.apiKey, formData, signal, proxyOptions);
+  }
 
   // Per-connection endpoint override. Registry entries carry a fixed baseUrl,
   // which is right for a named cloud service but useless for a self-hosted one
@@ -316,7 +370,7 @@ export async function handleSttCore({ provider, model, formData, credentials, st
   try {
     switch (marker || cfg.format) {
       case "gemini-live": {
-        const live = await transcribeGeminiLive({ cfg, file, model, token, formData, mimeType: resolveAudioContentType(file) });
+        const live = await transcribeGeminiLive({ cfg, file, model, token, formData, mimeType: resolveAudioContentType(file), signal });
         // response_format parity with the OpenAI-compatible transport: default
         // envelope stays {text}; verbose_json adds segments mapped from the
         // Live API's incremental inputTranscription deltas. Those frames carry
