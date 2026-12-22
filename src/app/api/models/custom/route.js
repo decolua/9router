@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCustomModels, addCustomModel, deleteCustomModel } from "@/models";
 import { CAPACITY_META, isSttTransport } from "@/shared/constants/models";
+import { validateModelLimits } from "@/shared/utils/modelTokenLimits";
 
 export const dynamic = "force-dynamic";
 
@@ -45,19 +46,25 @@ export async function GET() {
 // POST /api/models/custom - Add custom model
 export async function POST(request) {
   try {
-    const { providerAlias, id, type, name, caps, transport, upstreamModelId } = await request.json();
+    const body = await request.json();
+    const { providerAlias, id, type, name, caps, transport, upstreamModelId } = body;
     if (!providerAlias || !id) {
       return NextResponse.json({ error: "providerAlias and id required" }, { status: 400 });
     }
     const cleanCaps = sanitizeCaps(caps);
     const cleanTransport = sanitizeTransport(transport, type || "llm");
     const cleanUpstreamModelId = sanitizeUpstreamModelId(upstreamModelId);
+    const { limits, errors } = validateModelLimits(body);
+    if (errors.length) {
+      return NextResponse.json({ error: errors.join("; ") }, { status: 400 });
+    }
+    const storedCaps = { ...(cleanCaps || {}), ...limits };
     const added = await addCustomModel({
       providerAlias,
       id,
       type: type || "llm",
       name,
-      ...(cleanCaps ? { caps: cleanCaps } : {}),
+      ...(Object.keys(storedCaps).length ? { caps: storedCaps } : {}),
       ...(cleanTransport ? { transport: cleanTransport } : {}),
       ...(cleanUpstreamModelId ? { upstreamModelId: cleanUpstreamModelId } : {}),
     });
