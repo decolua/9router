@@ -13,14 +13,15 @@ export const CATALOG_FILE = path.join(DATA_DIR, "model-catalog.json");
 // Trimmed upstream catalog, read by the add-models skill (not by the router).
 export const CATALOG_RAW_FILE = path.join(DATA_DIR, "model-catalog-raw.json");
 
-// Schema of the file this module reads. The writer stamps it; a file carrying an
-// older value predates provider-scoped modality keys, and its flat keys are not
-// looked up here, so the sync rebuilds it instead of asking upstream for a 304.
-export const CATALOG_VERSION = 2;
+// Older versions are rebuilt even when the upstream ETag is unchanged; v3 also
+// carries the per-provider list prices read by pricingRepo.
+export const CATALOG_VERSION = 3;
 
-const EMPTY = { models: {}, providers: {} };
+const EMPTY = { models: {}, providers: {}, prices: {} };
+const STAT_TTL_MS = 5000;
 let cache = EMPTY;
 let cachedMtime = -1;
+let lastCheckedAt = 0;
 
 // "zai-org/GLM-4.6V:free" -> "glm-4.6v"
 function baseId(model) {
@@ -30,6 +31,11 @@ function baseId(model) {
 }
 
 function load() {
+  const now = Date.now();
+  if (lastCheckedAt > 0 && now - lastCheckedAt < STAT_TTL_MS) {
+    return cache;
+  }
+  lastCheckedAt = now;
   let mtime;
   try {
     mtime = fs.statSync(CATALOG_FILE).mtimeMs;
@@ -43,7 +49,7 @@ function load() {
   cachedMtime = mtime;
   try {
     const parsed = JSON.parse(fs.readFileSync(CATALOG_FILE, "utf8"));
-    cache = { models: parsed?.models || {}, providers: parsed?.providers || {} };
+    cache = { models: parsed?.models || {}, providers: parsed?.providers || {}, prices: parsed?.prices || {} };
   } catch {
     cache = EMPTY;
   }
@@ -69,9 +75,17 @@ export function getCatalogLimits(provider, model) {
   return byProvider[model] || byProvider[baseId(model)] || null;
 }
 
+// List price published upstream for this provider + model, in the same shape as
+// MODEL_PRICING. Server only (pricingRepo); null when the catalog has none.
+export function getCatalogPricing(provider, model) {
+  if (!provider || !model) return null;
+  return load().prices[`${provider}:${baseId(model)}`] || null;
+}
+
 // Force a re-read on the next lookup (called right after a sync writes the file).
 export function invalidateCatalog() {
   cachedMtime = -1;
+  lastCheckedAt = 0;
 }
 
 // Hand the reader to capabilities.js. That module is bundled into the browser

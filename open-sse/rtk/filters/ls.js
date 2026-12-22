@@ -42,8 +42,11 @@ export function ls(input) {
     if (!parsed) continue;
     if (parsed.name === "." || parsed.name === "..") continue;
 
-    // Rust ls.rs: show_all flag respected — for LLM context always skip noise
-    if (LS_NOISE_DIRS.includes(parsed.name)) continue;
+    // Rust ls.rs: noise dirs stay visible by name, their contents are skipped
+    if (LS_NOISE_DIRS.includes(parsed.name)) {
+      dirs.push(parsed.name);
+      continue;
+    }
 
     if (parsed.fileType === "d") {
       dirs.push(parsed.name);
