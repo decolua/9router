@@ -37,7 +37,7 @@ vi.mock("open-sse/services/usage.js", () => ({
 describe("Codex reset credits", () => {
   beforeEach(() => {
     vi.resetModules();
-    vi.clearAllMocks();
+    vi.resetAllMocks();
     mocks.resolveConnectionProxyConfig.mockResolvedValue({});
   });
 
@@ -49,6 +49,7 @@ describe("Codex reset credits", () => {
         available_count: 2,
         credits: [
           {
+            id: "credit-1",
             status: "available",
             granted_at: "2026-06-18T00:25:18Z",
             expires_at: "2026-07-18T00:25:18Z",
@@ -80,11 +81,13 @@ describe("Codex reset credits", () => {
       availableCount: 2,
       credits: [
         {
+          id: "credit-1",
           status: "available",
           grantedAt: "2026-06-18T00:25:18.000Z",
           expiresAt: "2026-07-18T00:25:18.000Z",
         },
         {
+          id: null,
           status: "redeemed",
           grantedAt: null,
           expiresAt: null,
@@ -102,6 +105,25 @@ describe("Codex reset credits", () => {
 
     const { getCodexRateLimitResetCredits } = await import("../../open-sse/services/usage/codex.js");
     await expect(getCodexRateLimitResetCredits("token")).rejects.toThrow("Reset credits are unavailable for this account");
+  });
+
+  it("sends the selected credit ID and a separate redemption request ID to its workspace", async () => {
+    const proxyOptions = { strictProxy: false };
+    mocks.proxyAwareFetch.mockResolvedValue(Response.json({ code: "reset", windows_reset: 1 }));
+    const { consumeCodexRateLimitResetCredit } = await import("../../open-sse/services/usage/codex.js");
+    await consumeCodexRateLimitResetCredit("token", "redeem-123", proxyOptions, {
+      creditId: "credit-1",
+      providerSpecificData: { workspaceId: "acct_123" },
+    });
+    expect(mocks.proxyAwareFetch).toHaveBeenCalledWith(
+      expect.stringContaining("/rate-limit-reset-credits/consume"),
+      expect.objectContaining({
+        method: "POST",
+        headers: expect.objectContaining({ "ChatGPT-Account-ID": "acct_123" }),
+        body: JSON.stringify({ redeem_request_id: "redeem-123", credit_id: "credit-1" }),
+      }),
+      proxyOptions,
+    );
   });
 
   it("GET refreshes OAuth credentials before returning reset credit details", async () => {
@@ -182,13 +204,7 @@ describe("Codex reset credits", () => {
       accessToken: "token",
       providerSpecificData: {},
     });
-    mocks.consumeCodexRateLimitResetCredit.mockResolvedValue({
-      ok: false,
-      noCredit: true,
-      status: 200,
-      code: "no_credit",
-      windowsReset: 0,
-    });
+    mocks.getCodexRateLimitResetCredits.mockResolvedValue({ availableCount: 0, credits: [] });
 
     const { POST } = await import("../../src/app/api/usage/[connectionId]/codex-reset-credits/route.js");
     const response = await POST(new Request("http://localhost/api/usage/conn_1/codex-reset-credits", { method: "POST" }), {
@@ -202,15 +218,11 @@ describe("Codex reset credits", () => {
       windows_reset: 0,
       message: "No Codex reset credits available.",
     });
-    expect(mocks.consumeCodexRateLimitResetCredit).toHaveBeenCalledWith(
-      "token",
-      expect.any(String),
-      expect.objectContaining({ strictProxy: false }),
-    );
+    expect(mocks.consumeCodexRateLimitResetCredit).not.toHaveBeenCalled();
     expect(mocks.updateProviderConnection).not.toHaveBeenCalled();
   });
 
-  it("POST clears the local model locks after a successful reset", async () => {
+  it("POST redeems the earliest-expiring available credit and clears local model locks", async () => {
     mocks.getProviderConnectionById.mockResolvedValue({
       id: "conn_1",
       provider: "codex",
@@ -221,6 +233,13 @@ describe("Codex reset credits", () => {
       errorCode: 429,
       modelLock_gpt_6_2_sol: "2026-11-30T15:55:21.000Z",
     });
+    mocks.getCodexRateLimitResetCredits.mockResolvedValue({ availableCount: 4, credits: [
+      { id: "granted-first", status: "available", grantedAt: "2026-01-01", expiresAt: "2099-04-01" },
+      { id: "redeemed", status: "redeemed", expiresAt: "2099-01-01" },
+      { id: "expired", status: "available", expiresAt: "2000-01-01" },
+      { id: "unknown-expiry", status: "available", expiresAt: null },
+      { id: "expires-first", status: "available", grantedAt: "2026-01-02", expiresAt: "2099-02-01" },
+    ] });
     mocks.consumeCodexRateLimitResetCredit.mockResolvedValue({
       ok: true,
       status: 200,
@@ -235,9 +254,66 @@ describe("Codex reset credits", () => {
 
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ code: "reset", reset: true, windows_reset: 1 });
+    expect(mocks.consumeCodexRateLimitResetCredit).toHaveBeenCalledExactlyOnceWith(
+      "token", expect.any(String), expect.objectContaining({ strictProxy: false }),
+      { creditId: "expires-first", providerSpecificData: {} },
+    );
     expect(mocks.updateProviderConnection).toHaveBeenCalledWith("conn_1", expect.objectContaining({
       testStatus: "active",
       modelLock_gpt_6_2_sol: null,
     }));
+  });
+
+  it.each([
+    { status: 200, code: "no_credit", noCredit: true, expectedStatus: 409 },
+    { status: 409, code: "credit_expired", message: "The selected credit expired", expectedStatus: 409 },
+  ])("POST never substitutes another credit after $code", async ({ expectedStatus, ...failure }) => {
+    const connection = {
+      id: "conn_1", provider: "codex", authType: "oauth", accessToken: "token", refreshToken: "refresh-token",
+    };
+    mocks.getProviderConnectionById.mockResolvedValue(connection);
+    mocks.refreshAndUpdateCredentials.mockResolvedValue({ connection });
+    mocks.getCodexRateLimitResetCredits.mockResolvedValue({ availableCount: 2, credits: [
+      { id: "expires-first", status: "available", expiresAt: "2099-02-01" },
+      { id: "expires-later", status: "available", expiresAt: "2099-04-01" },
+    ] });
+    mocks.consumeCodexRateLimitResetCredit.mockResolvedValue({ ...failure, ok: false, windowsReset: 0 });
+
+    const { POST } = await import("../../src/app/api/usage/[connectionId]/codex-reset-credits/route.js");
+    const response = await POST(new Request("http://localhost/api/usage/conn_1/codex-reset-credits", { method: "POST" }), {
+      params: Promise.resolve({ connectionId: "conn_1" }),
+    });
+    expect(response.status).toBe(expectedStatus);
+    expect(mocks.consumeCodexRateLimitResetCredit).toHaveBeenCalledTimes(1);
+    expect(mocks.refreshAndUpdateCredentials).toHaveBeenCalledTimes(1);
+    expect(mocks.updateProviderConnection).not.toHaveBeenCalled();
+  });
+
+  it("POST keeps the credit and request IDs when retrying after authentication expires", async () => {
+    const connection = {
+      id: "conn_1", provider: "codex", authType: "oauth", accessToken: "token", refreshToken: "refresh-token",
+      providerSpecificData: { workspaceId: "acct_123" },
+    };
+    mocks.getProviderConnectionById.mockResolvedValue(connection);
+    mocks.refreshAndUpdateCredentials
+      .mockResolvedValueOnce({ connection })
+      .mockResolvedValueOnce({ connection: { ...connection, accessToken: "fresh-token" } });
+    mocks.getCodexRateLimitResetCredits.mockResolvedValue({ availableCount: 1, credits: [
+      { id: "expires-first", status: "available", expiresAt: "2099-02-01" },
+    ] });
+    mocks.consumeCodexRateLimitResetCredit
+      .mockResolvedValueOnce({ ok: false, status: 401 })
+      .mockResolvedValueOnce({ ok: true, status: 200, code: "reset", windowsReset: 1 });
+
+    const { POST } = await import("../../src/app/api/usage/[connectionId]/codex-reset-credits/route.js");
+    const response = await POST(new Request("http://localhost/api/usage/conn_1/codex-reset-credits", { method: "POST" }), {
+      params: Promise.resolve({ connectionId: "conn_1" }),
+    });
+    expect(response.status).toBe(200);
+    const { redeemRequestId } = await response.json();
+    const target = { creditId: "expires-first", providerSpecificData: { workspaceId: "acct_123" } };
+    expect(mocks.consumeCodexRateLimitResetCredit).toHaveBeenNthCalledWith(1, "token", redeemRequestId, expect.any(Object), target);
+    expect(mocks.consumeCodexRateLimitResetCredit).toHaveBeenNthCalledWith(2, "fresh-token", redeemRequestId, expect.any(Object), target);
+    expect(mocks.getCodexRateLimitResetCredits).toHaveBeenCalledTimes(1);
   });
 });

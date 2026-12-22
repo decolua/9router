@@ -170,13 +170,14 @@ export async function getCodexRateLimitResetCredits(accessToken, proxyOptions = 
 
   if (!response.ok) {
     const message = errorMessage(data?.message || data?.error || data?.detail, `Codex reset credits API unavailable (${response.status}).`);
-    throw new Error(message);
+    throw Object.assign(new Error(message), { status: response.status });
   }
 
   const credits = Array.isArray(data?.credits) ? data.credits : [];
   return {
     availableCount: Math.max(0, toFiniteNumber(data?.available_count ?? data?.availableCount, 0)),
     credits: credits.map((credit) => ({
+      id: typeof credit?.id === "string" ? credit.id : null,
       status: String(credit?.status || "unknown"),
       grantedAt: toIsoDate(credit?.granted_at ?? credit?.grantedAt),
       expiresAt: toIsoDate(credit?.expires_at ?? credit?.expiresAt),
@@ -185,7 +186,9 @@ export async function getCodexRateLimitResetCredits(accessToken, proxyOptions = 
 }
 
 // Consume one Codex rate-limit reset credit (irreversible, spends 1 credit)
-export async function consumeCodexRateLimitResetCredit(accessToken, redeemRequestId, proxyOptions = null) {
+export async function consumeCodexRateLimitResetCredit(
+  accessToken, redeemRequestId, proxyOptions = null, { creditId, providerSpecificData } = {},
+) {
   if (!accessToken) {
     throw new Error("No Codex access token available. Please re-authorize the connection.");
   }
@@ -193,17 +196,23 @@ export async function consumeCodexRateLimitResetCredit(accessToken, redeemReques
     throw new Error("A redeem request id is required to consume a Codex reset credit.");
   }
 
+  const body = { redeem_request_id: redeemRequestId };
+  if (creditId) body.credit_id = creditId;
+  const headers = {
+    "Authorization": `Bearer ${accessToken}`,
+    "Accept": "application/json",
+    "Content-Type": "application/json",
+  };
+  const accountId = getCodexAccountId(providerSpecificData);
+  if (accountId) headers["ChatGPT-Account-ID"] = accountId;
+
   let response;
   let data = null;
   try {
     response = await proxyAwareFetch(CODEX_CONFIG.resetCreditsConsumeUrl, {
       method: "POST",
-      headers: {
-        "Authorization": `Bearer ${accessToken}`,
-        "Accept": "application/json",
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ redeem_request_id: redeemRequestId }),
+      headers,
+      body: JSON.stringify(body),
     }, proxyOptions);
 
     const text = await response.text();
@@ -218,11 +227,11 @@ export async function consumeCodexRateLimitResetCredit(accessToken, redeemReques
 
   return {
     ok: success,
-    noCredit: response.ok && code === "no_credit",
+    noCredit: code === "no_credit",
     status: response.status,
     code,
     windowsReset,
-    message: data?.message || null,
+    message: errorMessage(data?.message || data?.error || data?.detail, null),
     raw: data,
   };
 }
