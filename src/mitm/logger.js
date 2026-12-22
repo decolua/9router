@@ -40,9 +40,10 @@ function decodeBody(buf, encoding) {
   if (!buf || buf.length === 0) return buf;
   try {
     const enc = (encoding || "").toLowerCase();
-    if (enc.includes("gzip")) return zlib.gunzipSync(buf);
+    if (enc.includes("gzip") || (buf.length >= 2 && buf[0] === 0x1f && buf[1] === 0x8b)) return zlib.gunzipSync(buf);
     if (enc.includes("br")) return zlib.brotliDecompressSync(buf);
     if (enc.includes("deflate")) return zlib.inflateSync(buf);
+    if (enc.includes("zstd") && typeof zlib.zstdDecompressSync === "function") return zlib.zstdDecompressSync(buf);
   } catch { /* return raw on failure */ }
   return buf;
 }
@@ -54,14 +55,15 @@ function dumpRequest(req, bodyBuffer, tag = "raw") {
     const ts = new Date().toISOString().replace(/[:.]/g, "-");
     const slug = slugify((req.headers.host || "") + req.url);
     const file = path.join(DUMP_DIR, `${ts}_${tag}_${slug}.req.json`);
+    const decoded = decodeBody(bodyBuffer, req.headers?.["content-encoding"]);
     let parsed = null;
-    try { parsed = JSON.parse(bodyBuffer.toString()); } catch { /* not JSON */ }
+    try { parsed = JSON.parse(decoded.toString()); } catch { /* not JSON */ }
     fs.writeFileSync(file, JSON.stringify({
       method: req.method,
       url: req.url,
       host: req.headers.host,
       headers: req.headers,
-      body: parsed ?? bodyBuffer.toString("utf8")
+      body: parsed ?? decoded.toString("utf8")
     }, null, 2));
     return file;
   } catch { return null; }
