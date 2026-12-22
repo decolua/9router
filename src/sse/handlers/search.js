@@ -20,8 +20,9 @@ import { getKeyAccessContext, enforceKeyAccessProvider } from "../services/keyAc
  * Provider IS the model (no model field). Mirrors handleEmbeddings auth + fallback flow.
  *
  * @param {Request} request
+ * @param {{ trustedLocal?: boolean }} [options] trustedLocal skips the API-key check; only for callers already proven loopback by isLocalRequest
  */
-export async function handleSearch(request) {
+export async function handleSearch(request, { trustedLocal = false } = {}) {
   let body;
   try {
     body = await request.json();
@@ -47,7 +48,7 @@ export async function handleSearch(request) {
 
   // Enforce API key if enabled in settings
   const settings = await getSettings();
-  if (settings.requireApiKey) {
+  if (settings.requireApiKey && !trustedLocal) {
     if (!apiKey) {
       log.warn("AUTH", "Missing API key (requireApiKey=true)");
       return errorResponse(HTTP_STATUS.UNAUTHORIZED, "Missing API key");
