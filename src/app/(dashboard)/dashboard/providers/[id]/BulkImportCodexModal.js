@@ -108,7 +108,7 @@ export default function BulkImportCodexModal({ isOpen, onClose, onSuccess }) {
           <div className="flex flex-col gap-2">
             <div
               className={`text-sm font-medium ${
-                result.failed > 0 ? "text-yellow-400" : "text-green-400"
+                result.failed > 0 ? "text-amber-600 dark:text-amber-400" : "text-green-600 dark:text-green-400"
               }`}
             >
               ✓ {result.success} {translate("added")}
@@ -117,7 +117,7 @@ export default function BulkImportCodexModal({ isOpen, onClose, onSuccess }) {
             {failedItems.length > 0 && (
               <ul className="rounded border border-accent/20 bg-sidebar/50 p-2 text-xs font-mono max-h-40 overflow-y-auto">
                 {failedItems.map((item) => (
-                  <li key={item.index} className="text-red-400">
+                  <li key={item.index} className="text-red-700 dark:text-red-400">
                     [{item.index}] {item.error}
                   </li>
                 ))}

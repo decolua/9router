@@ -1,6 +1,5 @@
 import { Inter } from "next/font/google";
-import { GoogleAnalytics } from "@next/third-parties/google";
-import "material-symbols/outlined.css";
+import DeferredGoogleAnalytics from "@/shared/components/DeferredGoogleAnalytics";
 import "./globals.css";
 import { ThemeProvider } from "@/shared/components/ThemeProvider";
 import "@/lib/network/initOutboundProxy"; // Auto-initialize outbound proxy env
@@ -25,6 +24,9 @@ export const metadata = {
 };
 
 export const viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
   themeColor: "#0a0a0a",
 };
 
@@ -52,7 +54,7 @@ export default function RootLayout({ children }) {
             {children}
           </RuntimeI18nProvider>
         </ThemeProvider>
-        <GoogleAnalytics gaId={"G-LC959F603F"} />
+        <DeferredGoogleAnalytics gaId={"G-LC959F603F"} />
       </body>
     </html>
   );

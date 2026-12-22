@@ -7,7 +7,7 @@ import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 
 // Providers using the dynamic-port local callback proxy.
 // Browser OAuth: popup → auto callback → auto exchange → poll-status.
-const PROXY_OAUTH_PROVIDERS = new Set(["trae", "windsurf", "zed"]);
+const PROXY_OAUTH_PROVIDERS = new Set(["trae", "windsurf", "zed", "google-ai-plan"]);
 
 // Providers offering a paste-token fallback (import-token flow).
 // UX warns if the IDE (which issues the token) is not installed.
@@ -35,10 +35,11 @@ const PASTE_TOKEN_PROVIDERS = {
  * - Localhost: Auto callback via popup message
  * - Remote: Manual paste callback URL
  */
-export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, onClose, oauthMeta, idcConfig }) {
+export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, onClose, oauthMeta, idcConfig, reconnectConnectionId }) {
   const [step, setStep] = useState("waiting"); // waiting | input | success | error
   const [authData, setAuthData] = useState(null);
   const [callbackUrl, setCallbackUrl] = useState("");
+  const [manualSubmitting, setManualSubmitting] = useState(false);
   const [error, setError] = useState(null);
   const [isDeviceCode, setIsDeviceCode] = useState(false);
   const [deviceData, setDeviceData] = useState(null);
@@ -86,6 +87,9 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
   const exchangeTokens = useCallback(async (code, state) => {
     if (!authData) return;
     try {
+      if (provider === "antigravity" && (!state || state !== authData.state)) {
+        throw new Error("This callback does not match the current Antigravity sign-in. Start sign-in again.");
+      }
       const res = await fetch(`/api/oauth/${provider}/exchange`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -98,6 +102,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
           // connection keeps the id sent to zed.dev (see register-session).
           ...(authData.systemId ? { systemId: authData.systemId } : {}),
           ...(oauthMeta ? { meta: oauthMeta } : {}),
+          ...(reconnectConnectionId ? { reconnectConnectionId } : {}),
         }),
       });
 
@@ -110,7 +115,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
       setError(err.message);
       setStep("error");
     }
-  }, [authData, provider, oauthMeta]);
+  }, [authData, provider, oauthMeta, reconnectConnectionId]);
 
   const completeXaiManualCode = useCallback(async (code) => {
     if (!authData?.state) return;
@@ -162,7 +167,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
         const res = await fetch(`/api/oauth/${provider}/poll`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ deviceCode, codeVerifier, extraData }),
+          body: JSON.stringify({ deviceCode, codeVerifier, extraData, ...(reconnectConnectionId ? { reconnectConnectionId } : {}) }),
         });
 
         const data = await res.json();
@@ -193,7 +198,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
     setError("Authorization timeout");
     setStep("error");
     setPolling(false);
-  }, [provider]);
+  }, [provider, reconnectConnectionId]);
 
   // Stop the proxy owned by THIS modal session, at most once. Re-renders,
   // repeated closes, and post-completion calls are all no-ops by construction.
@@ -207,6 +212,12 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
 
   // Trae/Windsurf/Zed proxy OAuth flow: dynamic-port local callback → auto exchange.
   const startProxyFlow = useCallback(async (providerId) => {
+    if (providerId === "google-ai-plan") {
+      callbackProcessedRef.current = true; // Stop polling any previous attempt.
+      setAuthData(null);
+      setCallbackUrl("");
+      setStep("waiting");
+    }
     // 1. Start the local callback server (returns a dynamic port + callback URL).
     const startRes = await fetch(`/api/oauth/${providerId}/start-proxy`);
     const startData = await startRes.json();
@@ -225,6 +236,8 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
     // 2. Build the authorize URL with redirect_uri = proxy callback URL.
     const authorizeUrl = new URL(`/api/oauth/${providerId}/authorize`, window.location.origin);
     authorizeUrl.searchParams.set("redirect_uri", startData.callbackUrl);
+    // Reconnect replaces an existing grant and needs a fresh refresh token.
+    if (reconnectConnectionId) authorizeUrl.searchParams.set("force_consent", "1");
     const authRes = await fetch(authorizeUrl);
     const authData = await authRes.json();
     if (!authRes.ok) {
@@ -241,6 +254,10 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
     const regBody = { state: authData.state };
     if (authData.codeVerifier) regBody.codeVerifier = authData.codeVerifier;
     if (authData.systemId) regBody.systemId = authData.systemId;
+    // The loopback proxy exchanges server-side, so it needs the exact redirect
+    // URI and (for re-login) the connection to update in place.
+    if (authData.redirectUri) regBody.redirectUri = authData.redirectUri;
+    if (reconnectConnectionId) regBody.reconnectConnectionId = reconnectConnectionId;
     const regRes = await fetch(`/api/oauth/${providerId}/register-session`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -258,11 +275,12 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
     }
     if (!isOpenRef.current) return; // closed mid-flight: close effect owns cleanup now
     // 4. Open popup; proxy auto-exchanges on callback, modal polls poll-status.
+    if (providerId === "google-ai-plan") callbackProcessedRef.current = false;
     setAuthData({ ...authData, proxyProvider: providerId });
     setStep("waiting");
     popupRef.current = window.open(authData.authUrl, "oauth_popup", "width=600,height=700");
     if (!popupRef.current) setStep("input"); // popup blocked → fall back to manual paste
-  }, [stopOwnedProxy]);
+  }, [stopOwnedProxy, reconnectConnectionId]);
 
   // Start OAuth flow (plain function by design: it is only invoked from the
   // open effect via ref and from user actions, so memoization would only add
@@ -296,6 +314,9 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
         "minimax-code",
         "minimax-code-global",
         "nous",
+        "opencode-go",
+        "opencode-zen",
+        "opendesign-go",
       ];
       if (deviceCodeProviders.includes(provider)) {
         setIsDeviceCode(true);
@@ -342,6 +363,8 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
           ? { _zcodePollToken: data._zcodePollToken }
           : (provider === "minimax-code" || provider === "minimax-code-global")
           ? { _minimaxPollByUser: data._minimaxPollByUser }
+          : provider === "opendesign-go"
+          ? { _deviceSecret: data._deviceSecret }
           : null;
         startPolling(
           // MiniMax's device-code variant returns no device_code: the token
@@ -364,6 +387,8 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
       let redirectUri;
       if (provider === "codex") {
         redirectUri = "http://localhost:1455/auth/callback";
+      } else if (provider === "chatgpt") {
+        redirectUri = "http://127.0.0.1:1456/auth/callback";
       } else if (provider === "xai") {
         redirectUri = "http://127.0.0.1:56121/callback";
       } else {
@@ -422,11 +447,41 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
         }
       }
 
-      setAuthData({ ...data, redirectUri, codexServerSide, xaiServerSide });
+      // ChatGPT: fixed-port loopback proxy (port 1456). The token exchange needs
+      // the client_id ChatGPT issues on the redirect, so the proxy completes it.
+      let chatgptServerSide = false;
+      if (provider === "chatgpt") {
+        try {
+          const proxyUrl = new URL(`/api/oauth/chatgpt/start-proxy`, window.location.origin);
+          proxyUrl.searchParams.set("state", data.state);
+          proxyUrl.searchParams.set("code_verifier", data.codeVerifier);
+          proxyUrl.searchParams.set("redirect_uri", redirectUri);
+          proxyUrl.searchParams.set("nonce", data.nonce || "");
+          if (reconnectConnectionId) proxyUrl.searchParams.set("reconnect_connection_id", reconnectConnectionId);
+          const proxyRes = await fetch(proxyUrl.toString());
+          const proxyData = await proxyRes.json();
+          chatgptServerSide = !!proxyData.serverSide;
+          if (!chatgptServerSide) {
+            // A listener without a registered session can never complete; free the port.
+            fetch("/api/oauth/chatgpt/stop-proxy").catch(() => {});
+          }
+          if (!proxyData.success) {
+            throw new Error(
+              proxyData.reason === "port_busy"
+                ? "Port 1456 in use; close the conflicting process and retry"
+                : proxyData.reason || "Could not start the ChatGPT callback server"
+            );
+          }
+        } catch (e) {
+          if (e?.message) throw e;
+        }
+      }
+
+      setAuthData({ ...data, redirectUri, codexServerSide, xaiServerSide, chatgptServerSide });
 
       // Take ownership of server-side proxies so close stops them exactly once
       // (replaces the per-provider stop branches; same behavior, one ledger).
-      if ((provider === "codex" && codexProxyActive) || (provider === "xai" && xaiProxyActive)) {
+      if ((provider === "codex" && codexProxyActive) || (provider === "xai" && xaiProxyActive) || (provider === "chatgpt" && chatgptServerSide)) {
         flowRef.current.proxyStarted = true;
         flowRef.current.proxyProvider = provider;
         flowRef.current.stopSent = false;
@@ -456,7 +511,13 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
         if (!popupRef.current) {
           setStep("input");
         }
-      } else if (!isLocalhost || provider === "codex" || provider === "xai") {
+      } else if (provider === "chatgpt" && chatgptServerSide) {
+        setStep("waiting");
+        popupRef.current = window.open(data.authUrl, "oauth_popup", "width=600,height=700");
+        if (!popupRef.current) {
+          setStep("input");
+        }
+      } else if (!isLocalhost || provider === "codex" || provider === "xai" || provider === "chatgpt") {
         // Non-localhost or proxy failed: manual input mode
         setStep("input");
         window.open(data.authUrl, "_blank");
@@ -491,6 +552,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
     openedRef.current = true;
     setAuthData(null);
     setCallbackUrl("");
+    setManualSubmitting(false);
     setError(null);
     setIsDeviceCode(false);
     setDeviceData(null);
@@ -529,14 +591,18 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
       ? "codex"
       : authData?.xaiServerSide
         ? "xai"
-        : authData?.proxyProvider
-          ? authData.proxyProvider
-          : null;
+        : authData?.chatgptServerSide
+          ? "chatgpt"
+          : authData?.proxyProvider
+            ? authData.proxyProvider
+            : null;
     if (!pollProvider || !authData?.state) return;
     if (callbackProcessedRef.current) return;
     let cancelled = false;
     const POLL_INTERVAL_MS = 1500;
-    const MAX_ATTEMPTS = 200; // ~5 minutes
+    // Google's consent/plan-upgrade screen can run past 5 minutes; its proxy
+    // keeps the listener for 10, so poll at least that long.
+    const MAX_ATTEMPTS = pollProvider === "google-ai-plan" ? 400 : 200;
     let attempts = 0;
 
     const tick = async () => {
@@ -577,10 +643,13 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
   useEffect(() => {
     if (!authData) return;
     callbackProcessedRef.current = false; // Reset when authData changes
+    if (authData.proxyProvider === "google-ai-plan") return; // The server owns this callback.
 
     // Handler for callback data - only process once
     const handleCallback = async (data) => {
       if (callbackProcessedRef.current) return; // Already processed
+      // A different sign-in can publish on the same browser channel.
+      if (provider === "antigravity" && (!data?.state || data.state !== authData.state)) return;
 
       const { code, token, state, error: callbackError, errorDescription } = data;
 
@@ -652,7 +721,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
       window.removeEventListener("storage", handleStorage);
       if (channel) channel.close();
     };
-  }, [authData, exchangeTokens]);
+  }, [authData, exchangeTokens, provider]);
 
   // Handle manual URL input
   const handleManualSubmit = async () => {
@@ -677,6 +746,70 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
 
       const input = callbackUrl.trim();
 
+      if (provider === "google-ai-plan") {
+        if (!authData?.state || !input || manualSubmitting || callbackProcessedRef.current) return;
+        let code = input;
+        if (input.includes("://")) {
+          const callback = new URL(input);
+          if (callback.searchParams.get("state") !== authData.state) {
+            throw new Error("This callback does not match the current sign-in attempt.");
+          }
+          const callbackError = callback.searchParams.get("error");
+          if (callbackError) throw new Error(callback.searchParams.get("error_description") || callbackError);
+          code = callback.searchParams.get("code");
+          if (!code) throw new Error("No authorization code found in URL");
+        }
+        setManualSubmitting(true);
+        try {
+          const res = await fetch("/api/oauth/google-ai-plan/exchange", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code, state: authData.state }),
+          });
+          const data = await res.json();
+          if (callbackProcessedRef.current) return; // Polling may already have completed the flow.
+          if (!res.ok) throw new Error(data.error);
+          callbackProcessedRef.current = true;
+          setStep("success");
+          onSuccessRef.current?.();
+        } finally {
+          setManualSubmitting(false);
+        }
+        return;
+      }
+
+      // ChatGPT (SIWC): the callback carries the issued client_id the token
+      // exchange must reuse; the server-side proxy normally consumes this.
+      if (provider === "chatgpt" && input.includes("://")) {
+        const callback = new URL(input);
+        const callbackError = callback.searchParams.get("error");
+        if (callbackError) {
+          throw new Error(callback.searchParams.get("error_description") || callbackError);
+        }
+        const code = callback.searchParams.get("code") || "";
+        if (!code) throw new Error("No authorization code found in URL");
+        const res = await fetch("/api/oauth/chatgpt/exchange", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            code,
+            state: callback.searchParams.get("state") || authData?.state,
+            redirectUri: authData?.redirectUri,
+            codeVerifier: authData?.codeVerifier,
+            meta: {
+              clientId: callback.searchParams.get("client_id") || undefined,
+              nonce: authData?.nonce,
+            },
+            ...(reconnectConnectionId ? { reconnectConnectionId } : {}),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+        setStep("success");
+        onSuccessRef.current?.();
+        return;
+      }
+
       // Trae/Windsurf/Zed proxy flow fallback (popup blocked): paste the full callback URL
       if (PROXY_OAUTH_PROVIDERS.has(provider) && input) {
         const res = await fetch(`/api/oauth/${provider}/exchange`, {
@@ -690,6 +823,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
             ...(authData?.redirectUri ? { redirectUri: authData.redirectUri } : {}),
             ...(authData?.codeVerifier ? { codeVerifier: authData.codeVerifier } : {}),
             ...(authData?.systemId ? { systemId: authData.systemId } : {}),
+            ...(reconnectConnectionId ? { reconnectConnectionId } : {}),
           }),
         });
         const data = await res.json();
@@ -737,6 +871,10 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
 
       await exchangeTokens(token || code, state);
     } catch (err) {
+      if (provider === "google-ai-plan") {
+        if (!callbackProcessedRef.current) setError(err.message);
+        return;
+      }
       setError(err.message);
       setStep("error");
     }
@@ -754,7 +892,9 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
   const isXaiProvider = provider === "xai";
   const isKimchiProvider = provider === "kimchi";
   const deviceLoginUrl = deviceData?.verification_uri_complete || deviceData?.verification_uri || "";
-  const modalTitle = isXaiProvider ? "Connect Grok Build OAuth" : `Connect ${providerInfo.name}`;
+  const modalTitle = reconnectConnectionId
+    ? `Reconnect ${providerInfo.name}`
+    : isXaiProvider ? "Connect Grok Build OAuth" : `Connect ${providerInfo.name}`;
   const manualPlaceholder = isXaiProvider
     ? "http://127.0.0.1:56121/callback?code=... or copied code"
     : isKimchiProvider
@@ -794,7 +934,32 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
                     <span className="text-sm">Waiting for browser authorization…</span>
                   </div>
                 )}
-                {step === "input" && (
+                {provider === "google-ai-plan" && authData && (step === "waiting" || step === "input") && (
+                  <div className="space-y-3">
+                    {step === "input" && (
+                      <Button onClick={() => window.open(authData.authUrl, "oauth_popup", "width=600,height=700")} fullWidth>
+                        Open authorization page
+                      </Button>
+                    )}
+                    <p className="text-sm text-text-muted">
+                      If your browser cannot reach the local callback after authorization, paste the full callback URL from its address bar or the authorization code here.
+                    </p>
+                    <Input
+                      value={callbackUrl}
+                      onChange={(e) => setCallbackUrl(e.target.value)}
+                      placeholder={`${authData.redirectUri}?code=...&state=...`}
+                      className="font-mono text-xs"
+                    />
+                    {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+                    <div className="flex gap-2">
+                      <Button onClick={handleManualSubmit} fullWidth disabled={!callbackUrl.trim() || manualSubmitting}>
+                        {manualSubmitting ? "Connecting..." : "Connect"}
+                      </Button>
+                      <Button onClick={handleClose} variant="ghost" fullWidth>Cancel</Button>
+                    </div>
+                  </div>
+                )}
+                {step === "input" && provider !== "google-ai-plan" && (
                   <div className="space-y-3">
                     <p className="text-sm text-text-muted">
                       Popup was blocked. After authorizing in the browser, paste the full callback URL here:
@@ -817,7 +982,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
             {authMode === "paste-token" && PASTE_TOKEN_PROVIDERS[provider] && (
               <div className="space-y-3">
                 {ideStatus && !ideStatus.installed && (
-                  <div className={`px-3 py-2 rounded-lg text-sm ${PASTE_TOKEN_PROVIDERS[provider].ideOptional ? "bg-blue-500/10 text-blue-700 dark:text-blue-300" : "bg-yellow-500/10 text-yellow-700 dark:text-yellow-300"}`}>
+                  <div className={`px-3 py-2 rounded-lg text-sm ${PASTE_TOKEN_PROVIDERS[provider].ideOptional ? "bg-blue-500/10 text-blue-700 dark:text-blue-300" : "bg-yellow-500/10 text-yellow-600 dark:text-yellow-300"}`}>
                     {PASTE_TOKEN_PROVIDERS[provider].ideName} IDE not detected.
                     {PASTE_TOKEN_PROVIDERS[provider].ideOptional
                       ? " You can still grab the token from DevTools."
@@ -1010,4 +1175,6 @@ OAuthModal.propTypes = {
     startUrl: PropTypes.string,
     region: PropTypes.string,
   }),
+  /** When set, the OAuth result refreshes this existing connection instead of adding one */
+  reconnectConnectionId: PropTypes.string,
 };

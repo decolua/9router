@@ -25,5 +25,9 @@ export default {
     { id: "morph-minimax27-230b", name: "MiniMax M2.7 (Morph)", contextLength: 200704 },
     { id: "morph-qwen36-27b", name: "Qwen 3.6 27B (Morph)", contextLength: 262144 },
     { id: "morph-dsv4flash", name: "DeepSeek V4 Flash (Morph)", contextLength: 1048576 },
+    { id: "morph-ergo", name: "Amazon Ergo (Morph)", contextLength: 1048576 },
+    { id: "morph-dsv41flash-1214", name: "DeepSeek V4.1 Flash 1214 (Morph)", contextLength: 1048576 },
+    { id: "morph-kimik31", name: "Kimi K3.1 Pro (Morph)", contextLength: 1048576 },
+    { id: "morph-qwen4-35b-a3b", name: "Qwen4 35B A3B (Morph)", contextLength: 1048576 },
   ],
 };

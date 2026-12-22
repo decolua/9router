@@ -14,8 +14,23 @@ export default {
   category: "apikey",
   authType: "apikey",
   serviceKinds: [
-    "webFetch"
+    "webFetch",
+    "webSearch"
   ],
+  searchConfig: {
+    baseUrl: "https://s.jina.ai",
+    method: "GET",
+    authType: "apikey",
+    authHeader: "bearer",
+    searchTypes: [
+      "web",
+      "news"
+    ],
+    defaultMaxResults: 5,
+    maxMaxResults: 20,
+    timeoutMs: 20000,
+    cacheTTLMs: 300000
+  },
   fetchConfig: {
     baseUrl: "https://r.jina.ai",
     method: "GET",
