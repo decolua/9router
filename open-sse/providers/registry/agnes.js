@@ -33,6 +33,13 @@ export default {
     { id: "agnes-2.5-pro", name: "Agnes 2.5 Pro" },
     { id: "agnes-2.5-pro-beta", name: "Agnes 2.5 Pro Beta" },
     { id: "agnes-3.0-flash", name: "Agnes 3.0 Flash" },
+    { id: "agnes-sys1-1.0", name: "Agnes System One 1.0", kind: "systemone" },
   ],
+  serviceKinds: ["llm", "systemone"],
+  systemoneConfig: {
+    baseUrl: "https://apihub.agnes-ai.com/v1/systemone",
+    authType: "apikey",
+    authHeader: "bearer",
+  },
   passthroughModels: true,
 };
