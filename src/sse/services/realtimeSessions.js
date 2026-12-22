@@ -50,9 +50,11 @@ export async function resolveOpenAIVoiceSession(request, family, id, { action, m
     if (action === "accept" && !model) return { status: 400 };
   }
   const resolvedModel = session.pending ? model : session.model;
+  const context = await getKeyAccessContext(request);
+  if (context?.denied) return { status: context.denied.status };
   // Declining a pending invitation does not configure or use a model.
   if (!(session.pending && action === "reject")) {
-    const denied = await enforceKeyAccessResolved(await getKeyAccessContext(request), resolvedModel, "openai", resolvedModel);
+    const denied = await enforceKeyAccessResolved(context, resolvedModel, "openai", resolvedModel);
     if (denied) return { status: denied.status };
   }
 

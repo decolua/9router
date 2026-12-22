@@ -14,13 +14,15 @@ export function requiresRealtimeProxy(settings, connection = {}) {
 
 export async function isRealtimeEventAllowed(request, event) {
   if (event?.type !== "session.start" && event?.type !== "session.update") return true;
+  if (!await authenticateRealtimeRequest(request)) return false;
+  const context = await getKeyAccessContext(request);
+  if (context?.denied) return false;
+  if (!context?.restricted) return true;
   const session = event.session;
   const transcription = session?.audio?.input?.transcription?.model;
   const responses = session?.delegation?.responses;
   const selectsResponses = session?.delegation?.type === "responses";
   if (transcription === undefined && responses?.model === undefined && !selectsResponses) return true;
-  const context = await getKeyAccessContext(request);
-  if (!context) return true;
   if (selectsResponses && typeof responses?.model !== "string") return false;
   for (const model of [transcription, responses?.model]) {
     if (model === undefined) continue;

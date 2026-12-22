@@ -41,7 +41,7 @@ beforeAll(async () => {
       ? { token: "fixture-token", model: "gemini-4-live" } : null,
     getSessionAccess: (_, family, id) => ownedSessions.get(`${family}/${id}`) || { status: 404 },
     rememberSession: (_, family, id, access) => ownedSessions.set(`${family}/${id}`, { ...access, apiKey: "pinned-key" }),
-    isEventAllowed: (_, event) => event?.session?.delegation?.responses?.model !== "denied",
+    isEventAllowed: (_, event) => keyActive && event?.session?.delegation?.responses?.model !== "denied",
     connect: (url, options) => {
       upstreamDials.push(url.href);
       return new WebSocket(`ws://127.0.0.1:${upstream.address().port}${url.pathname}${url.search}`, options);
@@ -276,6 +276,23 @@ test("Realtime transcription pins the chosen model on the native intent-only ups
   provider.on("message", (data) => received.push(data));
   const closed = once(ws, "close");
   ws.send('{"type":"session.update","session":{"type":"transcription","audio":{"input":{"transcription":{"model":"denied"}}}}}');
+  assert.equal((await closed)[0], 1008);
+  assert.deepEqual(received, []);
+});
+
+test("Realtime transcription checks the current session policy before forwarding a normalized update", async () => {
+  const connected = once(upstream, "connection");
+  const ws = client("/v1/realtime?intent=transcription");
+  const created = once(ws, "message");
+  const [provider] = await connected;
+  provider.send('{"type":"session.created"}');
+  await created;
+
+  const received = [];
+  provider.on("message", (data) => received.push(data));
+  keyActive = false;
+  const closed = once(ws, "close");
+  ws.send('{"type":"session.update","session":{"type":"transcription"}}');
   assert.equal((await closed)[0], 1008);
   assert.deepEqual(received, []);
 });

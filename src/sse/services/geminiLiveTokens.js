@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { getApiKeyById, getProviderConnectionById, getSettings } from "@/lib/localDb";
 import { resolveConnectionProxyConfig } from "@/lib/network/connectionProxy.js";
-import { enforceKeyAccessResolved } from "./keyAccess.js";
+import { checkKeyLimits, enforceKeyAccessResolved } from "./keyAccess.js";
 import { requiresRealtimeProxy } from "./realtimeAccess.js";
 
 const MAX_ACTIVE_TOKENS = 4096;
@@ -43,7 +43,9 @@ export async function getGeminiLiveToken(request) {
   }
   const key = await getApiKeyById(entry.keyId);
   if (!key?.isActive) return null;
-  const context = key.access?.restricted ? { keyName: key.name, allow: key.access.allow } : null;
+  const denied = await checkKeyLimits(key);
+  if (denied) return null;
+  const context = key.access?.restricted ? { keyName: key.name, restricted: true, allow: key.access.allow } : null;
   if (await enforceKeyAccessResolved(context, entry.model, "gemini", entry.model)) return null;
 
   const settings = await getSettings();

@@ -1,5 +1,5 @@
 import { getApiKeyByKey } from "@/lib/localDb";
-import { extractClientApiKey } from "../services/keyAccess.js";
+import { checkKeyLimits, extractClientApiKey } from "../services/keyAccess.js";
 import { getRealtimeProviderAccess } from "../services/realtimeAccess.js";
 import { registerGeminiLiveToken } from "../services/geminiLiveTokens.js";
 
@@ -62,6 +62,11 @@ function parseTokenConfig(value, now) {
 export async function createGeminiLiveToken(request) {
   const key = await getApiKeyByKey(extractClientApiKey(request));
   if (!key?.isActive) return errorResponse(401, "An active 9Router API key is required");
+  const denied = await checkKeyLimits(key);
+  if (denied) {
+    denied.headers.set("Cache-Control", "no-store");
+    return denied;
+  }
 
   let value;
   try { value = await request.json(); } catch { return errorResponse(400, "Expected a JSON token request"); }

@@ -64,6 +64,7 @@ test("requires an active 9Router key even when ordinary local HTTP requests do n
   expect(await policy.authenticate(bearer(gatewayKey.key))).toBe(true);
   await db.updateApiKey(gatewayKey.id, { isActive: false });
   expect(await policy.authenticate(bearer(gatewayKey.key))).toBe(false);
+  expect(await policy.isEventAllowed(bearer(gatewayKey.key), { type: "session.update", session: {} })).toBe(false);
 });
 
 test("applies the real model allow list to both provider endpoints", async () => {
@@ -91,6 +92,30 @@ test("enforces the allow list for transcription and Responses delegation in sess
 test("returns unavailable when the provider connection is disabled", async () => {
   await db.updateProviderConnection(openai.id, { isActive: false });
   expect(await policy.getAccess(bearer(gatewayKey.key), "openai", "gpt-realtime")).toEqual({ status: 503 });
+});
+
+test("rechecks restrictions and key limits before using previously minted Gemini tokens", async () => {
+  const { registerGeminiLiveToken } = await import("@/sse/services/geminiLiveTokens.js");
+  const token = "auth_tokens/fixture-revocation";
+  const model = "gemini-3.8-live";
+  const request = new Request(`http://localhost/ws?access_token=${token}`);
+  expect(registerGeminiLiveToken(token, { keyId: restrictedKey.id, connectionId: gemini.id, model, expiresAt: Date.now() + 60_000 })).toBe(true);
+  expect(await policy.getGeminiToken(request)).toEqual({ token, model });
+  try {
+    await db.updateApiKey(restrictedKey.id, { access: { restricted: true, allow: [] } });
+    expect(await policy.getGeminiToken(request)).toBeNull();
+    await db.updateApiKey(restrictedKey.id, { access: { restricted: true, allow: [`gemini/${model}`] }, expiresAt: new Date(0).toISOString() });
+    expect(await policy.getGeminiToken(request)).toBeNull();
+    await db.updateApiKey(restrictedKey.id, { expiresAt: null, limit: { type: "tokens", value: 1, reset: "never" } });
+    adapter.run("INSERT INTO usageHistory(timestamp, apiKey, promptTokens, completionTokens) VALUES (?, ?, ?, ?)",
+      [new Date().toISOString(), restrictedKey.key, 1, 1]);
+    expect(await policy.getGeminiToken(request)).toBeNull();
+    expect(await policy.getAccess(bearer(restrictedKey.key), "gemini", model)).toEqual({ status: 429 });
+    expect(await policy.isEventAllowed(bearer(restrictedKey.key), { type: "session.update", session: {} })).toBe(false);
+  } finally {
+    await db.updateApiKey(restrictedKey.id, { access: { restricted: true, allow: ["gemini/gemini-3.8-live", "openai/gpt-realtime"] }, expiresAt: null, limit: null });
+    adapter.run("DELETE FROM usageHistory WHERE apiKey = ?", [restrictedKey.key]);
+  }
 });
 
 test("does not dial directly when an outbound or connection proxy is required", async () => {

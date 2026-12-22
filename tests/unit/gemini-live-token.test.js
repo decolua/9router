@@ -143,7 +143,7 @@ describe("constrained Gemini Live upgrades", () => {
     byId.mockResolvedValueOnce(restricted);
     checkModel.mockResolvedValueOnce(new Response(null, { status: 403 }));
     await expect(getGeminiLiveToken(request)).resolves.toBeNull();
-    expect(checkModel).toHaveBeenLastCalledWith({ keyName: gatewayKey.name, allow: [] }, model, "gemini", model);
+    expect(checkModel).toHaveBeenLastCalledWith({ keyName: gatewayKey.name, restricted: true, allow: [] }, model, "gemini", model);
 
     vi.setSystemTime(now + 60_000);
     await expect(getGeminiLiveToken(request)).resolves.toBeNull();

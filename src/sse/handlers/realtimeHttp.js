@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { getApiKeyByKey } from "@/lib/db/repos/apiKeysRepo.js";
 import { getProviderConnectionById } from "@/lib/localDb";
-import { extractClientApiKey } from "../services/keyAccess.js";
+import { checkKeyLimits, extractClientApiKey } from "../services/keyAccess.js";
 import { getRealtimeProviderAccess } from "../services/realtimeAccess.js";
 import {
   finishPendingVoiceSession,
@@ -274,6 +274,11 @@ export async function handleOpenAIVoiceHttp(request, family, segments) {
   try {
     const key = await getApiKeyByKey(extractClientApiKey(request));
     if (!key?.isActive) return error(401, "An active 9Router API key is required");
+    const denied = await checkKeyLimits(key);
+    if (denied) {
+      denied.headers.set("Cache-Control", "no-store");
+      return denied;
+    }
     return await handleAuthorized(request, family, operation, key);
   } catch {
     return error(502, "OpenAI voice request failed");

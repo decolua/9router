@@ -86,6 +86,34 @@ test("authenticates, enforces model policy, and refuses potentially mutable clie
   expect(upstream).not.toHaveBeenCalled();
 });
 
+test("enforces upstream key expiry and usage limits before OpenAI or Gemini token issuance", async () => {
+  const { POST: geminiToken } = await import("@/app/api/v1beta/auth_tokens/route.js");
+  const tokenRequest = () => geminiToken(request("beta/auth_tokens", { data: {
+    bidiGenerateContentSetup: { model: "models/gemini-3.8-live" },
+  } }));
+  const openaiSecret = () => action("realtime", "client_secrets", { data: { session: { model: "gpt-realtime-2.1" } } });
+  const adapter = await getAdapter();
+  try {
+    await db.updateApiKey(owner.id, { expiresAt: new Date(0).toISOString() });
+    for (const response of [await openaiSecret(), await tokenRequest()]) {
+      expect(response.status).toBe(401);
+      expect(response.headers.get("x-should-retry")).toBe("false");
+    }
+    await db.updateApiKey(owner.id, { expiresAt: null, limit: { type: "tokens", value: 1, reset: "never" } });
+    adapter.run("INSERT INTO usageHistory(timestamp, apiKey, promptTokens, completionTokens) VALUES (?, ?, ?, ?)",
+      [new Date().toISOString(), owner.key, 1, 1]);
+    for (const response of [await openaiSecret(), await tokenRequest()]) {
+      expect(response.status).toBe(429);
+      expect(response.headers.get("x-should-retry")).toBe("false");
+      expect(response.headers.get("Cache-Control")).toBe("no-store");
+    }
+    expect(upstream).not.toHaveBeenCalled();
+  } finally {
+    await db.updateApiKey(owner.id, { expiresAt: null, limit: null });
+    adapter.run("DELETE FROM usageHistory WHERE apiKey = ?", [owner.key]);
+  }
+});
+
 test("creates multipart Realtime WebRTC and pins later controls to its owning key and account", async () => {
   const form = new FormData();
   form.set("sdp", new Blob(["v=0"], { type: "application/sdp" }));

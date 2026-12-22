@@ -181,6 +181,7 @@ export function createRealtimeUpgrade({
         if (transcription !== undefined && (!transcription || typeof transcription !== "object" || Array.isArray(transcription))) return { denied: true };
         if (transcription?.model !== undefined && transcription.model !== route.model) return { denied: true };
         event.session.audio = { ...audio, input: { ...input, transcription: { ...transcription, model: route.model } } };
+        if (!await isEventAllowed(request, event)) return { denied: true };
         started = true;
         return { data: Buffer.from(JSON.stringify(event)) };
       }

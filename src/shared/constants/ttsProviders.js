@@ -71,6 +71,18 @@ export const TTS_PROVIDER_CONFIG = {
       { value: "pcm", label: "PCM (Raw)" },
     ],
   },
+  "xai": {
+    hasModelSelector: true,
+    hasBrowseButton: false,
+    hasVoiceIdInput: true,
+    voiceSource: "config",
+    defaultVoiceId: "eve",
+    formatOptions: [
+      { value: "mp3", label: "MP3 (Binary)" },
+      { value: "wav", label: "WAV (Binary)" },
+      { value: "pcm", label: "PCM (Raw)" },
+    ],
+  },
   // ── Config-driven providers (load models from providers.js → ttsConfig.models) ──
   "nvidia": {
     hasModelSelector: true,
