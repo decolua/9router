@@ -40,6 +40,10 @@ export default {
       auth: { combined: true, header: "Authorization", scheme: "bearer" },
     },
   ],
+  serviceKinds: ["llm", "systemone"],
+  systemoneConfig: {
+    baseUrl: "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1/systemone",
+  },
   models: [
     { id: "auto", name: "Auto" },
     { id: "qwen4-max", name: "Qwen4 Max" },
@@ -57,5 +61,6 @@ export default {
     { id: "deepseek-v4-flash-0731", name: "DeepSeek V4 Flash 0731" },
     { id: "deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash" },
     { id: "deepseek-v4.1-flash-1017", name: "DeepSeek V4.1 Flash 1017" },
+    { id: "decision-model", name: "Decision Model", kind: "systemone" },
   ],
 };
