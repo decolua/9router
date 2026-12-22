@@ -51,4 +51,14 @@ describe("usage dispatch", { timeout: 20_000 }, () => {
       expect.objectContaining({ provider: "minimax-code", authType: "mcode-lease" }),
     );
   });
+
+  it("routes a Refuseless custom OpenAI-compatible node", async () => {
+    const { getUsageForProvider } = await load();
+    const res = await getUsageForProvider({
+      provider: "openai-compatible-chat-credits-fixture",
+      apiKey: "abl_test",
+      providerSpecificData: { baseUrl: "https://api.refuseless.com/v1", nodeName: "Refuseless" },
+    });
+    expect(res?.message).not.toMatch(/not implemented/i);
+  });
 });

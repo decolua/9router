@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import ProviderIcon from "@/shared/components/ProviderIcon";
 import QuotaTable from "./QuotaTable";
+import CreditBalance from "./CreditBalance";
 import Toggle from "@/shared/components/Toggle";
 import Tooltip from "@/shared/components/Tooltip";
 import { useDialogBehavior } from "@/shared/components/Modal";
@@ -128,8 +129,13 @@ function claudeGrantStatus(grant) {
   return grant.useRequiresLimit ? "at limit only" : "unavailable";
 }
 
-function providerLabel(providerId) {
-  return AI_PROVIDERS[providerId]?.name || providerId;
+function providerLabel(providerId, fallback) {
+  return AI_PROVIDERS[providerId]?.name || fallback || providerId;
+}
+
+function providerDisplayLabel(providerId, connections) {
+  const connection = connections.find((c) => c.provider === providerId);
+  return providerLabel(providerId, connection?.providerName || connection?.name);
 }
 
 function formatCreditDate(value) {
@@ -978,10 +984,10 @@ export default function ProviderLimits() {
                           alt={provider}
                           size={24}
                           className="size-6 rounded-md object-contain"
-                          fallbackText={provider.slice(0, 2).toUpperCase()}
+                          fallbackText={providerDisplayLabel(provider, connections).slice(0, 2).toUpperCase()}
                         />
                         <span className="font-medium">
-                          {providerLabel(provider)}
+                          {providerDisplayLabel(provider, connections)}
                         </span>
                         {providerFilter === provider && (
                           <span className="material-symbols-outlined ml-auto text-[20px]">
@@ -1139,6 +1145,8 @@ export default function ProviderLimits() {
           const visibleQuotas = filterQuotasByVisibility(conn.provider, rawQuotas, quotaVisibility);
           const hiddenQuotaRows = getHiddenQuotaRows(conn.provider, rawQuotas, quotaVisibility);
           const usageCredential = AI_PROVIDERS?.[conn.provider]?.usageCredential;
+          const isCreditOnly = visibleQuotas.length > 0
+            && visibleQuotas.every((item) => item.isCreditBalance === true);
 
           return (
             <Card
@@ -1156,15 +1164,16 @@ export default function ProviderLimits() {
                         size={32}
                         className="object-contain"
                         fallbackText={
-                          conn.provider?.slice(0, 2).toUpperCase() || "PR"
+                          (conn.providerName || conn.name || conn.provider)?.slice(0, 2).toUpperCase() || "PR"
                         }
                       />
                     </div>
                     <div className="min-w-0">
                       <h3 className="text-sm font-semibold text-text-primary truncate">
-                        {providerLabel(conn.provider)}
+                        {providerLabel(conn.provider, conn.providerName || conn.name)}
                       </h3>
-                      {getConnectionLabel(conn) ? (
+                      {getConnectionLabel(conn)
+                        && getConnectionLabel(conn) !== providerLabel(conn.provider, conn.providerName || conn.name) ? (
                         <p className="text-xs text-text-muted truncate">
                           {getConnectionLabel(conn)}
                         </p>
@@ -1376,6 +1385,8 @@ export default function ProviderLimits() {
                     </span>
                     <p className="mt-1.5 text-xs text-text-muted">{error}</p>
                   </div>
+                ) : isCreditOnly ? (
+                  <CreditBalance quotas={visibleQuotas} />
                 ) : !quota?.message || rawQuotas.length > 0 ? (
                   <QuotaTable
                     quotas={visibleQuotas}
