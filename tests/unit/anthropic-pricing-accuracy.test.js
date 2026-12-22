@@ -88,6 +88,7 @@ describe("1-hour cache write tracking", () => {
 
 describe("prices synced from models.dev", () => {
   let build, toPricing, getCatalogPricing, invalidateCatalog;
+  let adapter;
   const upstream = {
     anthropic: { models: {
       "claude-sonnet-5-5": { cost: { input: 2, output: 10, cache_read: 0.1, cache_write: 2.5 } },
@@ -106,7 +107,10 @@ describe("prices synced from models.dev", () => {
     invalidateCatalog();
   });
 
-  afterAll(() => fs.rmSync(dataDir, { recursive: true, force: true }));
+  afterAll(() => {
+    adapter?.close();
+    fs.rmSync(dataDir, { recursive: true, force: true });
+  });
 
   it("maps models.dev cost, including a context tier, to the pricing shape", () => {
     expect(toPricing(upstream.anthropic.models["claude-haiku-5-5"].cost)).toEqual({
@@ -123,6 +127,8 @@ describe("prices synced from models.dev", () => {
   });
 
   it("is preferred over the static tables by the pricing repo", async () => {
+    const { getAdapter } = await import("../../src/lib/db/driver.js");
+    adapter = await getAdapter();
     const { getPricingForModel: repoPricing } = await import("../../src/lib/db/repos/pricingRepo.js");
     const pricing = await repoPricing("anthropic", "claude-haiku-5-5");
     expect(pricing.long_context).toMatchObject({ threshold: 100000, input: 0.5 });
