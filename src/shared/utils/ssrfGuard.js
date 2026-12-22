@@ -215,14 +215,15 @@ function isTrustedOrigin(rawUrl, trustedOrigins) {
 // trustedOrigins exempts deployment-configured endpoints (which may be internal)
 // from the public-only rule; every other hop — including a redirect out of a
 // trusted origin — still goes through the full guard.
-export async function fetchPublic(url, init = {}, { maxRedirects = 5, trustedOrigins = [] } = {}) {
+// An injected fetcher must honor redirect: "manual" so the guard sees each hop.
+export async function fetchPublic(url, init = {}, { maxRedirects = 5, trustedOrigins = [], fetcher = fetch } = {}) {
   const assertAllowed = async (target) => {
     if (!isTrustedOrigin(target, trustedOrigins)) await assertPublicUrlResolved(target);
   };
   await assertAllowed(url);
   let currentUrl = url;
   for (let hop = 0; ; hop++) {
-    const res = await fetch(currentUrl, { ...init, redirect: "manual" });
+    const res = await fetcher(currentUrl, { ...init, redirect: "manual" });
     const isRedirect = res.status >= 300 && res.status < 400;
     const location = isRedirect ? res.headers.get("location") : null;
     if (!location) return res;

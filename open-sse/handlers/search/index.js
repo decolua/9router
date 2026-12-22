@@ -10,6 +10,7 @@
 import { buildSearchRequest } from "./callers.js";
 import { normalizeSearchResponse } from "./normalizers.js";
 import { handleChatSearch } from "./chatSearch.js";
+import { proxyAwareFetch } from "../../utils/proxyFetch.js";
 import { fetchPublic } from "../../../src/shared/utils/ssrfGuard.js";
 
 const GLOBAL_TIMEOUT_MS = 15000;
@@ -110,12 +111,22 @@ async function tryDedicatedProvider({ provider, providerConfig, body, credential
   log?.info?.("SEARCH", `${provider.id} | "${params.query.slice(0, 80)}" | type=${params.searchType}`);
 
   try {
+    const connection = credentials?.providerSpecificData;
+    const proxyOptions = {
+      connectionProxyEnabled: connection?.connectionProxyEnabled === true,
+      connectionProxyUrl: connection?.connectionProxyUrl,
+      connectionNoProxy: connection?.connectionNoProxy,
+      proxyPoolId: connection?.connectionProxyPoolId,
+      strictProxy: connection?.strictProxy === true,
+    };
+    const useConnectionProxy = proxyOptions.connectionProxyEnabled || proxyOptions.proxyPoolId;
     // The provider's own endpoint is admin-configured and may be internal
     // (self-hosted SearXNG on loopback / a private Docker network). Client
     // overrides and every redirect still go through the SSRF guard.
     const resp = await fetchPublic(url, { ...init, headers: sanitizeHeaders(init.headers), signal: controller.signal }, {
       trustedOrigins: configuredOrigin(providerConfig),
       maxRedirects: providerConfig.maxRedirects,
+      fetcher: useConnectionProxy ? (target, options) => proxyAwareFetch(target, options, proxyOptions) : undefined,
     });
     clearTimeout(timer);
     if (!resp.ok) {
