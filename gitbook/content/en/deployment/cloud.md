@@ -464,6 +464,75 @@ sudo chown -R $USER:$USER /var/lib/9router
 chmod 755 /var/lib/9router
 ```
 
+## ☁️ Public Access via Cloudflare Tunnel
+
+Expose 9Router to the internet without opening ports or buying a domain. `cloudflared` creates an outbound-only tunnel, so the server can sit behind NAT / firewall.
+
+### Prerequisites
+
+- `cloudflared` installed (download: https://developers.cloudflare.com/cloudflare-one/connections/connect-apps/install-and-setup/installation/)
+- A free Cloudflare account
+- 9Router running locally (default port `20128`)
+
+### Step 1: Authenticate cloudflared
+
+```bash
+cloudflared tunnel login
+```
+
+Open the URL it prints, pick a domain under your account, and authorize. This creates a credentials file at `~/.cloudflared/<cert>.json`.
+
+### Step 2: Create the tunnel
+
+```bash
+cloudflared tunnel create 9router
+```
+
+Note the Tunnel ID printed. A public hostname (`<subdomain>.trycloudflare.com` or your own domain) can be assigned next.
+
+### Step 3: Route traffic to 9Router
+
+Using a quick public URL (no DNS config):
+
+```bash
+cloudflared tunnel --url http://localhost:20128
+```
+
+For a stable public hostname, create a routed tunnel instead:
+
+```yaml
+# ~/.cloudflared/config.yml
+tunnel: 9router
+credentials-file: ~/.cloudflared/<TUNNEL_ID>.json
+ingress:
+  - hostname: 9router.example.com
+    service: http://localhost:20128
+  - service: http_status:404
+```
+
+```bash
+cloudflared tunnel route dns 9router 9router.example.com
+cloudflared service install   # run as a background service
+```
+
+### Step 4: Keep tunnel running in background
+
+```bash
+# systemd
+sudo cp ~/.cloudflared/config.yml /etc/cloudflared/config.yml
+sudo systemctl enable --now cloudflared
+```
+
+Or with PM2 alongside 9Router:
+
+```bash
+pm2 start npm --name 9router -- start
+pm2 start cloudflared --name 9router-tunnel -- tunnel --url http://localhost:20128
+pm2 save
+```
+
+Your 9Router dashboard and `/v1/*` API are now reachable at the public Cloudflare URL.
+
 ---
 
 ## 🔗 Next Steps
