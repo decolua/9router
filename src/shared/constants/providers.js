@@ -85,6 +85,14 @@ export const MEDIA_PROVIDER_KINDS = [
   { id: "systemone",   label: "System One",     icon: "psychology",        endpoint: { method: "POST", path: "/v1/systemone" }, isNew: true },
 ];
 
+export const FREEBUFF_PRESET = {
+  type: "openai-compatible",
+  name: "Freebuff",
+  prefix: "freebuff",
+  apiType: "chat",
+  baseUrl: "",
+};
+
 export const OPENAI_COMPATIBLE_PREFIX = "openai-compatible-";
 export const ANTHROPIC_COMPATIBLE_PREFIX = "anthropic-compatible-";
 export const CUSTOM_EMBEDDING_PREFIX = "custom-embedding-";
