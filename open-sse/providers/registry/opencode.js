@@ -44,7 +44,7 @@ export default {
   ],
   serviceKinds: ["llm", "systemone"],
   systemoneConfig: {
-    baseUrl: "https://opencode.ai/zen/v1/systemone",
+    baseUrl: "https://opencode.ai/inference/systemone/v1/systemone",
     headers: {
       "x-opencode-client": "desktop",
       "User-Agent": "opencode/1.18.31",

@@ -29,6 +29,12 @@ describe("cloudflare-ai System One models (#5748)", () => {
       upstreamModelId: "clairic",
       payloadShape: "fields",
     });
+    expect(byId["@cf/cloudflare/clairic-flash"]).toMatchObject({
+      name: "Clairic Flash",
+      kind: "systemone",
+      upstreamModelId: "clairic-flash",
+      payloadShape: "fields",
+    });
 
     expect(getModelUpstreamId("cloudflare-ai", "@cf/cloudflare/clef")).toBe("clef");
     expect(getModelUpstreamId("cloudflare-ai", "@cf/cloudflare/clef-omni")).toBe("clef-omni");
@@ -113,6 +119,37 @@ describe("handleSystemoneCore for cloudflare-ai decision, extraction, and custom
     expect(validateSystemonePayload({ state: "x" }, "cloudflare-ai", "@cf/cloudflare/clairic")).toBe(
       "Missing required field: fields"
     );
+  });
+
+  it("unwraps Cloudflare { result: { values, usage } } envelope for clairic-flash and preserves usage", async () => {
+    const extractionBody = {
+      state: "Invoice #99812 from Acme Corp.",
+      fields: {
+        invoice_number: { type: "text" },
+      },
+    };
+    const wrappedReply = {
+      result: {
+        model: "clairic-flash",
+        values: {
+          invoice_number: { value: "99812", confidence: 0.99 },
+        },
+        usage: { input_tokens: 64, output_tokens: 0 },
+      },
+      success: true,
+      errors: [],
+      messages: [],
+    };
+
+    const ok = await callCf(
+      { provider: "cloudflare-ai", model: "@cf/cloudflare/clairic-flash" },
+      extractionBody,
+      wrappedReply
+    );
+    expect(ok.result.success).toBe(true);
+    expect(ok.sent).toEqual({ ...extractionBody, model: "clairic-flash" });
+    expect(ok.result.usage).toEqual({ prompt_tokens: 64, completion_tokens: 0 });
+    expect(await ok.result.response.json()).toEqual(wrappedReply.result);
   });
 
   it("honors custom model upstreamModelId when forwarding unregistered decision models", async () => {
