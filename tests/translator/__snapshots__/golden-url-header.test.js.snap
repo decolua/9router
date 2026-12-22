@@ -1498,15 +1498,18 @@ exports[`GOLDEN buildHeaders (default executor providers) > perplexity → heade
     "Accept": "text/event-stream",
     "Authorization": "Bearer <TOK>",
     "Content-Type": "application/json",
+    "X-Pplx-Integration": "9router",
   },
   "nonStream": {
     "Authorization": "Bearer <TOK>",
     "Content-Type": "application/json",
+    "X-Pplx-Integration": "9router",
   },
   "oauth": {
     "Accept": "text/event-stream",
     "Authorization": "Bearer <TOK>",
     "Content-Type": "application/json",
+    "X-Pplx-Integration": "9router",
   },
 }
 `;
@@ -1517,15 +1520,18 @@ exports[`GOLDEN buildHeaders (default executor providers) > perplexity-agent →
     "Accept": "text/event-stream",
     "Authorization": "Bearer <TOK>",
     "Content-Type": "application/json",
+    "X-Pplx-Integration": "9router",
   },
   "nonStream": {
     "Authorization": "Bearer <TOK>",
     "Content-Type": "application/json",
+    "X-Pplx-Integration": "9router",
   },
   "oauth": {
     "Accept": "text/event-stream",
     "Authorization": "Bearer <TOK>",
     "Content-Type": "application/json",
+    "X-Pplx-Integration": "9router",
   },
 }
 `;
