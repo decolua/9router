@@ -1,3 +1,8 @@
+# Unreleased
+
+## Fixes
+- **Anthropic**: omit the Claude Code beta and leading system identity from official API-key requests, including compatible endpoints; preserve OAuth and third-party gateway behavior (#4739)
+
 # v0.6.5 (2026-12-22)
 
 ## Features
