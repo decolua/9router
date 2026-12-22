@@ -8,7 +8,8 @@ import {
   isValidApiKey,
 } from "../services/auth.js";
 import { handleAntigravityQuotaError, clearAntigravityStrikes } from "../services/antigravityQuota.js";
-import { getSettings } from "@/lib/localDb";
+import { getSettings, getProviderConnections } from "@/lib/localDb";
+import { loadLiveRouteModels } from "@/lib/modelCatalog/liveRoutes.js";
 import { getCombos } from "@/lib/db/index.js";
 import { getModelInfo, getComboModels } from "../services/model.js";
 import { handleChatCore } from "open-sse/handlers/chatCore.js";
@@ -21,7 +22,7 @@ import { upstreamResponseHeaders } from "open-sse/utils/upstreamHeaders.js";
 import { handleComboChat, handleFusionChat, detectRequiredCapabilities } from "open-sse/services/combo.js";
 import {
   augmentModelsWithCapacityAdapter, withCapacityAdapterStripping, getActiveAdapterStrategy,
-  createCapabilityRanker, CAPABILITY_TIER,
+  createCapabilityRanker, CAPABILITY_TIER, getCapacityAdapterModels,
 } from "open-sse/services/capacityAdapter.js";
 import { handleBypassRequest } from "open-sse/utils/bypassHandler.js";
 import { HTTP_STATUS } from "open-sse/config/runtimeConfig.js";
@@ -45,6 +46,23 @@ function getClaudeCompactModel({ headers, endpoint }, body) {
   const requestClass = headers["x-claude-code-request-class"];
   if (requestClass && requestClass !== "compaction") return null;
   return model.trim();
+}
+
+// Resolve only reachable leaves. A growing Set also terminates on cyclic combos.
+async function loadRouteCaps(models, required, settings, comboLookup, ancestors) {
+  if (!required.size) return null;
+  const routes = new Set([...models, ...getCapacityAdapterModels(settings)]);
+  for (const id of routes) {
+    if (typeof id !== "string" || id.includes("/") || ancestors?.has(id)) continue;
+    const children = comboLookup && Object.hasOwn(comboLookup, id) && comboLookup[id];
+    if (Array.isArray(children)) for (const child of children) routes.add(child);
+  }
+  try {
+    const find = await loadLiveRouteModels(await getProviderConnections(), [...routes]);
+    return (route) => find(route)?.capabilities;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -143,13 +161,17 @@ export async function handleChat(request, clientRawRequest = null) {
   // Single model request — may still switch to a capacity-adapter model if the
   // target lacks a capability the request needs (e.g. no vision, request has an image).
   const requiredCapabilities = detectRequiredCapabilities(body);
-  const soloAugmented = await filterAdapterModels(keyAccess, augmentModelsWithCapacityAdapter([modelStr], requiredCapabilities, settings), [modelStr]);
+  const soloRank = ["vision", "pdf", "audioInput", "videoInput"].some((key) => requiredCapabilities.has(key))
+    ? createCapabilityRanker(requiredCapabilities, null, null, await loadRouteCaps([modelStr], requiredCapabilities, settings))
+    : null;
+  const soloAugmented = await filterAdapterModels(keyAccess, augmentModelsWithCapacityAdapter([modelStr], requiredCapabilities, settings, soloRank), [modelStr]);
   if (soloAugmented.length > 1) {
     const adapterAdded = soloAugmented.filter((m) => m !== modelStr);
     log.info("CHAT", `Capacity adapter for [${[...requiredCapabilities].join(",")}] on "${modelStr}" → trying ${soloAugmented.join(", ")}`);
     return handleComboChat({
       body,
       models: soloAugmented,
+      capabilityRank: soloRank,
       handleSingleModel: withCapacityAdapterStripping(
         (b, m) => handleSingleModelChat(b, m, context),
         adapterAdded
@@ -178,8 +200,9 @@ async function handleChatCombo(body, modelStr, comboModels, context) {
   if (!comboLookup && required.size && members.some((m) => !m.includes("/"))) {
     comboLookup = Object.fromEntries((await getCombos()).map((c) => [c.name, c.models]));
   }
-  const capabilityRank = required.size ? createCapabilityRanker(required, comboLookup, path) : null;
-  const child = { ...context, path, comboLookup, deferUnsupported: null };
+  const resolveCaps = context.resolveCaps ?? await loadRouteCaps(members, required, settings, comboLookup, path);
+  const capabilityRank = required.size ? createCapabilityRanker(required, comboLookup, path, resolveCaps) : null;
+  const child = { ...context, path, comboLookup, resolveCaps, deferUnsupported: null };
   if (comboStrategy === "fusion") {
     const panel = [];
     const remaining = [];

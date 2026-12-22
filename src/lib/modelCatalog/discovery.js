@@ -23,8 +23,9 @@ import { resolveCommandCodeModels } from "open-sse/services/commandcodeModels.js
 import { resolveMiniMaxModels } from "open-sse/services/minimaxModels.js";
 import { resolveCodeBuddyModels } from "open-sse/services/codebuddyModels.js";
 import { installCodeBuddyMetadataSource } from "open-sse/providers/codebuddyMetadataOverride.js";
-import { getCapabilitiesForModel } from "open-sse/providers/capabilities.js";
-import { getThinkingLevels } from "open-sse/providers/thinkingLevels.js";
+import {
+  readModelMetadata, resolveCatalogCapabilities, resolveCatalogThinkingLevels,
+} from "open-sse/services/providerModelCatalog.js";
 import codexProvider from "open-sse/providers/registry/codex.js";
 
 /**
@@ -36,15 +37,16 @@ import codexProvider from "open-sse/providers/registry/codex.js";
  * non-reasoning default for every live model. The local registry already knows
  * most of it, so only fill gaps and never overwrite what the provider said.
  */
-export const withModelCapabilities = (provider, models) => {
+export const withModelCapabilities = (provider, models, prefix = provider) => {
   if (!Array.isArray(models)) return [];
 
   return models.map((model) => {
     const id = model?.id || model?.slug || model?.model;
     if (!id) return model;
 
-    const caps = getCapabilitiesForModel(provider, id);
-    const levels = getThinkingLevels(provider, id);
+    const metadata = readModelMetadata(model);
+    const caps = resolveCatalogCapabilities(provider, id, prefix, metadata);
+    const levels = resolveCatalogThinkingLevels(provider, id, caps, metadata);
 
     return {
       ...model,

@@ -77,7 +77,7 @@ export function getActiveAdapterStrategy(requiredCapabilities, settings) {
 export const CAPABILITY_TIER = { FULL: 0, HARD_ONLY: 1, UNSUPPORTED: 2 };
 
 // Score each leaf separately; two partial matches cannot serve one multimodal request.
-export function createCapabilityRanker(required, comboLookup = null, ancestors = null) {
+export function createCapabilityRanker(required, comboLookup = null, ancestors = null, resolveCaps = null) {
   const hard = [...required].filter((cap) => HARD_CAPS.has(cap));
   const soft = [...required].filter((cap) => !HARD_CAPS.has(cap));
   const scores = new Map();
@@ -86,7 +86,7 @@ export function createCapabilityRanker(required, comboLookup = null, ancestors =
     const slash = id.indexOf("/");
     const provider = slash > 0 ? resolveProviderAlias(id.slice(0, slash)) : "";
     const model = slash > 0 ? id.slice(slash + 1) : id;
-    const caps = getCapabilitiesForModel(provider, model);
+    const caps = resolveCaps?.(id) ?? getCapabilitiesForModel(provider, model);
     if (!hard.every((cap) => caps[cap] === true)) return CAPABILITY_TIER.UNSUPPORTED;
     return soft.every((cap) => caps[cap] === true) ? CAPABILITY_TIER.FULL : CAPABILITY_TIER.HARD_ONLY;
   }

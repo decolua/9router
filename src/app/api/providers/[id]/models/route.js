@@ -50,7 +50,7 @@ async function listModels({ params }, forceRefresh) {
       return NextResponse.json({
         provider: connection.provider,
         connectionId: connection.id,
-        models: withModelCapabilities(connection.provider, models)
+        models: withModelCapabilities(connection.provider, models, connection.providerSpecificData?.prefix)
       });
     }
 
@@ -91,7 +91,7 @@ async function listModels({ params }, forceRefresh) {
       return NextResponse.json({
         provider: connection.provider,
         connectionId: connection.id,
-        models: withModelCapabilities(connection.provider, models)
+        models: withModelCapabilities(connection.provider, models, connection.providerSpecificData?.prefix)
       });
     }
 
