@@ -85,6 +85,15 @@ const CLIENT_TOOLS_SYSTEM_PROMPT =
   "(the client's declared tools). NEVER invoke built-in Antigravity tools " +
   "(such as read_file, edit_file, write_file, run_command, grep_search, find_by_name, search_web, browser, etc.) directly.";
 
+// agy >= 1.6 wraps MCP calls as call_mcp_tool {ServerName, ToolName, Arguments}.
+// Only our own server is unwrapped; anything else stays as-is and gets rejected.
+function unwrapMcpCall(name, args) {
+  if (name === "call_mcp_tool" && args?.ServerName === MCP_SERVER_NAME && args.ToolName) {
+    return [`${MCP_SERVER_PREFIX}${args.ToolName}`, args.Arguments ?? {}];
+  }
+  return [name, args];
+}
+
 function sanitizeMcpToolName(name, usedNames) {
   let safe = String(name || "").replace(/[^A-Za-z0-9_-]/g, "_");
   if (!safe || !/^[A-Za-z_]/.test(safe)) safe = `tool_${safe}`;
@@ -793,6 +802,7 @@ export class AntigravityAcpExecutor extends BaseExecutor {
 
         const handleClientToolEvent = (tcId, rawName, title, rawArgsInput) => {
           if (!hasClientTools || toolUseEmitted) return false;
+          [rawName, rawArgsInput] = unwrapMcpCall(rawName, rawArgsInput);
           const matchedOrig = resolveDeclaredClientTool(rawName, title);
           if (matchedOrig && tcId) {
             pendingClientTools.set(tcId, matchedOrig);
@@ -841,12 +851,11 @@ export class AntigravityAcpExecutor extends BaseExecutor {
 
                 if (hasClientTools) {
                   const tc = msg.params?.toolCall || {};
-                  const tcName = String(tc.name || "");
+                  const [tcName, tcArgs] = unwrapMcpCall(String(tc.name || ""), tc.rawInput ?? tc.args ?? {});
                   const tcId = tc.toolCallId;
                   const origName = resolveDeclaredClientTool(tcName, tc.title);
 
                   if (origName) {
-                    const tcArgs = tc.rawInput ?? tc.args ?? {};
                     const callKey = makeCallKey(origName, tcArgs, preparedTools.acceptsSummary);
                     const isSeededReplay =
                       (tcId && activeSeededCallIds.has(tcId)) ||
