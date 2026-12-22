@@ -11,6 +11,7 @@
 
 import { createHash, randomUUID } from "crypto";
 import { PROVIDERS } from "../config/providers.js";
+import { resolveSessionId } from "../utils/sessionManager.js";
 
 // Subset of @sindresorhus/slugify's built-in replacements + the transliterate
 // table entries that Unicode NFD decomposition does not cover.
@@ -55,12 +56,37 @@ export function toCommandCodeSessionUuid(sessionId) {
 export const COMMAND_CODE_WORKING_DIR = process.cwd();
 export const COMMAND_CODE_PROJECT_SLUG = slugifyPath(COMMAND_CODE_WORKING_DIR);
 
+const SESSION_HEADER = "CommandCode-Session-Id";
+
+function validSessionId(value) {
+  return typeof value === "string" && value.trim() && /^[\x20-\x7e]{1,256}$/.test(value);
+}
+
+export function applyCommandCodeSession(headers, url, credentials, body) {
+  if (!URL.canParse(url)) return;
+  const target = new URL(url);
+  if (target.origin !== "https://api.commandcode.ai" || !target.pathname.startsWith("/provider/v1/")) return;
+
+  const raw = credentials?.rawHeaders;
+  const explicit = raw?.get?.(SESSION_HEADER) ?? raw?.["commandcode-session-id"] ?? raw?.[SESSION_HEADER];
+  if (validSessionId(explicit)) {
+    headers[SESSION_HEADER] = explicit.trim();
+    return;
+  }
+  const session = credentials?._clientSessionId || resolveSessionId({
+    headers: raw, body, connectionId: credentials?.connectionId, scope: "commandcode",
+  });
+  headers[SESSION_HEADER] = validSessionId(session) ? session.trim() : toCommandCodeSessionUuid(session);
+}
+
 export function buildCommandCodeHeaders({ apiKey, sessionId, accept } = {}) {
+  const id = validSessionId(sessionId) ? sessionId.trim() : toCommandCodeSessionUuid(sessionId);
   const headers = {
     "Content-Type": "application/json",
     ...(PROVIDERS.commandcode?.headers || {}),
     "x-project-slug": COMMAND_CODE_PROJECT_SLUG,
-    "x-session-id": sessionId || randomUUID(),
+    "x-session-id": id,
+    [SESSION_HEADER]: id,
   };
   if (apiKey) headers["Authorization"] = `Bearer ${apiKey}`;
   if (accept) headers["Accept"] = accept;
