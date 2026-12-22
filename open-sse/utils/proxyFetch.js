@@ -38,10 +38,33 @@ export function isStaleSocketError(error) {
 // Always fetch through the package's own undici instance so fetch and the
 // Agents below come from the same copy — dispatcher options are only guaranteed
 // to match within one undici version.
-let undiciFetch = null;
+let undiciModulePromise = null;
+async function getUndiciModule() {
+  undiciModulePromise ??= import("undici");
+  return undiciModulePromise;
+}
+
+// Node's global FormData and the app's undici FormData come from different
+// copies. undici's fetch cannot serialize a foreign FormData and falls back to
+// String(body) ("[object FormData]", text/plain), silently dropping every
+// field — which broke Cloudflare FLUX multipart requests (#6071). Re-encode any
+// foreign FormData-like body into the same undici copy before dispatch.
+function normalizeForeignFormData(body, UndiciFormData) {
+  if (!body || typeof body !== "object") return body;
+  if (typeof body.entries !== "function" || typeof body.append !== "function") return body;
+  if (Object.prototype.toString.call(body) !== "[object FormData]") return body;
+  if (!UndiciFormData || body instanceof UndiciFormData) return body;
+  const converted = new UndiciFormData();
+  for (const [key, value] of body.entries()) converted.append(key, value);
+  return converted;
+}
+
 async function rawFetch(url, options) {
-  undiciFetch ??= (await import("undici")).fetch;
-  return undiciFetch(url, options);
+  const undici = await getUndiciModule();
+  const normalizedOptions = options?.body
+    ? { ...options, body: normalizeForeignFormData(options.body, undici.FormData) }
+    : options;
+  return undici.fetch(url, normalizedOptions);
 }
 
 // ─── TLS fingerprinting via got-scraping (browser-like JA3) ───────────────
