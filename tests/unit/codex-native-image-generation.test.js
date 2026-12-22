@@ -4,6 +4,12 @@ import { getExecutor } from "../../open-sse/executors/index.js";
 
 const imageModels = ["gpt-image-1.5", "gpt-image-2", "gpt-image-2.5", "gpt-image-2.5-flare", "gpt-image-2.5-sunburst"];
 const image = { created: 123, data: [{ b64_json: "aW1hZ2U=" }] };
+const nativeUsage = {
+  input_tokens: 15,
+  output_tokens: 515,
+  total_tokens: 530,
+  input_tokens_details: { text_tokens: 8, image_tokens: 7 },
+};
 const credentials = {
   accessToken: "test-oauth-token",
   apiKey: "unused-platform-key",
@@ -27,7 +33,7 @@ describe("native Codex OAuth image generation", () => {
   it.each(imageModels)("generates %s using existing OAuth credentials without a Responses tool", async (model) => {
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse({
       ...image,
-      usage: { input_tokens: 15, output_tokens: 515, total_tokens: 530 },
+      usage: nativeUsage,
     }));
     vi.stubGlobal("fetch", fetchMock);
     const onUsage = vi.fn();
@@ -39,7 +45,7 @@ describe("native Codex OAuth image generation", () => {
     }));
 
     expect(result.success).toBe(true);
-    expect(await result.response.json()).toEqual(image);
+    expect(await result.response.json()).toEqual({ ...image, usage: nativeUsage });
     const [url, options] = fetchMock.mock.calls[0];
     expect(url).toBe("https://chatgpt.com/backend-api/codex/images/generations");
     expect(options.headers.authorization).toBe("Bearer test-oauth-token");
@@ -70,7 +76,21 @@ describe("native Codex OAuth image generation", () => {
     const result = await handleImageGenerationCore(request({ binaryOutput: true }));
     expect(result.success).toBe(true);
     expect(result.response.headers.get("content-type")).toBe("image/png");
+    expect(result.response.headers.has("x-usage-prompt-tokens")).toBe(false);
     expect(Buffer.from(await result.response.arrayBuffer()).toString()).toBe("image");
+  });
+
+  it("reports native usage in done events and binary response headers", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(async () => jsonResponse({ ...image, usage: nativeUsage })));
+    const streamed = await handleImageGenerationCore(request({ streamToClient: true }));
+    expect(await streamed.response.text()).toBe(sse("done", { ...image, usage: nativeUsage }));
+
+    const binary = await handleImageGenerationCore(request({ binaryOutput: true }));
+    expect(binary.response.headers.get("x-usage-prompt-tokens")).toBe("15");
+    expect(binary.response.headers.get("x-usage-completion-tokens")).toBe("515");
+    expect(binary.response.headers.get("x-usage-total-tokens")).toBe("530");
+    expect(binary.response.headers.get("access-control-expose-headers")?.toLowerCase()).toContain("x-usage-total-tokens");
+    expect(await binary.response.text()).toBe("image");
   });
 
   it("refreshes OAuth and retries the same native endpoint after HTTP 401", async () => {
@@ -209,6 +229,37 @@ describe("legacy Codex image Responses compatibility", () => {
     const result = await handleImageGenerationCore(request({ modelInfo: { provider: "codex", model: "gpt-6-sol-image" } }));
     expect(result.success).toBe(true);
     expect((await result.response.json()).data).toEqual(image.data);
+  });
+
+  it("forwards usage from the final Codex Responses event without changing accounting", async () => {
+    const usage = {
+      input_tokens: 25,
+      output_tokens: 10,
+      total_tokens: 35,
+      input_tokens_details: { cached_tokens: 15 },
+      output_tokens_details: { reasoning_tokens: 8 },
+    };
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(async () => new Response(sse("response.completed", {
+      response: { output: [{ type: "image_generation_call", result: image.data[0].b64_json }], usage },
+    }))));
+    const options = { modelInfo: { provider: "codex", model: "gpt-6-sol-image" }, onUsage: vi.fn() };
+    const json = await handleImageGenerationCore(request(options));
+    expect(await json.response.json()).toMatchObject({ data: image.data, usage });
+
+    const streaming = await handleImageGenerationCore(request({ ...options, streamToClient: true }));
+    const done = (await streaming.response.text()).match(/event: done\ndata: (.+)/);
+    expect(JSON.parse(done?.[1])).toMatchObject({ data: image.data, usage });
+
+    const binary = await handleImageGenerationCore(request({ ...options, binaryOutput: true }));
+    expect(binary.response.headers.get("x-usage-prompt-tokens")).toBe("25");
+    expect(binary.response.headers.get("x-usage-completion-tokens")).toBe("10");
+    expect(binary.response.headers.get("x-usage-total-tokens")).toBe("35");
+    expect(options.onUsage).toHaveBeenCalledTimes(3);
+    for (const [tokens] of options.onUsage.mock.calls) {
+      expect(tokens).toEqual({
+        prompt_tokens: 25, completion_tokens: 10, total_tokens: 35, cached_tokens: 15, reasoning_tokens: 8,
+      });
+    }
   });
 
   const hostRejected = () => Response.json({

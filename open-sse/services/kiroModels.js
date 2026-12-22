@@ -137,14 +137,28 @@ function formatDisplayName(modelName, modelId, rateMultiplier) {
 async function fetchKiroCatalogRaw(credentials, signal) {
   const profileArn = credentials?.providerSpecificData?.profileArn || "";
   const region = regionFromProfileArn(profileArn);
+  // Mirror the TokenType decision used by the executor, CreateResponse and
+  // usage call sites: API-key credentials are account-bound with a null
+  // profileArn by design, so the request must identify as API_KEY (and omit
+  // profileArn, like KiroService.validateApiKey) — without it upstream reads
+  // the call as an OAuth request and answers 400 "Invalid profileArn" (#6000).
+  // External-IdP tokens likewise need EXTERNAL_IDP to bind to their profile.
+  const authMethod = credentials?.providerSpecificData?.authMethod;
+  const isApiKey = authMethod === "api_key";
+  const isExternalIdp = authMethod === "external_idp";
   const params = new URLSearchParams();
   params.set("origin", "AI_EDITOR");
-  if (profileArn) params.set("profileArn", profileArn);
+  if (profileArn && !isApiKey) params.set("profileArn", profileArn);
   const url = `https://q.${region}.amazonaws.com/ListAvailableModels?${params.toString()}`;
 
   const headers = {
     ...buildKiroFingerprintHeaders(credentials),
-    "Authorization": `Bearer ${credentials?.accessToken || ""}`
+    "Authorization": `Bearer ${credentials?.accessToken || ""}`,
+    ...(isApiKey
+      ? { "TokenType": "API_KEY" }
+      : isExternalIdp
+        ? { "TokenType": "EXTERNAL_IDP" }
+        : {})
   };
 
   const controller = new AbortController();

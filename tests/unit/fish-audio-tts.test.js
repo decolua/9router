@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import REGISTRY from "../../open-sse/providers/registry/index.js";
 import { PROVIDER_MEDIA } from "../../open-sse/providers/index.js";
 import { FORMAT_HANDLERS } from "../../open-sse/handlers/ttsProviders/genericFormats.js";
+import { synthesizeViaConfig } from "../../open-sse/handlers/ttsProviders/index.js";
+import { handleTtsCore } from "../../open-sse/handlers/ttsCore.js";
 import { AI_PROVIDERS } from "@/shared/constants/providers";
 
 const AUDIO = new Uint8Array(256).fill(7);
@@ -105,5 +107,61 @@ describe("Fish Audio TTS request shape", () => {
     await expect(
       handler({ baseUrl: "u", apiKey: "k", text: "t", modelId: "s1", voiceId: "" }),
     ).rejects.toThrow("Insufficient credit");
+  });
+});
+
+describe("Fish Audio via the config-driven dispatcher (issue #5987)", () => {
+  let fetchMock;
+
+  beforeEach(() => {
+    fetchMock = vi.fn(async () => okResponse());
+    global.fetch = fetchMock;
+  });
+
+  const callArgs = () => {
+    const [url, init] = fetchMock.mock.calls.at(-1);
+    return { url, init, body: JSON.parse(init.body) };
+  };
+
+  it("does not send the bare model id as reference_id", async () => {
+    // fish-audio models live in ttsConfig.models, not PROVIDER_MODELS, so the
+    // dispatcher must learn them from the config — otherwise parseModelVoice
+    // falls through to using the model id itself as the voice id.
+    await synthesizeViaConfig("fish-audio", "hello", "s2.1-pro-free", { apiKey: "sk-test" });
+
+    const { init, body } = callArgs();
+    expect(init.headers.model).toBe("s2.1-pro-free");
+    expect(body).not.toHaveProperty("reference_id");
+  });
+
+  it("passes options.voice through as reference_id", async () => {
+    await synthesizeViaConfig(
+      "fish-audio", "hello", "s2.1-pro-free", { apiKey: "sk-test" }, { voice: "voice-abc" },
+    );
+
+    expect(callArgs().body.reference_id).toBe("voice-abc");
+    expect(callArgs().init.headers.model).toBe("s2.1-pro-free");
+  });
+
+  it("keeps the model/voice segment ahead of options.voice", async () => {
+    await synthesizeViaConfig(
+      "fish-audio", "hello", "s2.1-pro-free/voice-in-model", { apiKey: "sk-test" }, { voice: "voice-in-body" },
+    );
+
+    expect(callArgs().body.reference_id).toBe("voice-in-model");
+    expect(callArgs().init.headers.model).toBe("s2.1-pro-free");
+  });
+
+  it("handleTtsCore forwards the request body voice to the dispatcher", async () => {
+    const result = await handleTtsCore({
+      provider: "fish-audio",
+      model: "s2.1-pro-free",
+      input: "hello",
+      credentials: { apiKey: "sk-test" },
+      options: { voice: "voice-abc" },
+    });
+
+    expect(result.success).toBe(true);
+    expect(callArgs().body.reference_id).toBe("voice-abc");
   });
 });
