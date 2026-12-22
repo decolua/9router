@@ -1,7 +1,7 @@
 /**
  * Unit tests for open-sse/shared/commandCodeHeaders.js and its consumers.
  *
- * Target header set = command-code@1.88.0 buildCommandAuthHeaders():
+ * Target header set = command-code@1.96.1 buildCommandAuthHeaders():
  * User-Agent "cli", x-command-code-version, x-cli-environment "production",
  * x-cli-surface "cli", x-taste-learning, x-project-slug = slugify(cwd), x-session-id.
  */
@@ -61,7 +61,7 @@ describe("buildCommandCodeHeaders", () => {
     expect(h).toEqual({
       "Content-Type": "application/json",
       "User-Agent": "cli",
-      "x-command-code-version": "1.88.5",
+      "x-command-code-version": "1.96.1",
       "x-cli-environment": "production",
       "x-cli-surface": "cli",
       "x-taste-learning": "false",

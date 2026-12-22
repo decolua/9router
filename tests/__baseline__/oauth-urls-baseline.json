@@ -30,7 +30,8 @@
     "xai": "https://auth.x.ai/oauth2/token",
     "grok-cli": "https://auth.x.ai/oauth2/token",
     "cline": "https://api.cline.bot/api/v1/auth/token",
-    "kimi": "https://auth.kimi.com/api/oauth/token"
+    "kimi": "https://auth.kimi.com/api/oauth/token",
+    "google-ai-plan": "https://oauth2.googleapis.com/token"
   },
   "authUrls": {
     "kiro": "https://prod.us-east-1.auth.desktop.kiro.dev"
@@ -46,6 +47,7 @@
     "codex": "app_EMoamEEZ73f0CkXaXp7hrann",
     "iflow": "10009311001",
     "kimi": "17e5f671-d194-4dfb-9706-5516cb48c098",
+    "google-ai-plan": "680186431664-n77kagmc2shlutibutg718vdv027dpl1.apps.googleusercontent.com",
     "grok-cli": "b1a00492-073a-47ea-816f-4c329264a828"
   }
 }

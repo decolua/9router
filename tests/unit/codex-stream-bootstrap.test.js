@@ -55,8 +55,25 @@ function mockUpstream(response) {
   return vi.spyOn(BaseExecutor.prototype, "execute").mockResolvedValueOnce({ response });
 }
 
+// Streams one chunk per read and moves the fake clock to the chunk's offset first, so a test can
+// replay a Codex queue wait. highWaterMark 0 keeps the stream from pulling ahead of the reader.
+function timedSseResponse(timeline) {
+  const encoder = new TextEncoder();
+  const t0 = Date.now();
+  let i = 0;
+  return new Response(new ReadableStream({
+    pull(controller) {
+      if (i >= timeline.length) { controller.close(); return; }
+      const [offsetMs, chunk] = timeline[i++];
+      vi.setSystemTime(t0 + offsetMs);
+      controller.enqueue(encoder.encode(chunk));
+    },
+  }, { highWaterMark: 0 }), { status: 200, headers: { "Content-Type": "text/event-stream" } });
+}
+
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 describe("Codex SSE bootstrap buffering", () => {
@@ -79,6 +96,90 @@ describe("Codex SSE bootstrap buffering", () => {
 
     expect(response.status).toBe(503);
     expect(base).toHaveBeenCalledTimes(1);
+  });
+
+  // Wire order captured from chatgpt.com/backend-api/codex/responses on 2026-12-10: Codex sends a
+  // response.metadata event before the in-stream overload. Committing the stream on it handed
+  // clients an empty 200 instead of failing over.
+  it("fails over when the overload follows response.metadata", async () => {
+    const executor = new CodexExecutor();
+    const metadata = sseFrame("response.metadata", {
+      type: "response.metadata",
+      sequence_number: 2,
+      response_id: "resp_1",
+      metadata: { openai_chatgpt_moderation_metadata: { prompt: {}, generation: {}, tool_call: {}, tool_response: {} } },
+    });
+    const base = mockUpstream(sseResponse(created, inProgress, metadata, overload, failedOverload));
+
+    const { response } = await executor.execute(ARGS);
+
+    expect(response.status).toBe(503);
+    expect(base).toHaveBeenCalledTimes(1);
+  });
+
+  // Wire order captured on 2026-12-11 when Codex queued the request for ~30s: SSE keep-alive comments,
+  // then a `keepalive` data event, then response.metadata and the in-stream overload. Treating the
+  // keepalive event as output committed an empty 200 after the wait.
+  it("fails over when keep-alive comments and a keepalive event precede the overload", async () => {
+    const executor = new CodexExecutor();
+    const keepAliveComment = ": keep-alive\n\n";
+    const keepaliveEvent = sseFrame("keepalive", { type: "keepalive", sequence_number: 2 });
+    const metadata = sseFrame("response.metadata", {
+      type: "response.metadata",
+      sequence_number: 3,
+      response_id: "resp_1",
+      metadata: { openai_chatgpt_moderation_metadata: { prompt: {}, generation: {}, tool_call: {}, tool_response: {} } },
+    });
+    const base = mockUpstream(sseResponse(
+      created, inProgress,
+      keepAliveComment, keepAliveComment, keepAliveComment, keepAliveComment, keepAliveComment,
+      keepaliveEvent, metadata, overload, failedOverload,
+    ));
+
+    const { response } = await executor.execute(ARGS);
+
+    expect(response.status).toBe(503);
+    expect(base).toHaveBeenCalledTimes(1);
+  });
+
+  // A long Codex queue sends a keep-alive comment about every 6s plus `keepalive` events. On
+  // 2026-12-12 a ~79s wait used up the 16-frame limit with them, the stream was released and the
+  // overload reached the client as an empty 200. Heartbeats must not count toward that limit.
+  it("fails over after a long queue wait of keep-alive heartbeats", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const executor = new CodexExecutor();
+    const heartbeats = [];
+    for (let i = 0; i < 25; i++) {
+      heartbeats.push(": keep-alive\n\n");
+      if (i % 5 === 4) heartbeats.push(sseFrame("keepalive", { type: "keepalive", sequence_number: 2 + i }));
+    }
+    const metadata = sseFrame("response.metadata", { type: "response.metadata", response_id: "resp_1", metadata: {} });
+    const base = mockUpstream(timedSseResponse([
+      [0, created], [0, inProgress],
+      ...heartbeats.map((frame, i) => [(i + 1) * 5000, frame]),
+      [151000, metadata], [151000, overload], [151000, failedOverload],
+    ]));
+
+    const { response } = await executor.execute(ARGS);
+
+    expect(response.status).toBe(503);
+    expect(base).toHaveBeenCalledTimes(1);
+  });
+
+  it("releases a held stream untouched once the queue wait passes the time limit", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const executor = new CodexExecutor();
+    const halfHour = 30 * 60 * 1000;
+    mockUpstream(timedSseResponse([
+      [0, created], [5000, ": keep-alive\n\n"], [halfHour, ": keep-alive\n\n"], [halfHour, overload],
+    ]));
+
+    const { response } = await executor.execute(ARGS);
+    const body = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(body).toContain("response.created");
+    expect(body).toContain("server_is_overloaded");
   });
 
   it("recognizes an overload that shares a chunk with response.created", async () => {
@@ -202,22 +303,42 @@ describe("Codex SSE bootstrap buffering", () => {
   });
 });
 
+// With one eligible account (often the last one left after the others failed over on the same
+// overload), forwarding the overload in-stream reached clients as an empty 200. The handshake is
+// held here too, and an overload is retried on the same account before a 503 is returned.
 describe("Codex stream release with a single eligible account", () => {
-  it("releases at the first event and forwards a later overload in-stream", async () => {
+  it("retries the same account on an overload after the handshake and returns the retry's stream", async () => {
     const executor = new CodexExecutor();
-    const base = mockUpstream(sseResponse(created, inProgress, overload));
+    executor.config = { ...executor.config, retry: { 503: { attempts: 2, delayMs: 0 } } };
+    const base = vi.spyOn(BaseExecutor.prototype, "execute")
+      .mockResolvedValueOnce({ response: sseResponse(created, inProgress, overload) })
+      .mockResolvedValueOnce({ response: sseResponse(created, inProgress, outputAdded, completed) });
 
     const { response } = await executor.execute(SINGLE_ACCOUNT_ARGS);
     const body = await response.text();
 
     expect(response.status).toBe(200);
-    expect(body).toContain("response.created");
-    expect(body).toContain("server_is_overloaded");
-    expect(base).toHaveBeenCalledTimes(1);
+    expect(body).toContain("response.output_item.added");
+    expect(body).not.toContain("server_is_overloaded");
+    expect(base).toHaveBeenCalledTimes(2);
+  });
+
+  it("returns 503, not an empty 200 stream, when every same-account retry is overloaded", async () => {
+    const executor = new CodexExecutor();
+    executor.config = { ...executor.config, retry: { 503: { attempts: 1, delayMs: 0 } } };
+    const base = vi.spyOn(BaseExecutor.prototype, "execute")
+      .mockResolvedValueOnce({ response: sseResponse(created, inProgress, overload) })
+      .mockResolvedValueOnce({ response: sseResponse(created, inProgress, failedOverload) });
+
+    const { response } = await executor.execute(SINGLE_ACCOUNT_ARGS);
+
+    expect(response.status).toBe(503);
+    expect(base).toHaveBeenCalledTimes(2);
   });
 
   it("still fails over when the overload is the first event", async () => {
     const executor = new CodexExecutor();
+    executor.config = { ...executor.config, retry: { 503: { attempts: 0, delayMs: 0 } } };
     const base = mockUpstream(sseResponse(overload));
 
     const { response } = await executor.execute(SINGLE_ACCOUNT_ARGS);

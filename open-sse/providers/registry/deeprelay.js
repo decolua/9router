@@ -56,6 +56,8 @@ export default {
   models: [
     // Chat-capable ids from the live key-scoped catalogue (2026-11-11).
     { id: "deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash" },
+    { id: "glm-5.4", name: "GLM 5.4" },
+    { id: "deepseek-v4.1-flash-1214", name: "DeepSeek V4.1 Flash 1214" },
     { id: "deepseek-v4-pro", name: "DeepSeek V4 Pro" },
     { id: "kimi-k3.1-pro", name: "Kimi K3.1 Pro" },
     { id: "kimi-k3", name: "Kimi K3" },
