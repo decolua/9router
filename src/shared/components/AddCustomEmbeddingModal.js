@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { getReservedProviderPrefixError } from "@/shared/constants/providers";
 import PropTypes from "prop-types";
 import { Modal, Input, Button, Badge } from "@/shared/components";
 
@@ -35,6 +36,8 @@ export default function AddCustomEmbeddingModal({ isOpen, onClose, onCreated, on
       setFormData({ name: "", prefix: "", baseUrl: DEFAULT_BASE_URL });
     }
   }, [isOpen, isEdit, node]);
+
+  const prefixError = getReservedProviderPrefixError(formData.prefix, node?.prefix);
 
   const handleSubmit = async () => {
     if (!formData.name.trim() || !formData.prefix.trim() || !formData.baseUrl.trim()) return;
@@ -120,6 +123,7 @@ export default function AddCustomEmbeddingModal({ isOpen, onClose, onCreated, on
         <Input
           label="Prefix"
           value={formData.prefix}
+          error={prefixError}
           onChange={(e) => setFormData({ ...formData, prefix: e.target.value })}
           placeholder="voyage"
           hint="Required. Used as the provider prefix for model IDs (e.g. voyage/voyage-3)."
@@ -158,7 +162,7 @@ export default function AddCustomEmbeddingModal({ isOpen, onClose, onCreated, on
           <Button
             onClick={handleSubmit}
             fullWidth
-            disabled={!formData.name.trim() || !formData.prefix.trim() || !formData.baseUrl.trim() || submitting}
+            disabled={!formData.name.trim() || !formData.prefix.trim() || !!prefixError || !formData.baseUrl.trim() || submitting}
           >
             {submitting ? (isEdit ? "Saving..." : "Creating...") : (isEdit ? "Save" : "Create")}
           </Button>
