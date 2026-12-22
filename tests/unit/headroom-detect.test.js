@@ -1,5 +1,6 @@
 import path from "node:path";
 import { describe, it, expect, vi, afterEach } from "vitest";
+import path from "node:path";
 
 const mocks = vi.hoisted(() => ({
   execSync: vi.fn(() => { throw new Error("not found"); }),
