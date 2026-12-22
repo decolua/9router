@@ -14,7 +14,7 @@ import { timestampSlug, getAppVersion } from "./version.js";
 const KEEP_BACKUPS = 3;
 
 // Tables excluded from safety backups (large, non-critical, reproducible).
-const BACKUP_EXCLUDE_TABLES = ["requestDetails"];
+const BACKUP_EXCLUDE_TABLES = ["requestDetails", "thinkingCache"];
 
 export function makeBackupDir(label) {
   ensureDirs();

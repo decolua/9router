@@ -135,6 +135,27 @@ function buildBraveRequest(config, params) {
   };
 }
 
+function buildJinaRequest(config, params) {
+  // The no-content header skips page bodies; without it Jina fetches every result.
+  const { includes } = parseDomainFilter(params.domainFilter);
+  const qp = new URLSearchParams({ num: String(params.maxResults) });
+  for (const d of includes) qp.append("site", d);
+  if (params.searchType === "news") qp.set("type", "news");
+  if (params.country) qp.set("gl", params.country.toLowerCase());
+  if (params.language) qp.set("hl", params.language);
+  return {
+    url: `${resolveBaseUrl(config, params)}/${encodeURIComponent(params.query)}?${qp}`,
+    init: {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+        "X-Respond-With": "no-content",
+        ...(params.token ? { Authorization: `Bearer ${params.token}` } : {}),
+      },
+    },
+  };
+}
+
 function buildPerplexityRequest(config, params) {
   const body = { query: params.query, max_results: params.maxResults };
   if (params.country) body.country = params.country;
@@ -146,6 +167,24 @@ function buildPerplexityRequest(config, params) {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${params.token}` },
       body: JSON.stringify(body),
+    },
+  };
+}
+
+function buildDesearchRequest(config, { query, offset, token }) {
+  const url = new URL(config.baseUrl);
+  url.searchParams.set("query", query);
+  if (offset != null) {
+    if (!Number.isInteger(offset) || offset < 0 || offset > 100) {
+      throw new Error("Desearch search offset must be an integer between 0 and 100");
+    }
+    url.searchParams.set("start", String(offset));
+  }
+  return {
+    url: url.toString(),
+    init: {
+      method: config.method,
+      headers: { Accept: "application/json", Authorization: token },
     },
   };
 }
@@ -450,6 +489,8 @@ function buildGlmSearchRequest(config, params) {
 const BUILDERS = {
   "serper": buildSerperRequest,
   "brave-search": buildBraveRequest,
+  "jina-reader": buildJinaRequest,
+  "desearch": buildDesearchRequest,
   "perplexity": buildPerplexityRequest,
   "exa": buildExaRequest,
   "tavily": buildTavilyRequest,

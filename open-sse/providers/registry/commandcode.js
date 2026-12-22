@@ -22,11 +22,11 @@ export default {
     baseUrl: "https://api.commandcode.ai/alpha/generate",
     format: "commandcode",
     forceStream: true,
-    // Static identity headers of command-code@1.88.5 buildCommandAuthHeaders().
+    // Static identity headers of command-code@1.96.1 buildCommandAuthHeaders().
     // x-project-slug and x-session-id are dynamic — see shared/commandCodeHeaders.js.
     headers: {
       "User-Agent": "cli",
-      "x-command-code-version": "1.88.5",
+      "x-command-code-version": "1.96.1",
       "x-cli-environment": "production",
       "x-cli-surface": "cli",
       "x-taste-learning": "false",
@@ -40,6 +40,7 @@ export default {
     { id: "moonshotai/Kimi-K2.7-Code-Highspeed", name: "Kimi K2.7 Code HighSpeed" },
     { id: "moonshotai/Kimi-K2.6", name: "Kimi K2.6" },
     { id: "moonshotai/Kimi-K2.5", name: "Kimi K2.5" },
+    { id: "zai-org/GLM-5.4", name: "GLM 5.4" },
     { id: "zai-org/GLM-5.2", name: "GLM 5.2" },
     { id: "zai-org/GLM-5.2-Fast", name: "GLM 5.2 Fast" },
     { id: "zai-org/GLM-5.1", name: "GLM 5.1" },
