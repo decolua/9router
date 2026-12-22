@@ -16,7 +16,7 @@ function rowToCombo(row) {
 
 export async function getCombos() {
   const db = await getAdapter();
-  const rows = db.all(`SELECT * FROM combos ORDER BY createdAt ASC`);
+  const rows = db.all(`SELECT * FROM combos ORDER BY LOWER(name) ASC`);
   return rows.map(rowToCombo);
 }
 
