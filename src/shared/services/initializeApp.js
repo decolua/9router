@@ -121,11 +121,12 @@ async function runHeavyStartup() {
 }
 
 // Cheap local check: keeps the scheduler module (and its provider graph) unloaded
-// when nothing opted in. An enabled schedule counts on its own.
+// when nothing opted in. An enabled schedule or an auto-redeem opt-in counts on its own.
 function hasQuotaAutoPingEnabled(settings) {
   return [settings?.claudeAutoPing, settings?.codexAutoPing].some((config) => (
     Object.values(config?.connections || {}).some(Boolean)
     || Object.values(config?.schedules || {}).some((schedule) => schedule?.enabled === true)
+    || Object.values(config?.autoRedeem || {}).some(Boolean)
   ));
 }
 

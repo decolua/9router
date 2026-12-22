@@ -31,6 +31,7 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
     const activeModes = [];
     if (autoPing.reactiveOn) activeModes.push("On reset");
     if (autoPing.scheduleOn) activeModes.push(`Scheduled (${autoPing.scheduleSummary || "active"})`);
+    if (autoPing.redeemOn) activeModes.push("Redeem before expiry");
     if (activeModes.length > 0) {
       return `Auto-ping active: ${activeModes.join(" + ")}. Click to configure.`;
     }
@@ -378,6 +379,7 @@ ConnectionRow.propTypes = {
     isActive: PropTypes.bool,
     provider: PropTypes.string,
     reactiveOn: PropTypes.bool,
+    redeemOn: PropTypes.bool,
     scheduleOn: PropTypes.bool,
     scheduleSummary: PropTypes.string,
     onConfigure: PropTypes.func,
