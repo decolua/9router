@@ -22,6 +22,8 @@ export default {
   },
   models: [
     { id: "gpt-oss-120b", name: "GPT OSS 120B" },
+    { id: "inkling-2-small", name: "Inkling 2 Small" },
+    { id: "qwen-3.8-27b", name: "Qwen 3.8 27B" },
     { id: "zai-glm-4.7", name: "ZAI GLM 4.7" },
     { id: "llama-3.3-70b", name: "Llama 3.3 70B" },
     { id: "llama-4-scout-17b-16e-instruct", name: "Llama 4 Scout" },

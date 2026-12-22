@@ -207,11 +207,11 @@
     "baseUrl": "https://chatgpt.com/backend-api/codex/responses",
     "format": "openai-responses",
     "forceStream": true,
-    "cliVersion": "0.167.1",
+    "cliVersion": "0.177.1",
     "headers": {
       "originator": "codex_cli_rs",
-      "User-Agent": "codex_cli_rs/0.167.1",
-      "version": "0.167.1"
+      "User-Agent": "codex_cli_rs/0.177.1",
+      "version": "0.177.1"
     },
     "usage": {
       "url": "https://chatgpt.com/backend-api/wham/usage",
@@ -232,7 +232,7 @@
     "forceStream": true,
     "headers": {
       "User-Agent": "cli",
-      "x-command-code-version": "1.88.5",
+      "x-command-code-version": "1.96.1",
       "x-cli-environment": "production",
       "x-cli-surface": "cli",
       "x-taste-learning": "false"
@@ -1477,5 +1477,33 @@
         }
       }
     ]
+  },
+  "google-ai-plan": {
+    "baseUrl": "https://generativelanguage.googleapis.com/v1beta",
+    "format": "gemini",
+    "interactionsPath": "/interactions:createPerUserQuota",
+    "headers": {
+      "User-Agent": "opencode/2.5.1"
+    },
+    "retry": {
+      "403": {
+        "attempts": 4
+      },
+      "502": {
+        "attempts": 2,
+        "delayMs": 2000
+      },
+      "503": {
+        "attempts": 2,
+        "delayMs": 2000
+      },
+      "504": {
+        "attempts": 2,
+        "delayMs": 2000
+      }
+    },
+    "clientId": "680186431664-n77kagmc2shlutibutg718vdv027dpl1.apps.googleusercontent.com",
+    "clientSecret": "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",
+    "tokenUrl": "https://oauth2.googleapis.com/token"
   }
 }
