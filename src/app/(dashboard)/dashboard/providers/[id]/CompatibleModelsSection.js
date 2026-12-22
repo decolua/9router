@@ -2,9 +2,28 @@
 
 import { useState } from "react";
 import PropTypes from "prop-types";
-import { Button } from "@/shared/components";
+import { getCapabilitiesForModel } from "open-sse/providers/capabilities.js";
+import { Button, CapacityBadges, Modal } from "@/shared/components";
+import { CAPACITY_META } from "@/shared/constants/models";
+import { useModelCaps } from "@/shared/hooks/useModelCaps";
 import { getProviderCustomModelRows } from "@/shared/utils/providerCustomModels";
-function CompatibleModelRow({ modelId, fullModel, copied, onCopy, onDeleteAlias, onTest, testResult, isTesting }) {
+
+const CAPABILITY_KEYS = Object.keys(CAPACITY_META);
+
+function resolveRowCaps(getCaps, providerAlias, modelId, currentCaps) {
+  const catalogCaps = getCaps(`${providerAlias}/${modelId}`);
+  const fallbackCaps = getCapabilitiesForModel(providerAlias, modelId);
+  const inheritedCaps = {};
+  const effectiveCaps = {};
+  for (const key of CAPABILITY_KEYS) {
+    const inherited = Boolean(fallbackCaps?.[key] || (catalogCaps?.[key] && currentCaps?.[key] !== true));
+    inheritedCaps[key] = inherited;
+    effectiveCaps[key] = inherited || currentCaps?.[key] === true;
+  }
+  return { inheritedCaps, effectiveCaps };
+}
+
+function CompatibleModelRow({ modelId, fullModel, copied, onCopy, onDeleteAlias, onTest, testResult, isTesting, caps, onEditCaps, isSavingCaps }) {
   const testStatus = testResult ? (testResult.ok ? "ok" : "error") : null;
   const borderColor = testStatus === "ok"
     ? "border-green-500/40"
@@ -28,8 +47,8 @@ function CompatibleModelRow({ modelId, fullModel, copied, onCopy, onDeleteAlias,
       </span>
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium truncate">{modelId}</p>
-        <div className="flex items-center gap-1 mt-1">
-          <code className="text-xs text-text-muted font-mono bg-sidebar px-1.5 py-0.5 rounded">{fullModel}</code>
+        <div className="flex flex-wrap items-center gap-1 mt-1">
+          <code className="max-w-full break-all text-xs text-text-muted font-mono bg-sidebar px-1.5 py-0.5 rounded">{fullModel}</code>
           <div className="relative group/btn">
             <button
               onClick={() => onCopy(fullModel, `model-${modelId}`)}
@@ -59,6 +78,20 @@ function CompatibleModelRow({ modelId, fullModel, copied, onCopy, onDeleteAlias,
               </span>
             </div>
           )}
+          <CapacityBadges caps={caps} colorOverride="text-text-muted/70" size={12} />
+          {onEditCaps && (
+            <button
+              type="button"
+              onClick={onEditCaps}
+              disabled={isSavingCaps}
+              className="rounded p-1 text-text-muted hover:bg-sidebar hover:text-primary disabled:opacity-50"
+              title={`Edit capabilities for ${modelId}`}
+              aria-label={`Edit capabilities for ${modelId}`}
+              aria-haspopup="dialog"
+            >
+              <span aria-hidden="true" className="material-symbols-outlined text-sm">edit</span>
+            </button>
+          )}
         </div>
         {testStatus === "error" && !isTesting && (
           <p role="status" className="mt-1 break-words text-xs text-red-500">{testResult.error}</p>
@@ -77,10 +110,15 @@ function CompatibleModelRow({ modelId, fullModel, copied, onCopy, onDeleteAlias,
 
 export default function CompatibleModelsSection({ providerStorageAlias, providerDisplayAlias, modelAliases, customModels, copied, onCopy, onDeleteAlias, onAddCustomModel, onDeleteCustomModel, connections, isAnthropic }) {
   const [newModel, setNewModel] = useState("");
+  const [newAudioInput, setNewAudioInput] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [savingModelId, setSavingModelId] = useState(null);
+  const [editingModel, setEditingModel] = useState(null);
+  const [draftCaps, setDraftCaps] = useState({});
   const [importing, setImporting] = useState(false);
   const [testingModelId, setTestingModelId] = useState(null);
   const [modelTestResults, setModelTestResults] = useState({});
+  const { getCaps } = useModelCaps();
 
   const handleTestModel = async (modelId) => {
     if (testingModelId) return;
@@ -119,12 +157,45 @@ export default function CompatibleModelsSection({ providerStorageAlias, provider
 
     setAdding(true);
     try {
-      await onAddCustomModel(modelId);
-      setNewModel("");
+      const caps = !isAnthropic && newAudioInput ? { audioInput: true } : undefined;
+      const ok = await onAddCustomModel(modelId, caps);
+      if (ok) {
+        setNewModel("");
+        setNewAudioInput(false);
+      }
     } catch (error) {
       console.log("Error adding model:", error);
     } finally {
       setAdding(false);
+    }
+  };
+
+  const handleOpenCapsModal = (modelId, currentCaps, inheritedCaps, effectiveCaps) => {
+    if (savingModelId) return;
+    setEditingModel({ id: modelId, currentCaps, inheritedCaps });
+    setDraftCaps({ ...effectiveCaps });
+  };
+
+  const handleCloseCapsModal = () => {
+    if (savingModelId) return;
+    setEditingModel(null);
+  };
+
+  const handleSaveCaps = async () => {
+    if (!editingModel || savingModelId) return;
+    setSavingModelId(editingModel.id);
+    try {
+      const nextCaps = { ...(editingModel.currentCaps || {}) };
+      for (const key of CAPABILITY_KEYS) {
+        if (editingModel.inheritedCaps[key]) continue;
+        nextCaps[key] = Boolean(draftCaps[key]);
+      }
+      const ok = await onAddCustomModel(editingModel.id, nextCaps);
+      if (ok) setEditingModel(null);
+    } catch (error) {
+      console.log("Error updating model capabilities:", error);
+    } finally {
+      setSavingModelId(null);
     }
   };
 
@@ -185,6 +256,18 @@ export default function CompatibleModelsSection({ providerStorageAlias, provider
             className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-background focus:outline-none focus:border-primary"
           />
         </div>
+        {!isAnthropic && (
+          <label className="flex items-center gap-1.5 text-xs text-text-muted pb-2.5 whitespace-nowrap cursor-pointer">
+            <input
+              type="checkbox"
+              checked={newAudioInput}
+              disabled={adding}
+              onChange={(e) => setNewAudioInput(e.target.checked)}
+              className="rounded border-border"
+            />
+            Audio Input
+          </label>
+        )}
         <Button size="sm" icon="add" onClick={handleAdd} disabled={!newModel.trim() || adding}>
           {adding ? "Adding..." : "Add"}
         </Button>
@@ -201,21 +284,95 @@ export default function CompatibleModelsSection({ providerStorageAlias, provider
 
       {allModels.length > 0 && (
         <div className="flex flex-col gap-3">
-          {allModels.map(({ id, alias, source }) => (
-            <CompatibleModelRow
-              key={`${source}-${providerStorageAlias}/${id}`}
-              modelId={id}
-              fullModel={`${providerDisplayAlias}/${id}`}
-              copied={copied}
-              onCopy={onCopy}
-              onDeleteAlias={() => source === "custom" ? onDeleteCustomModel(id) : onDeleteAlias(alias)}
-              onTest={connections.length > 0 ? () => handleTestModel(id) : undefined}
-              testResult={modelTestResults[id]}
-              isTesting={testingModelId === id}
-            />
-          ))}
+          {allModels.map(({ id, alias, source }) => {
+            const existingModel = (customModels || []).find(
+              (model) =>
+                model.providerAlias === providerStorageAlias &&
+                (model.id === id || (alias && model.legacyAlias === alias)) &&
+                (model.type || "llm") === "llm"
+            );
+            const currentCaps = existingModel?.caps;
+            const { inheritedCaps, effectiveCaps } = isAnthropic
+              ? { inheritedCaps: {}, effectiveCaps: null }
+              : resolveRowCaps(getCaps, providerStorageAlias, id, currentCaps);
+            return (
+              <CompatibleModelRow
+                key={`${providerStorageAlias}/${id}`}
+                modelId={id}
+                fullModel={`${providerDisplayAlias}/${id}`}
+                copied={copied}
+                onCopy={onCopy}
+                onDeleteAlias={() => source === "custom" ? onDeleteCustomModel(id) : onDeleteAlias(alias)}
+                onTest={connections.length > 0 ? () => handleTestModel(id) : undefined}
+                testResult={modelTestResults[id]}
+                isTesting={testingModelId === id}
+                caps={isAnthropic ? null : effectiveCaps}
+                isSavingCaps={Boolean(savingModelId)}
+                onEditCaps={isAnthropic ? undefined : () => handleOpenCapsModal(id, currentCaps, inheritedCaps, effectiveCaps)}
+              />
+            );
+          })}
         </div>
       )}
+
+      <Modal
+        isOpen={Boolean(editingModel)}
+        onClose={handleCloseCapsModal}
+        title={editingModel ? `Capabilities — ${editingModel.id}` : "Capabilities"}
+        size="sm"
+        closeOnOverlay={!savingModelId}
+        footer={
+          <>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={handleCloseCapsModal}
+              disabled={Boolean(savingModelId)}
+            >
+              Cancel
+            </Button>
+            <Button
+              size="sm"
+              onClick={handleSaveCaps}
+              disabled={Boolean(savingModelId)}
+            >
+              {savingModelId ? "Saving..." : "Save"}
+            </Button>
+          </>
+        }
+      >
+        {editingModel && (
+          <div className="flex flex-col gap-3">
+            {CAPABILITY_KEYS.map((key) => {
+              const meta = CAPACITY_META[key];
+              const inherited = Boolean(editingModel.inheritedCaps[key]);
+              const checked = inherited || Boolean(draftCaps[key]);
+              return (
+                <label
+                  key={key}
+                  className={`flex items-start gap-2.5 text-sm ${inherited ? "opacity-70 cursor-not-allowed" : "cursor-pointer"}`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    disabled={inherited || Boolean(savingModelId)}
+                    onChange={(e) => setDraftCaps((prev) => ({ ...prev, [key]: e.target.checked }))}
+                    className="mt-0.5 rounded border-border"
+                  />
+                  <span className="flex flex-col">
+                    <span className="flex items-center gap-1.5 text-text-main">
+                      <span className="material-symbols-outlined text-base text-text-muted/70">{meta.icon}</span>
+                      {meta.label}
+                      {inherited && <span className="text-xs text-text-muted">(inherited)</span>}
+                    </span>
+                    <span className="text-xs text-text-muted">{meta.desc}</span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }
