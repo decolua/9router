@@ -54,7 +54,7 @@ const WINDOW_NAMES = [
 ];
 
 const MISSING_CONTROL_KEY_MESSAGE =
-  "OpenDesign Go: control key not configured. Paste the Control Key (vela_ctrl_...) into the OpenDesign provider settings; the runtime key sk-amr cannot read quota.";
+  "OpenDesign Go: control key not configured. Add the Control Key (vela_ctrl_...) from the quota card, or reconnect the provider with OpenDesign Sign-in; the runtime key sk-amr cannot read quota.";
 
 function authHeaders(controlKey, workspaceId) {
   const headers = {
