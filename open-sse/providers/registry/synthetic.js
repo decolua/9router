@@ -31,6 +31,9 @@ export default {
   },
   models: [
     { id: "hf:zai-org/GLM-5.3", name: "GLM 5.3" },
+    { id: "hf:Amazon-FMR/Ergo", name: "Amazon Ergo" },
+    { id: "hf:deepseek-ai/DeepSeek-V4.1-Flash-1214", name: "DeepSeek V4.1 Flash 1214" },
+    { id: "hf:moonshotai/Kimi-K3.1-Pro", name: "Kimi K3.1 Pro" },
     { id: "hf:zai-org/GLM-5.3-Flash", name: "GLM 5.3 Flash" },
     { id: "hf:zai-org/GLM-4.7-Flash", name: "GLM 4.7 Flash" },
     { id: "hf:moonshotai/Kimi-K3", name: "Kimi K3" },

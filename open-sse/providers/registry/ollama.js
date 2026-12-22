@@ -24,6 +24,12 @@ export default {
   },
   models: [
     { id: "gpt-oss:120b", name: "GPT OSS 120B" },
+    { id: "glm-5.4", name: "GLM 5.4" },
+    { id: "ergo", name: "Amazon Ergo" },
+    { id: "kimi-k3.1-pro", name: "Kimi K3.1 Pro" },
+    { id: "deepseek-v4.1-flash:1214", name: "DeepSeek V4.1 Flash 1214" },
+    { id: "minimax-m3.1-flash", name: "MiniMax M3.1 Flash" },
+    { id: "inkling-2-small", name: "Inkling 2 Small" },
     { id: "kimi-k2.5", name: "Kimi K2.5" },
     { id: "glm-5", name: "GLM 5" },
     { id: "minimax-m2.5", name: "MiniMax M2.5" },
