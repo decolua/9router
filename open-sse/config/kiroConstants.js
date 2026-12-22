@@ -26,6 +26,9 @@ export const KIRO_TOOL_ID_MAX_LENGTH = 64;
 export const KIRO_CODEWHISPERER_TARGET =
   "AmazonCodeWhispererStreamingService.GenerateAssistantResponse";
 export const KIRO_ENDPOINT_FALLBACK_STATUSES = new Set([401, 403, 404]);
+// Regions the Kiro runtime data plane serves. Only one of these may be spliced
+// into the hostname that receives the bearer token.
+export const KIRO_RUNTIME_REGIONS = new Set(["us-east-1", "eu-central-1"]);
 
 // Public default CodeWhisperer profile ARNs (us-east-1), keyed by auth method.
 // Used when an account cannot resolve its own profileArn. Builder ID and social
@@ -45,6 +48,8 @@ export function resolveDefaultProfileArn(authMethod) {
 }
 
 export const KIRO_THINKING_BUDGET_DEFAULT = 16000;
+/** Kiro rejects or ignores a thinking budget above this ceiling. */
+export const KIRO_THINKING_BUDGET_MAX = 32000;
 
 /**
  * Anthropic date-suffixed snapshot id, e.g. `claude-sonnet-4-5-20250929`.
@@ -292,10 +297,20 @@ export function buildKiroAdditionalModelRequestFields(body, effortPath = "output
     // Mirrors Kiro CLI/KAS buildEffortRequestFields("reasoning") for GPT.
     return { reasoning: { effort } };
   }
-  // Mirrors Kiro CLI/KAS buildEffortRequestFields("output_config").
+  // Explicit Kiro tiers take precedence over injected OpenAI effort fields.
+  if (body?.output_config?.effort != null) {
+    return {
+      thinking: { type: "adaptive", display: "summarized" },
+      output_config: { effort },
+    };
+  }
+  // Kiro streams reasoning for OpenAI callers only with an enabled budget.
+  const budget = resolveKiroThinkingBudget(body);
   return {
-    thinking: { type: "adaptive", display: "summarized" },
-    output_config: { effort },
+    thinking: {
+      type: "enabled",
+      budget_tokens: clampKiroThinkingBudget(budget),
+    },
   };
 }
 
@@ -427,6 +442,10 @@ export function resolveKiroModel(model) {
   return { upstream: normalizeKiroUpstreamModelId(upstream), agentic, thinking };
 }
 
+function clampKiroThinkingBudget(budget) {
+  return Math.max(1, Math.min(KIRO_THINKING_BUDGET_MAX, Number(budget) || KIRO_THINKING_BUDGET_DEFAULT));
+}
+
 /**
  * Build the magic system-prompt prefix that turns Kiro reasoning on.
  * Same shape as CLIProxyAPIPlus.
@@ -434,7 +453,7 @@ export function resolveKiroModel(model) {
  * @param {number} [budget=KIRO_THINKING_BUDGET_DEFAULT]
  */
 export function buildThinkingSystemPrefix(budget = KIRO_THINKING_BUDGET_DEFAULT) {
-  const safeBudget = Math.max(1, Math.min(32000, Number(budget) || KIRO_THINKING_BUDGET_DEFAULT));
+  const safeBudget = clampKiroThinkingBudget(budget);
   return `<thinking_mode>enabled</thinking_mode>\n<max_thinking_length>${safeBudget}</max_thinking_length>`;
 }
 

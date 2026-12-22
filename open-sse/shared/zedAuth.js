@@ -160,11 +160,11 @@ export function decryptZedAccessToken(encryptedAccessToken, privateKeyVerifier) 
           encrypted,
         )
         .toString("utf8");
-      // PKCS#1 v1.5 unpadding is not integrity-checked: a wrong-key decrypt
-      // can "succeed" with garbage bytes instead of throwing. Replacement
-      // characters prove the output is not the real UTF-8 token — fail loudly
-      // rather than storing garbage as a credential.
-      if (text.includes("�")) fail(oaepError);
+      // PKCS#1 v1.5 unpadding is not integrity-checked: with the wrong key OpenSSL's
+      // implicit rejection returns random bytes instead of throwing. Those are
+      // sometimes empty or a few valid UTF-8 characters (~1% of attempts), so also
+      // require something shaped like a token: printable ASCII, 16+ characters.
+      if (!/^[\x20-\x7e\r\n\t]{16,}$/.test(text)) fail(oaepError);
       return text;
     } catch (err) {
       if (err.message.startsWith("Failed to decrypt Zed access token")) throw err;

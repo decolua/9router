@@ -129,6 +129,7 @@ export function normalizeUsage(usage) {
   assignNumber("total_tokens", usage?.total_tokens);
   assignNumber("cache_read_input_tokens", usage?.cache_read_input_tokens);
   assignNumber("cache_creation_input_tokens", usage?.cache_creation_input_tokens);
+  assignNumber("cache_creation_1h_input_tokens", usage?.cache_creation_1h_input_tokens ?? usage?.cache_creation?.ephemeral_1h_input_tokens);
   assignNumber("cached_tokens", usage?.cached_tokens);
   assignNumber("reasoning_tokens", usage?.reasoning_tokens);
 
@@ -205,6 +206,9 @@ export function canonicalizeUsage(usage) {
     cached_tokens: cached,
     cache_creation_input_tokens: cacheCreation,
   };
+  // Anthropic 1-hour cache writes (subset of cache_creation, billed at 2x input).
+  const cacheCreation1h = Math.min(cacheCreation, num(usage.cache_creation_1h_input_tokens ?? usage.cache_creation?.ephemeral_1h_input_tokens));
+  if (cacheCreation1h > 0) result.cache_creation_1h_input_tokens = cacheCreation1h;
   if (reasoning > 0) result.reasoning_tokens = reasoning;
   return result;
 }
@@ -248,7 +252,8 @@ export function extractUsage(chunk) {
       prompt_tokens: u.input_tokens || 0,
       completion_tokens: u.output_tokens || 0,
       cache_read_input_tokens: u.cache_read_input_tokens,
-      cache_creation_input_tokens: u.cache_creation_input_tokens
+      cache_creation_input_tokens: u.cache_creation_input_tokens,
+      cache_creation_1h_input_tokens: u.cache_creation?.ephemeral_1h_input_tokens
     });
   }
 
@@ -258,7 +263,8 @@ export function extractUsage(chunk) {
       prompt_tokens: chunk.usage.input_tokens || 0,
       completion_tokens: chunk.usage.output_tokens || 0,
       cache_read_input_tokens: chunk.usage.cache_read_input_tokens,
-      cache_creation_input_tokens: chunk.usage.cache_creation_input_tokens
+      cache_creation_input_tokens: chunk.usage.cache_creation_input_tokens,
+      cache_creation_1h_input_tokens: chunk.usage.cache_creation?.ephemeral_1h_input_tokens
     });
   }
 
@@ -320,15 +326,28 @@ export function extractUsage(chunk) {
 // message_delta has the real cumulative output (input/cache absent). Max keeps
 // the meaningful value from each without clobbering. Idempotent for other
 // providers that emit a single complete usage object.
+//
+// Exception: some Anthropic-compatible providers (e.g. Alibaba Token Plan)
+// report message_start.input_tokens as the TOTAL before cache accounting, then
+// message_delta.input_tokens as the NON-CACHED portion alongside cache fields.
+// In that case max-merge keeps the inflated pre-cache total; prefer the delta's
+// input_tokens so canonicalizeUsage folds cache correctly.
 export function mergeUsage(prev, next) {
   if (!prev) return next || null;
   if (!next) return prev;
   const merged = { ...prev };
+  const nextHasCache = next.cache_read_input_tokens != null || next.cache_creation_input_tokens != null;
+  const prevHasCache = prev.cache_read_input_tokens != null || prev.cache_creation_input_tokens != null;
+  const preferNextInput = nextHasCache && !prevHasCache && next.prompt_tokens != null;
   for (const [k, v] of Object.entries(next)) {
     // typeof NaN === "number" — guard with Number.isFinite so one malformed
     // chunk can't poison the whole accumulation (Math.max(x, NaN) is NaN).
     if (typeof v === "number" && Number.isFinite(v)) {
-      merged[k] = Math.max(typeof merged[k] === "number" ? merged[k] : 0, v);
+      if (k === "prompt_tokens" && preferNextInput) {
+        merged[k] = v;
+      } else {
+        merged[k] = Math.max(typeof merged[k] === "number" ? merged[k] : 0, v);
+      }
     } else if (v && typeof v === "object") {
       merged[k] = v; // nested details objects: take latest
     }

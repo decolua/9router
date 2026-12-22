@@ -58,6 +58,14 @@ export default {
     { id: "gpt-6-luna", name: "GPT-6 Luna" },
     { id: "gpt-6-sol", name: "GPT-6 Sol" },
     { id: "gpt-6.1-sol", name: "GPT-6.1 Sol" },
+    { id: "gpt-6.3-astra", name: "GPT-6.3 Astra" },
+    { id: "gpt-6.2-astra", name: "GPT-6.2 Astra" },
+    { id: "gpt-6.2-sol", name: "GPT-6.2 Sol" },
+    { id: "gpt-6.1-terra", name: "GPT-6.1 Terra" },
+    { id: "mai-code-2", name: "MAI Code 2" },
+    { id: "mai-code-2-flash", name: "MAI Code 2 Flash" },
+    { id: "kimi-k3.1-pro", name: "Kimi K3.1 Pro" },
+    { id: "grok-4.7", name: "Grok 4.7" },
     // Note: routing to Copilot's Anthropic-native /v1/messages shim (see
     // executors/github.js) is decided by model-NAME pattern at request time, not by
     // a static targetFormat field here — Copilot's live model catalog (see
@@ -67,7 +75,6 @@ export default {
     // for models that ARE listed here (chatCore.js would pre-translate to Claude
     // shape, then the executor would translate again). Keep these as plain entries.
     { id: "claude-fable-5", name: "Claude Fable 5" },
-    { id: "claude-fable-5.1", name: "Claude Fable 5.1" },
     { id: "claude-haiku-4.5", name: "Claude Haiku 4.5" },
     { id: "claude-haiku-5.5", name: "Claude Haiku 5.5" },
     { id: "claude-opus-4.8", name: "Claude Opus 4.8" },

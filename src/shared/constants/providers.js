@@ -36,6 +36,7 @@ function buildProviderEntry(r) {
     ...(r.authType ? { authType: r.authType } : {}),
     ...(r.authHint ? { authHint: r.authHint } : {}),
     ...(r.apiKeyOptionalWith ? { apiKeyOptionalWith: r.apiKeyOptionalWith } : {}),
+    ...(r.usageCredential ? { usageCredential: r.usageCredential } : {}),
     ...(r.credentialForm ? { credentialForm: r.credentialForm } : {}),
   };
 }
@@ -158,7 +159,7 @@ export function getProvidersByKind(kind) {
     .sort((a, b) => (a.priority ?? a.mediaPriority ?? 999) - (b.priority ?? b.mediaPriority ?? 999));
 }
 
-// Derive từ registry features flags
+// Derived from registry feature flags
 export const USAGE_SUPPORTED_PROVIDERS = REGISTRY
   .filter(r => r.features?.usage)
   .map(r => r.id);

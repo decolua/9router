@@ -35,6 +35,7 @@ export const TTS_PROVIDER_CONFIG = {
     voiceSource: "api-language", // grouped by language from backend
     modelKey: "elevenlabs-tts-models",
     apiEndpoint: "/api/media-providers/tts/elevenlabs/voices",
+    modelsEndpoint: "/api/media-providers/tts/elevenlabs/models", // live model list
   },
   "edge-tts": {
     hasLanguageDropdown: false,
@@ -66,6 +67,18 @@ export const TTS_PROVIDER_CONFIG = {
     defaultVoiceId: "default",
     defaultFormat: "wav",
     formatOptions: [
+      { value: "wav", label: "WAV (Binary)" },
+      { value: "pcm", label: "PCM (Raw)" },
+    ],
+  },
+  "xai": {
+    hasModelSelector: true,
+    hasBrowseButton: false,
+    hasVoiceIdInput: true,
+    voiceSource: "config",
+    defaultVoiceId: "eve",
+    formatOptions: [
+      { value: "mp3", label: "MP3 (Binary)" },
       { value: "wav", label: "WAV (Binary)" },
       { value: "pcm", label: "PCM (Raw)" },
     ],
