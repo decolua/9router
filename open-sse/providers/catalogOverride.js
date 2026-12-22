@@ -14,8 +14,9 @@ export const CATALOG_FILE = path.join(DATA_DIR, "model-catalog.json");
 export const CATALOG_RAW_FILE = path.join(DATA_DIR, "model-catalog-raw.json");
 
 // Older versions are rebuilt even when the upstream ETag is unchanged; v3 also
-// carries the per-provider list prices read by pricingRepo.
-export const CATALOG_VERSION = 3;
+// carries the per-provider list prices read by pricingRepo. v4 includes the
+// models.dev decision-type rows fetched with ?type=all.
+export const CATALOG_VERSION = 4;
 
 const EMPTY = { models: {}, providers: {}, prices: {} };
 const STAT_TTL_MS = 5000;
@@ -24,7 +25,7 @@ let cachedMtime = -1;
 let lastCheckedAt = 0;
 
 // "zai-org/GLM-4.6V:free" -> "glm-4.6v"
-function baseId(model) {
+export function catalogModelId(model) {
   if (!model) return "";
   const withoutVendor = model.includes("/") ? model.split("/").pop() : model;
   return withoutVendor.toLowerCase().split(":")[0];
@@ -64,7 +65,7 @@ function load() {
 // request to the router mode inherited a stranger's vision.
 export function getCatalogModalities(provider, model) {
   if (!provider) return null;
-  return load().models[`${provider}:${baseId(model)}`] || null;
+  return load().models[`${provider}:${catalogModelId(model)}`] || null;
 }
 
 // Context and output limits are a property of the gateway too: each one
@@ -72,14 +73,16 @@ export function getCatalogModalities(provider, model) {
 export function getCatalogLimits(provider, model) {
   const byProvider = provider && load().providers[provider];
   if (!byProvider) return null;
-  return byProvider[model] || byProvider[baseId(model)] || null;
+  return byProvider[model] || byProvider[catalogModelId(model)] || null;
 }
 
 // List price published upstream for this provider + model, in the same shape as
 // MODEL_PRICING. Server only (pricingRepo); null when the catalog has none.
+// Provider policy (codex -> openai, CodeBuddy -> TokenHub, canonical families)
+// lives in ./pricingSources.js so this stays a pure reader.
 export function getCatalogPricing(provider, model) {
   if (!provider || !model) return null;
-  return load().prices[`${provider}:${baseId(model)}`] || null;
+  return load().prices[`${provider}:${catalogModelId(model)}`] || null;
 }
 
 // Force a re-read on the next lookup (called right after a sync writes the file).

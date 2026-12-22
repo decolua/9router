@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { calculateCostFromTokens, getPricingForModel } from "../../open-sse/providers/pricing.js";
 
 // Both modules read their file path from DATA_DIR at import time, so the temp
 // data dir has to be in place before the first import.
@@ -18,6 +19,15 @@ const upstream = {
   moonshotai: { models: { "kimi-k3": { modalities: { input: ["text"] } } } },
   kilo: { models: { "kilo-auto/efficient": { modalities: { input: ["text", "image"] } } } },
   kenari: { models: { "glm-5-3-flash": { limit: { context: 1000000, output: 131072 } } } },
+  openai: { models: { "gpt-6.2-sol": {
+    cost: { input: 2, output: 10 },
+    modalities: { input: ["text", "pdf"] },
+    limit: { context: 1050000, output: 128000 },
+  } } },
+  openrouter: { models: { "typesafe/jev-1.13": {
+    type: "decision",
+    cost: { input: 0.042, output: 0 },
+  } } },
 };
 // The registry snapshot the sync feeds build(): local ids, with the capabilities
 // the tables resolve on their own.
@@ -28,16 +38,17 @@ const entries = [
   { provider: "kimi", model: "kimi-k3", current: { contextWindow: 128000, maxOutput: 32000 } },
 ];
 
-let build, getCatalogModalities, getCatalogLimits, invalidateCatalog, syncModelCatalog, startModelCatalogSync, capabilities;
+let build, getCatalogModalities, getCatalogLimits, getCatalogPricing, invalidateCatalog, syncModelCatalog, startModelCatalogSync, capabilities, resolveCatalogPricing;
 
 beforeAll(async () => {
   ({ build, syncModelCatalog, startModelCatalogSync } = await import("../../src/lib/modelCatalog/sync.js"));
   // the builder is exercised directly; a missing export must fail loudly here
   // rather than skip every case below
   expect(typeof build).toBe("function");
-  const { models, providers } = build(upstream, entries);
-  fs.writeFileSync(catalogFile, JSON.stringify({ v: 2, models, providers }));
-  ({ getCatalogModalities, getCatalogLimits, invalidateCatalog } = await import("../../open-sse/providers/catalogOverride.js"));
+  const { models, providers, prices } = build(upstream, entries);
+  fs.writeFileSync(catalogFile, JSON.stringify({ v: 4, models, providers, prices }));
+  ({ getCatalogModalities, getCatalogLimits, getCatalogPricing, invalidateCatalog } = await import("../../open-sse/providers/catalogOverride.js"));
+  ({ resolveCatalogPricing } = await import("../../open-sse/providers/pricingSources.js"));
   capabilities = await import("../../open-sse/providers/capabilities.js");
 });
 
@@ -46,6 +57,24 @@ afterAll(() => {
 });
 
 describe("model catalog", () => {
+  it("uses OpenAI list prices for Codex without borrowing OpenAI capabilities", () => {
+    expect(resolveCatalogPricing("codex", "gpt-6.2-sol")).toMatchObject({ input: 2, output: 10 });
+    expect(resolveCatalogPricing("codex", "gpt-6.2-sol[1m]")).toMatchObject({ input: 2, output: 10 });
+    expect(resolveCatalogPricing("unrelated", "unknown-model")).toBeNull();
+    // Provider pricing policy is separate from the raw catalog reader.
+    expect(getCatalogPricing("codex", "gpt-6.2-sol")).toBeNull();
+    expect(getCatalogPricing("unrelated", "gpt-6.2-sol")).toBeNull();
+    expect(getCatalogModalities("codex", "gpt-6.2-sol")).toBeNull();
+    expect(getCatalogLimits("codex", "gpt-6.2-sol")).toBeNull();
+  });
+
+  it.each(["gpt-6.2-sol", "gpt-6.2-astra"])("uses the static rate and long-context tier for %s[1m]", (model) => {
+    const extended = getPricingForModel("codex", `${model}[1m]`);
+    const standard = getPricingForModel("codex", model);
+    expect(extended).toEqual(standard);
+    expect(calculateCostFromTokens({ prompt_tokens: 300000 }, extended))
+      .toBeCloseTo(standard.long_context.input * 0.3);
+  });
   it("uses only MiniMax's limits for dynamic MiniMax IDs", () => {
     const { providers } = build({
       minimax: { models: { "MiniMax-New": { limit: { context: 1000000, output: 524288 } } } },
@@ -177,8 +206,10 @@ describe("catalog schema", () => {
     startModelCatalogSync();   // picks the file's etag + schema version back up
 
     const sent = [];
+    const urls = [];
     const realFetch = globalThis.fetch;
-    globalThis.fetch = async (_url, options) => {
+    globalThis.fetch = async (url, options) => {
+      urls.push(String(url));
       sent.push(options?.headers || {});
       return { ok: true, status: 200, headers: new Map([["etag", 'W/"new"']]), json: async () => upstream };
     };
@@ -188,9 +219,12 @@ describe("catalog schema", () => {
       globalThis.fetch = realFetch;
     }
     expect(sent[0]["if-none-match"]).toBeUndefined();
+    expect(urls[0]).toBe("https://models.dev/api.json?type=all");
     const written = JSON.parse(fs.readFileSync(catalogFile, "utf8"));
-    expect(written.v).toBe(3);
+    expect(written.v).toBe(4);
     expect(written.models["glm:glm-4.6v"]).toEqual({ vision: true });
+    expect(getCatalogPricing("openrouter", "typesafe/jev-1.13"))
+      .toMatchObject({ input: 0.042, output: 0 });
   });
 
   it("asks upstream for a 304 once the file is current", async () => {

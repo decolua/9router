@@ -62,6 +62,9 @@ export async function createProviderNode(data) {
     prefix: data.prefix,
     apiType: data.apiType,
     baseUrl: data.baseUrl,
+    ...(typeof data.pricingProvider === "string" && data.pricingProvider.trim()
+      ? { pricingProvider: data.pricingProvider.trim() }
+      : {}),
     createdAt: now,
     updatedAt: now,
   };

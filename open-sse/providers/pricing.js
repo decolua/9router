@@ -25,6 +25,20 @@ export function isFreeModel(model) {
   return FREE_MODEL_NAMESPACES.some((ns) => lower.startsWith(ns));
 }
 
+export function getPricingModelId(provider, model) {
+  if (typeof model !== "string") return model;
+  // Usage rows keep the annotated id: "gpt-6.3-astra[1m]", "gpt-6.1-sol(xhigh)".
+  // Virtual context tags and thinking/effort suffixes are not separate priced models.
+  let id = model.trim();
+  let prev;
+  do {
+    prev = id;
+    id = id.replace(/\([^()]*\)\s*$/, "").trim();
+    id = id.replace(/\[[^\]]*\]\s*$/, "").trim();
+  } while (id && id !== prev);
+  return id || model;
+}
+
 /**
  * Canonical model pricing — provider-agnostic.
  * Cover all known models; deduplicated across providers.
@@ -606,11 +620,50 @@ export function matchPattern(pattern, model) {
   return regex.test(model);
 }
 
+// Case-insensitive exact lookup: registry/custom ids mix casing while the table is lowercase.
+const MODEL_PRICING_CI = new Map(Object.entries(MODEL_PRICING).map(([id, rate]) => [id.toLowerCase(), rate]));
+
+function resolveModelPricing(provider, model, { allowPatterns = true } = {}) {
+  if (!model) return null;
+
+  const pricingModel = getPricingModelId(provider, model);
+  const baseModel = model.includes("/") ? model.split("/").pop() : model;
+  const basePricingModel = pricingModel.includes("/") ? pricingModel.split("/").pop() : pricingModel;
+
+  // 1. Provider-specific override (exact first, then the unannotated id).
+  if (provider) {
+    const byProvider = PROVIDER_PRICING[provider];
+    if (byProvider?.[model]) return byProvider[model];
+    if (pricingModel !== model && byProvider?.[pricingModel]) return byProvider[pricingModel];
+  }
+
+  // 2. Free namespaces bill $0 regardless of the model name behind them.
+  if (isFreeModel(model)) return ZERO_PRICING;
+
+  // 3. Canonical model pricing (strip vendor prefix and decorated suffixes).
+  for (const candidate of [basePricingModel, pricingModel, baseModel, model]) {
+    const hit = MODEL_PRICING[candidate] || MODEL_PRICING_CI.get(String(candidate).toLowerCase());
+    if (hit) return hit;
+  }
+
+  if (!allowPatterns) return null;
+
+  // 4. Pattern match — use the unannotated base id so a variant hits the exact
+  // entry above instead of a broader glob.
+  for (const { pattern, pricing } of PATTERN_PRICING) {
+    if (matchPattern(pattern, basePricingModel) || matchPattern(pattern, pricingModel) || matchPattern(pattern, model)) {
+      return pricing;
+    }
+  }
+
+  return null;
+}
+
 /**
  * Resolve pricing for a model using the 4-step fallback chain:
  *   1. PROVIDER_PRICING[provider][model]
  *   2. free namespace (upstream bills $0)
- *   3. MODEL_PRICING[model]
+ *   3. MODEL_PRICING[model] (exact, normalized, case-insensitive)
  *   4. PATTERN_PRICING (glob match)
  *
  * @param {string} provider
@@ -618,29 +671,13 @@ export function matchPattern(pattern, model) {
  * @returns {object|null}
  */
 export function getPricingForModel(provider, model) {
-  if (!model) return null;
+  return resolveModelPricing(provider, model, { allowPatterns: true });
+}
 
-  // 1. Provider-specific override
-  if (provider && PROVIDER_PRICING[provider]?.[model]) {
-    return PROVIDER_PRICING[provider][model];
-  }
-
-  // 2. Free namespaces bill $0 regardless of the model name behind them.
-  if (isFreeModel(model)) return ZERO_PRICING;
-
-  // 3. Canonical model pricing (strip vendor prefix if needed: "deepseek/deepseek-chat" → "deepseek-chat")
-  const baseModel = model.includes("/") ? model.split("/").pop() : model;
-  if (MODEL_PRICING[baseModel]) return MODEL_PRICING[baseModel];
-  if (MODEL_PRICING[model]) return MODEL_PRICING[model];
-
-  // 4. Pattern match
-  for (const { pattern, pricing } of PATTERN_PRICING) {
-    if (matchPattern(pattern, baseModel) || matchPattern(pattern, model)) {
-      return pricing;
-    }
-  }
-
-  return null;
+// Exact/normalized lookup without the broad glob table. pricingRepo uses this
+// across all candidate ids before falling back to patterns.
+export function getExactPricingForModel(provider, model) {
+  return resolveModelPricing(provider, model, { allowPatterns: false });
 }
 
 /**
@@ -695,9 +732,22 @@ export function calculateCostFromTokens(tokens, pricing) {
   const outputTokens = tokens.completion_tokens || tokens.output_tokens || 0;
   cost += outputTokens * (rates.output / 1000000);
 
+  // completion_tokens is reasoning-inclusive (same contract as the cache-inclusive
+  // prompt_tokens above): OpenAI counts reasoning_tokens inside completion_tokens,
+  // and Gemini thoughts are folded in on ingest. Bill only the rate difference when
+  // a model prices reasoning apart from output.
   const reasoningTokens = tokens.reasoning_tokens || 0;
   if (reasoningTokens > 0) {
-    cost += reasoningTokens * ((rates.reasoning || rates.output) / 1000000);
+    const reasoningRate = rates.reasoning ?? rates.output;
+    if (reasoningTokens <= outputTokens) {
+      if (rates.reasoning !== undefined) {
+        cost += reasoningTokens * ((reasoningRate - rates.output) / 1000000);
+      }
+    } else {
+      // Legacy/unfolded rows (e.g. old Gemini usage): reasoning was reported
+      // outside completion_tokens, so bill it in addition to output.
+      cost += reasoningTokens * (reasoningRate / 1000000);
+    }
   }
 
   if (cacheCreationTokens > 0) {
