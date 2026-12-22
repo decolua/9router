@@ -300,6 +300,38 @@ function buildPromptText(messages) {
   return lines.join("\n\n") || "(empty)";
 }
 
+// Image parts of OpenAI-, Anthropic- and AI SDK-style message content, as ACP
+// image blocks ({ type: "image", data: <base64>, mimeType }). ACP takes inline
+// base64 only, so remote http(s) image URLs are skipped.
+export function extractImages(messages) {
+  const images = [];
+  const pushDataUrl = (url) => {
+    if (typeof url !== "string") return;
+    const m = url.match(/^data:([^;,]+);base64,([\s\S]+)$/);
+    if (m) images.push({ type: "image", data: m[2].replace(/\s+/g, ""), mimeType: m[1] });
+  };
+  for (const m of messages || []) {
+    if (!m || !Array.isArray(m.content)) continue;
+    for (const p of m.content) {
+      if (!p || typeof p !== "object") continue;
+      if (p.type === "image_url" || p.type === "input_image") {
+        pushDataUrl(typeof p.image_url === "string" ? p.image_url : p.image_url?.url);
+      } else if (p.type === "image") {
+        if (p.source?.type === "base64" && p.source?.data) {
+          images.push({ type: "image", data: p.source.data, mimeType: p.source.media_type || "image/png" });
+        } else if (typeof p.image === "string") {
+          pushDataUrl(p.image);
+        } else if (typeof p.data === "string") {
+          images.push({ type: "image", data: p.data, mimeType: p.mimeType || p.media_type || "image/png" });
+        }
+      } else if (p.type === "file" && typeof p.data === "string" && String(p.mediaType || "").startsWith("image/")) {
+        images.push({ type: "image", data: p.data, mimeType: p.mediaType });
+      }
+    }
+  }
+  return images;
+}
+
 // ─── DevinCliExecutor ─────────────────────────────────────────────────────────
 
 export class DevinCliExecutor extends BaseExecutor {
@@ -327,12 +359,13 @@ export class DevinCliExecutor extends BaseExecutor {
         ? b.input
         : [];
     const promptText = buildPromptText(messages);
+    const images = extractImages(messages);
     const workspaceCwd = resolveWorkspaceCwd(b);
     const devinBin = resolveDevinBin();
 
     log?.info?.(
       "DEVIN",
-      `devin acp → model=${model}, bin=${devinBin}, cwd=${workspaceCwd}`
+      `devin acp → model=${model}, bin=${devinBin}, cwd=${workspaceCwd}` + (images.length ? `, images=${images.length}` : "")
     );
 
     // Optional MCP servers via DEVIN_MCP_SERVERS (JSON object, devin config format):
@@ -416,6 +449,9 @@ export class DevinCliExecutor extends BaseExecutor {
         const agentType = process.env.CLI_DEVIN_AGENT_TYPE?.trim();
         const acpArgs = ["acp"];
         if (agentType) acpArgs.push("--agent-type", agentType);
+        // devin 3000.17+ ignores session/new `model` and keeps the account
+        // default; the CLI flag is the per-session override that works.
+        if (model) acpArgs.push("--model", model);
 
         // Spawn in the client workspace cwd (from <cwd> env context) so built-in
         // file tools create/delete relative paths in the user's project.
@@ -642,7 +678,7 @@ export class DevinCliExecutor extends BaseExecutor {
               promptSent = true;
               sendRpc("session/prompt", {
                 sessionId,
-                prompt: [{ type: "text", text: promptText }],
+                prompt: [{ type: "text", text: promptText }, ...images],
               });
               continue;
             }
@@ -787,8 +823,10 @@ export class DevinCliExecutor extends BaseExecutor {
         });
 
         // ── Send initialize ───────────────────────────────────────────────
+        // ACP's protocolVersion is an integer; devin 3000.17+ rejects "0.3"
+        // with -32602 Invalid params.
         sendRpc("initialize", {
-          protocolVersion: "0.3",
+          protocolVersion: 1,
           clientInfo: { name: "9router", version: "1.0" },
           capabilities: {},
         });
@@ -809,6 +847,7 @@ export class DevinCliExecutor extends BaseExecutor {
       transformedBody: {
         model,
         cwd: workspaceCwd,
+        images: images.length,
         clientTools: clientTools.map((t) => t?.function?.name || t?.name).filter(Boolean),
         clientToolResults: Object.keys(clientToolResults),
         mcpServers: Object.keys(mcpServers),
