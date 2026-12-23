@@ -1,6 +1,7 @@
 // Antigravity image adapter - delegates to the executor for correct request
 // envelope (project, model, requestType, sessionId) and auth headers.
 import { nowSec, sizeToAspectRatio } from "./_base.js";
+import { geminiImageReferences } from "./geminiReferences.js";
 import { getExecutor } from "../../executors/index.js";
 import { isImageModel } from "../../executors/antigravity.js";
 import { isNanoBananaModel } from "../../providers/capabilities.js";
@@ -11,37 +12,6 @@ const DEFAULT_IMAGE_MODEL = "gemini-3.1-flash-image";
 // Antigravity accepts up to 10 reference images per request
 const MAX_REFERENCE_IMAGES = 10;
 
-// Convert image input (data URI or raw base64) to Gemini inlineData part
-function resolveImageInput(input) {
-  if (input && typeof input === "object") {
-    input = input.image_url?.url || input.url || input.data || input.b64_json;
-  }
-  if (!input || typeof input !== "string") return null;
-  // data:image/png;base64,... format
-  const dataUriMatch = input.match(/^data:(image\/[^;]+);base64,(.+)$/);
-  if (dataUriMatch) {
-    return { inlineData: { mimeType: dataUriMatch[1], data: dataUriMatch[2] } };
-  }
-  // Raw base64 string (assume PNG)
-  if (/^[A-Za-z0-9+/]/.test(input) && input.length > 100 && !input.startsWith("http")) {
-    return { inlineData: { mimeType: "image/png", data: input } };
-  }
-  return null;
-}
-
-// Collect reference images from the accepted request field shapes
-function collectImageInputs(body) {
-  const candidates = [
-    body.reference_images,
-    body.images,
-    body.reference_image,
-    body.image,
-  ];
-  return candidates
-    .flatMap(v => (Array.isArray(v) ? v : v ? [v] : []))
-    .slice(0, MAX_REFERENCE_IMAGES);
-}
-
 // Never swap in another model: the caller and the usage history would both name a model
 // that did not run. A 400 is request-scoped, so the account is not cooled down for it.
 function resolveImageModel(model) {
@@ -51,6 +21,7 @@ function resolveImageModel(model) {
   err.status = HTTP_STATUS.BAD_REQUEST;
   throw err;
 }
+
 
 export default {
   // Delegate to executor instead of building URL/headers/body manually
@@ -87,11 +58,7 @@ export default {
       : body.prompt;
 
     // Build parts: reference images first, then the text prompt
-    const parts = [];
-    for (const imageInput of collectImageInputs(body)) {
-      const inlineData = resolveImageInput(imageInput);
-      if (inlineData) parts.push(inlineData);
-    }
+    const parts = geminiImageReferences(body, MAX_REFERENCE_IMAGES);
     parts.push({ text: prompt });
 
     const chatBody = {
