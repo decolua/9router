@@ -19,6 +19,7 @@ export default {
     },
   },
   category: "free",
+  features: { usage: true, usageApikey: true },
   authType: "none",
   noAuth: true,
   authModes: ["none"],
