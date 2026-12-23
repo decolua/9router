@@ -526,6 +526,27 @@ export function openaiToOpenAIResponsesRequest(model, body, stream, credentials)
     }).filter(Boolean);
   }
 
+  // Responses uses flat named choices and text.format instead of Chat wrappers.
+  const choice = body.tool_choice;
+  if (choice?.type === OPENAI_BLOCK.FUNCTION && typeof choice.function?.name === "string") {
+    result.tool_choice = {
+      type: OPENAI_BLOCK.FUNCTION,
+      name: choice.function.name.trim().slice(0, MAX_TOOL_NAME_LEN)
+    };
+  } else if (choice != null) {
+    result.tool_choice = choice;
+  }
+  if (typeof body.parallel_tool_calls === "boolean") {
+    result.parallel_tool_calls = body.parallel_tool_calls;
+  }
+
+  const format = body.response_format;
+  if (format?.type === "json_schema" && format.json_schema?.schema) {
+    result.text = { format: { ...format.json_schema, type: "json_schema" } };
+  } else if (format?.type === "json_object" || format?.type === "text") {
+    result.text = { format: { type: format.type } };
+  }
+
   // Pass through other relevant fields
   if (body.temperature !== undefined) result.temperature = body.temperature;
   if (body.max_output_tokens !== undefined) {
