@@ -540,6 +540,7 @@ export class AntigravityExecutor extends BaseExecutor {
 
     // ─── Standard (non-image) request ───
     // Fix contents for Claude models via Antigravity
+    const isClaude = /claude/i.test(body.model || model);
     const rawContents = (body.request?.contents || []).map(c => {
       let role = c.role;
       // functionResponse must be role "user" for Claude models
@@ -547,13 +548,22 @@ export class AntigravityExecutor extends BaseExecutor {
         role = "user";
       }
       // Keep signed parts in their original position; unsigned thought text is not replayable.
-      const parts = c.parts?.filter(p => !p.thought || p.functionCall || p.thoughtSignature || p.thought_signature);
+      // Vertex Anthropic rejects empty/textless non-tool/non-media parts (e.g. stream terminators
+      // or legacy empty thinkingCache entries) with 400 `text.text: Field required`.
+      const parts = c.parts?.filter(p => {
+        if (!p || typeof p !== "object") return false;
+        if (p.thought && !p.functionCall && !p.thoughtSignature && !p.thought_signature) return false;
+        if (isClaude && !p.functionCall && !p.functionResponse && !p.inlineData && !p.inline_data && !p.fileData && !p.file_data) {
+          return typeof p.text === "string" && p.text.trim().length > 0;
+        }
+        return true;
+      });
       return { ...c, role, parts: parts || [] };
     });
     const contents = normalizeGeminiContents(rawContents, model);
     // Claude on Vertex enforces Anthropic's tool protocol: a tool_result must follow its
     // tool_use immediately, so tool-result turns lead with the responses.
-    const finalContents = /claude/i.test(body.model || model)
+    const finalContents = isClaude
       ? normalizeClaudeToolResultTurns(contents)
       : contents;
 

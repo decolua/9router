@@ -121,4 +121,131 @@ describe("antigravity thought signatures are scoped to the full turn", () => {
     const request = JSON.parse(proxyAwareFetch.mock.lastCall[1].body);
     expect(functionCallSignatures(request)).toEqual(["signed-cold"]);
   });
+
+  it("merges split thought chunks with trailing thoughtSignature and replays full thinking text on Claude", async () => {
+    const captureAndTransform = async (tag, streamParts, visibleText = "Done") => {
+      const turn1 = { messages: [{ role: "user", content: `prompt ${tag}` }] };
+      const scope1 = reasoningScope({
+        provider: "antigravity", model: claude, connectionId: "a", credentials,
+        headers: { "x-session-id": "client-session" }, body: turn1, sourceFormat: "openai", targetFormat: "antigravity",
+      });
+      const body1 = {
+        model: claude,
+        request: { contents: [{ role: "user", parts: [{ text: `prompt ${tag}` }] }], generationConfig: {} },
+      };
+      prepareSignedTurns(body1, scope1);
+
+      const sse = streamParts.map((parts, idx) =>
+        `data: ${JSON.stringify({ response: { candidates: [{ content: { role: "model", parts }, ...(idx === streamParts.length - 1 ? { finishReason: "STOP" } : {}) }] } })}\n\n`
+      ).join("");
+      expect(await captureSignedTurns(new Response(sse, { headers: { "content-type": "text/event-stream" } }), scope1).text()).toBe(sse);
+
+      const turn2 = {
+        messages: [
+          { role: "user", content: `prompt ${tag}` },
+          { role: "assistant", content: visibleText },
+          { role: "user", content: "follow-up" },
+        ],
+      };
+      const scope2 = reasoningScope({
+        provider: "antigravity", model: claude, connectionId: "a", credentials,
+        headers: { "x-session-id": "client-session" }, body: turn2, sourceFormat: "openai", targetFormat: "antigravity",
+      });
+      const body2 = {
+        model: claude,
+        request: {
+          contents: [
+            { role: "user", parts: [{ text: `prompt ${tag}` }] },
+            { role: "model", parts: [{ text: visibleText }] },
+            { role: "user", parts: [{ text: "follow-up" }] },
+          ],
+          generationConfig: {},
+        },
+      };
+      prepareSignedTurns(body2, scope2);
+      return new AntigravityExecutor().transformRequest(claude, body2, true, credentials);
+    };
+
+    const noTextSig = await captureAndTransform("split-no-text", [
+      [{ text: "" }],
+      [{ thought: true, text: "Step 1. " }],
+      [{ thought: true, text: "Step 2." }],
+      [{ thought: true, thoughtSignature: "SIG_NO_TEXT" }],
+      [{ text: "Answer" }],
+      [{ text: "" }],
+    ], "Answer");
+    expect(noTextSig.request.contents[1].parts).toEqual([
+      { thought: true, text: "Step 1. Step 2.", thoughtSignature: "SIG_NO_TEXT" },
+      { text: "Answer" },
+    ]);
+
+    const emptyTextSig = await captureAndTransform("split-empty-text", [
+      [{ thought: true, text: "Thought A" }],
+      [{ thought: true, text: "", thoughtSignature: "SIG_EMPTY" }],
+      [{ text: "Mid " }],
+      [{ thought: true, text: "Thought B" }],
+      [{ thought: true, thought_signature: "SIG_B" }],
+      [{ text: "End" }],
+    ], "Mid End");
+    expect(emptyTextSig.request.contents[1].parts).toEqual([
+      { thought: true, text: "Thought A", thoughtSignature: "SIG_EMPTY" },
+      { text: "Mid " },
+      { thought: true, text: "Thought B", thought_signature: "SIG_B" },
+      { text: "End" },
+    ]);
+  });
+
+  it("drops empty and textless non-tool/non-media parts for Claude while preserving them for Gemini", () => {
+    const mixedParts = [
+      { text: "" },
+      { thought: true, thoughtSignature: "SIG_NO_TEXT" },
+      { thought: true, text: "", thoughtSignature: "SIG_EMPTY" },
+      { thought: true, text: "  \n ", thoughtSignature: "SIG_WS" },
+      { thoughtSignature: "BARE_SIG" },
+      { text: "", thoughtSignature: "EMPTY_SIG" },
+      { thought: true, text: "unsigned" },
+      { thought: true, text: "valid thinking", thoughtSignature: "VALID_SIG" },
+      { text: "visible" },
+      { functionCall: { id: "toolu_1", name: "ls", args: {} }, thoughtSignature: "CALL_SIG" },
+      { inlineData: { mimeType: "image/png", data: "AAAA" } },
+    ];
+    const makeReq = (model) => new AntigravityExecutor().transformRequest(model, {
+      model,
+      request: {
+        contents: [
+          { role: "user", parts: [{ text: "hi" }] },
+          { role: "model", parts: structuredClone(mixedParts) },
+          { role: "user", parts: [{ functionResponse: { id: "toolu_1", name: "ls", response: { result: "ok" } } }] },
+        ],
+        generationConfig: {},
+      },
+    }, true, credentials);
+
+    expect(makeReq("claude-sonnet-5-5-medium").request.contents[1].parts).toEqual([
+      { thought: true, text: "valid thinking", thoughtSignature: "VALID_SIG" },
+      { text: "visible" },
+      { functionCall: { id: "toolu_1", name: "ls", args: {} }, thoughtSignature: "CALL_SIG" },
+      { inlineData: { mimeType: "image/png", data: "AAAA" } },
+    ]);
+
+    const geminiParts = makeReq("gemini-4-hydrogen-xhigh").request.contents[1].parts;
+    expect(geminiParts.some((p) => p.thoughtSignature === "SIG_NO_TEXT")).toBe(true);
+    expect(geminiParts.some((p) => p.thoughtSignature === "BARE_SIG")).toBe(true);
+    expect(geminiParts.some((p) => p.text === "unsigned")).toBe(false);
+
+    const onlyEmptyModelTurn = new AntigravityExecutor().transformRequest("claude-sonnet-5-5-medium", {
+      model: "claude-sonnet-5-5-medium",
+      request: {
+        contents: [
+          { role: "user", parts: [{ text: "turn 1" }] },
+          { role: "model", parts: [{ thought: true, thoughtSignature: "ONLY_POISON" }] },
+          { role: "user", parts: [{ text: "turn 2" }] },
+        ],
+        generationConfig: {},
+      },
+    }, true, credentials);
+    expect(onlyEmptyModelTurn.request.contents).toEqual([
+      { role: "user", parts: [{ text: "turn 1" }, { text: "turn 2" }] },
+    ]);
+  });
 });
