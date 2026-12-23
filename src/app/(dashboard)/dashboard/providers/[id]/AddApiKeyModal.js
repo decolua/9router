@@ -1,10 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import PropTypes from "prop-types";
 import { Button, Badge, Input, Modal, Select } from "@/shared/components";
 import { AI_PROVIDERS } from "@/shared/constants/providers";
-import { planBulkAdd } from "@/shared/utils/bulkAdd";
+import { nextConnectionName, planBulkAdd } from "@/shared/utils/bulkAdd";
+import AzureDeploymentPoolFields from "@/shared/components/AzureDeploymentPoolFields";
+import { parseAzureDeploymentNames } from "open-sse/providers/azureDeployment.js";
 
 const BULK_PLACEHOLDER = `name1|sk-key1\nname2|sk-key2\nsk-key-only-auto-named`;
 
@@ -42,8 +44,11 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
     azureEndpoint: "",
     apiVersion: "2024-10-01-preview",
     deployment: "",
+    deploymentMode: "fixed",
+    deploymentNames: "",
     organization: "",
   });
+  const azurePool = parseAzureDeploymentNames(azureData.deploymentNames);
   const [cloudflareData, setCloudflareData] = useState({ accountId: "" });
   const [bedrockData, setBedrockData] = useState({
     profile: "",
@@ -57,6 +62,18 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
   const [saving, setSaving] = useState(false);
   const [cliDetecting, setCliDetecting] = useState(false);
   const [cliDetectError, setCliDetectError] = useState(null);
+
+  // Prefill the connection name as "<provider> <n>" using the indexes already
+  // taken. existingNames arrives as a new array every render, so depend on a
+  // stable key to avoid resetting what the user is typing.
+  const existingNamesKey = (existingNames || []).join("\n");
+  useEffect(() => {
+    if (!isOpen) return;
+    const names = existingNamesKey ? existingNamesKey.split("\n") : [];
+    // Reset to the suggested name whenever the dialog opens.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setFormData((prev) => ({ ...prev, name: nextConnectionName(providerName || provider, names) }));
+  }, [isOpen, providerName, provider, existingNamesKey]);
 
   const handleCommandCodeAutoImport = async () => {
     setCliDetecting(true);
@@ -98,6 +115,8 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
         azureEndpoint: azureData.azureEndpoint,
         apiVersion: azureData.apiVersion,
         deployment: azureData.deployment,
+        deploymentMode: azureData.deploymentMode,
+        ...(azureData.deploymentMode === "pool" ? { enabledModels: azurePool } : {}),
         organization: azureData.organization,
       };
     }
@@ -274,7 +293,7 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
               onChange={(e) => setBulkText(e.target.value)}
             />
             {bulkResult && (
-              <div className={`text-sm font-medium ${bulkResult.failed > 0 ? "text-yellow-400" : "text-green-400"}`}>
+              <div className={`text-sm font-medium ${bulkResult.failed > 0 ? "text-amber-600 dark:text-amber-400" : "text-green-600 dark:text-green-400"}`}>
                 ✓ {bulkResult.success} added{bulkResult.failed > 0 ? `, ✗ ${bulkResult.failed} failed` : ""}
               </div>
             )}
@@ -303,7 +322,7 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
               placeholder="http://localhost:11434"
               className="flex-1"
             />
-            <div className="pt-6">
+            <div className="pt-7">
               <Button onClick={handleValidate} disabled={validating || saving} variant="secondary">
                 {validating ? "Checking..." : "Check"}
               </Button>
@@ -313,9 +332,9 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
         {provider === "commandcode" && (
           <div className="flex items-center justify-between p-3 rounded bg-accent/10 border border-accent/20">
             <div>
-              <div className="text-xs font-medium text-text">Command Code CLI detected?</div>
+              <div className="text-xs font-medium text-text-main">Command Code CLI detected?</div>
               <div className="text-xs text-text-muted">Import API key directly from ~/.commandcode/auth.json</div>
-              {cliDetectError && <div className="text-xs text-red-400 mt-1">{cliDetectError}</div>}
+              {cliDetectError && <div className="text-xs text-red-700 dark:text-red-400 mt-1">{cliDetectError}</div>}
             </div>
             <Button
               size="sm"
@@ -337,7 +356,7 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
               placeholder={credentialPlaceholder}
               className="flex-1"
             />
-            <div className="pt-6">
+            <div className="pt-7">
               <Button onClick={handleValidate} disabled={!apiKeySatisfied() || validating || saving} variant="secondary">
                 {validating ? "Checking..." : "Check"}
               </Button>
@@ -475,6 +494,7 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
                 onChange={(e) => setAzureData({ ...azureData, apiVersion: e.target.value })}
                 placeholder="2024-10-01-preview"
               />
+              <AzureDeploymentPoolFields data={azureData} onChange={setAzureData} />
               <Input
                 label="Organization"
                 value={azureData.organization}
@@ -514,7 +534,7 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
         </p>
 
         <div className="flex gap-2">
-          <Button onClick={handleSubmit} fullWidth disabled={saving || (!isOllamaLocal && (!formData.name || !apiKeySatisfied())) || (isCompatible && !formData.defaultModel.trim()) || (isAzure && (!azureData.azureEndpoint || !azureData.deployment || !azureData.organization)) || (isCloudflareAi && !cloudflareData.accountId)}>
+          <Button onClick={handleSubmit} fullWidth disabled={saving || (!isOllamaLocal && (!formData.name || !apiKeySatisfied())) || (isCompatible && !formData.defaultModel.trim()) || (isAzure && (!azureData.azureEndpoint || !azureData.deployment || !azureData.organization || (azureData.deploymentMode === "pool" && !azurePool.length))) || (isCloudflareAi && !cloudflareData.accountId)}>
             {saving ? "Saving..." : "Save"}
           </Button>
           <Button onClick={onClose} variant="ghost" fullWidth>

@@ -2,6 +2,7 @@
  * Google usage handlers (Gemini CLI + Antigravity)
  */
 
+import { AG_HELIUM_MODELS } from "../../config/models.js";
 import { CLIENT_METADATA } from "../../config/appConstants.js";
 import { ANTIGRAVITY_IDE_USER_AGENT, ANTIGRAVITY_IDE_VERSION, ANTIGRAVITY_OAUTH_CLIENT } from "../../providers/shared.js";
 import { U, parseResetTime, normalizeCloudCodeProjectId, fetchWithTimeout } from "./shared.js";
@@ -169,12 +170,21 @@ export async function getAntigravityUsage(accessToken, providerSpecificData, pro
     if (!isFreeTier && data.models) {
       // Filter only recommended/important models (must match PROVIDER_MODELS ag ids)
       const importantModels = [
+        ...AG_HELIUM_MODELS.map(({ id }) => id),
+        'gemini-4-hydrogen-xhigh',
+        'gemini-4-hydrogen-high',
+        'gemini-4-hydrogen-medium',
+        'gemini-4-hydrogen-low',
         'gemini-4-carbon-high',
         'gemini-4-carbon-medium',
         'gemini-4-carbon-low',
         'gemini-4-argon-high',
         'gemini-4-argon-medium',
         'gemini-4-argon-low',
+        'gemini-4-neon-xhigh',
+        'gemini-4-neon-high',
+        'gemini-4-neon-medium',
+        'gemini-4-neon-low',
         'gemini-3.8-flash-high',
         'gemini-3.8-flash-medium',
         'gemini-3.8-flash-low',
@@ -187,10 +197,12 @@ export async function getAntigravityUsage(accessToken, providerSpecificData, pro
         'gemini-3.1-pro-high',
         'gemini-pro-agent',
         'gemini-3.1-pro-low',
+        'claude-sonnet-5-5-max',
         'claude-sonnet-5-5-high',
         'claude-sonnet-5-5-medium',
         'claude-sonnet-5-5-low',
         'claude-sonnet-5-5',
+        'claude-opus-5-5-max',
         'claude-opus-5-5-high',
         'claude-opus-5-5-medium',
         'claude-opus-5-5-low',

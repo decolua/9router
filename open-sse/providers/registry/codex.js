@@ -2,8 +2,11 @@ import { withCodexReviewModels } from "../models/helpers.js";
 
 // Codex CLI version seen by OpenAI's backend — single source for the Version /
 // User-Agent identity headers. Bump when the installed codex CLI is upgraded.
-const CODEX_CLI_VERSION = "0.167.1";
+const CODEX_CLI_VERSION = "0.177.1";
 const GPT_6_LITE_THINKING_LEVELS = ["low", "medium", "high", "xhigh", "max"];
+// Codex manages long-running turns locally and disables the fixed effort on the wire.
+export const CODEX_PERSISTENT = { level: "persistent", wireEffort: "disabled" };
+const GPT_6_3_ASTRA_THINKING_LEVELS = [...GPT_6_LITE_THINKING_LEVELS, CODEX_PERSISTENT.level];
 
 export default {
   id: "codex",
@@ -37,6 +40,7 @@ export default {
     defaultMode: "auto",
   },
   transport: {
+    thinkingReplay: { scope: "session", recovery: "retry", protocol: "codex", captureInExecutor: true },
     baseUrl: "https://chatgpt.com/backend-api/codex/responses",
     format: "openai-responses",
     forceStream: true,
@@ -53,6 +57,14 @@ export default {
     },
   },
   models: [
+    // GPT 6.3 needs a Codex client identity >= 0.177.0 (older versions get model_not_found).
+    { id: "gpt-6.3-astra", name: "GPT 6.3 Astra", responsesLite: true, thinkingLevels: GPT_6_3_ASTRA_THINKING_LEVELS },
+    { id: "gpt-6.3-astra[1m]", name: "GPT 6.3 Astra (extended context)", upstreamModelId: "gpt-6.3-astra", responsesLite: true, thinkingLevels: GPT_6_3_ASTRA_THINKING_LEVELS },
+    // GPT 6.2 needs a Codex client identity >= 0.166.0 (the backend rejects older versions).
+    { id: "gpt-6.2-sol", name: "GPT 6.2 Sol", responsesLite: true, thinkingLevels: GPT_6_LITE_THINKING_LEVELS },
+    { id: "gpt-6.2-sol[1m]", name: "GPT 6.2 Sol (extended context)", upstreamModelId: "gpt-6.2-sol", responsesLite: true, thinkingLevels: GPT_6_LITE_THINKING_LEVELS },
+    { id: "gpt-6.2-astra", name: "GPT 6.2 Astra" },
+    { id: "gpt-6.2-astra[1m]", name: "GPT 6.2 Astra (extended context)", upstreamModelId: "gpt-6.2-astra" },
     { id: "gpt-6.1-sol", name: "GPT 6.1 Sol", responsesLite: true, thinkingLevels: GPT_6_LITE_THINKING_LEVELS },
     { id: "gpt-6.1-terra", name: "GPT 6.1 Terra", responsesLite: true, thinkingLevels: GPT_6_LITE_THINKING_LEVELS },
     { id: "gpt-6-astra", name: "GPT 6.0 Astra" },

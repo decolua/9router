@@ -2,12 +2,14 @@ import { convertResponsesStreamToJson } from "../../transformer/streamToJsonConv
 import { restoreToolNames } from "../../utils/opencodeFingerprint.js";
 import { createErrorResult } from "../../utils/error.js";
 import { HTTP_STATUS } from "../../config/runtimeConfig.js";
+import { ResponsesJsonIdleTimeoutError } from "../../utils/responsesJsonIdleTimeout.js";
 import { FORMATS } from "../../translator/formats.js";
 import { openAICompletionToClaudeMessage } from "../../translator/concerns/claudeMessage.js";
 import { PROVIDERS } from "../../config/providers.js";
 import { buildRequestDetail, extractRequestConfig, saveUsageStats, formatDoneLine } from "./requestDetail.js";
 import { applyWebSearchFallback } from "./webSearchIntercept.js";
 import { ROLE, RESPONSES_ITEM } from "../../translator/schema/index.js";
+import { responsesToolCalls } from "../../translator/index.js";
 import { extractReasoningText } from "../../translator/concerns/reasoning.js";
 
 // Responses-API providers (e.g. codex) may emit SSE without content-type + use Responses output shape
@@ -39,21 +41,7 @@ function pickAssistantMessageForChatCompletion(output) {
   return { msgItem: last, textContent: textFromResponsesMessageItem(last) };
 }
 
-/**
- * Convert an OpenAI Chat Completions JSON body into the Responses API shape.
- * Inlined here (not imported from nonStreamingHandler.js) to avoid a circular
- * import. Mirrors openAICompletionToResponses in nonStreamingHandler.js.
- */
-function extractCustomToolInput(argumentsValue) {
-  const argumentsText = typeof argumentsValue === "string" ? argumentsValue : JSON.stringify(argumentsValue || {});
-  try {
-    const parsed = JSON.parse(argumentsText);
-    if (parsed && typeof parsed === "object" && typeof parsed.input === "string") return parsed.input;
-  } catch { /* raw freeform input */ }
-  return argumentsText;
-}
-
-function chatCompletionToResponses(responseBody, customToolNames = null) {
+function chatCompletionToResponses(responseBody, customToolNames, toolNameMap) {
   const choice = responseBody?.choices?.[0];
   if (!choice) return responseBody;
 
@@ -77,19 +65,7 @@ function chatCompletionToResponses(responseBody, customToolNames = null) {
     });
   }
 
-  for (const tc of message.tool_calls || []) {
-    const fn = tc.function || {};
-    const custom = customToolNames?.has(fn.name);
-    output.push({
-      type: custom ? RESPONSES_ITEM.CUSTOM_TOOL_CALL : RESPONSES_ITEM.FUNCTION_CALL,
-      id: `${custom ? "ctc" : "fc"}_${tc.id || ""}`,
-      call_id: tc.id || "",
-      name: fn.name || "",
-      ...(custom
-        ? { input: extractCustomToolInput(fn.arguments) }
-        : { arguments: typeof fn.arguments === "string" ? fn.arguments : JSON.stringify(fn.arguments || {}) }),
-    });
-  }
+  output.push(...responsesToolCalls(message.tool_calls, customToolNames, toolNameMap));
 
   const usage = responseBody.usage || {};
   return {
@@ -191,13 +167,16 @@ export function parseSSEToOpenAIResponse(rawSSE, fallbackModel) {
 // return site below, same as nonStreamingHandler.js does on the plain JSON path.
 // Without this, a forced-streaming provider hides the search call in SSE and the
 // converted JSON reaches the client as an unanswered tool call.
-export async function handleForcedSSEToJson({ providerResponse, sourceFormat, targetFormat, provider, model, body, stream, translatedBody, finalBody, requestStartTime, connectionId, apiKey, clientRawRequest, onRequestSuccess, customToolNames, toolNameMap, webSearchFallbackPlan, trackDone, appendLog, reqTag, log }) {
+export async function handleForcedSSEToJson(options) {
+  const { providerResponse, provider } = options;
   const contentType = providerResponse.headers.get("content-type") || "";
   const isSSE = contentType.includes("text/event-stream") || (contentType === "" && isResponsesProvider(provider));
   if (!isSSE) return null; // not handled here
 
-  trackDone();
+  return readForcedSSE(options).finally(options.trackDone);
+}
 
+async function readForcedSSE({ providerResponse, sourceFormat, targetFormat, provider, model, body, stream, translatedBody, finalBody, requestStartTime, connectionId, apiKey, clientRawRequest, onRequestSuccess, customToolNames, toolNameMap, webSearchFallbackPlan, appendLog, reqTag, log }) {
   const ctx = {
     provider, model, connectionId,
     request: extractRequestConfig(body, stream),
@@ -302,6 +281,10 @@ export async function handleForcedSSEToJson({ providerResponse, sourceFormat, ta
       return { success: true, response: new Response(JSON.stringify(interceptedResp), { headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } }) };
     } catch (err) {
       console.error("[ChatCore] Responses API SSE→JSON failed:", err);
+      if (err instanceof ResponsesJsonIdleTimeoutError) {
+        appendLog({ status: `FAILED ${HTTP_STATUS.GATEWAY_TIMEOUT}` });
+        return createErrorResult(HTTP_STATUS.GATEWAY_TIMEOUT, err.message);
+      }
       return createErrorResult(HTTP_STATUS.BAD_GATEWAY, "Failed to convert streaming response to JSON");
     }
   }
@@ -374,12 +357,10 @@ export async function handleForcedSSEToJson({ providerResponse, sourceFormat, ta
     // nonStreamingHandler.js) to avoid a circular import: nonStreamingHandler
     // already imports parseSSEToOpenAIResponse from this module.
     const finalBody = sourceFormat === FORMATS.OPENAI_RESPONSES
-      ? chatCompletionToResponses(parsed, customToolNames)
-      : sourceFormat === FORMATS.CLAUDE
-        ? openAICompletionToClaudeMessage(parsed)
-        : parsed;
+      ? chatCompletionToResponses(parsed, customToolNames, toolNameMap)
+      : restoreToolNames(sourceFormat === FORMATS.CLAUDE ? openAICompletionToClaudeMessage(parsed) : parsed, toolNameMap);
 
-    const interceptedBody = await applyWebSearchFallback({ translatedResponse: restoreToolNames(finalBody, toolNameMap), sourceFormat, fallbackPlan: webSearchFallbackPlan, log });
+    const interceptedBody = await applyWebSearchFallback({ translatedResponse: finalBody, sourceFormat, fallbackPlan: webSearchFallbackPlan, log });
     return { success: true, response: new Response(JSON.stringify(interceptedBody), { headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } }) };
   } catch (err) {
     console.error("[ChatCore] Chat Completions SSE→JSON failed:", err);
