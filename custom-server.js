@@ -79,6 +79,7 @@ http.createServer = (...args) => {
   const origEmit = server.emit;
   // JBR 25 sends h2c upgrades that the HTTP/1.1 server would otherwise close.
   server.emit = function (event, ...eventArgs) {
+    if (event === "upgrade" && globalThis[Symbol.for("9router.sonioxUpgrade")]?.(...eventArgs)) return true;
     const [req, socket, head] = eventArgs;
     if (event !== "upgrade" || String(req.headers.upgrade || "").toLowerCase() !== "h2c") {
       return origEmit.call(this, event, ...eventArgs);

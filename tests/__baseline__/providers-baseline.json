@@ -901,6 +901,11 @@
     "thinkingFormat": "openai",
     "format": "openai"
   },
+  "soniox": {
+    "baseUrl": "https://api.soniox.com/v1",
+    "validateUrl": "https://api.soniox.com/v1/models",
+    "format": "openai"
+  },
   "sensenova": {
     "baseUrl": "https://token.sensenova.cn/v1/chat/completions",
     "validateUrl": "https://token.sensenova.cn/v1/models",

@@ -1,3 +1,4 @@
+import soniox from "open-sse/providers/registry/soniox.js";
 import { getProviderConnectionById, updateProviderConnection } from "@/lib/localDb";
 import { resolveConnectionProxyConfig } from "@/lib/network/connectionProxy";
 import { testProxyUrl } from "@/lib/network/proxyTest";
@@ -868,6 +869,12 @@ async function testApiKeyConnection(connection, effectiveProxy = null) {
         const host = resolveOllamaLocalHost(connection);
         const res = await fetch(`${host}/api/tags`);
         return { valid: res.ok, error: res.ok ? null : `Ollama not reachable at ${host}` };
+      }
+      case "soniox": {
+        const res = await fetchWithConnectionProxy(soniox.transport.validateUrl, {
+          headers: { Authorization: "Bearer " + connection.apiKey }, redirect: "error",
+        }, effectiveProxy);
+        return { valid: res.ok, error: res.ok ? null : "Soniox authentication failed" };
       }
       case "deepgram": {
         const res = await fetchWithConnectionProxy("https://api.deepgram.com/v1/projects", { headers: { Authorization: `Token ${connection.apiKey}` } }, effectiveProxy);
