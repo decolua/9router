@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useSyncExternalStore } from "react";
 import PropTypes from "prop-types";
 import { Modal, Button, Input } from "@/shared/components";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
@@ -8,6 +8,11 @@ import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 // Providers using the dynamic-port local callback proxy.
 // Browser OAuth: popup → auto callback → auto exchange → poll-status.
 const PROXY_OAUTH_PROVIDERS = new Set(["trae", "windsurf", "zed", "google-ai-plan"]);
+
+// The origin stays constant for the lifetime of the document.
+const subscribeToOrigin = () => () => {};
+const getOrigin = () => window.location.origin;
+const getServerOrigin = () => "";
 
 // Providers offering a paste-token fallback (import-token flow).
 // UX warns if the IDE (which issues the token) is not installed.
@@ -66,20 +71,10 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
   const startOAuthFlowRef = useRef(null);
   const { copied, copy } = useCopyToClipboard();
 
-  // State for client-only values to avoid hydration mismatch
-  const [isLocalhost, setIsLocalhost] = useState(false);
-  const [placeholderUrl, setPlaceholderUrl] = useState("/callback?code=...");
+  const origin = useSyncExternalStore(subscribeToOrigin, getOrigin, getServerOrigin);
+  const isLocalhost = origin && ["localhost", "127.0.0.1"].includes(new URL(origin).hostname);
+  const placeholderUrl = `${origin}/callback?code=...`;
   const callbackProcessedRef = useRef(false);
-
-  // Detect if running on localhost (client-side only)
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      setIsLocalhost(
-        window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
-      );
-      setPlaceholderUrl(`${window.location.origin}/callback?code=...`);
-    }
-  }, []);
 
   // Define all useCallback hooks BEFORE the useEffects that reference them
 
@@ -206,7 +201,8 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
     const flow = flowRef.current;
     if (flow.proxyStarted && !flow.stopSent && flow.proxyProvider) {
       flow.stopSent = true;
-      fetch(`/api/oauth/${flow.proxyProvider}/stop-proxy`).catch(() => {});
+      const state = flow.chatGptState ? "?state=" + encodeURIComponent(flow.chatGptState) : "";
+      fetch(`/api/oauth/${flow.proxyProvider}/stop-proxy${state}`).catch(() => {});
     }
   }, []);
 
@@ -398,6 +394,9 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
       // Build authorize URL first to get codeVerifier/state for codex server-side mode
       const authorizeUrl = new URL(`/api/oauth/${provider}/authorize`, window.location.origin);
       authorizeUrl.searchParams.set("redirect_uri", redirectUri);
+      if (provider === "chatgpt" && reconnectConnectionId) {
+        authorizeUrl.searchParams.set("reconnect_connection_id", reconnectConnectionId);
+      }
       if (oauthMeta) {
         Object.entries(oauthMeta).forEach(([k, v]) => { if (v) authorizeUrl.searchParams.set(k, v); });
       }
@@ -454,16 +453,12 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
         try {
           const proxyUrl = new URL(`/api/oauth/chatgpt/start-proxy`, window.location.origin);
           proxyUrl.searchParams.set("state", data.state);
-          proxyUrl.searchParams.set("code_verifier", data.codeVerifier);
-          proxyUrl.searchParams.set("redirect_uri", redirectUri);
-          proxyUrl.searchParams.set("nonce", data.nonce || "");
-          if (reconnectConnectionId) proxyUrl.searchParams.set("reconnect_connection_id", reconnectConnectionId);
           const proxyRes = await fetch(proxyUrl.toString());
           const proxyData = await proxyRes.json();
           chatgptServerSide = !!proxyData.serverSide;
           if (!chatgptServerSide) {
             // A listener without a registered session can never complete; free the port.
-            fetch("/api/oauth/chatgpt/stop-proxy").catch(() => {});
+            fetch("/api/oauth/chatgpt/stop-proxy?state=" + encodeURIComponent(data.state)).catch(() => {});
           }
           if (!proxyData.success) {
             throw new Error(
@@ -484,6 +479,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
       if ((provider === "codex" && codexProxyActive) || (provider === "xai" && xaiProxyActive) || (provider === "chatgpt" && chatgptServerSide)) {
         flowRef.current.proxyStarted = true;
         flowRef.current.proxyProvider = provider;
+        if (provider === "chatgpt") flowRef.current.chatGptState = data.state;
         flowRef.current.stopSent = false;
       }
 

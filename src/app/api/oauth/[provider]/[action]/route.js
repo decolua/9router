@@ -52,8 +52,8 @@ import {
   stopChatGptProxy,
   registerChatGptSession,
   getChatGptSessionStatus,
-  getChatGptClientId,
-  rememberChatGptClientId,
+  completeChatGptSession,
+  isChatGptClientId,
   clearChatGptSession,
 } from "@/lib/oauth/utils/server";
 import { detectIdeInstalled } from "@/lib/oauth/utils/ideDetect";
@@ -120,18 +120,6 @@ async function saveOAuthConnection(provider, data, reconnectConnectionId) {
   });
 }
 
-// ChatGPT keeps this host's registration on the connection; a stored id lets a
-// fresh sign-in reuse it instead of registering yet another client.
-async function savedChatGptClientId() {
-  try {
-    const connections = await getProviderConnections({ provider: "chatgpt" });
-    const saved = connections.find((c) => /^oaiapp_[A-Za-z0-9_-]+$/.test(c?.providerSpecificData?.clientId || ""));
-    return saved?.providerSpecificData?.clientId || "";
-  } catch {
-    return "";
-  }
-}
-
 /**
  * Dynamic OAuth API Route
  * Handles: authorize, exchange, device-code, poll
@@ -181,11 +169,17 @@ export async function GET(request, { params }) {
       if (provider === "zed") {
         try { const p = new URL(redirectUri).port; if (p) meta.nativeAppPort = p; } catch { /* ignore */ }
       }
-      // ChatGPT: sign in with this host's issued registration when one is known;
-      // a new dynamic registration is only the first-time path.
-      if (provider === "chatgpt" && !meta.clientId) {
-        const known = getChatGptClientId() || await savedChatGptClientId();
-        if (known) meta.clientId = known;
+      if (provider === "chatgpt") {
+        const id = searchParams.get("reconnect_connection_id");
+        const selected = id ? await getProviderConnectionById(id) : null;
+        const clientId = selected?.providerSpecificData?.clientId;
+        if (id && (selected?.provider !== provider || selected.authType !== "oauth" || !isChatGptClientId(clientId))) {
+          return NextResponse.json({ error: "ChatGPT registration not found" }, { status: 404 });
+        }
+        // Only a selected connection may supply a returning registration.
+        const auth = await generateAuthData(provider, redirectUri, id ? { clientId } : {});
+        registerChatGptSession({ ...auth, reconnectConnectionId: id, clientId });
+        return NextResponse.json(auth, { headers: { "Cache-Control": "no-store" } });
       }
       const authData = await generateAuthData(provider, redirectUri, Object.keys(meta).length ? meta : undefined);
       return NextResponse.json(authData);
@@ -213,18 +207,12 @@ export async function GET(request, { params }) {
         return NextResponse.json(result);
       }
       if (provider === "chatgpt") {
-        const result = await startChatGptProxy();
-        let serverSide = false;
-        if (result.success) {
-          serverSide = registerChatGptSession({
-            state: searchParams.get("state"),
-            codeVerifier: searchParams.get("code_verifier"),
-            redirectUri: searchParams.get("redirect_uri"),
-            nonce: searchParams.get("nonce"),
-            reconnectConnectionId: searchParams.get("reconnect_connection_id"),
-          });
+        const session = getChatGptSessionStatus(searchParams.get("state"));
+        if (session?.status !== "pending") {
+          return NextResponse.json({ success: false, error: "ChatGPT sign-in expired" }, { status: 400 });
         }
-        return NextResponse.json({ ...result, serverSide });
+        const result = await startChatGptProxy();
+        return NextResponse.json({ ...result, serverSide: result.success });
       }
       if (provider === "google-ai-plan") {
         // RFC 8252 loopback redirect on a random 127.0.0.1 port.
@@ -303,7 +291,7 @@ export async function GET(request, { params }) {
       else if (provider === "zed") stopZedProxy();
       else if (provider === "xai") stopXaiProxy();
       else if (provider === "codex") stopCodexProxy();
-      else if (provider === "chatgpt") stopChatGptProxy();
+      else if (provider === "chatgpt") stopChatGptProxy(searchParams.get("state"));
       else if (provider === "xiaomi-mimo") stopXiaomiMimoProxy();
       else if (provider === "google-ai-plan") stopGoogleAiPlanProxy();
       else return NextResponse.json({ error: "Proxy only supported for codex/xai/trae/windsurf/zed/xiaomi-mimo/google-ai-plan" }, { status: 400 });
@@ -600,23 +588,7 @@ export async function POST(request, { params }) {
         if (!code) {
           return NextResponse.json({ error: "No authorization code received" }, { status: 400 });
         }
-        // Keep the issued registration even when the exchange below fails.
-        if (meta?.clientId) rememberChatGptClientId(meta.clientId);
-        const tokenData = await exchangeTokens(provider, code, session.redirectUri, session.codeVerifier, state, {
-          ...(meta || {}),
-          clientId: meta?.clientId || getChatGptClientId() || undefined,
-          nonce: session.nonce,
-        });
-        const connection = await saveOAuthConnection(provider, {
-          provider,
-          authType: "oauth",
-          ...tokenData,
-          expiresAt: tokenData.expiresIn ? new Date(Date.now() + tokenData.expiresIn * 1000).toISOString() : null,
-          testStatus: tokenData.isActive === false ? "unavailable" : "active",
-        }, reconnectConnectionId);
-        session.status = "done";
-        session.connectionId = connection.id;
-        session.email = connection.email;
+        const connection = await completeChatGptSession(session, state, code, meta?.clientId, exchangeTokens);
         return NextResponse.json({
           success: true,
           connection: {
@@ -784,6 +756,9 @@ export async function POST(request, { params }) {
 
     return NextResponse.json({ error: "Unknown action" }, { status: 400 });
   } catch (error) {
+    if (error.code === "CHATGPT_REGISTRATION") {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
     console.log("OAuth POST error:", error);
     return NextResponse.json({ error: error.message }, { status: error.code === "RECONNECT_NOT_FOUND" ? 404 : 500 });
   }
