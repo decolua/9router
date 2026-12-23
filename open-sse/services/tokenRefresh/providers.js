@@ -1,6 +1,7 @@
 import { PROVIDERS, PROVIDER_OAUTH } from "../../config/providers.js";
 import { OAUTH_ENDPOINTS, GITHUB_COPILOT, buildKimiHeaders } from "../../config/appConstants.js";
 import { proxyAwareFetch } from "../../utils/proxyFetch.js";
+import { codexProxyOptions } from "../../utils/codexProxy.js";
 import { dedupRefresh } from "./dedup.js";
 import { buildExternalIdpRefreshParams } from "../../../src/lib/oauth/kiroExternalIdp.js";
 import { buildKiroIdentityHeaders } from "../../shared/kiroIdentity.js";
@@ -255,12 +256,20 @@ export function classifyOAuthRefreshError(errorText = "", status = 0) {
   return { status, code, description, permanent };
 }
 
-export async function refreshCodexToken(refreshToken, log) {
+export async function refreshCodexToken(refreshToken, log, proxyOptions) {
   if (!refreshToken) return null;
   return dedupRefresh("codex", refreshToken, async () => {
     try {
-      const response = await fetch(OAUTH_ENDPOINTS.openai.token, {
+      const route = codexProxyOptions(proxyOptions);
+      // Rewriting the token endpoint through a relay would disclose the
+      // rotating refresh token to the relay. Do not retry directly either.
+      if (route.vercelRelayUrl) {
+        log?.warn?.("TOKEN_REFRESH", "Codex refresh requires an end-to-end TLS connection");
+        return null;
+      }
+      const init = {
         method: "POST",
+        redirect: "error",
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
@@ -270,7 +279,10 @@ export async function refreshCodexToken(refreshToken, log) {
           grant_type: "refresh_token",
           refresh_token: refreshToken,
         }),
-      });
+      };
+      const response = route.connectionProxyEnabled || route.proxyPoolId
+        ? await proxyAwareFetch(OAUTH_ENDPOINTS.openai.token, init, route)
+        : await fetch(OAUTH_ENDPOINTS.openai.token, init);
 
       if (!response.ok) {
         const errorText = await response.text();
@@ -285,7 +297,6 @@ export async function refreshCodexToken(refreshToken, log) {
 
         log?.error?.("TOKEN_REFRESH", "Failed to refresh Codex token", {
           status: response.status,
-          error: errorText,
           code: failure.code,
           permanent: failure.permanent,
         });
@@ -307,8 +318,8 @@ export async function refreshCodexToken(refreshToken, log) {
         idToken: tokens.id_token,
         expiresIn: tokens.expires_in,
       };
-    } catch (error) {
-      log?.error?.("TOKEN_REFRESH", `Network error refreshing Codex token: ${error.message}`);
+    } catch {
+      log?.error?.("TOKEN_REFRESH", "Network error refreshing Codex token");
       return null;
     }
   }, log);
