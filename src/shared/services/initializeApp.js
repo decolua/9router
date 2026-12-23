@@ -150,8 +150,15 @@ async function autoStartMitm(settings) {
     await startMitm(activeKey?.key || "sk_9router", password);
     console.log("[InitApp] MITM auto-started");
     try {
-      await restoreToolDNS(password);
-      console.log("[InitApp] DNS restored from saved state");
+      const dnsResult = await restoreToolDNS(password);
+      const failed = dnsResult?.failed || [];
+      if (failed.length === 0) {
+        console.log("[InitApp] DNS restored from saved state");
+      } else if (failed.length >= (dnsResult?.attempted ?? 0)) {
+        console.log(`[InitApp] DNS restore failed for: ${failed.join(", ")}`);
+      } else {
+        console.log(`[InitApp] DNS partially restored from saved state (failed: ${failed.join(", ")})`);
+      }
     } catch (e) {
       console.log("[InitApp] DNS restore failed:", e.message);
     }
