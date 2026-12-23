@@ -17,6 +17,7 @@ import iflow from "./iflow.js";
 import qoder from "./qoder.js";
 import qoderCn from "./qoder-cn.js";
 import github from "./github.js";
+import githubEnterprise from "./github-enterprise.js";
 import kiro from "./kiro.js";
 import cursor from "./cursor.js";
 import kimi from "./kimi.js";
@@ -52,6 +53,7 @@ const PROVIDERS = {
   qoder,
   "qoder-cn": qoderCn,
   github,
+  "github-enterprise": githubEnterprise,
   kiro,
   cursor,
   kimi,
@@ -197,7 +199,7 @@ export async function pollForToken(providerName, deviceCode, codeVerifier, extra
       let extra = null;
       if (provider.postExchange) {
         try {
-          extra = await provider.postExchange(result.data);
+          extra = await provider.postExchange(result.data, extraData);
         } catch (err) {
           // The grant succeeded but post-login exchange failed (e.g. Muse key
           // mint). The device code is one-shot, so re-polling can never

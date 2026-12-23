@@ -48,6 +48,7 @@ const executors = {
   "gemini-cli": new GeminiCLIExecutor(),
   "google-ai-plan": new GoogleAiPlanExecutor(),
   github: new GithubExecutor(),
+  "github-enterprise": new GithubExecutor("github-enterprise"),
   iflow: new IFlowExecutor(),
   qoder: new QoderExecutor(),
   "qoder-cn": new QoderExecutor("qoder-cn"),

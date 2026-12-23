@@ -13,6 +13,10 @@ export function toProviderConnectionResponse(connection) {
 
   // Credentials that live inside providerSpecificData must never reach the client.
   const { sessionToken, opendesignControlKey, dpopJwk, ...providerSpecificData } = connection.providerSpecificData;
+  if (connection.provider === "github-enterprise") {
+    delete providerSpecificData.copilotToken;
+    return { ...safe, providerSpecificData };
+  }
   if (!usesAwsCredentialForm(connection.provider) && opendesignControlKey === undefined && dpopJwk === undefined) {
     return safe;
   }

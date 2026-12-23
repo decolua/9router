@@ -80,6 +80,10 @@ export class BaseExecutor {
     return body;
   }
 
+  getFetchOptions() {
+    return {};
+  }
+
   shouldRetry(status, urlIndex) {
     return status === HTTP_STATUS.RATE_LIMITED && urlIndex + 1 < this.getFallbackCount();
   }
@@ -161,6 +165,7 @@ export class BaseExecutor {
           headers,
           body: bodyStr,
           signal: mergedSignal,
+          ...this.getFetchOptions(credentials),
           // Protocol adapters that need their own transport (opencode's TLS
           // fingerprint) override the direct path; proxies still take priority.
           ...(directFetch ? { directFetch } : {}),

@@ -279,6 +279,9 @@ async function handleSingleModelChat(body, modelStr, context, requestedModel = n
     const credentials = await getProviderCredentials(provider, excludeConnectionIds, model, { requestedModel: requestedModel || model });
 
     // All accounts unavailable
+    if (credentials?.noEligibleEnterpriseAccounts) {
+      return errorResponse(HTTP_STATUS.SERVICE_UNAVAILABLE, "No Enterprise account has an available catalog permitting this model.");
+    }
     if (!credentials || credentials.allRateLimited) {
       if (credentials?.allRateLimited) {
         const errorMsg = lastError || credentials.lastError || "Unavailable";

@@ -44,7 +44,7 @@ export const REGISTRY_MODEL_ENDPOINTS = [
 export const LIVE_CATALOG_PROVIDERS = [
   ...REGISTRY_MODEL_ENDPOINTS,
   "cursor", "cline", "clinepass", "zed", "claude", "commandcode", "codebuddy-cn", "codebuddy-intl",
-  "antigravity", "codex", "gemini-cli", "github", "grok-cli", "kiro", "kimchi", "qoder", "qoder-cn",
+  "antigravity", "codex", "gemini-cli", "github", "github-enterprise", "grok-cli", "kiro", "kimchi", "qoder", "qoder-cn",
   "agnes", "alicode", "alicode-intl", "alims-intl", "anthropic", "atria", "bai", "byteplus",
   "cerebras", "chutes", "cohere", "dahl", "deepseek", "fireworks", "gemini", "groq", "hyperbolic",
   "minimax", "mistral", "muse", "nebius", "nous", "nvidia", "ollama", "ollama-local", "openai",
@@ -89,7 +89,8 @@ export function mergeCatalogModels(provider, models) {
 }
 
 export function activeCatalogProviders(connections) {
-  return new Set(connections.filter(supportsLiveCatalog).map((conn) => conn.provider));
+  return new Set(connections.filter((conn) =>
+    conn.provider !== "github-enterprise" && supportsLiveCatalog(conn)).map((conn) => conn.provider));
 }
 
 export function catalogModelsByProvider(catalogs) {

@@ -13,6 +13,7 @@
 import { proxyAwareFetch } from "../utils/proxyFetch.js";
 import { GITHUB_COPILOT } from "../config/appConstants.js";
 import { refreshCopilotToken } from "./tokenRefresh.js";
+import { appendCopilotPath, copilotEnterpriseEndpoint, normalizeEnterpriseUrl } from "./githubEnterprise.js";
 
 const MODELS_URL = "https://api.githubcopilot.com/models";
 const FETCH_TIMEOUT_MS = 10_000;
@@ -22,9 +23,13 @@ const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes per credential
 const catalogCache = new Map();
 
 function cacheKey(credentials) {
-  return credentials?.providerSpecificData?.copilotToken
+  const token = credentials?.providerSpecificData?.copilotToken
     || credentials?.accessToken
     || "copilot-anonymous";
+  const tenant = credentials?.providerSpecificData?.enterpriseUrl;
+  return tenant
+    ? `${tenant}:${credentials.id || credentials.connectionId || ""}:${credentials.providerSpecificData?.copilotApiEndpoint || ""}:${token}`
+    : `github.com:${token}`;
 }
 
 function buildHeaders(token) {
@@ -39,14 +44,18 @@ function buildHeaders(token) {
   };
 }
 
-async function fetchCatalogRaw(token, signal) {
+async function fetchCatalogRaw(token, signal, enterpriseUrl, apiEndpoint) {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
-    const response = await proxyAwareFetch(MODELS_URL, {
+    const url = enterpriseUrl
+      ? appendCopilotPath(copilotEnterpriseEndpoint(enterpriseUrl, apiEndpoint), "/models")
+      : MODELS_URL;
+    const response = await proxyAwareFetch(url, {
       method: "GET",
       headers: buildHeaders(token),
       cache: "no-store",
+      ...(enterpriseUrl ? { redirect: "error", strictTls: true } : {}),
       signal: signal || controller.signal,
     });
     if (!response.ok) {
@@ -92,7 +101,23 @@ function expandCatalog(raw) {
  * @returns {Promise<{ models: object[] } | null>}
  */
 export async function resolveCopilotModels(credentials, options = {}) {
-  const token = credentials?.providerSpecificData?.copilotToken || credentials?.accessToken;
+  const isEnterprise = credentials?.provider === "github-enterprise" || options.enterprise === true;
+  const enterpriseUrl = isEnterprise
+    ? normalizeEnterpriseUrl(credentials?.providerSpecificData?.enterpriseUrl)
+    : null;
+  let token = credentials?.providerSpecificData?.copilotToken || (!enterpriseUrl && credentials?.accessToken);
+  let apiEndpoint = credentials?.providerSpecificData?.copilotApiEndpoint;
+  if (enterpriseUrl && (!token || !apiEndpoint) && credentials.accessToken) {
+    const refreshed = await refreshCopilotToken(credentials.accessToken, options.log, enterpriseUrl ? { enterpriseUrl } : {});
+    if (!refreshed) return null;
+    token = refreshed.token;
+    apiEndpoint = refreshed.apiEndpoint;
+    await options.onCredentialsRefreshed?.({
+      copilotToken: token,
+      copilotTokenExpiresAt: refreshed.expiresAt,
+      copilotApiEndpoint: apiEndpoint,
+    });
+  }
   if (!token) {
     options.log?.debug?.("COPILOT_MODELS", "No copilotToken/accessToken; skipping live fetch");
     return null;
@@ -109,26 +134,30 @@ export async function resolveCopilotModels(credentials, options = {}) {
 
   let raw;
   try {
-    raw = await fetchCatalogRaw(token, options.signal);
+    raw = await fetchCatalogRaw(token, options.signal, enterpriseUrl, apiEndpoint);
   } catch (err) {
     // A 401/403 means the Copilot token is stale — refresh from the GitHub
     // access token and retry once.
     if (err && (err.status === 401 || err.status === 403) && credentials.accessToken) {
       options.log?.info?.("COPILOT_MODELS", `Got ${err.status}; refreshing Copilot token`);
-      const refreshed = await refreshCopilotToken(credentials.accessToken);
+      const refreshed = await refreshCopilotToken(
+        credentials.accessToken, options.log, enterpriseUrl ? { enterpriseUrl } : {},
+      );
       if (refreshed?.token) {
         if (typeof options.onCredentialsRefreshed === "function") {
           try {
             await options.onCredentialsRefreshed({
               copilotToken: refreshed.token,
               copilotTokenExpiresAt: refreshed.expiresAt,
+              ...(enterpriseUrl ? { copilotApiEndpoint: refreshed.apiEndpoint } : {}),
             });
           } catch (e) {
             options.log?.warn?.("COPILOT_MODELS", `onCredentialsRefreshed failed: ${e?.message || e}`);
+            if (enterpriseUrl) return null;
           }
         }
         try {
-          raw = await fetchCatalogRaw(refreshed.token, options.signal);
+          raw = await fetchCatalogRaw(refreshed.token, options.signal, enterpriseUrl, refreshed.apiEndpoint);
         } catch (err2) {
           options.log?.warn?.("COPILOT_MODELS", `Retry after refresh failed: ${err2?.message || err2}`);
           return null;

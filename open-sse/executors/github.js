@@ -11,11 +11,13 @@ import { proxyAwareFetch } from "../utils/proxyFetch.js";
 import { stripUnsupportedParams } from "../translator/concerns/paramSupport.js";
 import { SSE_DONE } from "../utils/sseConstants.js";
 import { ANTHROPIC_API_VERSION } from "../providers/shared.js";
+import { appendCopilotPath, copilotEnterpriseEndpoint, normalizeEnterpriseUrl, rejectEnterpriseRelay } from "../services/githubEnterprise.js";
+import { refreshCopilotToken } from "../services/tokenRefresh.js";
 import crypto from "crypto";
 
 export class GithubExecutor extends BaseExecutor {
-  constructor() {
-    super("github", PROVIDERS.github);
+  constructor(provider = "github") {
+    super(provider, PROVIDERS[provider]);
     this.knownCodexModels = new Set();
   }
 
@@ -29,12 +31,25 @@ export class GithubExecutor extends BaseExecutor {
     return /claude/i.test(model || "");
   }
 
-  buildUrl(model, stream, urlIndex = 0) {
-    return this.config.baseUrl;
+  enterpriseUrl(credentials, path) {
+    const data = credentials?.providerSpecificData || {};
+    return appendCopilotPath(copilotEnterpriseEndpoint(data.enterpriseUrl, data.copilotApiEndpoint), path);
+  }
+
+  buildUrl(model, stream, urlIndex = 0, credentials = null) {
+    return this.provider === "github-enterprise"
+      ? this.enterpriseUrl(credentials, "/chat/completions")
+      : this.config.baseUrl;
+  }
+
+  getFetchOptions() {
+    return this.provider === "github-enterprise" ? { redirect: "error", strictTls: true } : {};
   }
 
   buildHeaders(credentials, stream = true) {
-    const token = credentials.copilotToken || credentials.accessToken;
+    const token = credentials.copilotToken || credentials.providerSpecificData?.copilotToken ||
+      (this.provider === "github-enterprise" ? null : credentials.accessToken);
+    if (!token && this.provider === "github-enterprise") throw new Error("Missing enterprise Copilot token");
     return {
       "Authorization": `Bearer ${token}`,
       "Content-Type": "application/json",
@@ -121,7 +136,11 @@ export class GithubExecutor extends BaseExecutor {
   }
 
   async execute(options) {
-    const { model, log } = options;
+    const { model, log, credentials } = options;
+    if (this.provider === "github-enterprise") rejectEnterpriseRelay(options.proxyOptions);
+    const codexKey = this.provider === "github-enterprise"
+      ? `${this.enterpriseUrl(credentials, "")}:${model}`
+      : model;
 
     // Claude models: route to Copilot's Anthropic-native /v1/messages shim — the only
     // Copilot endpoint that surfaces prompt-cache token counts for Claude. Detected by
@@ -134,7 +153,7 @@ export class GithubExecutor extends BaseExecutor {
 
     // Only use /responses for models that are explicitly known to need it (e.g. gpt codex models)
     // and that the /responses endpoint actually serves (excludes Gemini/Claude, see #1062).
-    if (this.knownCodexModels.has(model) && this.supportsResponsesEndpoint(model)) {
+    if (this.knownCodexModels.has(codexKey) && this.supportsResponsesEndpoint(model)) {
       log?.debug("GITHUB", `Using cached /responses route for ${model}`);
       return this.executeWithResponsesEndpoint(options);
     }
@@ -156,7 +175,7 @@ export class GithubExecutor extends BaseExecutor {
 
       if (errorBody.includes("not accessible via the /chat/completions endpoint") || errorBody.includes("The requested model is not supported")) {
         log?.warn("GITHUB", `Model ${model} requires /responses. Switching...`);
-        this.knownCodexModels.add(model);
+        this.knownCodexModels.add(codexKey);
         return this.executeWithResponsesEndpoint(options);
       }
     }
@@ -165,7 +184,10 @@ export class GithubExecutor extends BaseExecutor {
   }
 
   async executeWithResponsesEndpoint({ model, body, stream, credentials, signal, log, proxyOptions = null }) {
-    const url = this.config.responsesUrl;
+    if (this.provider === "github-enterprise") rejectEnterpriseRelay(proxyOptions);
+    const url = this.provider === "github-enterprise"
+      ? this.enterpriseUrl(credentials, "/responses")
+      : this.config.responsesUrl;
     const headers = this.buildHeaders(credentials, stream);
 
     const transformedBody = openaiToOpenAIResponsesRequest(model, body, stream, credentials);
@@ -176,7 +198,8 @@ export class GithubExecutor extends BaseExecutor {
       method: "POST",
       headers,
       body: JSON.stringify(transformedBody),
-      signal
+      signal,
+      ...this.getFetchOptions()
     }, proxyOptions);
 
     if (!response.ok) {
@@ -250,7 +273,10 @@ export class GithubExecutor extends BaseExecutor {
   // This is what makes prepareClaudeRequest() (translator/formats/claude.js) inject
   // cache_control — /chat/completions never gets there, so it never sees cache tokens.
   async executeWithMessagesEndpoint({ model, body, stream, credentials, signal, log, proxyOptions = null }) {
-    const url = this.config.messagesUrl;
+    if (this.provider === "github-enterprise") rejectEnterpriseRelay(proxyOptions);
+    const url = this.provider === "github-enterprise"
+      ? this.enterpriseUrl(credentials, "/v1/messages")
+      : this.config.messagesUrl;
     const headers = this.buildHeaders(credentials, stream);
 
     // Force stream:true upstream regardless of client preference, same as
@@ -271,7 +297,8 @@ export class GithubExecutor extends BaseExecutor {
       method: "POST",
       headers,
       body: JSON.stringify(transformedBody),
-      signal
+      signal,
+      ...this.getFetchOptions()
     }, proxyOptions);
 
     if (!response.ok) {
@@ -340,33 +367,18 @@ export class GithubExecutor extends BaseExecutor {
     };
   }
 
-  async refreshCopilotToken(githubAccessToken, log, proxyOptions = null) {
-    try {
-      const response = await proxyAwareFetch("https://api.github.com/copilot_internal/v2/token", {
-        headers: {
-          "Authorization": `token ${githubAccessToken}`,
-          "User-Agent": GITHUB_COPILOT.USER_AGENT,
-          "Editor-Version": `vscode/${GITHUB_COPILOT.VSCODE_VERSION}`,
-          "Editor-Plugin-Version": `copilot-chat/${GITHUB_COPILOT.COPILOT_CHAT_VERSION}`,
-          "Accept": "application/json",
-          "x-github-api-version": GITHUB_COPILOT.API_VERSION
-        }
-      }, proxyOptions);
-      if (!response.ok) {
-        const errorText = await response.text();
-        log?.error?.("TOKEN", `Copilot token refresh failed: ${response.status} ${errorText}`);
-        return null;
-      }
-      const data = await response.json();
-      log?.info?.("TOKEN", "Copilot token refreshed");
-      return { token: data.token, expiresAt: data.expires_at };
-    } catch (error) {
-      log?.error?.("TOKEN", `Copilot refresh error: ${error.message}`);
-      return null;
-    }
+  async refreshCopilotToken(githubAccessToken, log, proxyOptions = null, credentials = null) {
+    const enterpriseUrl = this.provider === "github-enterprise"
+      ? normalizeEnterpriseUrl(credentials?.providerSpecificData?.enterpriseUrl)
+      : undefined;
+    return refreshCopilotToken(githubAccessToken, log, {
+      ...(enterpriseUrl ? { enterpriseUrl } : {}),
+      proxyOptions,
+    });
   }
 
-  async refreshGitHubToken(refreshToken, log, proxyOptions = null) {
+  async refreshGitHubToken(refreshToken, log, proxyOptions = null, credentials = null) {
+    if (this.provider === "github-enterprise") rejectEnterpriseRelay(proxyOptions);
     try {
       const params = {
         grant_type: "refresh_token",
@@ -377,10 +389,14 @@ export class GithubExecutor extends BaseExecutor {
         params.client_secret = this.config.clientSecret;
       }
 
-      const response = await proxyAwareFetch(OAUTH_ENDPOINTS.github.token, {
+      const url = this.provider === "github-enterprise"
+        ? `${normalizeEnterpriseUrl(credentials?.providerSpecificData?.enterpriseUrl)}/login/oauth/access_token`
+        : OAUTH_ENDPOINTS.github.token;
+      const response = await proxyAwareFetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json" },
-        body: new URLSearchParams(params)
+        body: new URLSearchParams(params),
+        ...this.getFetchOptions()
       }, proxyOptions);
       if (!response.ok) return null;
       const tokens = await response.json();
@@ -393,21 +409,27 @@ export class GithubExecutor extends BaseExecutor {
   }
 
   async refreshCredentials(credentials, log, proxyOptions = null) {
-    let copilotResult = await this.refreshCopilotToken(credentials.accessToken, log, proxyOptions);
+    let copilotResult = await this.refreshCopilotToken(credentials.accessToken, log, proxyOptions, credentials);
 
     if (!copilotResult && credentials.refreshToken) {
-      const githubTokens = await this.refreshGitHubToken(credentials.refreshToken, log, proxyOptions);
+      const githubTokens = await this.refreshGitHubToken(credentials.refreshToken, log, proxyOptions, credentials);
       if (githubTokens?.accessToken) {
-        copilotResult = await this.refreshCopilotToken(githubTokens.accessToken, log, proxyOptions);
+        copilotResult = await this.refreshCopilotToken(githubTokens.accessToken, log, proxyOptions, credentials);
         if (copilotResult) {
-          return { ...githubTokens, copilotToken: copilotResult.token, copilotTokenExpiresAt: copilotResult.expiresAt };
+          return {
+            ...githubTokens, copilotToken: copilotResult.token, copilotTokenExpiresAt: copilotResult.expiresAt,
+            ...(this.provider === "github-enterprise" ? { providerSpecificData: { ...credentials.providerSpecificData, copilotToken: copilotResult.token, copilotTokenExpiresAt: copilotResult.expiresAt, copilotApiEndpoint: copilotResult.apiEndpoint } } : {}),
+          };
         }
         return githubTokens;
       }
     }
 
     if (copilotResult) {
-      return { accessToken: credentials.accessToken, refreshToken: credentials.refreshToken, copilotToken: copilotResult.token, copilotTokenExpiresAt: copilotResult.expiresAt };
+      return {
+        accessToken: credentials.accessToken, refreshToken: credentials.refreshToken, copilotToken: copilotResult.token, copilotTokenExpiresAt: copilotResult.expiresAt,
+        ...(this.provider === "github-enterprise" ? { providerSpecificData: { ...credentials.providerSpecificData, copilotToken: copilotResult.token, copilotTokenExpiresAt: copilotResult.expiresAt, copilotApiEndpoint: copilotResult.apiEndpoint } } : {}),
+      };
     }
 
     return null;

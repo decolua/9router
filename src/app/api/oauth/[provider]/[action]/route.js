@@ -108,6 +108,12 @@ async function saveOAuthConnection(provider, data, reconnectConnectionId) {
     err.code = "RECONNECT_NOT_FOUND";
     throw err;
   }
+  if (provider === "github-enterprise" && (
+    existing.providerSpecificData?.enterpriseUrl !== data.providerSpecificData?.enterpriseUrl ||
+    existing.providerSpecificData?.githubUserId !== data.providerSpecificData?.githubUserId
+  )) {
+    throw new Error("Reconnect using the original GitHub Enterprise account and tenant.");
+  }
   const { name, priority, isActive, providerSpecificData, expiresAt, ...tokenFields } = data;
   // Drop empty values so a provider that omits e.g. email doesn't blank the stored one.
   const fresh = Object.fromEntries(Object.entries(tokenFields).filter(([, v]) => v != null));
@@ -335,11 +341,14 @@ export async function GET(request, { params }) {
             ...(region ? { region } : {}),
             ...(authMethod ? { authMethod } : {}),
           }
-        : undefined;
+        : provider === "github-enterprise"
+          ? { enterpriseUrl: searchParams.get("enterprise_url") }
+          : undefined;
       
       // Providers that don't use PKCE for device code (Grok CLI HAR: plain device_code, no challenge)
       const noPkceDeviceProviders = [
         "github",
+        "github-enterprise",
         "kiro",
         "kimi",
         "kimi-coding",
@@ -714,7 +723,7 @@ export async function POST(request, { params }) {
       }
 
       // Providers that don't use PKCE for device code
-      const noPkceProviders = ["github", "kimi", "kimi-coding", "kilocode", "codebuddy-cn", "codebuddy-intl", "glm", "nous", "opencode-go", "opencode-zen", "opendesign-go"];
+      const noPkceProviders = ["github", "github-enterprise", "kimi", "kimi-coding", "kilocode", "codebuddy-cn", "codebuddy-intl", "glm", "nous", "opencode-go", "opencode-zen", "opendesign-go"];
       let result;
       if (noPkceProviders.includes(provider)) {
         // kimi needs extraData._kimiDeviceId for stable X-Msh-Device-Id (CLIProxyAPI parity)

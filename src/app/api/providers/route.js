@@ -1,5 +1,6 @@
 import { readProviderCatalogs } from "@/lib/db/repos/connectionsRepo.js";
 import { activeCatalogProviders, catalogModelsByProvider } from "@/shared/utils/selectableModels";
+import { enterpriseCatalogs, unionEnterpriseModels } from "@/lib/modelCatalog/githubEnterprise";
 import { NextResponse } from "next/server";
 import {
   getProviderConnections,
@@ -76,7 +77,10 @@ export async function GET(request) {
 
     if (request?.url && new URL(request.url).searchParams.get("include") === "models") {
       const catalogs = await readProviderCatalogs(activeCatalogProviders(connections));
-      return NextResponse.json({ connections: safeConnections, liveModels: catalogModelsByProvider(catalogs) });
+      const liveModels = catalogModelsByProvider(catalogs);
+      const enterpriseModels = unionEnterpriseModels(await enterpriseCatalogs(connections));
+      if (enterpriseModels.length) liveModels["github-enterprise"] = enterpriseModels;
+      return NextResponse.json({ connections: safeConnections, liveModels });
     }
     return NextResponse.json({ connections: safeConnections });
   } catch (error) {

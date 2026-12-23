@@ -999,6 +999,22 @@ Models:
   gh/grok-code-fast-1
 ```
 
+### GitHub Copilot Enterprise on GHE.com (experimental)
+
+Select **GitHub Copilot Enterprise**, enter your `https://<tenant>.ghe.com`
+URL and complete the device authorization. Models use the `ghe/` prefix.
+The enterprise must permit the existing 9Router OAuth application and the
+account must have a Copilot license. This is an unofficial client: review
+your organization's policies and the provider's risk notice before connecting.
+
+The Copilot API endpoint is supplied by the token service and currently must
+be `https://copilot-api.<tenant>.ghe.com` (an optional path prefix is allowed).
+Other endpoints and Vercel relays are rejected. Models are discovered per
+connection, cached for five minutes and listed as the union of active accounts;
+requests only use accounts whose own catalog permits the model. An unavailable
+catalog is excluded. Validation across tenants, models and response formats
+remains limited.
+
 ### Cursor IDE
 
 ```bash

@@ -123,6 +123,69 @@ describe("OAuth reconnect keeps the existing connection", () => {
     expect(await db.getProviderConnections({ provider: "github" })).toHaveLength(1);
   });
 
+  it("deduplicates Enterprise identities without email, but not across tenants", async () => {
+    const data = {
+      provider: "github-enterprise",
+      authType: "oauth",
+      accessToken: "fake-old",
+      providerSpecificData: { enterpriseUrl: "https://one.ghe.com", githubUserId: 7 },
+    };
+    const first = await db.createProviderConnection(data);
+    const again = await db.createProviderConnection({ ...data, accessToken: "fake-new" });
+    const other = await db.createProviderConnection({
+      ...data,
+      providerSpecificData: { ...data.providerSpecificData, enterpriseUrl: "https://two.ghe.com" },
+    });
+
+    expect(again.id).toBe(first.id);
+    expect(other.id).not.toBe(first.id);
+    expect((await db.getProviderConnectionById(first.id)).accessToken).toBe("fake-new");
+  });
+
+  it("persists an Enterprise endpoint alongside refreshed Copilot credentials", async () => {
+    const conn = await db.createProviderConnection({
+      provider: "github-enterprise",
+      authType: "oauth",
+      providerSpecificData: { enterpriseUrl: "https://persist.ghe.com", githubUserId: 8 },
+    });
+    const { updateProviderCredentials } = await import("@/sse/services/tokenRefresh");
+    const updated = await updateProviderCredentials(conn.id, {
+      existingProviderSpecificData: conn.providerSpecificData,
+      copilotToken: "fake-copilot",
+      copilotTokenExpiresAt: 3000000000,
+      copilotApiEndpoint: "https://copilot-api.persist.ghe.com/new",
+    });
+
+    expect(updated).toBe(true);
+    expect((await db.getProviderConnectionById(conn.id)).providerSpecificData).toMatchObject({
+      enterpriseUrl: "https://persist.ghe.com",
+      githubUserId: 8,
+      copilotToken: "fake-copilot",
+      copilotApiEndpoint: "https://copilot-api.persist.ghe.com/new",
+    });
+  });
+
+  it("does not reconnect an Enterprise connection to another tenant", async () => {
+    const conn = await db.createProviderConnection({
+      provider: "github-enterprise",
+      authType: "oauth",
+      accessToken: "fake-original",
+      providerSpecificData: { enterpriseUrl: "https://original.ghe.com", githubUserId: 9 },
+    });
+    const { pollForToken } = await import("@/lib/oauth/providers");
+    pollForToken.mockResolvedValueOnce({
+      success: true,
+      tokens: {
+        accessToken: "fake-other",
+        providerSpecificData: { enterpriseUrl: "https://other.ghe.com", githubUserId: 9 },
+      },
+    });
+
+    const res = await post("github-enterprise", "poll", { deviceCode: "d", reconnectConnectionId: conn.id });
+    expect(res.body.success).not.toBe(true);
+    expect((await db.getProviderConnectionById(conn.id)).accessToken).toBe("fake-original");
+  });
+
   it("rejects a reconnect id that belongs to another provider", async () => {
     const other = await seedExpired("gemini-cli", "g", 1);
     const res = await post("claude", "exchange", { ...exchangeBody, reconnectConnectionId: other.id });
