@@ -21,6 +21,7 @@ export default {
   ],
   hasOAuth: true,
   transport: {
+    thinkingReplay: { protocol: "grok" },
     baseUrl: "https://api.x.ai/v1/chat/completions",
     validateUrl: "https://api.x.ai/v1/models",
     responsesUrl: "https://api.x.ai/v1/responses",
