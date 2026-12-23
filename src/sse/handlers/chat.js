@@ -33,6 +33,7 @@ import { getProjectIdForConnection } from "open-sse/services/projectId.js";
 import { stripModelContextMarker } from "open-sse/utils/modelMarkers.js";
 import { getKeyAccessContext, enforceKeyAccess, filterAdapterModels } from "../services/keyAccess.js";
 import { resolveSmartChoice } from "../services/systemoneRouter.js";
+import { hasNativeWebSearchTool, resolveWebSearchRouteOverride } from "open-sse/services/webSearchRouting.js";
 import { detectClientTool } from "open-sse/utils/clientDetector.js";
 import { CLAUDE_COMPACT_HEADER, CLAUDE_COMPACT_TRIGGERS, isValidClaudeCompactModel } from "@/shared/constants/cliTools.js";
 
@@ -122,13 +123,28 @@ export async function handleChat(request, clientRawRequest = null) {
   const keyAccessDenied = await enforceKeyAccess(keyAccess, originalModel);
   if (keyAccessDenied) return keyAccessDenied;
 
-  const { model: modelStr, contextMarker } = compactModel
+  const { model: requestedModel, contextMarker } = compactModel
     ? stripModelContextMarker(compactModel)
     : { model: originalModel, contextMarker: originalMarker };
+  let modelStr = requestedModel;
   if (modelStr !== originalModel) {
     const compactDenied = await enforceKeyAccess(keyAccess, modelStr);
     if (compactDenied) return compactDenied;
     body.model = modelStr;
+  }
+
+  // Native web_search redirect (layer 2): when the request carries a native web-search
+  // tool, an operator-configured webSearchRouteModel takes over the whole request so a
+  // search-capable model runs it natively instead of relying on the tool fallback.
+  if (hasNativeWebSearchTool(body)) {
+    const route = resolveWebSearchRouteOverride(modelStr, body, settings);
+    if (route.wasRouted) {
+      log.info("WEBSEARCH", `Routed web_search request from ${modelStr} to ${route.model}`);
+      const routeDenied = await enforceKeyAccess(keyAccess, route.model);
+      if (routeDenied) return routeDenied;
+      modelStr = route.model;
+      body.model = route.model;
+    }
   }
 
   // Bypass naming/warmup requests before combo rotation to avoid wasting rotation slots
@@ -343,6 +359,7 @@ async function handleSingleModelChat(body, modelStr, context, requestedModel = n
       pxpipeTransform: chatSettings.pxpipeEnabled ? await getPxpipeTransform() : null,
       onPxpipeEvent: appendPxpipeEvent,
       providerThinking,
+      webSearchFallbackEnabled: typeof chatSettings.webSearchFallbackProvider === "string" && chatSettings.webSearchFallbackProvider.trim() !== "",
       // Per-provider user overrides (custom headers / connect timeout) from settings
       providerOverrides: (chatSettings.providerOverrides || {})[provider] || null,
       // Detect source format by endpoint + body
