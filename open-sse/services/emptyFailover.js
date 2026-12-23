@@ -21,6 +21,7 @@ import { CLAUDE_EVENT, CLAUDE_DELTA, RESPONSES_EVENT, RESPONSES_EVENT_PREFIX } f
 import { toOpenAIFinish } from "../translator/concerns/finishReason.js";
 import { FORMATS } from "../translator/formats.js";
 import { EMPTY_PEEK_DEADLINE_MS } from "../config/runtimeConfig.js";
+import { CLAUDE_RESUMPTION } from "../config/claudeResumption.js";
 import { parseSSELine } from "../utils/streamHelpers.js";
 
 // OpenAI chat content test. A chunk counts as content only if it carries
@@ -64,6 +65,10 @@ function inspectClaudeEvent(obj) {
     if (b.type === CLAUDE_BLOCK.TOOL_USE) content = true;
     if (b.type === CLAUDE_BLOCK.TEXT && nonEmptyString(b.text)) content = true;
   } else if (obj.type === CLAUDE_EVENT.MESSAGE_DELTA && obj.delta?.stop_reason) {
+    // A turn can pause before completing a single block. Switching models
+    // would discard the caller's continuation and repeat the request.
+    const resume = obj.delta.stop_details?.resumption;
+    content = resume?.type === CLAUDE_RESUMPTION.AVAILABLE && nonEmptyString(resume.token) && resume.token.trim().length > 0;
     // refusal → content_filter (the translator renders content_filter as refusal for Claude clients)
     finishReason = toOpenAIFinish(obj.delta.stop_reason, FORMATS.CLAUDE);
   }
