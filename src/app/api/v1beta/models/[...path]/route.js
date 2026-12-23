@@ -1,3 +1,4 @@
+import { countGeminiTokens } from "@/sse/handlers/geminiTokenCount.js";
 import { handleChat } from "@/sse/handlers/chat.js";
 import {
   clearAccountError,
@@ -56,6 +57,7 @@ export async function POST(request, { params }) {
 
   try {
     const { path } = await params;
+    if (path.at(-1)?.endsWith(":countTokens")) return countGeminiTokens(request, path);
     // path = ["provider", "model:action"] or ["model:action"]
 
     let model;
