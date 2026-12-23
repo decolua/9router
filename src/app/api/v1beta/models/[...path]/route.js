@@ -6,6 +6,7 @@ import {
   markAccountUnavailable,
 } from "@/sse/services/auth.js";
 import { getSettings } from "@/lib/localDb";
+import { embedGeminiContent } from "@/sse/handlers/geminiNativeEmbeddings.js";
 import { PROVIDER_MODELS } from "@/shared/constants/models";
 import { GEMINI_NATIVE_TTS_FETCH_TIMEOUT_MS } from "open-sse/config/runtimeConfig.js";
 import { initTranslators } from "open-sse/translator/index.js";
@@ -60,6 +61,11 @@ export async function POST(request, { params }) {
 
     let model;
     let action; // ":generateContent" | ":streamGenerateContent"
+
+    const target = path.at(-1);
+    if (target?.endsWith(":embedContent") || target?.endsWith(":batchEmbedContents")) {
+      return embedGeminiContent(request, path);
+    }
 
     if (path.length >= 2) {
       // Format: /v1beta/models/provider/model:generateContent
