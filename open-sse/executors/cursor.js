@@ -13,6 +13,7 @@ import {
 } from "../utils/cursorProtobuf.js";
 import { buildCursorHeaders } from "../utils/cursorChecksum.js";
 import {
+  CURSOR_SESSION_REFRESH_PREFIX,
   cursorConnectTrailerError,
   cursorSessionNeedsRefresh,
   isEncryptedCursorSecret,
@@ -1593,6 +1594,7 @@ export class CursorExecutor extends BaseExecutor {
   }
 
   async refreshCredentials(credentials, log) {
+    if (!credentials?.refreshToken?.startsWith(CURSOR_SESSION_REFRESH_PREFIX)) return false;
     const psd = credentials?.providerSpecificData || {};
     const refreshed = await refreshCursorSession({
       refreshToken: credentials?.refreshToken,

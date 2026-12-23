@@ -86,7 +86,8 @@ export class ChatGptExecutor extends BaseExecutor {
     return prepareChatGptRequest(model, body);
   }
 
-  refreshCredentials(credentials, log) {
+  async refreshCredentials(credentials, log) {
+    if (!credentials?.refreshToken) return false;
     return refreshProviderCredentials("chatgpt", credentials, log);
   }
 

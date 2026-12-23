@@ -84,9 +84,11 @@ export class BaseExecutor {
     return status === HTTP_STATUS.RATE_LIMITED && urlIndex + 1 < this.getFallbackCount();
   }
 
-  // Override in subclass for provider-specific refresh
+  // Override in subclass for provider-specific refresh. Return false when
+  // there is nothing to refresh (refreshWithRetry stops immediately); null
+  // means refresh was attempted and failed transiently.
   async refreshCredentials(credentials, log, proxyOptions = null) {
-    return null;
+    return false;
   }
 
   needsRefresh(credentials) {
