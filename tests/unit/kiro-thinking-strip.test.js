@@ -176,6 +176,55 @@ describe("KiroExecutor thinking tag stripping", () => {
     expect(output).toContain("\"finish_reason\":\"stop\"");
   });
 
+  it("strips a thinking block whose opening tag is split across events", async () => {
+    const executor = new KiroExecutor();
+
+    // Real upstream shape: "<thinking" arrives in one event, the rest in the next.
+    const f1 = createMockFrame("assistantResponseEvent", { content: "<thinking" });
+    const f2 = createMockFrame("assistantResponseEvent", { content: "\nsecret reasoning</thinking>\n\n391" });
+
+    const readableStream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(f1);
+        controller.enqueue(f2);
+        controller.close();
+      }
+    });
+
+    const transformedResponse = executor.transformEventStreamToSSE({ body: readableStream }, "claude-test");
+    const output = await readAllSSE(transformedResponse.body);
+    const dataLines = output.split("\n").filter(line => line.startsWith("data: ") && !line.includes("[DONE]"));
+    const fullText = dataLines.map(line => JSON.parse(line.slice(6)).choices[0].delta.content || "").join("");
+
+    expect(output).not.toContain("<thinking");
+    expect(output).not.toContain("secret reasoning");
+    expect(output).not.toContain("</thinking");
+    expect(fullText.trim()).toBe("391");
+  });
+
+  it("strips a thinking block when the tag prefix is split mid-tag", async () => {
+    const executor = new KiroExecutor();
+
+    const f1 = createMockFrame("assistantResponseEvent", { content: "hello <thi" });
+    const f2 = createMockFrame("assistantResponseEvent", { content: "nking>secret</thinking> world" });
+
+    const readableStream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(f1);
+        controller.enqueue(f2);
+        controller.close();
+      }
+    });
+
+    const transformedResponse = executor.transformEventStreamToSSE({ body: readableStream }, "claude-test");
+    const output = await readAllSSE(transformedResponse.body);
+    const dataLines = output.split("\n").filter(line => line.startsWith("data: ") && !line.includes("[DONE]"));
+    const fullText = dataLines.map(line => JSON.parse(line.slice(6)).choices[0].delta.content || "").join("");
+
+    expect(output).not.toContain("thinking");
+    expect(fullText).toBe("hello  world");
+  });
+
   it("uses tool_calls finish reason for tool streams without messageStop", async () => {
     const executor = new KiroExecutor();
 
