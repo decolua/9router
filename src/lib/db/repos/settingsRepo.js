@@ -67,7 +67,7 @@ const DEFAULT_SETTINGS = {
   pxpipeAutoInstall: true,
   pxpipeMinChars: 25000,
   pxpipeTimeoutMs: 15000,
-  // Per-provider user header overrides applied at dispatch: { [providerId]: { headers: {..} } }
+  // Per-provider user header overrides applied at dispatch: { [providerId]: { headers?: {..}, forwardClientHeaders?: boolean } }
   providerOverrides: {},
 };
 
