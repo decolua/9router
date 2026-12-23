@@ -26,10 +26,34 @@ export function getQuotaCooldown(backoffLevel = 0) {
  * validation 400 means the credential is healthy but this member cannot serve
  * this request, so combo rotation must still try the next member.
  */
+// Daily-quota exhaustion (#6085): the quota refills at 00:00 UTC, so the lock
+// must run until then (+60s buffer) — not the 300s exponential-backoff ceiling,
+// which re-probes an exhausted daily endpoint every five minutes all day.
+export const DAILY_QUOTA_RE = /daily.*limit|fair-use limit|free usage limit|freeusagelimiterror|resets at 00:00 utc/;
+
+/** Cooldown (ms) from now until the next 00:00 UTC + 60s buffer. */
+export function getDailyQuotaCooldownMs(now = Date.now()) {
+  const reset = new Date(now);
+  reset.setUTCHours(24, 0, 0, 0);
+  return Math.max(reset.getTime() - now, 0) + 60_000;
+}
+
+export function isDailyQuotaError(errorText) {
+  if (!errorText) return false;
+  const text = typeof errorText === "string" ? errorText : JSON.stringify(errorText);
+  return DAILY_QUOTA_RE.test(text.toLowerCase());
+}
+
 export function checkFallbackError(status, errorText, backoffLevel = 0, provider = null) {
   const lowerError = errorText
     ? (typeof errorText === "string" ? errorText : JSON.stringify(errorText)).toLowerCase()
     : "";
+
+  // Daily exhaustion outranks every text/status rule below: its reset is a
+  // wall-clock deadline, not a backoff level.
+  if (lowerError && DAILY_QUOTA_RE.test(lowerError)) {
+    return { shouldFallback: true, cooldownMs: getDailyQuotaCooldownMs() };
+  }
 
   for (const rule of ERROR_RULES) {
     if (rule.provider && rule.provider !== provider) continue;

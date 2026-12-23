@@ -585,6 +585,18 @@ export async function handleComboChat({
         // Ignore JSON parse errors
       }
 
+      // #6085: the all-accounts-locked 503 (unavailableResponse) carries its
+      // reset ONLY in the Retry-After header — the JSON body has no retryAfter
+      // field. Read the header too, or a known-locked member looks like a fresh
+      // transient 503 and pays a 2000ms sleep on every turn.
+      if (!retryAfter) {
+        const retryAfterSec = Number(result.headers?.get?.("retry-after") ?? 0);
+        if (Number.isFinite(retryAfterSec) && retryAfterSec > 0) {
+          retryAfter = new Date(Date.now() + retryAfterSec * 1000).toISOString();
+        }
+      }
+      const isKnownLocked = Boolean(retryAfter) && new Date(retryAfter).getTime() > Date.now();
+
       // Track earliest retryAfter across all combo models
       if (retryAfter && (!earliestRetryAfter || new Date(retryAfter) < new Date(earliestRetryAfter))) {
         earliestRetryAfter = retryAfter;
@@ -630,8 +642,10 @@ export async function handleComboChat({
 
       // For transient errors (503/502/504), wait for cooldown before falling through
       // so a briefly-overloaded provider gets a chance to recover rather than being
-      // skipped immediately (fixes: combo falls through on transient 503)
-      if (cooldownMs && cooldownMs > 0 && cooldownMs <= 5000 &&
+      // skipped immediately (fixes: combo falls through on transient 503).
+      // A member with a known future lock (Retry-After / retryAfter) is not
+      // transient — skip the sleep and fall through immediately (#6085).
+      if (!isKnownLocked && cooldownMs && cooldownMs > 0 && cooldownMs <= 5000 &&
           (result.status === 503 || result.status === 502 || result.status === 504)) {
         log.info("COMBO", `Model ${modelStr} transient ${result.status}, waiting ${cooldownMs}ms before next`);
         await new Promise(r => setTimeout(r, cooldownMs));
