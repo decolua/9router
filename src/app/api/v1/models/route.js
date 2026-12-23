@@ -9,6 +9,7 @@ import {
 } from "@/shared/constants/providers";
 import { getProviderConnections, getCombos, getCustomModels, getModelAliases } from "@/lib/localDb";
 import { readProviderCatalogs } from "@/lib/db/repos/connectionsRepo.js";
+import { enterpriseCatalogs, unionEnterpriseModels } from "@/lib/modelCatalog/githubEnterprise";
 import { activeCatalogProviders, catalogModelsByProvider, selectCatalogAccount, supportsLiveCatalog } from "@/shared/utils/selectableModels";
 import { getDisabledModels } from "@/lib/disabledModelsDb";
 import { getKeyAccessContext, filterModelsListForKey } from "@/sse/services/keyAccess.js";
@@ -480,6 +481,9 @@ export async function buildModelsList(kindFilter, options = {}) {
       }
     }
     savedModels = catalogModelsByProvider(catalogs);
+    if (!isProviderDisabled("github-enterprise") && !isProviderDisabled(getProviderAlias("github-enterprise"))) {
+      savedModels["github-enterprise"] = unionEnterpriseModels(await enterpriseCatalogs(connections));
+    }
   } catch (error) {
     console.warn("[models] Failed to load saved catalogs", error.name);
   }
@@ -590,7 +594,7 @@ export async function buildModelsList(kindFilter, options = {}) {
         enabledModels = [...(Array.isArray(enabledModels) ? enabledModels : []), ...pooledModels];
       }
       const hasExplicitEnabledModels =
-        Array.isArray(enabledModels) && enabledModels.length > 0;
+        providerId !== "github-enterprise" && Array.isArray(enabledModels) && enabledModels.length > 0;
       const isCompatibleProvider =
         isOpenAICompatibleProvider(providerId) || isAnthropicCompatibleProvider(providerId);
       const catalogProvider = isCompatibleProvider ? outputAlias : providerId;
@@ -624,7 +628,7 @@ export async function buildModelsList(kindFilter, options = {}) {
       // whatever rawModelIds already holds.
       // The scheduler owns initial discovery and retries for active accounts.
       const scheduled = globalThis.__routerModelSync && supportsLiveCatalog(conn);
-      const liveResolver = scheduled ? null : LIVE_MODEL_RESOLVERS[providerId];
+      const liveResolver = scheduled || providerId === "github-enterprise" ? null : LIVE_MODEL_RESOLVERS[providerId];
       const saved = savedModels[providerId];
       if ((saved?.length || liveResolver) && !hasExplicitEnabledModels) {
         try {
@@ -708,6 +712,7 @@ export async function buildModelsList(kindFilter, options = {}) {
       const mergedModelIds = Array.from(new Set([...modelIds, ...customModelIds, ...aliasModelIds]));
 
       for (const modelId of mergedModelIds) {
+        if (providerId === "github-enterprise" && !savedModels[providerId]?.some((model) => model.id === modelId)) continue;
         // Resolve kind: prefer custom/live metadata, then static, then ID heuristics.
         const customKind = customModelKindById.get(modelId);
         const liveKind = liveModelKindById.get(modelId);

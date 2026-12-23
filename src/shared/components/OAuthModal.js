@@ -43,6 +43,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
   const [error, setError] = useState(null);
   const [isDeviceCode, setIsDeviceCode] = useState(false);
   const [deviceData, setDeviceData] = useState(null);
+  const [enterpriseUrl, setEnterpriseUrl] = useState("");
   const [polling, setPolling] = useState(false);
   // trae/windsurf: choose between browser OAuth (proxy) and paste-token (import)
   const [authMode, setAuthMode] = useState("browser"); // "browser" | "paste-token"
@@ -300,6 +301,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
       // Device code flow providers (must match oauth providers with flowType: "device_code")
       const deviceCodeProviders = [
         "github",
+        "github-enterprise",
         "kiro",
         "kimi",
         "kimi-coding",
@@ -323,6 +325,9 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
         setStep("waiting");
 
         const deviceCodeUrl = new URL(`/api/oauth/${provider}/device-code`, window.location.origin);
+        if (provider === "github-enterprise") {
+          deviceCodeUrl.searchParams.set("enterprise_url", enterpriseUrl.trim());
+        }
         if (provider === "kiro" && idcConfig?.startUrl) {
           deviceCodeUrl.searchParams.set("start_url", idcConfig.startUrl);
           if (idcConfig.region) {
@@ -343,7 +348,9 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
         // Pass extraData for Kiro (contains _clientId, _clientSecret) and
         // Qoder (contains _qoderMachineId / _qoderNonce — needed so mapTokens
         // can persist the machine id alongside the token).
-        const extraData = provider === "kiro"
+        const extraData = provider === "github-enterprise"
+          ? { _enterpriseUrl: data._enterpriseUrl }
+          : provider === "kiro"
           ? {
               _clientId: data._clientId,
               _clientSecret: data._clientSecret,
@@ -569,7 +576,12 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
         .then((data) => setIdeStatus(data))
         .catch(() => setIdeStatus({ installed: false, path: null }));
     }
-    startOAuthFlowRef.current();
+    if (provider === "github-enterprise") {
+      setEnterpriseUrl("");
+      setStep("enterprise");
+    } else {
+      startOAuthFlowRef.current();
+    }
   }, [isOpen, provider]);
 
   // Cleanup when the modal closes: abort polling and stop the proxy THIS
@@ -904,6 +916,13 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
   return (
     <Modal isOpen={isOpen} title={modalTitle} onClose={handleClose} size="lg">
       <div className="flex flex-col gap-4">
+        {step === "enterprise" && (
+          <>
+            <Input label="GitHub Enterprise URL" value={enterpriseUrl} onChange={(e) => setEnterpriseUrl(e.target.value)} placeholder="https://your-enterprise.ghe.com" />
+            <p className="text-sm text-text-muted">Use only if your enterprise permits this unofficial Copilot client.</p>
+            <Button onClick={startOAuthFlow} disabled={!enterpriseUrl.trim()} fullWidth>Continue</Button>
+          </>
+        )}
         {/* Proxy OAuth (trae/windsurf/zed): browser flow; paste-token only when configured */}
         {PROXY_OAUTH_PROVIDERS.has(provider) && (step === "waiting" || step === "input" || step === "error") && (
           <>
@@ -1148,7 +1167,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
             <h3 className="text-lg font-semibold mb-2">Connection Failed</h3>
             <p className="text-sm text-red-600 mb-4">{error}</p>
             <div className="flex gap-2">
-              <Button onClick={startOAuthFlow} variant="secondary" fullWidth>
+              <Button onClick={provider === "github-enterprise" ? () => setStep("enterprise") : startOAuthFlow} variant="secondary" fullWidth>
                 Try Again
               </Button>
               <Button onClick={handleClose} variant="ghost" fullWidth>

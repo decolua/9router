@@ -4,6 +4,7 @@ import { FILTERS } from "@/app/api/providers/suggested-models/filters.js";
 import { buildKimiHeaders } from "open-sse/config/appConstants.js";
 import { isKimiPlatformApiKey, KIMI_PLATFORM_MODELS_URL } from "open-sse/services/kimi.js";
 import { resolveCopilotModels } from "open-sse/services/copilotModels.js";
+import { resolveEnterpriseCatalog } from "./githubEnterprise.js";
 import { proxyAwareFetch } from "open-sse/utils/proxyFetch.js";
 import { ZED_HOSTED_CONFIG } from "@/lib/oauth/constants/oauth";
 import { checkAndRefreshToken, updateProviderCredentials } from "@/sse/services/tokenRefresh";
@@ -316,6 +317,10 @@ const PROVIDER_MODELS_CONFIG = {
         ...refreshed, existingProviderSpecificData: conn.providerSpecificData || {},
       }),
     })) ?? { models: [], warning: "Copilot returned no models." },
+  },
+  "github-enterprise": {
+    customResolver: async (conn) => (await resolveEnterpriseCatalog(conn, { forceRefresh: true }))
+      ?? { models: [], warning: "Enterprise Copilot catalog unavailable or empty." },
   },
   openai: createOpenAIModelsConfig("https://api.openai.com/v1/models"),
   openrouter: createOpenAIModelsConfig("https://openrouter.ai/api/v1/models"),

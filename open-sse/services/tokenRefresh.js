@@ -151,6 +151,7 @@ const REFRESH_HANDLERS = {
   chatgpt: (c, log) => refreshChatgptToken(c, log),
   iflow: (c, log) => refreshIflowToken(c.refreshToken, log),
   github: (c, log) => refreshGitHubToken(c.refreshToken, log),
+  "github-enterprise": (c, log) => refreshAccessToken("github-enterprise", c.refreshToken, c, log),
   kiro: (c, log) => refreshKiroToken(c.refreshToken, c.providerSpecificData, log),
   xai: (c, log) => refreshXaiToken(c.refreshToken, log),
   // Grok CLI shares xAI OAuth client + token endpoint (device-code tokens refresh the same way)

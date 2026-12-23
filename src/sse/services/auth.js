@@ -3,6 +3,7 @@ import { resolveConnectionProxyConfig, pickProxyPoolId } from "@/lib/network/con
 import { formatRetryAfter, checkFallbackError, isModelLockActive, buildModelLockUpdate, getEarliestModelLockUntil, MODEL_LOCK_PREFIX, MODEL_LOCK_ALL } from "open-sse/services/accountFallback.js";
 import { MAX_RATE_LIMIT_COOLDOWN_MS } from "open-sse/config/errorConfig.js";
 import { getAzureDeploymentPool } from "open-sse/providers/azureDeployment.js";
+import { enterpriseCatalogs } from "@/lib/modelCatalog/githubEnterprise";
 import { resolveProviderId, FREE_PROVIDERS } from "@/shared/constants/providers.js";
 import { getAntigravityQuotaCache, getAntigravityModelQuota } from "./antigravityQuota.js";
 import { recoverCodexRateLimitLocks } from "./codexQuotaRecovery.js";
@@ -37,8 +38,22 @@ function githubMonthlyResetMs(status, errorText, provider) {
  * @param {string} [options.authType] - Require connections of the given authentication type
  */
 export async function getProviderCredentials(provider, excludeConnectionIds = null, model = null, options = {}) {
-  const credentials = await selectProviderCredentials(provider, excludeConnectionIds, model, options);
   const providerId = resolveProviderId(provider);
+  if (providerId === "github-enterprise" && model) {
+    const connections = await getProviderConnections({ provider: providerId, isActive: true });
+    if (!connections.length) return null;
+    const catalogs = await enterpriseCatalogs(connections);
+    const eligible = new Map(catalogs
+      .filter(({ catalog }) => catalog?.models?.some((entry) => entry.id === model))
+      .map(({ connection }) => [connection.id, {
+        enterpriseUrl: connection.providerSpecificData?.enterpriseUrl,
+        githubUserId: connection.providerSpecificData?.githubUserId,
+        accessToken: connection.accessToken,
+      }]));
+    if (!eligible.size) return { noEligibleEnterpriseAccounts: true };
+    options = { ...options, enterpriseEligible: eligible };
+  }
+  const credentials = await selectProviderCredentials(provider, excludeConnectionIds, model, options);
   const recoverRateLimitLocks = RATE_LIMIT_RECOVERY[providerId];
   if (!recoverRateLimitLocks) return credentials;
 
@@ -122,10 +137,21 @@ async function selectProviderCredentials(provider, excludeConnectionIds = null, 
     const azurePoolOwnsModel = isAzureDeployment && connections.some((conn) =>
       getAzureDeploymentPool(conn.providerSpecificData).includes(model));
 
+    const hasEnterpriseEntitlement = (c) => {
+      if (options.enterpriseEligible) {
+        const eligible = options.enterpriseEligible.get(c.id);
+        if (!eligible || eligible.enterpriseUrl !== c.providerSpecificData?.enterpriseUrl ||
+            eligible.githubUserId !== c.providerSpecificData?.githubUserId ||
+            eligible.accessToken !== c.accessToken) return false;
+      }
+      return true;
+    };
+
     // Filter out model-locked, excluded, and Antigravity quota-exhausted connections.
     const availableConnections = connections.filter(c => {
       if (excludeSet.has(c.id)) return false;
       if (isModelLockActive(c, model)) return false;
+      if (!hasEnterpriseEntitlement(c)) return false;
       if (isAzureDeployment) {
         const data = c.providerSpecificData;
         if (data?.deploymentMode === "pool" && !getAzureDeploymentPool(data).includes(model)) return false;
@@ -158,7 +184,7 @@ async function selectProviderCredentials(provider, excludeConnectionIds = null, 
 
     if (availableConnections.length === 0) {
       // Find earliest persistent lock or lazy Antigravity quota-cache reset for retry timing.
-      const lockedConns = connections.filter(c => isModelLockActive(c, model));
+      const lockedConns = connections.filter(c => hasEnterpriseEntitlement(c) && isModelLockActive(c, model));
       const expiries = lockedConns.map(c => getEarliestModelLockUntil(c)).filter(Boolean);
       if (isAntigravity && model && antigravityQuotaCache) {
         connections.forEach((c) => {

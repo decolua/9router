@@ -146,7 +146,7 @@ function upsert(db, c) {
 }
 
 function deriveConnectionName(data, fallbackName) {
-  if (data.provider === "github") {
+  if (data.provider === "github" || data.provider === "github-enterprise") {
     return data.providerSpecificData?.githubLogin
       || data.providerSpecificData?.githubEmail
       || data.email
@@ -222,7 +222,12 @@ export async function createProviderConnection(data) {
       : all.length;
 
     let existing = null;
-    if (data.authType === "oauth" && data.email) {
+    if (data.authType === "oauth" && data.provider === "github-enterprise") {
+      const incoming = data.providerSpecificData;
+      existing = all.find((c) => c.authType === "oauth" && !!incoming?.enterpriseUrl && !!incoming?.githubUserId &&
+        incoming.enterpriseUrl === c.providerSpecificData?.enterpriseUrl &&
+        incoming.githubUserId === c.providerSpecificData?.githubUserId);
+    } else if (data.authType === "oauth" && data.email) {
       const incomingUsername = data.providerSpecificData?.username;
       const incomingWs = data.providerSpecificData?.chatgptAccountId;
       existing = all.find(c => {

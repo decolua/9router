@@ -4,6 +4,7 @@ import { proxyAwareFetch } from "../../utils/proxyFetch.js";
 import { dedupRefresh } from "./dedup.js";
 import { buildExternalIdpRefreshParams } from "../../../src/lib/oauth/kiroExternalIdp.js";
 import { buildKiroIdentityHeaders } from "../../shared/kiroIdentity.js";
+import { enterpriseApiUrl, copilotEnterpriseEndpoint, normalizeEnterpriseUrl, rejectEnterpriseRelay } from "../githubEnterprise.js";
 
 let _xaiServiceSingleton = null;
 export async function refreshXaiToken(refreshToken, log) {
@@ -53,15 +54,20 @@ const REFRESH_PROFILES = {
     dedupKey: "github",
     includeClientSecret: (cfg) => !!cfg?.clientSecret,
   },
+  "github-enterprise": {
+    url: (credentials) => `${normalizeEnterpriseUrl(credentials?.providerSpecificData?.enterpriseUrl)}/login/oauth/access_token`,
+    includeClientSecret: false,
+  },
   kimi: {
     dedupKey: "kimi",
     extraHeaders: (creds) => buildKimiHeaders(creds?.providerSpecificData?.deviceId),
   },
 };
 
-function resolveRefreshUrl(provider, config, profile) {
+function resolveRefreshUrl(provider, config, profile, credentials) {
   if (profile?.url) {
-    try { return profile.url(); } catch { /* fall through */ }
+    if (provider === "github-enterprise") return profile.url(credentials);
+    try { return profile.url(credentials); } catch { /* fall through */ }
   }
   return config?.refreshUrl || PROVIDER_OAUTH[provider]?.tokenUrl || null;
 }
@@ -86,7 +92,7 @@ function buildRefreshBody(profile, config, refreshToken) {
 export async function refreshAccessToken(provider, refreshToken, credentials, log) {
   const config = PROVIDERS[provider];
   const profile = REFRESH_PROFILES[provider] || {};
-  const url = resolveRefreshUrl(provider, config, profile);
+  const url = resolveRefreshUrl(provider, config, profile, credentials);
 
   if (!config || !url) {
     log?.warn?.("TOKEN_REFRESH", `No refresh URL configured for provider: ${provider}`);
@@ -98,7 +104,7 @@ export async function refreshAccessToken(provider, refreshToken, credentials, lo
     return null;
   }
 
-  const dedupKey = profile.dedupKey || provider;
+  const dedupKey = provider === "github-enterprise" ? `${provider}:${url}` : (profile.dedupKey || provider);
 
   return dedupRefresh(dedupKey, refreshToken, async () => {
   try {
@@ -108,10 +114,10 @@ export async function refreshAccessToken(provider, refreshToken, credentials, lo
       Accept: "application/json",
       ...(profile.extraHeaders ? (profile.extraHeaders(credentials, config) || {}) : {}),
     };
-    const response = await fetch(url, { method: "POST", headers, body });
+    const response = await fetch(url, { method: "POST", headers, body, ...(provider === "github-enterprise" ? { redirect: "error" } : {}) });
 
     if (!response.ok) {
-      const errorText = await response.text();
+      const errorText = provider === "github-enterprise" ? "" : await response.text();
       log?.error?.("TOKEN_REFRESH", `Failed to refresh token for ${provider}`, {
         status: response.status,
         error: errorText,
@@ -471,11 +477,19 @@ export async function refreshGitHubToken(refreshToken, log) {
   return refreshAccessToken("github", refreshToken, {}, log);
 }
 
-export async function refreshCopilotToken(githubAccessToken, log) {
+export async function refreshCopilotToken(githubAccessToken, log, options = {}) {
   if (!githubAccessToken) return null;
-  return dedupRefresh("copilot", githubAccessToken, async () => {
+  const enterpriseUrl = Object.hasOwn(options, "enterpriseUrl")
+    ? normalizeEnterpriseUrl(options.enterpriseUrl)
+    : null;
+  if (enterpriseUrl) rejectEnterpriseRelay(options.proxyOptions);
+  const tokenUrl = enterpriseUrl
+    ? `${enterpriseApiUrl(enterpriseUrl)}/copilot_internal/v2/token`
+    : PROVIDER_OAUTH["github"]?.copilotTokenUrl;
+  return dedupRefresh(enterpriseUrl ? `copilot:${enterpriseUrl}` : "copilot", githubAccessToken, async () => {
   try {
-    const response = await fetch(PROVIDER_OAUTH["github"]?.copilotTokenUrl, {
+    const response = await proxyAwareFetch(tokenUrl, {
+      ...(enterpriseUrl ? { redirect: "error", strictTls: true } : {}),
       headers: {
         "Authorization": `token ${githubAccessToken}`,
         "User-Agent": GITHUB_COPILOT.USER_AGENT,
@@ -484,18 +498,22 @@ export async function refreshCopilotToken(githubAccessToken, log) {
         "Accept": "application/json",
         "x-github-api-version": GITHUB_COPILOT.API_VERSION
       }
-    });
+    }, options.proxyOptions || null);
 
     if (!response.ok) {
-      const errorText = await response.text();
       log?.error?.("TOKEN_REFRESH", "Failed to refresh Copilot token", {
-        status: response.status,
-        error: errorText
+        status: response.status
       });
       return null;
     }
 
     const data = await response.json();
+    const apiEndpoint = enterpriseUrl
+      ? copilotEnterpriseEndpoint(enterpriseUrl, data.endpoints?.api)
+      : undefined;
+    if (enterpriseUrl && (!data.token || !Number.isFinite(data.expires_at))) {
+      throw new Error("Copilot token response is missing token or expiry");
+    }
 
     log?.info?.("TOKEN_REFRESH", "Successfully refreshed Copilot token", {
       hasToken: !!data.token,
@@ -504,7 +522,8 @@ export async function refreshCopilotToken(githubAccessToken, log) {
 
     return {
       token: data.token,
-      expiresAt: data.expires_at
+      expiresAt: data.expires_at,
+      ...(enterpriseUrl ? { apiEndpoint } : {}),
     };
   } catch (error) {
     log?.error?.("TOKEN_REFRESH", "Error refreshing Copilot token", {

@@ -95,7 +95,7 @@ async function listModels({ params }, forceRefresh) {
       });
     }
 
-    const result = supportsLiveCatalog(connection)
+    const result = supportsLiveCatalog(connection) && connection.provider !== "github-enterprise"
       ? await getProviderCatalog(connection.provider, forceRefresh)
       : await discoverConnectionModels(connection);
     if (result.error) return NextResponse.json({ error: result.error }, { status: result.status || 502 });

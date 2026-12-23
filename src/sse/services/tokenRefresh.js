@@ -50,8 +50,8 @@ export const refreshIflowToken = (refreshToken) =>
 export const refreshGitHubToken = (refreshToken) =>
   _refreshGitHubToken(refreshToken, log);
 
-export const refreshCopilotToken = (githubAccessToken) =>
-  _refreshCopilotToken(githubAccessToken, log);
+export const refreshCopilotToken = (githubAccessToken, options) =>
+  _refreshCopilotToken(githubAccessToken, log, options);
 
 export const refreshKiroToken = (refreshToken, providerSpecificData) =>
   _refreshKiroToken(refreshToken, providerSpecificData, log);
@@ -190,11 +190,12 @@ export async function updateProviderCredentials(connectionId, newCredentials) {
         ...newCredentials.providerSpecificData,
       };
     }
-    if (newCredentials.copilotToken || newCredentials.copilotTokenExpiresAt) {
+    if (newCredentials.copilotToken || newCredentials.copilotTokenExpiresAt || newCredentials.copilotApiEndpoint) {
       updates.providerSpecificData = {
         ...(updates.providerSpecificData || newCredentials.existingProviderSpecificData || {}),
         ...(newCredentials.copilotToken ? { copilotToken: newCredentials.copilotToken } : {}),
         ...(newCredentials.copilotTokenExpiresAt ? { copilotTokenExpiresAt: newCredentials.copilotTokenExpiresAt } : {}),
+        ...(newCredentials.copilotApiEndpoint ? { copilotApiEndpoint: newCredentials.copilotApiEndpoint } : {}),
       };
     }
     if (newCredentials.projectId)            updates.projectId = newCredentials.projectId;
@@ -293,7 +294,7 @@ export async function checkAndRefreshToken(provider, credentials, options = {}) 
   }
 
   // ── 2. GitHub Copilot token expiry ────────────────────────────────────────
-  if (provider === "github") {
+  if (provider === "github" || provider === "github-enterprise") {
     const copilotToken = creds.providerSpecificData?.copilotToken;
     const copilotExpiresAt = creds.providerSpecificData?.copilotTokenExpiresAt
       ? creds.providerSpecificData.copilotTokenExpiresAt * 1000
@@ -301,18 +302,22 @@ export async function checkAndRefreshToken(provider, credentials, options = {}) 
     const now              = Date.now();
     const remaining        = copilotExpiresAt - now;
 
-    if (!copilotToken || remaining < TOKEN_EXPIRY_BUFFER_MS) {
+    if (!copilotToken || remaining < TOKEN_EXPIRY_BUFFER_MS ||
+        (provider === "github-enterprise" && !creds.providerSpecificData?.copilotApiEndpoint)) {
       log.info("TOKEN_REFRESH", "Copilot token expiring soon or missing, refreshing proactively", {
         provider,
         expiresIn: copilotToken ? Math.round(remaining / 1000) : "missing",
       });
 
-      const copilotTokenResult = await refreshCopilotToken(creds.accessToken);
+      const copilotTokenResult = await refreshCopilotToken(creds.accessToken, provider === "github-enterprise"
+        ? { enterpriseUrl: creds.providerSpecificData?.enterpriseUrl }
+        : undefined);
       if (copilotTokenResult) {
         const updatedSpecific = {
           ...creds.providerSpecificData,
           copilotToken:          copilotTokenResult.token,
           copilotTokenExpiresAt: copilotTokenResult.expiresAt,
+          ...(provider === "github-enterprise" ? { copilotApiEndpoint: copilotTokenResult.apiEndpoint } : {}),
         };
 
         await updateProviderCredentials(creds.connectionId, {

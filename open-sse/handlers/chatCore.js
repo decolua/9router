@@ -441,7 +441,12 @@ export async function handleChatCore({ body, modelInfo, credentials, accountChan
     if (renamedToolNames?.size) {
       toolNameMap = new Map([...(toolNameMap || []), ...renamedToolNames]);
     }
-    reqLogger.logTargetRequest(providerUrl, providerHeaders, finalBody);
+    const loggedHeaders = provider === "github-enterprise"
+      ? Object.fromEntries(Object.entries(providerHeaders || {}).map(([key, value]) => [
+          key, /authorization|cookie|api.key|token/i.test(key) ? "[redacted]" : value,
+        ]))
+      : providerHeaders;
+    reqLogger.logTargetRequest(providerUrl, loggedHeaders, finalBody);
   } catch (error) {
     pending?.finish(true);
     appendRequestLog({ model, provider, connectionId, status: `FAILED ${error.name === "AbortError" ? 499 : HTTP_STATUS.BAD_GATEWAY}` }).catch(() => { });
