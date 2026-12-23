@@ -1,4 +1,5 @@
 import { getAdapter } from "../driver.js";
+import { redactReasoning } from "../../../../open-sse/utils/requestLogger.js";
 import { parseJson, stringifyJson } from "../helpers/jsonCol.js";
 import { isTimsliteDataStoreEnabled } from "@/lib/timslite/requestDetailsStore.js";
 import {
@@ -115,11 +116,16 @@ function generateDetailId(model) {
 }
 
 function truncateField(obj, maxSize) {
-  const str = JSON.stringify(obj || {});
+  let redacted = false;
+  const str = JSON.stringify(obj || {}, function (key, value) {
+    const safe = redactReasoning.call(this, key, value);
+    if (safe !== value) redacted = true;
+    return safe;
+  });
   if (str.length > maxSize) {
     return { _truncated: true, _originalSize: str.length, _preview: str.substring(0, 200) };
   }
-  return obj || {};
+  return redacted ? JSON.parse(str) : obj || {};
 }
 
 function flushToDatabase() {

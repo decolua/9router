@@ -20,6 +20,7 @@ export default {
   },
   category: "apikey",
   transport: {
+    thinkingReplay: { scope: "session", textOnly: true },
     baseUrl: "https://api.deepseek.com/chat/completions",
     validateUrl: "https://api.deepseek.com/models",
     reasoningInject: {
