@@ -8,6 +8,9 @@ export async function register() {
     const { installCatalogSource } = await import("open-sse/providers/catalogOverride.js");
     await installCatalogSource();
 
+    const { installSonioxUpgrade } = await import("@/sse/handlers/soniox.js");
+    installSonioxUpgrade();
+
     // Server-only: the caps a user declared for a custom model live in the
     // database; handed to capabilities.js the same way.
     const { installCustomCapsSource } = await import("open-sse/providers/customCapsOverride.js");

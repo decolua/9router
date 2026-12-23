@@ -1,3 +1,4 @@
+import { transcribeSonioxFile } from "./sonioxStt.js";
 import { Buffer } from "node:buffer";
 import { createErrorResult } from "../utils/error.js";
 import { transcribeGeminiLive } from "./geminiLiveStt.js";
@@ -344,6 +345,9 @@ export async function handleSttCore({ provider, model, formData, credentials, st
   // OAuth transcription uses a fixed ChatGPT endpoint; never honor connection URL overrides.
   if (provider === "codex" && cfg.format === "codex-transcribe") {
     return transcribeCodex({ formData, credentials, signal, proxyOptions });
+  }
+  if (provider === "soniox") {
+    return transcribeSonioxFile({ file, model, credentials, formData, signal, proxyOptions });
   }
   if (provider === "xai" && cfg.format === "xai-stt") {
     if (!credentials?.apiKey) return createErrorResult(HTTP_STATUS.UNAUTHORIZED, "No API key for xAI transcription");
