@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getApiKeys, createApiKey } from "@/lib/localDb";
-import { getApiKeyPeriodUsage } from "@/lib/db/index.js";
+import { getApiKeyPeriodUsage, getApiKeyUsageSummaries } from "@/lib/db/index.js";
 import { getConsistentMachineId } from "@/shared/utils/machineId";
 import { keyLimitStatus, validateKeyLimitInput } from "@/shared/utils/keyLimits.js";
 
@@ -10,10 +10,17 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     const keys = await getApiKeys();
+    // The key list must still load if usage aggregation fails.
+    const summaries = await getApiKeyUsageSummaries().catch((error) => {
+      console.log("Error fetching key usage:", error);
+      return null;
+    });
     // Current-period usage for the dashboard meter; only keys with a limit/expiry.
     for (const k of keys) {
       const usage = k.limit ? await getApiKeyPeriodUsage(k.key, k.limit.reset) : null;
       k.limitStatus = keyLimitStatus(k, usage);
+      // null = never used; left undefined when usage could not be read.
+      if (summaries) k.usage = summaries.get(k.key) || null;
     }
     return NextResponse.json({ keys });
   } catch (error) {
