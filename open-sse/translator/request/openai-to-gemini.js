@@ -17,7 +17,8 @@ import {
   normalizeGeminiContents
 } from "../formats/gemini.js";
 import { deriveSessionId, toNumericSessionId } from "../../utils/sessionManager.js";
-import { ROLE, GEMINI_ROLE, OPENAI_BLOCK, CLAUDE_BLOCK } from "../schema/index.js";
+import { ROLE, GEMINI_ROLE, OPENAI_BLOCK, CLAUDE_BLOCK, RESPONSES_ITEM } from "../schema/index.js";
+import { parseDataUri } from "../concerns/image.js";
 import { isGemini4Model } from "../../providers/capabilities.js";
 
 // Sanitize function names for Gemini API.
@@ -69,6 +70,29 @@ function createToolCallIdUniquifier() {
       return candidate;
     },
   };
+}
+
+// Gemini tokenizes Base64 in response.result as text. Only extract typed
+// image blocks, never JSON-looking strings returned by a tool.
+function buildFunctionResponsePayload(content) {
+  if (Array.isArray(content)) {
+    const parts = [];
+    const result = [];
+    for (const block of content) {
+      const image = block?.type === RESPONSES_ITEM.INPUT_IMAGE && parseDataUri(block.image_url);
+      if (image && /^image\/(png|jpeg|webp)$/.test(image.mimeType)) {
+        parts.push({ inlineData: { mimeType: image.mimeType, data: image.base64 } });
+      } else {
+        result.push(block);
+      }
+    }
+    return { response: { result }, ...(parts.length > 0 && { parts }) };
+  }
+
+  let result = tryParseJSON(content);
+  if (result === null) result = { result: content };
+  else if (typeof result !== "object") result = { result };
+  return { response: { result } };
 }
 
 // Core: Convert OpenAI request to Gemini format (base for all variants)
@@ -224,20 +248,13 @@ function openaiToGeminiBase(model, body, stream) {
                 }
               }
 
-              let parsedResp = tryParseJSON(resp);
-              if (parsedResp === null) {
-                parsedResp = { result: resp };
-              } else if (typeof parsedResp !== "object") {
-                parsedResp = { result: parsedResp };
-              }
-
               toolParts.push({
                 functionResponse: {
                   // Matches the functionCall id emitted above, so a response
                   // never points at an id the call does not carry. #4532
                   id: emitId,
                   name: sanitizeGeminiFunctionName(name),
-                  response: { result: parsedResp }
+                  ...buildFunctionResponsePayload(resp)
                 }
               });
             }

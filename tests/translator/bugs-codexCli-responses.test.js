@@ -73,3 +73,55 @@ describe("OpenAI → Codex Responses (reverse)", () => {
     expect(fc.call_id.length).toBeLessThanOrEqual(64);
   });
 });
+
+describe("Codex tool images on Gemini", () => {
+  const image = { type: "input_image", image_url: "data:image/png;base64,iVBORw0KGgo=", detail: "high" };
+  const text = { type: "input_text", text: "preview" };
+  const call = id => ({ type: "function_call", call_id: id, name: "view_image", arguments: "{}" });
+  const output = (id, output) => ({ type: "function_call_output", call_id: id, output });
+
+  it.each([FORMATS.ANTIGRAVITY, FORMATS.GEMINI, FORMATS.GEMINI_CLI, FORMATS.VERTEX])(
+    "keeps images on their matching function responses for %s", target => {
+      const input = [
+        call("a"), call("b"), call("c"),
+        output("b", [text, image, { type: "input_image", image_url: "data:image/jpeg;base64,/9j/" }]),
+        output("c", "done"), output("a", [image]),
+      ];
+      const body = translateRequest(FORMATS.OPENAI_RESPONSES, target, "gemini-4-neon", { input });
+      const parts = (body.request || body).contents.at(-1).parts;
+      const [a, b, c] = parts.map(p => p.functionResponse);
+      if (target !== FORMATS.VERTEX) expect([a.id, b.id, c.id]).toEqual(["a", "b", "c"]);
+      const png = { inlineData: { mimeType: "image/png", data: "iVBORw0KGgo=" } };
+      expect(a.parts).toEqual([png]);
+      expect(a.response.result).toEqual([]);
+      expect(b.parts).toEqual([png, { inlineData: { mimeType: "image/jpeg", data: "/9j/" } }]);
+      expect(b.response.result).toEqual([text]);
+      expect(c.parts).toBeUndefined();
+      expect(c.response.result).toEqual({ result: "done" });
+    }
+  );
+
+  it("leaves file IDs and URLs in the result alongside an inline WebP", () => {
+    const file = { type: "input_image", file_id: "file-abc" };
+    const remote = { type: "input_image", image_url: "https://example.org/image.png" };
+    const webp = { type: "input_image", image_url: "data:image/webp;base64,UklGRg==" };
+    const input = [call("a"), output("a", [file, webp, remote])];
+    const body = translateRequest(FORMATS.OPENAI_RESPONSES, FORMATS.GEMINI, "gemini-3-pro", { input });
+    const { functionResponse } = body.contents.at(-1).parts[0];
+    expect(functionResponse.parts).toEqual([{ inlineData: { mimeType: "image/webp", data: "UklGRg==" } }]);
+    expect(functionResponse.response.result).toEqual([file, remote]);
+  });
+
+  it("only treats structured image blocks as media on supported routes", () => {
+    const input = [call("a"), output("a", [image])];
+    expect(R2O({ input }).messages.at(-1).content).toBe(JSON.stringify([image]));
+    for (const [model, result] of [["gemini-2.5-flash", [image]], ["gemini-3-pro", JSON.stringify([image])]]) {
+      const body = translateRequest(FORMATS.OPENAI_RESPONSES, FORMATS.GEMINI, model, {
+        input: [call("a"), output("a", result)],
+      });
+      const { functionResponse } = body.contents.at(-1).parts[0];
+      expect(functionResponse.parts).toBeUndefined();
+      expect(functionResponse.response.result).toEqual([image]);
+    }
+  });
+});
