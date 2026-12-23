@@ -13,6 +13,10 @@ export default {
     },
   },
   category: "apikey",
+  fimConfig: {
+    baseUrl: "https://api.mistral.ai/v1/fim/completions",
+    defaultModel: "codestral-latest",
+  },
   transport: {
     baseUrl: "https://api.mistral.ai/v1/chat/completions",
     validateUrl: "https://api.mistral.ai/v1/models",
