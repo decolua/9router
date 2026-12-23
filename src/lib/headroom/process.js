@@ -67,6 +67,16 @@ export async function startHeadroomProxy({ port = DEFAULT_PORT, codeAware = fals
   ensureDir();
   // spawn stdio requires fd numbers, not WriteStream objects.
   const outFd = fs.openSync(LOG_FILE, "a");
+  // Close the parent's copy of the log fd at most once. After a successful
+  // startup we close it ourselves (below); the child's later "exit" must not
+  // close it again — that throws EBADF, or worse, silently closes a different
+  // fd if the number has been reused in the meantime.
+  let fdClosed = false;
+  const closeFd = () => {
+    if (fdClosed) return;
+    fdClosed = true;
+    try { fs.closeSync(outFd); } catch { /* already closed */ }
+  };
 
   const args = ["proxy", "--port", String(safePort), ...extrasProxyArgs({ codeAware, kompress })];
   const child = spawn(binary, args, {
@@ -77,7 +87,7 @@ export async function startHeadroomProxy({ port = DEFAULT_PORT, codeAware = fals
   });
 
   if (!child.pid) {
-    fs.closeSync(outFd);
+    closeFd();
     const err = new Error("Failed to spawn headroom proxy");
     err.code = "SPAWN_FAILED";
     throw err;
@@ -88,23 +98,31 @@ export async function startHeadroomProxy({ port = DEFAULT_PORT, codeAware = fals
 
   // Wait until the process either stays alive briefly (success) or exits fast (failure).
   await new Promise((resolve, reject) => {
-    const startupTimer = setTimeout(() => {
-      if (isPidAlive(child.pid)) resolve();
-      else reject(new Error("headroom proxy exited during startup — see proxy.log"));
-    }, STARTUP_TIMEOUT_MS);
-
-    child.once("exit", (code) => {
+    let startupTimer;
+    const onExit = (code) => {
       clearTimeout(startupTimer);
       clearPid();
-      fs.closeSync(outFd);
+      closeFd();
       const e = new Error(`headroom proxy exited early (code=${code}) — see proxy.log`);
       e.code = "EARLY_EXIT";
       reject(e);
-    });
+    };
+    startupTimer = setTimeout(() => {
+      if (isPidAlive(child.pid)) {
+        // Startup succeeded — the exit listener has served its purpose. Drop
+        // it so the proxy's eventual exit doesn't re-close the log fd.
+        child.removeListener("exit", onExit);
+        resolve();
+      } else {
+        reject(new Error("headroom proxy exited during startup — see proxy.log"));
+      }
+    }, STARTUP_TIMEOUT_MS);
+
+    child.once("exit", onExit);
   });
 
   // Close parent's copy of the fd; child retains its own after unref.
-  fs.closeSync(outFd);
+  closeFd();
 
   return { pid: child.pid, alreadyRunning: false };
 }
