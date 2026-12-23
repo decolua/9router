@@ -135,7 +135,7 @@ const chatgpt = {
       });
       // A rejected code cannot be exchanged twice: the browser must sign in again.
       const hint = errorCode === "invalid_grant"
-        ? " The code was already used or came from an older sign-in. Start again in a new tab; this host's registration is reused."
+        ? " The code was already used or came from an older sign-in. Start sign-in again."
         : " Start sign-in again.";
       const error = new Error(
         `ChatGPT token exchange failed (HTTP ${response.status})${detail ? `: ${detail}` : ""}.${hint}`

@@ -1190,28 +1190,68 @@ const CHATGPT_PROXY_TIMEOUT_MS = 300000; // 5 minutes
 const CHATGPT_PROXY_PORT = CHATGPT_FIXED_PORT;
 const chatgptPendingExchanges = new Map();
 
-// OpenAI issues this host's ChatGPT client id (oaiapp_…) only on the callback.
-// A failed code exchange must not lose it: the next sign-in has to reuse the
-// registration instead of starting another dynamic one.
-const CHATGPT_CLIENT_ID_RE = /^oaiapp_[A-Za-z0-9_-]+$/;
-let chatgptIssuedClientId = "";
-
-export function rememberChatGptClientId(clientId) {
-  if (typeof clientId === "string" && CHATGPT_CLIENT_ID_RE.test(clientId)) chatgptIssuedClientId = clientId;
-  return chatgptIssuedClientId;
+export function isChatGptClientId(value) {
+  return typeof value === "string" && /^oaiapp_[A-Za-z0-9_-]+$/.test(value);
 }
 
-export function getChatGptClientId() {
-  return chatgptIssuedClientId;
+function registrationError() {
+  return Object.assign(new Error("ChatGPT registration does not match this sign-in. Start again."), {
+    code: "CHATGPT_REGISTRATION",
+  });
 }
 
-export function registerChatGptSession({ state, codeVerifier, redirectUri, nonce, reconnectConnectionId }) {
+// Manual and loopback callbacks must use the same attempt, even if another
+// window starts signing in with a different account in the meantime.
+export async function completeChatGptSession(session, state, code, returnedId, exchangeTokens) {
+  const clientId = returnedId || session.clientId;
+  if (session.status !== "pending" || !isChatGptClientId(clientId) ||
+      (session.clientId && session.clientId !== clientId)) throw registrationError();
+  session.status = "exchanging";
+  session.clientId = clientId;
+  try {
+    const { createProviderConnection, getProviderConnectionById, updateProviderConnection } = await import("@/models");
+    const tokens = await exchangeTokens("chatgpt", code, session.redirectUri, session.codeVerifier, state, {
+      clientId, nonce: session.nonce,
+    });
+    const identity = tokens.providerSpecificData;
+    if (!identity?.subject || identity.clientId !== clientId) throw registrationError();
+    const expiresAt = tokens.expiresIn ? new Date(Date.now() + tokens.expiresIn * 1000).toISOString() : null;
+    const testStatus = tokens.isActive === false ? "unavailable" : "active";
+    let connection;
+    if (session.reconnectConnectionId) {
+      const current = await getProviderConnectionById(session.reconnectConnectionId);
+      const saved = current?.providerSpecificData;
+      if (current?.provider !== "chatgpt" || current.authType !== "oauth" ||
+          saved?.clientId !== clientId || (saved.subject && saved.subject !== identity.subject)) {
+        throw registrationError();
+      }
+      const fresh = Object.fromEntries(Object.entries(tokens).filter(([, value]) => value != null));
+      connection = await updateProviderConnection(current.id, {
+        ...fresh, expiresAt, testStatus, providerSpecificData: { ...saved, ...identity },
+      });
+    } else {
+      connection = await createProviderConnection({
+        provider: "chatgpt", authType: "oauth", ...tokens, expiresAt, testStatus,
+      });
+    }
+    session.status = "done";
+    session.connectionId = connection.id;
+    session.email = connection.email;
+    return connection;
+  } catch (error) {
+    session.status = "pending";
+    throw error;
+  }
+}
+
+export function registerChatGptSession({ state, codeVerifier, redirectUri, nonce, reconnectConnectionId, clientId }) {
   if (!state || !codeVerifier || !redirectUri || !nonce) return false;
   const cutoff = Date.now() - CHATGPT_PROXY_TIMEOUT_MS;
   for (const [key, entry] of chatgptPendingExchanges) {
     if (entry.createdAt < cutoff) chatgptPendingExchanges.delete(key);
   }
   chatgptPendingExchanges.set(state, {
+    clientId,
     codeVerifier,
     redirectUri,
     nonce,
@@ -1228,14 +1268,28 @@ export function registerChatGptSession({ state, codeVerifier, redirectUri, nonce
 }
 
 export function getChatGptSessionStatus(state) {
-  return chatgptPendingExchanges.get(state) || null;
+  const session = chatgptPendingExchanges.get(state);
+  if (session && Date.now() - session.createdAt >= CHATGPT_PROXY_TIMEOUT_MS) {
+    clearChatGptSession(state);
+    return null;
+  }
+  return session || null;
 }
 
 export function clearChatGptSession(state) {
   chatgptPendingExchanges.delete(state);
 }
 
-export function stopChatGptProxy() {
+function hasPendingChatGptSession() {
+  return [...chatgptPendingExchanges.values()].some(entry =>
+    entry.status === "pending" && Date.now() - entry.createdAt < CHATGPT_PROXY_TIMEOUT_MS);
+}
+
+export function stopChatGptProxy(state) {
+  if (state) {
+    clearChatGptSession(state);
+    if (hasPendingChatGptSession()) return;
+  }
   if (chatgptProxyTimeout) {
     clearTimeout(chatgptProxyTimeout);
     chatgptProxyTimeout = null;
@@ -1261,17 +1315,18 @@ export function startChatGptProxy() {
         return;
       }
 
+      if (!isLoopbackOrigin(req.headers.origin)) {
+        res.writeHead(403);
+        res.end("Forbidden");
+        return;
+      }
       const code = url.searchParams.get("code");
       const state = url.searchParams.get("state");
-      // A returning sign-in may omit the issued id; fall back to this host's registration.
-      const clientId = url.searchParams.get("client_id") || getChatGptClientId();
       const errorParam = url.searchParams.get("error");
-      const session = state ? chatgptPendingExchanges.get(state) : null;
+      const session = state ? getChatGptSessionStatus(state) : null;
+      const clientId = url.searchParams.get("client_id") || session?.clientId;
 
-      // Keep the issued registration even if this exchange fails.
-      if (clientId) rememberChatGptClientId(clientId);
-
-      if (!session) {
+      if (session?.status !== "pending") {
         res.writeHead(400, { "Content-Type": "text/html; charset=utf-8" });
         res.end(renderCodexResultPage(false, "This sign-in expired or was not started here. Start again."));
         return;
@@ -1283,52 +1338,7 @@ export function startChatGptProxy() {
         if (!code) throw new Error("No authorization code received");
 
         const { exchangeTokens } = await import("../providers.js");
-        const { createProviderConnection, getProviderConnectionById, updateProviderConnection } = await import("@/models");
-
-        const tokenData = await exchangeTokens(
-          "chatgpt",
-          code,
-          session.redirectUri,
-          session.codeVerifier,
-          state,
-          { clientId, nonce: session.nonce }
-        );
-        const expiresAt = tokenData.expiresIn
-          ? new Date(Date.now() + tokenData.expiresIn * 1000).toISOString()
-          : null;
-        const testStatus = tokenData.isActive === false ? "unavailable" : "active";
-
-        // Reconnect updates the existing row so its id/name/priority survive.
-        let connection = null;
-        if (session.reconnectConnectionId) {
-          const existing = await getProviderConnectionById(session.reconnectConnectionId);
-          if (existing?.provider === "chatgpt") {
-            // Drop empty values so a sign-in without an email does not blank the stored one.
-            const fresh = Object.fromEntries(Object.entries(tokenData).filter(([, value]) => value != null));
-            connection = await updateProviderConnection(existing.id, {
-              ...fresh,
-              expiresAt,
-              testStatus,
-              providerSpecificData: {
-                ...(existing.providerSpecificData || {}),
-                ...(tokenData.providerSpecificData || {}),
-              },
-            });
-          }
-        }
-        if (!connection) {
-          connection = await createProviderConnection({
-            provider: "chatgpt",
-            authType: "oauth",
-            ...tokenData,
-            expiresAt,
-            testStatus,
-          });
-        }
-
-        session.status = "done";
-        session.connectionId = connection.id;
-        session.email = connection.email;
+        await completeChatGptSession(session, state, code, clientId, exchangeTokens);
         res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
         res.end(renderCodexResultPage(true, "You can close this window."));
       } catch (err) {
@@ -1360,7 +1370,7 @@ export function startChatGptProxy() {
         res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
         res.end(renderCodexResultPage(false, err.message));
       } finally {
-        if (!keepListening) stopChatGptProxy();
+        if (!keepListening && !hasPendingChatGptSession()) stopChatGptProxy();
       }
     });
 
