@@ -60,21 +60,62 @@ function uniqueName(rawName, index, usedNames) {
   return candidate;
 }
 
-function cleanSchemaValue(value) {
-  if (Array.isArray(value)) return value.map(cleanSchemaValue);
-  if (!value || typeof value !== "object") return value;
+// JSON Schema keyword positions whose value is itself a schema (or list of
+// schemas). Everywhere else, object keys are data or user-chosen names.
+const SCHEMA_MAP_KEYS = new Set(["properties", "patternProperties", "dependentSchemas", "$defs", "definitions"]);
+const SCHEMA_KEYS = new Set([
+  "items", "prefixItems", "additionalItems", "contains", "propertyNames",
+  "unevaluatedProperties", "unevaluatedItems", "contentSchema", "not", "if", "then", "else",
+]);
+const SCHEMA_ARRAY_KEYS = new Set(["allOf", "anyOf", "oneOf"]);
 
+function isPlainObject(value) {
+  return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+/** Deep-clone literal data (defaults, enum values, unknown keywords) untouched. */
+function cloneLiteral(value) {
+  if (Array.isArray(value)) return value.map(cloneLiteral);
+  if (!isPlainObject(value)) return value;
   const cleaned = {};
-  for (const [key, child] of Object.entries(value)) {
+  for (const [key, child] of Object.entries(value)) cleaned[key] = cloneLiteral(child);
+  return cleaned;
+}
+
+/**
+ * Remove the `additionalProperties` keyword from schema nodes only. Keys of
+ * name maps (`properties`, `$defs`, …) and literal values (`default`, `enum`)
+ * are user data — a parameter may legitimately be named `additionalProperties`.
+ */
+function cleanSchema(schema) {
+  if (!isPlainObject(schema)) return cloneLiteral(schema);
+  const cleaned = {};
+  for (const [key, child] of Object.entries(schema)) {
     if (key === "additionalProperties") continue;
     if (key === "required" && Array.isArray(child) && child.length === 0) continue;
-    cleaned[key] = cleanSchemaValue(child);
+    if (SCHEMA_MAP_KEYS.has(key) && isPlainObject(child)) {
+      cleaned[key] = Object.fromEntries(
+        Object.entries(child).map(([name, subschema]) => [name, cleanSchema(subschema)])
+      );
+    } else if (key === "dependencies" && isPlainObject(child)) {
+      cleaned[key] = Object.fromEntries(
+        Object.entries(child).map(([name, dep]) => [name, isPlainObject(dep) ? cleanSchema(dep) : cloneLiteral(dep)])
+      );
+    } else if (SCHEMA_KEYS.has(key)) {
+      cleaned[key] = Array.isArray(child)
+        ? child.map((subschema) => cleanSchema(subschema))
+        : cleanSchema(child);
+    } else if (SCHEMA_ARRAY_KEYS.has(key) && Array.isArray(child)) {
+      cleaned[key] = child.map((subschema) => cleanSchema(subschema));
+    } else {
+      cleaned[key] = cloneLiteral(child);
+    }
   }
   return cleaned;
 }
 
 function normalizeRootSchema(schema) {
-  const cleaned = cleanSchemaValue(schema && typeof schema === "object" ? clone(schema) : {});
+  const cleaned = cleanSchema(schema && typeof schema === "object" ? clone(schema) : {});
   cleaned.type = "object";
   if (!cleaned.properties || typeof cleaned.properties !== "object" || Array.isArray(cleaned.properties)) {
     cleaned.properties = {};

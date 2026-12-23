@@ -267,6 +267,63 @@ describe("Kiro conversation canonicalizer", () => {
     expect(JSON.stringify(specification.inputSchema.json)).not.toContain('"required":[]');
   });
 
+  it("preserves a parameter named additionalProperties and its required entry (#6133)", () => {
+    const { specs } = normalizeKiroToolSpecs([{
+      name: "demo",
+      input_schema: {
+        type: "object",
+        properties: { additionalProperties: { type: "string" } },
+        required: ["additionalProperties"],
+      },
+    }]);
+
+    expect(specs[0].toolSpecification.inputSchema.json).toEqual({
+      type: "object",
+      properties: { additionalProperties: { type: "string" } },
+      required: ["additionalProperties"],
+    });
+  });
+
+  it("strips the additionalProperties keyword while keeping same-named properties and literals (#6133)", () => {
+    const { specs } = normalizeKiroToolSpecs([{
+      name: "demo",
+      input_schema: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          nested: {
+            type: "object",
+            additionalProperties: true,
+            properties: { additionalProperties: { type: "number" } },
+          },
+          literal: {
+            type: "object",
+            default: { additionalProperties: 1 },
+            enum: [{ additionalProperties: 2 }],
+          },
+        },
+        $defs: {
+          additionalProperties: {
+            type: "object",
+            additionalProperties: false,
+            properties: { inside: { type: "string" } },
+          },
+        },
+        patternProperties: { additionalProperties: { type: "string" } },
+      },
+    }]);
+
+    const json = specs[0].toolSpecification.inputSchema.json;
+    expect(json.additionalProperties).toBeUndefined();
+    expect(json.properties.nested.additionalProperties).toBeUndefined();
+    expect(json.properties.nested.properties.additionalProperties).toEqual({ type: "number" });
+    expect(json.properties.literal.default).toEqual({ additionalProperties: 1 });
+    expect(json.properties.literal.enum).toEqual([{ additionalProperties: 2 }]);
+    expect(json.$defs.additionalProperties.additionalProperties).toBeUndefined();
+    expect(json.$defs.additionalProperties.properties.inside).toEqual({ type: "string" });
+    expect(json.patternProperties).toEqual({ additionalProperties: { type: "string" } });
+  });
+
   it("does not mutate the source conversation or tool definitions", () => {
     const sourceTools = [tool("first")];
     const sourceHistory = [
