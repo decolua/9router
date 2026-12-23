@@ -222,7 +222,15 @@ export async function createProviderConnection(data) {
       : all.length;
 
     let existing = null;
-    if (data.authType === "oauth" && data.email) {
+    if (data.authType === "oauth" && data.provider === "chatgpt") {
+      // Separate registrations can share an email. Only the verified identity
+      // and the issued registration together identify a returning account.
+      const { clientId, subject } = data.providerSpecificData || {};
+      if (clientId && subject) {
+        existing = all.find(c => c.authType === "oauth" &&
+          c.providerSpecificData?.clientId === clientId && c.providerSpecificData?.subject === subject);
+      }
+    } else if (data.authType === "oauth" && data.email) {
       const incomingUsername = data.providerSpecificData?.username;
       const incomingWs = data.providerSpecificData?.chatgptAccountId;
       existing = all.find(c => {
