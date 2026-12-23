@@ -2,6 +2,8 @@ import {
   extractApiKey, isValidApiKey,
   getProviderCredentials, markAccountUnavailable, clearAccountError,
 } from "../services/auth.js";
+import { recordLiveUsage } from "../services/liveUsage.js";
+import { REALTIME_SPEECH } from "open-sse/config/openaiRealtimeSpeech.js";
 import { getSettings } from "@/lib/localDb";
 import { getModelInfo, getComboModels } from "../services/model.js";
 import { getKeyAccessContext, enforceKeyAccess } from "../services/keyAccess.js";
@@ -59,7 +61,7 @@ export async function handleTts(request) {
     return handleComboChat({
       body,
       models: comboModels,
-      handleSingleModel: (b, m) => handleSingleModelTts(b, m, responseFormat, language, style),
+      handleSingleModel: (b, m) => handleSingleModelTts(b, m, responseFormat, language, style, request, settings),
       log,
       comboName: modelStr,
       comboStrategy,
@@ -67,10 +69,10 @@ export async function handleTts(request) {
     });
   }
 
-  return handleSingleModelTts(body, modelStr, responseFormat, language, style);
+  return handleSingleModelTts(body, modelStr, responseFormat, language, style, request, settings);
 }
 
-async function handleSingleModelTts(body, modelStr, responseFormat, language, style) {
+async function handleSingleModelTts(body, modelStr, responseFormat, language, style, request, settings) {
   const modelInfo = await getModelInfo(modelStr);
   if (!modelInfo.provider) return errorResponse(HTTP_STATUS.BAD_REQUEST, "Invalid model format");
 
@@ -113,9 +115,18 @@ async function handleSingleModelTts(body, modelStr, responseFormat, language, st
 
     log.info("AUTH", `\x1b[32mUsing ${provider} account: ${credentials.connectionName}\x1b[0m`);
 
-    const result = await handleTtsCore({ provider, model, input: body.input, credentials, responseFormat, language, style, options: body });
+    const result = await handleTtsCore({
+      provider, model, input: body.input, credentials, responseFormat, language, style, options: body,
+      signal: request.signal, outboundProxyEnabled: settings.outboundProxyEnabled,
+    });
 
     if (result.success) {
+      if (provider === "openai" && result.liveUsage) {
+        await recordLiveUsage({
+          provider, model: REALTIME_SPEECH.model, apiKey: extractApiKey(request),
+          connectionId: credentials.connectionId, endpoint: "/v1/audio/speech",
+        }, result.liveUsage);
+      }
       await clearAccountError(credentials.connectionId, credentials, model);
       return result.response;
     }

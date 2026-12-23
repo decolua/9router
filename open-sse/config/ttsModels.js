@@ -110,11 +110,13 @@ const OPENROUTER_ELEVENLABS_VOICES = [
 export const TTS_MODELS_CONFIG = {
   openai: {
     models: [
+      { id: "gpt-realtime-2.1-mini", name: "GPT Realtime 2.1 Mini", type: "tts" },
       { id: "gpt-4o-mini-tts", name: "GPT-4o Mini TTS", type: "tts" },
       { id: "tts-1-hd",        name: "TTS-1 HD",        type: "tts" },
       { id: "tts-1",           name: "TTS-1",           type: "tts" },
     ],
     voices: {
+      "gpt-realtime-2.1-mini": v("alloy", "ash", "ballad", "cedar", "coral", "echo", "marin", "sage", "shimmer", "verse"),
       "gpt-4o-mini-tts": VOICES_FULL,
       "tts-1":           VOICES_STANDARD,
       "tts-1-hd":        VOICES_STANDARD,
