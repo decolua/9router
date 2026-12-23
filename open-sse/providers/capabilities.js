@@ -1262,3 +1262,8 @@ export function getCapabilitiesForModel(provider, model, catalogProvider = provi
 export function isGemini4Model(model) {
   return /(?:^|\/)gemini-(?:4|helium)(?:$|[-.(])/i.test(String(model || ""));
 }
+
+// https://ai.google.dev/gemini-api/docs/function-calling#multimodal
+export function supportsGeminiFunctionResponseParts(model) {
+  return isGemini4Model(model) || /(?:^|\/)gemini-3(?:$|[-.(])/i.test(model);
+}

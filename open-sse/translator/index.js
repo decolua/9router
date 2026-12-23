@@ -11,7 +11,7 @@ import { ensureStreamToolCallIds } from "../utils/streamHelpers.js";
 import { AntigravityExecutor } from "../executors/antigravity.js";
 import { PROVIDERS } from "../providers/index.js";
 import opencode from "../providers/registry/opencode.js";
-import { getCapabilitiesForModel } from "../providers/capabilities.js";
+import { getCapabilitiesForModel, supportsGeminiFunctionResponseParts } from "../providers/capabilities.js";
 import { ROLE, GEMINI_ROLE } from "./schema/roles.js";
 import { RESPONSES_NAMESPACES } from "./schema/blocks.js";
 
@@ -102,6 +102,8 @@ export function translateRequest(sourceFormat, targetFormat, model, body, stream
   if (credentials) credentials._clientSessionId = clientSessionId;
 
   const translationOptions = {
+    preserveToolOutputParts: [FORMATS.GEMINI, FORMATS.GEMINI_CLI, FORMATS.VERTEX, FORMATS.ANTIGRAVITY].includes(targetFormat)
+      && supportsGeminiFunctionResponseParts(model),
     preserveCacheControl: targetFormat === FORMATS.OPENAI && !!PROVIDERS[provider]?.quirks?.preserveCacheControl,
     // Real output ceiling for this provider+model, threaded to the Claude→OpenAI
     // leg so adjustMaxTokens caps at it instead of the conservative 64000 default

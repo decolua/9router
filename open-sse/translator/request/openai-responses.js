@@ -92,7 +92,7 @@ function prepareTools(tools, choice) {
 /**
  * Convert OpenAI Responses API request to OpenAI Chat Completions format
  */
-export function openaiResponsesToOpenAIRequest(model, body, stream, credentials) {
+export function openaiResponsesToOpenAIRequest(model, body, stream, credentials, options) {
   const result = { ...body };
   // Only the translator may populate these request-local lookups.
   delete result._toolNameMap;
@@ -224,11 +224,13 @@ export function openaiResponsesToOpenAIRequest(model, body, stream, credentials)
         }
         pendingToolResults = [];
       }
-      // Add tool result immediately
+      // Keep typed blocks distinct from JSON-looking tool text on the Gemini bridge.
+      const keepBlocks = options?.preserveToolOutputParts && Array.isArray(item.output)
+        && item.output.some(block => block?.type === RESPONSES_ITEM.INPUT_IMAGE);
       result.messages.push({
         role: ROLE.TOOL,
         tool_call_id: item.call_id,
-        content: typeof item.output === "string" ? item.output : JSON.stringify(item.output)
+        content: keepBlocks || typeof item.output === "string" ? item.output : JSON.stringify(item.output)
       });
     }
     else if (itemType === RESPONSES_ITEM.ADDITIONAL_TOOLS) continue;
