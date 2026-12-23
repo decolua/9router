@@ -209,4 +209,39 @@ describe("applyWebSearchFallback", () => {
     expect(out.content[1].content).toMatchObject({ error_code: "9router_search_error" });
     expect(String(out.content[1].content.error_message)).toMatch(/disabled/);
   });
+
+  it("runs at most max_uses searches and reports the rest as max_uses_exceeded", async () => {
+    const call = (id) => ({ type: "tool_use", id, name: PLAN.toolName, input: { query: id } });
+    const response = { type: "message", content: [call("a"), call("b"), call("c")], stop_reason: "tool_use" };
+    const out = await applyWebSearchFallback({ translatedResponse: response, sourceFormat: "claude", fallbackPlan: { ...PLAN, maxUses: 1 }, log: {} });
+    expect(mocks.handleSearchCore).toHaveBeenCalledTimes(1);
+    const results = out.content.filter((b) => b.type === "web_search_tool_result");
+    expect(results).toHaveLength(3);
+    expect(results[0].content).toEqual([{ type: "web_search_result", title: "A", url: "https://a" }]);
+    expect(results[1].content).toMatchObject({ error_code: "max_uses_exceeded" });
+    expect(results[2].content).toMatchObject({ error_code: "max_uses_exceeded" });
+    expect(out.usage.server_tool_use.web_search_requests).toBe(1);
+  });
+
+  it("intercepts a Chat-shaped response even when the client format is Claude", async () => {
+    // Cross-format targets such as Gemini come back as chat.completion whatever the client format.
+    const response = {
+      object: "chat.completion",
+      choices: [{ message: { role: "assistant", tool_calls: [{ id: "c1", type: "function", function: { name: PLAN.toolName, arguments: "{\"query\":\"q\"}" } }] } }],
+    };
+    const out = await applyWebSearchFallback({ translatedResponse: response, sourceFormat: "claude", fallbackPlan: PLAN, log: {} });
+    expect(mocks.handleSearchCore).toHaveBeenCalledTimes(1);
+    expect(out.tool_results).toHaveLength(1);
+    expect(out.tool_results[0].tool_call_id).toBe("c1");
+  });
+
+  it("clears the search lock key on success so the recovered account is selectable again", async () => {
+    mocks.handleSearchCore.mockImplementation(async ({ onRequestSuccess }) => {
+      await onRequestSuccess();
+      return { success: true, data: SEARCH_DATA };
+    });
+    const response = { type: "message", content: [{ type: "tool_use", id: "t", name: PLAN.toolName, input: { query: "q" } }] };
+    await applyWebSearchFallback({ translatedResponse: response, sourceFormat: "claude", fallbackPlan: PLAN, log: {} });
+    expect(mocks.clearAccountError).toHaveBeenCalledWith("c1", expect.anything(), "websearch:tavily");
+  });
 });

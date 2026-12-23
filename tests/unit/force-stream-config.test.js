@@ -42,6 +42,12 @@ vi.mock("../../open-sse/services/tokenRefresh.js", () => ({
   refreshWithRetry: vi.fn(),
 }));
 
+// chatCore reaches the web-search intercept via sseToJsonHandler; stub it so this test does
+// not pull the intercept's credential/search service graph (same as minimax-transport test).
+vi.mock("../../open-sse/handlers/chatCore/webSearchIntercept.js", () => ({
+  applyWebSearchFallback: vi.fn(async ({ translatedResponse }) => translatedResponse),
+}));
+
 vi.mock("../../open-sse/utils/proxyFetch.js", () => ({
   default: vi.fn(),
   proxyAwareFetch: vi.fn(),

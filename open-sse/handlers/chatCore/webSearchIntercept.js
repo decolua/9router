@@ -112,7 +112,7 @@ async function runSingleSearch(providerInput, args, log) {
         });
       },
       onRequestSuccess: async () => {
-        await clearAccountError(credentials.connectionId, credentials);
+        await clearAccountError(credentials.connectionId, credentials, searchLockKey);
       },
     });
 
@@ -219,7 +219,7 @@ function searchBlocks(toolName, call, payload) {
       tool_use_id: id,
       content: payload.success
         ? payload.results.map((r) => ({ type: "web_search_result", title: r.title, url: r.url }))
-        : { error_code: "9router_search_error", error_message: String(payload.error || "Search failed") },
+        : { error_code: payload.code || "9router_search_error", error_message: String(payload.error || "Search failed") },
     },
     { type: CLAUDE_BLOCK.TEXT, text: `[Skill result: ${toolName}]\n${JSON.stringify(payload)}` },
   ];
@@ -267,7 +267,7 @@ function rewriteClaude(response, toolName, handled, outcomes) {
   return {
     ...response,
     content,
-    usage: withSearchUsage(response.usage, handled.length, "server_tool_use", "web_search_requests"),
+    usage: withSearchUsage(response.usage, outcomes.filter((o) => o.code !== "max_uses_exceeded").length, "server_tool_use", "web_search_requests"),
     ...(hasRemainingToolUse ? {} : { stop_reason: CLAUDE_STOP.END_TURN, stop_sequence: null }),
   };
 }
@@ -315,12 +315,20 @@ export async function applyWebSearchFallback({ translatedResponse, sourceFormat,
   }
   try {
     const toolName = fallbackPlan.toolName;
-    const handled = extractHandledCalls(translatedResponse, sourceFormat, toolName);
+    // Cross-format targets (Gemini, ...) come back already Chat-shaped whatever the client
+    // format is, so read and rewrite the shape the response actually has.
+    const format = Array.isArray(translatedResponse.choices) ? FORMATS.OPENAI : sourceFormat;
+    const handled = extractHandledCalls(translatedResponse, format, toolName);
     if (handled.length === 0) return translatedResponse;
 
     log?.debug?.("WEBSEARCH", `Intercepting ${handled.length} ${toolName} call(s)`);
     const outcomes = [];
-    for (const call of handled) {
+    for (const [i, call] of handled.entries()) {
+      // The client's max_uses caps searches per request; the model may emit more calls.
+      if (fallbackPlan.maxUses != null && i >= fallbackPlan.maxUses) {
+        outcomes.push({ success: false, code: "max_uses_exceeded", error: "max_uses limit reached for this request" });
+        continue;
+      }
       try {
         outcomes.push(resultPayload(await executeWebSearch(call.args, log)));
       } catch (err) {
@@ -328,10 +336,10 @@ export async function applyWebSearchFallback({ translatedResponse, sourceFormat,
       }
     }
 
-    if (sourceFormat === FORMATS.CLAUDE && Array.isArray(translatedResponse.content)) {
+    if (format === FORMATS.CLAUDE && Array.isArray(translatedResponse.content)) {
       return rewriteClaude(translatedResponse, toolName, handled, outcomes);
     }
-    if (sourceFormat === FORMATS.OPENAI_RESPONSES) {
+    if (format === FORMATS.OPENAI_RESPONSES) {
       return rewriteResponses(translatedResponse, handled, outcomes);
     }
     return rewriteChat(translatedResponse, handled, outcomes);

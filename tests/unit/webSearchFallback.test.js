@@ -31,7 +31,7 @@ describe("prepareWebSearchFallbackBody (layer 1)", () => {
   it("converts the built-in web_search tool into the fallback function tool for a Claude client", () => {
     const body = claudeBody();
     const { body: next, fallback } = prepareWebSearchFallbackBody(body, {
-      provider: "minimax", sourceFormat: CLAUDE, targetFormat: CLAUDE, nativePassthrough: false,
+      provider: "minimax", sourceFormat: CLAUDE, targetFormat: CLAUDE, nativePassthrough: false, enabled: true,
     });
     expect(fallback.enabled).toBe(true);
     expect(fallback.toolName).toBe(NINEROUTER_WEB_SEARCH_FALLBACK_TOOL_NAME);
@@ -47,7 +47,7 @@ describe("prepareWebSearchFallbackBody (layer 1)", () => {
   it("maps search_context_size to a default max_results", () => {
     const body = { ...claudeBody(), tools: [{ type: "web_search", search_context_size: "high" }] };
     const { body: next } = prepareWebSearchFallbackBody(body, {
-      provider: "minimax", sourceFormat: CLAUDE, targetFormat: OPENAI, nativePassthrough: false,
+      provider: "minimax", sourceFormat: CLAUDE, targetFormat: OPENAI, nativePassthrough: false, enabled: true,
     });
     expect(next.tools[0].input_schema.properties.max_results.default).toBe(10);
   });
@@ -55,7 +55,7 @@ describe("prepareWebSearchFallbackBody (layer 1)", () => {
   it("replaces a built-in web_search tool_choice", () => {
     const body = claudeBody({ tool_choice: { type: "web_search_20250305" } });
     const { body: next, fallback } = prepareWebSearchFallbackBody(body, {
-      provider: "minimax", sourceFormat: CLAUDE, targetFormat: OPENAI, nativePassthrough: false,
+      provider: "minimax", sourceFormat: CLAUDE, targetFormat: OPENAI, nativePassthrough: false, enabled: true,
     });
     expect(fallback.enabled).toBe(true);
     expect(next.tool_choice).toEqual({ type: "tool", name: NINEROUTER_WEB_SEARCH_FALLBACK_TOOL_NAME });
@@ -64,8 +64,8 @@ describe("prepareWebSearchFallbackBody (layer 1)", () => {
   it("leaves the body untouched when the target runs web search natively", () => {
     const body = claudeBody();
     for (const opts of [
-      { provider: "anthropic", sourceFormat: CLAUDE, targetFormat: CLAUDE, nativePassthrough: true },
-      { provider: "anthropic", sourceFormat: CLAUDE, targetFormat: CLAUDE, nativePassthrough: false },
+      { provider: "anthropic", sourceFormat: CLAUDE, targetFormat: CLAUDE, nativePassthrough: true, enabled: true },
+      { provider: "anthropic", sourceFormat: CLAUDE, targetFormat: CLAUDE, nativePassthrough: false, enabled: true },
     ]) {
       const { body: next, fallback } = prepareWebSearchFallbackBody(body, opts);
       expect(fallback.enabled).toBe(false);
@@ -76,7 +76,7 @@ describe("prepareWebSearchFallbackBody (layer 1)", () => {
   it("emits the injected tool in the client format (Responses flat, Chat nested)", () => {
     const responsesBody = { tools: [{ type: "web_search_preview" }] };
     const flat = prepareWebSearchFallbackBody(responsesBody, {
-      provider: "gemini", sourceFormat: RESPONSES, targetFormat: RESPONSES, nativePassthrough: false,
+      provider: "gemini", sourceFormat: RESPONSES, targetFormat: RESPONSES, nativePassthrough: false, enabled: true,
     }).body.tools[0];
     expect(flat.type).toBe("function");
     expect(flat.name).toBe(NINEROUTER_WEB_SEARCH_FALLBACK_TOOL_NAME);
@@ -85,14 +85,14 @@ describe("prepareWebSearchFallbackBody (layer 1)", () => {
     const chatBody = { tools: [{ type: "function", function: { name: "x" } }] };
     // no native tool -> disabled
     expect(prepareWebSearchFallbackBody(chatBody, {
-      provider: "kimi", sourceFormat: OPENAI, targetFormat: OPENAI, nativePassthrough: false,
+      provider: "kimi", sourceFormat: OPENAI, targetFormat: OPENAI, nativePassthrough: false, enabled: true,
     }).fallback.enabled).toBe(false);
   });
 
   it("does not treat a custom function tool named web_search as the built-in", () => {
     const body = { tools: [functionTool] };
     const { fallback } = prepareWebSearchFallbackBody(body, {
-      provider: "kimi", sourceFormat: OPENAI, targetFormat: OPENAI, nativePassthrough: false,
+      provider: "kimi", sourceFormat: OPENAI, targetFormat: OPENAI, nativePassthrough: false, enabled: true,
     });
     expect(fallback.enabled).toBe(false);
   });
@@ -102,7 +102,7 @@ describe("prepareWebSearchFallbackBody (layer 1)", () => {
     // so the whole request is left for the upstream to handle.
     const body = { tools: [{ ...nativeTool, external_web_access: false }] };
     const { body: next, fallback } = prepareWebSearchFallbackBody(body, {
-      provider: "minimax", sourceFormat: CLAUDE, targetFormat: OPENAI, nativePassthrough: false,
+      provider: "minimax", sourceFormat: CLAUDE, targetFormat: OPENAI, nativePassthrough: false, enabled: true,
     });
     expect(fallback.enabled).toBe(false);
     expect(next).toBe(body);
@@ -117,6 +117,44 @@ describe("prepareWebSearchFallbackBody (layer 1)", () => {
     });
     expect(fallback.enabled).toBe(false);
     expect(next).toBe(body);
+  });
+});
+
+describe("prepareWebSearchFallbackBody review regressions", () => {
+  const opts = { provider: "minimax", sourceFormat: CLAUDE, targetFormat: CLAUDE, nativePassthrough: false };
+
+  it("converts nothing unless the operator enabled the fallback", () => {
+    const body = claudeBody();
+    for (const enabled of [undefined, false]) {
+      const { body: next, fallback } = prepareWebSearchFallbackBody(body, { ...opts, enabled });
+      expect(fallback.enabled).toBe(false);
+      expect(next).toBe(body);
+    }
+  });
+
+  it("sets stream:false on the rewritten body without mutating the client body", () => {
+    const body = claudeBody({ stream: true });
+    const { body: next } = prepareWebSearchFallbackBody(body, { ...opts, enabled: true });
+    expect(next.stream).toBe(false);
+    expect(body.stream).toBe(true);
+  });
+
+  it("replaces Anthropic's forced server-tool choice ({type:tool,name:web_search})", () => {
+    const body = claudeBody({ tool_choice: { type: "tool", name: "web_search" } });
+    const { body: next } = prepareWebSearchFallbackBody(body, { ...opts, enabled: true });
+    expect(next.tool_choice).toEqual({ type: "tool", name: NINEROUTER_WEB_SEARCH_FALLBACK_TOOL_NAME });
+  });
+
+  it("keeps a forced choice that names a client tool", () => {
+    const choice = { type: "tool", name: "Read" };
+    const { body: next } = prepareWebSearchFallbackBody(claudeBody({ tool_choice: choice }), { ...opts, enabled: true });
+    expect(next.tool_choice).toBe(choice);
+  });
+
+  it("carries the smallest max_uses into the plan", () => {
+    const body = { tools: [{ ...nativeTool, max_uses: 3 }, { type: "web_search_20260209", name: "web_search", max_uses: 2 }] };
+    expect(prepareWebSearchFallbackBody(body, { ...opts, enabled: true }).fallback.maxUses).toBe(2);
+    expect(prepareWebSearchFallbackBody({ tools: [{ type: "web_search_20250305", name: "web_search" }] }, { ...opts, enabled: true }).fallback.maxUses).toBeNull();
   });
 });
 

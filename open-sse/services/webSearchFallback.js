@@ -22,10 +22,21 @@ function isBuiltInWebSearchTool(tool) {
   return WEB_SEARCH_TOOL_TYPES.test(toolType) && !toolRecord.function;
 }
 
-function isBuiltInWebSearchToolChoice(toolChoice) {
+// Anthropic forces a server tool by name ({type:"tool", name:"web_search"}); the other
+// formats force it by type (web_search_preview, ...).
+function isBuiltInWebSearchToolChoice(toolChoice, builtInToolNames) {
   const choice = toRecord(toolChoice);
   const toolType = typeof choice.type === "string" ? choice.type : "";
+  if (toolType === "tool") return builtInToolNames.has(choice.name);
   return WEB_SEARCH_TOOL_TYPES.test(toolType);
+}
+
+// Smallest positive max_uses across the converted tools (Anthropic caps searches per request).
+function resolveMaxUses(builtInSearchTools) {
+  const caps = builtInSearchTools
+    .map((tool) => toRecord(tool).max_uses)
+    .filter((n) => Number.isInteger(n) && n > 0);
+  return caps.length > 0 ? Math.min(...caps) : null;
 }
 
 function searchContextSize(tool) {
@@ -155,12 +166,14 @@ export function supportsNativeWebSearchFallbackBypass({
   return false;
 }
 
-// Returns { body, fallback: { enabled, toolName, convertedToolCount} }. When enabled is
-// true, `body` carries the rewritten tools/tool_choice and must replace the client body
+// Returns { body, fallback: { enabled, toolName, convertedToolCount, maxUses } }. Nothing is
+// converted unless options.enabled is true (the operator configured a fallback provider);
+// otherwise the native request goes upstream untouched. When fallback.enabled is true, `body` carries the rewritten tools/tool_choice and must replace the client body
 // before translation; the caller also forces non-streaming so the intercept in
 // chatCore/webSearchIntercept.js can rewrite the response.
 export function prepareWebSearchFallbackBody(body, options) {
-  const disabled = { enabled: false, toolName: null, convertedToolCount: 0 };
+  const disabled = { enabled: false, toolName: null, convertedToolCount: 0, maxUses: null };
+  if (options.enabled !== true) return { body, fallback: disabled };
   const tools = Array.isArray(body.tools) ? body.tools : null;
   if (!tools || tools.length === 0) return { body, fallback: disabled };
 
@@ -197,8 +210,11 @@ export function prepareWebSearchFallbackBody(body, options) {
   }
   preservedTools.unshift(buildFallbackTool(toRecord(builtInSearchTools[0]), options.sourceFormat));
 
-  const nextBody = { ...body, tools: preservedTools };
-  if (isBuiltInWebSearchToolChoice(body.tool_choice)) {
+  // The upstream must answer in one non-streaming reply the intercept can rewrite, and
+  // same-format targets forward the body unchanged, so the flag has to be set here.
+  const nextBody = { ...body, tools: preservedTools, stream: false };
+  const builtInToolNames = new Set(builtInSearchTools.map((tool) => toRecord(tool).name));
+  if (isBuiltInWebSearchToolChoice(body.tool_choice, builtInToolNames)) {
     nextBody.tool_choice = buildToolChoiceReplacement(options.sourceFormat);
   }
 
@@ -208,6 +224,7 @@ export function prepareWebSearchFallbackBody(body, options) {
       enabled: true,
       toolName: NINEROUTER_WEB_SEARCH_FALLBACK_TOOL_NAME,
       convertedToolCount: builtInSearchTools.length,
+      maxUses: resolveMaxUses(builtInSearchTools),
     },
   };
 }

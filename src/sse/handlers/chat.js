@@ -359,6 +359,7 @@ async function handleSingleModelChat(body, modelStr, context, requestedModel = n
       pxpipeTransform: chatSettings.pxpipeEnabled ? await getPxpipeTransform() : null,
       onPxpipeEvent: appendPxpipeEvent,
       providerThinking,
+      webSearchFallbackEnabled: typeof chatSettings.webSearchFallbackProvider === "string" && chatSettings.webSearchFallbackProvider.trim() !== "",
       // Per-provider user overrides (custom headers / connect timeout) from settings
       providerOverrides: (chatSettings.providerOverrides || {})[provider] || null,
       // Detect source format by endpoint + body
