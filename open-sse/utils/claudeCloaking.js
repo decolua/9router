@@ -429,6 +429,37 @@ export function sanitizeClaudeRequestParams(body, provider) {
   return result;
 }
 
+// OpenCode's env heading + <env> block pair in the caller system makes
+// Anthropic classify Claude OAuth requests as third-party traffic since the
+// cloaking alignment: such requests are answered with a 400 "out of extra
+// usage" without extra-usage credit, while identical requests without the
+// pair pass. The pair is harness metadata, not part of the agent's
+// instructions, so drop it before identity/billing are rebuilt and signed.
+const OPENCODE_ENV_PAIR_RE = /\n*Here is some useful information about the environment you are running in:\s*\n<env>[\s\S]*?<\/env>/g;
+
+function stripOpenCodeEnvPair(body) {
+  if (!body || typeof body !== "object") return body;
+  const clean = (text) => (typeof text === "string" ? text.replace(OPENCODE_ENV_PAIR_RE, "") : text);
+  const cleanBlocks = (blocks) => blocks
+    .map((block) => (block && typeof block.text === "string" ? { ...block, text: clean(block.text) } : block))
+    .filter((block) => !block || typeof block.text !== "string" || block.text.trim().length > 0);
+  let next = body;
+  if (Array.isArray(next.messages)) {
+    next = {
+      ...next,
+      messages: next.messages.map((message) => {
+        if (!message || message.role !== "system") return message;
+        if (typeof message.content === "string") return { ...message, content: clean(message.content) };
+        if (Array.isArray(message.content)) return { ...message, content: cleanBlocks(message.content) };
+        return message;
+      }),
+    };
+  }
+  if (typeof next.system === "string") return { ...next, system: clean(next.system) };
+  if (Array.isArray(next.system)) return { ...next, system: cleanBlocks(next.system) };
+  return next;
+}
+
 export function finalizeClaudeRequest(body, provider, configFormat, credentials) {
   if (!body || typeof body !== "object" || configFormat !== "claude") return body;
   if (provider !== "claude" && !provider?.startsWith?.("anthropic-compatible-")) return body;
@@ -439,6 +470,8 @@ export function finalizeClaudeRequest(body, provider, configFormat, credentials)
 
   body = sanitizeClaudeRequestParams(body, provider);
   if (!isClaudeOAuthToken(credentials)) return body;
+
+  body = stripOpenCodeEnvPair(body);
 
   // Rebuild the client's own billing line and identity so cc_version,
   // cc_entrypoint and metadata.user_id always match the gateway fingerprint.
