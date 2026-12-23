@@ -11,7 +11,8 @@ import { getKeyAccessContext, enforceKeyAccess } from "../services/keyAccess.js"
 import { handleImageGenerationCore } from "open-sse/handlers/imageGenerationCore.js";
 import { getImageAdapter } from "open-sse/handlers/imageProviders/index.js";
 import { errorResponse, unavailableResponse } from "open-sse/utils/error.js";
-import { HTTP_STATUS } from "open-sse/config/runtimeConfig.js";
+import { CODEX_IMAGE_TIMEOUT_MS, HTTP_STATUS } from "open-sse/config/runtimeConfig.js";
+import { imageAbortError } from "open-sse/handlers/imageAbort.js";
 import { updateProviderCredentials, checkAndRefreshToken } from "../services/tokenRefresh.js";
 import { handleComboChat } from "open-sse/services/combo.js";
 import * as log from "../utils/logger.js";
@@ -54,6 +55,7 @@ export async function handleImageGeneration(request) {
   if (keyAccessDenied) return keyAccessDenied;
 
   // Combo expansion: model may be a combo name → run fallback/round-robin across models
+  const options = { wantsStream, binaryOutput, preferredConnectionId, apiKey, endpoint: url.pathname, client: request.signal };
   const comboModels = await getComboModels(modelStr);
   if (comboModels) {
     const comboStrategies = settings.comboStrategies || {};
@@ -63,7 +65,7 @@ export async function handleImageGeneration(request) {
     return handleComboChat({
       body,
       models: comboModels,
-      handleSingleModel: (b, m) => handleSingleModelImage(b, m, { wantsStream, binaryOutput, preferredConnectionId, apiKey, endpoint: url.pathname }),
+      handleSingleModel: (b, m) => handleSingleModelImage(b, m, options),
       log,
       comboName: modelStr,
       comboStrategy,
@@ -71,13 +73,43 @@ export async function handleImageGeneration(request) {
     });
   }
 
-  return handleSingleModelImage(body, modelStr, { wantsStream, binaryOutput, preferredConnectionId, apiKey, endpoint: url.pathname });
+  return handleSingleModelImage(body, modelStr, options);
 }
 
-async function handleSingleModelImage(body, modelStr, { wantsStream, binaryOutput, preferredConnectionId, apiKey, endpoint } = {}) {
+async function handleSingleModelImage(body, modelStr, options) {
   const modelInfo = await getModelInfo(modelStr);
   if (!modelInfo.provider) return errorResponse(HTTP_STATUS.BAD_REQUEST, "Invalid model format");
+  if (modelInfo.provider !== "codex") return generateImage(body, modelInfo, options);
 
+  // Keep the first deadline across combo members. A refresh or DB lookup may
+  // not be abortable, so also bound how long the caller waits for it.
+  if (!options.budget) {
+    const timer = AbortSignal.timeout(CODEX_IMAGE_TIMEOUT_MS);
+    options.budget = options.client ? AbortSignal.any([options.client, timer]) : timer;
+  }
+  const signal = options.budget;
+  if (signal.aborted) return abortedResponse(signal);
+  let stop;
+  const interrupted = new Promise(resolve => {
+    stop = () => resolve(abortedResponse(signal));
+    signal.addEventListener("abort", stop, { once: true });
+  });
+  try {
+    return await Promise.race([generateImage(body, modelInfo, options, signal), interrupted]);
+  } finally {
+    signal.removeEventListener("abort", stop);
+  }
+}
+
+function abortedResponse(signal) {
+  const error = imageAbortError(signal);
+  return Response.json({ error }, {
+    status: error.code === "upstream_timeout" ? 504 : 499,
+    headers: { "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store" },
+  });
+}
+
+async function generateImage(body, modelInfo, { wantsStream, binaryOutput, preferredConnectionId, apiKey, endpoint }, signal) {
   const { provider, model } = modelInfo;
 
   function recordUsage(tokens = {}, connectionId) {
@@ -105,7 +137,9 @@ async function handleSingleModelImage(body, modelStr, { wantsStream, binaryOutpu
   let lastStatus = null;
 
   while (true) {
+    if (signal?.aborted) return abortedResponse(signal);
     const credentials = await getProviderCredentials(provider, excludeConnectionIds, model, { preferredConnectionId });
+    if (signal?.aborted) return abortedResponse(signal);
 
     if (!credentials || credentials.allRateLimited) {
       if (credentials?.allRateLimited) {
@@ -120,6 +154,7 @@ async function handleSingleModelImage(body, modelStr, { wantsStream, binaryOutpu
     }
 
     const refreshedCredentials = await checkAndRefreshToken(provider, credentials);
+    if (signal?.aborted) return abortedResponse(signal);
 
     // Skip accounts the adapter knows cannot generate images (e.g. ChatGPT Free on codex)
     // without locking them: they stay usable for chat.
@@ -136,6 +171,7 @@ async function handleSingleModelImage(body, modelStr, { wantsStream, binaryOutpu
       body,
       modelInfo: { provider, model },
       credentials: refreshedCredentials,
+      signal,
       streamToClient: wantsStream,
       binaryOutput,
       onCredentialsRefreshed: async (newCreds) => {
@@ -147,6 +183,7 @@ async function handleSingleModelImage(body, modelStr, { wantsStream, binaryOutpu
         });
       },
       onRequestSuccess: async (tokens) => {
+        if (signal?.aborted) return;
         await recordUsage(tokens, credentials.connectionId);
         await clearAccountError(credentials.connectionId, credentials, model);
         // Cookies that rotate on use (Clerk `__client`) are mutated in place by
@@ -157,6 +194,7 @@ async function handleSingleModelImage(body, modelStr, { wantsStream, binaryOutpu
       }
     });
 
+    if (signal?.aborted) return abortedResponse(signal);
     if (result.success) return result.response;
 
     const { shouldFallback } = await markAccountUnavailable(credentials.connectionId, result.status, result.error, provider, model);

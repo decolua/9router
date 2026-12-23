@@ -33,6 +33,7 @@ export async function handleImageGenerationCore({
   credentials,
   log,
   streamToClient = false,
+  signal,
   binaryOutput = false,
   onCredentialsRefreshed,
   onRequestSuccess,
@@ -127,6 +128,7 @@ export async function handleImageGenerationCore({
   try {
     providerResponse = await fetch(url, {
       method: "POST",
+      signal,
       headers,
       body: serializeRequestBody(requestBody),
     });
@@ -145,7 +147,7 @@ export async function handleImageGenerationCore({
       providerResponse.status === HTTP_STATUS.FORBIDDEN)
   ) {
     const newCredentials = await refreshWithRetry(
-      () => executor.refreshCredentials(credentials, log),
+      () => signal?.aborted ? null : executor.refreshCredentials(credentials, log),
       3,
       log
     );
@@ -161,6 +163,7 @@ export async function handleImageGenerationCore({
         const retryUrl = adapter.buildUrl(model, credentials, body);
         providerResponse = await fetch(retryUrl, {
           method: "POST",
+          signal,
           headers: retryHeaders,
           body: serializeRequestBody(retryBody),
         });
@@ -182,6 +185,7 @@ export async function handleImageGenerationCore({
         const fallbackHeaders = adapter.buildHeaders(credentials, fallbackBody, model, body);
         providerResponse = await fetch(url, {
           method: "POST",
+          signal,
           headers: fallbackHeaders,
           body: serializeRequestBody(fallbackBody),
         });
@@ -205,6 +209,7 @@ export async function handleImageGenerationCore({
   try {
     if (adapter.parseResponse) {
       parsed = await adapter.parseResponse(providerResponse, {
+        signal,
         headers,
         log,
         streamToClient,

@@ -1,6 +1,7 @@
 // Codex OAuth image generation: native Images API for GPT Image, Responses SSE for edits.
 import { randomUUID } from "node:crypto";
 import { nowSec, readImageUsage } from "./_base.js";
+import { imageAbortError } from "../imageAbort.js";
 import { PROVIDERS } from "../../config/providers.js";
 import { PROVIDER_MEDIA } from "../../providers/index.js";
 import { CODEX_CLI_VERSION } from "../../config/appConstants.js";
@@ -280,7 +281,7 @@ async function parseStream(response, log, callbacks = {}) {
 }
 
 // SSE Response that pipes codex progress + partial + done events to client
-function buildSseResponse(providerResponse, log, onSuccess) {
+function buildSseResponse(providerResponse, log, onSuccess, signal) {
   const stream = new ReadableStream({
     async start(controller) {
       const enc = new TextEncoder();
@@ -299,7 +300,7 @@ function buildSseResponse(providerResponse, log, onSuccess) {
           send("done", imageResult(nowSec(), [{ b64_json: b64 }], usage));
         }
       } catch (err) {
-        send("error", {
+        send("error", signal?.aborted ? imageAbortError(signal) : {
           message: err?.message || "Stream failed",
           ...(err?.code ? { code: err.code } : {}),
           ...(err?.type ? { type: err.type } : {}),
@@ -385,7 +386,7 @@ export default {
     return { ...requestBody, model: CODEX_IMAGES_FALLBACK_MAIN_MODEL };
   },
   // Custom: codex parses SSE → either pipe to client or collect b64
-  async parseResponse(response, { log, streamToClient, onRequestSuccess, requestBody }) {
+  async parseResponse(response, { log, streamToClient, onRequestSuccess, requestBody, signal }) {
     if (requestBody?.prompt && !requestBody?.input) {
       let payload;
       try {
@@ -412,7 +413,7 @@ export default {
     }
 
     if (streamToClient) {
-      return { sseResponse: buildSseResponse(response, log, onRequestSuccess) };
+      return { sseResponse: buildSseResponse(response, log, onRequestSuccess, signal) };
     }
     const { imageB64: b64, usage, error: upstreamError } = await parseStream(response, log);
     if (!b64) {
