@@ -102,6 +102,11 @@ async function transcribeXai(cfg, file, model, token, formData, signal, proxyOpt
 // Deepgram: raw binary POST + model query param
 async function transcribeDeepgram(cfg, file, model, token, formData) {
   const url = new URL(cfg.baseUrl);
+  const multichannel = formData.get("multichannel") ?? "false";
+  if (!["true", "false"].includes(multichannel)) {
+    return createErrorResult(400, "Expected multichannel=true or false");
+  }
+  if (multichannel === "true") url.searchParams.set("multichannel", "true");
   url.searchParams.set("model", model);
   url.searchParams.set("smart_format", "true");
   url.searchParams.set("punctuate", "true");
@@ -117,6 +122,19 @@ async function transcribeDeepgram(cfg, file, model, token, formData) {
   });
   if (!res.ok) return upstreamError(res);
   const data = await res.json();
+  if (multichannel === "true") {
+    const results = data.results?.channels;
+    if (!Array.isArray(results) || !results.length) return createErrorResult(502, "Missing Deepgram channels");
+    const channels = results.map((item, channel) => {
+      const best = item?.alternatives?.[0];
+      return {
+        channel, text: best?.transcript ?? "",
+        ...(Number.isFinite(best?.confidence) && { confidence: best.confidence }),
+        ...(Array.isArray(best?.words) && { words: best.words }),
+      };
+    });
+    return jsonResponse({ text: channels.map(entry => entry.text).filter(Boolean).join("\n"), channels });
+  }
   const text = data.results?.channels?.[0]?.alternatives?.[0]?.transcript ?? "";
   return jsonResponse({ text });
 }
