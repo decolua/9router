@@ -6,7 +6,10 @@ vi.mock("../../open-sse/utils/proxyFetch.js", () => ({ proxyAwareFetch: proxyFet
 import { GithubExecutor } from "../../open-sse/executors/github.js";
 import { clearCopilotModelCache, resolveCopilotModels } from "../../open-sse/services/copilotModels.js";
 import { refreshCopilotToken } from "../../open-sse/services/tokenRefresh/providers.js";
+import { getUsageForProvider } from "../../open-sse/services/usage.js";
 import githubEnterprise from "../../src/lib/oauth/providers/github-enterprise.js";
+import { USAGE_SUPPORTED_PROVIDERS } from "../../src/shared/constants/providers.js";
+import { parseQuotaData } from "../../src/app/(dashboard)/dashboard/usage/components/ProviderLimits/utils.js";
 
 const tenant = "https://tenant.ghe.com";
 const endpoint = "https://copilot-api.tenant.ghe.com/prefix";
@@ -21,6 +24,82 @@ beforeEach(() => {
   vi.unstubAllGlobals();
   proxyFetch.mockReset();
   clearCopilotModelCache();
+});
+
+describe("GitHub Enterprise quota tracking", () => {
+  const connection = { provider: "github-enterprise", ...credentials };
+
+  it("discovers Enterprise accounts and fetches each tenant's quotas securely", async () => {
+    expect(USAGE_SUPPORTED_PROVIDERS).toContain("github-enterprise");
+    const data = {
+      copilot_plan: "enterprise",
+      quota_reset_date: "2027-01-01",
+      quota_snapshots: {
+        chat: { unlimited: true },
+        premium_interactions: { entitlement: 100, remaining: 75, unlimited: false },
+      },
+    };
+    proxyFetch.mockImplementation(() => Promise.resolve(Response.json(data)));
+    const result = await getUsageForProvider(connection);
+    await getUsageForProvider({
+      ...connection,
+      providerSpecificData: { enterpriseUrl: "https://other.ghe.com" },
+    });
+
+    expect(proxyFetch.mock.calls.map(([url]) => url)).toEqual([
+      "https://api.tenant.ghe.com/copilot_internal/user",
+      "https://api.other.ghe.com/copilot_internal/user",
+    ]);
+    expect(proxyFetch.mock.calls.every(([, options]) =>
+      options.redirect === "error" && options.strictTls === true &&
+      options.headers.Authorization === "token fake-oauth"
+    )).toBe(true);
+    expect(parseQuotaData("github-enterprise", result)).toEqual([
+      { name: "chat", used: 0, total: 0, resetAt: "2027-01-01T00:00:00.000Z", unlimited: true },
+      { name: "premium_interactions", used: 25, total: 100, resetAt: "2027-01-01T00:00:00.000Z", unlimited: false },
+    ]);
+  });
+
+  it("does not send credentials for invalid tenants or through a relay", async () => {
+    for (const enterpriseUrl of [undefined, "https://github.com", "https://tenant.ghe.com.evil.example"]) {
+      await expect(getUsageForProvider({
+        ...connection, providerSpecificData: { enterpriseUrl },
+      })).rejects.toThrow();
+    }
+    await expect(getUsageForProvider(connection, { vercelRelayUrl: "https://relay.example" }))
+      .rejects.toThrow("Vercel relay is not supported");
+    expect(proxyFetch).not.toHaveBeenCalled();
+  });
+
+  it("reports missing or malformed quotas without inventing unlimited usage", async () => {
+    proxyFetch.mockResolvedValueOnce(Response.json({ quota_snapshots: {} }));
+    expect(await getUsageForProvider(connection)).toEqual({
+      message: "Enterprise Copilot did not return quota data.",
+    });
+    proxyFetch.mockResolvedValueOnce(Response.json({ quota_snapshots: { chat: { remaining: 10 } } }));
+    await expect(getUsageForProvider(connection)).rejects.toThrow("Invalid Enterprise quota snapshot: chat");
+  });
+
+  it("parses limited quotas and hides Enterprise error response bodies", async () => {
+    proxyFetch.mockResolvedValueOnce(Response.json({
+      monthly_quotas: { chat: 50 }, limited_user_quotas: { chat: 20 },
+    }));
+    const result = await getUsageForProvider(connection);
+    expect(result.quotas).toEqual({ chat: { used: 20, total: 50, unlimited: false, resetAt: null } });
+    proxyFetch.mockResolvedValueOnce(new Response("sensitive upstream details", { status: 403 }));
+    await expect(getUsageForProvider(connection)).rejects.toThrow("HTTP 403");
+    proxyFetch.mockResolvedValueOnce(new Response("sensitive upstream details", { status: 403 }));
+    await expect(getUsageForProvider(connection)).rejects.not.toThrow("sensitive upstream details");
+  });
+
+  it("preserves the GitHub.com usage endpoint and parser behavior", async () => {
+    proxyFetch.mockResolvedValueOnce(Response.json({
+      quota_snapshots: { chat: { entitlement: 100, remaining: 80, unlimited: false } },
+    }));
+    const result = await getUsageForProvider({ provider: "github", accessToken: "fake-oauth" });
+    expect(proxyFetch.mock.calls[0][0]).toBe("https://api.github.com/copilot_internal/user");
+    expect(parseQuotaData("github", result)[0]).toMatchObject({ name: "chat", used: 20, total: 100 });
+  });
 });
 
 describe("GitHub Enterprise Copilot", () => {

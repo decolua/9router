@@ -14,7 +14,9 @@ export default {
     baseUrl: "",
     headers: github.transport.headers,
     copilot: github.transport.copilot,
+    usage: { path: "/copilot_internal/user" },
   },
   models: [],
+  features: { usage: true },
   oauth: { clientId: github.oauth.clientId, scopes: github.oauth.scopes },
 };

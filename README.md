@@ -1013,7 +1013,8 @@ Other endpoints and Vercel relays are rejected. Models are discovered per
 connection, cached for five minutes and listed as the union of active accounts;
 requests only use accounts whose own catalog permits the model. An unavailable
 catalog is excluded. Validation across tenants, models and response formats
-remains limited.
+remains limited. Quota Tracker shows the tenant's reported Copilot quotas when
+available; enterprise policy may prevent quota data from being returned.
 
 ### Cursor IDE
 

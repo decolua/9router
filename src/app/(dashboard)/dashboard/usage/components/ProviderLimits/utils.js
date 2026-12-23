@@ -371,6 +371,7 @@ export function parseQuotaData(provider, data) {
   try {
     switch (provider.toLowerCase()) {
       case "github":
+      case "github-enterprise":
         if (data.quotas) {
           Object.entries(data.quotas).forEach(([name, quota]) => {
             normalizedQuotas.push({
@@ -378,6 +379,7 @@ export function parseQuotaData(provider, data) {
               used: quota.used || 0,
               total: quota.total || 0,
               resetAt: quota.resetAt || null,
+              ...(provider.toLowerCase() === "github-enterprise" ? { unlimited: quota.unlimited === true } : {}),
             });
           });
         }
