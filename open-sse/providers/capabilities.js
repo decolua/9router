@@ -98,6 +98,11 @@ const AG_HELIUM_CAPS = { ...GEMINI_LONG_DECODE_CAPS, contextWindow: 524288, long
  * otherwise mis-match. Only declare deltas vs DEFAULT.
  */
 export const MODEL_CAPABILITIES = {
+  "sensenova-6.8-flash": {
+    vision: true,
+    reasoning: true,
+    thinkingFormat: "openai",
+  },
   "sensenova-6.8-flash-lite": {
     vision: true,
     reasoning: true,
