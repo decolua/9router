@@ -265,6 +265,23 @@ function codexOverloadPattern(errorBody) {
     || null;
 }
 
+// Terminal errors before any output whose text looks transient (or that carry no
+// code/message at all) fail over like an overload; a coded bad-request error is
+// forwarded in-stream so one bad request is not retried on every account (#6031).
+const CODEX_SSE_TRANSIENT_TERMINAL_PATTERNS = [
+  "capacity", "overload", "try again", "temporary", "server_error",
+  "unavailable", "busy", "rate limit",
+];
+function isCodexTransientTerminal(errorBody) {
+  if (!errorBody || typeof errorBody !== "object") {
+    const text = String(errorBody || "").toLowerCase();
+    return !text || CODEX_SSE_TRANSIENT_TERMINAL_PATTERNS.some((pattern) => text.includes(pattern));
+  }
+  if (!errorBody.code && !errorBody.message) return true;
+  const text = [errorBody.type, errorBody.code, errorBody.message].filter(Boolean).join(" ").toLowerCase();
+  return CODEX_SSE_TRANSIENT_TERMINAL_PATTERNS.some((pattern) => text.includes(pattern));
+}
+
 // Classify a buffered frame: comment (no data yet), heartbeat (queue keepalive event),
 // handshake (no generated output), overload (rotate account), terminal (non-overload failure,
 // forwarded in-stream), or output (commit the stream).
@@ -286,6 +303,9 @@ function classifyCodexBootstrapFrame(frame) {
     if (rejectedReasoning(errorBody)) return { kind: INVALID_REASONING };
     const matched = codexOverloadPattern(errorBody);
     if (matched) return { kind: "overload", matched, message: extractSseErrorMessage(frame, matched) };
+    if (isCodexTransientTerminal(errorBody)) {
+      return { kind: "overload", matched: "empty_stream", message: extractSseErrorMessage(frame, CODEX_MODEL_CAPACITY_MESSAGE) };
+    }
     return { kind: "terminal" };
   }
   if (CODEX_SSE_HEARTBEAT_EVENT_TYPES.has(eventType)) return { kind: "heartbeat" };
@@ -482,6 +502,8 @@ export class CodexExecutor extends BaseExecutor {
     const bootstrapState = { pending: "" };
     let text = "";
     let bufferedHandshakes = 0;
+    let sawOutput = false;
+    let released = false;
     const holdStartedAt = Date.now();
     let matched = null;
     let message = null;
@@ -500,6 +522,12 @@ export class CodexExecutor extends BaseExecutor {
               message = classified.message;
               startupOverload = true;
               accountFallback = CODEX_SSE_ACCOUNT_FALLBACK_PATTERNS.includes(matched);
+            } else if (!matched && !sawOutput && !released && classified?.kind !== "output" && classified?.kind !== "terminal") {
+              // Stream ended holding only comment/handshake/terminal frames: an empty 200
+              // would be counted as success (IN 0 / OUT 0) and never fail over (#6031).
+              matched = "empty_stream";
+              message = CODEX_MODEL_CAPACITY_MESSAGE;
+              startupOverload = true;
             }
           }
           break;
@@ -539,6 +567,8 @@ export class CodexExecutor extends BaseExecutor {
               continue;
             }
             release = true; // first output or a non-overload terminal failure
+            released = true;
+            if (classified.kind === "output") sawOutput = true;
             break;
           }
           if (release) break;
