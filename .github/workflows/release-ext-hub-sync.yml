@@ -3,7 +3,7 @@ name: Release Extension — hub-sync
 on:
   push:
     tags:
-      - "hub.agentopia-ext-hub-sync-v*"
+      - "v*"
 
 permissions:
   contents: write
@@ -18,10 +18,10 @@ jobs:
       - name: Zip extensions/hub-sync
         run: |
           cd extensions
-          zip -r "${{ github.ref_name }}.zip" hub-sync/
+          zip -r "hub-sync-${{ github.ref_name }}.zip" hub-sync/
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: extensions/${{ github.ref_name }}.zip
+          files: extensions/hub-sync-${{ github.ref_name }}.zip
           generate_release_notes: true
