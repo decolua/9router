@@ -255,6 +255,13 @@ function resolveLocaleHeaders() {
 
 /**
  * Perform FreePI Session Launch Handshake (session_start).
+ *
+ * `x-ad-layout: 2` is mandatory on /ads/next (the official CLI always sends it):
+ * measured 2026-12-24 against a live account, an ads/next call WITHOUT that
+ * header poisons the x-session-id so every following chat completion answers
+ * HTTP 426 {"code":"upgrade_required","message":"You are using an unofficial
+ * Freepi client..."} instead of 200. With the header the same call returns 204
+ * and the chat stays 200.
  * Executes the official pre-flight launch handshake:
  * 1. Fetch banner ad with x-ad-trigger: "launch"
  * 2. Ping TryGravity / upstream tracking pixel if imp_url present
@@ -288,6 +295,7 @@ export async function launchSessionHandshake(token, sessionId = null, proxyOptio
           "x-client-version": cliVersion,
           "x-client-os": process.platform,
           "x-client-arch": os.arch(),
+          "x-ad-layout": "2",
           "x-ad-trigger": "launch",
           "x-ad-context": "none",
           ...localeHeaders,
@@ -362,6 +370,7 @@ async function fireAdCycle(token, sessionId, turnId, proxyOptions) {
           "x-client-version": cliVersion,
           "x-client-os": process.platform,
           "x-client-arch": os.arch(),
+          "x-ad-layout": "2",
           "x-ad-trigger": "user_message",
           "x-ad-context": "none",
           ...localeHeaders,
