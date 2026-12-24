@@ -21,6 +21,15 @@ export default {
     baseUrl: "https://api.sambanova.ai/v1/chat/completions",
     validateUrl: "https://api.sambanova.ai/v1/models",
   },
+  // Messages for all language models: https://docs.sambanova.ai/docs/en/features/messages
+  transports: [
+    {
+      format: "claude",
+      baseUrl: "https://api.sambanova.ai/v1/messages",
+      auth: { combined: true, header: "Authorization", scheme: "bearer", anthropicVersion: true },
+      thinkingFormat: "claude-budget",
+    },
+  ],
   models: [
     { id: "MiniMax-M2.7", name: "MiniMax M2.7", contextLength: 196608 },
     { id: "MiniMax-M3.1-Flash", name: "MiniMax M3.1 Flash", contextLength: 1048576 },

@@ -23,6 +23,14 @@ export default {
     validateUrl: "https://api.venice.ai/api/v1/models",
     thinkingFormat: "openai",
   },
+  // Responses for every text model (store is always false): https://docs.venice.ai/guides/features/responses-api
+  transports: [
+    {
+      format: "openai-responses",
+      baseUrl: "https://api.venice.ai/api/v1/responses",
+      thinkingFormat: "openai-responses",
+    },
+  ],
   // Curated seed; the full live catalogue (90+ text models) is fetched via
   // modelsFetcher and any other id is accepted via passthroughModels.
   models: [

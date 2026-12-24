@@ -23,6 +23,14 @@ export default {
     baseUrl: "https://inference.dahl.global/v1/chat/completions",
     validateUrl: "https://inference.dahl.global/v1/models",
   },
+  // Responses over the same models as Chat (not stored): https://inference.dahl.global/docs/api/
+  transports: [
+    {
+      format: "openai-responses",
+      baseUrl: "https://inference.dahl.global/v1/responses",
+      thinkingFormat: "openai-responses",
+    },
+  ],
   // The live catalogue is public (no auth), so modelsFetcher works without a key
   // and the ids below are a convenience seed rather than an exhaustive list.
   models: [
