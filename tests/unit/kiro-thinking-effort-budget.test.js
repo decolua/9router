@@ -4,10 +4,27 @@ import {
   KIRO_THINKING_BUDGET_DEFAULT,
   KIRO_THINKING_BUDGET_MAX,
   buildKiroAdditionalModelRequestFields,
+  buildKiroAdditionalModelRequestFieldsForModel,
   buildThinkingSystemPrefix,
 } from "../../open-sse/config/kiroConstants.js";
 
-// Kiro answers HTTP 200 with no reasoning content when the request carries
+describe("Kiro Sonnet 5.5 adaptive thinking", () => {
+  it.each([
+    ["claude-sonnet-5.5", { reasoning_effort: "high" }, { output_config: { effort: "high" } }],
+    ["claude-sonnet-5.5-thinking", { thinking: { type: "enabled", budget_tokens: 8192 } }, {}],
+  ])("sends adaptive thinking without a budget for %s", (model, body, extra) => {
+    expect(buildKiroAdditionalModelRequestFieldsForModel(body, model)).toEqual({
+      thinking: { type: "adaptive" },
+      ...extra,
+    });
+  });
+
+  it.each([{}, { reasoning_effort: "none" }])("leaves thinking off for %j", (body) => {
+    expect(buildKiroAdditionalModelRequestFieldsForModel(body, "claude-sonnet-5.5")).toBeUndefined();
+  });
+});
+
+// On Opus, Kiro answers HTTP 200 with no reasoning content when the request carries
 // `thinking: adaptive` or `output_config.effort`, so the effort tier has to be
 // expressed as an enabled budget to reach the client at all.
 describe("Kiro additionalModelRequestFields: effort becomes a thinking budget", () => {
