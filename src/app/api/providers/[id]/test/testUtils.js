@@ -850,6 +850,7 @@ async function testApiKeyConnection(connection, effectiveProxy = null) {
       }
       case "tokenharbor":
       case "dahl":
+      case "ainestra":
       case "atria":
       case "agnes":
       case "bai":
