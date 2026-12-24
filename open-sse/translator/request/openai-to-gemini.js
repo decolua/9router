@@ -95,6 +95,22 @@ function openaiToGeminiBase(model, body, stream) {
     result.generationConfig.maxOutputTokens = body.max_tokens;
   }
 
+  // Structured output: restore Gemini's native responseMimeType /
+  // responseJsonSchema pair from the OpenAI shape, so schema-validated
+  // callers keep server-side enforcement on gemini upstreams instead of
+  // losing the contract at the translation boundary. The base
+  // generationConfig flows verbatim into the cloud-code envelope, so this
+  // also covers the gemini-cli / antigravity wraps.
+  if (body.response_format) {
+    const rf = body.response_format;
+    if (rf.type === "json_schema" && rf.json_schema?.schema) {
+      result.generationConfig.responseMimeType = "application/json";
+      result.generationConfig.responseJsonSchema = rf.json_schema.schema;
+    } else if (rf.type === "json_object") {
+      result.generationConfig.responseMimeType = "application/json";
+    }
+  }
+
   // Build tool_call_id -> name map
   const tcID2Name = {};
   if (body.messages && Array.isArray(body.messages)) {
