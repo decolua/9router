@@ -88,6 +88,26 @@ describe("Combo Session Stickiness & Account Affinity (Issue #5215)", () => {
       expect(calls[2]).toBe("secondary/model");
     });
 
+    it("does not share affinity across requests without a session identity", async () => {
+      const models = ["primary/model", "secondary/model"];
+      let primaryAvailable = false;
+      const calls = [];
+      const config = {
+        body: { messages: [{ role: "user", content: "Hi" }] },
+        comboName: "no-identity", comboStrategy: "fallback", stickySession: true,
+        sessionNamespace: "same-api-key", sessionId: null, models, log,
+        handleSingleModel: async (_body, model) => {
+          calls.push(model);
+          return model === models[0] && !primaryAvailable ? errResponse(429) : okResponse();
+        },
+      };
+      await handleComboChat(config);
+      primaryAvailable = true;
+      await handleComboChat(config);
+      expect(calls).toEqual([models[0], models[1], models[0]]);
+      expect(getStickyComboModel(config.comboName, JSON.stringify([config.sessionNamespace, null]), models)).toBeNull();
+    });
+
     it("does NOT pin fallback member when stickySession is false (default)", async () => {
       const calls = [];
       const handleSingleModel = vi.fn(async (_body, model) => {

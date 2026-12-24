@@ -7,7 +7,12 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/localDb", () => ({
   getApiKeys: mocks.getApiKeys,
+  getProviderNodes: async ({ type } = {}) => type === "openai-compatible"
+    ? [{ id: "openai-compatible-chat-test", prefix: "custom" }]
+    : [],
 }));
+
+vi.mock("@/lib/db/repos/combosRepo.js", () => ({ getCombos: async () => [] }));
 
 vi.mock("@/shared/utils/machineId", () => ({
   getConsistentMachineId: mocks.getConsistentMachineId,
@@ -42,6 +47,47 @@ describe("model test route kind routing", () => {
 
   afterEach(() => {
     global.fetch = originalFetch;
+  });
+
+  it("selects an active key that allows the compatible provider prefix for a stored model ID", async () => {
+    mocks.getApiKeys.mockResolvedValue([
+      { key: "sk-unrelated", isActive: true, access: { restricted: true, allow: ["openai/other"] } },
+      { key: "sk-inactive", isActive: false, access: { restricted: true, allow: ["custom/model"] } },
+      { key: "sk-compatible", isActive: true, access: { restricted: true, allow: ["custom/model"] } },
+    ]);
+    global.fetch.mockImplementation(async (_url, options) => options.headers.Authorization === "Bearer sk-compatible"
+      ? Response.json({ choices: [{ message: { content: "OK" } }] })
+      : Response.json({ error: { message: "Model is not allowed" } }, { status: 403 }));
+    const { POST } = await import("../../src/app/api/models/test/route.js");
+    const response = await POST(new Request("http://localhost/api/models/test", {
+      method: "POST",
+      body: JSON.stringify({ model: "openai-compatible-chat-test/model" }),
+    }));
+    expect(await response.json()).toMatchObject({ ok: true });
+    expect(global.fetch).toHaveBeenCalledWith(
+      expect.stringContaining("/api/v1/chat/completions"),
+      expect.objectContaining({ headers: expect.objectContaining({ Authorization: "Bearer sk-compatible" }) }),
+    );
+  });
+
+  it("matches the chat context marker when selecting a restricted key", async () => {
+    mocks.getApiKeys.mockResolvedValue([
+      { key: "sk-base", isActive: true, access: { restricted: true, allow: ["custom/model"] } },
+      { key: "sk-marker", isActive: true, access: { restricted: true, allow: ["custom/model[1m]"] } },
+    ]);
+    global.fetch.mockImplementation(async (_url, options) => options.headers.Authorization === "Bearer sk-base"
+      ? Response.json({ choices: [{ message: { content: "OK" } }] })
+      : Response.json({ error: { message: "Model is not allowed" } }, { status: 403 }));
+    const { POST } = await import("../../src/app/api/models/test/route.js");
+    const response = await POST(new Request("http://localhost/api/models/test", {
+      method: "POST",
+      body: JSON.stringify({ model: "openai-compatible-chat-test/model[1m]" }),
+    }));
+    expect(await response.json()).toMatchObject({ ok: true });
+    expect(global.fetch).toHaveBeenCalledWith(
+      expect.stringContaining("/api/v1/chat/completions"),
+      expect.objectContaining({ headers: expect.objectContaining({ Authorization: "Bearer sk-base" }) }),
+    );
   });
 
   it("routes image model tests to /api/v1/images/generations", async () => {
