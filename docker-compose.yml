@@ -4,7 +4,12 @@ services:
     container_name: 9router
     restart: always
     ports:
-      - "20128:20128"
+      # Bind loopback only, like the headroom service below: the auth model
+      # treats loopback peers as operator-grade (local-only routes, CLI token
+      # bypasses), so the gateway must never listen on a non-loopback interface
+      # directly. Operators exposing it beyond the host should front it with a
+      # reverse proxy that terminates TLS and forwards explicitly.
+      - "127.0.0.1:20128:20128"
     volumes:
       - 9router-data:/app/data
     env_file:
