@@ -3,7 +3,7 @@ name: Release Extension — hub-sync
 on:
   push:
     tags:
-      - "hub-sync-v*"
+      - "hub.agentopia-ext-hub-sync-v*"
 
 permissions:
   contents: write
