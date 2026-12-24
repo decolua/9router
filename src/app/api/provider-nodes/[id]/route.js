@@ -48,6 +48,14 @@ export async function PUT(request, { params }) {
       }
     }
 
+    // Sanitize Base URL for Custom Text-to-Image (strip trailing slash and /images/generations)
+    if (node.type === "custom-image") {
+      sanitizedBaseUrl = sanitizedBaseUrl.replace(/\/$/, "");
+      if (sanitizedBaseUrl.endsWith("/images/generations")) {
+        sanitizedBaseUrl = sanitizedBaseUrl.slice(0, -"/images/generations".length);
+      }
+    }
+
     const updates = {
       name: name.trim(),
       prefix: prefix.trim(),

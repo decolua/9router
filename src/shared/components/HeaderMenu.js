@@ -136,7 +136,7 @@ export default function HeaderMenu({ onLogout }) {
             />
             <div role="separator" className="my-1 h-px bg-border-subtle" />
             <MenuItem
-              icon="system_update"
+              icon="sync"
               label="Update"
               onClick={() => { close(); setUpdateOpen(true); }}
             />

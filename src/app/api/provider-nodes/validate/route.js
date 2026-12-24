@@ -105,6 +105,39 @@ export async function POST(request) {
       });
     }
 
+    // Custom Text-to-Image Validation - test POST /images/generations directly
+    if (type === "custom-image") {
+      let normalizedBase = baseUrl.trim().replace(/\/$/, "");
+      if (normalizedBase.endsWith("/images/generations")) {
+        normalizedBase = normalizedBase.slice(0, -"/images/generations".length);
+      }
+      if (!modelId?.trim()) {
+        return NextResponse.json({ valid: false, error: "Model ID required for image generation validation" });
+      }
+      const imgRes = await fetchWithTimeout(`${normalizedBase}/images/generations`, {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${apiKey}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ model: modelId.trim(), prompt: "a tiny red dot on white background", n: 1, size: "1024x1024" })
+      }, 30000);
+      if (imgRes.ok) {
+        const data = await imgRes.json().catch(() => null);
+        const count = Array.isArray(data?.data) ? data.data.length : null;
+        return NextResponse.json({ valid: true, method: "images", count });
+      }
+      if (imgRes.status === 401 || imgRes.status === 403) {
+        return NextResponse.json({ valid: false, error: "API key unauthorized" });
+      }
+      const errBody = await imgRes.text().catch(() => "");
+      return NextResponse.json({
+        valid: false,
+        error: `Image generation request failed (${imgRes.status})${errBody ? `: ${errBody.slice(0, 200)}` : ""}`,
+        method: "images"
+      });
+    }
+
     // Anthropic Compatible Validation
     if (type === "anthropic-compatible") {
       let normalizedBase = baseUrl.trim().replace(/\/$/, "");
