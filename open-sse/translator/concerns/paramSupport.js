@@ -13,7 +13,8 @@ const STRIP_RULES = [
   // GitHub Copilot Claude (except opus/sonnet 4.6): thinking + reasoning_effort rejected. #713
   { provider: "github", match: (m) => /claude/i.test(m) && !/claude.*(opus|sonnet).*4\.6/i.test(m), drop: ["thinking", "reasoning_effort"] },
   // Cloudflare Workers AI: content must be plain string, rejects OpenAI content-part array (#1926)
-  { provider: "cloudflare-ai", flattenContent: true },
+  // Also rejects non-standard reasoning_effort values such as "auto" / "ultra" with HTTP 400 (code 8006).
+  { provider: "cloudflare-ai", flattenContent: true, dropUnsupportedReasoningEffort: new Set(["none", "minimal", "low", "medium", "high", "xhigh", "max"]) },
   { provider: "volcengine-ark", match: /glm-5/i, clampToModelMaxOutput: true },
   // VolcEngine Ark caps the Kimi family at max_tokens <= 32768, but the model's
   // advertised ceiling is far higher (Kimi-K2.7-Code resolves to maxOutput 262144),
@@ -136,6 +137,14 @@ export function stripUnsupportedParams(provider, model, body) {
             .map(b => (b?.type === "text" && typeof b.text === "string") ? b.text : "")
             .join("");
         }
+      }
+    }
+    if (rule.dropUnsupportedReasoningEffort && body.reasoning_effort !== undefined) {
+      const normalized = typeof body.reasoning_effort === "string"
+        ? body.reasoning_effort.trim().toLowerCase()
+        : "";
+      if (!rule.dropUnsupportedReasoningEffort.has(normalized)) {
+        delete body.reasoning_effort;
       }
     }
     if (rule.clampToModelMaxOutput || Number.isFinite(rule.maxOutputCap)) {

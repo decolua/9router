@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createProviderNode, getProviderNodes } from "@/models";
-import { OPENAI_COMPATIBLE_PREFIX, ANTHROPIC_COMPATIBLE_PREFIX, CUSTOM_EMBEDDING_PREFIX } from "@/shared/constants/providers";
+import { OPENAI_COMPATIBLE_PREFIX, ANTHROPIC_COMPATIBLE_PREFIX, CUSTOM_EMBEDDING_PREFIX, CUSTOM_IMAGE_PREFIX } from "@/shared/constants/providers";
 import { generateId } from "@/shared/utils";
 
 export const dynamic = "force-dynamic";
@@ -14,6 +14,10 @@ const ANTHROPIC_COMPATIBLE_DEFAULTS = {
 };
 
 const CUSTOM_EMBEDDING_DEFAULTS = {
+  baseUrl: "https://api.openai.com/v1",
+};
+
+const CUSTOM_IMAGE_DEFAULTS = {
   baseUrl: "https://api.openai.com/v1",
 };
 
@@ -71,6 +75,23 @@ export async function POST(request) {
       const node = await createProviderNode({
         id: `${CUSTOM_EMBEDDING_PREFIX}${generateId()}`,
         type: "custom-embedding",
+        prefix: prefix.trim(),
+        baseUrl: sanitizedBaseUrl,
+        name: name.trim(),
+      });
+      return NextResponse.json({ node }, { status: 201 });
+    }
+
+    if (nodeType === "custom-image") {
+      // Strip trailing slash and /images/generations if user pasted full endpoint
+      let sanitizedBaseUrl = (baseUrl || CUSTOM_IMAGE_DEFAULTS.baseUrl).trim().replace(/\/$/, "");
+      if (sanitizedBaseUrl.endsWith("/images/generations")) {
+        sanitizedBaseUrl = sanitizedBaseUrl.slice(0, -"/images/generations".length);
+      }
+
+      const node = await createProviderNode({
+        id: `${CUSTOM_IMAGE_PREFIX}${generateId()}`,
+        type: "custom-image",
         prefix: prefix.trim(),
         baseUrl: sanitizedBaseUrl,
         name: name.trim(),
