@@ -927,7 +927,7 @@ function BulkEditModels({ count, names = [], onApply, onClose, activeProviders =
       <div className="bk-shell">
         <header className="bk-head">
           <div>
-            <p className="bk-kicker">BULK EDIT</p>
+            <p className="bk-kicker">Bulk edit</p>
             <h2 className="bk-title">
               {count} model{count === 1 ? "" : "s"} selected
             </h2>

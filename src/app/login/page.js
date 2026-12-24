@@ -262,16 +262,12 @@ export default function LoginPage() {
               <span><span className="material-symbols-outlined">vpn_key</span> Scoped keys</span>
             </div>
           </div>
-          <p className="lgx-foot">
-            Self-hosted routing control plane · <a href="/dashboard/changelog">release notes</a>
-          </p>
         </main>
 
         <aside className="lgx-brand">
           <div className="lgx-brand-copy">
-            <span className="lgx-eyebrow">Self-hosted control plane</span>
-            <h1>Every provider.<br /><em>One credential.</em></h1>
-            <p>This instance routes chat traffic across providers, enforces per-key scope and records what happened, in one dashboard.</p>
+            <h1>Manage this router.</h1>
+            <p>Add providers, issue scoped keys, and see every request this instance routes.</p>
           </div>
           <ol className="lgx-steps">
             <li><b>01</b><div><strong>Pick a credential</strong><p>Password, an issued API key, or the SSO provider configured for this host.</p></div></li>
@@ -298,14 +294,6 @@ export default function LoginPage() {
         ))}
       </section>
 
-      <footer className="lgx-bottom">
-        <span>9Router v{APP_CONFIG.release} · self-hosted</span>
-        <span className="lgx-bottom-links">
-          <a href="/dashboard/endpoint">API docs</a>
-          <a href="/dashboard/changelog">Changelog</a>
-          <a href="https://github.com/serenhope/9router" target="_blank" rel="noopener noreferrer">GitHub</a>
-        </span>
-      </footer>
     </div>
   );
 

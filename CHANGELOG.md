@@ -1,7 +1,9 @@
-# 2026-12-24 · 21 changes
+# 2026-12-24 · 23 changes
 
 ## Features
 
+- **All-pages pass (skin V4)**: tabs (`rd-tabs`, `sk-tabs`, `sk-picks`, `pk-tabs`, `cl2-cats`) are editorial underlines instead of segmented pills, page banners are section headers instead of boxed heroes, tables get hairline rows with a quiet header, every CSS-uppercased label is neutralised app-wide, the desktop sub-nav marks the active row with a wash and an accent edge, and provider logo tiles get a cool-grey plate so light marks stay visible.
+- **Login rework**: headline is "Manage this router." with a concrete sub-line, the old tagline and eyebrow are gone, the login footer strip (version line plus API docs / Changelog / GitHub) is removed and labels read in sentence case.
 - **Skin V3 "Console"**: the cream/coral neobrutalist layer is replaced — graphite ink on a cool mist canvas (`#EEF1F4`, white slabs), hairline rules instead of 2px outlines, soft shadows instead of offset blocks and one ultramarine signal (`#2049D6`); every Tailwind palette family and `--md-*` token is remapped in `src/shared/styles/clean-neo.css`, and chips, active tabs, switches, dialogs and the command palette follow (white text on filled accent, tinted chips stay tinted).
 - **One-row topbar + menu sheet from the Menu button**: `src/shared/components/Header.js` drops the second navigation bar — brand mark, wordmark and a mono version readout, the page title, quiet 32px icon controls, a Search pill with `⌘K`, and a `Menu` button that opens a right-aligned sheet (four columns, sentence-case group labels, tinted active row). On phones the bar is 52px and the Menu button is icon-only.
 - **Footer removed** from all dashboard pages (`src/shared/components/layouts/DashboardLayout.js`): no more "v24-12-2026 · self-hosted routing control plane" strip or its Changelog/Endpoint/Settings/GitHub links.

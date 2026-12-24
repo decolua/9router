@@ -210,7 +210,7 @@ export default function WelcomeModal() {
             <button type="button" onClick={handleClose} aria-label="Close welcome" style={S.close}>
               <span className="material-symbols-outlined text-[18px] leading-none">close</span>
             </button>
-            <p style={S.kicker}>WELCOME TO 9ROUTER</p>
+            <p style={S.kicker}>Welcome to 9Router</p>
             <h1 style={S.title}>Every model. One front door.</h1>
             <p style={S.sub}>
               Your keys stay yours. Clients talk to a single OpenAI-compatible URL and the

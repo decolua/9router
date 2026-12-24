@@ -3200,3 +3200,136 @@ html.materialyou main button[role="switch"]:not([aria-checked="true"]):not(.bg-b
   background: var(--neo-paper-2) !important;
   border-color: var(--neo-line-strong) !important;
 }
+
+
+/* ==========================================================================
+   SKIN V4 — every-page pass: underline tabs, quiet banners, hairline tables,
+   no tracked all-caps labels anywhere in the app
+   ========================================================================== */
+html.materialyou main .uppercase,
+html.materialyou .mdlg-box .uppercase,
+html.materialyou main .bk-kicker,
+html.materialyou main .cl2-kicker,
+html.materialyou .mdlg-box .bk-kicker,
+html.materialyou [style*="uppercase"] { text-transform: none !important; }
+html.materialyou main :is(.tracking-wide, .tracking-wider, .tracking-widest, [class*="tracking-[0."]),
+html.materialyou .mdlg-box :is(.tracking-wide, .tracking-wider, .tracking-widest, [class*="tracking-[0."]),
+html.materialyou .bk-kicker,
+html.materialyou [style*="uppercase"] { letter-spacing: 0 !important; }
+
+/* tabs become editorial underlines instead of chunky segmented pills */
+html.materialyou :is(.rd-tabs, .sk-tabs, .sk-picks, .pk-tabs, .cl2-cats) {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--neo-line) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  gap: 2px !important;
+}
+html.materialyou :is(.rd-tabs, .sk-tabs, .sk-picks, .pk-tabs, .cl2-cats) button {
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 9px 12px !important;
+  background: transparent !important;
+  color: var(--neo-muted) !important;
+  font-weight: 500 !important;
+  font-size: 13px !important;
+  box-shadow: none !important;
+}
+html.materialyou :is(.rd-tabs, .sk-tabs, .sk-picks, .pk-tabs, .cl2-cats) button:hover { color: var(--neo-ink) !important; box-shadow: inset 0 -2px 0 var(--neo-line-strong) !important; }
+html.materialyou :is(.rd-tabs, .sk-tabs, .sk-picks, .pk-tabs, .cl2-cats) button.is-active {
+  background: transparent !important;
+  color: var(--neo-ink) !important;
+  font-weight: 600 !important;
+  box-shadow: inset 0 -2px 0 var(--neo-coral) !important;
+}
+
+/* page banners read as a section header, not a boxed hero */
+html.materialyou .v2-banner {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--neo-line) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 2px 0 16px !important;
+}
+html.materialyou .v2-banner-eyebrow { color: var(--neo-subtle) !important; }
+
+/* tables: hairline rows, no zebra, quiet header */
+html.materialyou main table { border-collapse: collapse !important; }
+html.materialyou main thead th {
+  padding: 8px 12px !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  color: var(--neo-subtle) !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  border-bottom: 1px solid var(--neo-line-strong) !important;
+  background: transparent !important;
+}
+html.materialyou main tbody td {
+  padding: 9px 12px !important;
+  border-bottom: 1px solid var(--neo-line) !important;
+  vertical-align: top;
+}
+html.materialyou main tbody tr:last-child td { border-bottom: 0 !important; }
+html.materialyou main tbody tr:hover { background: var(--neo-wash) !important; }
+
+/* section titles inside cards: consistent weight and tracking */
+html.materialyou main h2 { letter-spacing: -0.012em; }
+html.materialyou main h2 .material-symbols-outlined { color: var(--neo-coral) !important; }
+
+
+/* ==========================================================================
+   SKIN V4.1 — login labels + desktop sub-nav
+   ========================================================================== */
+html.materialyou :is(.lgx-eyebrow, .lgx-card-eyebrow, .lgx-kicker, .lgx-wordmark small, .lgx-steps b, .lgx-meta span, .lgx-foot, .lgx-bottom, .lgx-trust span) {
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+}
+html.materialyou .lgx-meta span { font-size: 11px !important; }
+html.materialyou .lgx-meta strong { font-family: var(--neo-mono); font-weight: 600; }
+html.materialyou .lgx-brand-copy h1 { max-width: 18ch; }
+html.materialyou .lgx-trust { color: var(--neo-muted) !important; }
+
+@media (min-width: 1024px) {
+  html.materialyou main aside > div[class*="bg-surface-2"] {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    gap: 2px !important;
+  }
+  html.materialyou main aside > div[class*="bg-surface-2"] > button {
+    border: 0 !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    color: var(--neo-muted) !important;
+  }
+  html.materialyou main aside > div[class*="bg-surface-2"] > button:hover { background: var(--neo-wash) !important; color: var(--neo-ink) !important; }
+  html.materialyou main aside > div[class*="bg-surface-2"] > button:not(.chrome-row) {
+    background: var(--neo-wash) !important;
+    color: var(--neo-ink) !important;
+    box-shadow: inset 2px 0 0 var(--neo-coral) !important;
+    font-weight: 600 !important;
+  }
+}
+
+/* provider logo tiles: cool grey so light logo marks stay visible */
+html.materialyou .provider-logo-frame {
+  background: #e6ebf1 !important;
+  border: 0 !important;
+}
+html.materialyou .provider-logo-frame img { mix-blend-mode: normal; }
+
+html.materialyou .lgx-default p { text-transform: none !important; letter-spacing: 0 !important; font-size: 12px !important; font-weight: 600 !important; }
+
+/* no CSS-uppercased labels anywhere (component styles set it per class) */
+html.materialyou main *,
+html.materialyou .mdlg-box *,
+html.materialyou .jump-box *,
+html.materialyou .menusheet * { text-transform: none !important; }
+html.materialyou :is(.cl2-eyebrow, .rd-stat-label, .rd-stat-hint, .cl2-tabs span, .pc-eyebrow, .sk-eyebrow) { letter-spacing: 0 !important; font-weight: 600 !important; }
+html.materialyou main th, html.materialyou .mdlg-box th { text-transform: none !important; letter-spacing: 0 !important; }
