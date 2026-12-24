@@ -7,9 +7,9 @@ import { FORMATS } from "../../translator/formats.js";
 import { openAICompletionToClaudeMessage } from "../../translator/concerns/claudeMessage.js";
 import { PROVIDERS } from "../../config/providers.js";
 import { buildRequestDetail, extractRequestConfig, saveUsageStats, formatDoneLine } from "./requestDetail.js";
-import { ROLE, RESPONSES_ITEM } from "../../translator/schema/index.js";
-import { responsesToolCalls } from "../../translator/index.js";
 import { extractReasoningText } from "../../translator/concerns/reasoning.js";
+import { chatCompletionToResponses } from "./chatToResponsesConverter.js";
+import { addBufferToUsage, filterUsageForFormat } from "../../utils/usageTracking.js";
 
 // Responses-API providers (e.g. codex) may emit SSE without content-type + use Responses output shape
 const isResponsesProvider = (p) => PROVIDERS[p]?.format === FORMATS.OPENAI_RESPONSES;
@@ -40,50 +40,6 @@ function pickAssistantMessageForChatCompletion(output) {
   return { msgItem: last, textContent: textFromResponsesMessageItem(last) };
 }
 
-function chatCompletionToResponses(responseBody, customToolNames, toolNameMap) {
-  const choice = responseBody?.choices?.[0];
-  if (!choice) return responseBody;
-
-  const message = choice.message || {};
-  const output = [];
-
-  const reasoning = message.reasoning_content || message.reasoning;
-  if (typeof reasoning === "string" && reasoning.length > 0) {
-    output.push({
-      type: RESPONSES_ITEM.REASONING,
-      summary: [{ type: RESPONSES_ITEM.SUMMARY_TEXT, text: reasoning }],
-    });
-  }
-
-  const text = typeof message.content === "string" ? message.content : "";
-  if (text.length > 0) {
-    output.push({
-      type: RESPONSES_ITEM.MESSAGE,
-      role: ROLE.ASSISTANT,
-      content: [{ type: RESPONSES_ITEM.OUTPUT_TEXT, text, annotations: [] }],
-    });
-  }
-
-  output.push(...responsesToolCalls(message.tool_calls, customToolNames, toolNameMap));
-
-  const usage = responseBody.usage || {};
-  return {
-    id: `resp_${responseBody.id || ""}`.replace(/^resp_chatcmpl-/, "resp_"),
-    object: "response",
-    created_at: responseBody.created || Math.floor(Date.now() / 1000),
-    model: responseBody.model || "unknown",
-    status: "completed",
-    background: false,
-    error: null,
-    output,
-    usage: {
-      input_tokens: usage.prompt_tokens || usage.input_tokens || 0,
-      output_tokens: usage.completion_tokens || usage.output_tokens || 0,
-      total_tokens: usage.total_tokens || (usage.prompt_tokens || 0) + (usage.completion_tokens || 0),
-    },
-  };
-}
-
 /**
  * Parse OpenAI-style SSE text into a single chat completion JSON.
  * Used when provider forces streaming but client wants non-streaming.
@@ -109,6 +65,7 @@ export function parseSSEToOpenAIResponse(rawSSE, fallbackModel) {
 
   const first = chunks[0];
   const contentParts = [];
+  const refusalParts = [];
   const reasoningParts = [];
   const toolCallMap = new Map(); // index -> { id, type, function: { name, arguments } }
   let finishReason = "stop";
@@ -118,6 +75,9 @@ export function parseSSEToOpenAIResponse(rawSSE, fallbackModel) {
     const choice = chunk?.choices?.[0];
     const delta = choice?.delta || {};
     if (typeof delta.content === "string" && delta.content.length > 0) contentParts.push(delta.content);
+    // Refusals stream on their own delta field with content staying null —
+    // dropping them here turns a blocked answer into a silent blank turn.
+    if (typeof delta.refusal === "string" && delta.refusal.length > 0) refusalParts.push(delta.refusal);
     // Vendor aliases (`reasoning`, `reasoning_details[]`) count as reasoning too:
     // without this an alias lane's thinking is silently dropped before the
     // empty-content rescue below could keep it.
@@ -142,6 +102,7 @@ export function parseSSEToOpenAIResponse(rawSSE, fallbackModel) {
   }
 
   const message = { role: "assistant", content: contentParts.join("") || (toolCallMap.size > 0 ? null : "") };
+  if (refusalParts.length > 0) message.refusal = refusalParts.join("");
   if (reasoningParts.length > 0) message.reasoning_content = reasoningParts.join("");
   if (toolCallMap.size > 0) {
     message.tool_calls = [...toolCallMap.entries()].sort((a, b) => a[0] - b[0]).map(([, tc]) => tc);
@@ -353,6 +314,13 @@ async function readForcedSSE({ providerResponse, sourceFormat, targetFormat, pro
     const finalBody = sourceFormat === FORMATS.OPENAI_RESPONSES
       ? chatCompletionToResponses(parsed, customToolNames, toolNameMap)
       : restoreToolNames(sourceFormat === FORMATS.CLAUDE ? openAICompletionToClaudeMessage(parsed) : parsed, toolNameMap);
+
+    // Same usage post-processing the true-JSON path applies in
+    // nonStreamingHandler, so a Responses client cannot observe different
+    // token accounting depending on which transport the upstream used.
+    if (sourceFormat === FORMATS.OPENAI_RESPONSES && finalBody?.usage) {
+      finalBody.usage = filterUsageForFormat(addBufferToUsage(finalBody.usage), sourceFormat);
+    }
 
     return { success: true, response: new Response(JSON.stringify(finalBody), { headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } }) };
   } catch (err) {

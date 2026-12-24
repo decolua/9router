@@ -1,5 +1,5 @@
 import { FORMATS } from "../../translator/formats.js";
-import { needsTranslation, responsesToolCalls } from "../../translator/index.js";
+import { needsTranslation } from "../../translator/index.js";
 import { openAICompletionToClaudeMessage } from "../../translator/concerns/claudeMessage.js";
 import { ollamaBodyToOpenAI } from "../../translator/response/ollama-to-openai.js";
 import { addBufferToUsage, filterUsageForFormat } from "../../utils/usageTracking.js";
@@ -12,66 +12,30 @@ import { buildRequestDetail, extractRequestConfig, extractUsageFromResponse, sav
 import { appendRequestLog, saveRequestDetail } from "@/lib/usageDb.js";
 import { decloakToolNames } from "../../utils/claudeCloaking.js";
 import { restoreToolNames } from "../../utils/opencodeFingerprint.js";
-import { ROLE, RESPONSES_ITEM } from "../../translator/schema/index.js";
 import { RESPONSES_NAMESPACES } from "../../translator/schema/blocks.js";
+import { chatCompletionToResponses } from "./chatToResponsesConverter.js";
 
-function openAICompletionToResponses(responseBody, customToolNames, toolNameMap) {
-  const choice = responseBody?.choices?.[0];
-  if (!choice) return responseBody;
-
-  const message = choice.message || {};
-  const output = [];
-
-  // Reasoning → a reasoning item (summary text), mirroring the streaming path.
-  const reasoning = message.reasoning_content || message.reasoning;
-  if (typeof reasoning === "string" && reasoning.length > 0) {
-    output.push({
-      type: RESPONSES_ITEM.REASONING,
-      summary: [{ type: RESPONSES_ITEM.SUMMARY_TEXT, text: reasoning }],
-    });
+export function translateNonStreamingResponse(responseBody, targetFormat, sourceFormat, customToolNames = null, toolNameMap = null) {
+  const translated = translateNonStreamingToClientBase(responseBody, targetFormat, sourceFormat, customToolNames, toolNameMap);
+  // A Responses-API client must receive object:"response", never a bare
+  // chat.completion: non-OpenAI upstreams only pivot as far as the Chat
+  // shape, so do the second hop here — the same converter the forced-SSE
+  // path (sseToJsonHandler.js) uses.
+  if (sourceFormat === FORMATS.OPENAI_RESPONSES && translated?.object === "chat.completion") {
+    return chatCompletionToResponses(translated, customToolNames, toolNameMap);
   }
-
-  // Assistant text → a message item with output_text content.
-  const text = typeof message.content === "string" ? message.content : "";
-  if (text.length > 0) {
-    output.push({
-      type: RESPONSES_ITEM.MESSAGE,
-      role: ROLE.ASSISTANT,
-      content: [{ type: RESPONSES_ITEM.OUTPUT_TEXT, text, annotations: [] }],
-    });
-  }
-
-  output.push(...responsesToolCalls(message.tool_calls, customToolNames, toolNameMap));
-
-  const usage = responseBody.usage || {};
-  const status = choice.finish_reason === "tool_calls" ? "completed" : (choice.finish_reason === "stop" ? "completed" : (choice.finish_reason || "completed"));
-
-  return {
-    id: `resp_${responseBody.id || ""}`.replace(/^resp_chatcmpl-/, "resp_"),
-    object: "response",
-    created_at: responseBody.created || Math.floor(Date.now() / 1000),
-    model: responseBody.model || "unknown",
-    status,
-    background: false,
-    error: null,
-    output,
-    usage: {
-      input_tokens: usage.prompt_tokens || usage.input_tokens || 0,
-      output_tokens: usage.completion_tokens || usage.output_tokens || 0,
-      total_tokens: usage.total_tokens || (usage.prompt_tokens || 0) + (usage.completion_tokens || 0),
-    },
-  };
+  return translated;
 }
 
 /**
  * Translate non-streaming response body from provider format → OpenAI format.
  */
-export function translateNonStreamingResponse(responseBody, targetFormat, sourceFormat, customToolNames = null, toolNameMap = null) {
+function translateNonStreamingToClientBase(responseBody, targetFormat, sourceFormat, customToolNames = null, toolNameMap = null) {
   if (targetFormat === sourceFormat) return responseBody;
   const grouped = toolNameMap?.has(RESPONSES_NAMESPACES);
   if (sourceFormat === FORMATS.OPENAI_RESPONSES && (targetFormat === FORMATS.OPENAI || grouped)) {
     const chat = translateNonStreamingResponse(responseBody, targetFormat, FORMATS.OPENAI, null, toolNameMap);
-    return openAICompletionToResponses(chat, customToolNames, toolNameMap);
+    return chatCompletionToResponses(chat, customToolNames, toolNameMap);
   }
   if (targetFormat === FORMATS.OPENAI && sourceFormat === FORMATS.CLAUDE) {
     return openAICompletionToClaudeMessage(responseBody);

@@ -15,6 +15,49 @@ export function buildUsage({ promptTokens, completionTokens, totalTokens, cached
 
 const n = (v) => (typeof v === "number" ? v : 0);
 
+// Token-detail fields the Responses API usage object supports, per side.
+const RESPONSES_INPUT_DETAIL_KEYS = ["cached_tokens", "audio_tokens"];
+const RESPONSES_OUTPUT_DETAIL_KEYS = ["reasoning_tokens", "audio_tokens", "accepted_prediction_tokens", "rejected_prediction_tokens"];
+
+// Pick only the integer token-detail fields present on a *_tokens_details object.
+export function pickUsageDetails(source, keys) {
+  const details = {};
+  for (const key of keys) {
+    const value = source?.[key];
+    if (Number.isInteger(value)) details[key] = value;
+  }
+  return Object.keys(details).length > 0 ? details : undefined;
+}
+
+// Chat-Completions- or Responses-shaped upstream usage → Responses API usage,
+// or null when no token count was reported at all. Missing counts become 0:
+// the fields are required and a null crashes strict consumers. total_tokens
+// is recomputed from the parts whenever parts are reported — upstreams have
+// been seen emitting corrupt totals against real in/out counts; a total-only
+// report is preserved as-is.
+export function toResponsesUsageShape(usage) {
+  if (!usage || typeof usage !== "object") return null;
+
+  const inputTokens = [usage.input_tokens, usage.prompt_tokens].find(Number.isInteger);
+  const outputTokens = [usage.output_tokens, usage.completion_tokens].find(Number.isInteger);
+  const reportedTotal = Number.isInteger(usage.total_tokens) ? usage.total_tokens : undefined;
+  if (inputTokens === undefined && outputTokens === undefined && reportedTotal === undefined) return null;
+
+  const responseUsage = {
+    input_tokens: inputTokens ?? 0,
+    output_tokens: outputTokens ?? 0,
+    total_tokens: (inputTokens !== undefined || outputTokens !== undefined)
+      ? (inputTokens ?? 0) + (outputTokens ?? 0)
+      : reportedTotal,
+  };
+  const inDetails = pickUsageDetails(usage.input_tokens_details ?? usage.prompt_tokens_details, RESPONSES_INPUT_DETAIL_KEYS);
+  const outDetails = pickUsageDetails(usage.output_tokens_details ?? usage.completion_tokens_details, RESPONSES_OUTPUT_DETAIL_KEYS);
+  if (inDetails) responseUsage.input_tokens_details = inDetails;
+  if (outDetails) responseUsage.output_tokens_details = outDetails;
+
+  return responseUsage;
+}
+
 // Per-provider raw token field-map + math. Returns buildUsage() args (NOT the usage object).
 // Keeps each provider's exact semantics: claude/gemini fold cache+reasoning, others don't.
 const USAGE_EXTRACTORS = {
