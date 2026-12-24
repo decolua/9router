@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Agentopia Hub Sync",
+  "version": "1.0.0",
+  "description": "Capture logged-in web provider session tokens/cookies and copy or sync them to Agentopia Hub.",
+  "permissions": ["cookies", "storage", "activeTab", "scripting"],
+  "host_permissions": [
+    "https://chat.deepseek.com/*",
+    "https://hub.agentopia.ai.id/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Agentopia Hub Sync"
+  }
+}
