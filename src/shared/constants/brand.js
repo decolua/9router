@@ -18,7 +18,7 @@ export const BRAND = {
   subtitle: env("NEXT_PUBLIC_APP_SUBTITLE", "Unified Multi-LLM Collective & Model Gateway"),
   tagline: env(
     "NEXT_PUBLIC_APP_TAGLINE",
-    "Where LLMs gather: one OpenAI-compatible endpoint for chat, embedding, image, speech and curated model combos."
+    "Where LLMs gather: one OpenAI-compatible endpoint for chat, embedding, image, video and speech."
   ),
   url: env("NEXT_PUBLIC_APP_URL", "https://hub.agentopia.ai.id"),
   parentUrl: env("NEXT_PUBLIC_PARENT_URL", "https://agentopia.ai.id"),

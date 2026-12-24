@@ -10,6 +10,7 @@ const CATEGORY_LABELS = {
   llm: "LLM",
   embedding: "Embedding",
   image: "Image",
+  video: "Video",
   tts: "TTS",
   stt: "STT",
   combo: "Combo",
