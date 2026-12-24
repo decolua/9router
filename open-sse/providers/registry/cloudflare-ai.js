@@ -36,6 +36,8 @@ export default {
     { id: "@cf/meta/llama-3.3-70b-instruct-fp8-fast", name: "Llama 3.3 70B Instruct FP8 Fast" },
     { id: "@cf/meta/llama-4-scout-17b-16e-instruct", name: "Llama 4 Scout 17B Instruct" },
     { id: "@cf/deepseek-ai/deepseek-v4.1-flash-1017", name: "DeepSeek V4.1 Flash" },
+    { id: "@cf/thinkingmachines/inkling-2-small", name: "Inkling 2 Small" },
+    { id: "@cf/deepseek-ai/deepseek-v4.1-flash-1214", name: "DeepSeek V4.1 Flash 1214" },
     { id: "@cf/google/gemma-4-26b-a4b-it", name: "Gemma 4 26B A4B IT" },
     { id: "@cf/moonshotai/kimi-k2.5", name: "Kimi K2.5" },
     { id: "@cf/zai-org/glm-4.7-flash", name: "GLM 4.7 Flash" },

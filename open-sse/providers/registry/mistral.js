@@ -21,7 +21,10 @@ export default {
     },
   },
   models: [
-    { id: "mistral-large-latest", name: "Mistral Large 3" },
+    { id: "mistral-large-latest", name: "Mistral Large 4" },
+    { id: "mistral-5-nano", name: "Mistral 5 Nano (Preview)" },
+    { id: "mistral-5-flash", name: "Mistral 5 Flash (Preview)" },
+    { id: "zai-glm-5-4", name: "GLM 5.4" },
     { id: "codestral-latest", name: "Codestral" },
     { id: "mistral-medium-latest", name: "Mistral Medium 3" },
     { id: "mistral-embed", name: "Mistral Embed", kind: "embedding" },
