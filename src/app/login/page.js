@@ -1,11 +1,13 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { MotionConfig } from "framer-motion";
 import Card from "@/shared/components/Card";
 import Button from "@/shared/components/Button";
 import Input from "@/shared/components/Input";
 import BrandLogo from "@/shared/components/BrandLogo";
 import { BRAND } from "@/shared/constants/brand";
+import HubMascot from "./HubMascot";
 
 export default function LoginPage() {
   const [password, setPassword] = useState("");
@@ -22,6 +24,8 @@ export default function LoginPage() {
   const [samlLoginLabel, setSamlLoginLabel] = useState("Sign in with SAML SSO");
   const [mustChange, setMustChange] = useState(false);
   const [newPassword, setNewPassword] = useState("");
+  const [pwFocused, setPwFocused] = useState(false);
+  const [loginSuccess, setLoginSuccess] = useState(false);
 
   // Countdown for rate-limit
   useEffect(() => {
@@ -45,7 +49,8 @@ export default function LoginPage() {
         if (res.ok) {
           const data = await res.json();
           if (data.authenticated === true || data.requireLogin === false) {
-            window.location.assign("/dashboard");
+            setLoginSuccess(true);
+        window.location.assign("/dashboard");
             return;
           }
           setHasPassword(!!data.hasPassword);
@@ -86,6 +91,7 @@ export default function LoginPage() {
           setMustChange(true);
           return;
         }
+        setLoginSuccess(true);
         window.location.assign("/dashboard");
       } else {
         const data = await res.json();
@@ -112,6 +118,7 @@ export default function LoginPage() {
         body: JSON.stringify({ currentPassword: password, newPassword }),
       });
       if (res.ok) {
+        setLoginSuccess(true);
         window.location.assign("/dashboard");
       } else {
         const data = await res.json();
@@ -153,14 +160,17 @@ export default function LoginPage() {
     );
   }
 
+  const mascotState = error ? "error" : loginSuccess ? "happy" : pwFocused ? "password" : "idle";
+
   return (
+    <MotionConfig reducedMotion="user">
     <div className="min-h-dvh flex items-center justify-center bg-bg lg-stage lg-app-shell p-4 relative overflow-hidden">
       <div className="relative z-10 w-full max-w-md">
-        <div className="text-center mb-8">
-          <div className="flex justify-center mb-4"><BrandLogo size={64} className="rounded-2xl shadow-elevated" /></div>
+        <div className="text-center mb-6">
+          <div className="flex justify-center mb-3"><BrandLogo size={56} className="rounded-2xl shadow-elevated" /></div>
           <h1 className="text-3xl font-bold text-primary mb-1">{BRAND.name}</h1>
-          <p className="text-sm text-text-muted mb-3">{BRAND.subtitle}</p>
-          <p className="text-text-muted">
+          <p className="text-sm text-text-muted mb-2">{BRAND.subtitle}</p>
+          <p className="text-text-muted text-sm">
             {samlAvailable
               ? "Sign in with SAML 2.0 Single Sign-On"
               : oidcAvailable
@@ -170,6 +180,7 @@ export default function LoginPage() {
         </div>
 
         <Card>
+          <HubMascot state={mascotState} />
           {mustChange ? (
             <form onSubmit={handleSetNewPassword} className="flex flex-col gap-4">
               <p className="text-sm text-amber-700 dark:text-amber-400 text-center">
@@ -220,7 +231,11 @@ export default function LoginPage() {
                   </p>
                 )}
 
-                <div className="flex flex-col gap-2">
+                <div
+                  className="flex flex-col gap-2"
+                  onFocus={() => setPwFocused(true)}
+                  onBlur={() => setPwFocused(false)}
+                >
                   <Input
                     label="Password"
                     type="password"
@@ -271,5 +286,6 @@ export default function LoginPage() {
         </Card>
       </div>
     </div>
+    </MotionConfig>
   );
 }
