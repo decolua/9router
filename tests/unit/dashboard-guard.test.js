@@ -285,9 +285,76 @@ describe("dashboard guard local-only access", () => {
 
     expect(response).toBe(mocks.nextResponse);
   });
+
+  it("blocks the commandcode and xiaomi-mimo host-secret auto-import routes from remote callers", async () => {
+    for (const pathname of ["/api/oauth/commandcode/auto-import", "/api/oauth/xiaomi-mimo/auto-import"]) {
+      const response = await proxy(request(pathname, { host: "router.example.com" }));
+
+      expect(response.status).toBe(403);
+      expect(response.body.error).toBe("Local only: CLI token required");
+    }
+  });
+
+  it("requires dashboard auth for the host-secret auto-import routes after the local-only gate", async () => {
+    // requireLogin off lets the browser pass the local-only gate; the
+    // ALWAYS_PROTECTED entry must still demand a JWT.
+    mocks.getSettings.mockResolvedValue({ requireLogin: false });
+
+    for (const pathname of ["/api/oauth/commandcode/auto-import", "/api/oauth/xiaomi-mimo/auto-import"]) {
+      const response = await proxy(localRequest(pathname, {
+        host: "localhost:20128",
+        origin: "http://localhost:20128",
+      }));
+
+      expect(response.status).toBe(401);
+      expect(response.body.error).toBe("Unauthorized");
+    }
+  });
+
+  it("allows the host-secret auto-import routes with a valid CLI token", async () => {
+    for (const pathname of ["/api/oauth/commandcode/auto-import", "/api/oauth/xiaomi-mimo/auto-import"]) {
+      const response = await proxy(request(pathname, {
+        host: "router.example.com",
+        "x-9r-cli-token": "cli-token",
+      }));
+
+      expect(response).toBe(mocks.nextResponse);
+    }
+  });
+
+  it("blocks the headroom process-control routes from remote callers", async () => {
+    for (const pathname of ["/api/headroom/restart", "/api/headroom/extras"]) {
+      const response = await proxy(request(pathname, { host: "router.example.com" }));
+
+      expect(response.status).toBe(403);
+      expect(response.body.error).toBe("Local only: CLI token required");
+    }
+  });
 });
 
 describe("dashboard guard helpers", () => {
+  it("keeps every oauth auto-import route covered by both protection lists", async () => {
+    const fs = await import("fs");
+    const path = await import("path");
+    const { fileURLToPath } = await import("url");
+    const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+    const oauthRoot = path.join(repoRoot, "src/app/api/oauth");
+    const autoImportRoutes = fs.readdirSync(oauthRoot, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => path.join(oauthRoot, entry.name, "auto-import", "route.js"))
+      .filter((routePath) => fs.existsSync(routePath))
+      .map((routePath) => {
+        const provider = path.relative(oauthRoot, routePath).split(path.sep)[0];
+        return `/api/oauth/${provider}/auto-import`;
+      });
+
+    expect(autoImportRoutes.length).toBeGreaterThan(0);
+    for (const route of autoImportRoutes) {
+      expect(__test__.LOCAL_ONLY_PATHS).toContain(route);
+      expect(__test__.ALWAYS_PROTECTED).toContain(route);
+    }
+  });
+
   it("extracts bearer API keys before x-api-key", () => {
     const apiRequest = request("/v1/chat/completions", {
       authorization: "Bearer bearer-key",
