@@ -1,0 +1,27 @@
+name: Release Extension — hub-sync
+
+on:
+  push:
+    tags:
+      - "hub-sync-v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Package & Publish hub-sync Extension
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Zip extensions/hub-sync
+        run: |
+          cd extensions
+          zip -r "${{ github.ref_name }}.zip" hub-sync/
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: extensions/${{ github.ref_name }}.zip
+          generate_release_notes: true
