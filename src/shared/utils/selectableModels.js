@@ -36,7 +36,7 @@ export const NO_AUTH_PROVIDER_IDS = Object.keys(AI_PROVIDERS)
 
 // Only these registry validation URLs are also OpenAI-style model catalogs.
 export const REGISTRY_MODEL_ENDPOINTS = [
-  "api-airforce", "baidu", "bazaarlink", "bluesminds", "deeprelay", "featherless",
+  "ainestra", "api-airforce", "baidu", "bazaarlink", "bluesminds", "deeprelay", "featherless",
   "kilo-gateway", "llm7", "morph", "opendesign-go", "poolside", "qwencloud", "sambanova",
   "sensenova", "sensenova-intl", "tencent", "tokenrouter", "venice", "xiaomi-mimo",
 ];

@@ -428,6 +428,7 @@ export async function POST(request) {
         case "ollama-local":
         case "assemblyai":
         case "nanobanana":
+        case "ainestra":
         case "chutes":
         case "runcrate":
         case "synthetic":
