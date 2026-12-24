@@ -3333,3 +3333,4 @@ html.materialyou .jump-box *,
 html.materialyou .menusheet * { text-transform: none !important; }
 html.materialyou :is(.cl2-eyebrow, .rd-stat-label, .rd-stat-hint, .cl2-tabs span, .pc-eyebrow, .sk-eyebrow) { letter-spacing: 0 !important; font-weight: 600 !important; }
 html.materialyou main th, html.materialyou .mdlg-box th { text-transform: none !important; letter-spacing: 0 !important; }
+html.materialyou main table thead th, html.materialyou main table th { text-transform: none !important; letter-spacing: 0 !important; }
