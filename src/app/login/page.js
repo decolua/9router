@@ -164,7 +164,17 @@ export default function LoginPage() {
 
   return (
     <MotionConfig reducedMotion="user">
-    <div className="min-h-dvh flex items-center justify-center bg-bg lg-stage lg-app-shell p-4 relative overflow-hidden">
+    <div className="min-h-dvh flex items-center justify-center bg-bg text-text-main p-4 relative overflow-hidden">
+      {/* Ambient Bio-Digital Orbs — matching landing page */}
+      <div
+        className="ah-orb w-96 h-96 -top-24 -left-24"
+        style={{ background: "hsla(186, 100%, 50%, 0.16)" }}
+      />
+      <div
+        className="ah-orb w-[28rem] h-[28rem] top-1/3 -right-32"
+        style={{ background: "hsla(277, 71%, 60%, 0.14)", animationDelay: "-8s" }}
+      />
+
       <div className="relative z-10 w-full max-w-md">
         <div className="text-center mb-6">
           <div className="flex justify-center mb-3"><BrandLogo size={56} className="rounded-2xl shadow-elevated" /></div>
@@ -179,7 +189,7 @@ export default function LoginPage() {
           </p>
         </div>
 
-        <Card>
+        <div className="rounded-2xl border border-border bg-surface/90 backdrop-blur-md p-6 shadow-elevated">
           <HubMascot state={mascotState} />
           {mustChange ? (
             <form onSubmit={handleSetNewPassword} className="flex flex-col gap-4">
@@ -254,7 +264,7 @@ export default function LoginPage() {
                   )}
                   {resetHint && (
                     <p className="text-xs text-text-muted">
-                      Forgot password? Open <code className="bg-sidebar px-1 rounded">9router</code> CLI on the host → <b>Settings</b> → <b>Reset Password to Default</b>.
+                      Forgot password? Reset it via the host <code className="bg-surface-2 px-1 rounded">hub.agentopia</code> admin settings.
                     </p>
                   )}
                 </div>
@@ -268,22 +278,13 @@ export default function LoginPage() {
                 >
                   {retryAfter > 0 ? `Wait ${retryAfter}s` : "Login"}
                 </Button>
-
-                <p className="text-xs text-center text-text-muted mt-2">
-                  Default password is <code className="bg-sidebar px-1 rounded">123456</code>
-                </p>
-                {hasPassword === false && (
-                  <p className="text-xs text-center text-amber-700 dark:text-amber-400">
-                    Security risk: no password set. You will be asked to set one when logging in remotely.
-                  </p>
-                )}
               </form>
             ) : (
               error && <p role="alert" className="text-xs text-red-700 dark:text-red-400">{error}</p>
             )}
           </div>
           )}
-        </Card>
+        </div>
       </div>
     </div>
     </MotionConfig>
