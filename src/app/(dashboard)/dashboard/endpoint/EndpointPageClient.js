@@ -1445,14 +1445,11 @@ const scopedModelPatterns =
           counters keep the same width at every breakpoint. */}
       <section className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <div className="relative overflow-hidden rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] px-6 py-6">
-          <p className="text-[10.5px] font-semibold uppercase leading-none tracking-[0.16em] text-[var(--color-text-subtle)]">
-            Traffic desk
-          </p>
           <h3 className="mt-3 max-w-[22ch] text-[24px] font-semibold leading-[1.2] tracking-[-0.02em] text-[var(--color-text-main)]">
-            One address your clients call.
+            One URL for every client.
           </h3>
           <p className="mt-3 max-w-[46ch] text-[13px] leading-relaxed text-[var(--color-text-muted)]">
-            Set the URL, decide whether requests need a key, and issue scoped credentials.
+            Point your tools at this address. Key checks decide who can send requests; the keys below scope models and limits.
           </p>
           <div className="mt-5 flex flex-wrap gap-2">
             <span className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-2)] px-3 font-mono text-[11px] font-semibold text-[var(--color-text-main)]">

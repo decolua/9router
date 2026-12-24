@@ -1,7 +1,11 @@
-# 2026-12-24 · 17 changes
+# 2026-12-24 · 21 changes
 
 ## Features
 
+- **Skin V3 "Console"**: the cream/coral neobrutalist layer is replaced — graphite ink on a cool mist canvas (`#EEF1F4`, white slabs), hairline rules instead of 2px outlines, soft shadows instead of offset blocks and one ultramarine signal (`#2049D6`); every Tailwind palette family and `--md-*` token is remapped in `src/shared/styles/clean-neo.css`, and chips, active tabs, switches, dialogs and the command palette follow (white text on filled accent, tinted chips stay tinted).
+- **One-row topbar + menu sheet from the Menu button**: `src/shared/components/Header.js` drops the second navigation bar — brand mark, wordmark and a mono version readout, the page title, quiet 32px icon controls, a Search pill with `⌘K`, and a `Menu` button that opens a right-aligned sheet (four columns, sentence-case group labels, tinted active row). On phones the bar is 52px and the Menu button is icon-only.
+- **Footer removed** from all dashboard pages (`src/shared/components/layouts/DashboardLayout.js`): no more "v24-12-2026 · self-hosted routing control plane" strip or its Changelog/Endpoint/Settings/GitHub links.
+- **Endpoint hero copy rewritten** (`src/app/(dashboard)/dashboard/endpoint/EndpointPageClient.js`): the tracked all-caps "Traffic desk" kicker is gone, the headline reads "One URL for every client." and the sub-line says what the page actually does.
 - **Clean Neobrutalism skin**: the hand-drawn marker look is replaced by a paper-and-ink system — `src/shared/styles/clean-neo.css` paints the `#F1EEE5` canvas, white slabs with 2px ink outlines, hard offset shadows and a single coral accent, and `src/app/globals.css` imports it last instead of `handdrawn.css` (the old file stays in the tree, unused).
 - **One palette everywhere**: every Tailwind colour family is remapped onto the palette in `src/shared/styles/clean-neo.css` (coral, leaf green, cobalt, berry, lilac, warm ink/paper neutrals) and hard-coded hex colours across usage charts, provider topology, provider badges, CLI cards and OAuth callback pages are swapped for the same tokens.
 - **Rebuilt dashboard shell**: the left sidebar is gone — `src/shared/components/Header.js` now carries the page title and description, global search, a ⌘K jump palette and a collapsible Menu sheet (logo, grouped menus, Media Services); `src/shared/components/layouts/DashboardLayout.js` becomes a full-width column with a footer strip and exposes `data-page` for page-scoped layout rules.

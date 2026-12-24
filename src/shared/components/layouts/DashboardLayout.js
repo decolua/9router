@@ -2,9 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import Link from "next/link";
 import { useNotificationStore } from "@/store/notificationStore";
-import { APP_CONFIG } from "@/shared/constants/config";
 import Header from "../Header";
 import WelcomeModal from "../WelcomeModal";
 import UpdateBanner from "../UpdateBanner";
@@ -116,19 +114,6 @@ export default function DashboardLayout({ children }) {
             {isChat ? null : <UpdateBanner />}
             {children}
           </div>
-          {isChat ? null : (
-            <footer className="page-foot">
-              <span>
-                {APP_CONFIG.name} <b>v{APP_CONFIG.release}</b> · self-hosted routing control plane
-              </span>
-              <span className="page-foot-links">
-                <Link href="/dashboard/changelog">Changelog</Link>
-                <Link href="/dashboard/endpoint">Endpoint</Link>
-                <Link href="/dashboard/profile">Settings</Link>
-                <a href="https://github.com/serenhope/9router" target="_blank" rel="noopener noreferrer">GitHub</a>
-              </span>
-            </footer>
-          )}
         </div>
       </main>
 

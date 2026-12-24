@@ -545,57 +545,50 @@ export default function Header() {
     <>
       {menuOpen && <div className="menusheet-veil" aria-hidden="true" />}
 
-      <header className="neo-topbar topbar">
+      <header className="topbar">
         <div className="topbar-row">
           <Link href="/dashboard" className="topbar-brand" aria-label={`${APP_CONFIG.name} dashboard`}>
             <span className="topbar-mark">
-              <Image src="/providers/v11/9router-logo.png" alt={APP_CONFIG.name} width={30} height={30} className="size-full object-contain" sizes="30px" priority unoptimized />
+              <Image src="/providers/v11/9router-logo.png" alt="" width={26} height={26} className="size-full object-contain" sizes="26px" priority unoptimized />
             </span>
-            <span className="topbar-brand-text">
-              <strong>{APP_CONFIG.name}</strong>
-              <small>v{APP_CONFIG.release}</small>
-            </span>
+            <span className="topbar-brand-text">{APP_CONFIG.name}</span>
+            <span className="topbar-version">v{APP_CONFIG.release}</span>
           </Link>
 
-          <span className="topbar-rule" aria-hidden="true" />
+          <span className="topbar-divider" aria-hidden="true" />
 
           <div className="topbar-context" title={description || title}>
-            <span className="material-symbols-outlined">{icon || "dashboard"}</span>
-            <div className="topbar-context-text">
-              <h1>{title || APP_CONFIG.name}</h1>
-              {description ? <p>{description}</p> : null}
-            </div>
+            <h1>{title || APP_CONFIG.name}</h1>
           </div>
 
           <div className="topbar-actions">
             {displayName && (loginMethod === "OIDC" || loginMethod === "SAML") && (
               <div className="topbar-who" title={displayName}>
-                <span className="material-symbols-outlined">account_circle</span>
                 <span className="topbar-who-name">{displayName}</span>
-                <span className="topbar-who-tag">{loginMethod}</span>
               </div>
             )}
             <HeaderSearch />
             <button
               type="button"
-              className="topbar-jump"
+              className="topbar-search-trigger"
               onClick={() => {
                 setPaletteQuery("");
                 setPaletteOpen(true);
               }}
-              aria-label="Jump to a menu"
+              aria-label="Search menus"
+              title="Search menus (⌘K)"
             >
               <span className="material-symbols-outlined">search</span>
-              <span className="topbar-jump-label">Jump to…</span>
+              <span className="topbar-search-hint">Search</span>
               <kbd>⌘K</kbd>
             </button>
             <a
               href="https://github.com/serenhope/9router"
               target="_blank"
               rel="noopener noreferrer"
-              className="topbar-icon-btn hidden md:flex"
-              title="Visit on GitHub"
-              aria-label="Visit on GitHub"
+              className="topbar-icon-btn topbar-github"
+              title="9router on GitHub"
+              aria-label="9router on GitHub"
             >
               <svg className="size-4 fill-current shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z" />
@@ -603,83 +596,70 @@ export default function Header() {
             </a>
             <NotificationBell />
             <HeaderMenu onLogout={handleLogout} />
+            <button
+              ref={toggleRef}
+              type="button"
+              className={cn("topbar-menu-btn", menuOpen && "is-open")}
+              onClick={() => setMenuOpen((v) => !v)}
+              aria-expanded={menuOpen}
+              aria-controls="menu-sheet"
+            >
+              <span className="topbar-menu-label">Menu</span>
+              <span className="material-symbols-outlined topbar-menu-chev">expand_more</span>
+            </button>
           </div>
         </div>
 
-        <div className="topnav">
-          <button
-            ref={toggleRef}
-            type="button"
-            className={cn("topnav-toggle", menuOpen && "is-open")}
-            onClick={() => setMenuOpen((v) => !v)}
-            aria-expanded={menuOpen}
-            aria-controls="menu-sheet"
-          >
-            <span className="material-symbols-outlined topnav-toggle-icon">expand_more</span>
-            <span className="topnav-toggle-title">Menu</span>
-            <span className="topnav-toggle-current">{title ? `· ${title}` : "All menus"}</span>
-          </button>
-
-          {menuOpen && (
-            <nav id="menu-sheet" ref={menuRef} className="menusheet" aria-label="All menus">
-              <div className="menusheet-head">
-                <span className="menusheet-logo">
-                  <Image src="/providers/v11/9router-logo.png" alt={APP_CONFIG.name} width={34} height={34} className="size-full object-contain" sizes="34px" unoptimized />
-                </span>
-                <div className="menusheet-head-text">
-                  <strong>{APP_CONFIG.name}</strong>
-                  <small>v{APP_CONFIG.release} · all menus</small>
-                </div>
-                <button type="button" className="menusheet-close" onClick={() => setMenuOpen(false)} aria-label="Close menu">
-                  <span className="material-symbols-outlined">close</span>
-                </button>
-              </div>
-
-              <div className="menusheet-grid">
-                {groups.map((group) => (
-                  <section className="menusheet-group" key={group.label}>
-                    <h3>{group.label}</h3>
-                    <ul>
-                      {group.items.map((item) => (
-                        <li key={item.href}>
-                          <Link
-                            href={item.href}
-                            className={cn("menusheet-item", activePill(item.href) && "is-active")}
-                            aria-current={activePill(item.href) ? "page" : undefined}
-                            onClick={() => setMenuOpen(false)}
-                          >
-                            <span className="material-symbols-outlined">{item.icon}</span>
-                            <span className="menusheet-item-label">{item.label}</span>
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                ))}
-                {mediaItems.length > 0 && (
-                  <section className="menusheet-group">
-                    <h3>Media Services</h3>
-                    <ul>
-                      {mediaItems.map((item) => (
-                        <li key={item.href}>
-                          <Link
-                            href={item.href}
-                            className={cn("menusheet-item", activePill(item.href) && "is-active")}
-                            aria-current={activePill(item.href) ? "page" : undefined}
-                            onClick={() => setMenuOpen(false)}
-                          >
-                            <span className="material-symbols-outlined">{item.icon}</span>
-                            <span className="menusheet-item-label">{item.label}</span>
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                )}
-              </div>
-            </nav>
-          )}
-        </div>
+        {menuOpen && (
+          <nav id="menu-sheet" ref={menuRef} className="menusheet" aria-label="All menus">
+            <div className="menusheet-head">
+              <span className="menusheet-title">{APP_CONFIG.name}</span>
+              <span className="menusheet-sub">v{APP_CONFIG.release}</span>
+            </div>
+            <div className="menusheet-grid">
+              {groups.map((group) => (
+                <section className="menusheet-group" key={group.label}>
+                  <h3>{group.label}</h3>
+                  <ul>
+                    {group.items.map((item) => (
+                      <li key={item.href}>
+                        <Link
+                          href={item.href}
+                          className={cn("menusheet-item", activePill(item.href) && "is-active")}
+                          aria-current={activePill(item.href) ? "page" : undefined}
+                          onClick={() => setMenuOpen(false)}
+                        >
+                          <span className="material-symbols-outlined">{item.icon}</span>
+                          <span className="menusheet-item-label">{item.label}</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+              {mediaItems.length > 0 && (
+                <section className="menusheet-group">
+                  <h3>Media Services</h3>
+                  <ul>
+                    {mediaItems.map((item) => (
+                      <li key={item.href}>
+                        <Link
+                          href={item.href}
+                          className={cn("menusheet-item", activePill(item.href) && "is-active")}
+                          aria-current={activePill(item.href) ? "page" : undefined}
+                          onClick={() => setMenuOpen(false)}
+                        >
+                          <span className="material-symbols-outlined">{item.icon}</span>
+                          <span className="menusheet-item-label">{item.label}</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </div>
+          </nav>
+        )}
       </header>
 
       {paletteOpen && (
