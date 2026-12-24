@@ -26,6 +26,19 @@ export function geminiToOpenAIRequest(model, body, stream) {
     if (config.topP !== undefined) {
       result.top_p = config.topP;
     }
+    // Structured output: carry the schema/mime pair into the OpenAI
+    // intermediate shape. Without this the contract silently vanishes
+    // whenever routing crosses a non-gemini upstream — openai-compatible
+    // upstreams enforce response_format server-side, and the claude
+    // translator already prompt-injects it downstream.
+    if (config.responseJsonSchema) {
+      result.response_format = {
+        type: "json_schema",
+        json_schema: { schema: config.responseJsonSchema }
+      };
+    } else if (config.responseMimeType === "application/json") {
+      result.response_format = { type: "json_object" };
+    }
   }
 
   // System instruction
