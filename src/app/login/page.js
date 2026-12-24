@@ -1,9 +1,13 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { MotionConfig } from "framer-motion";
 import Card from "@/shared/components/Card";
 import Button from "@/shared/components/Button";
 import Input from "@/shared/components/Input";
+import BrandLogo from "@/shared/components/BrandLogo";
+import { BRAND } from "@/shared/constants/brand";
+import HubMascot from "./HubMascot";
 
 export default function LoginPage() {
   const [password, setPassword] = useState("");
@@ -20,6 +24,8 @@ export default function LoginPage() {
   const [samlLoginLabel, setSamlLoginLabel] = useState("Sign in with SAML SSO");
   const [mustChange, setMustChange] = useState(false);
   const [newPassword, setNewPassword] = useState("");
+  const [pwFocused, setPwFocused] = useState(false);
+  const [loginSuccess, setLoginSuccess] = useState(false);
 
   // Countdown for rate-limit
   useEffect(() => {
@@ -43,7 +49,8 @@ export default function LoginPage() {
         if (res.ok) {
           const data = await res.json();
           if (data.authenticated === true || data.requireLogin === false) {
-            window.location.assign("/dashboard");
+            setLoginSuccess(true);
+        window.location.assign("/dashboard");
             return;
           }
           setHasPassword(!!data.hasPassword);
@@ -84,6 +91,7 @@ export default function LoginPage() {
           setMustChange(true);
           return;
         }
+        setLoginSuccess(true);
         window.location.assign("/dashboard");
       } else {
         const data = await res.json();
@@ -110,6 +118,7 @@ export default function LoginPage() {
         body: JSON.stringify({ currentPassword: password, newPassword }),
       });
       if (res.ok) {
+        setLoginSuccess(true);
         window.location.assign("/dashboard");
       } else {
         const data = await res.json();
@@ -151,12 +160,27 @@ export default function LoginPage() {
     );
   }
 
+  const mascotState = error ? "error" : loginSuccess ? "happy" : pwFocused ? "password" : "idle";
+
   return (
-    <div className="min-h-dvh flex items-center justify-center bg-bg lg-stage lg-app-shell p-4 relative overflow-hidden">
+    <MotionConfig reducedMotion="user">
+    <div className="min-h-dvh flex items-center justify-center bg-bg text-text-main p-4 relative overflow-hidden">
+      {/* Ambient Bio-Digital Orbs — matching landing page */}
+      <div
+        className="ah-orb w-96 h-96 -top-24 -left-24"
+        style={{ background: "hsla(186, 100%, 50%, 0.16)" }}
+      />
+      <div
+        className="ah-orb w-[28rem] h-[28rem] top-1/3 -right-32"
+        style={{ background: "hsla(277, 71%, 60%, 0.14)", animationDelay: "-8s" }}
+      />
+
       <div className="relative z-10 w-full max-w-md">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-primary mb-2">9Router</h1>
-          <p className="text-text-muted">
+        <div className="text-center mb-6">
+          <div className="flex justify-center mb-3"><BrandLogo size={56} className="rounded-2xl shadow-elevated" /></div>
+          <h1 className="text-3xl font-bold text-primary mb-1">{BRAND.name}</h1>
+          <p className="text-sm text-text-muted mb-2">{BRAND.subtitle}</p>
+          <p className="text-text-muted text-sm">
             {samlAvailable
               ? "Sign in with SAML 2.0 Single Sign-On"
               : oidcAvailable
@@ -165,7 +189,8 @@ export default function LoginPage() {
           </p>
         </div>
 
-        <Card>
+        <div className="rounded-2xl border border-border bg-surface/90 backdrop-blur-md p-6 shadow-elevated">
+          <HubMascot state={mascotState} message={error} />
           {mustChange ? (
             <form onSubmit={handleSetNewPassword} className="flex flex-col gap-4">
               <p className="text-sm text-amber-700 dark:text-amber-400 text-center">
@@ -216,7 +241,11 @@ export default function LoginPage() {
                   </p>
                 )}
 
-                <div className="flex flex-col gap-2">
+                <div
+                  className="flex flex-col gap-2"
+                  onFocus={() => setPwFocused(true)}
+                  onBlur={() => setPwFocused(false)}
+                >
                   <Input
                     label="Password"
                     type="password"
@@ -226,7 +255,6 @@ export default function LoginPage() {
                     onChange={(e) => setPassword(e.target.value)}
                     required
                     autoFocus={!oidcAvailable}
-                    error={error}
                   />
                   {retryAfter > 0 && (
                     <p role="status" className="text-xs text-amber-700 dark:text-amber-400">
@@ -235,7 +263,7 @@ export default function LoginPage() {
                   )}
                   {resetHint && (
                     <p className="text-xs text-text-muted">
-                      Forgot password? Open <code className="bg-sidebar px-1 rounded">9router</code> CLI on the host → <b>Settings</b> → <b>Reset Password to Default</b>.
+                      Forgot password? Reset it via the host <code className="bg-surface-2 px-1 rounded">hub.agentopia</code> admin settings.
                     </p>
                   )}
                 </div>
@@ -249,23 +277,15 @@ export default function LoginPage() {
                 >
                   {retryAfter > 0 ? `Wait ${retryAfter}s` : "Login"}
                 </Button>
-
-                <p className="text-xs text-center text-text-muted mt-2">
-                  Default password is <code className="bg-sidebar px-1 rounded">123456</code>
-                </p>
-                {hasPassword === false && (
-                  <p className="text-xs text-center text-amber-700 dark:text-amber-400">
-                    Security risk: no password set. You will be asked to set one when logging in remotely.
-                  </p>
-                )}
               </form>
             ) : (
               error && <p role="alert" className="text-xs text-red-700 dark:text-red-400">{error}</p>
             )}
           </div>
           )}
-        </Card>
+        </div>
       </div>
     </div>
+    </MotionConfig>
   );
 }

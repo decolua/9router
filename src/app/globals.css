@@ -1342,3 +1342,110 @@ html.lg-sidebar-open .lg-scroll-region {
     animation: none !important;
   }
 }
+
+
+/* ============================================================
+   Agentopia Hub — Bio-Digital Minimalism 2026 override layer
+   Kept at the END of the file on purpose: it only re-points design tokens, so
+   upstream merges of the sections above stay conflict-free.
+   Rules: no pure #000/#fff, HSL semantic tokens, text contrast >= 4.5:1.
+   Canonical palette: Ceramic #EAEFF2 · Cool Slate #4A5D70 · Midnight Indigo #1E2235
+                      Data Cyan #00E5FF · Violet Pulse #9D4EDD · Mint #00F5D4
+   ============================================================ */
+:root {
+  /* Primitive */
+  --ah-cyan-400: hsl(186 100% 50%);
+  --ah-violet-500: hsl(277 71% 60%);
+  --ah-mint-400: hsl(171 100% 48%);
+
+  /* Tailwind white/black utilities must never resolve to pure white/black */
+  --color-white: hsl(200 30% 97%);
+  --color-black: hsl(231 30% 8%);
+
+  /* Brand scale: Data Cyan family (600 keeps >= 4.5:1 against white text) */
+  --color-brand-50: hsl(187 100% 96%);
+  --color-brand-100: hsl(187 100% 90%);
+  --color-brand-200: hsl(187 100% 80%);
+  --color-brand-300: hsl(186 100% 65%);
+  --color-brand-400: hsl(186 100% 50%);
+  --color-brand-500: hsl(188 100% 40%);
+  --color-brand-600: hsl(188 100% 28%);
+  --color-brand-700: hsl(189 100% 23%);
+  --color-brand-800: hsl(190 100% 18%);
+  --color-brand-900: hsl(192 100% 13%);
+  --color-primary: var(--color-brand-600);
+  --color-primary-hover: var(--color-brand-700);
+
+  /* Semantic (light = Crisp Ceramic) */
+  --color-bg: hsl(200 22% 94%);
+  --color-bg-alt: hsl(200 20% 91%);
+  --color-surface: hsl(200 30% 97%);
+  --color-surface-2: hsla(209 21% 36% / 0.07);
+  --color-surface-3: hsla(209 21% 36% / 0.12);
+  --color-sidebar: hsla(200 22% 92% / 0.85);
+  --color-border: hsla(209 21% 36% / 0.18);
+  --color-border-subtle: hsla(209 21% 36% / 0.10);
+  --color-text: hsl(215 25% 13%);
+  --color-text-main: hsl(215 25% 13%);
+  --color-text-muted: hsl(209 21% 36%);
+  --color-text-subtle: hsl(209 16% 44%);
+  --color-text-main-light: hsl(215 25% 13%);
+
+  --shadow-warm: 0 2px 12px -2px hsla(188 100% 40% / 0.22);
+  --shadow-focus: 0 0 0 3px hsla(186 100% 50% / 0.35);
+}
+
+.dark {
+  --color-brand-600: hsl(188 100% 28%);
+  --color-brand-700: hsl(189 100% 23%);
+  --color-primary: var(--color-brand-600);
+  --color-primary-hover: var(--color-brand-700);
+
+  /* Semantic (dark = Midnight Indigo) */
+  --color-bg: hsl(231 26% 13%);
+  --color-bg-alt: hsl(231 25% 15%);
+  --color-surface: hsl(230 28% 17%);
+  --color-surface-2: hsla(210 25% 92% / 0.06);
+  --color-surface-3: hsla(210 25% 92% / 0.11);
+  --color-sidebar: hsla(231 26% 12% / 0.85);
+  --color-border: hsla(210 25% 92% / 0.10);
+  --color-border-subtle: hsla(210 25% 92% / 0.06);
+  --color-text: hsl(210 25% 92%);
+  --color-text-main: hsl(210 25% 92%);
+  --color-text-muted: hsl(210 15% 68%);
+  --color-text-subtle: hsl(210 12% 54%);
+  --color-text-main-dark: hsl(210 25% 92%);
+
+  --shadow-warm: 0 2px 12px -2px hsla(186 100% 50% / 0.25);
+  --shadow-focus: 0 0 0 3px hsla(186 100% 50% / 0.30);
+}
+
+/* Visible keyboard focus everywhere (a11y) */
+:focus-visible {
+  outline: 2px solid var(--ah-cyan-400);
+  outline-offset: 2px;
+}
+
+/* Honour reduced motion for every animation/transition in the app */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Ambient orbs for the public hub landing (transform/opacity only, GPU friendly) */
+@keyframes ah-orb-drift {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(2%, -3%, 0); }
+}
+.ah-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(90px);
+  opacity: 0.35;
+  pointer-events: none;
+  animation: ah-orb-drift 22s ease-in-out infinite;
+}

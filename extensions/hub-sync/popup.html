@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Agentopia Hub Sync</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      width: 280px;
+      margin: 0;
+      padding: 14px;
+      background: #171a2b;
+      color: #e6eef4;
+    }
+    h1 { font-size: 14px; margin: 0 0 6px; color: #00e5ff; }
+    p { font-size: 12px; margin: 0 0 10px; color: #9db0c4; line-height: 1.4; }
+    button {
+      width: 100%;
+      padding: 9px 12px;
+      border: 0;
+      border-radius: 8px;
+      background: #008ca3;
+      color: #f3f9fc;
+      font-weight: 600;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button:hover { background: #007488; }
+    #status { margin-top: 10px; font-size: 11px; color: #00f5d4; word-break: break-word; }
+  </style>
+</head>
+<body>
+  <h1>Agentopia Hub Sync</h1>
+  <p>Open <strong>chat.deepseek.com</strong> while logged in, then click OK to copy your session token to the clipboard.</p>
+  <button id="copy-btn" type="button">OK — Copy Session Token</button>
+  <div id="status"></div>
+  <script src="popup.js"></script>
+</body>
+</html>

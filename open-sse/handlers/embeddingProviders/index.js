@@ -5,6 +5,7 @@ import github from "./github.js";
 import openaiCompatNode from "./openaiCompatNode.js";
 import selfhostedEmbedding from "./selfhostedEmbedding.js";
 import ollamaLocal from "./ollamaLocal.js";
+import cloudflareAi from "./cloudflareAi.js";
 
 const OPENAI_COMPAT_PROVIDERS = [
   "openai", "openrouter", "mistral", "voyage-ai", "fireworks",
@@ -24,6 +25,7 @@ const ADAPTERS = {
   // OpenAI. selfhostedEmbedding refuses instead.
   "selfhosted-embedding": selfhostedEmbedding,
   "ollama-local": ollamaLocal,
+  "cloudflare-ai": cloudflareAi,
 };
 
 export function getEmbeddingAdapter(provider) {
