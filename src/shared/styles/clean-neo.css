@@ -2499,3 +2499,43 @@ html.materialyou .mdlg-box .neo-button[class*="bg-success"],
 html.materialyou .mdlg-box button[class*="bg-success"] { background: var(--neo-green) !important; color: #f4fff8 !important; border: 2px solid var(--neo-ink) !important; }
 html.materialyou .mdlg-box .neo-button[class*="bg-success"] *,
 html.materialyou .mdlg-box button[class*="bg-success"] * { color: #f4fff8 !important; }
+
+/* ==========================================================================
+   CROSS-DEVICE POLISH — iOS (notch / safe area), small phones, tablets,
+   landscape phones, Windows high-DPI
+   ========================================================================== */
+html.materialyou { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+@supports (padding: max(0px)) {
+  html.materialyou .lgx-masthead { padding-top: max(12px, env(safe-area-inset-top)); }
+  html.materialyou .lgx-bottom { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
+  html.materialyou .guide-dock { bottom: max(14px, env(safe-area-inset-bottom)) !important; }
+  html.materialyou .mdlg-root { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  html.materialyou .mdlg-foot { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  html.materialyou .jump-box { margin-bottom: max(16px, env(safe-area-inset-bottom)); }
+  html.materialyou .topbar-row { padding-top: max(8px, env(safe-area-inset-top)); }
+}
+
+/* short phones (iPhone SE 375x667): drop the brand copy so the login form sits above the fold */
+@media (max-width: 980px) and (max-height: 720px) {
+  html.materialyou .lgx-brand { display: none !important; }
+  html.materialyou .lgx-wrap { padding-top: 10px !important; }
+}
+
+/* tablet portrait (700-980px): larger headline, capped card width */
+@media (min-width: 700px) and (max-width: 980px) {
+  html.materialyou .lgx-wrap { padding: 22px 28px 26px !important; gap: 18px !important; }
+  html.materialyou .lgx-brand { gap: 10px !important; }
+  html.materialyou .lgx-brand-copy h1 { font-size: clamp(32px, 4.4vw, 40px) !important; }
+  html.materialyou .lgx-brand-copy p { font-size: 14px !important; max-width: 60ch !important; }
+  html.materialyou .lgx-panel { max-width: 640px !important; margin: 0 auto !important; }
+}
+
+/* landscape phones (short viewport): slimmer top chrome */
+@media (max-height: 480px) and (max-width: 980px) {
+  html.materialyou .topbar-row { padding: 6px 10px !important; }
+  html.materialyou .topbar-mark { width: 30px !important; height: 30px !important; }
+  html.materialyou .topbar-context-text h1 { font-size: 13.5px; }
+  html.materialyou .topnav { padding: 0 10px 6px !important; }
+  html.materialyou .topnav-toggle { height: 32px !important; font-size: 12px; }
+}
