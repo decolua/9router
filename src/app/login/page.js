@@ -4,6 +4,8 @@ import { useState, useEffect } from "react";
 import Card from "@/shared/components/Card";
 import Button from "@/shared/components/Button";
 import Input from "@/shared/components/Input";
+import BrandLogo from "@/shared/components/BrandLogo";
+import { BRAND } from "@/shared/constants/brand";
 
 export default function LoginPage() {
   const [password, setPassword] = useState("");
@@ -155,7 +157,9 @@ export default function LoginPage() {
     <div className="min-h-dvh flex items-center justify-center bg-bg lg-stage lg-app-shell p-4 relative overflow-hidden">
       <div className="relative z-10 w-full max-w-md">
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-primary mb-2">9Router</h1>
+          <div className="flex justify-center mb-4"><BrandLogo size={64} className="rounded-2xl shadow-elevated" /></div>
+          <h1 className="text-3xl font-bold text-primary mb-1">{BRAND.name}</h1>
+          <p className="text-sm text-text-muted mb-3">{BRAND.subtitle}</p>
           <p className="text-text-muted">
             {samlAvailable
               ? "Sign in with SAML 2.0 Single Sign-On"

@@ -3,7 +3,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: 9router
+    container_name: hub.agentopia
     restart: unless-stopped
     ports:
       - "20128:20128"
