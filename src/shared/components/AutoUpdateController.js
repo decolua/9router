@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import PropTypes from "prop-types";
 import Button from "./Button";
 import { ConfirmModal } from "./Modal";
+import { BRAND } from "@/shared/constants/brand";
 
 const ACTIVE_STATUSES = new Set([
   "updating",
@@ -186,7 +187,7 @@ export function AutoUpdateConfirmModal({ isOpen, onClose, latestVersion, updater
       isOpen={isOpen}
       onClose={handleClose}
       onConfirm={handleConfirm}
-      title={state.updateError ? "Pembaruan Gagal" : `Update 9Router${latestVersion ? ` ke v${latestVersion}` : ""}`}
+      title={state.updateError ? "Pembaruan Gagal" : `Update ${BRAND.name}${latestVersion ? ` ke v${latestVersion}` : ""}`}
       message={
         state.updateError
           ? state.updateError
@@ -239,7 +240,7 @@ export function AutoUpdateOverlay({ updater, latestVersion, isDisconnected }) {
             <span aria-hidden="true" className="material-symbols-outlined text-[32px]">sync</span>
           </div>
           <h2 className="text-lg font-semibold mb-1">
-            Updating 9Router{latestVersion ? ` to v${latestVersion}` : ""}
+            Updating {BRAND.name}{latestVersion ? ` to v${latestVersion}` : ""}
           </h2>
           {updater.updateStepLabel && (
             <span className="inline-block text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-primary/15 text-primary mb-3">

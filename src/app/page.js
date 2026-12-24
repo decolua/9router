@@ -1,5 +1,5 @@
-import { redirect } from "next/navigation";
+import HubLandingClient from "./landing/HubLandingClient";
 
-export default function InitPage() {
-  redirect('/dashboard');
+export default function HomePage() {
+  return <HubLandingClient />;
 }

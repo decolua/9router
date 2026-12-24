@@ -1,12 +1,14 @@
+import { BRAND } from '@/shared/constants/brand'
+
 export default function manifest() {
   return {
-    name: '9Router - AI Infrastructure Management',
-    short_name: '9Router',
-    description: 'One endpoint for all your AI providers. Manage keys, monitor usage, and scale effortlessly.',
+    name: `${BRAND.name} — ${BRAND.subtitle}`,
+    short_name: BRAND.shortName,
+    description: BRAND.tagline,
     start_url: '/',
     display: 'standalone',
-    background_color: '#0a0a0a',
-    theme_color: '#0a0a0a',
+    background_color: BRAND.backgroundColor,
+    theme_color: BRAND.themeColor,
     orientation: 'portrait-primary',
     icons: [
       {
