@@ -117,6 +117,27 @@ describe("Chat-to-Responses output item indexes", () => {
     );
   });
 
+  it("lists every item in response.completed instead of overwriting shared indexes", () => {
+    const events = translateChatStream([
+      chatChunk({ reasoning_content: "planning" }),
+      chatChunk({ content: "Working" }),
+      chatChunk({
+        tool_calls: [
+          { index: 0, id: "call_only", type: "function", function: { name: "only_tool", arguments: "{}" } },
+        ],
+      }),
+      chatChunk({}, "tool_calls"),
+      { id: "chatcmpl-fable-index", choices: [], usage: { prompt_tokens: 3, completion_tokens: 2, total_tokens: 5 } },
+    ]);
+    const completed = events.find(({ event }) => event === "response.completed");
+
+    expect(completed.data.response.output.map((item) => item.type)).toEqual([
+      "reasoning",
+      "message",
+      "function_call",
+    ]);
+  });
+
   it("preserves unique indexes through the production SSE pipeline", async () => {
     const text = await translateProductionStream([
       chatChunk({ reasoning_content: "planning" }),
