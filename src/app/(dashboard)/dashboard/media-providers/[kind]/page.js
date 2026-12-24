@@ -29,9 +29,7 @@ function MediaProviderCard({ provider, kind, connections, isCustom, onToggle }) 
   const total = providerConns.length;
   const allDisabled = total > 0 && providerConns.every((c) => c.isActive === false);
 
-  const handleToggleClick = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
+  const handleToggle = () => {
     if (onToggle) onToggle(provider.id, allDisabled);
   };
 
@@ -49,12 +47,13 @@ function MediaProviderCard({ provider, kind, connections, isCustom, onToggle }) 
   };
 
   return (
-    <Link href={`/dashboard/media-providers/${kind}/${provider.id}`} className="group">
-      <Card
-        padding="xs"
-        className={`h-full hover:bg-black/[0.01] dark:hover:bg-white/[0.01] transition-colors cursor-pointer ${allDisabled ? "opacity-50" : ""}`}
-      >
-        <div className="flex min-w-0 items-center justify-between gap-3">
+    <div className="group relative">
+      <Link href={`/dashboard/media-providers/${kind}/${provider.id}`} className="block">
+        <Card
+          padding="xs"
+          className={`h-full hover:bg-black/[0.01] dark:hover:bg-white/[0.01] transition-colors cursor-pointer ${allDisabled ? "opacity-50" : ""}`}
+        >
+        <div className="flex min-w-0 items-center justify-between gap-3 pr-12">
           <div className="flex min-w-0 items-center gap-3">
             <div
               className="size-8 rounded-lg flex items-center justify-center shrink-0"
@@ -77,22 +76,20 @@ function MediaProviderCard({ provider, kind, connections, isCustom, onToggle }) 
               </div>
             </div>
           </div>
-          {total > 0 && (
-            <div
-              className="shrink-0 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100"
-              onClick={handleToggleClick}
-            >
-              <Toggle
-                size="sm"
-                checked={!allDisabled}
-                onChange={() => {}}
-                title={allDisabled ? "Enable provider" : "Disable provider"}
-              />
-            </div>
-          )}
         </div>
       </Card>
-    </Link>
+      </Link>
+      {total > 0 && (
+        <div className="absolute right-3 top-1/2 z-10 -translate-y-1/2 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+          <Toggle
+            size="sm"
+            checked={!allDisabled}
+            onChange={handleToggle}
+            title={allDisabled ? "Enable provider" : "Disable provider"}
+          />
+        </div>
+      )}
+    </div>
   );
 }
 

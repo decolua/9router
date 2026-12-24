@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Card, Button, Input, Select, Toggle } from "@/shared/components";
-import { AI_PROVIDERS, AUTH_METHODS } from "@/shared/constants/config";
+import { AI_PROVIDERS, AUTH_METHODS } from "@/shared/constants/providers";
 
 const providerOptions = Object.values(AI_PROVIDERS).map((p) => ({
   value: p.id,
@@ -138,8 +138,8 @@ export default function NewProviderPage() {
                   onClick={() => handleChange("authMethod", method.value)}
                   className={`flex-1 flex items-center justify-center gap-2 p-4 rounded-lg border transition-all ${
                     formData.authMethod === method.value
-                      ? "border-primary bg-primary/5 text-primary"
-                      : "border-border hover:border-primary/50"
+                      ? "border-brand-500 bg-brand-500/5 text-primary"
+                      : "border-border hover:border-brand-500/50"
                   }`}
                 >
                   <span className="material-symbols-outlined">
