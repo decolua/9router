@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
 import { cn } from "@/shared/utils/cn";
 import Button from "./Button";
-import Tooltip from "./Tooltip";
 import { lockBodyScroll, unlockBodyScroll } from "@/shared/utils/scrollLock";
 
-// Overlay geometry and motion come from the chrome contract
-// (src/shared/styles/chrome.css): --r-card-lg for the panel, --elev-3 for the
-// floating tier, --pad-surface for the body, --motion-panel for the entrance.
+// Clean-neobrutalism dialog frame: ink-outlined slab, coral header mark,
+// square close control, paper footer strip. Geometry lives in clean-neo.css
+// (.mdlg-root / .mdlg-box / .mdlg-head / .mdlg-body / .mdlg-foot).
 export default function Modal({
   isOpen,
   onClose,
@@ -17,7 +17,6 @@ export default function Modal({
   footer,
   size = "md",
   closeOnOverlay = true,
-  showTrafficLights = true,
   className,
   headerClassName,
   headerActions,
@@ -49,82 +48,49 @@ export default function Modal({
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
+  if (typeof document === "undefined") return null;
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+  const dialog = (
+    <div className="mdlg-root flex items-center justify-center">
       {/* Overlay */}
       <div
-        className="absolute inset-0 chrome-enter-overlay"
-        style={{ backgroundColor: "var(--color-scrim)" }}
+        className="mdlg-overlay absolute inset-0"
         onClick={closeOnOverlay ? onClose : undefined}
       />
 
-      {/* Modal content */}
+      {/* Dialog slab */}
       <div
         role="dialog"
         aria-modal="true"
         aria-label={typeof title === "string" ? title : undefined}
         className={cn(
-          "relative w-full bg-surface",
-          "border border-border-subtle",
-          "rounded-[var(--r-card-lg)] shadow-[var(--elev-3)]",
-          "chrome-enter-panel",
-          // The panel owns the height budget so the body scrolls inside it
-          "flex max-h-[92vh] sm:max-h-[85vh] flex-col",
+          "mdlg-box relative w-full bg-surface",
+          "flex max-h-[92vh] sm:max-h-[86vh] flex-col overflow-hidden",
           sizes[size] ?? sizes.md,
           className
         )}
       >
-        {/* Header */}
-        {(title || showTrafficLights) && (
-          <div className={cn("flex items-center justify-between gap-3 px-[var(--pad-surface-sm)] py-3 border-b border-border-subtle min-h-[var(--h-header)]", headerClassName)}>
-            <div className="flex items-center min-w-0 flex-1">
-              {/* Traffic lights - desktop only */}
-              {showTrafficLights && (
-                <div className="hidden md:flex items-center gap-2 mr-4 ml-1 shrink-0">
-                  <Tooltip text="Close" position="top" color="#9ba3b1">
-                    <button
-                      onClick={onClose}
-                      aria-label="Close"
-                      title="Close"
-                      className="chrome-focus w-4 h-4 rounded-full bg-[#9ba3b1] hover:brightness-90 transition-[filter] duration-[var(--motion-fast)] flex items-center justify-center group/dot"
-                    >
-                      <span className="material-symbols-outlined text-[11px] font-bold text-white opacity-0 group-hover/dot:opacity-100 transition-opacity leading-none">cancel</span>
-                    </button>
-                  </Tooltip>
-                  {/* Inert traffic-light decorations; colour comes from .chrome-inert. */}
-                  <div className="chrome-inert w-4 h-4 rounded-full" aria-hidden="true" />
-                  <div className="chrome-inert w-4 h-4 rounded-full" aria-hidden="true" />
-                </div>
-              )}
-              {title && (
-                <h2 className="text-base font-semibold text-text-main truncate min-w-0">{title}</h2>
-              )}
-            </div>
-            {headerActions && <div className="flex shrink-0 items-center gap-2">{headerActions}</div>}
-            {/* X button - mobile only */}
-            <button
-              onClick={onClose}
-              aria-label="Close"
-              className="chrome-focus md:hidden shrink-0 p-1 rounded-[var(--r-control)] text-text-muted chrome-row hover:text-text-main"
-            >
-              <span className="material-symbols-outlined text-[20px] leading-none">cancel</span>
-            </button>
+        <header className={cn("mdlg-head", headerClassName)}>
+          <span className="mdlg-head-mark" aria-hidden="true" />
+          <div className="mdlg-head-text">
+            {title ? <h2 className="mdlg-title">{title}</h2> : null}
           </div>
-        )}
+          {headerActions ? <div className="mdlg-head-actions">{headerActions}</div> : null}
+          <button onClick={onClose} aria-label="Close" title="Close" className="mdlg-close">
+            <span className="material-symbols-outlined">close</span>
+          </button>
+        </header>
 
-        {/* Body */}
-        <div className="min-h-0 flex-1 overflow-y-auto custom-scrollbar p-4 sm:p-6 pb-6">{children}</div>
+        <div className="mdlg-body custom-scrollbar">{children}</div>
 
-        {/* Footer */}
-        {footer && (
-          <div className="flex shrink-0 items-center justify-end gap-3 px-[var(--pad-surface)] py-[var(--pad-surface-sm)] border-t border-border-subtle">
-            {footer}
-          </div>
-        )}
+        {footer ? <footer className="mdlg-foot">{footer}</footer> : null}
       </div>
     </div>
   );
+
+  // Portaled to <body> so the dialog escapes the page stacking context
+  // (main.neo-canvas is isolated; the topbar would otherwise cover its top).
+  return createPortal(dialog, document.body);
 }
 
 export function ConfirmModal({
@@ -155,7 +121,12 @@ export function ConfirmModal({
         </>
       }
     >
-      <p className="text-text-muted">{message}</p>
+      <div className="mdlg-confirm">
+        <span className="mdlg-confirm-icon material-symbols-outlined">
+          {variant === "danger" ? "warning" : "help"}
+        </span>
+        <p>{message}</p>
+      </div>
     </Modal>
   );
 }

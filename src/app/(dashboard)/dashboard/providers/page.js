@@ -335,7 +335,7 @@ export default function ProvidersPage() {
       id: node.id,
       name: node.name || "OpenAI Compatible",
       brand: node.brand,
-      color: (node.brand === "moonshot" || /moonshot|kimi/i.test(node.name || "")) ? "#386a20" : "#10A37F",
+      color: (node.brand === "moonshot" || /moonshot|kimi/i.test(node.name || "")) ? "#ff7a59" : "#10A37F",
       textIcon: "OC",
       apiType: node.apiType,
       logo: node.logo,
@@ -349,7 +349,7 @@ export default function ProvidersPage() {
     .map((node) => ({
       id: node.id,
       name: node.name || "Anthropic Compatible",
-      color: "#9ba3b1",
+      color: "#ff7a59",
       textIcon: "AC",
       logo: node.logo,
     }))
@@ -952,7 +952,7 @@ function ProviderCard({ providerId, provider, stats, authType, onToggle, opencod
     free: "bg-green-500",
     oauth: "bg-blue-500",
     apikey: "bg-amber-500",
-    compatible: "bg-[#9ba3b1]",
+    compatible: "bg-[#ff7a59]",
   };
   const dotLabels = {
     free: "Free",
@@ -1153,7 +1153,7 @@ function ApiKeyProviderCard({
     free: "bg-green-500",
     oauth: "bg-blue-500",
     apikey: "bg-amber-500",
-    compatible: "bg-[#9ba3b1]",
+    compatible: "bg-[#ff7a59]",
   };
   const dotLabels = {
     free: "Free",

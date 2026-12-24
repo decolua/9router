@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 // Contextual guidance for every menu. The dashboard no longer prints a page
 // title, so this strip carries what the old banner did: context, the rules of
@@ -270,37 +270,64 @@ const FALLBACK = {
 
 export default function PageTips() {
   const pathname = usePathname();
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   const data = CONTENT[pathname];
+
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
+
   if (!pathname?.startsWith("/dashboard") || !data) return null;
 
   return (
-    <section className={`page-tips ${open ? "is-open" : "is-closed"}`} aria-label="Page guide">
-      <div className="pt-head">
-        <span className="material-symbols-outlined pt-icon">{data.icon}</span>
-        <p className="pt-lead">{data.lead}</p>
-        <div className="pt-actions">
-          {data.actions.map(([label, href]) => (
-            <Link key={href + label} href={href} className="pt-action">{label}</Link>
-          ))}
-        </div>
-        <button type="button" className="pt-toggle" onClick={() => setOpen((v) => !v)} aria-label={open ? "Hide guide" : "Show guide"}>
-          <span className="material-symbols-outlined">{open ? "expand_less" : "expand_more"}</span>
-        </button>
-      </div>
+    <div className={`guide-dock ${open ? "is-open" : ""}`} aria-label="Page guide">
       {open && (
-        <div className="pt-grid">
-          {data.tips.map(([icon, title, text]) => (
-            <div key={title} className="pt-card">
-              <span className="material-symbols-outlined">{icon}</span>
-              <div>
-                <p className="pt-title">{title}</p>
-                <p className="pt-text">{text}</p>
-              </div>
+        <section className="guide-sheet" role="dialog" aria-label="Page guide">
+          <header className="guide-head">
+            <span className="guide-icon material-symbols-outlined">{data.icon}</span>
+            <div className="guide-head-text">
+              <p className="guide-eyebrow">Page guide</p>
+              <p className="guide-head-title">How this screen works</p>
             </div>
-          ))}
-        </div>
+            <button type="button" className="guide-close" onClick={() => setOpen(false)} aria-label="Close page guide">
+              <span className="material-symbols-outlined">close</span>
+            </button>
+          </header>
+          <p className="guide-lead">{data.lead}</p>
+          <ul className="guide-tips">
+            {data.tips.map(([icon, title, text]) => (
+              <li key={title}>
+                <span className="material-symbols-outlined">{icon}</span>
+                <div>
+                  <strong>{title}</strong>
+                  <p>{text}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+          {data.actions?.length > 0 && (
+            <div className="guide-actions">
+              <span className="guide-actions-label">Jump to</span>
+              {data.actions.map(([label, href]) => (
+                <Link key={href + label} href={href} className="guide-action" onClick={() => setOpen(false)}>
+                  {label}
+                  <span className="material-symbols-outlined">arrow_forward</span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
       )}
-    </section>
+      <button
+        type="button"
+        className="guide-fab"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-label={open ? "Close page guide" : "Open page guide"}
+      >
+        <span className="material-symbols-outlined">{open ? "close" : "help"}</span>
+        <span className="guide-fab-text">Guide</span>
+      </button>
+    </div>
   );
 }

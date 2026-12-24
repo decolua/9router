@@ -44,9 +44,9 @@ export function startLocalServer(onCallback, fixedPort = null) {
   <meta charset="utf-8">
   <title>Authentication Successful</title>
   <style>
-    body { font-family: system-ui; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; background: #f5f5f5; }
+    body { font-family: system-ui; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; background: #f8f6f0; }
     .container { text-align: center; padding: 2rem; background: white; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
-    .success { color: #22c55e; font-size: 3rem; }
+    .success { color: #2e9b62; font-size: 3rem; }
     h1 { margin: 1rem 0; }
     p { color: #666; }
     #countdown { font-weight: bold; }
@@ -184,13 +184,13 @@ function escapeHtml(str) {
 }
 
 function renderCodexResultPage(success, message) {
-  const color = success ? "#22c55e" : "#ef4444";
+  const color = success ? "#2e9b62" : "#ae2f22";
   const icon = success ? "&#10003;" : "&#10007;";
   const title = success ? "Authentication Successful" : "Authentication Failed";
   const safeMessage = escapeHtml(message);
   return `<!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>${title}</title>
-<style>body{font-family:system-ui;display:flex;justify-content:center;align-items:center;height:100vh;margin:0;background:#f5f5f5}.c{text-align:center;padding:2rem;background:#fff;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.1)}.i{color:${color};font-size:3rem}h1{margin:1rem 0}p{color:#666}</style>
+<style>body{font-family:system-ui;display:flex;justify-content:center;align-items:center;height:100vh;margin:0;background:#f8f6f0}.c{text-align:center;padding:2rem;background:#fff;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.1)}.i{color:${color};font-size:3rem}h1{margin:1rem 0}p{color:#666}</style>
 </head><body><div class="c"><div class="i">${icon}</div><h1>${title}</h1><p>${safeMessage}</p><p>Closing in <span id="cd">3</span>s...</p>
 <script>let n=3;const c=document.getElementById("cd");const t=setInterval(()=>{n--;c.textContent=n;if(n<=0){clearInterval(t);window.close();}},1000);</script>
 </div></body></html>`;
@@ -473,16 +473,16 @@ function renderJetbrainsManualReceiptPage({ code, state, error, fullUrl }) {
   <meta charset="utf-8">
   <title>JetBrains AI Authorization</title>
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; background: #0f172a; color: #f8fafc; }
-    .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 2rem; max-width: 520px; width: 90%; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
-    .icon { font-size: 2.5rem; margin-bottom: 0.75rem; color: #10b981; }
+    body { font-family: system-ui, -apple-system, sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; background: #121212; color: #ffffff; }
+    .card { background: #2a2824; border: 1px solid #3f3c36; border-radius: 12px; padding: 2rem; max-width: 520px; width: 90%; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
+    .icon { font-size: 2.5rem; margin-bottom: 0.75rem; color: #2e9b62; }
     h1 { font-size: 1.35rem; margin: 0 0 0.5rem 0; font-weight: 600; }
-    p { color: #94a3b8; font-size: 0.875rem; margin: 0 0 1.25rem 0; line-height: 1.5; }
+    p { color: #a79f8f; font-size: 0.875rem; margin: 0 0 1.25rem 0; line-height: 1.5; }
     .input-box { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
-    input { flex: 1; padding: 0.65rem 0.75rem; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #fff; font-family: monospace; font-size: 0.8rem; }
-    button { padding: 0.65rem 1rem; background: #3b82f6; color: white; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; white-space: nowrap; font-size: 0.85rem; }
-    button:hover { background: #2563eb; }
-    .note { font-size: 0.75rem; color: #64748b; margin-top: 0.5rem; }
+    input { flex: 1; padding: 0.65rem 0.75rem; border-radius: 6px; border: 1px solid #475569; background: #121212; color: #fff; font-family: monospace; font-size: 0.8rem; }
+    button { padding: 0.65rem 1rem; background: #3f72e8; color: white; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; white-space: nowrap; font-size: 0.85rem; }
+    button:hover { background: #2c56c4; }
+    .note { font-size: 0.75rem; color: #857e70; margin-top: 0.5rem; }
   </style>
 </head>
 <body>
@@ -494,7 +494,7 @@ function renderJetbrainsManualReceiptPage({ code, state, error, fullUrl }) {
       <input type="text" id="cbUrl" value="${safeFullUrl}" readonly />
       <button id="copyBtn" onclick="navigator.clipboard.writeText(document.getElementById('cbUrl').value); this.textContent='Copied!'">Copy URL</button>
     </div>
-    ${safeCode ? `<div class="note">Authorization Code: <code style="color:#38bdf8;">${safeCode.slice(0, 16)}...</code></div>` : ""}
+    ${safeCode ? `<div class="note">Authorization Code: <code style="color:#3f72e8;">${safeCode.slice(0, 16)}...</code></div>` : ""}
   </div>
   <script>
     const payload = { code: "${escapeHtml(code || "")}", state: "${escapeHtml(state || "")}", fullUrl: window.location.href };
@@ -531,12 +531,12 @@ function renderJetbrainsSuccessPage(email) {
   return `<!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>JetBrains AI Connected</title>
 <style>
-  body{font-family:system-ui,-apple-system,sans-serif;display:flex;justify-content:center;align-items:center;height:100vh;margin:0;background:#0f172a;color:#f8fafc}
-  .c{text-align:center;padding:2.5rem 2rem;background:#1e293b;border:1px solid #334155;border-radius:12px;box-shadow:0 10px 25px rgba(0,0,0,.5);max-width:440px;width:90%}
-  .i{color:#10b981;font-size:3rem;line-height:1}
+  body{font-family:system-ui,-apple-system,sans-serif;display:flex;justify-content:center;align-items:center;height:100vh;margin:0;background:#121212;color:#ffffff}
+  .c{text-align:center;padding:2.5rem 2rem;background:#2a2824;border:1px solid #3f3c36;border-radius:12px;box-shadow:0 10px 25px rgba(0,0,0,.5);max-width:440px;width:90%}
+  .i{color:#2e9b62;font-size:3rem;line-height:1}
   h1{margin:1rem 0 .5rem;font-size:1.35rem;font-weight:600}
-  p{color:#94a3b8;font-size:.875rem;margin:0 0 1rem;line-height:1.5}
-  .cd{font-size:.75rem;color:#64748b}
+  p{color:#a79f8f;font-size:.875rem;margin:0 0 1rem;line-height:1.5}
+  .cd{font-size:.75rem;color:#857e70}
 </style>
 </head><body><div class="c">
   <div class="i">&#10003;</div>
@@ -1082,14 +1082,14 @@ export function clearXiaomiMimoSession(state) {
 }
 
 function renderXiaomiMimoResultPage(success, message) {
-  const color = success ? "#22c55e" : "#ef4444";
+  const color = success ? "#2e9b62" : "#ae2f22";
   const icon = success ? "&#10003;" : "&#10007;";
   const title = success ? "Authentication Successful" : "Authentication Failed";
   return `<!DOCTYPE html>
 <html>
 <head><meta charset="utf-8"><title>${title}</title>
 <style>
-  body { font-family: system-ui; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; background: #f5f5f5; }
+  body { font-family: system-ui; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; background: #f8f6f0; }
   .container { text-align: center; padding: 2rem; background: white; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
   .icon { color: ${color}; font-size: 3rem; }
   h1 { margin: 1rem 0; font-size: 1.25rem; }

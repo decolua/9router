@@ -1,3 +1,29 @@
+# 2026-12-24 · 15 changes
+
+## Features
+
+- **Clean Neobrutalism skin**: the hand-drawn marker look is replaced by a paper-and-ink system — `src/shared/styles/clean-neo.css` paints the `#F1EEE5` canvas, white slabs with 2px ink outlines, hard offset shadows and a single coral accent, and `src/app/globals.css` imports it last instead of `handdrawn.css` (the old file stays in the tree, unused).
+- **One palette everywhere**: every Tailwind colour family is remapped onto the palette in `src/shared/styles/clean-neo.css` (coral, leaf green, cobalt, berry, lilac, warm ink/paper neutrals) and hard-coded hex colours across usage charts, provider topology, provider badges, CLI cards and OAuth callback pages are swapped for the same tokens.
+- **Rebuilt dashboard shell**: the left sidebar is gone — `src/shared/components/Header.js` now carries the page title and description, global search, a ⌘K jump palette and a collapsible Menu sheet (logo, grouped menus, Media Services); `src/shared/components/layouts/DashboardLayout.js` becomes a full-width column with a footer strip and exposes `data-page` for page-scoped layout rules.
+- **Floating guide dock**: `src/shared/components/PageTips.js` renders a Guide button at the bottom-right that opens the tips sheet, replacing the inline page banner.
+- **Remade dialogs**: `src/shared/components/Modal.js` gets a paper header with a coral mark and square close button, a scrollable body and a paper footer, portaled to `body` so the topbar can no longer cover it; every dialog in the app (issue key, edit key, connection, model picker, shutdown confirm, …) inherits the frame, and form sections inside dialogs render as inset cards.
+- **Changelog ledger dialog**: `src/shared/components/ChangelogModal.js` is rebuilt as a two-tab release ledger — one card per release with a mono version stamp, a `latest` badge, category chips and complete bullets with detail sub-lines.
+- **Remade login screen**: `src/app/login/page.js` gets a compact masthead, brand blurb, form card on the left, three-step explainer and meta on the right, a full-width capability strip and a cleaner password field whose reveal button sits inside the input.
+- **Android layout pass**: compact topbar on small screens, Menu sheet as a single-column list with 44px rows, horizontal segmented sub-nav on Usage, collapsed one-column login, and a bento dashboard grid (hero full width, Host Statistics + Connection Addresses side by side, Access Keys full width).
+
+## Fixes
+
+- **Changelog source tabs**: the `in use` tag and release meta text stay readable on the active coral tab instead of dissolving into it.
+- **Readable accents**: pale brand-tinted text and icons (`text-brand-300/400`, `.group-new-btn`, the gradient "Enable" button) now use ink or accent text, and gradient utility buttons become solid coral slabs `src/shared/styles/clean-neo.css`.
+- **Provider cards and search frames**: provider titles no longer truncate, search fields drop their double frame, and the changelog search pill and basic-chat composer are tidied up.
+- **Topology colours**: the router core and provider chart series in `src/app/(dashboard)/dashboard/usage/components/` now follow the palette.
+- **Mobile overflow**: page titles ellipsize instead of wrapping, the topbar no longer stacks, and key dialogs fit inside a 390px viewport without horizontal scroll.
+
+## Chores
+
+- **Theme rollback path**: `src/shared/styles/handdrawn.css` stays in the tree unimported, so the previous skin can be restored by swapping one import line in `src/app/globals.css`.
+- **Version bump**: `package.json` moves to `24.12.2026` and the topbar badge shows `v24-12-2026`.
+
 # 2026-12-21 · 9 changes
 
 ## Features

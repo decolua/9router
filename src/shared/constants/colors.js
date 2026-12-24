@@ -5,7 +5,7 @@
 export const COLORS = {
   // Primary - Warm Coral/Terracotta (Claude-like)
   primary: {
-    DEFAULT: "#9ba3b1",
+    DEFAULT: "#ff7a59",
     hover: "#8b93a1",
     light: "#E8A58C",
     dark: "#B0664D",
@@ -13,8 +13,8 @@ export const COLORS = {
 
   // Light theme backgrounds
   light: {
-    bg: "#FBF9F6",
-    bgAlt: "#F5F1ED",
+    bg: "#ffffff",
+    bgAlt: "#f8f6f0",
     surface: "#FFFFFF",
     sidebar: "rgba(246, 246, 246, 0.8)",
     border: "rgba(0, 0, 0, 0.1)",
@@ -35,16 +35,16 @@ export const COLORS = {
 
   // Status colors
   status: {
-    success: "#22C55E",
+    success: "#2e9b62",
     successLight: "#DCFCE7",
     successDark: "#166534",
-    warning: "#9BA3B1",
-    warningLight: "#FEF3C7",
+    warning: "#ff7a59",
+    warningLight: "#ffe7df",
     warningDark: "#92400E",
-    error: "#EF4444",
-    errorLight: "#FEE2E2",
+    error: "#ae2f22",
+    errorLight: "#fad9d5",
     errorDark: "#991B1B",
-    info: "#3B82F6",
+    info: "#3f72e8",
     infoLight: "#DBEAFE",
     infoDark: "#1E40AF",
   },

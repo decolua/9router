@@ -10,9 +10,9 @@ export default function ModelRow({ model, fullModel, alias, copied, onCopy, test
     : "border-border";
 
   const iconColor = testStatus === "ok"
-    ? "#22c55e"
+    ? "#2e9b62"
     : testStatus === "error"
-    ? "#ef4444"
+    ? "#ae2f22"
     : undefined;
 
   return (

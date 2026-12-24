@@ -29,8 +29,8 @@
 @import "../shared/styles/custom-pages.css";
 /* Fresh system: palette, spacing and component shapes for every surface. */
 @import "../shared/styles/fresh-theme.css";
-/* Hand-drawn sketch layer: paper, ink and marker, loaded last so it wins. */
-@import "../shared/styles/handdrawn.css";
+/* Clean Neobrutalism: paper canvas, ink outlines, hard offset shadows. Loaded last so it wins. */
+@import "../shared/styles/clean-neo.css";
 /* Icon font comes from the material-symbols package; declared here instead of importing
    the package stylesheet because its unlayered .material-symbols-outlined rule would
    outrank every Tailwind text-[..] utility and pin all icons to 24px.

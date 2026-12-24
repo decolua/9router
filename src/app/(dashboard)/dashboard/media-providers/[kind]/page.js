@@ -184,7 +184,7 @@ export default function MediaProviderKindPage() {
   const customProviders = customNodes.map((n) => ({
     id: n.id,
     name: n.name || "Custom Embedding",
-    color: "#386a20",
+    color: "#ff7a59",
     textIcon: "CE",
     logo: n.logo,
   }));

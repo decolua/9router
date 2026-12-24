@@ -14,7 +14,7 @@ import {
 } from "recharts";
 import Card from "@/shared/components/Card";
 
-const COLORS = ["#386a20", "#14b8a6", "#9ba3b1", "#ef4444", "#3f7f26", "#06b6d4", "#10b981", "#8a92a2"];
+const COLORS = ["#ff7a59", "#2e9b62", "#ff7a59", "#ae2f22", "#7a56e8", "#2c56c4", "#2e9b62", "#857e70"];
 
 const fmtTokens = (n) => {
   if (n >= 1000000) return `${(n / 1000000).toFixed(1)}M`;

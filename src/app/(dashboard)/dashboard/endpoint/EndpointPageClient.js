@@ -1673,7 +1673,6 @@ const scopedModelPatterns =
                 onClick={() => {
                   handleOpenTsModal();
                 }}
-                className="bg-linear-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white! [text-shadow:0_1px_1px_rgba(6,46,22,0.45)]"
               >
                 Enable
               </Button>

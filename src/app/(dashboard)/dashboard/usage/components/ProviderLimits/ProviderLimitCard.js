@@ -44,12 +44,12 @@ export default function ProviderLimitCard({
       github: "#000000",
       antigravity: "#4285F4",
       codex: "#10A37F",
-      kiro: "#9ba3b1",
+      kiro: "#ff7a59",
       qoder: "#EC4899",
       "qdcn": "#EC4899",
-      claude: "#9ba3b1",
+      claude: "#ff7a59",
     };
-    return colors[provider?.toLowerCase()] || "#6B7280";
+    return colors[provider?.toLowerCase()] || "#857e70";
   };
 
   const providerColor = getProviderColor();

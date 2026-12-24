@@ -230,55 +230,30 @@ export default function LoginPage() {
   const shell = (children) => (
     <div className="lgx-root">
       <AuthBackground />
+      <header className="lgx-masthead">
+        <div className="lgx-mast-brand">
+          <LogoMark size={34} />
+          <div>
+            <p className="lgx-wordmark">9Router</p>
+            <p className="lgx-kicker">Unified model gateway</p>
+          </div>
+        </div>
+        <div className="lgx-mast-right">
+          <span className="lgx-live"><i /> online</span>
+          <span className="lgx-mast-chip">v{APP_CONFIG.release}</span>
+          <span className="lgx-mast-chip">/v1</span>
+        </div>
+      </header>
+
       <div className="lgx-wrap">
-        <aside className="lgx-brand">
-          <div className="lgx-brand-head">
-            <LogoMark />
-            <div>
-              <p className="lgx-wordmark">9Router</p>
-              <p className="lgx-kicker">Unified model gateway</p>
-            </div>
-            <span className="lgx-live"><i /> online</span>
-          </div>
-
-          <div className="lgx-brand-copy">
-            <h1>Every provider.<br /><em>One credential.</em></h1>
-            <p>This instance routes chat traffic across providers, enforces per-key scope and records what happened, in one dashboard.</p>
-          </div>
-
-          <ul className="lgx-features">
-            {FEATURES.map(([icon, title, text]) => (
-              <li key={title}>
-                <span className="material-symbols-outlined">{icon}</span>
-                <div>
-                  <strong>{title}</strong>
-                  <p>{text}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-
-          <div className="lgx-brand-foot">
-            <div className="lgx-meta">
-              <span>Version<strong>v{APP_CONFIG.release}</strong></span>
-              <span>Endpoint<strong>/v1</strong></span>
-              <span>Mode<strong>self-hosted</strong></span>
-            </div>
-            <div className="lgx-links">
-              <a href="/dashboard/endpoint">API docs</a>
-              <a href="/dashboard/changelog">Changelog</a>
-              <a href="https://github.com/serenhope/9router" target="_blank" rel="noopener noreferrer">GitHub</a>
-            </div>
-          </div>
-        </aside>
-
         <main className="lgx-panel">
           <div className="lgx-card">
             <div className="lgx-card-top">
               <div className="lgx-mobile-logo">
-                <LogoMark size={34} />
+                <LogoMark size={30} />
                 <span>9Router</span>
               </div>
+              <span className="lgx-card-eyebrow">Secure entry</span>
             </div>
             {children}
             <div className="lgx-trust">
@@ -287,12 +262,50 @@ export default function LoginPage() {
               <span><span className="material-symbols-outlined">vpn_key</span> Scoped keys</span>
             </div>
           </div>
-
           <p className="lgx-foot">
             Self-hosted routing control plane · <a href="/dashboard/changelog">release notes</a>
           </p>
         </main>
+
+        <aside className="lgx-brand">
+          <div className="lgx-brand-copy">
+            <span className="lgx-eyebrow">Self-hosted control plane</span>
+            <h1>Every provider.<br /><em>One credential.</em></h1>
+            <p>This instance routes chat traffic across providers, enforces per-key scope and records what happened, in one dashboard.</p>
+          </div>
+          <ol className="lgx-steps">
+            <li><b>01</b><div><strong>Pick a credential</strong><p>Password, an issued API key, or the SSO provider configured for this host.</p></div></li>
+            <li><b>02</b><div><strong>The router checks the session</strong><p>Every request after this carries the cookie; nothing is stored in the browser.</p></div></li>
+            <li><b>03</b><div><strong>Only your menus open</strong><p>An API key sees the pages its permissions allow, nothing else.</p></div></li>
+          </ol>
+          <div className="lgx-brand-foot">
+            <div className="lgx-meta">
+              <span>Version<strong>v{APP_CONFIG.release}</strong></span>
+              <span>Endpoint<strong>/v1</strong></span>
+              <span>Mode<strong>self-hosted</strong></span>
+            </div>
+          </div>
+        </aside>
       </div>
+
+      <section className="lgx-strip" aria-label="Capabilities">
+        {FEATURES.map(([icon, title, text]) => (
+          <article key={title} className="lgx-strip-card">
+            <span className="material-symbols-outlined">{icon}</span>
+            <strong>{title}</strong>
+            <p>{text}</p>
+          </article>
+        ))}
+      </section>
+
+      <footer className="lgx-bottom">
+        <span>9Router v{APP_CONFIG.release} · self-hosted</span>
+        <span className="lgx-bottom-links">
+          <a href="/dashboard/endpoint">API docs</a>
+          <a href="/dashboard/changelog">Changelog</a>
+          <a href="https://github.com/serenhope/9router" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </span>
+      </footer>
     </div>
   );
 

@@ -10,7 +10,7 @@ import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 // ── ModelRow ───────────────────────────────────────────────────
 export function ModelRow({ model, fullModel, copied, onCopy, testStatus, isCustom, isFree, onDeleteAlias, onTest, isTesting }) {
   const borderColor = testStatus === "ok" ? "border-green-500/40" : testStatus === "error" ? "border-red-500/40" : "border-border";
-  const iconColor = testStatus === "ok" ? "#22c55e" : testStatus === "error" ? "#ef4444" : undefined;
+  const iconColor = testStatus === "ok" ? "#2e9b62" : testStatus === "error" ? "#ae2f22" : undefined;
 
   return (
     <div className={`group min-w-0 max-w-full px-3 py-2 rounded-lg border ${borderColor} hover:bg-sidebar/50`}>

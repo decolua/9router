@@ -1,15 +1,15 @@
 // Shared changelog markdown parsing for the Changelog page and the modal.
 
 export const CATEGORY_META = {
-  Features: { icon: "auto_awesome", tint: "#f6dfb2", color: "#7a3d05" },
-  Fixes: { icon: "task_alt", tint: "#dbe5d3", color: "#2f5b34" },
-  Internal: { icon: "experiment", tint: "#ece4cf", color: "#6b5a2a" },
-  Removed: { icon: "delete_sweep", tint: "#f3d6d0", color: "#8f2d1c" },
+  Features: { icon: "auto_awesome", tint: "#ffe7df", color: "#9c351d" },
+  Fixes: { icon: "task_alt", tint: "#edf7f0", color: "#16603b" },
+  Internal: { icon: "experiment", tint: "#f1eee5", color: "#9c351d" },
+  Removed: { icon: "delete_sweep", tint: "#fad9d5", color: "#b93a1c" },
   Changed: { icon: "tune", tint: "#efe8d6", color: "#514b3c" },
-  UI: { icon: "palette", tint: "#f6dfb2", color: "#7a3d05" },
-  Performance: { icon: "speed", tint: "#dbe5d3", color: "#2f5b34" },
-  Security: { icon: "verified_user", tint: "#f3d6d0", color: "#8f2d1c" },
-  Docs: { icon: "library_books", tint: "#ece4cf", color: "#6b5a2a" },
+  UI: { icon: "palette", tint: "#ffe7df", color: "#9c351d" },
+  Performance: { icon: "speed", tint: "#edf7f0", color: "#16603b" },
+  Security: { icon: "verified_user", tint: "#fad9d5", color: "#b93a1c" },
+  Docs: { icon: "library_books", tint: "#f1eee5", color: "#9c351d" },
 };
 
 export function formatHead(title) {

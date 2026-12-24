@@ -669,7 +669,7 @@ export default function ModelSelectModal({
       return true;
     });
     if (ungroupedCustom.length > 0) {
-      const CUSTOM_GROUP_COLOR = "#3f7f26";
+      const CUSTOM_GROUP_COLOR = "#7a56e8";
       const aliasToGroupId = new Map(
         Object.entries(groups).map(([id, g]) => [String(g.alias).toLowerCase(), id])
       );

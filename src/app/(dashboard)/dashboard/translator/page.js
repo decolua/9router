@@ -290,7 +290,7 @@ export default function TranslatorPage() {
 function MetaBadge({ label, value, color }) {
   const colors = {
     blue: "bg-blue-500/10 text-blue-500",
-    orange: "bg-[#9ba3b1]/10 text-[#9ba3b1]",
+    orange: "bg-[#ff7a59]/10 text-[#ff7a59]",
     green: "bg-green-500/10 text-green-500",
     purple: "bg-teal-500/10 text-teal-600",
   };

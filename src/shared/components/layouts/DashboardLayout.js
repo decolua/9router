@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import { usePathname } from "next/navigation";
+import Link from "next/link";
 import { useNotificationStore } from "@/store/notificationStore";
-import Sidebar from "../Sidebar";
+import { APP_CONFIG } from "@/shared/constants/config";
 import Header from "../Header";
 import WelcomeModal from "../WelcomeModal";
 import UpdateBanner from "../UpdateBanner";
@@ -36,16 +37,15 @@ function getToastStyle(type) {
 }
 
 export default function DashboardLayout({ children }) {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
   const pathname = usePathname();
   const notifications = useNotificationStore((state) => state.notifications);
   const removeNotification = useNotificationStore((state) => state.removeNotification);
+  const isChat = pathname === "/dashboard/basic-chat";
 
-  // Expose the active menu on <html data-page="…"> so the Material You
-  // stylesheet can give every section its own card flourish (shape,
-  // placement, tone, corner cut) instead of one repeated effect.
+  // Expose the active menu on <html data-page="…"> so stylesheets can target a
+  // page without every route repeating a wrapper class.
   useEffect(() => {
-    if (typeof document === "undefined") return;
+    if (typeof document === "undefined") return undefined;
     const seg = (pathname || "/dashboard").split("/").filter(Boolean);
     const page = seg[1] || "home";
     document.documentElement.dataset.page = page;
@@ -70,10 +70,11 @@ export default function DashboardLayout({ children }) {
       const timer = setTimeout(preload, 2500);
       return () => clearTimeout(timer);
     }
+    return undefined;
   }, []);
 
   return (
-    <div className="neo-shell flex h-screen w-full overflow-hidden bg-bg">
+    <div className="neo-shell flex h-screen w-full flex-col overflow-hidden bg-bg">
       <div className="fixed top-4 right-4 z-[80] flex w-[min(92vw,380px)] flex-col gap-2">
         {notifications.map((n) => {
           const style = getToastStyle(n.type);
@@ -106,46 +107,32 @@ export default function DashboardLayout({ children }) {
       <WelcomeModal />
       <DialogHost />
 
-      {/* Mobile sidebar overlay */}
-      {sidebarOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-scrim/40 lg:hidden"
-          onClick={() => setSidebarOpen(false)}
-        />
-      )}
+      <Header />
 
-      {/* Sidebar - Desktop */}
-      <div className="order-1 hidden shrink-0 lg:flex">
-        <Sidebar side="left" />
-      </div>
-
-      {/* Sidebar - Mobile */}
-      <div
-        className={`fixed inset-y-0 left-0 z-50 transform lg:hidden transition-transform duration-300 ease-in-out ${
-          sidebarOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
-      >
-        <Sidebar side="left" onClose={() => setSidebarOpen(false)} />
-      </div>
-
-      {/* Main content */}
-      <main className="neo-canvas order-2 flex flex-col flex-1 h-full min-w-0 relative transition-colors duration-300 isolate">
-        {/* Faint grid background */}
+      <main className="neo-canvas order-2 flex flex-col flex-1 min-h-0 min-w-0 relative transition-colors duration-300 isolate">
         <div className="landing-grid absolute inset-0 pointer-events-none -z-10" aria-hidden="true" />
-        <div className={`flex-1 overflow-y-auto custom-scrollbar ${pathname === "/dashboard/basic-chat" ? "" : "p-3 sm:p-5 lg:p-7 xl:p-8"} ${pathname === "/dashboard/basic-chat" ? "flex flex-col overflow-hidden" : ""}`}>
-          {/* Header lives inside the scroll container so it scrolls away with the page
-              instead of staying pinned above the content. */}
-          <Header key={pathname} onMenuClick={() => setSidebarOpen(true)} />
-          <PageTips />
-          <div className={`${pathname === "/dashboard/basic-chat" ? "flex-1 w-full h-full flex flex-col" : "mx-auto w-full max-w-[88rem]"}`}>
-            {/* Banner lives inside the scroll container: it scrolls with the page
-                and inherits this page's padding, instead of floating above it.
-                Hidden in fullscreen chat, where a full-width block breaks flow. */}
-            {pathname === "/dashboard/basic-chat" ? null : <UpdateBanner />}
+        <div className={`flex-1 overflow-y-auto custom-scrollbar ${isChat ? "" : "px-3 sm:px-5 lg:px-8 pt-4 pb-8"} ${isChat ? "flex flex-col overflow-hidden" : ""}`}>
+          <div className={`${isChat ? "flex-1 w-full h-full flex flex-col" : "mx-auto w-full max-w-[88rem]"}`}>
+            {isChat ? null : <UpdateBanner />}
             {children}
           </div>
+          {isChat ? null : (
+            <footer className="page-foot">
+              <span>
+                {APP_CONFIG.name} <b>v{APP_CONFIG.release}</b> · self-hosted routing control plane
+              </span>
+              <span className="page-foot-links">
+                <Link href="/dashboard/changelog">Changelog</Link>
+                <Link href="/dashboard/endpoint">Endpoint</Link>
+                <Link href="/dashboard/profile">Settings</Link>
+                <a href="https://github.com/serenhope/9router" target="_blank" rel="noopener noreferrer">GitHub</a>
+              </span>
+            </footer>
+          )}
         </div>
       </main>
+
+      <PageTips />
     </div>
   );
 }

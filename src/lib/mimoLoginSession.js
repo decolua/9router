@@ -709,7 +709,7 @@ function htmlPage(title, lines, autoClose = false, icon = "") {
 <style>body{font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#111;color:#eee}
 .card{padding:2rem 2.5rem;border-radius:12px;background:#1b1b1f;text-align:center;max-width:420px}
 h1{font-size:1.1rem;margin:.2rem 0 .6rem}p{opacity:.8;font-size:.9rem;line-height:1.6}
-.chk{color:#22c55e;line-height:0;margin-bottom:.55rem}</style></head>
+.chk{color:#2e9b62;line-height:0;margin-bottom:.55rem}</style></head>
 <body><div class="card">${icon}<h1>${title}</h1>${lines.map((l) => `<p>${l}</p>`).join("")}</div>
 <script>setTimeout(function(){try{window.opener&&window.opener.postMessage({mimoSession:"ok"},location.origin)}catch(e){}},300);${autoClose ? "setTimeout(function(){try{window.close()}catch(e){}},1600);" : ""}</script>
 </body></html>`;

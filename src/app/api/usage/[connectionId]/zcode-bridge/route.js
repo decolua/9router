@@ -29,7 +29,7 @@ export async function GET(request, { params }) {
 
   if (!connection) {
     return new Response(
-      `<!DOCTYPE html><html><body style="background:#0b0f17;color:#fff;font-family:sans-serif;padding:40px;text-align:center;"><h2>Connection Not Found</h2><p>GLM connection ID is invalid or was removed.</p></body></html>`,
+      `<!DOCTYPE html><html><body style="background:#121212;color:#fff;font-family:sans-serif;padding:40px;text-align:center;"><h2>Connection Not Found</h2><p>GLM connection ID is invalid or was removed.</p></body></html>`,
       { status: 404, headers: { "Content-Type": "text/html; charset=utf-8" } },
     );
   }
@@ -56,8 +56,8 @@ export async function GET(request, { params }) {
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background: #0B0F17;
-      color: #E2E8F0;
+      background: #121212;
+      color: #e6e1d4;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       min-height: 100vh;
       display: flex;
@@ -70,7 +70,7 @@ export async function GET(request, { params }) {
       width: 100%;
       max-width: 500px;
       background: #151D2C;
-      border: 1px solid #233045;
+      border: 1px solid #121212;
       border-radius: 16px;
       padding: 24px;
       box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
@@ -93,11 +93,11 @@ export async function GET(request, { params }) {
     h1 {
       font-size: 18px;
       font-weight: 700;
-      color: #F8FAFC;
+      color: #ffffff;
     }
     .account {
       font-size: 12px;
-      color: #94A3B8;
+      color: #a79f8f;
       margin-top: 2px;
       font-family: monospace;
     }
@@ -107,13 +107,13 @@ export async function GET(request, { params }) {
       line-height: 1.5;
       margin-bottom: 18px;
       background: rgba(59, 130, 246, 0.08);
-      border-left: 3px solid #3B82F6;
+      border-left: 3px solid #3f72e8;
       padding: 10px 12px;
       border-radius: 4px;
     }
     .step-box {
-      background: #0F1622;
-      border: 1px solid #233045;
+      background: #121212;
+      border: 1px solid #121212;
       border-radius: 12px;
       padding: 14px;
       margin-bottom: 14px;
@@ -128,7 +128,7 @@ export async function GET(request, { params }) {
       width: 22px;
       height: 22px;
       border-radius: 50%;
-      background: #2563EB;
+      background: #2c56c4;
       color: #FFF;
       font-size: 12px;
       display: flex;
@@ -144,7 +144,7 @@ export async function GET(request, { params }) {
     }
     .step-desc {
       font-size: 12px;
-      color: #94A3B8;
+      color: #a79f8f;
       line-height: 1.4;
       margin-bottom: 10px;
     }
@@ -164,7 +164,7 @@ export async function GET(request, { params }) {
       border: none;
     }
     .btn-primary {
-      background: #2563EB;
+      background: #2c56c4;
       color: #FFF;
     }
     .btn-primary:hover {
@@ -178,17 +178,17 @@ export async function GET(request, { params }) {
       background: #047857;
     }
     .btn-secondary {
-      background: #1E293B;
-      color: #E2E8F0;
-      border: 1px solid #334155;
+      background: #2a2824;
+      color: #e6e1d4;
+      border: 1px solid #3f3c36;
     }
     .btn-secondary:hover {
-      background: #334155;
+      background: #3f3c36;
     }
     .divider {
       text-align: center;
       font-size: 11px;
-      color: #64748B;
+      color: #857e70;
       margin: 16px 0 12px;
       position: relative;
     }
@@ -198,13 +198,13 @@ export async function GET(request, { params }) {
       top: 50%;
       width: 38%;
       height: 1px;
-      background: #233045;
+      background: #121212;
     }
     .divider::before { left: 0; }
     .divider::after { right: 0; }
     .toast {
       font-size: 11px;
-      color: #10B981;
+      color: #2e9b62;
       text-align: center;
       margin-top: 6px;
       min-height: 16px;
@@ -253,8 +253,8 @@ export async function GET(request, { params }) {
 
     <div class="divider">DESKTOP USERS</div>
 
-    <div style="background:#0F1622;border:1px solid #233045;border-radius:10px;padding:12px;">
-      <p style="font-size:11px;color:#94A3B8;margin-bottom:8px;">
+    <div style="background:#121212;border:1px solid #121212;border-radius:10px;padding:12px;">
+      <p style="font-size:11px;color:#a79f8f;margin-bottom:8px;">
         On a desktop or laptop, you can bypass browser login by pasting this token script into the Console (F12):
       </p>
       <button type="button" class="btn btn-secondary" onclick="copyConsoleSnippet()">
