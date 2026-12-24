@@ -4,6 +4,8 @@ import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence, MotionConfig } from "framer-motion";
 import BrandLogo from "@/shared/components/BrandLogo";
+import HeaderLanguage from "@/shared/components/HeaderLanguage";
+import ThemeToggle from "@/shared/components/ThemeToggle";
 import { BRAND } from "@/shared/constants/brand";
 
 // Never expose "combo" / "COMBO" labels on the public landing page.
@@ -148,6 +150,10 @@ export default function HubLandingClient() {
               >
                 Dashboard
               </Link>
+              <div className="flex h-9 items-center gap-0.5 rounded-full lg-inset p-0.5">
+                <ThemeToggle />
+                <HeaderLanguage />
+              </div>
             </nav>
           </div>
         </motion.header>
