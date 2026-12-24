@@ -20,6 +20,21 @@ export default {
       url: "https://open.bigmodel.cn/api/monitor/usage/quota/limit",
     },
   },
+  // The Coding Plan's Responses and Messages URLs, outside /coding:
+  // https://docs.bigmodel.cn/cn/coding-plan/tool/others
+  transports: [
+    {
+      format: "openai-responses",
+      baseUrl: "https://open.bigmodel.cn/api/v1/responses",
+      thinkingFormat: "openai-responses",
+    },
+    {
+      format: "claude",
+      baseUrl: "https://open.bigmodel.cn/api/anthropic/v1/messages",
+      auth: { combined: true, header: "Authorization", scheme: "bearer", anthropicVersion: true },
+      thinkingFormat: "claude-budget",
+    },
+  ],
   models: [
     { id: "glm-5.4", name: "GLM 5.4" },
     { id: "glm-5.3", name: "GLM 5.3" },

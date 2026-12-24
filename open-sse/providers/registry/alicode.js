@@ -18,6 +18,16 @@ export default {
     headers: {},
     quirks: { preserveCacheControl: true },
   },
+  // Coding Plan serves Chat and Messages, not Responses:
+  // https://www.alibabacloud.com/help/en/model-studio/claude-code-coding-plan
+  transports: [
+    {
+      format: "claude",
+      baseUrl: "https://coding.dashscope.aliyuncs.com/apps/anthropic/v1/messages",
+      auth: { combined: true, header: "Authorization", scheme: "bearer", anthropicVersion: true },
+      thinkingFormat: "claude-budget",
+    },
+  ],
   models: [
     { id: "qwen3.5-plus", name: "Qwen3.5 Plus" },
     { id: "qwen3.7-plus", name: "Qwen3.7 Plus" },

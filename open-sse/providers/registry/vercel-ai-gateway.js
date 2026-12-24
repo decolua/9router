@@ -28,6 +28,14 @@ export default {
       url: "https://ai-gateway.vercel.sh/v1/credits",
     },
   },
+  // Responses for every model: https://vercel.com/docs/ai-gateway/sdks-and-apis/responses
+  transports: [
+    {
+      format: "openai-responses",
+      baseUrl: "https://ai-gateway.vercel.sh/v1/responses",
+      thinkingFormat: "openai-responses",
+    },
+  ],
   serviceKinds: ["llm","embedding","image","imageToText","webSearch"],
   embeddingConfig: { baseUrl: "https://ai-gateway.vercel.sh/v1/embeddings" },
   imageConfig: { baseUrl: "https://ai-gateway.vercel.sh/v1/images/generations" },
