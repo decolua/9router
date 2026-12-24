@@ -12,6 +12,7 @@ export default {
     website: "https://freepi.ai",
     notice: {
       signupUrl: "https://freepi.ai",
+      apiKeyUrl: "https://freepi.ai/dashboard/api",
     },
   },
   category: "oauth",
@@ -26,14 +27,30 @@ export default {
     type: "freepi",
   },
   transport: {
+    // CLI backend (OAuth connections). The official free-pi-cli is at 0.6.45 as of
+    // 2026-12-24; 9router still bumps this automatically when upstream names a
+    // newer minimum in a 426.
     baseUrl: "https://api.freepi.ai/v1/chat/completions",
     // No GET validateUrl on purpose: /me and /me/stats reject CLI tokens with 401
     // "invalid or expired token" even when chat completions succeed (verified), so
     // any GET-based probe marks a healthy account dead. Validation is a 1-token
     // completion in app/api/providers/[id]/test/testUtils.js.
     headers: {
-      "x-client-version": process.env.FREEPI_CLI_VERSION || "0.6.28",
+      "x-client-version": process.env.FREEPI_CLI_VERSION || "0.6.45",
     },
+  },
+  // Official Inference API used by API-key connections (authType "apikey").
+  // The CLI backend answers 426 {"code":"upgrade_required"} for anything that is
+  // not the official CLI, so API-key rows go here instead: OpenAI-compatible
+  // Chat Completions, Authorization: Bearer <dashboard API key>, no ads handshake.
+  // Model list is public (GET /v1/models returns deepseek-v4.1-flash today).
+  // Implemented in open-sse/executors/freepi.js (isFreePiInferenceCredential).
+  inference: {
+    baseUrl: "https://inference.freepi.ai/v1",
+    chatUrl: "https://inference.freepi.ai/v1/chat/completions",
+    modelsUrl: "https://inference.freepi.ai/v1/models",
+    apiKeyUrl: "https://freepi.ai/dashboard/api",
+    defaultModel: "deepseek-v4.1-flash",
   },
   oauth: {
     deviceUrl: "https://api.freepi.ai/auth/github/device",
@@ -41,9 +58,11 @@ export default {
     tokenUrl: "https://api.freepi.ai/auth/token",
     userInfoUrl: "https://api.freepi.ai/me/stats",
   },
+  // `inferenceApi: true` marks the models the official Inference API serves today
+  // (GET /v1/models); everything else needs the CLI transport (OAuth login).
   models: [
     { id: "particle", name: "Particle-1", isFree: true },
-    { id: "deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash", isFree: true },
+    { id: "deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash", isFree: true, inferenceApi: true },
     { id: "glm-5.3-flash", name: "GLM 5.3 Flash", isFree: true },
     { id: "deepseek-v4-flash", name: "DeepSeek V4 Flash", isFree: true },
     { id: "deepseek-v4-pro", name: "DeepSeek V4 Pro" },

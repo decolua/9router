@@ -1,4 +1,4 @@
-# 2026-12-24 · 15 changes
+# 2026-12-24 · 16 changes
 
 ## Features
 
@@ -13,6 +13,7 @@
 
 ## Fixes
 
+- **FreePI 426 `upgrade_required` (unofficial client)**: the CLI backend now rejects third-party clients, so FreePI API-key connections switch to the official Inference API (`https://inference.freepi.ai/v1/chat/completions`, plain `Authorization: Bearer <key>`, no CLI fingerprint headers, no ad handshake, no single-slot queue) in `open-sse/executors/freepi.js`; OAuth rows move the client version to 0.6.45, retry on the Inference API when the row also holds an API key, and a policy 426 is rewritten with the fix (`https://freepi.ai/dashboard/api` → Providers → FreePI → API Key). `open-sse/providers/registry/freepi.js` documents the `inference` transport and links the API key page; `open-sse/services/usage/freepi.js` stops calling a missing usage endpoint an auth failure.
 - **Changelog source tabs**: the `in use` tag and release meta text stay readable on the active coral tab instead of dissolving into it.
 - **Readable accents**: pale brand-tinted text and icons (`text-brand-300/400`, `.group-new-btn`, the gradient "Enable" button) now use ink or accent text, and gradient utility buttons become solid coral slabs `src/shared/styles/clean-neo.css`.
 - **Provider cards and search frames**: provider titles no longer truncate, search fields drop their double frame, and the changelog search pill and basic-chat composer are tidied up.

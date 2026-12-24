@@ -35,9 +35,15 @@ export async function getFreePiUsage(token, proxyOptions = null) {
       // FreePI rejects CLI tokens on /me/stats even while chat completions succeed
       // (verified: same token 200 on /v1/chat/completions, 401 here). Reporting
       // "authentication failed" made healthy accounts look dead.
+      // Dashboard API keys (Inference API, authType "apikey") are not accepted by
+      // /me/stats either: the Inference API has no usage endpoint yet (its /v1/models
+      // is the only GET it serves), so say that instead of an auth failure.
       return {
         plan: "FreePI",
-        message: "FreePI does not expose quota to CLI tokens (/me/stats returns 401). Daily credits: 4000 total, free models unlimited.",
+        message:
+          res.status === 401 && !String(token).includes(".") && token.length < 120
+            ? "FreePI Inference API key detected: FreePI publishes no usage endpoint for API keys (/v1/models is the only GET it serves). Daily credits apply on the CLI (OAuth) transport only."
+            : "FreePI does not expose quota to CLI tokens (/me/stats returns 401). Daily credits: 4000 total, free models unlimited.",
       };
     }
 

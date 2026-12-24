@@ -3,12 +3,63 @@ import os from "node:os";
 import { DefaultExecutor } from "./default.js";
 import { proxyAwareFetch } from "../utils/proxyFetch.js";
 
+// --- Official Inference API (API-key mode) ---------------------------------
+// The CLI backend (api.freepi.ai) now refuses anything that is not the official
+// free-pi-cli with HTTP 426 {"code":"upgrade_required","message":"You are using an
+// unofficial Freepi client..."}. The supported path for third-party tools is the
+// Inference API behind a dashboard API key:
+//   POST https://inference.freepi.ai/v1/chat/completions  (Authorization: Bearer <key>)
+//   GET  https://inference.freepi.ai/v1/models            (public, one model today)
+// API-key connections take that transport: one Bearer key, no CLI fingerprint
+// headers, no launch handshake, no ad cycles, no single-slot queue (up to 4
+// concurrent sessions upstream).
+export const FREEPI_INFERENCE_BASE = "https://inference.freepi.ai/v1";
+export const FREEPI_INFERENCE_CHAT_URL = `${FREEPI_INFERENCE_BASE}/chat/completions`;
+export const FREEPI_API_KEY_URL = "https://freepi.ai/dashboard/api";
+const FREEPI_UPGRADE_HINT =
+  "FreePI's CLI backend only accepts the official free-pi-cli now. To use FreePI from 9Router, create an API key at " +
+  `${FREEPI_API_KEY_URL} and add the FreePI connection with the API key as its credential - 9Router then calls the official Inference API (${FREEPI_INFERENCE_BASE}).`;
+
+/**
+ * True when this connection must talk to the official Inference API instead of
+ * the CLI backend: API-key rows always do, and a row without a CLI access token
+ * can only use the API key.
+ */
+export function isFreePiInferenceCredential(credentials) {
+  if (!credentials) return false;
+  if (credentials.authType === "apikey") return true;
+  const access = typeof credentials.accessToken === "string" ? credentials.accessToken.trim() : "";
+  return !access && Boolean(credentials.apiKey);
+}
+
+/** Replace the upstream policy 426 body with one that tells the operator what to do. */
+export async function rewriteFreePiUpgradeResponse(result) {
+  if (!result?.response || result.response.status !== 426) return result;
+  try {
+    const text = await result.response.clone().text();
+    let payload = null;
+    try { payload = JSON.parse(text); } catch { payload = null; }
+    const upstreamMessage = payload?.error?.message || payload?.message || text || "HTTP 426 upgrade_required";
+    const message = `${upstreamMessage}\n\n9Router: ${FREEPI_UPGRADE_HINT}`;
+    const next = payload && typeof payload === "object" && !Array.isArray(payload) ? { ...payload } : {};
+    next.code = next.code || "upgrade_required";
+    next.message = message;
+    next.error = { ...(next.error && typeof next.error === "object" ? next.error : {}), message, code: "upgrade_required" };
+    const headers = new Headers(result.response.headers);
+    headers.set("content-type", "application/json");
+    headers.delete("content-length");
+    return { ...result, response: new Response(JSON.stringify(next), { status: 426, statusText: result.response.statusText, headers }) };
+  } catch {
+    return result;
+  }
+}
+
 // The upstream rejects requests from old clients: 426 upgrade_required with
 // "your free-pi-cli 0.6.25 is below the required minimum (0.6.28)". 0.6.28 is the
 // current min and latest; keep the version mutable so a 426 can lift it without a
 // redeploy, and let operators pin it with FREEPI_CLI_VERSION.
 const VERSION_PATTERN = /below the required minimum \(([0-9]+\.[0-9]+\.[0-9]+)\)/i;
-let cliVersion = process.env.FREEPI_CLI_VERSION || "0.6.28";
+let cliVersion = process.env.FREEPI_CLI_VERSION || "0.6.45";
 
 export function getFreePiCliVersion() {
   return cliVersion;
@@ -719,8 +770,16 @@ export class FreePiExecutor extends DefaultExecutor {
     super("freepi");
   }
 
-  transformRequest(model, body) {
-    const base = super.transformRequest(model, body);
+  buildUrl(model, stream, urlIndex = 0, credentials = null) {
+    if (isFreePiInferenceCredential(credentials)) return FREEPI_INFERENCE_CHAT_URL;
+    return super.buildUrl(model, stream, urlIndex, credentials);
+  }
+
+  transformRequest(model, body, stream, credentials) {
+    const base = super.transformRequest(model, body, stream, credentials);
+    // The max_tokens floor exists for the CLI backend's reasoning models; the
+    // Inference API is used verbatim so the caller's budget is not rewritten.
+    if (isFreePiInferenceCredential(credentials)) return base;
     const { body: adjusted, raisedFrom } = clampFreePiMaxTokens(base);
     if (raisedFrom != null) {
       console.log(`[FREEPI] raised max_tokens ${raisedFrom} → ${FREEPI_MIN_MAX_TOKENS} (reasoning would have consumed the budget)`);
@@ -730,10 +789,26 @@ export class FreePiExecutor extends DefaultExecutor {
 
   buildHeaders(credentials, stream = true, url, model, body) {
     const headers = super.buildHeaders(credentials, stream, url, model, body);
+
+    if (isFreePiInferenceCredential(credentials)) {
+      // Official Inference API: plain Bearer key, none of the CLI fingerprint
+      // headers (they are what gets an unofficial client a 426 in the first place).
+      delete headers["x-client-version"];
+      delete headers["x-client-os"];
+      delete headers["x-client-arch"];
+      delete headers["x-session-id"];
+      delete headers["x-turn-id"];
+      delete headers["x-ad-context"];
+      const apiKey = String(credentials?.apiKey || credentials?.accessToken || "").trim();
+      if (apiKey) headers["Authorization"] = `Bearer ${apiKey}`;
+      return headers;
+    }
+
     const token = credentials?.accessToken || credentials?.apiKey;
     const sessionId = token ? getSessionId(token) : randomUUID();
     const turnId = randomUUID();
 
+    if (token) headers["Authorization"] = `Bearer ${String(token).trim()}`;
     headers["x-client-version"] = cliVersion;
     headers["x-session-id"] = sessionId;
     headers["x-turn-id"] = turnId;
@@ -744,6 +819,17 @@ export class FreePiExecutor extends DefaultExecutor {
 
   async execute(params) {
     const { credentials, proxyOptions, log, signal } = params;
+
+    // API-key connections use the official Inference API: none of the CLI
+    // machinery below applies (no launch handshake, no ad cycles, no
+    // single-slot queue, no conversation-pin tracking).
+    if (isFreePiInferenceCredential(credentials)) {
+      counters.requests += 1;
+      const result = await super.execute(params);
+      if (result?.response?.status === 401) counters.authFailures += 1;
+      return result;
+    }
+
     const token = credentials?.accessToken || credentials?.apiKey;
     const cleanToken = token?.trim?.() || "";
     const tokenStateKey = cleanToken ? tokenKey(cleanToken) : "";
@@ -847,6 +933,19 @@ export class FreePiExecutor extends DefaultExecutor {
             log?.warn?.("FREEPI", `Client version ${cliVersion} rejected, retrying as ${required}`);
             cliVersion = required;
             result = await super.execute(params);
+          } else if (/unofficial/i.test(text)) {
+            // Policy block, not a version bump: the CLI backend only serves the
+            // official CLI now. When the row also carries an API key, retry once
+            // on the official Inference API; otherwise the rewritten 426 below
+            // explains how to fix it from the dashboard.
+            const savedKey = String(credentials?.apiKey || "").trim();
+            if (savedKey) {
+              log?.warn?.("FREEPI", "CLI backend refused the client (unofficial) - retrying on the Inference API with the saved API key");
+              result = await super.execute({ ...params, credentials: { ...credentials, authType: "apikey" } });
+            }
+          }
+          if (result?.response?.status === 426) {
+            result = await rewriteFreePiUpgradeResponse(result);
           }
         } catch {
           // Fall through to the original result
