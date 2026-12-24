@@ -66,3 +66,20 @@ export function fromOpenAIFinish(reason, format) {
       return reason;
   }
 }
+
+// OpenAI finish_reason → Responses API status. The enum is completed /
+// failed / in_progress / cancelled / queued / incomplete — passing the raw
+// finish_reason through (e.g. "length") produces a non-spec status strict
+// clients reject.
+const RESPONSES_COMPLETED_FINISH_REASONS = new Set(["stop", "tool_calls", "function_call"]);
+const RESPONSES_INCOMPLETE_REASON_MAP = {
+  length: "max_output_tokens",
+  content_filter: "content_filter",
+};
+
+export function toResponsesStatus(finishReason) {
+  if (!finishReason || RESPONSES_COMPLETED_FINISH_REASONS.has(finishReason)) {
+    return { status: "completed" };
+  }
+  return { status: "incomplete", reason: RESPONSES_INCOMPLETE_REASON_MAP[finishReason] || finishReason };
+}
