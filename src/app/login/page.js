@@ -190,7 +190,7 @@ export default function LoginPage() {
         </div>
 
         <div className="rounded-2xl border border-border bg-surface/90 backdrop-blur-md p-6 shadow-elevated">
-          <HubMascot state={mascotState} />
+          <HubMascot state={mascotState} message={error} />
           {mustChange ? (
             <form onSubmit={handleSetNewPassword} className="flex flex-col gap-4">
               <p className="text-sm text-amber-700 dark:text-amber-400 text-center">
@@ -255,7 +255,6 @@ export default function LoginPage() {
                     onChange={(e) => setPassword(e.target.value)}
                     required
                     autoFocus={!oidcAvailable}
-                    error={error}
                   />
                   {retryAfter > 0 && (
                     <p role="status" className="text-xs text-amber-700 dark:text-amber-400">

@@ -1,20 +1,53 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import PropTypes from "prop-types";
 
 const SPRING = { type: "spring", stiffness: 320, damping: 26, mass: 0.85 };
 
 // Interactive Agentopia Hub mascot inspired by Agentopia's /immigration bot.
 // States: "idle" | "password" (hands cover eyes) | "error" | "happy"
-export default function HubMascot({ state = "idle" }) {
+export default function HubMascot({ state = "idle", message = "" }) {
   const isPassword = state === "password";
   const isError = state === "error";
   const isHappy = state === "happy";
 
   return (
-    <div className="flex justify-center mb-1" aria-hidden="true">
+    <div className="flex flex-col items-center mb-2">
+      <AnimatePresence mode="wait">
+        {message && (
+          <motion.div
+            key={message}
+            role="alert"
+            initial={{ opacity: 0, y: 8, scale: 0.94 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 4, scale: 0.96 }}
+            transition={SPRING}
+            className={`relative mb-2 max-w-full px-3.5 py-2 rounded-xl border text-xs font-medium text-center shadow-sm ${
+              isError
+                ? "bg-red-500/10 border-red-500/40 text-red-700 dark:text-red-300"
+                : isHappy
+                ? "bg-emerald-500/10 border-emerald-500/40 text-emerald-700 dark:text-emerald-300"
+                : "bg-surface-2 border-border text-text-main"
+            }`}
+          >
+            {message}
+            <span
+              aria-hidden="true"
+              className={`absolute left-1/2 -bottom-1.5 -translate-x-1/2 w-3 h-3 rotate-45 border-r border-b ${
+                isError
+                  ? "bg-red-500/10 border-red-500/40"
+                  : isHappy
+                  ? "bg-emerald-500/10 border-emerald-500/40"
+                  : "bg-surface-2 border-border"
+              }`}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <motion.svg
+        aria-hidden="true"
         viewBox="0 0 140 108"
         width="132"
         height="102"
@@ -202,7 +235,7 @@ export default function HubMascot({ state = "idle" }) {
           />
         </g>
 
-        {/* Left hand (slides up over eyes during password input) */}
+        {/* Left hand */}
         <motion.g
           animate={
             isPassword
@@ -252,4 +285,5 @@ export default function HubMascot({ state = "idle" }) {
 
 HubMascot.propTypes = {
   state: PropTypes.oneOf(["idle", "password", "error", "happy"]),
+  message: PropTypes.string,
 };
