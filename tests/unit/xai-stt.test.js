@@ -59,7 +59,7 @@ it("advertises file transcription and sends native options before the file to th
   });
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({ ...transcript, words: [{ ...transcript.words[0], word: "سلام" }] });
-  expect(getCredentials).toHaveBeenCalledWith("xai", expect.any(Set), model, { authType: "apikey" });
+  expect(getCredentials).toHaveBeenCalledWith("xai", expect.any(Set), model, { authType: "apikey", requiredConnectionId: null, preferredConnectionId: null, allowedConnectionIds: null });
   const [url, options, proxy] = proxyFetch.mock.lastCall;
   expect(url).toBe("https://api.x.ai/v1/stt");
   expect(options).toMatchObject({ method: "POST", headers: { Authorization: "Bearer fixture-key" }, redirect: "error" });

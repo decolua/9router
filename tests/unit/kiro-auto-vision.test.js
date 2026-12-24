@@ -13,10 +13,13 @@ describe("Kiro auto vision capabilities", () => {
     expect(getCapabilitiesForModel("kiro", "auto").vision).toBe(true);
   });
 
-  it("does not prepend a fallback model for kr/auto when vision is required", () => {
+  it.each([
+    "kr/auto",
+    "kiro/auto",
+    "kr/auto@11111111-1111-4111-8111-111111111111",
+  ])("does not prepend a fallback model for %s when vision is required", (model) => {
     const required = new Set(["vision"]);
-    expect(augmentModelsWithCapacityAdapter(["kr/auto"], required, settings)).toEqual(["kr/auto"]);
-    expect(augmentModelsWithCapacityAdapter(["kiro/auto"], required, settings)).toEqual(["kiro/auto"]);
+    expect(augmentModelsWithCapacityAdapter([model], required, settings)).toEqual([model]);
   });
 
   it("still prepends a fallback for a non-vision kiro model", () => {

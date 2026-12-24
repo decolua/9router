@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { beforeEach, describe, it, expect, vi } from "vitest";
 import {
   detectRequiredCapabilities, reorderByCapabilities, handleComboChat, resetComboRotation,
@@ -38,11 +39,11 @@ describe("detectRequiredCapabilities", () => {
     expect(r.has("vision")).toBe(true);
   });
 
-  it("web_search tool -> search", () => {
+  it("does not auto-switch for web_search while search routing is disabled", () => {
     const r = detectRequiredCapabilities({ messages: [{ role: "user", content: "q" }], tools: [
       { type: "web_search" },
     ] });
-    expect(r.has("search")).toBe(true);
+    expect(r.has("search")).toBe(false);
   });
 
   it("responses input_image -> vision", () => {
@@ -255,12 +256,13 @@ describe("nested chat dispatch", () => {
   it("clears a failed deferred model from its own smart session", async () => {
     routing.settings.comboStrategies = { pool: { fallbackStrategy: "smart", smartPolicy: "strict" } };
     const session = "media-failover";
-    setStickyComboModel("pool", session, text);
+    const scopedSession = JSON.stringify([createHash("sha256").update("local").digest("hex"), session]);
+    setStickyComboModel("pool", scopedSession, text);
     for (const provider of ["primary", "backup", "plain"]) routing.unavailable.add(provider);
     const pool = [primary, text];
     await send({ main: ["pool", fallback], pool }, [audio], { "x-session-id": session });
     expect(routing.seen).toEqual(["primary", "backup", "plain"]);
-    expect(getStickyComboModel("pool", session, pool)).toBeNull();
+    expect(getStickyComboModel("pool", scopedSession, pool)).toBeNull();
   });
 
   it("does not let a text-only Fusion member win over a compatible sibling", async () => {

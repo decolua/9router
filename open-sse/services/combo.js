@@ -1,3 +1,6 @@
+import { normalizeExecutionResult } from "../utils/executionResult.js";
+import { normalizeAccountFallbackMode } from "../config/accountRouting.js";
+import { getStickyComboRoute, withComboSessionLock } from "./comboSession.js";
 /**
  * Shared combo (model combo) handling with fallback support
  */
@@ -90,8 +93,8 @@ export function reorderByCapabilities(models, required, comboLookup = null, rank
 }
 
 // Defer the original attempts, including their branch-specific adapter and sticky state.
-function planComboAttempts(models, run, onFailure, comboLookup, rank, deferUnsupported) {
-  const attempts = models.map((model) => ({ model, run, onFailure }));
+function planComboAttempts(models, run, onFailure, onSuccess, comboLookup, rank, deferUnsupported) {
+  const attempts = models.map((model) => ({ model, run, onFailure, onSuccess }));
   if (!rank || !comboLookup) return attempts;
   const split = models.findIndex((model) => rank(model) === CAPABILITY_TIER.UNSUPPORTED);
   const capable = split < 0 ? models.length : split;
@@ -306,8 +309,9 @@ export function getComboModelsFromData(modelStr, combosData) {
  * (e.g. empty assistant message with in_progress/incomplete)
  * so combo fallback can continue to the next model.
  */
-export function isZeroContentResponse(data) {
-  if (!data || typeof data !== "object") return false;
+export function isZeroContentResponse(data, { requireContent = false } = {}) {
+  if (!data || typeof data !== "object") return requireContent;
+  if (requireContent && data.error) return true;
 
   // OpenAI chat format
   if (Array.isArray(data.choices)) {
@@ -324,7 +328,7 @@ export function isZeroContentResponse(data) {
     const finish = choice.finish_reason;
     const isNormalFinish = finish === "stop" || finish === "length" || finish === "tool_calls" || finish === "function_call";
 
-    if (!hasContent && !hasToolCalls && !hasReasoning && (!isNormalFinish || finish === "in_progress" || finish === "incomplete")) {
+    if (!hasContent && !hasToolCalls && !hasReasoning && (requireContent || !isNormalFinish || finish === "in_progress" || finish === "incomplete")) {
       return true;
     }
   }
@@ -333,9 +337,17 @@ export function isZeroContentResponse(data) {
   if (Array.isArray(data.content)) {
     const hasContent = data.content.some((c) => (c.type === "text" && c.text?.trim().length > 0) || c.type === "tool_use");
     const stopReason = data.stop_reason;
-    if (!hasContent && (!stopReason || stopReason === "in_progress" || stopReason === "incomplete")) {
+    if (!hasContent && (requireContent || !stopReason || stopReason === "in_progress" || stopReason === "incomplete")) {
       return true;
     }
+  }
+
+  if (requireContent && Array.isArray(data.output)) {
+    const hasContent = data.output_text?.trim?.() || data.output.some(item =>
+      item.type?.endsWith("_call") || item.content?.some(part => part.text?.trim?.() || part.data)
+      || item.summary?.some(part => part.text?.trim?.())
+    );
+    if (!hasContent) return true;
   }
 
   return false;
@@ -357,12 +369,24 @@ export function isZeroContentResponse(data) {
  * @param {Function} [options.deferUnsupported] - Queue last-resort attempts behind capable siblings
  * @param {string|null} [options.sessionId=null] - Client session identifier for prompt cache retention
  * @param {string} [options.smartPolicy="smart"] - Policy: "smart" (adaptive ≥80%), "strict" (lock 1st model), "per-turn", or "custom"
- * @param {boolean} [options.sessionSticky=true] - Keep chosen model across session requests to retain prompt cache
+ * @param {boolean} [options.sessionSticky=true] - Keep chosen model across session requests to retain prompt cache (smart strategy)
+ * @param {boolean} [options.stickySession=false] - Keep chosen model across session requests for fallback/round-robin combos
  * @param {number} [options.confidenceThreshold=0.8] - Minimum confidence required for model switch (0-1)
  * @param {Function|null} [options.resolveSmartChoice=null] - Smart router resolver callback: (body, models) => Promise<{ choice, probabilities, confidence } | null>
  * @returns {Promise<Response>}
  */
-export async function handleComboChat({
+export async function handleComboChat(options) {
+  const sticky = options.comboStrategy === "smart"
+    ? options.smartPolicy !== "per-turn" && options.sessionSticky !== false
+    : options.stickySession;
+  const scopedSession = options.sessionId && options.sessionNamespace
+    ? JSON.stringify([options.sessionNamespace, options.sessionId]) : options.sessionId;
+  const run = () => dispatchComboChat({ ...options, sessionId: scopedSession });
+  return sticky && options.sessionId && options.comboName
+    ? withComboSessionLock(options.comboName, scopedSession, run) : run();
+}
+
+async function dispatchComboChat({
   body,
   models,
   handleSingleModel,
@@ -377,15 +401,25 @@ export async function handleComboChat({
   sessionId = null,
   smartPolicy = "smart",
   sessionSticky = true,
+  stickySession = false,
   confidenceThreshold = 0.8,
   resolveSmartChoice = null,
+  accountFallbackMode = "strict",
 }) {
+  const fingerprint = JSON.stringify([models, comboStrategy, normalizeAccountFallbackMode(accountFallbackMode), smartPolicy, sessionSticky, stickySession, confidenceThreshold, comboStickyLimit, autoSwitch]);
+  const stickyRoute = getStickyComboRoute(comboName, sessionId, models, fingerprint);
+  const remember = (member, target) => {
+    if (isSticky && sessionId && comboName) setStickyComboModel(comboName, sessionId, member, target, fingerprint);
+  };
   let rotatedModels = models;
   let activeStickyModel = null;
+  const isSticky = comboStrategy === "smart"
+    ? ((typeof smartPolicy === "string" ? smartPolicy.toLowerCase() : "smart") !== "per-turn" && sessionSticky !== false)
+    : Boolean(stickySession);
 
   if (comboStrategy === "smart") {
     const policy = (typeof smartPolicy === "string" ? smartPolicy : "smart").toLowerCase();
-    const isPerTurn = policy === "per-turn" || sessionSticky === false;
+    const isPerTurn = !isSticky;
     const isStrict = policy === "strict";
 
     let switchThreshold = 0.8;
@@ -420,7 +454,6 @@ export async function handleComboChat({
             rotatedModels = orderModelsByChoice(models, smartResult);
             log.info("COMBO", `smart-router [smart-switch] task changed → switched from ${activeStickyModel} to ${newChoice} (confidence: ${conf} >= ${switchThreshold})`);
             if (sessionId) {
-              setStickyComboModel(comboName, sessionId, newChoice);
               activeStickyModel = newChoice;
             }
           } else {
@@ -449,7 +482,6 @@ export async function handleComboChat({
             rotatedModels = orderModelsByChoice(models, smartResult);
             log.info("COMBO", `smart-router selected ${smartResult.choice} (confidence: ${conf ?? "N/A"})`);
             if (!isPerTurn && sessionId) {
-              setStickyComboModel(comboName, sessionId, smartResult.choice);
               activeStickyModel = smartResult.choice;
             }
           }
@@ -461,8 +493,19 @@ export async function handleComboChat({
       }
     }
   } else {
-    // Apply rotation strategy if enabled
-    rotatedModels = getRotatedModels(models, comboName, comboStrategy, comboStickyLimit);
+    // Session stickiness for fallback and round-robin combos
+    if (isSticky && sessionId) {
+      activeStickyModel = getStickyComboModel(comboName, sessionId, models);
+    }
+
+    if (activeStickyModel) {
+      // Retain previously successful model as first seat for prompt-cache retention
+      rotatedModels = [activeStickyModel, ...models.filter((m) => m !== activeStickyModel)];
+      log.info("COMBO", `combo [${comboStrategy || "fallback"}] retained prompt cache model "${activeStickyModel}" for session "${sessionId}"`);
+    } else {
+      // Turn 1: Apply rotation strategy if enabled
+      rotatedModels = getRotatedModels(models, comboName, comboStrategy, comboStickyLimit);
+    }
   }
 
   let rank = null;
@@ -487,9 +530,15 @@ export async function handleComboChat({
   const clearSticky = activeStickyModel && sessionId ? (model) => {
     if (model === activeStickyModel) clearStickyComboSession(comboName, sessionId);
   } : null;
-  const attempts = planComboAttempts(rotatedModels, handleSingleModel, clearSticky, comboLookup, rank, deferUnsupported);
+  const runMember = (b, modelStr, defer) => handleSingleModel(b, modelStr, {
+    returnTarget: true,
+    accountFallbackMode,
+    stickyConnectionId: stickyRoute?.model === modelStr ? stickyRoute.target?.connectionId : null,
+    deferUnsupported: defer,
+  });
+  const attempts = planComboAttempts(rotatedModels, runMember, clearSticky, remember, comboLookup, rank, deferUnsupported);
   for (let i = 0; i < attempts.length; i++) {
-    const { model: modelStr, run, defer, onFailure, lastResort } = attempts[i];
+    const { model: modelStr, run, defer, onFailure, onSuccess, lastResort } = attempts[i];
     // Hand off only after visiting children, so their last resorts keep depth-first order.
     if (deferUnsupported && lastResort) {
       deferUnsupported(attempts.slice(i));
@@ -498,7 +547,7 @@ export async function handleComboChat({
     log.info("COMBO", `Trying model ${i + 1}/${attempts.length}: ${modelStr}`);
 
     try {
-      const result = defer ? await run(body, modelStr, defer) : await run(body, modelStr);
+      const { response: result, target } = normalizeExecutionResult(await run(body, modelStr, defer));
       
       // Success (2xx). A 2xx is necessary but NOT sufficient: Gemini aborts (e.g.
       // MALFORMED_FUNCTION_CALL) still return 200 and stream empty content, which would
@@ -522,32 +571,39 @@ export async function handleComboChat({
 
         if (!peeked) {
           // Non-streaming (or non-SSE) response — not this peek's job. The zero-content
-          // JSON check still applies on a non-final seat.
+          // Check final empty responses too, so no empty response creates affinity.
           const isLastModel = i === attempts.length - 1;
-          if (!isLastModel) {
+          let canRemember = true;
+          {
             const contentType = result.headers?.get?.("content-type") || "";
             if (contentType.includes("application/json")) {
               try {
                 const peekBody = await result.clone().json();
+                // Normal empty finishes retain their retry behavior, but cannot
+                // establish successful session affinity.
+                canRemember = !isZeroContentResponse(peekBody, { requireContent: true });
                 if (isZeroContentResponse(peekBody)) {
                   log.warn("COMBO", `Model ${modelStr} returned HTTP 200 with zero usable content, falling back to next model`);
                   onFailure?.(modelStr);
                   lastError = "Zero usable content";
-                  // A deferred fallback still needs a failure signal at the parent boundary.
                   lastStatus = deferUnsupported ? 502 : 200;
+                  if (isLastModel) return result;
                   continue;
                 }
               } catch {
-                // Ignore JSON parse errors
+                canRemember = false;
               }
             }
           }
 
+          if (!canRemember) onFailure?.(modelStr);
+          if (canRemember) onSuccess?.(modelStr, target);
           log.info("COMBO", `Model ${modelStr} succeeded`);
           return result;
         }
 
         if (peeked.outcome === "content") {
+          if (!peeked.timedOut) onSuccess?.(modelStr, target);
           log.info("COMBO", `Model ${modelStr} succeeded${peeked.timedOut ? " (peek deadline; committed)" : ""}`);
           return peeked.response;
         }
@@ -557,13 +613,13 @@ export async function handleComboChat({
         // (empty) response as-is, preserving prior behaviour rather than manufacturing a 5xx.
         const reasonLabel = peeked.finishReason || "no-content";
         const isLast = i === attempts.length - 1;
+        onFailure?.(modelStr);
         if (isNoRetryFinish(peeked.finishReason) || isLast) {
           log.warn("COMBO", `Model ${modelStr} returned empty (${reasonLabel}) — ${isNoRetryFinish(peeked.finishReason) ? "no-retry class" : "last candidate"}, returning as-is`);
           return peeked.response;
         }
 
         log.warn("COMBO", `Model ${modelStr} returned empty (${reasonLabel}) — falling through to next candidate`);
-        onFailure?.(modelStr);
         // Drain/close the discarded stream in the background so its usage logging still runs.
         peeked.response.body?.cancel?.().catch(() => {});
         lastError = `empty generation (${reasonLabel})`;

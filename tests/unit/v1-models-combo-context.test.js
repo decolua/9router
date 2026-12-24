@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setCatalogSource } from "../../open-sse/providers/capabilities.js";
 
 const db = vi.hoisted(() => ({
@@ -14,6 +14,10 @@ vi.mock("@/lib/disabledModelsDb", () => ({
 }));
 
 const { buildModelsList } = await import("../../src/app/api/v1/models/route.js");
+
+// Unrelated no-auth providers otherwise fetch a live catalog during each unit test.
+beforeEach(() => vi.stubGlobal("fetch", vi.fn(async () => Response.json({ data: [] }))));
+afterEach(() => vi.unstubAllGlobals());
 
 const syncedLimits = { contextWindow: 180000, maxOutput: 16000 };
 

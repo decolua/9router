@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+import { accountSelectionOptions } from "../services/accountSelection.js";
+import { executionResult } from "open-sse/utils/executionResult.js";
 import "open-sse/index.js";
 
 import {
@@ -31,7 +34,7 @@ import * as log from "../utils/logger.js";
 import { updateProviderCredentials, checkAndRefreshToken } from "../services/tokenRefresh.js";
 import { getProjectIdForConnection } from "open-sse/services/projectId.js";
 import { stripModelContextMarker } from "open-sse/utils/modelMarkers.js";
-import { getKeyAccessContext, enforceKeyAccess, filterAdapterModels } from "../services/keyAccess.js";
+import { getKeyAccessContext, enforceKeyAccess, filterAdapterModels, extractClientApiKey } from "../services/keyAccess.js";
 import { resolveSmartChoice } from "../services/systemoneRouter.js";
 import { detectClientTool } from "open-sse/utils/clientDetector.js";
 import { CLAUDE_COMPACT_HEADER, CLAUDE_COMPACT_TRIGGERS, isValidClaudeCompactModel } from "@/shared/constants/cliTools.js";
@@ -151,12 +154,15 @@ export async function handleChat(request, clientRawRequest = null) {
       body,
       models: soloAugmented,
       handleSingleModel: withCapacityAdapterStripping(
-        (b, m) => handleSingleModelChat(b, m, context),
+        (b, m, routing) => handleSingleModelChat(b, m, context, null, routing),
         adapterAdded
       ),
       log,
       comboName: modelStr,
-      comboStrategy: getActiveAdapterStrategy(requiredCapabilities, settings)
+      comboStrategy: getActiveAdapterStrategy(requiredCapabilities, settings),
+      sessionId,
+      stickySession: true,
+      sessionNamespace: createHash("sha256").update(extractClientApiKey(request) || "local").digest("hex"),
     });
   }
 
@@ -165,7 +171,7 @@ export async function handleChat(request, clientRawRequest = null) {
 
 // Top-level and nested combos share one request snapshot, but never share an active path.
 async function handleChatCombo(body, modelStr, comboModels, context) {
-  const { clientRawRequest, settings, keyAccess, sessionId, deferUnsupported } = context;
+  const { clientRawRequest, request, settings, keyAccess, sessionId, deferUnsupported } = context;
   if (!Array.isArray(comboModels)) return errorResponse(HTTP_STATUS.BAD_REQUEST, "Invalid combo members");
   const path = new Set(context.path).add(modelStr);
   const members = comboModels.filter((m) => typeof m === "string" && m && !path.has(m));
@@ -199,9 +205,10 @@ async function handleChatCombo(body, modelStr, comboModels, context) {
           const next = deferUnsupported && deferred.has(m)
             ? { ...child, deferUnsupported: (attempts) => deferred.set(m, attempts) }
             : child;
-          if (!isPanel || !clientRawRequest) return handleSingleModelChat(b, m, next);
+          const routing = { grantedByCombo: true, accountFallbackMode: comboCfg.accountFallbackMode };
+          if (!isPanel || !clientRawRequest) return handleSingleModelChat(b, m, next, null, routing);
           const { tools, tool_choice, ...cleanBody } = clientRawRequest.body || {};
-          return handleSingleModelChat(b, m, { ...next, clientRawRequest: { ...clientRawRequest, body: cleanBody } });
+          return handleSingleModelChat(b, m, { ...next, clientRawRequest: { ...clientRawRequest, body: cleanBody } }, null, routing);
         },
         log,
         comboName: modelStr,
@@ -231,7 +238,9 @@ async function handleChatCombo(body, modelStr, comboModels, context) {
   return handleComboChat({
     body, models, comboLookup, capabilityRank, deferUnsupported,
     handleSingleModel: withCapacityAdapterStripping(
-      (b, m, defer) => handleSingleModelChat(b, m, defer ? { ...child, deferUnsupported: defer } : child),
+      (b, m, routing = {}) => handleSingleModelChat(b, m,
+        routing.deferUnsupported ? { ...child, deferUnsupported: routing.deferUnsupported } : child,
+        null, { ...routing, grantedByCombo: !adapterAdded.includes(m) }),
       adapterAdded
     ),
     log,
@@ -241,6 +250,9 @@ async function handleChatCombo(body, modelStr, comboModels, context) {
     sessionId,
     smartPolicy: comboCfg.smartPolicy || "smart",
     sessionSticky: comboCfg.sessionSticky !== false,
+    stickySession: comboCfg.stickySession === true,
+    accountFallbackMode: comboCfg.accountFallbackMode,
+    sessionNamespace: createHash("sha256").update(extractClientApiKey(request) || "local").digest("hex"),
     confidenceThreshold: typeof comboCfg.confidenceThreshold === "number" ? comboCfg.confidenceThreshold : 0.8,
     resolveSmartChoice: comboStrategy === "smart"
       ? (b, m) => resolveSmartChoice({ body: b, models: m, routerModel: comboCfg.routerModel, log })
@@ -248,7 +260,7 @@ async function handleChatCombo(body, modelStr, comboModels, context) {
   });
 }
 
-async function handleSingleModelChat(body, modelStr, context, requestedModel = null) {
+async function handleSingleModelChat(body, modelStr, context, requestedModel = null, routing = {}) {
   const { clientRawRequest, request, apiKey, comboLookup, path } = context;
   if (path?.has(modelStr)) return errorResponse(HTTP_STATUS.BAD_REQUEST, "Circular combo reference");
   if (comboLookup && Object.hasOwn(comboLookup, modelStr) && !modelStr.includes("/")) {
@@ -263,6 +275,7 @@ async function handleSingleModelChat(body, modelStr, context, requestedModel = n
   }
 
   const { provider, model } = modelInfo;
+  const selection = await accountSelectionOptions(modelInfo, request, { ...routing, keyAccess: await getKeyAccessContext(request) });
 
   // Routing shown in the unified "▶" line (client model → provider/model)
 
@@ -276,7 +289,10 @@ async function handleSingleModelChat(body, modelStr, context, requestedModel = n
   let lastHeaders = null;
 
   while (true) {
-    const credentials = await getProviderCredentials(provider, excludeConnectionIds, model, { requestedModel: requestedModel || model });
+    const credentials = await getProviderCredentials(provider, excludeConnectionIds, model, {
+      ...selection,
+      requestedModel: requestedModel ? `${model}[${stripModelContextMarker(requestedModel).contextMarker}]` : model,
+    });
 
     // All accounts unavailable
     if (!credentials || credentials.allRateLimited) {
@@ -361,7 +377,9 @@ async function handleSingleModelChat(body, modelStr, context, requestedModel = n
       }
     });
 
-    if (result.success) return result.response;
+    if (result.success) return routing.returnTarget
+      ? executionResult(result.response, { provider, model, connectionId: credentials.connectionId || null })
+      : result.response;
 
     // A request-scoped Claude failure (model-level 429, entitlement refusal,
     // transport error) belongs to this request. Rotating accounts or cooling

@@ -5,7 +5,7 @@
  * Only add a pool when no configured route can handle all required inputs.
  */
 import { getCapabilitiesForModel } from "../providers/capabilities.js";
-import { resolveProviderAlias } from "./model.js";
+import { parseModel } from "./model.js";
 import { ROLE, GEMINI_ROLE, CLAUDE_BLOCK, RESPONSES_ITEM } from "../translator/schema/index.js";
 
 const CAPABILITY_KEYS = ["vision", "pdf", "audioInput", "videoInput"];
@@ -83,9 +83,7 @@ export function createCapabilityRanker(required, comboLookup = null, ancestors =
   const scores = new Map();
 
   function leafTier(id) {
-    const slash = id.indexOf("/");
-    const provider = slash > 0 ? resolveProviderAlias(id.slice(0, slash)) : "";
-    const model = slash > 0 ? id.slice(slash + 1) : id;
+    const { provider, model } = parseModel(id);
     const caps = getCapabilitiesForModel(provider, model);
     if (!hard.every((cap) => caps[cap] === true)) return CAPABILITY_TIER.UNSUPPORTED;
     return soft.every((cap) => caps[cap] === true) ? CAPABILITY_TIER.FULL : CAPABILITY_TIER.HARD_ONLY;
@@ -372,9 +370,7 @@ export function withCapacityAdapterStripping(handleSingleModel, adapterModels) {
   if (adapterSet.size === 0) return handleSingleModel;
   return (body, modelStr, ...rest) => {
     if (adapterSet.has(modelStr)) {
-      const slash = modelStr.indexOf("/");
-      const provider = slash > 0 ? resolveProviderAlias(modelStr.slice(0, slash)) : "";
-      const model = slash > 0 ? modelStr.slice(slash + 1) : modelStr;
+      const { provider, model } = parseModel(modelStr);
       const { contextWindow } = getCapabilitiesForModel(provider, model);
       body = stripHistoryForContext(body, contextWindow);
     }

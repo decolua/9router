@@ -246,6 +246,7 @@ export async function initRuntimeI18n() {
 
   currentLocale = getPreferredLocale();
   await loadTranslations(currentLocale);
+  reloadCallbacks.forEach(callback => callback());
   if (currentLocale === "en") return;
 
   processElement(document.body);
