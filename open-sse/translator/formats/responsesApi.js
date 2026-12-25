@@ -76,6 +76,73 @@ export function coerceResponsesOutput(value) {
   }
 }
 
+const OPAQUE_FERNET_TOKEN_RE = /^gAAAAAB[A-Za-z0-9_-]{32,}=*$/;
+export const OPAQUE_ENCRYPTED_CONTENT_PLACEHOLDER =
+  "[opaque encrypted_content from upstream provider cannot be decrypted by non-OpenAI target]";
+
+/**
+ * Convert Responses API content blocks (input_text, output_text, input_image,
+ * encrypted_content) into OpenAI Chat Completions content blocks.
+ */
+export function convertResponsesContent(content) {
+  if (!Array.isArray(content)) return content;
+  const blocks = [];
+  for (const c of content) {
+    if (!c) continue;
+    if (typeof c === "string") {
+      blocks.push({ type: OPENAI_BLOCK.TEXT, text: c });
+      continue;
+    }
+    if (c.type === RESPONSES_ITEM.INPUT_TEXT || c.type === RESPONSES_ITEM.OUTPUT_TEXT) {
+      blocks.push({ type: OPENAI_BLOCK.TEXT, text: c.text });
+    } else if (c.type === RESPONSES_ITEM.INPUT_IMAGE) {
+      const url = c.image_url || c.file_id || "";
+      blocks.push({ type: OPENAI_BLOCK.IMAGE_URL, image_url: { url, detail: c.detail || "auto" } });
+    } else if (c.type === RESPONSES_ITEM.ENCRYPTED_CONTENT) {
+      const raw = typeof c.encrypted_content === "string"
+        ? c.encrypted_content
+        : (typeof c.text === "string" ? c.text : "");
+      if (!raw) continue;
+      const text = OPAQUE_FERNET_TOKEN_RE.test(raw.trim())
+        ? OPAQUE_ENCRYPTED_CONTENT_PLACEHOLDER
+        : raw;
+      blocks.push({ type: OPENAI_BLOCK.TEXT, text });
+    } else {
+      blocks.push(c);
+    }
+  }
+  return blocks;
+}
+
+/**
+ * Convert a Codex multi-agent v2 `agent_message` item into OpenAI Chat user content blocks.
+ * Preserves plaintext `encrypted_content` task payloads and replaces opaque Fernet tokens.
+ */
+export function convertAgentMessageContent(item) {
+  let blocks = [];
+  if (typeof item.content === "string") {
+    if (item.content.length > 0) blocks.push({ type: OPENAI_BLOCK.TEXT, text: item.content });
+  } else if (Array.isArray(item.content)) {
+    blocks = convertResponsesContent(item.content);
+  }
+  if (blocks.length === 0) return [];
+
+  if (item.author || item.recipient) {
+    const hasHeader = blocks.some(
+      (b) => b?.type === OPENAI_BLOCK.TEXT && typeof b.text === "string"
+        && (b.text.includes("Sender:") || b.text.includes("Message Type:"))
+    );
+    if (!hasHeader) {
+      const header = [
+        item.author ? `Sender: ${item.author}` : "",
+        item.recipient ? `Recipient: ${item.recipient}` : "",
+      ].filter(Boolean).join("\n") + "\n";
+      blocks = [{ type: OPENAI_BLOCK.TEXT, text: header }, ...blocks];
+    }
+  }
+  return blocks;
+}
+
 /**
  * Convert OpenAI Responses API format to standard chat completions format
  * Responses API uses: { input: [...], instructions: "..." }
@@ -120,18 +187,24 @@ export function convertResponsesApiFormat(body) {
       }
 
       // Convert content: input_text → text, output_text → text, input_image → image_url
-      const content = Array.isArray(item.content)
-        ? item.content.map(c => {
-          if (c.type === RESPONSES_ITEM.INPUT_TEXT) return { type: OPENAI_BLOCK.TEXT, text: c.text };
-          if (c.type === RESPONSES_ITEM.OUTPUT_TEXT) return { type: OPENAI_BLOCK.TEXT, text: c.text };
-          if (c.type === RESPONSES_ITEM.INPUT_IMAGE) {
-            const url = c.image_url || c.file_id || "";
-            return { type: OPENAI_BLOCK.IMAGE_URL, image_url: { url, detail: c.detail || "auto" } };
-          }
-          return c;
-        })
-        : item.content;
+      const content = convertResponsesContent(item.content);
       result.messages.push({ role: item.role, content });
+    }
+    else if (itemType === RESPONSES_ITEM.AGENT_MESSAGE) {
+      if (currentAssistantMsg) {
+        result.messages.push(currentAssistantMsg);
+        currentAssistantMsg = null;
+      }
+      if (pendingToolResults.length > 0) {
+        for (const tr of pendingToolResults) {
+          result.messages.push(tr);
+        }
+        pendingToolResults = [];
+      }
+      const content = convertAgentMessageContent(item);
+      if (content.length > 0) {
+        result.messages.push({ role: ROLE.USER, content });
+      }
     }
     else if (itemType === RESPONSES_ITEM.FUNCTION_CALL) {
       // Start or append to assistant message with tool_calls
