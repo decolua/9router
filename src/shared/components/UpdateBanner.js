@@ -193,32 +193,12 @@ export default function UpdateBanner({ pollMs = POLL_MS }) {
           className={`upd-banner ${closing ? "is-closing" : ""}`}
         >
           <div className="upd-card">
-            <div className="upd-head">
-              <span className="upd-icon material-symbols-outlined">upgrade</span>
-              <div className="upd-head-text">
-                <p className="upd-kicker">Update available</p>
-                {latestVersion && <span className="upd-version">{formatVersion(latestVersion)}</span>}
-              </div>
-              <button
-                type="button"
-                onClick={handleDismiss}
-                className="upd-close"
-                title="Close"
-                aria-label="Dismiss update notice"
-              >
-                <span className="material-symbols-outlined">close</span>
-              </button>
+            <span className="upd-icon material-symbols-outlined">upgrade</span>
+            <div className="upd-inline">
+              <p className="upd-kicker">Update available</p>
+              {latestVersion && <span className="upd-version">{formatVersion(latestVersion)}</span>}
+              <p className="upd-summary">{summaryFor(info)}</p>
             </div>
-
-            <p className="upd-summary">{summaryFor(info)}</p>
-
-            {Array.isArray(info.releaseNotes) && info.releaseNotes.length > 0 && (
-              <ul className="upd-notes">
-                {info.releaseNotes.slice(0, 3).map((note) => (
-                  <li key={note}>{note}</li>
-                ))}
-              </ul>
-            )}
 
             <div className="upd-actions">
               <Button variant="primary" size="sm" onClick={() => setShowConfirm(true)}>
@@ -232,6 +212,15 @@ export default function UpdateBanner({ pollMs = POLL_MS }) {
               >
                 GitHub
               </a>
+              <button
+                type="button"
+                onClick={handleDismiss}
+                className="upd-close"
+                title="Close"
+                aria-label="Dismiss update notice"
+              >
+                <span className="material-symbols-outlined">close</span>
+              </button>
             </div>
           </div>
         </div>

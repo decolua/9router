@@ -3334,3 +3334,33 @@ html.materialyou .menusheet * { text-transform: none !important; }
 html.materialyou :is(.cl2-eyebrow, .rd-stat-label, .rd-stat-hint, .cl2-tabs span, .pc-eyebrow, .sk-eyebrow) { letter-spacing: 0 !important; font-weight: 600 !important; }
 html.materialyou main th, html.materialyou .mdlg-box th { text-transform: none !important; letter-spacing: 0 !important; }
 html.materialyou main table thead th, html.materialyou main table th { text-transform: none !important; letter-spacing: 0 !important; }
+
+/* update banner: one quiet strip instead of a changelog dump */
+html.materialyou .upd-banner { margin-bottom: 12px !important; padding: 0 !important; }
+html.materialyou .upd-card {
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  padding: 10px 12px 10px 14px !important;
+  background: var(--neo-white) !important;
+  border: 1px solid var(--neo-line-strong) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  max-height: none !important;
+}
+html.materialyou .upd-icon { display: grid; place-items: center; width: 28px; height: 28px; flex: 0 0 auto; border-radius: 8px; background: var(--neo-coral-wash); color: var(--neo-coral) !important; font-size: 17px !important; }
+html.materialyou .upd-inline { display: flex; align-items: baseline; gap: 4px 10px; flex: 1; min-width: 0; flex-wrap: wrap; }
+html.materialyou .upd-kicker { margin: 0 !important; font-size: 13px !important; font-weight: 650 !important; color: var(--neo-ink) !important; letter-spacing: 0 !important; text-transform: none !important; }
+html.materialyou .upd-version { font-family: var(--neo-mono); font-size: 11px; color: var(--neo-subtle); }
+html.materialyou .upd-summary { margin: 0 !important; font-size: 12.5px !important; color: var(--neo-muted) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+html.materialyou .upd-actions { display: flex !important; align-items: center; gap: 6px !important; margin: 0 !important; flex: 0 0 auto; }
+html.materialyou .upd-link { font-size: 12.5px; color: var(--neo-muted) !important; text-decoration: none; padding: 0 6px; }
+html.materialyou .upd-link:hover { color: var(--neo-ink) !important; }
+html.materialyou .upd-close { display: grid; place-items: center; width: 28px; height: 28px; border: 0 !important; border-radius: 7px; background: transparent !important; color: var(--neo-subtle) !important; box-shadow: none !important; cursor: pointer; }
+html.materialyou .upd-close:hover { background: var(--neo-wash) !important; color: var(--neo-ink) !important; }
+html.materialyou .upd-notes, html.materialyou .upd-head { display: none !important; }
+@media (max-width: 760px) {
+  html.materialyou .upd-card { flex-wrap: wrap; }
+  html.materialyou .upd-summary { white-space: normal; }
+  html.materialyou .upd-actions { width: 100%; justify-content: flex-end; }
+}
