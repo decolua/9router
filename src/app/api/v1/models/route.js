@@ -583,11 +583,29 @@ export async function buildModelsList(kindFilter, options = {}) {
         continue;
       }
       const providerModels = PROVIDER_MODELS[staticAlias] || [];
-      let enabledModels = conn?.providerSpecificData?.enabledModels;
+      const providerConnections = connections.filter((connection) => connection.provider === providerId);
+      let enabledModels;
       if (providerId === "azure") {
-        const pooledModels = connections.filter((connection) => connection.provider === providerId)
+        enabledModels = conn?.providerSpecificData?.enabledModels;
+        const pooledModels = providerConnections
           .flatMap((connection) => getAzureDeploymentPool(connection.providerSpecificData));
         enabledModels = [...(Array.isArray(enabledModels) ? enabledModels : []), ...pooledModels];
+      } else {
+        const hasUnrestrictedConnection = providerConnections.some((connection) => {
+          const em = connection?.providerSpecificData?.enabledModels;
+          return !Array.isArray(em) || em.length === 0;
+        });
+        enabledModels = hasUnrestrictedConnection
+          ? null
+          : Array.from(
+              new Set(
+                providerConnections.flatMap((connection) =>
+                  Array.isArray(connection?.providerSpecificData?.enabledModels)
+                    ? connection.providerSpecificData.enabledModels
+                    : []
+                )
+              )
+            );
       }
       const hasExplicitEnabledModels =
         Array.isArray(enabledModels) && enabledModels.length > 0;
