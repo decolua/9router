@@ -1,4 +1,4 @@
-# 2026-12-25 · 12 changes
+# 2026-12-25 · 18 changes
 
 ## Features
 
@@ -6,6 +6,8 @@
 - **A page kit on every dashboard page** (`src/shared/components/PageExtras.js`, `DashboardLayout.js`): an action bar with the breadcrumb (`Dashboard / Section / Page` plus a Live pill) and four working buttons — Copy base URL, API reference, Changelog and Search `⌘K` (opens the palette) — and an endcap with three cards: *This instance* (release, mode, base URL, chat route, copy button, Endpoint & keys, Instance settings), *Keyboard* (⌘K, ↑↓, ↵, Esc, Open menu search) and *Trace a call* (copy plus Activity logs, Request debug, GitHub). The endcap can be hidden and stays hidden via localStorage; the kit is skipped on Basic Chat.
 - **Login page fills out** (`src/app/login/page.js`): the release band (What shipped in v24.12.2026, How sign-in works here, Where to go first with links into Endpoint, Provider connections and Usage), three link chips under the instance facts (API guide, Changelog, GitHub) and one eyebrow instead of two.
 - **Sidebar menu without cards**: navigation groups are plain lists separated by hairlines, rows carry no border or shadow, and the active row is a flat coral pill.
+- **Provider CLIs install themselves at boot** (`src/lib/cliTools/installCli.js`, `src/shared/services/initializeApp.js`): `ensureInstallableClis()` runs at the end of `runHeavyStartup()`, checks every installable tool with the same resolver the dashboard uses and installs what is missing one after another (`[CLIs] …` in the log); the Download/Remove square is gone from the provider cards in `dashboard/providers/page.js`, and `findOpencodeBinary()` now also finds `node_modules/opencode-ai/bin/opencode(.exe)`.
+- **OpenCode runs on the upstream direct lane only** (`open-sse/executors/opencodeLane.js`, `dashboard/providers/page.js`, `dashboard/providers/[id]/page.js`): `currentLane()` is pinned to `direct` (impersonated TLS, no local binary or Bun sidecar), the CLI lane hammer/modal is removed, `opencode` leaves `INSTALLABLE_CLIS`, and the two local npm packages (`opencode-ai`, `opencode-linux-x64`, ~412 MB) are deleted.
 
 ## Fixes
 
@@ -15,11 +17,15 @@
 - **Model Routes capacity adapters**: the toggle, label and Round/Add Model controls overlapped in the narrow column — the header stacks and the label wraps.
 - **Tables and badges**: narrow table headers wrap instead of clipping, cell padding is tightened, and the sidebar `NEW` badge is a pill instead of a circle over the label.
 - **Sub-navigation**: segmented and vertical sub-nav (Usage Overview/Logs/…, time ranges) are ink boxes with a coral active pill, matching the sidebar.
+- **Provider tables out of the shell bundle** (`scripts/gen-provider-lite.mjs`, `src/shared/constants/providerLite.js`, `src/shared/constants/appConfig.js`, `src/app/(dashboard)/layout.js`, `Header.js`, `Sidebar.js`): a generated 27 KB slice (provider names/icons + 10 media kinds) replaces the 392 KB registry in the header and sidebar, `config.js` is split into a light `appConfig.js` plus a barrel for the tables, and the dashboard layout imports `DashboardLayout` directly instead of through the `@/shared/components` barrel — the registry chunk (95 KB wire) and `motion` (69 KB) no longer load in the layout, so `/dashboard/changelog` drops from ~280 KB to 146 KB of JS.
+- **Charts are no longer preloaded on every page** (`src/shared/components/layouts/DashboardLayout.js`): the idle-callback preload of `UsageStats`, `UsageChart`, `ProviderBarChart` and `TopModelsChart` is removed, so the 408 KB recharts chunk is fetched only when `/dashboard/usage` opens.
+- **Disk footprint** (`@next/swc-linux-x64-musl`, `node_modules/opencode-*`, `.next/cache`, `.next/standalone`): the unused musl SWC binary (~150 MB) went with the opencode packages, and the build cache plus standalone copy are removed after each build — `.next` 984 MB → 28 MB, `node_modules` 1.7 GB → 708 MB, `/data` 97 % → 80 % used.
 
 ## Chores
 
 - **Version bump**: `25.12.2026` in `package.json`; `next.config` stamps `APP_RELEASE` from this heading, so the topbar chip, login masthead and update banner read `v25-12-2026`.
 - **Route sweep**: 16 dashboard routes at 1440px and 3 at 390px carry the page kit with zero horizontal overflow.
+- **`npm run gen:provider-lite`** regenerates `src/shared/constants/providerLite.js` from `open-sse/providers/registry` whenever providers or media kinds change; `scripts/alias-loader.mjs` resolves the `@/` and `open-sse/` specifiers for that script.
 
 # 2026-12-24 · 13 changes
 
