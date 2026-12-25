@@ -88,6 +88,33 @@ export async function GET() {
     const seenFull = new Set(models.map((m) => m.fullModel));
     const seenRouted = new Set(models.map((m) => m.routedModel));
 
+    // Daily-synced models from web-cookie, OAuth and API-key providers: only
+    // ids absent from the curated registry are added, so newly released models
+    // show up without overriding hand-tuned built-ins.
+    const { getSyncedCatalogEntries } = await import("@/lib/modelSync/liveSync.js");
+    const syncedEntries = await getSyncedCatalogEntries([...seenFull, ...seenRouted]).catch(() => []);
+    for (const entry of syncedEntries) {
+      const dList = disabled[entry.provider] || disabled[getProviderAlias(entry.provider)] || [];
+      if (Array.isArray(dList) && dList.includes(entry.model)) continue;
+      const c = getCapabilitiesForModel(entry.provider, entry.model);
+      const caps = {
+        vision: c.vision,
+        search: c.search,
+        reasoning: c.reasoning,
+        contextWindow: entry.contextLength || c.contextWindow,
+        maxOutput: c.maxOutput,
+      };
+      models.push({
+        ...entry,
+        name: resolveModelDisplayName(entry.model, entry.name),
+        alias: modelAliases[entry.fullModel] || entry.model,
+        caps,
+        pluginMarks: [],
+      });
+      seenFull.add(entry.fullModel);
+      seenRouted.add(entry.fullModel);
+    }
+
     // Free no-auth providers publish a live catalogue (OpenCode Free moves weekly).
     // Registry entries above are curated, so anything upstream adds is merged in
     // here; without this the picker would only ever show what the build captured.

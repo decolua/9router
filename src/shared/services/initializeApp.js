@@ -81,6 +81,13 @@ export async function initializeApp() {
 }
 
 async function runHeavyStartup() {
+  // Daily, budgeted provider model sync (public catalogues + active connections).
+  try {
+    const { startDailyModelSync } = await import("@/lib/modelSync/liveSync.js");
+    startDailyModelSync();
+  } catch (e) {
+    console.error("[InitApp] model sync start failed:", e.message);
+  }
   await cleanupProviderConnections();
   const settings = await getSettings();
 

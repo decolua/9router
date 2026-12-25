@@ -172,10 +172,20 @@ export default function ModelStudioPage() {
   return (
     <div className="flex min-w-0 flex-col gap-7 px-1 sm:px-0">
       <div className="min-w-0">
-        <p className="max-w-3xl text-sm leading-relaxed text-text-muted">
-          Give any model your own name, context size and behaviour, and it becomes a callable model ID for clients, combos, and API keys.
-        </p>
-        <div className="mt-4 flex items-start justify-between gap-4 rounded-2xl border border-border-subtle bg-surface-2 px-4 py-3">
+        <header className="st-hero">
+          <div className="st-hero-copy">
+            <p className="st-eyebrow">Model Studio</p>
+            <h1 className="st-title">Your models, named your way</h1>
+            <p className="st-sub">
+              Give any connected model your own name, context size and behaviour. Each one becomes a callable model ID for clients, combos and API keys.
+            </p>
+          </div>
+          <div className="st-hero-side">
+            <span className="st-chip"><span className="material-symbols-outlined">sell</span>Prefixes and groups</span>
+            <span className="st-chip"><span className="material-symbols-outlined">policy</span>Anti-probe metadata</span>
+          </div>
+        </header>
+        <div className="me-flag mt-4 flex items-start justify-between gap-4 rounded-2xl border border-border-subtle bg-surface-2 px-4 py-3">
           <div className="min-w-0">
             <span className="flex items-center gap-1.5 text-xs font-semibold text-text-main">
               <span className="material-symbols-outlined text-[16px] leading-none text-primary">
@@ -185,7 +195,7 @@ export default function ModelStudioPage() {
             </span>
             <p className="text-[11px] text-text-muted mt-0.5">
               Warns in the form when a model&apos;s name or <code className="font-mono">owned_by</code> claims a
-              vendor the target model does not match - the shape BazaarLink&apos;s probe flags. Nothing is blocked
+              vendor the target model does not match, the shape BazaarLink&apos;s probe flags. Nothing is blocked
               or rewritten; the checks only report what a probe would read.
             </p>
           </div>
@@ -208,6 +218,7 @@ function ModelStudioContent({ antiProbe = true }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [catalogSyncing, setCatalogSyncing] = useState(false);
+  const [modelSyncing, setModelSyncing] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState(null);
   const [skillMap, setSkillMap] = useState({});
@@ -264,6 +275,18 @@ function ModelStudioContent({ antiProbe = true }) {
       setCatalogSyncing(false);
     }
   }, []);
+
+  const syncProviderModels = useCallback(async () => {
+    setModelSyncing(true);
+    try {
+      const res = await fetch("/api/models/live-sync", { method: "POST" });
+      const body = await res.json().catch(() => ({}));
+      setError(res.ok ? "" : body.error || "Provider model sync failed");
+      if (res.ok) await fetchData();
+    } finally {
+      setModelSyncing(false);
+    }
+  }, [fetchData]);
 
   useEffect(() => {
     fetchData();
@@ -423,7 +446,7 @@ function ModelStudioContent({ antiProbe = true }) {
         if (m) moveModelToGroup(m, name);
       }}
     />
-      <div className="order-1 flex min-w-0 flex-wrap flex-col gap-3 neo-panel rounded-[var(--r-card)] bg-surface p-4 shadow-[var(--elev-1)] sm:flex-row sm:items-center sm:justify-between lg:col-start-2 lg:row-start-1 lg:flex-col lg:items-stretch">
+      <div className="me-side order-1 flex min-w-0 flex-wrap flex-col gap-3 neo-panel rounded-[var(--r-card)] bg-surface p-4 shadow-[var(--elev-1)] sm:flex-row sm:items-center sm:justify-between lg:col-start-2 lg:row-start-1 lg:flex-col lg:items-stretch">
         <div className="flex items-center gap-2 min-w-0">
           <span className="material-symbols-outlined flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-[19px] text-primary">
             schema
@@ -437,6 +460,9 @@ function ModelStudioContent({ antiProbe = true }) {
         <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row lg:w-full lg:flex-col">
           <Button size="sm" variant="secondary" icon="sync" onClick={syncCatalog} disabled={catalogSyncing} className="w-full sm:w-auto lg:w-full">
             {catalogSyncing ? "Syncing..." : "Sync catalog"}
+          </Button>
+          <Button size="sm" variant="secondary" icon="cloud_sync" onClick={syncProviderModels} disabled={modelSyncing} className="w-full sm:w-auto lg:w-full" title="Sync live models from web-cookie, OAuth and API-key providers (runs daily)">
+            {modelSyncing ? "Syncing providers..." : "Sync provider models"}
           </Button>
           <Button size="sm" icon="add_circle" onClick={openCreate} className="w-full sm:w-auto lg:w-full">
             Create model
@@ -501,7 +527,7 @@ function ModelStudioContent({ antiProbe = true }) {
         </div>
       )}
 
-      <div className="order-3 min-w-0 neo-panel rounded-[var(--r-card)] bg-surface p-4 shadow-[var(--elev-1)] lg:col-start-1 lg:row-start-1 lg:row-span-3">
+      <div className="me-panel order-3 min-w-0 neo-panel rounded-[var(--r-card)] bg-surface p-4 shadow-[var(--elev-1)] lg:col-start-1 lg:row-start-1 lg:row-span-3">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-2 border-b-2 border-border pb-3">
         <div>
           <h2 className="text-base font-bold text-text-main">Your custom routes</h2>
@@ -1277,7 +1303,7 @@ function StudioFormModal({
               </span>
             </button>
             <p className="text-[11px] text-text-muted">
-              Any model you have connected - built-in, custom provider or combo.
+              Any model you have connected, built-in, custom provider or combo.
             </p>
             {cycleError && (
               <p className="text-[11px] text-red-500 mt-1">{cycleError}</p>
@@ -1405,7 +1431,7 @@ function StudioFormModal({
 
             <p className="text-[10px] text-text-muted leading-relaxed border-t border-border pt-2">
               BazaarLink&apos;s probe sends behavioural checks and compares how the
-              endpoint answers against known baselines - it never trusts the name
+              endpoint answers against known baselines, it never trusts the name
               a model calls itself. This panel only catches metadata that would
               <em> read</em> as masked (a vendor claim your target does not
               match); an honest endpoint passes on behaviour alone, and no
@@ -1602,7 +1628,7 @@ function PrefixCard({ nodes, onSaved }) {
         <div>
           <h3 className="text-sm font-semibold text-text-main">Provider prefixes</h3>
           <p className="text-[11px] text-text-muted mt-0.5">
-            One prefix per custom provider - clients call{" "}
+            One prefix per custom provider, clients call{" "}
             <code className="font-mono">prefix/model-id</code>.
           </p>
         </div>

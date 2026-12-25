@@ -157,6 +157,15 @@ export async function GET() {
       }
     }
 
+    // Daily-synced models from web-cookie, OAuth and API-key providers.
+    const { getSyncedCatalogEntries } = await import("@/lib/modelSync/liveSync.js");
+    const syncedEntries = await getSyncedCatalogEntries([...seenFull]).catch(() => []);
+    for (const entry of syncedEntries) {
+      if (isDisabled(disabled, entry.provider, entry.model)) continue;
+      seenFull.add(entry.fullModel);
+      entries.push({ ...entry, origin: "synced" });
+    }
+
     for (const s of studioModels || []) {
       if (!s?.callName || !s?.provider || !s?.model) continue;
       entries.push({

@@ -13,5 +13,10 @@ export async function register() {
     // forced a full-file reparse every 24h for data most servers never ask.
     const { startAutoPrune } = await import("@/lib/autoPrune.js");
     startAutoPrune();
+
+    // Daily, budgeted discovery of new models for web-cookie, OAuth and
+    // API-key providers (public catalogues + active connections).
+    const { startDailyModelSync } = await import("@/lib/modelSync/liveSync.js");
+    startDailyModelSync();
   }
 }
