@@ -2781,3 +2781,133 @@ html.materialyou .provider-logo-frame {
   border: 2px solid var(--neo-ink) !important;
   border-radius: 9px !important;
 }
+
+
+/* ==========================================================================
+   SIDEBAR — iOS-style grouped list in Clean Neobrutalism
+   (paper rail + white inset groups, coral active row), drawer under 1024px
+   ========================================================================== */
+html.materialyou .sidebar-wrap { flex: 0 0 auto; height: 100%; }
+html.materialyou aside.neo-sidebar {
+  display: flex !important;
+  width: 268px !important;
+  height: 100% !important;
+  flex-direction: column;
+  background: var(--neo-paper) !important;
+  border-right: 2px solid var(--neo-ink) !important;
+  border-left: 0 !important;
+  box-shadow: none !important;
+}
+html.materialyou aside.neo-sidebar > div:first-child {
+  padding: 14px 16px 12px !important;
+  border-bottom: 2px solid var(--neo-ink);
+  gap: 8px !important;
+}
+html.materialyou aside.neo-sidebar .sb-stamp { gap: 10px !important; text-decoration: none !important; }
+html.materialyou aside.neo-sidebar .sb-stamp > div:first-child {
+  width: 34px !important;
+  height: 34px !important;
+  padding: 3px;
+  background: var(--neo-coral) !important;
+  border: 2px solid var(--neo-ink) !important;
+  border-radius: 9px !important;
+  box-shadow: var(--neo-shadow-sm);
+}
+html.materialyou aside.neo-sidebar .sb-stamp > div:last-child > div {
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.02em !important;
+  line-height: 1 !important;
+  color: var(--neo-ink) !important;
+}
+html.materialyou aside.neo-sidebar .sb-stamp > div:last-child > span {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  color: var(--neo-muted) !important;
+}
+html.materialyou aside.neo-sidebar nav {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 14px !important;
+  padding: 12px !important;
+  overflow-y: auto;
+}
+html.materialyou aside.neo-sidebar nav > section { padding: 0 !important; }
+html.materialyou aside.neo-sidebar .sb-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px !important;
+  padding: 0 4px !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  color: var(--neo-muted) !important;
+}
+html.materialyou aside.neo-sidebar nav > section > div {
+  display: flex !important;
+  flex-direction: column;
+  gap: 2px !important;
+  padding: 6px !important;
+  background: var(--neo-white) !important;
+  border: 2px solid var(--neo-ink) !important;
+  border-radius: 14px !important;
+  box-shadow: var(--neo-shadow-sm) !important;
+}
+html.materialyou aside.neo-sidebar a.sb-link,
+html.materialyou aside.neo-sidebar a.sb-link-active {
+  min-height: 38px !important;
+  padding: 6px 9px !important;
+  border: 2px solid transparent !important;
+  border-radius: 9px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--neo-ink) !important;
+  font-weight: 600 !important;
+  gap: 9px !important;
+}
+html.materialyou aside.neo-sidebar a.sb-link:hover { background: var(--neo-coral-wash) !important; border-color: var(--neo-ink) !important; }
+html.materialyou aside.neo-sidebar a.sb-link-active {
+  background: var(--neo-coral) !important;
+  border-color: var(--neo-ink) !important;
+  box-shadow: var(--neo-shadow-sm) !important;
+  font-weight: 700 !important;
+}
+html.materialyou aside.neo-sidebar a.sb-link .material-symbols-outlined,
+html.materialyou aside.neo-sidebar a.sb-link-active .material-symbols-outlined { font-size: 18px !important; }
+html.materialyou aside.neo-sidebar a.sb-link > span:not(.material-symbols-outlined),
+html.materialyou aside.neo-sidebar a.sb-link-active > span:not(.material-symbols-outlined) { font-size: 13px !important; }
+
+/* topbar: title leads, brand lives in the sidebar now */
+html.materialyou header.topbar .topbar-brand,
+html.materialyou header.topbar .topbar-divider { display: none !important; }
+html.materialyou .topbar-row { height: 56px !important; padding: 0 16px !important; gap: 10px !important; }
+html.materialyou .topbar-context h1 { font-size: 16px !important; font-weight: 800 !important; letter-spacing: -0.015em !important; color: var(--neo-ink) !important; }
+html.materialyou header.topbar button.topbar-hamburger { display: none !important; }
+html.materialyou .sidebar-scrim { position: fixed; inset: 0; z-index: 65; border: 0; padding: 0; background: rgba(18, 18, 18, 0.45); cursor: pointer; }
+
+@media (max-width: 1023px) {
+  html.materialyou header.topbar button.topbar-hamburger { display: inline-grid !important; }
+  html.materialyou .sidebar-wrap {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 70;
+    height: 100%;
+    transform: translateX(-102%);
+    visibility: hidden;
+    transition: transform 0.2s ease-out, visibility 0.2s;
+  }
+  html.materialyou .sidebar-wrap.is-open { transform: none; visibility: visible; }
+  html.materialyou .sidebar-wrap aside.neo-sidebar {
+    width: min(300px, 84vw) !important;
+    box-shadow: var(--neo-shadow-lg) !important;
+  }
+  html.materialyou .topbar-context h1 { font-size: 15px !important; }
+}
+
+/* shell with left sidebar: row layout; drawer transform hard-reset when open */
+html.materialyou .neo-shell { flex-direction: row !important; }
+html.materialyou .app-col { height: 100%; min-height: 0; }
+html.materialyou .sidebar-wrap.is-open { transform: none !important; visibility: visible !important; }

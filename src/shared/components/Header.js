@@ -374,17 +374,14 @@ function isRouteActive(pathname, href) {
   return pathname === href || pathname.startsWith(`${href}/`) || pathname.startsWith(href);
 }
 
-export default function Header() {
+export default function Header({ onMenuClick }) {
   const pathname = usePathname();
   const [displayName, setDisplayName] = useState("");
   const [loginMethod, setLoginMethod] = useState("");
-  const [menuOpen, setMenuOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteQuery, setPaletteQuery] = useState("");
   const [paletteIndex, setPaletteIndex] = useState(0);
   const [translatorEnabled, setTranslatorEnabled] = useState(false);
-  const menuRef = useRef(null);
-  const toggleRef = useRef(null);
   const paletteInputRef = useRef(null);
   const { ready, isApiKeyUser, permissions } = useSessionGate();
 
@@ -435,29 +432,7 @@ export default function Header() {
     return Boolean(perm && permissions[perm]);
   };
 
-  // Close the menu sheet on route change.
-  useEffect(() => {
-    setMenuOpen(false);
-  }, [pathname]);
 
-  // Close the menu sheet on outside click / Esc.
-  useEffect(() => {
-    if (!menuOpen) return undefined;
-    const onDown = (e) => {
-      const inSheet = menuRef.current && menuRef.current.contains(e.target);
-      const inToggle = toggleRef.current && toggleRef.current.contains(e.target);
-      if (!inSheet && !inToggle) setMenuOpen(false);
-    };
-    const onKey = (e) => {
-      if (e.key === "Escape") setMenuOpen(false);
-    };
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [menuOpen]);
 
   const mediaItems = useMemo(() => {
     if (!ready) return [];
@@ -543,8 +518,6 @@ export default function Header() {
 
   return (
     <>
-      {menuOpen && <div className="menusheet-veil" aria-hidden="true" />}
-
       <header className="topbar">
         <div className="topbar-row">
           <Link href="/dashboard" className="topbar-brand" aria-label={`${APP_CONFIG.name} dashboard`}>
@@ -556,6 +529,16 @@ export default function Header() {
           </Link>
 
           <span className="topbar-divider" aria-hidden="true" />
+
+          <button
+            type="button"
+            className="topbar-hamburger"
+            onClick={onMenuClick}
+            aria-label="Open navigation"
+            title="Navigation"
+          >
+            <span className="material-symbols-outlined">menu</span>
+          </button>
 
           <div className="topbar-context" title={description || title}>
             <h1>{title || APP_CONFIG.name}</h1>
@@ -596,70 +579,9 @@ export default function Header() {
             </a>
             <NotificationBell />
             <HeaderMenu onLogout={handleLogout} />
-            <button
-              ref={toggleRef}
-              type="button"
-              className={cn("topbar-menu-btn", menuOpen && "is-open")}
-              onClick={() => setMenuOpen((v) => !v)}
-              aria-expanded={menuOpen}
-              aria-controls="menu-sheet"
-            >
-              <span className="topbar-menu-label">Menu</span>
-              <span className="material-symbols-outlined topbar-menu-chev">expand_more</span>
-            </button>
           </div>
         </div>
 
-        {menuOpen && (
-          <nav id="menu-sheet" ref={menuRef} className="menusheet" aria-label="All menus">
-            <div className="menusheet-head">
-              <span className="menusheet-title">{APP_CONFIG.name}</span>
-              <span className="menusheet-sub">v{APP_CONFIG.release}</span>
-            </div>
-            <div className="menusheet-grid">
-              {groups.map((group) => (
-                <section className="menusheet-group" key={group.label}>
-                  <h3>{group.label}</h3>
-                  <ul>
-                    {group.items.map((item) => (
-                      <li key={item.href}>
-                        <Link
-                          href={item.href}
-                          className={cn("menusheet-item", activePill(item.href) && "is-active")}
-                          aria-current={activePill(item.href) ? "page" : undefined}
-                          onClick={() => setMenuOpen(false)}
-                        >
-                          <span className="material-symbols-outlined">{item.icon}</span>
-                          <span className="menusheet-item-label">{item.label}</span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ))}
-              {mediaItems.length > 0 && (
-                <section className="menusheet-group">
-                  <h3>Media Services</h3>
-                  <ul>
-                    {mediaItems.map((item) => (
-                      <li key={item.href}>
-                        <Link
-                          href={item.href}
-                          className={cn("menusheet-item", activePill(item.href) && "is-active")}
-                          aria-current={activePill(item.href) ? "page" : undefined}
-                          onClick={() => setMenuOpen(false)}
-                        >
-                          <span className="material-symbols-outlined">{item.icon}</span>
-                          <span className="menusheet-item-label">{item.label}</span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
-            </div>
-          </nav>
-        )}
       </header>
 
       {paletteOpen && (
@@ -719,7 +641,6 @@ export default function Header() {
 
 Header.propTypes = {
   onMenuClick: PropTypes.func,
-  showMenuButton: PropTypes.bool,
 };
 
 function HeaderSearch() {

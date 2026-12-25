@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useNotificationStore } from "@/store/notificationStore";
 import Header from "../Header";
+import Sidebar from "../Sidebar";
 import WelcomeModal from "../WelcomeModal";
 import UpdateBanner from "../UpdateBanner";
 import DialogHost from "../DialogHost";
@@ -39,6 +40,7 @@ export default function DashboardLayout({ children }) {
   const notifications = useNotificationStore((state) => state.notifications);
   const removeNotification = useNotificationStore((state) => state.removeNotification);
   const isChat = pathname === "/dashboard/basic-chat";
+  const [navOpen, setNavOpen] = useState(false);
 
   // Expose the active menu on <html data-page="…"> so stylesheets can target a
   // page without every route repeating a wrapper class.
@@ -50,6 +52,11 @@ export default function DashboardLayout({ children }) {
     return () => {
       delete document.documentElement.dataset.page;
     };
+  }, [pathname]);
+
+  // The sidebar is a drawer below 1024px: close it whenever the route changes.
+  useEffect(() => {
+    setNavOpen(false);
   }, [pathname]);
 
   // Preload heavy usage charts in background when browser is idle
@@ -72,7 +79,7 @@ export default function DashboardLayout({ children }) {
   }, []);
 
   return (
-    <div className="neo-shell flex h-screen w-full flex-col overflow-hidden bg-bg">
+    <div className="neo-shell flex h-screen w-full overflow-hidden bg-bg">
       <div className="fixed top-4 right-4 z-[80] flex w-[min(92vw,380px)] flex-col gap-2">
         {notifications.map((n) => {
           const style = getToastStyle(n.type);
@@ -105,9 +112,22 @@ export default function DashboardLayout({ children }) {
       <WelcomeModal />
       <DialogHost />
 
-      <Header />
+      <div className={"sidebar-wrap" + (navOpen ? " is-open" : "")}>
+        <Sidebar onClose={() => setNavOpen(false)} side="left" />
+      </div>
+      {navOpen ? (
+        <button
+          type="button"
+          className="sidebar-scrim"
+          aria-label="Close navigation"
+          onClick={() => setNavOpen(false)}
+        />
+      ) : null}
 
-      <main className="neo-canvas order-2 flex flex-col flex-1 min-h-0 min-w-0 relative transition-colors duration-300 isolate">
+      <div className="app-col flex min-w-0 flex-1 flex-col">
+        <Header onMenuClick={() => setNavOpen(true)} />
+
+        <main className="neo-canvas order-2 flex flex-col flex-1 min-h-0 min-w-0 relative transition-colors duration-300 isolate">
         <div className="landing-grid absolute inset-0 pointer-events-none -z-10" aria-hidden="true" />
         <div className={`flex-1 overflow-y-auto custom-scrollbar ${isChat ? "" : "px-3 sm:px-5 lg:px-8 pt-4 pb-8"} ${isChat ? "flex flex-col overflow-hidden" : ""}`}>
           <div className={`${isChat ? "flex-1 w-full h-full flex flex-col" : "mx-auto w-full max-w-[88rem]"}`}>
@@ -115,7 +135,8 @@ export default function DashboardLayout({ children }) {
             {children}
           </div>
         </div>
-      </main>
+        </main>
+      </div>
 
       <PageTips />
     </div>
