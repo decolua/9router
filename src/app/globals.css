@@ -33,6 +33,8 @@
 @import "../shared/styles/clean-neo.css";
 /* Workbench + unslop route skins, loaded last */
 @import "../shared/styles/workbench.css";
+/* Usage telemetry console, loaded last */
+@import "../shared/styles/usage-console.css";
 /* Icon font comes from the material-symbols package; declared here instead of importing
    the package stylesheet because its unlayered .material-symbols-outlined rule would
    outrank every Tailwind text-[..] utility and pin all icons to 24px.
