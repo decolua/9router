@@ -13,7 +13,7 @@ export default {
     textIcon: "ML",
     website: "https://martllm.com",
     notice: {
-      text: "OpenAI-compatible gateway. One prepaid API key for chat and image models; model ids are vendor-prefixed (e.g. anthropic/claude-sonnet-5, deepseek/deepseek-v4.1-flash) and are fetched live from the provider.",
+      text: "OpenAI-compatible gateway. One prepaid API key for chat and image models; model ids are vendor-prefixed (e.g. deepseek/deepseek-v4.1-flash, z-ai/glm-5.3) and are fetched live from the provider.",
       apiKeyUrl: "https://martllm.com/signup",
     },
   },
@@ -32,7 +32,7 @@ export default {
   // Curated seed; the live catalogue is fetched via modelsFetcher and any other
   // id is accepted via passthroughModels.
   models: [
-    { id: "anthropic/claude-sonnet-5", name: "Claude Sonnet 5" },
+    { id: "moonshotai/kimi-k2.6", name: "Kimi K2.6" },
     { id: "google/gemini-3.8-flash", name: "Gemini 3.8 Flash" },
     { id: "deepseek/deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash" },
     { id: "z-ai/glm-5.3", name: "GLM 5.3" },
