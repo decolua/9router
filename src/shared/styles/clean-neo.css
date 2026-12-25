@@ -3564,3 +3564,753 @@ html.materialyou .lgx-wrap button.neo-button {
 }
 html.materialyou .lgx-card button.neo-button *,
 html.materialyou .lgx-form button.neo-button * { color: #1b1204 !important; -webkit-text-fill-color: #1b1204 !important; }
+
+
+/* ==========================================================================
+   MANGA SKIN — newsprint white, ink outlines, halftone dots, red print accent
+   (display type: Bangers; body stays Inter)
+   ========================================================================== */
+html.materialyou {
+  --neo-ink: #111111 !important;
+  --neo-ink-soft: #2b2925 !important;
+  --neo-paper: #f6f3ec !important;
+  --neo-paper-2: #fffdf8 !important;
+  --neo-white: #ffffff !important;
+  --neo-wash: #f1ede3 !important;
+  --neo-muted: #4a463f !important;
+  --neo-subtle: #6f6a60 !important;
+  --neo-coral: #d62828 !important;
+  --neo-coral-hi: #e23a3a !important;
+  --neo-coral-soft: rgba(214, 40, 40, 0.35) !important;
+  --neo-coral-wash: rgba(214, 40, 40, 0.12) !important;
+  --neo-accent-text: #b71f22 !important;
+  --neo-green: #1f7a3d !important;
+  --neo-red: #d62828 !important;
+  --neo-amber: #b45309 !important;
+  --neo-blue: #1f47ad !important;
+  --neo-line: #111111 !important;
+  --neo-line-strong: #111111 !important;
+  --neo-shadow-sm: 2px 2px 0 #111111 !important;
+  --neo-shadow: 3px 3px 0 #111111 !important;
+  --neo-shadow-lg: 6px 6px 0 #111111 !important;
+
+  --color-bg: #f6f3ec !important;
+  --color-bg-alt: #fffdf8 !important;
+  --color-surface: #ffffff !important;
+  --color-surface-2: #fffdf8 !important;
+  --color-surface-3: #f1ede3 !important;
+  --color-sidebar: #f6f3ec !important;
+  --color-border: #111111 !important;
+  --color-border-subtle: rgba(17, 17, 17, 0.28) !important;
+  --color-border-hover: #111111 !important;
+  --color-text: #111111 !important;
+  --color-text-main: #111111 !important;
+  --color-text-muted: #4a463f !important;
+  --color-text-subtle: #6f6a60 !important;
+  --color-primary: #d62828 !important;
+  --color-primary-hover: #e23a3a !important;
+  --color-accent: #d62828 !important;
+  --color-danger: #d62828 !important;
+  --color-success: #1f7a3d !important;
+  --color-warning: #b45309 !important;
+  --color-info: #1f47ad !important;
+  --color-scrim: rgba(17, 17, 17, 0.5) !important;
+  --color-bg-hover: rgba(17, 17, 17, 0.06) !important;
+  --color-state-hover: rgba(17, 17, 17, 0.06) !important;
+  --color-state-press: rgba(17, 17, 17, 0.1) !important;
+  --color-bg-light: #ffffff !important;
+  --color-surface-light: #ffffff !important;
+  --color-border-light: #111111 !important;
+  --color-text-main-light: #111111 !important;
+  --color-text-muted-light: #4a463f !important;
+
+  --md-primary: #d62828 !important;
+  --md-on-primary: #ffffff !important;
+  --md-primary-container: rgba(214, 40, 40, 0.12) !important;
+  --md-on-primary-container: #8f181b !important;
+  --md-surface: #f6f3ec !important;
+  --md-surface-container-lowest: #fffdf8 !important;
+  --md-surface-container-low: #fffdf8 !important;
+  --md-surface-container: #ffffff !important;
+  --md-surface-container-high: #ffffff !important;
+  --md-on-surface: #111111 !important;
+  --md-on-surface-variant: #4a463f !important;
+  --md-outline: #111111 !important;
+  --md-outline-variant: rgba(17, 17, 17, 0.28) !important;
+  --md-secondary: #2b2925 !important;
+  --md-on-secondary: #ffffff !important;
+  --md-secondary-container: #f1ede3 !important;
+  --md-on-secondary-container: #111111 !important;
+  --md-tertiary: #1f47ad !important;
+  --md-on-tertiary: #ffffff !important;
+  --md-tertiary-container: #eaf0fe !important;
+  --md-on-tertiary-container: #173585 !important;
+
+  --color-gray-50: #faf9f6 !important;
+  --color-gray-100: #f2efe8 !important;
+  --color-gray-200: #e6e2d8 !important;
+  --color-gray-300: #d3cec1 !important;
+  --color-gray-400: #a9a49a !important;
+  --color-gray-500: #7d786e !important;
+  --color-gray-600: #5a564e !important;
+  --color-gray-700: #403d37 !important;
+  --color-gray-800: #2b2925 !important;
+  --color-gray-900: #111111 !important;
+  --color-gray-950: #0a0a0a !important;
+  --color-slate-50: #faf9f6 !important;
+  --color-slate-100: #f2efe8 !important;
+  --color-slate-200: #e6e2d8 !important;
+  --color-slate-300: #d3cec1 !important;
+  --color-slate-400: #a9a49a !important;
+  --color-slate-500: #7d786e !important;
+  --color-slate-600: #5a564e !important;
+  --color-slate-700: #403d37 !important;
+  --color-slate-800: #2b2925 !important;
+  --color-slate-900: #111111 !important;
+  --color-slate-950: #0a0a0a !important;
+  --color-zinc-50: #faf9f6 !important;
+  --color-zinc-100: #f2efe8 !important;
+  --color-zinc-200: #e6e2d8 !important;
+  --color-zinc-300: #d3cec1 !important;
+  --color-zinc-400: #a9a49a !important;
+  --color-zinc-500: #7d786e !important;
+  --color-zinc-600: #5a564e !important;
+  --color-zinc-700: #403d37 !important;
+  --color-zinc-800: #2b2925 !important;
+  --color-zinc-900: #111111 !important;
+  --color-zinc-950: #0a0a0a !important;
+  --color-neutral-50: #faf9f6 !important;
+  --color-neutral-100: #f2efe8 !important;
+  --color-neutral-200: #e6e2d8 !important;
+  --color-neutral-300: #d3cec1 !important;
+  --color-neutral-400: #a9a49a !important;
+  --color-neutral-500: #7d786e !important;
+  --color-neutral-600: #5a564e !important;
+  --color-neutral-700: #403d37 !important;
+  --color-neutral-800: #2b2925 !important;
+  --color-neutral-900: #111111 !important;
+  --color-neutral-950: #0a0a0a !important;
+  --color-stone-50: #faf9f6 !important;
+  --color-stone-100: #f2efe8 !important;
+  --color-stone-200: #e6e2d8 !important;
+  --color-stone-300: #d3cec1 !important;
+  --color-stone-400: #a9a49a !important;
+  --color-stone-500: #7d786e !important;
+  --color-stone-600: #5a564e !important;
+  --color-stone-700: #403d37 !important;
+  --color-stone-800: #2b2925 !important;
+  --color-stone-900: #111111 !important;
+  --color-stone-950: #0a0a0a !important;
+  --color-brand-50: #fdeceb !important;
+  --color-brand-100: #fad7d5 !important;
+  --color-brand-200: #f4aaa7 !important;
+  --color-brand-300: #ec7c77 !important;
+  --color-brand-400: #e2504c !important;
+  --color-brand-500: #d62828 !important;
+  --color-brand-600: #b71f22 !important;
+  --color-brand-700: #8f181b !important;
+  --color-brand-800: #691214 !important;
+  --color-brand-900: #460c0e !important;
+  --color-brand-950: #2e0809 !important;
+  --color-red-50: #fdeceb !important;
+  --color-red-100: #fad7d5 !important;
+  --color-red-200: #f4aaa7 !important;
+  --color-red-300: #ec7c77 !important;
+  --color-red-400: #e2504c !important;
+  --color-red-500: #d62828 !important;
+  --color-red-600: #b71f22 !important;
+  --color-red-700: #8f181b !important;
+  --color-red-800: #691214 !important;
+  --color-red-900: #460c0e !important;
+  --color-red-950: #2e0809 !important;
+  --color-rose-50: #fdeceb !important;
+  --color-rose-100: #fad7d5 !important;
+  --color-rose-200: #f4aaa7 !important;
+  --color-rose-300: #ec7c77 !important;
+  --color-rose-400: #e2504c !important;
+  --color-rose-500: #d62828 !important;
+  --color-rose-600: #b71f22 !important;
+  --color-rose-700: #8f181b !important;
+  --color-rose-800: #691214 !important;
+  --color-rose-900: #460c0e !important;
+  --color-rose-950: #2e0809 !important;
+  --color-pink-50: #fdeceb !important;
+  --color-pink-100: #fad7d5 !important;
+  --color-pink-200: #f4aaa7 !important;
+  --color-pink-300: #ec7c77 !important;
+  --color-pink-400: #e2504c !important;
+  --color-pink-500: #d62828 !important;
+  --color-pink-600: #b71f22 !important;
+  --color-pink-700: #8f181b !important;
+  --color-pink-800: #691214 !important;
+  --color-pink-900: #460c0e !important;
+  --color-pink-950: #2e0809 !important;
+  --color-green-50: #ecf8ef !important;
+  --color-green-100: #d5f0dc !important;
+  --color-green-200: #a9e0b8 !important;
+  --color-green-300: #79cf90 !important;
+  --color-green-400: #41b562 !important;
+  --color-green-500: #1f9d4a !important;
+  --color-green-600: #177d3b !important;
+  --color-green-700: #11602d !important;
+  --color-green-800: #0d4722 !important;
+  --color-green-900: #082e16 !important;
+  --color-green-950: #041c0d !important;
+  --color-emerald-50: #ecf8ef !important;
+  --color-emerald-100: #d5f0dc !important;
+  --color-emerald-200: #a9e0b8 !important;
+  --color-emerald-300: #79cf90 !important;
+  --color-emerald-400: #41b562 !important;
+  --color-emerald-500: #1f9d4a !important;
+  --color-emerald-600: #177d3b !important;
+  --color-emerald-700: #11602d !important;
+  --color-emerald-800: #0d4722 !important;
+  --color-emerald-900: #082e16 !important;
+  --color-emerald-950: #041c0d !important;
+  --color-teal-50: #ecf8ef !important;
+  --color-teal-100: #d5f0dc !important;
+  --color-teal-200: #a9e0b8 !important;
+  --color-teal-300: #79cf90 !important;
+  --color-teal-400: #41b562 !important;
+  --color-teal-500: #1f9d4a !important;
+  --color-teal-600: #177d3b !important;
+  --color-teal-700: #11602d !important;
+  --color-teal-800: #0d4722 !important;
+  --color-teal-900: #082e16 !important;
+  --color-teal-950: #041c0d !important;
+  --color-lime-50: #ecf8ef !important;
+  --color-lime-100: #d5f0dc !important;
+  --color-lime-200: #a9e0b8 !important;
+  --color-lime-300: #79cf90 !important;
+  --color-lime-400: #41b562 !important;
+  --color-lime-500: #1f9d4a !important;
+  --color-lime-600: #177d3b !important;
+  --color-lime-700: #11602d !important;
+  --color-lime-800: #0d4722 !important;
+  --color-lime-900: #082e16 !important;
+  --color-lime-950: #041c0d !important;
+  --color-blue-50: #eaf0fe !important;
+  --color-blue-100: #d3e0fd !important;
+  --color-blue-200: #a8c1fa !important;
+  --color-blue-300: #7aa1f5 !important;
+  --color-blue-400: #4a7dee !important;
+  --color-blue-500: #2b5cd6 !important;
+  --color-blue-600: #1f47ad !important;
+  --color-blue-700: #173585 !important;
+  --color-blue-800: #10255e !important;
+  --color-blue-900: #0a173b !important;
+  --color-blue-950: #060f27 !important;
+  --color-sky-50: #eaf0fe !important;
+  --color-sky-100: #d3e0fd !important;
+  --color-sky-200: #a8c1fa !important;
+  --color-sky-300: #7aa1f5 !important;
+  --color-sky-400: #4a7dee !important;
+  --color-sky-500: #2b5cd6 !important;
+  --color-sky-600: #1f47ad !important;
+  --color-sky-700: #173585 !important;
+  --color-sky-800: #10255e !important;
+  --color-sky-900: #0a173b !important;
+  --color-sky-950: #060f27 !important;
+  --color-cyan-50: #eaf0fe !important;
+  --color-cyan-100: #d3e0fd !important;
+  --color-cyan-200: #a8c1fa !important;
+  --color-cyan-300: #7aa1f5 !important;
+  --color-cyan-400: #4a7dee !important;
+  --color-cyan-500: #2b5cd6 !important;
+  --color-cyan-600: #1f47ad !important;
+  --color-cyan-700: #173585 !important;
+  --color-cyan-800: #10255e !important;
+  --color-cyan-900: #0a173b !important;
+  --color-cyan-950: #060f27 !important;
+  --color-indigo-50: #f1ecfd !important;
+  --color-indigo-100: #e1d6fb !important;
+  --color-indigo-200: #c4aef6 !important;
+  --color-indigo-300: #a385ef !important;
+  --color-indigo-400: #8460e6 !important;
+  --color-indigo-500: #6742d0 !important;
+  --color-indigo-600: #5234a8 !important;
+  --color-indigo-700: #3e2880 !important;
+  --color-indigo-800: #2c1c5c !important;
+  --color-indigo-900: #1b123a !important;
+  --color-indigo-950: #0f0a22 !important;
+  --color-violet-50: #f1ecfd !important;
+  --color-violet-100: #e1d6fb !important;
+  --color-violet-200: #c4aef6 !important;
+  --color-violet-300: #a385ef !important;
+  --color-violet-400: #8460e6 !important;
+  --color-violet-500: #6742d0 !important;
+  --color-violet-600: #5234a8 !important;
+  --color-violet-700: #3e2880 !important;
+  --color-violet-800: #2c1c5c !important;
+  --color-violet-900: #1b123a !important;
+  --color-violet-950: #0f0a22 !important;
+  --color-purple-50: #f1ecfd !important;
+  --color-purple-100: #e1d6fb !important;
+  --color-purple-200: #c4aef6 !important;
+  --color-purple-300: #a385ef !important;
+  --color-purple-400: #8460e6 !important;
+  --color-purple-500: #6742d0 !important;
+  --color-purple-600: #5234a8 !important;
+  --color-purple-700: #3e2880 !important;
+  --color-purple-800: #2c1c5c !important;
+  --color-purple-900: #1b123a !important;
+  --color-purple-950: #0f0a22 !important;
+  --color-fuchsia-50: #f1ecfd !important;
+  --color-fuchsia-100: #e1d6fb !important;
+  --color-fuchsia-200: #c4aef6 !important;
+  --color-fuchsia-300: #a385ef !important;
+  --color-fuchsia-400: #8460e6 !important;
+  --color-fuchsia-500: #6742d0 !important;
+  --color-fuchsia-600: #5234a8 !important;
+  --color-fuchsia-700: #3e2880 !important;
+  --color-fuchsia-800: #2c1c5c !important;
+  --color-fuchsia-900: #1b123a !important;
+  --color-fuchsia-950: #0f0a22 !important;
+  --color-amber-50: #fdf4e3 !important;
+  --color-amber-100: #fbe7c1 !important;
+  --color-amber-200: #f6cf86 !important;
+  --color-amber-300: #efb44b !important;
+  --color-amber-400: #e39a1f !important;
+  --color-amber-500: #c47d0a !important;
+  --color-amber-600: #9c6208 !important;
+  --color-amber-700: #764a06 !important;
+  --color-amber-800: #543405 !important;
+  --color-amber-900: #331f03 !important;
+  --color-amber-950: #1f1302 !important;
+  --color-orange-50: #fdf4e3 !important;
+  --color-orange-100: #fbe7c1 !important;
+  --color-orange-200: #f6cf86 !important;
+  --color-orange-300: #efb44b !important;
+  --color-orange-400: #e39a1f !important;
+  --color-orange-500: #c47d0a !important;
+  --color-orange-600: #9c6208 !important;
+  --color-orange-700: #764a06 !important;
+  --color-orange-800: #543405 !important;
+  --color-orange-900: #331f03 !important;
+  --color-orange-950: #1f1302 !important;
+  --color-yellow-50: #fdf4e3 !important;
+  --color-yellow-100: #fbe7c1 !important;
+  --color-yellow-200: #f6cf86 !important;
+  --color-yellow-300: #efb44b !important;
+  --color-yellow-400: #e39a1f !important;
+  --color-yellow-500: #c47d0a !important;
+  --color-yellow-600: #9c6208 !important;
+  --color-yellow-700: #764a06 !important;
+  --color-yellow-800: #543405 !important;
+  --color-yellow-900: #331f03 !important;
+  --color-yellow-950: #1f1302 !important;
+}
+
+/* newsprint + halftone dots */
+html.materialyou { background-color: #f6f3ec !important; }
+html.materialyou body {
+  background-color: #f6f3ec !important;
+  background-image:
+    radial-gradient(rgba(17, 17, 17, 0.14) 1px, transparent 1.2px),
+    radial-gradient(rgba(214, 40, 40, 0.1) 1px, transparent 1.2px) !important;
+  background-size: 13px 13px, 26px 26px !important;
+  background-position: 0 0, 6.5px 6.5px !important;
+  background-attachment: fixed !important;
+  color: #111111 !important;
+}
+html.materialyou .neo-shell,
+html.materialyou main.neo-canvas { background: transparent !important; }
+
+/* display type */
+html.materialyou h1,
+html.materialyou h2,
+html.materialyou h3,
+html.materialyou .topbar-context h1,
+html.materialyou .lgx-brand-copy h1,
+html.materialyou .sb-head,
+html.materialyou .mdlg-title,
+html.materialyou .menusheet-title {
+  font-family: "Bangers", "Anton", Impact, "Arial Black", sans-serif !important;
+  font-weight: 400 !important;
+  letter-spacing: 0.035em !important;
+  text-transform: none !important;
+}
+html.materialyou .topbar-context h1 { font-size: 23px !important; color: #111 !important; }
+html.materialyou main h2 { font-size: 21px !important; }
+html.materialyou main h3 { font-size: 17px !important; }
+html.materialyou main [class*="text-2xl"],
+html.materialyou main [class*="text-3xl"],
+html.materialyou main [class*="text-4xl"],
+html.materialyou main [class*="text-5xl"] {
+  font-family: "Bangers", "Anton", Impact, sans-serif !important;
+  letter-spacing: 0.03em !important;
+  font-weight: 400 !important;
+  text-shadow: 2px 2px 0 rgba(214, 40, 40, 0.85) !important;
+}
+html.materialyou .upd-summary, html.materialyou .upd-kicker { text-transform: none !important; }
+
+/* ink chrome */
+html.materialyou header.topbar {
+  background: #fffdf8 !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border-bottom: 3px solid #111111 !important;
+  box-shadow: 0 2px 0 rgba(17, 17, 17, 0.08) !important;
+}
+html.materialyou aside.neo-sidebar {
+  background: #f6f3ec !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border-right: 3px solid #111111 !important;
+}
+html.materialyou aside.neo-sidebar > div:first-child { border-bottom: 2px solid #111111 !important; }
+html.materialyou aside.neo-sidebar .sb-stamp > div:first-child {
+  background: #d62828 !important;
+  border: 2.5px solid #111111 !important;
+  border-radius: 12px !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+html.materialyou aside.neo-sidebar .sb-head {
+  font-size: 15px !important;
+  color: #111111 !important;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 7px !important;
+}
+html.materialyou aside.neo-sidebar .sb-head::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  background: #d62828;
+  border: 2px solid #111111;
+  transform: rotate(-8deg);
+  flex: 0 0 auto;
+}
+html.materialyou aside.neo-sidebar nav > section > div {
+  background: #ffffff !important;
+  border: 2.5px solid #111111 !important;
+  border-radius: 14px 16px 15px 17px !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+  padding: 5px !important;
+}
+html.materialyou aside.neo-sidebar a.sb-link {
+  border: 2px solid transparent !important;
+  border-radius: 10px !important;
+  color: #111111 !important;
+  font-weight: 600 !important;
+}
+html.materialyou aside.neo-sidebar a.sb-link:hover {
+  background: rgba(17, 17, 17, 0.06) !important;
+  border-color: #111111 !important;
+}
+html.materialyou aside.neo-sidebar a.sb-link-active {
+  background: #111111 !important;
+  color: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 10px !important;
+  box-shadow: 2px 2px 0 #d62828 !important;
+}
+html.materialyou aside.neo-sidebar a.sb-link-active .material-symbols-outlined,
+html.materialyou aside.neo-sidebar a.sb-link-active span { color: #ffffff !important; }
+
+/* panels are printed boxes again */
+html.materialyou main .neo-panel,
+html.materialyou main .neo-card,
+html.materialyou main .card,
+html.materialyou main .card-soft,
+html.materialyou main [data-neo-card="true"],
+html.materialyou main :is(div, section, article)[class*="rounded-xl"][class*="border"],
+html.materialyou main :is(div, section, article)[class*="rounded-2xl"][class*="border"],
+html.materialyou main :is(div, section, article)[class*="rounded-3xl"][class*="border"],
+html.materialyou .rd-stat, html.materialyou .pt-card,
+html.materialyou .cl2-hero, html.materialyou .cl2-rel, html.materialyou .pc-card,
+html.materialyou .pc-tile, html.materialyou .v2-banner, html.materialyou .upd-card,
+html.materialyou .prov-card, html.materialyou .provider-directory-card,
+html.materialyou .sk-card, html.materialyou .bk-shell, html.materialyou .bk-field {
+  background: #ffffff !important;
+  background-image: none !important;
+  border: 2.5px solid #111111 !important;
+  border-radius: 14px 16px 15px 17px !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+}
+html.materialyou main .neo-panel,
+html.materialyou main .neo-card { padding: 16px !important; }
+html.materialyou .rd-list { background: #ffffff !important; border: 2.5px solid #111111 !important; border-radius: 14px !important; box-shadow: 3px 3px 0 #111 !important; }
+
+/* ink tables */
+html.materialyou main table { background: transparent !important; }
+html.materialyou main thead th {
+  background: #111111 !important;
+  color: #ffffff !important;
+  border: 0 !important;
+  padding: 8px 10px !important;
+  font-family: "Bangers", "Anton", Impact, sans-serif !important;
+  font-size: 13px !important;
+  letter-spacing: 0.05em !important;
+  text-transform: none !important;
+}
+html.materialyou main thead th:first-child { border-radius: 10px 0 0 10px !important; }
+html.materialyou main thead th:last-child { border-radius: 0 10px 10px 0 !important; }
+html.materialyou main tbody td {
+  background: rgba(255, 255, 255, 0.72) !important;
+  color: #111111 !important;
+  border: 0 !important;
+  border-bottom: 1.5px solid rgba(17, 17, 17, 0.75) !important;
+  padding: 11px 10px !important;
+}
+html.materialyou main tbody tr:last-child td { border-bottom: 0 !important; }
+html.materialyou main tbody tr:hover td {
+  background-color: rgba(255, 255, 255, 0.95) !important;
+  background-image: radial-gradient(rgba(17, 17, 17, 0.16) 1px, transparent 1.2px) !important;
+  background-size: 7px 7px !important;
+}
+
+/* buttons: printed blocks that lift on hover */
+html.materialyou .neo-button,
+html.materialyou .dlg-btn,
+html.materialyou .lp2-btn,
+html.materialyou .lgx-sso,
+html.materialyou main button[class*="bg-surface"],
+html.materialyou main button[class*="bg-bg"],
+html.materialyou header.topbar button,
+html.materialyou header.topbar a.topbar-icon-btn,
+html.materialyou header.topbar button.topbar-search-trigger {
+  background: #ffffff !important;
+  color: #111111 !important;
+  border: 2.5px solid #111111 !important;
+  border-radius: 12px !important;
+  box-shadow: 2.5px 2.5px 0 #111111 !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  font-weight: 700 !important;
+  transition: transform 0.1s ease, box-shadow 0.1s ease !important;
+}
+html.materialyou .neo-button:hover,
+html.materialyou .dlg-btn:hover,
+html.materialyou main button[class*="bg-surface"]:hover,
+html.materialyou header.topbar button:hover {
+  background: #ffffff !important;
+  transform: translate(-1.5px, -1.5px) !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+html.materialyou .neo-button:active,
+html.materialyou header.topbar button:active { transform: translate(1.5px, 1.5px) !important; box-shadow: 1px 1px 0 #111111 !important; }
+html.materialyou header.topbar button.topbar-hamburger,
+html.materialyou header.topbar button.topbar-search-trigger { background: #ffffff !important; }
+html.materialyou header.topbar button .material-symbols-outlined { color: #111 !important; }
+
+html.materialyou .neo-button[variant="primary"],
+html.materialyou main button[class*="bg-brand-5"],
+html.materialyou main button[class*="bg-brand-4"],
+html.materialyou main button[class*="bg-primary"],
+html.materialyou .dlg-btn.is-primary,
+html.materialyou .cl2-source.is-active,
+html.materialyou .cl2-cats > button.is-active,
+html.materialyou .sk-tabs button.is-active,
+html.materialyou .rd-tabs button.is-active,
+html.materialyou .pk-tabs button.is-active,
+html.materialyou .lgx-card button.neo-button,
+html.materialyou .lgx-form button.neo-button,
+html.materialyou .lgx-wrap button.neo-button,
+html.materialyou .lgx-card button[type="submit"] {
+  background: #d62828 !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  border: 2.5px solid #111111 !important;
+  box-shadow: 2.5px 2.5px 0 #111111 !important;
+}
+html.materialyou .neo-button[variant="primary"] *,
+html.materialyou main button[class*="bg-brand-5"] *,
+html.materialyou main button[class*="bg-brand-4"] *,
+html.materialyou main button[class*="bg-primary"] *,
+html.materialyou .lgx-card button.neo-button * { color: #ffffff !important; -webkit-text-fill-color: #ffffff !important; }
+html.materialyou [class*="bg-brand-5"], html.materialyou [class*="bg-brand-4"], html.materialyou [class*="bg-primary"] { color: #ffffff !important; }
+html.materialyou .lgx-default button { background: #111111 !important; color: #ffffff !important; border: 2.5px solid #111111 !important; box-shadow: 2px 2px 0 #d62828 !important; }
+
+/* inputs: white boxes with heavy ink frame */
+html.materialyou main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+html.materialyou main textarea,
+html.materialyou main select,
+html.materialyou .dlg-input,
+html.materialyou .lgx-input,
+html.materialyou .mdlg-body input,
+html.materialyou .mdlg-body textarea,
+html.materialyou .mdlg-body select {
+  background: #ffffff !important;
+  border: 2.5px solid #111111 !important;
+  border-radius: 12px !important;
+  color: #111111 !important;
+  box-shadow: 2px 2px 0 rgba(17, 17, 17, 0.85) !important;
+}
+html.materialyou main input::placeholder,
+html.materialyou main textarea::placeholder { color: #8a857a !important; }
+html.materialyou main input:focus,
+html.materialyou main textarea:focus,
+html.materialyou main select:focus {
+  outline: none !important;
+  border-color: #d62828 !important;
+  box-shadow: 0 0 0 3px rgba(214, 40, 40, 0.25) !important;
+}
+
+/* tabs: printed header labels */
+html.materialyou :is(.rd-tabs, .sk-tabs, .sk-picks, .pk-tabs, .cl2-cats) {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 2.5px solid #111111 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  gap: 4px !important;
+}
+html.materialyou :is(.rd-tabs, .sk-tabs, .sk-picks, .pk-tabs, .cl2-cats) button {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: #4a463f !important;
+  font-family: "Bangers", "Anton", Impact, sans-serif !important;
+  font-size: 15px !important;
+  letter-spacing: 0.04em !important;
+  font-weight: 400 !important;
+  padding: 7px 10px !important;
+}
+html.materialyou :is(.rd-tabs, .sk-tabs, .sk-picks, .pk-tabs, .cl2-cats) button.is-active {
+  background: #111111 !important;
+  color: #ffffff !important;
+  border-radius: 9px 9px 0 0 !important;
+  box-shadow: none !important;
+}
+
+/* speech-bubble chips + badges */
+html.materialyou main :is(span, div)[class*="rounded-full"][class*="border"] {
+  border: 2px solid #111111 !important;
+  box-shadow: 1.5px 1.5px 0 #111111 !important;
+  font-weight: 700 !important;
+}
+
+/* dialogs, palette: printed sheets */
+html.materialyou .mdlg-box,
+html.materialyou .jump-box,
+html.materialyou .menusheet,
+html.materialyou .bell-panel,
+html.materialyou .group-modal,
+html.materialyou .pk-modal,
+html.materialyou .md-sheet {
+  background: #fffdf8 !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border: 3px solid #111111 !important;
+  border-radius: 18px 20px 19px 21px !important;
+  box-shadow: 7px 7px 0 #111111 !important;
+}
+html.materialyou .mdlg-head,
+html.materialyou .mdlg-foot { background: transparent !important; border-color: #111111 !important; border-width: 2px !important; }
+html.materialyou .mdlg-root .mdlg-overlay,
+html.materialyou .jump-overlay { background: rgba(17, 17, 17, 0.5) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html.materialyou .mdlg-close { background: #fff !important; border: 2.5px solid #111 !important; border-radius: 10px !important; box-shadow: 2px 2px 0 #111 !important; color: #111 !important; }
+html.materialyou .mdlg-close:hover { background: #d62828 !important; color: #fff !important; }
+
+/* login: manga cover */
+html.materialyou .lgx-root, html.materialyou .lp-root { background: transparent !important; }
+html.materialyou .lgx-masthead {
+  background: #fffdf8 !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border-bottom: 3px solid #111111 !important;
+}
+html.materialyou .lgx-card {
+  background: #ffffff !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border: 3px solid #111111 !important;
+  border-radius: 16px 18px 17px 19px !important;
+  box-shadow: 6px 6px 0 #111111 !important;
+}
+html.materialyou .lgx-brand-copy h1 { text-shadow: 3px 3px 0 rgba(214, 40, 40, 0.9) !important; }
+html.materialyou .lgx-brand-copy h1 em { color: #d62828 !important; }
+html.materialyou .lgx-strip { background: transparent !important; border-color: #111 !important; }
+html.materialyou .lgx-strip-card {
+  background: #ffffff !important;
+  border: 2.5px solid #111111 !important;
+  border-radius: 14px !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+}
+html.materialyou .lgx-steps li {
+  background: #ffffff !important;
+  border: 2.5px solid #111111 !important;
+  border-radius: 14px !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+html.materialyou .lgx-steps li span:first-child { font-family: "Bangers", Impact, sans-serif !important; color: #d62828 !important; }
+html.materialyou .lgx-default {
+  background: #ffffff !important;
+  border: 2.5px solid #111111 !important;
+  border-left: 2.5px solid #111111 !important;
+  border-radius: 16px 16px 16px 4px !important;
+  box-shadow: 2.5px 2.5px 0 #111111 !important;
+  padding: 10px 12px !important;
+}
+
+/* guide bubble, toasts, code */
+html.materialyou .page-tips, html.materialyou .guide-dock {
+  background: #fffdf8 !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border: 2.5px solid #111111 !important;
+  border-radius: 16px !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+html.materialyou code, html.materialyou pre, html.materialyou kbd {
+  background: #fffdf8 !important;
+  border: 1.5px solid #111111 !important;
+  color: #111 !important;
+}
+html.materialyou .provider-logo-frame {
+  background: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 11px !important;
+  box-shadow: 1.5px 1.5px 0 #111111 !important;
+}
+html.materialyou .sb-link .material-symbols-outlined, html.materialyou main .material-symbols-outlined { color: inherit; }
+
+/* manga fix pass */
+html.materialyou body {
+  background-image:
+    radial-gradient(rgba(17, 17, 17, 0.2) 1px, transparent 1.2px),
+    radial-gradient(rgba(214, 40, 40, 0.13) 1px, transparent 1.2px) !important;
+  background-size: 12px 12px, 24px 24px !important;
+  background-position: 0 0, 6px 6px !important;
+}
+/* big display numbers must not clip, and stay ink with a red print shadow */
+html.materialyou main [class*="text-2xl"],
+html.materialyou main [class*="text-3xl"],
+html.materialyou main [class*="text-4xl"],
+html.materialyou main [class*="text-5xl"] {
+  line-height: 1.18 !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  padding-bottom: 2px !important;
+}
+html.materialyou main .truncate[class*="text-2xl"],
+html.materialyou main .truncate[class*="text-3xl"],
+html.materialyou main .truncate[class*="text-4xl"] { color: #111111 !important; }
+/* login segmented control: ink active, not amber */
+html.materialyou .lgx-seg button[aria-pressed="true"] {
+  background: #111111 !important;
+  color: #ffffff !important;
+  border: 2.5px solid #111111 !important;
+  box-shadow: 2px 2px 0 #d62828 !important;
+}
+html.materialyou .lgx-seg button[aria-pressed="true"] * { color: #ffffff !important; }
+html.materialyou .lgx-seg button[aria-pressed="false"] { color: #4a463f !important; }
+/* segmented sub-nav containers: printed boxes, tinted active pill */
+html.materialyou main div[class*="rounded-[var(--r-control)]"] {
+  background: #ffffff !important;
+  border: 2.5px solid #111111 !important;
+  border-radius: 14px !important;
+  box-shadow: 2.5px 2.5px 0 #111111 !important;
+}
+html.materialyou .chrome-segment-indicator {
+  background: #fad7d5 !important;
+  border: 2px solid #111111 !important;
+  border-radius: 10px !important;
+  box-shadow: 1.5px 1.5px 0 #111111 !important;
+}
+/* logo plate: newspaper grey reads both dark and light marks */
+html.materialyou .provider-logo-frame { background: #cfc9bd !important; border: 2px solid #111111 !important; box-shadow: 1.5px 1.5px 0 #111111 !important; }
