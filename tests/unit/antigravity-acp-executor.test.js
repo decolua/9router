@@ -411,6 +411,58 @@ describe("AntigravityAcpExecutor", () => {
     expect(acc).toContain("[DONE]");
   });
 
+  it("bridges an agy >= 1.6 call_mcp_tool wrapper to an OpenAI tool_calls chunk and ends the turn", async () => {
+    const child2 = new EventEmitter();
+    child2.writes = [];
+    child2.stdin = new EventEmitter();
+    child2.stdin.destroyed = false;
+    child2.stdin.write = (data) => {
+      child2.writes.push(String(data));
+      try {
+        const msg = JSON.parse(String(data).trim());
+        if (msg.method === "initialize") {
+          emit({ jsonrpc: "2.0", id: msg.id, result: { protocolVersion: 1 } });
+        } else if (msg.method === "session/new") {
+          emit({ jsonrpc: "2.0", id: msg.id, result: { sessionId: "fake2", models: { availableModels: MODELS, currentModelId: "gemini-4-carbon-low" } } });
+        } else if (msg.method === "session/set_model") {
+          emit({ jsonrpc: "2.0", id: msg.id, result: {} });
+        } else if (msg.method === "session/prompt") {
+          emit({ jsonrpc: "2.0", method: "session/update", params: { sessionId: "fake2", update: { sessionUpdate: "tool_call", toolCallId: "call_agy1", title: "MCP Tool lookup", name: "call_mcp_tool", rawInput: { ServerName: "clientTools", ToolName: "lookup", Arguments: { q: "x" } } } } });
+        }
+      } catch {}
+      return true;
+    };
+    child2.stdin.end = () => { child2.stdin.destroyed = true; };
+    child2.stdout = new EventEmitter();
+    child2.stderr = new EventEmitter();
+    child2.killed = false;
+    child2.kill = () => { child2.killed = true; };
+    const emit = (obj) => child2.stdout.emit("data", Buffer.from(JSON.stringify(obj) + "\n"));
+    spawnMock.mockImplementation(() => child2);
+    const exec = new AntigravityAcpExecutor();
+    const { response } = await exec.execute({
+      model: "gemini-4-carbon-high",
+      body: {
+        messages: [{ role: "user", content: "use the lookup tool" }],
+        tools: [{ type: "function", function: { name: "lookup", description: "Lookup.", parameters: { type: "object", properties: {} } } }],
+      },
+      credentials: {},
+      log: { info() {}, debug() {} },
+    });
+    const reader = response.body.getReader();
+    let acc = "";
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      acc += new TextDecoder().decode(value);
+    }
+    expect(acc).toContain('"finish_reason":"tool_calls"');
+    expect(acc).toContain('"name":"lookup"');
+    expect(acc).toContain('\\"q\\":\\"x\\"');
+    expect(acc).not.toContain("toolSummary");
+    expect(acc).toContain("[DONE]");
+  });
+
   it("rejects built-in tool permission requests and ignores unrelated MCP servers when body.tools is present", async () => {
     const child2 = new EventEmitter();
     child2.writes = [];
