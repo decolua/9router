@@ -3263,3 +3263,61 @@ html.materialyou main .react-flow__node-provider > div { padding: 8px 11px !impo
 html.materialyou main table th,
 html.materialyou main table td { padding-left: 6px !important; padding-right: 6px !important; }
 html.materialyou main table { font-size: 12.5px; }
+
+
+/* ==========================================================================
+   SIDEBAR NAV — flat list, no cards (groups are plain, rows are plain text)
+   ========================================================================== */
+html.materialyou aside.neo-sidebar nav {
+  gap: 0 !important;
+  padding: 6px 10px 18px !important;
+}
+html.materialyou aside.neo-sidebar nav > section {
+  padding: 10px 0 8px !important;
+  border-top: 1.5px solid rgba(18, 18, 18, 0.14) !important;
+}
+html.materialyou aside.neo-sidebar nav > section:first-child { border-top: 0 !important; padding-top: 4px !important; }
+html.materialyou aside.neo-sidebar nav > section > div {
+  display: flex !important;
+  flex-direction: column;
+  gap: 1px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+html.materialyou aside.neo-sidebar .sb-head {
+  margin: 0 0 4px !important;
+  padding: 0 10px !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.03em !important;
+  color: var(--neo-subtle) !important;
+}
+html.materialyou aside.neo-sidebar a.sb-link,
+html.materialyou aside.neo-sidebar a.sb-link-active {
+  min-height: 36px !important;
+  padding: 6px 10px !important;
+  border: 0 !important;
+  border-radius: 9px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--neo-ink) !important;
+  font-weight: 600 !important;
+}
+html.materialyou aside.neo-sidebar a.sb-link:hover {
+  background: rgba(18, 18, 18, 0.06) !important;
+  border: 0 !important;
+}
+html.materialyou aside.neo-sidebar a.sb-link-active {
+  background: var(--neo-coral) !important;
+  color: var(--neo-ink) !important;
+  font-weight: 700 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html.materialyou aside.neo-sidebar a.sb-link .material-symbols-outlined,
+html.materialyou aside.neo-sidebar a.sb-link-active .material-symbols-outlined { font-size: 18px !important; }
+html.materialyou aside.neo-sidebar a.sb-link > span:not(.material-symbols-outlined),
+html.materialyou aside.neo-sidebar a.sb-link-active > span:not(.material-symbols-outlined) { font-size: 13px !important; }
