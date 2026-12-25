@@ -81,6 +81,104 @@ describe("Antigravity quota-aware routing", () => {
     }
   });
 
+  it("filters Antigravity accounts by their enabled model allowlist", async () => {
+    mocks.getProviderConnections.mockResolvedValue([
+      {
+        id: "ag-hydrogen",
+        email: "hydrogen@example.com",
+        isActive: true,
+        providerSpecificData: { enabledModels: ["gemini-4-hydrogen-high"] },
+      },
+      {
+        id: "ag-flash",
+        email: "flash@example.com",
+        isActive: true,
+        providerSpecificData: { enabledModels: ["gemini-3.8-flash-high"] },
+      },
+    ]);
+
+    await expect(getProviderCredentials("antigravity", null, "gemini-4-hydrogen-high"))
+      .resolves.toMatchObject({ connectionId: "ag-hydrogen" });
+    await expect(getProviderCredentials("antigravity", null, "gemini-3.8-flash-high"))
+      .resolves.toMatchObject({ connectionId: "ag-flash" });
+  });
+
+  it("checks the resolved Antigravity model even when the client requested a combo alias", async () => {
+    mocks.getProviderConnections.mockResolvedValue([
+      { id: "ag-flash", providerSpecificData: { enabledModels: ["gemini-3.8-flash-high"] } },
+      { id: "ag-hydrogen", providerSpecificData: { enabledModels: ["gemini-4-hydrogen-high"] } },
+    ]);
+    await expect(getProviderCredentials("antigravity", null, "gemini-4-hydrogen-high", {
+      requestedModel: "my-combo",
+    })).resolves.toMatchObject({ connectionId: "ag-hydrogen" });
+  });
+
+  it("does not fall back to a Flash-only account after the Hydrogen account fails", async () => {
+    mocks.getProviderConnections.mockResolvedValue([
+      { id: "ag-hydrogen", providerSpecificData: { enabledModels: ["gemini-4-hydrogen-high"] } },
+      { id: "ag-flash", providerSpecificData: { enabledModels: ["gemini-3.8-flash-high"] } },
+    ]);
+    await expect(getProviderCredentials("antigravity", new Set(["ag-hydrogen"]), "gemini-4-hydrogen-high"))
+      .resolves.toBeNull();
+  });
+
+  it("does not reopen a disallowed model when a cooldown expires", async () => {
+    mocks.getProviderConnections.mockResolvedValue([
+      {
+        id: "ag-flash",
+        providerSpecificData: { enabledModels: ["gemini-3.8-flash-high"] },
+        "modelLock_gemini-4-hydrogen-high": "2000-01-01T00:00:00.000Z",
+      },
+    ]);
+    await expect(getProviderCredentials("antigravity", null, "gemini-4-hydrogen-high"))
+      .resolves.toBeNull();
+  });
+
+  it("applies allowlists before round-robin selection and preferred-account pinning", async () => {
+    mocks.getSettings.mockResolvedValue({ fallbackStrategy: "round-robin" });
+    mocks.getProviderConnections.mockResolvedValue([
+      {
+        id: "ag-flash", lastUsedAt: new Date().toISOString(), consecutiveUseCount: 1,
+        providerSpecificData: { enabledModels: ["gemini-3.8-flash-high"] },
+      },
+      { id: "ag-hydrogen", providerSpecificData: { enabledModels: ["gemini-4-hydrogen-high"] } },
+    ]);
+    await expect(getProviderCredentials("antigravity", null, "gemini-4-hydrogen-high", {
+      preferredConnectionId: "ag-flash",
+    })).resolves.toMatchObject({ connectionId: "ag-hydrogen" });
+  });
+
+  it("still honors active Hydrogen cooldowns without trying a Flash-only account", async () => {
+    mocks.getProviderConnections.mockResolvedValue([
+      {
+        id: "ag-hydrogen",
+        providerSpecificData: { enabledModels: ["gemini-4-hydrogen-high"] },
+        "modelLock_gemini-4-hydrogen-high": "2099-01-01T00:00:00.000Z",
+      },
+      { id: "ag-flash", providerSpecificData: { enabledModels: ["gemini-3.8-flash-high"] } },
+    ]);
+    await expect(getProviderCredentials("antigravity", null, "gemini-4-hydrogen-high"))
+      .resolves.toMatchObject({ allRateLimited: true });
+  });
+
+  it("preserves Codex requested-model context variants", async () => {
+    mocks.getProviderConnections.mockResolvedValue([
+      { id: "cx-small", providerSpecificData: { enabledModels: ["gpt-6-astra"] } },
+      { id: "cx-large", providerSpecificData: { enabledModels: ["gpt-6-astra[1m]"] } },
+    ]);
+    await expect(getProviderCredentials("codex", null, "gpt-6-astra", {
+      requestedModel: "gpt-6-astra[1m]",
+    })).resolves.toMatchObject({ connectionId: "cx-large" });
+  });
+
+  it.each([undefined, []])("keeps unrestricted legacy accounts backward compatible: %j", async (enabledModels) => {
+    mocks.getProviderConnections.mockResolvedValue([
+      { id: "ag-legacy", providerSpecificData: { enabledModels } },
+    ]);
+    await expect(getProviderCredentials("antigravity", null, "gemini-3.8-flash-high"))
+      .resolves.toMatchObject({ connectionId: "ag-legacy" });
+  });
+
   it("reports retry time when every account is cache-blocked", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-08-26T00:00:00.000Z"));
