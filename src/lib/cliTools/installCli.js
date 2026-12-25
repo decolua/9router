@@ -12,11 +12,6 @@ import { getDataDir } from "@/lib/dataDir.js";
 // "binary" downloads a release asset to <dataDir>/bin and marks it executable
 // (used for provider sidecars that used to be baked into the Docker image).
 export const INSTALLABLE_CLIS = {
-  opencode: {
-    pkg: "opencode-ai",
-    label: "OpenCode CLI",
-    sizeHint: "~200MB, downloaded once from npm",
-  },
   freebuff: {
     pkg: "freebuff",
     label: "FreeBuff CLI",

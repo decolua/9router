@@ -1733,24 +1733,6 @@ export default function ProviderDetailPage() {
         </div>
 
         <div className="pc-rail-actions">
-          {providerId === "opencode" && (
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedLaneMode(opencodeCliMode);
-                setLaneBannerOpen(true);
-              }}
-              disabled={switchingLane}
-              title={opencodeCliMode ? "Lane: CLI (click to switch)" : "Lane: Direct (click to switch)"}
-              className={`flex size-7 shrink-0 items-center justify-center rounded-lg border transition-all ${
-                opencodeCliMode
-                  ? "border-brand-500/50 bg-brand-500/15 text-brand-500 hover:bg-brand-500/25"
-                  : "border-border/60 bg-surface text-text-muted hover:text-text-main hover:border-border"
-              }`}
-            >
-              <span className="material-symbols-outlined text-[16px]">build_circle</span>
-            </button>
-          )}
           {(providerInfo.notice?.apiKeyUrl || providerInfo.notice?.signupUrl || providerInfo.website) && (
             <a
               href={providerInfo.notice?.apiKeyUrl || providerInfo.notice?.signupUrl || providerInfo.website}
@@ -2434,86 +2416,6 @@ export default function ProviderDetailPage() {
         }}
       />
       {/* OpenCode Free Lane Switch Banner Modal */}
-      <Modal
-        isOpen={laneBannerOpen}
-        onClose={() => setLaneBannerOpen(false)}
-        title="Switch OpenCode Free Lane"
-        size="md"
-      >
-        <div className="flex flex-col gap-4 text-sm text-text-muted">
-          <div className="flex items-center gap-2 p-3 rounded-lg border border-border-subtle bg-surface-2">
-            <span className="material-symbols-outlined text-[20px] text-brand-500">build_circle</span>
-            <div>
-              <p className="text-xs text-text-muted">Current Active Lane</p>
-              <p className="text-sm font-semibold text-text-main">
-                {opencodeCliMode ? "CLI Lane (Using Local CLI)" : "Direct Lane (No CLI / Fast TLS)"}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-3">
-            <button
-              type="button"
-              onClick={() => setSelectedLaneMode(false)}
-              className={`p-3 rounded-lg border text-left transition-all cursor-pointer ${!selectedLaneMode ? "border-brand-500 bg-brand-500/10 ring-1 ring-brand-500/30" : "border-border-subtle bg-surface-2/40 hover:bg-surface-2/70"}`}
-            >
-              <div className="flex items-center justify-between gap-2 mb-1">
-                <div className="flex items-center gap-2 font-medium text-text-main">
-                  <span className="material-symbols-outlined text-[18px] text-success">electric_bolt</span>
-                  <span>Direct Lane (Default / Recommended)</span>
-                </div>
-                {!selectedLaneMode && (
-                  <span className="material-symbols-outlined text-[18px] text-brand-500">task_alt</span>
-                )}
-              </div>
-              <p className="text-xs text-text-muted leading-relaxed">
-                Requests are sent directly to upstream via impersonated TLS (Bun-shaped ClientHello). Fast (~400ms), lightweight, and requires no local OpenCode CLI or Bun runtime installed on the host.
-              </p>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setSelectedLaneMode(true)}
-              className={`p-3 rounded-lg border text-left transition-all cursor-pointer ${selectedLaneMode ? "border-brand-500 bg-brand-500/10 ring-1 ring-brand-500/30" : "border-border-subtle bg-surface-2/40 hover:bg-surface-2/70"}`}
-            >
-              <div className="flex items-center justify-between gap-2 mb-1">
-                <div className="flex items-center gap-2 font-medium text-text-main">
-                  <span className="material-symbols-outlined text-[18px] text-warning">code</span>
-                  <span>CLI Lane</span>
-                </div>
-                {selectedLaneMode && (
-                  <span className="material-symbols-outlined text-[18px] text-brand-500">task_alt</span>
-                )}
-              </div>
-              <p className="text-xs text-text-muted leading-relaxed">
-                Spawns the local <code className="text-[11px] bg-surface px-1 py-0.5 rounded">opencode</code> binary and Bun sidecar transport on the host. Requires the CLI installed locally; otherwise requests will hang and time out.
-              </p>
-            </button>
-          </div>
-
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-border-subtle">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setLaneBannerOpen(false)}
-              disabled={switchingLane}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              disabled={switchingLane}
-              onClick={async () => {
-                await applyOpencodeCliMode(selectedLaneMode);
-                setLaneBannerOpen(false);
-              }}
-            >
-              {switchingLane ? "Switching..." : "Konfirmasi"}
-            </Button>
-          </div>
-        </div>
-      </Modal>
 
       <EditConnectionModal
         isOpen={showEditModal}

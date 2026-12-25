@@ -23,16 +23,10 @@ let lane = "direct";
 let laneReadAt = 0;
 
 async function currentLane() {
-  if (Date.now() - laneReadAt < LANE_TTL_MS) return lane;
-  try {
-    const { getSettings } = await import("@/lib/localDb.js");
-    const settings = await getSettings();
-    lane = settings?.opencodeCliMode === true ? "cli" : "direct";
-  } catch {
-    // A settings read must never break a request: fall back to the lane that
-    // works on a bare host.
-    lane = "direct";
-  }
+  // The CLI lane is gone: the router always speaks to OpenCode through the
+  // direct TLS transport that upstream ships (no local binary, no Bun sidecar,
+  // no 200MB npm package on the host).
+  lane = "direct";
   laneReadAt = Date.now();
   return lane;
 }
