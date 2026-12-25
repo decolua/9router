@@ -370,6 +370,9 @@ export function findOpencodeBinary(forceRefresh = false) {
   candidateList.push(
     path.join(process.cwd(), "node_modules", ".bin", isWin ? "opencode.cmd" : "opencode"),
     path.join(process.cwd(), "node_modules", ".bin", isWin ? "opencode.exe" : "opencode"),
+    path.join(process.cwd(), "node_modules", "opencode-ai", "bin", isWin ? "opencode.exe" : "opencode"),
+    // the opencode-ai postinstall always writes bin/opencode.exe, even on linux
+    path.join(process.cwd(), "node_modules", "opencode-ai", "bin", "opencode.exe"),
     path.join(process.cwd(), "node_modules", "@opencode", "cli", "bin", isWin ? "opencode.exe" : "opencode")
   );
 

@@ -633,16 +633,6 @@ export default function ProvidersPage() {
               stats={getProviderStats(key, ["oauth"])}
               authType="oauth"
               onToggle={(active) => handleToggleProvider(key, ["oauth"], active)}
-              installTool={
-                installDemo || key === "wameta"
-                  ? {
-                      endpoint: "wameta/sidecar-install",
-                      label: "Meta AI sidecar",
-                      uninstall: installDemo ? true : wametaBinaryFound,
-                      sizeHint: "~20MB, one-time download from the release",
-                    }
-                  : null
-              }
             />
           ))}
         </div>
@@ -668,16 +658,6 @@ export default function ProvidersPage() {
                 stats={getProviderStats(key, unauthAuthTypes)}
                 authType="free"
                 onToggle={(active) => handleToggleProvider(key, unauthAuthTypes, active)}
-                installTool={
-                  installDemo || key === "opencode"
-                    ? {
-                        endpoint: "cli-tools/opencode/install",
-                        label: "OpenCode CLI",
-                        uninstall: installDemo ? true : !!opencodeInstalled,
-                        sizeHint: "~200MB, one-time download from npm",
-                      }
-                    : null
-                }
               />
             );
           })}

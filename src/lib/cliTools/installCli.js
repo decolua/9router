@@ -4,7 +4,7 @@
 // on demand. Single-flight: one install at a time, state kept in memory —
 // a container restart simply clears it, the button just runs again.
 import fs from "node:fs";
-import { spawn } from "node:child_process";
+import { spawn, execSync } from "node:child_process";
 import path from "node:path";
 import { getDataDir } from "@/lib/dataDir.js";
 
@@ -124,6 +124,70 @@ async function installBinary(meta) {
 // `npm uninstall -g`; binary sidecars are unlinked from <dataDir>/bin (a
 // currently running sidecar keeps its inode and dies with the container —
 // future spawns fail after removal, which is the intended effect).
+// Boot-time install: the provider cards no longer carry a Download button, so
+// everything in INSTALLABLE_CLIS is fetched here when it is missing. Each tool
+// is checked with the same resolver the dashboard uses, then installed one at a
+// time (startInstall is single-flight) and awaited before the next check.
+export async function ensureInstallableClis({ log = (...a) => console.log("[CLIs]", ...a) } = {}) {
+  const installed = [];
+  const failed = [];
+
+  const checks = {
+    async opencode() {
+      const { findOpencodeBinary } = await import("open-sse/utils/opencodeCliRunner.js");
+      return Boolean(findOpencodeBinary(true));
+    },
+    async wametaai() {
+      const { findBinary } = await import("@/lib/wameta/sidecar.js");
+      return Boolean(findBinary());
+    },
+    async freebuff() {
+      try {
+        execSync("freebuff --version", { stdio: "ignore", timeout: 2500 });
+        return true;
+      } catch {
+        return false;
+      }
+    },
+  };
+
+  for (const toolId of Object.keys(INSTALLABLE_CLIS)) {
+    let present = false;
+    try {
+      present = checks[toolId] ? await checks[toolId]() : false;
+    } catch {
+      present = false;
+    }
+    if (present) continue;
+
+    log(`${toolId} missing - installing`);
+    const started = startInstall(toolId);
+    if (!started.ok) {
+      log(`${toolId} install not started: ${started.error}`);
+      failed.push(toolId);
+      continue;
+    }
+    const ok = await waitForInstall(toolId);
+    if (ok) installed.push(toolId);
+    else failed.push(toolId);
+  }
+
+  if (installed.length) log(`installed: ${installed.join(", ")}`);
+  if (failed.length) log(`failed: ${failed.join(", ")}`);
+  return { installed, failed };
+}
+
+async function waitForInstall(toolId) {
+  const deadline = Date.now() + 20 * 60 * 1000;
+  while (Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    const st = getInstallStatus(toolId);
+    if (!st) return false;
+    if (!st.running) return !st.lastError;
+  }
+  return false;
+}
+
 export function startUninstall(toolId) {
   const meta = INSTALLABLE_CLIS[toolId];
   if (!meta) return { ok: false, error: "Unknown installable CLI" };

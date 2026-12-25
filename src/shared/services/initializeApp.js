@@ -125,6 +125,12 @@ async function runHeavyStartup() {
   import("@/sse/services/backgroundTokenRefresh.js")
     .then(({ startBackgroundTokenRefresh }) => startBackgroundTokenRefresh())
     .catch((e) => console.log("[BackgroundTokenRefresh] scheduler start failed:", e.message));
+
+  // Provider CLIs / sidecars are part of the install now: anything missing is
+  // downloaded in the background so no provider card needs a Download button.
+  import("@/lib/cliTools/installCli.js")
+    .then(({ ensureInstallableClis }) => ensureInstallableClis())
+    .catch((e) => console.log("[CLIs] boot install failed:", e.message));
 }
 
 // Cheap local check: keeps the scheduler module (and its provider graph) unloaded
