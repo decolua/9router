@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Image from "next/image";
 import { Button, Input, Spinner } from "@/shared/components";
 import { APP_CONFIG, GITHUB_CONFIG } from "@/shared/constants/appConfig";
 
@@ -12,13 +11,6 @@ const FIELD = "lgx-input";
 
 const PRIMARY_BTN =
   "min-h-12 w-full rounded-xl bg-brand-500 text-[#2A2118] shadow-none hover:bg-brand-600 active:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500";
-
-const FEATURES = [
-  ["hub", "Provider mesh", "OpenAI, Anthropic, Gemini and compatible routers behind one address."],
-  ["alt_route", "Combo routing", "Fallback chains that move traffic when a provider degrades."],
-  ["key", "Scoped keys", "Per-key permissions, model allowlists and group folders."],
-  ["monitoring", "Live telemetry", "Request debug, usage logs and error traces on the same screen."],
-];
 
 const CHECKS = [
   ["Credential", "Password, API key, or configured SSO."],
@@ -53,14 +45,6 @@ function AuthBackground() {
       </svg>
       <span className="lgx-grain" />
     </div>
-  );
-}
-
-function LogoMark({ size = 40 }) {
-  return (
-    <span className="lgx-logo" style={{ width: size, height: size }}>
-      <Image src="/providers/v11/9router-logo.png" alt="9Router" width={36} height={36} className="size-full object-contain" priority unoptimized />
-    </span>
   );
 }
 
@@ -230,30 +214,10 @@ export default function LoginPage() {
   const shell = (children) => (
     <div className="lgx-root">
       <AuthBackground />
-      <header className="lgx-masthead">
-        <div className="lgx-mast-brand">
-          <LogoMark size={34} />
-          <div>
-            <p className="lgx-wordmark">9Router</p>
-            <p className="lgx-kicker">Unified model gateway</p>
-          </div>
-        </div>
-        <div className="lgx-mast-right">
-          <span className="lgx-live"><i /> online</span>
-          <span className="lgx-mast-chip">v{APP_CONFIG.release}</span>
-          <span className="lgx-mast-chip">/v1</span>
-        </div>
-      </header>
 
       <div className="lgx-wrap">
         <main className="lgx-panel">
           <div className="lgx-card">
-            <div className="lgx-card-top">
-              <div className="lgx-mobile-logo">
-                <LogoMark size={30} />
-                <span>9Router</span>
-              </div>
-            </div>
             {children}
             <div className="lgx-trust">
               <span><span className="material-symbols-outlined">lock</span> Local-first</span>
@@ -297,15 +261,6 @@ export default function LoginPage() {
         </aside>
       </div>
 
-      <section className="lgx-strip" aria-label="Capabilities">
-        {FEATURES.map(([icon, title, text]) => (
-          <article key={title} className="lgx-strip-card">
-            <span className="material-symbols-outlined">{icon}</span>
-            <strong>{title}</strong>
-            <p>{text}</p>
-          </article>
-        ))}
-      </section>
 
       <section className="lgx-more" aria-label="Release notes and next steps">
         <article className="lgx-more-card">
@@ -319,7 +274,7 @@ export default function LoginPage() {
         <article className="lgx-more-card">
           <h2><span className="material-symbols-outlined">shield</span>How sign-in works here</h2>
           <ul>
-            <li>The session is a local cookie — nothing is sent to a third party.</li>
+            <li>The session is a local cookie, nothing is sent to a third party.</li>
             <li>API keys inherit only the permissions you gave them, page by page.</li>
             <li>Changing the factory password takes one step in Instance settings.</li>
           </ul>
@@ -327,9 +282,9 @@ export default function LoginPage() {
         <article className="lgx-more-card">
           <h2><span className="material-symbols-outlined">ads_click</span>Where to go first</h2>
           <ol>
-            <li><a href="/dashboard/endpoint">Endpoint &amp; keys</a> — copy the base URL and issue a key.</li>
-            <li><a href="/dashboard/providers">Provider connections</a> — attach at least one upstream.</li>
-            <li><a href="/dashboard/usage">Usage &amp; analytics</a> — watch the first request land.</li>
+            <li><a href="/dashboard/endpoint">Endpoint &amp; keys</a>, copy the base URL and issue a key.</li>
+            <li><a href="/dashboard/providers">Provider connections</a>, attach at least one upstream.</li>
+            <li><a href="/dashboard/usage">Usage &amp; analytics</a>, watch the first request land.</li>
           </ol>
         </article>
       </section>

@@ -199,90 +199,82 @@ export default function WelcomeModal() {
         isOpen={isOpen}
         onClose={handleClose}
         title={null}
+        hideHeader
         closeOnOverlay={false}
-        showTrafficLights={false}
         size="xl"
         footer={null}
-        className="!max-h-[92vh] overflow-hidden !rounded-[16px]"
+        className="wel-modal"
       >
-        <div style={S.root}>
-          <div style={S.header}>
-            <button type="button" onClick={handleClose} aria-label="Close welcome" style={S.close}>
-              <span className="material-symbols-outlined text-[18px] leading-none">close</span>
-            </button>
-            <p style={S.kicker}>Welcome to 9Router</p>
-            <h1 style={S.title}>Every model. One front door.</h1>
-            <p style={S.sub}>
-              Your keys stay yours. Clients talk to a single OpenAI-compatible URL and the
-              router picks the connection that still answers.
-            </p>
-          </div>
-
-          <div style={S.body}>
-            <div>
-              <p style={S.sectionLabel}>Getting started</p>
-              <div>
-                {steps.map((step, i) => (
-                  <div
-                    key={step.n}
-                    style={{ ...S.stepRow, ...(i === steps.length - 1 ? { borderBottom: "none", paddingBottom: 0 } : null) }}
-                  >
-                    <span style={S.stepBadge}>{step.n}</span>
-                    <div>
-                      <p style={S.stepTitle}>{step.title}</p>
-                      <p style={S.stepBody}>{step.body}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
+        <div className="wel">
+          <header className="wel-head">
+            <div className="wel-head-copy">
+              <p className="wel-kicker">Welcome to 9Router</p>
+              <h1 className="wel-title">Every model. One front door.</h1>
+              <p className="wel-sub">
+                Your keys stay yours. Clients talk to a single OpenAI-compatible URL and the
+                router picks the connection that still answers.
+              </p>
             </div>
+            <button type="button" onClick={handleClose} aria-label="Close welcome" title="Close" className="wel-close">
+              <span className="material-symbols-outlined">close</span>
+            </button>
+          </header>
 
-            <div>
-              <p style={S.sectionLabel}>Built in</p>
-              <div style={S.chipRow}>
+          <div className="wel-body">
+            <section className="wel-steps" aria-label="Getting started">
+              <p className="wel-label">Getting started</p>
+              <ol>
+                {steps.map((step) => (
+                  <li key={step.n}>
+                    <span className="wel-step-n">{step.n}</span>
+                    <div>
+                      <strong>{step.title}</strong>
+                      <p>{step.body}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </section>
+
+            <section className="wel-side" aria-label="Built in">
+              <p className="wel-label">Built in</p>
+              <div className="wel-chips">
                 {traits.map((t) => (
-                  <span key={t.label} style={S.trait}>
-                    <span className="material-symbols-outlined text-[14px] leading-none">{t.icon}</span>
+                  <span key={t.label} className="wel-chip">
+                    <span className="material-symbols-outlined">{t.icon}</span>
                     {t.label}
                   </span>
                 ))}
               </div>
-            </div>
-
-            <div>
-              <p style={S.sectionLabel}>Providers ready</p>
-              <div style={S.chipRow}>
-                {providers.map((p) => (
-                  <span key={p} style={S.provider}>{p}</span>
+              <p className="wel-label">Providers ready</p>
+              <div className="wel-chips">
+                {providers.map((pv) => (
+                  <span key={pv} className="wel-chip wel-chip-plain">{pv}</span>
                 ))}
-                <span style={S.provider}>+ more</span>
+                <span className="wel-chip wel-chip-plain">+ more</span>
               </div>
-            </div>
-
-            <div style={S.actions}>
-              <button type="button" style={S.primary} onClick={handleClose}>
-                Open the dashboard
-              </button>
-              <button
-                type="button"
-                style={S.secondary}
-                onClick={() => {
-                  setIsOpen(false);
-                  setChangelogOpen(true);
-                }}
-              >
-                What changed
-              </button>
-              <a
-                style={S.ghost}
-                href={GITHUB_CONFIG.repoUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                GitHub ↗
-              </a>
-            </div>
+            </section>
           </div>
+
+          <footer className="wel-foot">
+            <button type="button" className="wel-btn wel-btn-primary" onClick={handleClose}>
+              Open the dashboard
+            </button>
+            <button
+              type="button"
+              className="wel-btn"
+              onClick={() => {
+                setIsOpen(false);
+                setChangelogOpen(true);
+              }}
+            >
+              What changed
+            </button>
+            <a className="wel-btn" href={GITHUB_CONFIG.repoUrl} target="_blank" rel="noopener noreferrer">
+              GitHub
+              <span className="material-symbols-outlined">open_in_new</span>
+            </a>
+          </footer>
         </div>
       </Modal>
       <ChangelogModal isOpen={changelogOpen} onClose={() => setChangelogOpen(false)} />

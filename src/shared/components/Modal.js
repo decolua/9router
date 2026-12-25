@@ -20,6 +20,7 @@ export default function Modal({
   className,
   headerClassName,
   headerActions,
+  hideHeader = false,
 }) {
   const sizes = {
     sm: "max-w-sm",
@@ -70,16 +71,18 @@ export default function Modal({
           className
         )}
       >
-        <header className={cn("mdlg-head", headerClassName)}>
-          <span className="mdlg-head-mark" aria-hidden="true" />
-          <div className="mdlg-head-text">
-            {title ? <h2 className="mdlg-title">{title}</h2> : null}
-          </div>
-          {headerActions ? <div className="mdlg-head-actions">{headerActions}</div> : null}
-          <button onClick={onClose} aria-label="Close" title="Close" className="mdlg-close">
-            <span className="material-symbols-outlined">close</span>
-          </button>
-        </header>
+        {hideHeader ? null : (
+          <header className={cn("mdlg-head", headerClassName)}>
+            <span className="mdlg-head-mark" aria-hidden="true" />
+            <div className="mdlg-head-text">
+              {title ? <h2 className="mdlg-title">{title}</h2> : null}
+            </div>
+            {headerActions ? <div className="mdlg-head-actions">{headerActions}</div> : null}
+            <button onClick={onClose} aria-label="Close" title="Close" className="mdlg-close">
+              <span className="material-symbols-outlined">close</span>
+            </button>
+          </header>
+        )}
 
         <div className="mdlg-body custom-scrollbar">{children}</div>
 

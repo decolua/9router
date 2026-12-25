@@ -57,10 +57,6 @@ export default function ChangelogModal({ isOpen, onClose }) {
               Decolua
             </button>
           </div>
-          <a href="/dashboard/changelog" className="clm-open">
-            Open full page
-            <span className="material-symbols-outlined">open_in_new</span>
-          </a>
         </div>
 
         {sources === null && (

@@ -188,40 +188,38 @@ export default function UpdateBanner({ pollMs = POLL_MS }) {
   return (
     <>
       {visible && (
-        <div
-          key={pathname}
-          className={`upd-banner ${closing ? "is-closing" : ""}`}
-        >
+        <div key={pathname} className={`upd-banner ${closing ? "is-closing" : ""}`}>
           <div className="upd-card">
-            <span className="upd-icon material-symbols-outlined">upgrade</span>
-            <div className="upd-inline">
-              <p className="upd-kicker">Update available</p>
-              {latestVersion && <span className="upd-version">{formatVersion(latestVersion)}</span>}
+            <span className="upd-icon material-symbols-outlined" aria-hidden="true">upgrade</span>
+            <div className="upd-copy">
+              <p className="upd-kicker">
+                Update available
+                {latestVersion ? <span className="upd-version">{latestVersion}</span> : null}
+              </p>
               <p className="upd-summary">{summaryFor(info)}</p>
             </div>
-
             <div className="upd-actions">
-              <Button variant="primary" size="sm" onClick={() => setShowConfirm(true)}>
+              <button type="button" className="upd-btn upd-btn-primary" onClick={() => setShowConfirm(true)}>
                 Update now
-              </Button>
+              </button>
               <a
                 href={GITHUB_CONFIG.repoUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="upd-link"
+                className="upd-btn"
               >
                 GitHub
               </a>
-              <button
-                type="button"
-                onClick={handleDismiss}
-                className="upd-close"
-                title="Close"
-                aria-label="Dismiss update notice"
-              >
-                <span className="material-symbols-outlined">close</span>
-              </button>
             </div>
+            <button
+              type="button"
+              onClick={handleDismiss}
+              className="upd-x"
+              title="Close"
+              aria-label="Dismiss update notice"
+            >
+              <span className="material-symbols-outlined" aria-hidden="true">close</span>
+            </button>
           </div>
         </div>
       )}
