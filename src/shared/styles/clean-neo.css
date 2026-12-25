@@ -4314,3 +4314,184 @@ html.materialyou .chrome-segment-indicator {
 }
 /* logo plate: newspaper grey reads both dark and light marks */
 html.materialyou .provider-logo-frame { background: #cfc9bd !important; border: 2px solid #111111 !important; box-shadow: 1.5px 1.5px 0 #111111 !important; }
+
+/* ==========================================================================
+   NAV v2 — quieter chrome: hairline "chapter" list, single stamped active row,
+   ghost icon buttons in the topbar (only Search stays a bordered pill)
+   ========================================================================== */
+html.materialyou header.topbar {
+  border-bottom: 2px solid #111111 !important;
+  box-shadow: none !important;
+}
+html.materialyou .topbar-row { height: 52px !important; padding: 0 18px !important; gap: 10px !important; }
+html.materialyou .topbar-context h1 { font-size: 22px !important; }
+html.materialyou header.topbar a.topbar-github { display: none !important; }
+
+html.materialyou header.topbar button:not(.topbar-search-trigger):not(.topbar-hamburger),
+html.materialyou header.topbar a.topbar-icon-btn:not(.topbar-search-trigger) {
+  width: 36px !important;
+  height: 36px !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+  color: #111111 !important;
+  transform: none !important;
+}
+html.materialyou header.topbar button:not(.topbar-search-trigger):not(.topbar-hamburger):hover {
+  background: rgba(17, 17, 17, 0.08) !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+html.materialyou header.topbar button:not(.topbar-search-trigger):not(.topbar-hamburger):active {
+  transform: none !important;
+  box-shadow: none !important;
+}
+html.materialyou header.topbar button.topbar-hamburger {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+html.materialyou header.topbar button.topbar-hamburger:hover { background: rgba(17, 17, 17, 0.08) !important; }
+html.materialyou header.topbar button.topbar-search-trigger {
+  border-radius: 999px !important;
+  padding: 0 13px !important;
+  height: 34px !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+}
+html.materialyou header.topbar button.topbar-search-trigger:hover {
+  transform: translate(-1px, -1px) !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+}
+html.materialyou header.topbar kbd { border-radius: 6px !important; }
+
+/* sidebar: linen page, chapter rules, no group boxes */
+html.materialyou aside.neo-sidebar { background: #fbf9f4 !important; border-right: 2px solid #111111 !important; }
+html.materialyou aside.neo-sidebar > div:first-child { border-bottom: 1.5px solid rgba(17, 17, 17, 0.25) !important; padding: 12px 16px 11px !important; }
+html.materialyou aside.neo-sidebar nav {
+  padding: 4px 12px 20px !important;
+  gap: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+html.materialyou aside.neo-sidebar nav > section {
+  padding: 13px 0 10px !important;
+  border-top: 1.5px solid rgba(17, 17, 17, 0.22);
+  margin: 0 !important;
+}
+html.materialyou aside.neo-sidebar nav > section:first-child { border-top: 0 !important; padding-top: 4px !important; }
+html.materialyou aside.neo-sidebar nav > section > div {
+  display: flex !important;
+  flex-direction: column;
+  gap: 1px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+html.materialyou aside.neo-sidebar .sb-head {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px !important;
+  padding: 0 10px !important;
+  font-family: "Bangers", Impact, sans-serif !important;
+  font-size: 13px !important;
+  letter-spacing: 0.09em !important;
+  color: #7a7468 !important;
+  text-transform: none !important;
+}
+html.materialyou aside.neo-sidebar .sb-head::before { display: none !important; }
+html.materialyou aside.neo-sidebar .sb-head::after {
+  content: "";
+  flex: 1;
+  height: 1.5px;
+  background: currentColor;
+  opacity: 0.35;
+}
+html.materialyou aside.neo-sidebar a.sb-link,
+html.materialyou aside.neo-sidebar a.sb-link-active {
+  min-height: 35px !important;
+  padding: 6px 10px !important;
+  border: 2px solid transparent !important;
+  border-radius: 9px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+  color: #1b1b1b !important;
+  font-weight: 500 !important;
+  gap: 9px !important;
+}
+html.materialyou aside.neo-sidebar a.sb-link:hover {
+  background: rgba(17, 17, 17, 0.06) !important;
+  border-color: transparent !important;
+}
+html.materialyou aside.neo-sidebar a.sb-link-active {
+  background: #ffffff !important;
+  border: 2px solid #111111 !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+  color: #111111 !important;
+  font-weight: 700 !important;
+}
+html.materialyou aside.neo-sidebar a.sb-link-active span:not(.material-symbols-outlined) { color: #111111 !important; }
+html.materialyou aside.neo-sidebar a.sb-link-active .material-symbols-outlined { color: #d62828 !important; }
+html.materialyou aside.neo-sidebar a.sb-link .material-symbols-outlined { opacity: 0.72; }
+
+/* vertical sub-nav (Usage etc.): plain list, stamped active row */
+html.materialyou main div[class*="rounded-[var(--r-control)]"].flex-col {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+html.materialyou main div[class*="rounded-[var(--r-control)]"].flex-col .chrome-segment-indicator {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html.materialyou main div[class*="rounded-[var(--r-control)]"].flex-col .chrome-segment-indicator + button {
+  background: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 10px !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+  font-weight: 700 !important;
+}
+
+/* nav v2 fixes: badge pill, topology nodes, table header wrap */
+html.materialyou aside.neo-sidebar .sb-badge {
+  font-family: "Bangers", Impact, sans-serif !important;
+  font-size: 11px !important;
+  font-weight: 400 !important;
+  line-height: 1.3 !important;
+  width: auto !important;
+  height: auto !important;
+  padding: 1px 6px !important;
+  border-radius: 999px !important;
+  background: #d62828 !important;
+  color: #ffffff !important;
+  border: 1.5px solid #111111 !important;
+  letter-spacing: 0.04em !important;
+}
+html.materialyou main .react-flow__node-router > div {
+  background: #111111 !important;
+  border: 2.5px solid #111111 !important;
+  border-radius: 12px !important;
+  box-shadow: 2.5px 2.5px 0 #d62828 !important;
+  color: #ffffff !important;
+}
+html.materialyou main .react-flow__node-router > div * { color: #ffffff !important; fill: #ffffff !important; }
+html.materialyou main .react-flow__node-provider > div {
+  background: #ffffff !important;
+  border: 2px solid #111111 !important;
+  border-radius: 10px !important;
+  box-shadow: 2px 2px 0 #111111 !important;
+  color: #111111 !important;
+}
+html.materialyou main .react-flow__node-provider > div * { color: #111111 !important; }
+html.materialyou main thead th {
+  white-space: normal !important;
+  line-height: 1.15 !important;
+  font-size: 12px !important;
+}
