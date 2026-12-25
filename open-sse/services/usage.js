@@ -3,6 +3,7 @@
  */
 
 import { getGitHubUsage } from "./usage/github.js";
+import { getAntigravityAcpUsage } from "./usage/antigravity-acp.js";
 import { getGeminiUsage, getAntigravityUsage } from "./usage/google.js";
 import { getClaudeUsage, consumeClaudeResetGrant } from "./usage/claude.js";
 import { getCodexUsage, consumeCodexRateLimitResetCredit, getCodexRateLimitResetCredits } from "./usage/codex.js";
@@ -48,6 +49,7 @@ import {
  */
 // provider → usage handler (ctx carries every arg each handler needs)
 const USAGE_HANDLERS = {
+  "antigravity-acp": () => getAntigravityAcpUsage(),
   github: (c) => getGitHubUsage(c.accessToken, c.providerSpecificData, c.proxyOptions),
   "gemini-cli": (c) => getGeminiUsage(c.accessToken, c.providerDataWithProjectId, c.proxyOptions),
   "google-ai-plan": (c) => getGoogleAiPlanUsage(c.accessToken, c.proxyOptions),
