@@ -431,6 +431,7 @@ export async function POST(request) {
         case "chutes":
         case "runcrate":
         case "synthetic":
+        case "martllm":
         case "xiaomi-mimo":
         case "xiaomi-tokenplan":
         case "nvidia": {
