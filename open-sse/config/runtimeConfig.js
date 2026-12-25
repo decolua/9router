@@ -81,6 +81,9 @@ export const EMPTY_PEEK_DEADLINE_MS = envMs("EMPTY_PEEK_DEADLINE_MS", 45 * 1000)
 // Fetch connect timeout: abort if upstream doesn't return response headers within this duration
 export const FETCH_CONNECT_TIMEOUT_MS = envMs("FETCH_CONNECT_TIMEOUT_MS", 60 * 1000);
 
+// Per-attempt header deadline for streamed upstream requests, before the first chunk timer.
+export const STREAM_HEADERS_TIMEOUT_MS = envMs("STREAM_HEADERS_TIMEOUT_MS", FETCH_CONNECT_TIMEOUT_MS);
+
 // MiniMax Code gateways can delay headers until generation has finished.
 export const MINIMAX_CODE_RESPONSE_HEADERS_TIMEOUT_MS = envMs(
   "MINIMAX_CODE_RESPONSE_HEADERS_TIMEOUT_MS",
