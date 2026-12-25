@@ -1,9 +1,19 @@
-import { HTTP_STATUS, RETRY_CONFIG, DEFAULT_RETRY_CONFIG, resolveRetryEntry, FETCH_CONNECT_TIMEOUT_MS } from "../config/runtimeConfig.js";
+import { HTTP_STATUS, RETRY_CONFIG, DEFAULT_RETRY_CONFIG, resolveRetryEntry, FETCH_CONNECT_TIMEOUT_MS, STREAM_HEADERS_TIMEOUT_MS } from "../config/runtimeConfig.js";
 import { shouldRefreshCredentials } from "../services/oauthCredentialManager.js";
 import { proxyAwareFetch } from "../utils/proxyFetch.js";
 import { dbg } from "../utils/debugLog.js";
 import { ANTHROPIC_API_VERSION, OPENAI_COMPAT_BASE, ANTHROPIC_COMPAT_BASE } from "../providers/shared.js";
 import { resolveOpenAICompatibleApiType } from "../services/provider.js";
+import { FORMATS } from "../translator/formats.js";
+
+// The client's stream preference can differ from the wire request.
+function sendsStream(format, body, url) {
+  const path = url.split(/[?#]/, 1)[0];
+  if (path.endsWith(":streamGenerateContent")) return true;
+  if (path.endsWith(":generateContent") || path.endsWith("/responses/compact")) return false;
+  if (format === FORMATS.COMMANDCODE && body?.params) return body.params.stream === true;
+  return body?.stream === true;
+}
 
 /**
  * BaseExecutor - Base class for provider executors
@@ -126,6 +136,7 @@ export class BaseExecutor {
     };
 
     for (let urlIndex = 0; urlIndex < fallbackCount; urlIndex++) {
+      signal?.throwIfAborted();
       const url = this.buildUrl(model, stream, urlIndex, credentials);
       const transformedBody = this.transformRequest(model, body, stream, credentials);
       const headers = this.buildHeaders(credentials, stream, url, model, transformedBody);
@@ -143,7 +154,9 @@ export class BaseExecutor {
 
       // Abort if upstream doesn't return response headers within connection timeout
       const connectCtrl = new AbortController();
-      const timeoutMs = this.config?.timeoutMs || FETCH_CONNECT_TIMEOUT_MS;
+      const useStreamLimit = !this.config?.timeoutMs && STREAM_HEADERS_TIMEOUT_MS !== FETCH_CONNECT_TIMEOUT_MS
+        && sendsStream(this.config?.format, transformedBody, url);
+      const timeoutMs = this.config?.timeoutMs || (useStreamLimit ? STREAM_HEADERS_TIMEOUT_MS : FETCH_CONNECT_TIMEOUT_MS);
       const connectTimer = setTimeout(() => {
         connectCtrl.abort(new Error(`Upstream did not send response headers within ${timeoutMs} ms`));
       }, timeoutMs);
@@ -161,6 +174,8 @@ export class BaseExecutor {
           headers,
           body: bodyStr,
           signal: mergedSignal,
+          // Keep the legacy DNS-bypass deadline unchanged unless the stream limit differs.
+          bypassSignal: useStreamLimit ? mergedSignal : signal ?? null,
           // Protocol adapters that need their own transport (opencode's TLS
           // fingerprint) override the direct path; proxies still take priority.
           ...(directFetch ? { directFetch } : {}),
@@ -197,7 +212,7 @@ export class BaseExecutor {
         lastError = error;
         dbg("FETCH", `${this.provider.toUpperCase()} ✖ ${error.name}: ${error.message}${isConnectTimeout ? " (connect timeout)" : ""}`);
         // Connect timeout is internal — convert to retryable network error, don't propagate AbortError
-        if (error.name === "AbortError" && !isConnectTimeout) throw error;
+        if (!isConnectTimeout && (signal?.aborted || error.name === "AbortError")) throw error;
 
         // Map network/fetch exceptions to 502 retry config; force a fresh socket on retry
         // so a silently-dropped keep-alive socket is never reused from the pool.

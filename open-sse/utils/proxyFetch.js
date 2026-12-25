@@ -192,7 +192,7 @@ function safeTargetHost(url) {
 /**
  * Resolve real IP using Google DNS (bypass system DNS)
  */
-async function resolveRealIP(hostname) {
+async function resolveRealIP(hostname, signal) {
   const cached = DNS_CACHE.get(hostname);
   if (cached && Date.now() < cached.expiry) return cached.ip;
 
@@ -202,10 +202,19 @@ async function resolveRealIP(hostname) {
     const resolver = new dns.Resolver();
     resolver.setServers(GOOGLE_DNS_SERVERS);
     const resolve4 = promisify(resolver.resolve4.bind(resolver));
-    const addresses = await resolve4(hostname);
+    signal?.throwIfAborted();
+    const cancel = () => resolver.cancel();
+    signal?.addEventListener("abort", cancel, { once: true });
+    let addresses;
+    try {
+      addresses = await resolve4(hostname);
+    } finally {
+      signal?.removeEventListener("abort", cancel);
+    }
     DNS_CACHE.set(hostname, { ip: addresses[0], expiry: Date.now() + MEMORY_CONFIG.dnsCacheTtlMs });
     return addresses[0];
   } catch (error) {
+    signal?.throwIfAborted();
     console.warn(`[ProxyFetch] DNS resolve failed for ${hostname}:`, error.message);
     return null;
   }
@@ -392,6 +401,7 @@ async function fetchWithTlsFallback(url, options, proxyUrl, forceFreshSocket = f
     const dispatcher = await getDispatcher(proxyUrl, false, forceFreshSocket);
     return await rawFetch(url, { ...options, dispatcher });
   } catch (err) {
+    if (bypassSignal(options)?.aborted) throw err;
     const isStrictSsl = options.strictTls === true || process.env.STRICT_SSL === "true" || process.env.STRICT_SSL === "1";
     if (!isStrictSsl && isTlsCertError(err)) {
       if (!isBodyReplaySafe(options.body)) {
@@ -421,6 +431,12 @@ async function fetchWithTlsFallback(url, options, proxyUrl, forceFreshSocket = f
   }
 }
 
+// An ordinary executor timeout can still fall back to the DNS bypass. An explicit
+// null means no caller signal; an absent override means use the fetch signal.
+function bypassSignal(options) {
+  return options.bypassSignal === undefined ? options.signal : options.bypassSignal;
+}
+
 /**
  * Create HTTPS request with manual socket connection (bypass DNS)
  */
@@ -431,12 +447,28 @@ async function createBypassRequest(parsedUrl, realIP, options) {
   const https = httpsModule.default ?? httpsModule;
   const net = netModule.default ?? netModule;
 
+  const signal = bypassSignal(options);
+  signal?.throwIfAborted();
   return new Promise((resolve, reject) => {
     const socket = new net.Socket();
+    let req;
+    const cleanup = () => signal?.removeEventListener("abort", onAbort);
+    const fail = (error) => {
+      cleanup();
+      req?.destroy();
+      socket.destroy();
+      reject(error);
+    };
+    const onAbort = () => fail(signal.reason);
+    signal?.addEventListener("abort", onAbort, { once: true });
+    socket.on("error", fail);
 
     socket.connect(HTTPS_PORT, realIP, () => {
+      if (socket.destroyed) return;
       const reqOptions = {
         socket,
+        // A pooled TLS connection would leave this preconnected socket unused.
+        agent: false,
         // SNI + cert hostname are validated against the hostname the caller
         // asked for, not the IP we connected to. This keeps the DNS-bypass
         // (avoiding /etc/hosts MITM) while still rejecting on-path attackers
@@ -452,7 +484,8 @@ async function createBypassRequest(parsedUrl, realIP, options) {
         },
       };
 
-      const req = https.request(reqOptions, (res) => {
+      const onHeaders = (res) => {
+        cleanup();
         const response = {
           ok: res.statusCode >= HTTP_SUCCESS_MIN && res.statusCode < HTTP_SUCCESS_MAX,
           status: res.statusCode,
@@ -467,16 +500,19 @@ async function createBypassRequest(parsedUrl, realIP, options) {
           json: async () => JSON.parse(await response.text()),
         };
         resolve(response);
-      });
+      };
 
-      req.on("error", reject);
-      if (options.body) {
-        req.write(typeof options.body === "string" ? options.body : JSON.stringify(options.body));
+      try {
+        req = https.request(reqOptions, onHeaders);
+        req.on("error", fail);
+        if (options.body) {
+          req.write(typeof options.body === "string" ? options.body : JSON.stringify(options.body));
+        }
+        req.end();
+      } catch (error) {
+        fail(error);
       }
-      req.end();
     });
-
-    socket.on("error", reject);
   });
 }
 
@@ -537,6 +573,7 @@ export async function proxyAwareFetch(url, options = {}, proxyOptions = null) {
       try {
         return await fetchWithTlsFallback(url, options, proxyUrl, forceFreshSocket);
       } catch (proxyError) {
+        bypassSignal(options)?.throwIfAborted();
         if (proxyOptions?.strictProxy === true) {
           throw new Error(`[ProxyFetch] Proxy required but failed (strictProxy=true): ${proxyError.message}`);
         }
@@ -546,9 +583,12 @@ export async function proxyAwareFetch(url, options = {}, proxyOptions = null) {
     // No proxy — manually resolve real IP to bypass DNS spoof
     try {
       const parsedUrl = new URL(targetUrl);
-      const realIP = await resolveRealIP(parsedUrl.hostname);
+      const signal = bypassSignal(options);
+      const realIP = await resolveRealIP(parsedUrl.hostname, signal);
+      signal?.throwIfAborted();
       if (realIP) return await createBypassRequest(parsedUrl, realIP, options);
     } catch (error) {
+      bypassSignal(options)?.throwIfAborted();
       console.warn(`[ProxyFetch] MITM bypass failed: ${error.message}`);
     }
   }
@@ -557,6 +597,7 @@ export async function proxyAwareFetch(url, options = {}, proxyOptions = null) {
     try {
       return await fetchWithTlsFallback(url, options, proxyUrl, forceFreshSocket);
     } catch (proxyError) {
+      bypassSignal(options)?.throwIfAborted();
       // If strictProxy is enabled, fail hard instead of falling back to direct
       if (proxyOptions?.strictProxy === true) {
         throw new Error(`[ProxyFetch] Proxy required but failed (strictProxy=true): ${proxyError.message}`);
