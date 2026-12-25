@@ -13,7 +13,6 @@ export default {
     notice: {
       apiKeyUrl: "https://chat.deepseek.com",
       signupUrl: "https://chat.deepseek.com",
-      text: "DeepSeek free web chat (DeepSeek-Chat, DeepSeek-Reasoner / R1, DeepSeek-V3, DeepSeek-V4.1). Open chat.deepseek.com, log in, then copy the 'userToken' value from DevTools → Application → Local Storage → chat.deepseek.com and paste it here.",
     },
   },
   category: "webCookie",

@@ -155,7 +155,7 @@ export async function ensureInstallableClis({ log = (...a) => console.log("[CLIs
     }
     if (present) continue;
 
-    log(`${toolId} missing - installing`);
+    log(`${toolId} missing, installing`);
     const started = startInstall(toolId);
     if (!started.ok) {
       log(`${toolId} install not started: ${started.error}`);
@@ -205,6 +205,9 @@ export function startUninstall(toolId) {
   if (meta.kind === "binary") {
     try {
       fs.rmSync(meta.dest(), { force: true });
+      if (toolId === "wametaai") {
+        try { import("@/lib/wameta/sidecar.js").then((m) => m.clearBinaryCache?.()); } catch {}
+      }
       pushLog(`removed ${meta.dest()}`);
       finish();
     } catch (err) {

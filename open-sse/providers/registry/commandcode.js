@@ -13,7 +13,6 @@ export default {
     textIcon: "CC",
     website: "https://commandcode.ai",
     notice: {
-      text: "Use your CommandCode CLI API key (starts with user_...) from ~/.commandcode/auth.json or commandcode.ai/studio.",
       apiKeyUrl: "https://commandcode.ai/studio",
     },
   },

@@ -9,7 +9,6 @@ export default {
     website: "https://docs.xquik.com/api-reference/x/search-tweets",
     notice: {
       apiKeyUrl: "https://xquik.com",
-      text: "Searches public X posts. Billing uses 1 Xquik credit per returned post."
     }
   },
   category: "apikey",

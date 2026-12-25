@@ -11,7 +11,6 @@ export default {
     textIcon: "OZ",
     website: "https://opencode.ai/auth",
     notice: {
-      text: "OpenCode Zen PAYG: pay-as-you-go, key from https://opencode.ai/auth. Same models as Zen: paid + free tiers on the fast lane.",
       apiKeyUrl: "https://opencode.ai/auth",
     },
   },

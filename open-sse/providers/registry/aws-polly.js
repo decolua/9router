@@ -10,7 +10,6 @@ export default {
     textIcon: "PL",
     website: "https://aws.amazon.com/polly/",
     notice: {
-      text: "Use AWS Secret Access Key as API key; set providerSpecificData.accessKeyId and optional region.",
       apiKeyUrl: "https://console.aws.amazon.com/iam/home#/security_credentials"
     }
   },

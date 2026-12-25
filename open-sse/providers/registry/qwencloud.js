@@ -20,7 +20,6 @@ export default {
     textIcon: "QC",
     website: "https://www.qwencloud.com",
     notice: {
-      text: "QwenCloud Token Plan subscription. Plan keys start with sk-sp- and only work on the token-plan endpoint; pay-as-you-go keys (sk-) belong to the regional QwenCloud endpoints.",
       apiKeyUrl: "https://home.qwencloud.com/api-keys",
     },
   },

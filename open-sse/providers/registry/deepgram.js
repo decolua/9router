@@ -13,7 +13,6 @@ export default {
     textIcon: "DG",
     website: "https://deepgram.com",
     notice: {
-      text: "$200 free credit on signup (no card required). Aura-1: $0.015/1k chars, Aura-2: $0.030/1k chars (Pay-As-You-Go).",
       apiKeyUrl: "https://console.deepgram.com/api-keys",
     },
   },

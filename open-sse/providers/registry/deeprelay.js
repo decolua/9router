@@ -30,7 +30,6 @@ export default {
     textIcon: "DR",
     website: "https://deeprelay.ai",
     notice: {
-      text: "DeepRelay gateway (deeprelay_* keys, api.deeprelay.ai): pay-per-token access to DeepSeek, Kimi, GLM, Qwen, MiniMax and more over the OpenAI, Anthropic and Responses wires. GET /v1/models lists exactly what your key can call.",
       apiKeyUrl: "https://deeprelay.ai",
     },
   },

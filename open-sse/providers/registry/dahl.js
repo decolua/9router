@@ -13,7 +13,6 @@ export default {
     textIcon: "DH",
     website: "https://dahl.global",
     notice: {
-      text: "OpenAI-compatible Gonka inference node. Small, fixed catalogue (GLM-5.3-Flash, DeepSeek-V4-Flash, MiniMax-M2.7) at a flat per-token rate.",
       apiKeyUrl: "https://dahl.global/dashboard",
     },
   },

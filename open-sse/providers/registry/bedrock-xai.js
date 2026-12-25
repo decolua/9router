@@ -20,13 +20,6 @@ export default {
     textIcon: "BX",
     website: "https://aws.amazon.com/bedrock/",
     notice: {
-      text:
-        "xAI Grok models hosted on AWS Bedrock. Authenticate exactly like the AWS Bedrock " +
-        "provider: fill in Profile and Region and leave the API key empty, then run " +
-        "`aws sso login --profile <name>`; or use static keys with the AWS secret access key " +
-        "as the API key. Note Grok is a reasoning model and spends output budget thinking " +
-        'before it answers — a small max_tokens returns finish_reason "length" with empty ' +
-        "content, so allow a few thousand tokens.",
       apiKeyUrl:
         "https://console.aws.amazon.com/iam/home#/security_credentials",
     },

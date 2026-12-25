@@ -11,29 +11,107 @@ import { getDataDir } from "@/lib/dataDir.js";
 
 const PORT = Number(process.env.WAMETAI_PORT || 8790);
 const BASE = `http://127.0.0.1:${PORT}`;
+const BIN_NAMES = ["wametaai", "wametaai-linux-amd64"];
+const SKIP_DIRS = new Set(["node_modules", ".next", ".next-dev", ".git", "public", "images"]);
 
 const g = globalThis;
 
+function dataDirSafe() {
+  try { return getDataDir(); } catch { return null; }
+}
+
+function collectNamed(dir, name, depth, maxDepth, push) {
+  if (depth > maxDepth) return;
+  let entries;
+  try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+  for (const e of entries) {
+    if (SKIP_DIRS.has(e.name)) continue;
+    const p = path.join(dir, e.name);
+    if (e.isFile() && e.name === name) push(p);
+    else if (e.isDirectory()) collectNamed(p, name, depth + 1, maxDepth, push);
+  }
+}
+
 function binCandidates() {
   const list = [];
-  if (process.env.WAMETAI_BIN) list.push(process.env.WAMETAI_BIN);
-  try {
-    list.push(path.join(getDataDir(), "bin", "wametaai"));
-    list.push(path.join(os.homedir(), ".9router", "bin", "wametaai"));
-  } catch {}
-  // Docker builds the vendored Go source into the image at this path.
-  try { list.push(path.join(process.cwd(), "vendor", "wametaai", "wametaai")); } catch {}
-  list.push("/data/workspace/tools/wametaai/wametaai"); // sandbox/dev location
+  const seen = new Set();
+  const push = (p) => {
+    if (!p || seen.has(p)) return;
+    seen.add(p);
+    list.push(p);
+  };
+
+  // Explicit override first.
+  if (process.env.WAMETAI_BIN) push(process.env.WAMETAI_BIN);
+
+  // The runtime installer writes here (src/lib/cliTools/installCli.js).
+  const dataDir = dataDirSafe();
+  if (dataDir) {
+    push(path.join(dataDir, "bin", "wametaai"));
+    push(path.join(dataDir, "wametaai"));
+    push(path.join(dataDir, "vendor", "wametaai", "wametaai"));
+  }
+  try { push(path.join(os.homedir(), ".9router", "bin", "wametaai")); } catch {}
+
+  // Image / bare-metal / dev locations, including the old baked-in Docker path.
+  const cwd = process.cwd();
+  for (const base of [cwd, "/app", "/data/workspace/9router"]) {
+    push(path.join(base, "vendor", "wametaai", "wametaai"));
+    push(path.join(base, "bin", "wametaai"));
+    push(path.join(base, "data", "bin", "wametaai"));
+    push(path.join(base, "tools", "wametaai", "wametaai"));
+  }
+  push("/data/workspace/tools/wametaai/wametaai"); // sandbox/dev location
+  for (const dir of ["/usr/local/bin", "/usr/bin", "/opt/wametaai", "/opt/bin", "/data/bin"]) {
+    push(path.join(dir, "wametaai"));
+  }
+
+  // PATH covers `go install` and custom prefixes.
+  for (const dir of (process.env.PATH || "").split(path.delimiter)) {
+    if (!dir) continue;
+    for (const name of BIN_NAMES) push(path.join(dir, name));
+  }
+
+  // Last resort: a bounded scan of the data dir and cwd finds binaries placed
+  // in a nested install directory without a WAMETAI_BIN override.
+  for (const name of BIN_NAMES) {
+    if (dataDir) collectNamed(dataDir, name, 0, 4, push);
+    collectNamed(cwd, name, 0, 3, push);
+  }
   return list;
 }
 
-export function findBinary() {
-  for (const p of binCandidates()) {
+function usableBinary(p) {
+  try {
+    const st = fs.statSync(p);
+    if (!st.isFile() || st.size < 1024) return false;
     try {
-      if (p && fs.existsSync(p) && fs.statSync(p).isFile()) return p;
-    } catch {}
+      fs.accessSync(p, fs.constants.X_OK);
+    } catch {
+      // A downloaded binary that lost its executable bit can be repaired here.
+      try { fs.chmodSync(p, 0o755); } catch { return false; }
+    }
+    return true;
+  } catch {
+    return false;
   }
-  return null;
+}
+
+export function findBinary() {
+  // Cache briefly: the pairing modal polls status every few seconds and the
+  // recursive fallback should not re-walk directories on every poll.
+  const now = Date.now();
+  if (g.__wametaBin && now - g.__wametaBin.at < 5000) return g.__wametaBin.path;
+  let found = null;
+  for (const p of binCandidates()) {
+    if (usableBinary(p)) { found = p; break; }
+  }
+  g.__wametaBin = { path: found, at: now };
+  return found;
+}
+
+export function clearBinaryCache() {
+  g.__wametaBin = null;
 }
 
 function portOpen() {
@@ -61,7 +139,13 @@ export async function ensureSidecar({ log } = {}) {
 async function spawnSidecar({ log } = {}) {
   const bin = findBinary();
   if (!bin) {
-    return { running: false, spawned: false, base: BASE, error: "wametaai binary not found (set WAMETAI_BIN)" };
+    const expected = dataDirSafe();
+    return {
+      running: false,
+      spawned: false,
+      base: BASE,
+      error: `wametaai binary not found (set WAMETAI_BIN${expected ? ` or place it at ${path.join(expected, "bin", "wametaai")}` : ""})`,
+    };
   }
   const cwd = process.env.WAMETAI_HOME || path.dirname(bin);
   try {
@@ -76,7 +160,7 @@ async function spawnSidecar({ log } = {}) {
     child.unref();
     log?.info?.("WAMETA", `sidecar spawned pid=${child.pid} bin=${bin}`);
   } catch (err) {
-    return { running: false, spawned: false, base: BASE, error: `spawn failed: ${err.message}` };
+    return { running: false, spawned: false, base: BASE, error: `spawn failed (${bin}): ${err.message}` };
   }
   // Wait for the HTTP listener (session connect continues in background).
   for (let i = 0; i < 20; i++) {

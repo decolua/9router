@@ -14,12 +14,11 @@ export default {
     notice: {
       signupUrl: "https://veoaifree.com",
       apiKeyUrl: "https://veoaifree.com",
-      text: "Veo AI Free web tier (VEO 3.1, Seedance, Nano Banana). No account is needed — the public endpoint is capped at about 6 requests per hour per IP, so nothing has to be pasted here; connect it and go.",
     },
   },
   category: "apikey",
   authType: "none",
-  authHint: "No credentials needed — veoaifree.com free tier (about 6 requests/hour per IP)",
+  authHint: "No credentials needed, veoaifree.com free tier (about 6 requests/hour per IP)",
   transport: null,
   serviceKinds: ["image", "video"],
   videoConfig: { executorDriven: true },

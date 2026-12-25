@@ -15,7 +15,6 @@ export default {
     notice: {
       apiKeyUrl: "https://zcode.z.ai",
       signupUrl: "https://zcode.z.ai",
-      text: "Official ZCode harness by Z.ai for GLM-5.3 coding. Login via Z.ai / BigModel OAuth CLI polling flow or paste your GLM Coding Plan API key (from zcode.z.ai / api.z.ai). Supports OpenAI & Anthropic Claude protocol.",
     },
   },
   category: "oauth",

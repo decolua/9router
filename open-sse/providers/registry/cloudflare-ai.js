@@ -12,7 +12,6 @@ export default {
     textIcon: "CF",
     website: "https://developers.cloudflare.com/workers-ai/",
     notice: {
-      text: "Workers AI free tier. Requires a Cloudflare API token and Account ID.",
       apiKeyUrl: "https://dash.cloudflare.com/profile/api-tokens",
     },
   },

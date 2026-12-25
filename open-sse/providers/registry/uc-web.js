@@ -14,14 +14,13 @@ export default {
     notice: {
       signupUrl: "https://uncensored.com",
       apiKeyUrl: "https://uncensored.com",
-      text: "UC Web media (Seedream v4.5, v5, v5 Flash, Nano Banana, Nano Banana Pro, Nano Banana 2). Open uncensored.com, log in, then copy the \"__client\" and \"__client_uat\" cookies from DevTools → Application → Cookies → uncensored.com and paste the whole Cookie header here. Image and video stay un-metered on the web plan.",
     },
   },
   category: "webCookie",
   authType: "cookie",
   serviceKinds: ["image", "video"],
   videoConfig: { executorDriven: true },
-  authHint: "Paste your full uncensored.com Cookie header (must include the __client cookie) from a logged-in session — image + video are un-metered on the web plan",
+  authHint: "Paste your full uncensored.com Cookie header (must include the __client cookie) from a logged-in session, image + video are un-metered on the web plan",
   transport: {
     baseUrl: "https://internal.chatuncensored.ai",
     format: "openai",

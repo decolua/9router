@@ -23,7 +23,6 @@ export default {
     textIcon: "OD",
     website: "https://go.open-design.ai",
     notice: {
-      text: "OpenDesign Go subscription (Go: $8 first month, then $10/mo). One key reaches DeepSeek, GLM, Kimi, MiMo, Qwen, GPT, Claude, Gemini and Grok over the OpenAI, Anthropic and Responses wires.",
       apiKeyUrl: "https://open-design.ai/cloud/api-keys",
     },
   },

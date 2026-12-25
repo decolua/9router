@@ -11,7 +11,6 @@ export default {
     textIcon: "PA",
     website: "https://www.perplexity.ai",
     notice: {
-      text: "Perplexity Agent API exposes GPT, Claude, Gemini, Grok, GLM, Kimi, and Sonar models through one OpenAI-compatible Responses API.",
       apiKeyUrl: "https://www.perplexity.ai/settings/api",
     },
   },

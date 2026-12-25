@@ -20,7 +20,6 @@ export default {
     website: "https://freebuff.com/code",
     notice: {
       signupUrl: "https://freebuff.com/code",
-      text: "Runs the FreeBuff Code CLI coding agent installed on this host. Click Connect to start a login — approve it in the browser and the connection is created. Re-auth anytime by clicking Connect again. Every chat request opens a CLI session and closes it right after the response; wallet hours are consumed per run.",
     },
   },
   category: "oauth",

@@ -10,7 +10,6 @@ export default {
     textIcon: "CC",
     website: "https://ccode.si",
     notice: {
-      text: "CCode: coding-agent gateway, OpenAI- and Anthropic-compatible, one key for 27 models. Upstream gates free keys on the client name, so requests are sent with the CCode app User-Agent (override it per provider if CCode changes the tag).",
       apiKeyUrl: "https://app.ccode.si/keys",
     },
   },

@@ -8,7 +8,6 @@ export default {
     textIcon: "IW",
     website: "https://inworld.ai",
     notice: {
-      text: "Free tier: 40 minutes/month TTS. Paid: TTS-1.5 Mini $0.01/min ($15/1M chars), TTS-1.5 Max $0.025/min ($30/1M chars). 270+ voices, 15 languages.",
       apiKeyUrl: "https://platform.inworld.ai/api-keys"
     }
   },

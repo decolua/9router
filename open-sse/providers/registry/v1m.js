@@ -11,7 +11,6 @@ export default {
     textIcon: "V1",
     website: "https://v1m.ir",
     notice: {
-      text: "v1m System One calibrated decision engine. Fast probabilistic evaluations over state and questions.",
       apiKeyUrl: "https://v1m.ir",
     },
   },

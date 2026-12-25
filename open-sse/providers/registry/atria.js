@@ -13,7 +13,6 @@ export default {
     textIcon: "AD",
     website: "https://atria-asi.ai",
     notice: {
-      text: "OpenAI-compatible endpoint from Atria Dawn (AtomInnoLab). Text model IDs include Atria-Dawn and Atria-Dawn-Preview.",
       apiKeyUrl: "https://api.atria-asi.ai/dashboard",
     },
   },

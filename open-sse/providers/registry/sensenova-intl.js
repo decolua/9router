@@ -14,7 +14,6 @@ export default {
     textIcon: "SN",
     website: "https://platform.sensenova.ai",
     notice: {
-      text: "For international accounts (platform.sensenova.ai). China accounts (token.sensenova.cn) use the SenseNova provider.",
       apiKeyUrl: "https://platform.sensenova.ai",
     },
   },

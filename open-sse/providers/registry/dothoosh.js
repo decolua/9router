@@ -13,7 +13,6 @@ export default {
     textIcon: "DH",
     website: "https://gateway.dothoosh.com",
     notice: {
-      text: "دات‌هوش: درگاه ایرانی مدل‌های هوش مصنوعی، سازگار با OpenAI و Anthropic، با پرداخت تومانی و کیف پول پیش‌پرداخت، بدون اشتراک ماهانه. — DotHoosh: Iranian AI gateway, OpenAI- and Anthropic-compatible, billed in Toman (IRT) from a prepaid wallet. One API key reaches every model; ids are bare (e.g. claude-sonnet-5-5, gpt-6.1-sol, gemini-4-argon, kimi-k3) and are fetched live per key.",
       apiKeyUrl: "https://gateway.dothoosh.com/api-keys",
     },
   },

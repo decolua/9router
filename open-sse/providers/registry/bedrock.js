@@ -20,13 +20,6 @@ export default {
     textIcon: "BR",
     website: "https://aws.amazon.com/bedrock/",
     notice: {
-      text:
-        "Two ways to authenticate, both entered in the AWS Bedrock Credentials section below. " +
-        "SSO / profile (recommended): fill in Profile and Region, leave the API key empty, then " +
-        "run `aws sso login --profile <name>` — credentials refresh automatically. " +
-        "Static keys: put the AWS secret access key in the API Key field and the key id in " +
-        "Access Key ID, adding Session Token if they are temporary (ASIA…) keys. " +
-        "A profile, if set, takes precedence over static keys.",
       apiKeyUrl: "https://console.aws.amazon.com/iam/home#/security_credentials",
     },
   },

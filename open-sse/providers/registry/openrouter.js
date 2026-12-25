@@ -10,7 +10,6 @@ export default {
     textIcon: "OR",
     website: "https://openrouter.ai",
     notice: {
-      text: "Free tier: 27+ free models, no credit card needed, 200 req/day. After  0 credit: 1,000 req/day.",
       apiKeyUrl: "https://openrouter.ai/settings/keys",
     },
   },

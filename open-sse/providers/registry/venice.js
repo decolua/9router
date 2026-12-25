@@ -13,7 +13,6 @@ export default {
     textIcon: "VE",
     website: "https://venice.ai",
     notice: {
-      text: "OpenAI-compatible. Private inference + uncensored models (Venice Uncensored, GLM, Qwen, DeepSeek, Llama).",
       apiKeyUrl: "https://venice.ai/settings/api",
     },
   },

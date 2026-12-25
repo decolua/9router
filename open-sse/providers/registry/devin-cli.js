@@ -12,7 +12,6 @@ export default {
     website: "https://devin.ai",
     notice: {
       signupUrl: "https://cli.devin.ai",
-      text: "Install: `curl -fsSL https://cli.devin.ai/install.sh | bash` (macOS: `brew install --cask dv`, Windows PowerShell: `irm https://static.devin.ai/cli/setup.ps1 | iex`). Then run `devin auth login`. No API key needed.",
     },
   },
   category: "free",

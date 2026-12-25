@@ -20,7 +20,6 @@ export default {
     textIcon: "DX",
     website: "https://console.nace.ai",
     notice: {
-      text: "Drex decision models on the System One protocol (noul / choice / score questions, calibrated probabilities). drex-max also accepts a top-level `images` array; drex-v2.0 is text-only. Paste a console.nace.ai API key (sent as a Bearer token).",
       apiKeyUrl: "https://console.nace.ai/dashboard/api-keys",
     },
   },

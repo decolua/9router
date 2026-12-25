@@ -13,7 +13,6 @@ export default {
     textIcon: "AG",
     website: "https://agnes-ai.com",
     notice: {
-      text: "OpenAI-compatible gateway from Agnes AI, offering free API credits on sign-up. Accepts a bearer token or an x-api-key header.",
       apiKeyUrl: "https://platform.agnes-ai.com",
     },
   },

@@ -10,7 +10,6 @@ export default {
     textIcon: "NV",
     website: "https://developer.nvidia.com/nim",
     notice: {
-      text: "Free access for NVIDIA Developer Program members (prototyping & testing).",
       apiKeyUrl: "https://build.nvidia.com/settings/api-keys",
     },
   },

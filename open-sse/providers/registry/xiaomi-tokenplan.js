@@ -13,7 +13,6 @@ export default {
     textIcon: "XT",
     website: "https://mimo.xiaomi.com",
     notice: {
-      text: "Xiaomi MiMo Token Plan subscription (API key starts with tp-). Token Plan keys are cluster-specific - select the region matching your subscription.",
       apiKeyUrl: "https://mimo.xiaomi.com",
     },
   },

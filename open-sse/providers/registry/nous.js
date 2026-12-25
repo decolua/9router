@@ -23,7 +23,6 @@ const nous = {
     textIcon: "NR",
     website: "https://nousresearch.com",
     notice: {
-      text: "Connect with OAuth Device Code (free account, no payment required) or a Nous Portal API key.",
       signupUrl: "https://portal.nousresearch.com",
       apiKeyUrl: "https://portal.nousresearch.com/api-keys",
     },

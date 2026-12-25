@@ -10,7 +10,6 @@ export default {
     textIcon: "JA",
     website: "https://jina.ai",
     notice: {
-      text: "10M free tokens on signup (non-commercial), no credit card required.",
       apiKeyUrl: "https://jina.ai/?sui=apikey"
     }
   },

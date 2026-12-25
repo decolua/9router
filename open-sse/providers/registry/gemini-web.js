@@ -13,7 +13,6 @@ export default {
     notice: {
       signupUrl: "https://gemini.google.com",
       apiKeyUrl: "https://gemini.google.com",
-      text: "Gemini web chat (Gemini 3.5 Flash Lite, 4 Hydrogen, 4 Neon, 4 Carbon, and supported thinking variants). Open gemini.google.com, log in, then copy the \"__Secure-1PSID\" cookie (and optional \"__Secure-1PSIDTS\") from DevTools → Application → Cookies → gemini.google.com and paste it here. For best session longevity, exporting from Firefox is recommended.",
     },
   },
   category: "webCookie",

@@ -11,6 +11,7 @@ export async function GET() {
   return NextResponse.json({
     ...(getInstallStatus("wametaai") ?? { running: false }),
     binaryFound: !!findBinary(),
+    binaryPath: findBinary(),
   });
 }
 

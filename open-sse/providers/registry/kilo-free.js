@@ -16,9 +16,6 @@ export default {
     color: "#8B5CF6",
     textIcon: "KF",
     website: "https://kilo.ai",
-    notice: {
-      text: "Anonymous access to Kilo Gateway's free models — no signup, no API key. Rate limits are upstream's; for paid models or higher limits use the Kilo Gateway provider with your key.",
-    },
   },
   category: "free",
   noAuth: true,

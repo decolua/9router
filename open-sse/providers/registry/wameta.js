@@ -18,9 +18,6 @@ export default {
     color: "#0695FF",
     textIcon: "AI",
     website: "https://www.meta.ai",
-    notice: {
-      text: "Meta AI reached over WhatsApp through a linked device. Pairing is unofficial (Baileys/whatsmeow-style) — use a spare number; the linked account can be banned by WhatsApp. Replies arrive as chat messages, so expect seconds of latency and no parallel requests.",
-    },
   },
   models: [
     { id: "auto", name: "Meta AI Chat (WhatsApp)", contextLength: 16000 },
