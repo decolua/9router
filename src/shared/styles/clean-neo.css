@@ -4130,3 +4130,199 @@ html.materialyou .me-flag {
 
 html.materialyou .sk-onboard { align-items: flex-start !important; text-align: left !important; }
 html.materialyou .sk-onboard-copy { align-items: flex-start !important; text-align: left !important; }
+
+
+/* ==========================================================================
+   API KEY DASHBOARD — analytics console (bullet KPIs, chart, ledger)
+   ========================================================================== */
+html.materialyou .ak-period {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+  padding: 6px; background: var(--neo-white); border: 2px solid var(--neo-ink);
+  border-radius: 12px; box-shadow: var(--neo-shadow-sm);
+}
+html.materialyou .ak-period-label {
+  padding: 0 10px; font-size: 12px; font-weight: 800; color: var(--neo-muted);
+}
+html.materialyou .ak-period button {
+  height: 30px; padding: 0 12px; font-size: 12.5px; font-weight: 700;
+  color: var(--neo-ink); background: transparent; border: 2px solid transparent;
+  border-radius: 8px; cursor: pointer;
+}
+html.materialyou .ak-period button:hover { background: var(--neo-coral-wash); }
+html.materialyou .ak-period button.is-on {
+  color: var(--neo-ink); background: var(--neo-coral); border-color: var(--neo-ink);
+  box-shadow: 2px 2px 0 var(--neo-ink);
+}
+html.materialyou .ak-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+html.materialyou .ak-kpi {
+  display: flex; flex-direction: column; gap: 8px; min-width: 0;
+  padding: 16px; background: var(--neo-white); border: 2px solid var(--neo-ink);
+  border-radius: 12px; box-shadow: var(--neo-shadow-sm);
+}
+html.materialyou .ak-kpi-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+html.materialyou .ak-kpi-label { font-size: 12px; font-weight: 800; color: var(--neo-muted); }
+html.materialyou .ak-kpi-pct {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums;
+  font-size: 11px; font-weight: 800; padding: 2px 7px; color: var(--neo-accent-text);
+  background: var(--neo-coral-wash); border: 1.5px solid var(--neo-ink); border-radius: 999px;
+}
+html.materialyou .ak-kpi-val {
+  margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums;
+  font-size: 24px; line-height: 1.15; font-weight: 800; letter-spacing: -0.02em; color: var(--neo-ink);
+  overflow-wrap: anywhere;
+}
+html.materialyou .ak-bullet {
+  position: relative; height: 10px; width: 100%; background: var(--neo-paper);
+  border: 1.5px solid var(--neo-ink); border-radius: 999px; overflow: hidden;
+}
+html.materialyou .ak-bullet-fill { display: block; height: 100%; background: var(--neo-green); }
+html.materialyou .ak-kpi.is-warm .ak-bullet-fill { background: var(--neo-coral); }
+html.materialyou .ak-kpi.is-hot .ak-bullet-fill { background: #c22b1b; }
+html.materialyou .ak-bullet-target {
+  position: absolute; top: 0; bottom: 0; right: 0; width: 3px; background: var(--neo-ink);
+}
+html.materialyou .ak-kpi-sub { margin: 0; font-size: 12px; line-height: 1.45; color: var(--neo-muted); }
+html.materialyou .ak-kpi-sub strong { color: var(--neo-ink); font-weight: 800; }
+
+html.materialyou .ak-grid-2 { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr); gap: 14px; }
+html.materialyou .ak-chart-meta { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+html.materialyou .ak-figure {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums;
+  font-size: 26px; line-height: 1.1; font-weight: 800; color: var(--neo-ink);
+}
+html.materialyou .ak-figure small { font-family: inherit; font-size: 12px; font-weight: 700; color: var(--neo-muted); }
+html.materialyou .ak-chart-note { font-size: 12px; font-weight: 700; color: var(--neo-muted); }
+html.materialyou .ak-chart-bars {
+  display: flex; align-items: flex-end; gap: 4px; height: 168px; padding: 10px 8px 0;
+  background: var(--neo-paper); border: 2px solid var(--neo-ink); border-radius: 12px;
+  background-image: linear-gradient(to top, rgba(18,18,18,0.08) 1px, transparent 1px);
+  background-size: 100% 42px;
+}
+html.materialyou .ak-bar { flex: 1 1 0; height: 100%; display: flex; align-items: flex-end; min-width: 0; }
+html.materialyou .ak-bar-fill {
+  display: block; width: 100%; background: var(--neo-ink);
+  border: 1.5px solid var(--neo-ink); border-radius: 6px 6px 0 0;
+}
+html.materialyou .ak-bar.is-peak .ak-bar-fill { background: var(--neo-coral); }
+html.materialyou .ak-bar.is-zero .ak-bar-fill { display: none; }
+html.materialyou .ak-axis {
+  display: flex; justify-content: space-between; margin-top: 6px;
+  font-size: 11px; font-weight: 700; color: var(--neo-muted);
+}
+html.materialyou .ak-mix-track {
+  display: flex; height: 18px; width: 100%; overflow: hidden;
+  border: 2px solid var(--neo-ink); border-radius: 999px; background: var(--neo-paper);
+}
+html.materialyou .ak-mix-seg { display: block; height: 100%; }
+html.materialyou .ak-mix-seg.is-prompt { background: var(--neo-ink); }
+html.materialyou .ak-mix-seg.is-completion { background: var(--neo-coral); }
+html.materialyou .ak-mix-seg.is-cached { background: var(--neo-green); }
+html.materialyou .ak-mix-legend {
+  display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 12px 0 16px; padding: 0; list-style: none;
+  font-size: 12px; color: var(--neo-muted);
+}
+html.materialyou .ak-mix-legend li { display: inline-flex; align-items: center; gap: 6px; }
+html.materialyou .ak-mix-legend strong {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums;
+  color: var(--neo-ink); font-weight: 800;
+}
+html.materialyou .ak-swatch { width: 10px; height: 10px; border: 1.5px solid var(--neo-ink); border-radius: 3px; }
+html.materialyou .ak-swatch.is-prompt { background: var(--neo-ink); }
+html.materialyou .ak-swatch.is-completion { background: var(--neo-coral); }
+html.materialyou .ak-swatch.is-cached { background: var(--neo-green); }
+html.materialyou .ak-prov-rows { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+html.materialyou .ak-prov-rows li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(40px, 0.8fr) auto; align-items: center; gap: 8px; }
+html.materialyou .ak-prov-name { font-size: 12.5px; font-weight: 700; color: var(--neo-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.materialyou .ak-prov-bar { height: 8px; background: var(--neo-paper); border: 1.5px solid var(--neo-ink); border-radius: 999px; overflow: hidden; }
+html.materialyou .ak-prov-bar > span { display: block; height: 100%; background: var(--neo-coral); }
+html.materialyou .ak-num {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums;
+  text-align: right; white-space: nowrap;
+}
+html.materialyou .ak-tools-inline { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+html.materialyou .ak-tools-inline .ak-search { width: 190px; }
+
+html.materialyou .ak-table-wrap { overflow-x: auto; border: 2px solid var(--neo-ink); border-radius: 12px; background: var(--neo-white); }
+html.materialyou .ak-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+html.materialyou .ak-table th {
+  padding: 10px 12px; text-align: left; font-size: 11.5px; font-weight: 800; color: var(--neo-ink);
+  background: var(--neo-paper); border-bottom: 2px solid var(--neo-ink); white-space: nowrap;
+}
+html.materialyou .ak-table th.ak-num { text-align: right; }
+html.materialyou .ak-table td {
+  padding: 10px 12px; border-bottom: 1.5px solid rgba(18, 18, 18, 0.16);
+  color: var(--neo-ink); vertical-align: middle;
+}
+html.materialyou .ak-table tbody tr:last-child td { border-bottom: 0; }
+html.materialyou .ak-table tbody tr:hover { background: var(--neo-coral-wash); }
+html.materialyou .ak-table tbody tr.is-top .ak-rank {
+  background: var(--neo-coral); border: 1.5px solid var(--neo-ink); border-radius: 6px; text-align: center;
+}
+html.materialyou .ak-rank {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; font-weight: 800;
+  color: var(--neo-muted); width: 36px;
+}
+html.materialyou .ak-model-cell { min-width: 190px; max-width: 280px; }
+html.materialyou .ak-model-btn {
+  display: block; max-width: 100%; padding: 0; border: 0; background: transparent; cursor: pointer;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; font-weight: 800;
+  color: var(--neo-ink); text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+html.materialyou .ak-model-btn:hover { color: var(--neo-accent-text); text-decoration: underline; }
+html.materialyou .ak-model-prov { display: block; margin-top: 2px; font-size: 11px; font-weight: 700; color: var(--neo-muted); }
+html.materialyou .ak-share-cell { display: flex; align-items: center; gap: 8px; min-width: 130px; }
+html.materialyou .ak-share {
+  flex: 1; height: 8px; background: var(--neo-paper); border: 1.5px solid var(--neo-ink);
+  border-radius: 999px; overflow: hidden;
+}
+html.materialyou .ak-share > span { display: block; height: 100%; background: var(--neo-coral); }
+html.materialyou .ak-share-num {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums;
+  font-size: 11px; font-weight: 800; color: var(--neo-muted);
+}
+html.materialyou .ak-last { font-size: 12px; color: var(--neo-muted); white-space: nowrap; }
+
+html.materialyou .ak-recent { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+html.materialyou .ak-recent li {
+  display: grid; grid-template-columns: 52px minmax(0, 1fr) auto auto auto;
+  align-items: center; gap: 10px; padding: 9px 12px;
+  background: var(--neo-white); border: 1.5px solid var(--neo-ink); border-radius: 10px;
+}
+html.materialyou .ak-call-status {
+  display: inline-grid; place-items: center; height: 22px; padding: 0 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; font-weight: 800;
+  border: 1.5px solid var(--neo-ink); border-radius: 6px;
+}
+html.materialyou .ak-call-status.is-ok { background: #dff3e6; color: var(--neo-ink); }
+html.materialyou .ak-call-status.is-bad { background: var(--neo-coral); color: var(--neo-ink); }
+html.materialyou .ak-call-model {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; font-weight: 800;
+  color: var(--neo-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+html.materialyou .ak-call-prov { font-size: 11.5px; font-weight: 700; color: var(--neo-muted); }
+html.materialyou .ak-call-time { font-size: 11.5px; color: var(--neo-muted); white-space: nowrap; }
+
+html.materialyou .ak-collapse-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%;
+  padding: 0; border: 0; background: transparent; text-align: left; cursor: pointer;
+}
+html.materialyou .ak-collapse-head > span:first-child { display: flex; flex-direction: column; gap: 2px; }
+html.materialyou .ak-collapse-head .ak-count { display: inline-flex; align-items: center; gap: 6px; }
+html.materialyou .ak-collapse-head .material-symbols-outlined { font-size: 18px; color: var(--neo-ink); }
+html.materialyou .ak-collapse-head:hover .ak-h2 { color: var(--neo-accent-text); }
+
+@media (max-width: 1080px) {
+  html.materialyou .ak-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html.materialyou .ak-grid-2 { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  html.materialyou .ak-kpis { grid-template-columns: 1fr; }
+  html.materialyou .ak-period { gap: 4px; }
+  html.materialyou .ak-period-label { width: 100%; padding: 2px 4px 4px; }
+  html.materialyou .ak-period button { flex: 1 1 auto; padding: 0 8px; }
+  html.materialyou .ak-tools-inline { width: 100%; }
+  html.materialyou .ak-tools-inline .ak-search { flex: 1; width: auto; min-width: 140px; }
+  html.materialyou .ak-recent li { grid-template-columns: 48px minmax(0, 1fr) auto; }
+  html.materialyou .ak-call-prov { display: none; }
+  html.materialyou .ak-call-time { grid-column: 2 / -1; }
+}
