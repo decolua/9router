@@ -132,7 +132,12 @@ async function selectProviderCredentials(provider, excludeConnectionIds = null, 
         if (data?.deploymentMode !== "pool" && azurePoolOwnsModel && data?.deployment !== model) return false;
       }
       const enabled = c.providerSpecificData?.enabledModels;
-      if (providerId === "codex" && Array.isArray(enabled) && enabled.length && requestedModel && !enabled.includes(requestedModel)) return false;
+      // Antigravity restricts the resolved model, not a client/combo alias.
+      // Preserve Codex's requested-model check (including context variants).
+      const allowlistedModel = isAntigravity ? model : requestedModel;
+      if ((providerId === "codex" || isAntigravity)
+        && Array.isArray(enabled) && enabled.length && allowlistedModel
+        && !enabled.includes(allowlistedModel)) return false;
       // Antigravity: skip if live quota exhausted for this model
       if (isAntigravity && model && antigravityQuotaCache) {
         const connQuotas = antigravityQuotaCache.get(c.id);
