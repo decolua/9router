@@ -1225,7 +1225,12 @@ export function getCapabilitiesForModel(provider, model, catalogProvider = provi
   // 1. Provider-specific override
   if (provider) {
     const providerCaps = PROVIDER_CAPABILITIES[provider];
-    const providerEntry = providerCaps?.[model] || providerCaps?.[baseModel];
+    // Provider overrides may be keyed by a self-prefixed registry id
+    // (e.g. "nvidia/nemotron-..."), which parseModel strips to the bare model.
+    const providerEntry =
+      providerCaps?.[model] ||
+      providerCaps?.[baseModel] ||
+      providerCaps?.[`${provider}/${model}`];
     if (providerEntry) {
       return applyDeclaredCaps(
         { ...DEFAULT_CAPABILITIES, ...providerEntry },
