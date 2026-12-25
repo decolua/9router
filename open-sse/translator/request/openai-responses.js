@@ -12,6 +12,8 @@ import {
   clampResponsesCallId,
   coerceResponsesArguments,
   coerceResponsesOutput,
+  convertResponsesContent,
+  convertAgentMessageContent,
 } from "../formats/responsesApi.js";
 import { ROLE, OPENAI_BLOCK, RESPONSES_ITEM } from "../schema/index.js";
 import { RESPONSES_NAMESPACES, RESPONSES_TOOL } from "../schema/blocks.js";
@@ -165,18 +167,8 @@ export function openaiResponsesToOpenAIRequest(model, body, stream, credentials)
         pendingToolResults = [];
       }
 
-      // Convert content: input_text → text, output_text → text, input_image → image_url
-      const content = Array.isArray(item.content)
-        ? item.content.map(c => {
-          if (c.type === RESPONSES_ITEM.INPUT_TEXT) return { type: OPENAI_BLOCK.TEXT, text: c.text };
-          if (c.type === RESPONSES_ITEM.OUTPUT_TEXT) return { type: OPENAI_BLOCK.TEXT, text: c.text };
-          if (c.type === RESPONSES_ITEM.INPUT_IMAGE) {
-            const url = c.image_url || c.file_id || "";
-            return { type: OPENAI_BLOCK.IMAGE_URL, image_url: { url, detail: c.detail || "auto" } };
-          }
-          return c;
-        })
-        : item.content;
+      // Convert content: input_text → text, output_text → text, input_image → image_url, encrypted_content → text
+      const content = convertResponsesContent(item.content);
       const msg = { role: item.role, content };
       // Attach buffered reasoning to assistant turn (required by xiaomi-mimo + store=false continuity)
       if (item.role === ROLE.ASSISTANT) attachPendingReasoning(msg);
@@ -185,6 +177,24 @@ export function openaiResponsesToOpenAIRequest(model, body, stream, credentials)
         pendingReasoningEncrypted = "";
       }
       result.messages.push(msg);
+    }
+    else if (itemType === RESPONSES_ITEM.AGENT_MESSAGE) {
+      if (currentAssistantMsg) {
+        result.messages.push(currentAssistantMsg);
+        currentAssistantMsg = null;
+      }
+      if (pendingToolResults.length > 0) {
+        for (const tr of pendingToolResults) {
+          result.messages.push(tr);
+        }
+        pendingToolResults = [];
+      }
+      pendingReasoning = "";
+      pendingReasoningEncrypted = "";
+      const content = convertAgentMessageContent(item);
+      if (content.length > 0) {
+        result.messages.push({ role: ROLE.USER, content });
+      }
     }
     else if (itemType === RESPONSES_ITEM.FUNCTION_CALL || itemType === RESPONSES_ITEM.CUSTOM_TOOL_CALL) {
       // Start or append to assistant message with tool_calls
