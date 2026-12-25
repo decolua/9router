@@ -271,7 +271,7 @@ export default function KiloToolCard({ tool, isExpanded, onToggle, baseUrl, apiK
       <ManualConfigModal
         isOpen={showManualConfigModal}
         onClose={() => setShowManualConfigModal(false)}
-        title="Kilo Code - Manual Configuration"
+        title="Kilo Code, Manual Configuration"
         configs={getManualConfigs()}
       />
     </Card>

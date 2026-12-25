@@ -75,7 +75,7 @@ function describePrompt(count) {
     ` people (no names unless visible), colors, composition, any visible text quoted` +
     ` verbatim, and anything the model would need to answer questions about it.` +
     ` Number each description ("Image 1:", "Image 2:", ...). Output ONLY the` +
-    ` descriptions — no preamble, no advice.`
+    ` descriptions, no preamble, no advice.`
   );
 }
 

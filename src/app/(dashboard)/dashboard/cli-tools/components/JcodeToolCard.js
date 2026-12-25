@@ -379,7 +379,7 @@ id = "${selectedModel || "cc/claude-opus-4-7"}"`;
       <ManualConfigModal
         isOpen={showManualConfigModal}
         onClose={() => setShowManualConfigModal(false)}
-        title="jcode - Manual Configuration"
+        title="jcode, Manual Configuration"
         configs={getManualConfigs()}
       />
     </Card>

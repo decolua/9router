@@ -46,7 +46,7 @@ export class KimchiService {
     });
 
     const timeout = setTimeout(() => {
-      resolveResult({ error: "Browser login timed out - please try again" });
+      resolveResult({ error: "Browser login timed out, please try again" });
       close();
     }, KIMCHI_CONFIG.callbackTimeoutMs);
 

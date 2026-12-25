@@ -326,7 +326,7 @@ export default function XiaomiMimoAuthModal({ isOpen, onSuccess, onClose }) {
                 <div className="text-sm text-warning">
                   <p className="font-medium">No local Desktop credentials found</p>
                   <p className="text-xs mt-0.5 opacity-80">
-                    You can still sign in via browser - no Desktop client needed.
+                    You can still sign in via browser, no Desktop client needed.
                   </p>
                 </div>
               </div>

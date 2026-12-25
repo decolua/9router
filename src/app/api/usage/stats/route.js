@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getUsageStats } from "@/lib/usageDb";
 import { getSessionContext } from "@/lib/auth/dashboardPermissions";
+import { getApiKeyById } from "@/lib/db/repos/apiKeysRepo.js";
 
 const VALID_PERIODS = new Set(["today", "24h", "7d", "30d", "60d", "all"]);
 
@@ -16,7 +17,16 @@ export async function GET(request) {
     }
 
     const ctx = await getSessionContext();
-    const stats = await getUsageStats(period, ctx.apiKeyFilter, ctx.allowedModels);
+    let filterApiKey = ctx.apiKeyFilter;
+    const keyId = searchParams.get("keyId");
+    if (keyId && !ctx.apiKeyFilter) {
+      const target = await getApiKeyById(keyId);
+      if (!target) {
+        return NextResponse.json({ error: "API key not found" }, { status: 404 });
+      }
+      filterApiKey = target.key;
+    }
+    const stats = await getUsageStats(period, filterApiKey, ctx.allowedModels);
     return NextResponse.json(stats);
   } catch (error) {
     console.error("[API] Failed to get usage stats:", error);

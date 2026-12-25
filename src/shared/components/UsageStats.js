@@ -263,7 +263,7 @@ const PERIODS = [
   { value: "all", label: "All" },
 ];
 
-export default function UsageStats({ period: periodProp, setPeriod: setPeriodProp, hidePeriodSelector = false } = {}) {
+export default function UsageStats({ period: periodProp, setPeriod: setPeriodProp, hidePeriodSelector = false, hideKeyCards = false } = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -646,11 +646,11 @@ export default function UsageStats({ period: periodProp, setPeriod: setPeriodPro
       )}
 
       {/* The signing-in key's own allowance, for an API-key session. */}
-      {!loading && isApiKeyUser && keyQuota && <KeyQuotaCard quota={keyQuota} />}
+      {!loading && !hideKeyCards && isApiKeyUser && keyQuota && <KeyQuotaCard quota={keyQuota} />}
 
       {/* Models this key may call. Key sessions only: admins keep the page
           exactly as it was, with no card rendered for them. */}
-      {!loading && isApiKeyUser && <AvailableModelsCard visible={isApiKeyUser === true} />}
+      {!loading && !hideKeyCards && isApiKeyUser && <AvailableModelsCard visible={isApiKeyUser === true} />}
 
       {/* Overview cards */}
       {loading ? spinner : <OverviewCards stats={stats} trends={sparks} />}
@@ -662,7 +662,7 @@ export default function UsageStats({ period: periodProp, setPeriod: setPeriodPro
           a three-line note beside it would leave most of the row empty. */}
       {loading || isApiKeyUser === null ? spinner : isApiKeyUser ? (
         <>
-          <TopologyUnavailableNote />
+          {!hideKeyCards && <TopologyUnavailableNote />}
           <RecentRequests requests={stats.recentRequests || []} />
         </>
       ) : (

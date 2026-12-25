@@ -461,8 +461,8 @@ export class GrokWebExecutor extends BaseExecutor {
       const status = response.status;
       let errMsg = `Grok returned HTTP ${status}`;
       if (isCloudflareChallenge(await response.clone().text().catch(() => ""))) {
-        errMsg = "Grok returned a Cloudflare challenge — cf_clearance in the pasted Cookie header no longer matches this machine. Re-copy the full Cookie header from a logged-in grok.com browser on this machine.";
-      } else if (status === 401 || status === 403) errMsg = "Grok auth failed — SSO cookie may be expired. Re-paste your sso cookie value from grok.com.";
+        errMsg = "Grok returned a Cloudflare challenge, cf_clearance in the pasted Cookie header no longer matches this machine. Re-copy the full Cookie header from a logged-in grok.com browser on this machine.";
+      } else if (status === 401 || status === 403) errMsg = "Grok auth failed, SSO cookie may be expired. Re-paste your sso cookie value from grok.com.";
       else if (status === 429) errMsg = "Grok rate limited. Wait a moment and retry, or rotate cookies.";
       log?.warn?.("GROK-WEB", errMsg);
       const errResp = new Response(JSON.stringify({
@@ -571,7 +571,7 @@ export class GrokWebExecutor extends BaseExecutor {
       if (!res.ok || isCloudflareChallenge(text)) {
         throw new Error(
           isCloudflareChallenge(text)
-            ? "Grok returned a Cloudflare challenge — re-copy the full Cookie header (with cf_clearance) from a logged-in grok.com browser on this machine"
+            ? "Grok returned a Cloudflare challenge, re-copy the full Cookie header (with cf_clearance) from a logged-in grok.com browser on this machine"
             : `grok ${kind} request failed: HTTP ${res.status} ${text.slice(0, 200)}`
         );
       }
@@ -579,7 +579,7 @@ export class GrokWebExecutor extends BaseExecutor {
         const videoUrl = findGrokVideoUrl(text);
         if (!videoUrl) {
           log?.warn?.("GROK-WEB", `no video URL in stream, tail: ${text.slice(-300)}`);
-          throw new Error("grok returned no video asset — quota may be exhausted (1 video/day) or the prompt was moderated");
+          throw new Error("grok returned no video asset, quota may be exhausted (1 video/day) or the prompt was moderated");
         }
         const dl = await grokTlsFetch(videoUrl.startsWith("http") ? videoUrl : `https://assets.grok.com/${videoUrl}`, {
           method: "GET",
@@ -605,7 +605,7 @@ export class GrokWebExecutor extends BaseExecutor {
         if (chunk && Number(chunk.progress) >= 100 && chunk.imageUrl) finalChunk = chunk;
       }
       if (!finalChunk) {
-        throw new Error("grok returned no completed image chunk — prompt may have been moderated or image generation is unavailable for this account");
+        throw new Error("grok returned no completed image chunk, prompt may have been moderated or image generation is unavailable for this account");
       }
       const dl = await grokTlsFetch(`https://assets.grok.com/${finalChunk.imageUrl}`, {
         method: "GET",

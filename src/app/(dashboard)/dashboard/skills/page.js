@@ -177,9 +177,19 @@ export default function SkillsPage() {
 
   return (
     <div className="sk-root">
-      <div className="sk-head">
-        <Button size="sm" icon="add" onClick={() => setOpen(true)}>New skill</Button>
-      </div>
+      <header className="st-hero">
+        <div className="st-hero-copy">
+          <p className="st-eyebrow">Skill Studio</p>
+          <h1 className="st-title">Teach a model a skill</h1>
+          <p className="st-sub">
+            Import a SKILL.md from a GitHub repository, upload a file or paste instructions. Then pick the models that should follow it.
+          </p>
+        </div>
+        <div className="st-hero-side">
+          <span className="st-chip"><span className="material-symbols-outlined">folder_open</span>{skills.length} skill{skills.length === 1 ? "" : "s"}</span>
+          <Button size="sm" icon="add" onClick={() => setOpen(true)}>New skill</Button>
+        </div>
+      </header>
 
       {open && (
         <div className="sk-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
@@ -311,10 +321,24 @@ export default function SkillsPage() {
 
       {loading && <Card className="sk-empty">Loading skills<span className="animate-pulse">…</span></Card>}
       {!loading && !skills.length && (
-        <Card className="sk-empty">
-          <span className="material-symbols-outlined">psychology_alt</span>
-          <p>No skills yet. Import a markdown file or paste a GitHub link, name it, and pick the models it should shape.</p>
-        </Card>
+        <div className="sk-empty sk-onboard">
+          <span className="sk-onboard-icon material-symbols-outlined">psychology_alt</span>
+          <div className="sk-onboard-copy">
+            <p className="sk-onboard-title">No skills yet</p>
+            <p className="sk-onboard-sub">
+              A skill is a markdown brief that rides along with the requests of the models you attach it to.
+            </p>
+            <div className="sk-onboard-steps">
+              <span><b>1</b>Choose a source</span>
+              <span><b>2</b>Name the skill</span>
+              <span><b>3</b>Pick the models</span>
+            </div>
+            <button type="button" className="sk-onboard-cta" onClick={() => setOpen(true)}>
+              <span className="material-symbols-outlined">add</span>
+              Create your first skill
+            </button>
+          </div>
+        </div>
       )}
 
       <div className="sk-grid">

@@ -409,7 +409,7 @@ export default function DroidToolCard({
       <ManualConfigModal
         isOpen={showManualConfigModal}
         onClose={() => setShowManualConfigModal(false)}
-        title="Factory Droid - Manual Configuration"
+        title="Factory Droid, Manual Configuration"
         configs={getManualConfigs()}
       />
     </Card>

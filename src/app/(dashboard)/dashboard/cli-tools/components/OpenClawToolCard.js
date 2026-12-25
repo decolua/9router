@@ -387,7 +387,7 @@ export default function OpenClawToolCard({
       <ManualConfigModal
         isOpen={showManualConfigModal}
         onClose={() => setShowManualConfigModal(false)}
-        title="Open Claw - Manual Configuration"
+        title="Open Claw, Manual Configuration"
         configs={getManualConfigs()}
       />
     </Card>

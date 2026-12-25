@@ -381,7 +381,7 @@ export default function GrokBuildToolCard({
         />
       )}
 
-      <ManualConfigModal isOpen={showManualConfigModal} onClose={() => setShowManualConfigModal(false)} title="Grok Build - Manual Configuration" configs={getManualConfigs()} />
+      <ManualConfigModal isOpen={showManualConfigModal} onClose={() => setShowManualConfigModal(false)} title="Grok Build, Manual Configuration" configs={getManualConfigs()} />
     </Card>
   );
 }

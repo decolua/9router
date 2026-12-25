@@ -300,7 +300,7 @@ export default function ClineToolCard({ tool, isExpanded, onToggle, baseUrl, api
       <ManualConfigModal
         isOpen={showManualConfigModal}
         onClose={() => setShowManualConfigModal(false)}
-        title="Cline - Manual Configuration"
+        title="Cline, Manual Configuration"
         configs={getManualConfigs()}
       />
     </Card>

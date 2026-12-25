@@ -42,7 +42,7 @@ async function resolveAuth(credentials, log) {
   const location = credentials?.providerSpecificData?.location || DEFAULT_LOCATION;
 
   if (!projectId) {
-    return { error: "Vertex video requires a project_id - use Service Account JSON or set providerSpecificData.projectId" };
+    return { error: "Vertex video requires a project_id, use Service Account JSON or set providerSpecificData.projectId" };
   }
 
   let token = credentials?.accessToken;

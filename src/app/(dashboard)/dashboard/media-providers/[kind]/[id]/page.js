@@ -1,6 +1,5 @@
 "use client";
 
-import { buildProviderNotice } from "@/shared/constants/providerNotices";
 import { uiConfirm } from "@/shared/ui/dialogBus";
 import { useParams, notFound, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -73,21 +72,6 @@ export default function MediaProviderDetailPage() {
 
   return (
     <div className="provider-surface grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
-      {!isCustom && !provider.deprecated && (() => {
-        const noticeText = buildProviderNotice(id, provider, kind);
-        return noticeText ? (
-          <div className="pv-notice xl:col-span-2">
-            <span className="material-symbols-outlined text-[16px] shrink-0">help</span>
-            <p className="min-w-0 flex-1">{noticeText}</p>
-            {provider.notice?.apiKeyUrl && (
-              <a href={provider.notice.apiKeyUrl} target="_blank" rel="noopener noreferrer" className="pv-notice-link">
-                Get API Key
-                <span className="material-symbols-outlined text-[13px]">launch</span>
-              </a>
-            )}
-          </div>
-        ) : null;
-      })()}
       {/* Back */}
       <div className="xl:col-span-2">
         <Link

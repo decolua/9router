@@ -163,7 +163,7 @@ export class VeoAiFreeWebExecutor extends BaseExecutor {
   async execute() {
     return {
       response: new Response(JSON.stringify({
-        error: { message: "veoaifreeweb is a media provider — use /v1/images/generations or /v1/videos/generations", type: "invalid_request" },
+        error: { message: "veoaifreeweb is a media provider, use /v1/images/generations or /v1/videos/generations", type: "invalid_request" },
       }), { status: 400, headers: { "Content-Type": "application/json" } }),
       url: AJAX_URL, headers: {}, transformedBody: {},
     };

@@ -105,7 +105,7 @@ const CHAT_SEARCH_CONFIG = {
     endpoint: () => searchEndpoint("antigravity"),
     // Upstream 403s on a missing or fabricated project - surface the real cause
     requireCredentials: (credentials) =>
-      credentials?.projectId ? null : "Antigravity account has no projectId - reconnect the account",
+      credentials?.projectId ? null : "Antigravity account has no projectId, reconnect the account",
     buildBody: (query, model, credentials) => ({
       project: credentials.projectId,
       model,

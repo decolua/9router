@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { buildProviderNotice } from "@/shared/constants/providerNotices";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -64,6 +63,7 @@ export default function ProviderDetailPage() {
   const [providerNode, setProviderNode] = useState(null);
   const [proxyPools, setProxyPools] = useState([]);
   const [showOAuthModal, setShowOAuthModal] = useState(false);
+  const [reconnectId, setReconnectId] = useState(null);
   const [showXiaomiMimoModal, setShowXiaomiMimoModal] = useState(false);
   const [showIFlowCookieModal, setShowIFlowCookieModal] = useState(false);
   const [showAddApiKeyModal, setShowAddApiKeyModal] = useState(false);
@@ -146,6 +146,11 @@ export default function ProviderDetailPage() {
   const AG_RISK_STORAGE_KEY = "ag_risk_confirmed";
 
   const openOAuthConnection = () => {
+    setReconnectId(null);
+    setShowOAuthModal(true);
+  };
+  const openOAuthReconnect = (id) => {
+    setReconnectId(id);
     setShowOAuthModal(true);
   };
 
@@ -1296,6 +1301,7 @@ export default function ProviderDetailPage() {
                   setShowEditModal(true);
                 }}
                 onDelete={() => handleDelete(conn.id)}
+                onReconnect={isOAuth ? () => openOAuthReconnect(conn.id) : null}
                 oneByOneStatus={oneByOneResults[conn.id] || null}
               />
             </div>
@@ -1674,7 +1680,6 @@ export default function ProviderDetailPage() {
     : providerNode?.apiType === "responses"
       ? `{"model":"${snippetModel}","input":"ping"}`
       : `{"model":"${snippetModel}","messages":[{"role":"user","content":"ping"}]}`;
-  const providerNoticeText = buildProviderNotice(providerId, providerInfo, "");
   const endpointSnippet = [
     `curl -X POST ${endpointUrl}`,
     `  -H "Authorization: Bearer ***"`,
@@ -1684,12 +1689,6 @@ export default function ProviderDetailPage() {
 
   return (
     <div className="provider-surface provider-console px-1 sm:px-0">
-      {providerNoticeText && !providerInfo?.deprecated && !providerNoticeText.includes("Sign in to the provider in your browser") && (
-        <div className="pv-notice">
-          <span className="material-symbols-outlined text-[16px] shrink-0">help</span>
-          <p>{providerNoticeText}</p>
-        </div>
-      )}
       <header className="pc-rail">
         <Link
           href="/dashboard/providers"
@@ -1852,22 +1851,6 @@ export default function ProviderDetailPage() {
         </div>
       )}
 
-      {providerInfo.notice?.text && !providerInfo.deprecated && (
-        <div className="provider-notice flex flex-col gap-2 rounded-lg border border-blue-500/30 bg-blue-500/10 px-3 py-2 sm:flex-row sm:items-center xl:col-span-2">
-          <span className="material-symbols-outlined text-[16px] text-blue-500 shrink-0">help_outline</span>
-          <p className="min-w-0 flex-1 text-xs leading-relaxed text-blue-600 dark:text-blue-400">{providerInfo.notice.text}</p>
-          {providerInfo.notice.apiKeyUrl && (
-            <a
-              href={providerInfo.notice.apiKeyUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex justify-center rounded bg-blue-500 px-2 py-1 text-xs font-medium text-white transition-colors hover:bg-blue-600 sm:py-0.5"
-            >
-              {isWebCookie ? "Open Web →" : "Get API Key →"}
-            </a>
-          )}
-        </div>
-      )}
 
       {/* ZCode Claimable Bonus Banner */}
       {(providerId === "glm" || providerId === "zcode" || providerId === "zc") && (zcodeBonuses.length > 0 || zcodeClaimMessage) && (
@@ -2378,8 +2361,9 @@ export default function ProviderDetailPage() {
           isOpen={showOAuthModal}
           provider={providerId}
           providerInfo={providerInfo}
+          reconnectId={reconnectId}
           onSuccess={handleOAuthSuccess}
-          onClose={() => setShowOAuthModal(false)}
+          onClose={() => { setReconnectId(null); setShowOAuthModal(false); }}
         />
       )}
 

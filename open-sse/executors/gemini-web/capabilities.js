@@ -83,8 +83,8 @@ export function checkGeminiWebUnsupportedControls(body) {
       param: "tool_choice",
       message:
         'Model provider "gweb" cannot guarantee a forced tool call. Its tool support is ' +
-        "prompt-emulated — the model is asked to emit a tool block and may answer with prose " +
-        'instead — so "tool_choice" values that require one ("required", "any", or a named ' +
+        "prompt-emulated, the model is asked to emit a tool block and may answer with prose " +
+        'instead, so "tool_choice" values that require one ("required", "any", or a named ' +
         'function) cannot be honored. Use "auto" to keep best-effort tool calling, or route to ' +
         "a model with native function calling.",
     };

@@ -23,7 +23,7 @@ export const DEFAULT_ERROR_MESSAGES = {
   406: "Model not supported",
   429: "Rate limit exceeded",
   500: "Internal server error",
-  502: "Bad gateway - upstream provider error",
+  502: "Bad gateway, upstream provider error",
   503: "Service temporarily unavailable",
   504: "Gateway timeout"
 };

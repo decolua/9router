@@ -293,11 +293,11 @@ function tailSuffix(s, max) {
  */
 function shrinkTool(body, max, total = byteLen(body)) {
   if (total <= max) return { text: body, bytes: total };
-  const mark = `\n…[${total}-byte result, middle omitted to fit Quick's frame — re-run the tool with a narrower range if you need it]…\n`;
+  const mark = `\n…[${total}-byte result, middle omitted to fit Quick's frame, re-run the tool with a narrower range if you need it]…\n`;
   const markBytes = byteLen(mark);
   const room = max - markBytes;
   if (room < 256) {
-    const whole = `[${total}-byte result omitted to fit Quick's frame — re-run the tool if you need it]`;
+    const whole = `[${total}-byte result omitted to fit Quick's frame, re-run the tool if you need it]`;
     return { text: whole, bytes: byteLen(whole) };
   }
   const head = fitPrefix(body, Math.floor((room * 2) / 3));
@@ -434,7 +434,7 @@ export function renderTranscript(messages, systemText, { maxBytes = Infinity, st
   if (kept.length || dropped || orphanTools) {
     const total = dropped + orphanTools;
     const head = total
-      ? `[conversation so far — ${total} earlier message(s) omitted to fit Quick's 64 KB frame]\n`
+      ? `[conversation so far, ${total} earlier message(s) omitted to fit Quick's 64 KB frame]\n`
       : "[conversation so far]\n";
     parts.push(head + kept.map(renderBlock).join("\n\n"));
   }

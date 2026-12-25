@@ -10,7 +10,34 @@ import {
   requestDeviceCode,
   pollForToken
 } from "@/lib/oauth/providers";
-import { createProviderConnection } from "@/models";
+import { createProviderConnection, getProviderConnectionById } from "@/models";
+import { updateProviderConnection } from "@/lib/db/repos/connectionsRepo.js";
+
+// Reconnect: carry the target connection id from /authorize (state) to /exchange
+// so fresh tokens overwrite the existing row instead of creating a duplicate.
+const RECONNECT_MAP = globalThis.__oauthReconnectMap || (globalThis.__oauthReconnectMap = new Map());
+function rememberReconnect(state, id) {
+  if (!state || !id) return;
+  for (const [k, v] of RECONNECT_MAP) if (v.ts < Date.now() - 30 * 60 * 1000) RECONNECT_MAP.delete(k);
+  RECONNECT_MAP.set(state, { id, ts: Date.now() });
+}
+function takeReconnectId(state) {
+  if (!state) return null;
+  const hit = RECONNECT_MAP.get(state);
+  RECONNECT_MAP.delete(state);
+  return hit?.id || null;
+}
+async function saveOAuthConnection(payload, reconnectId) {
+  if (!reconnectId) return createProviderConnection(payload);
+  const existing = await getProviderConnectionById(reconnectId);
+  if (!existing) throw new Error("Connection to reconnect was not found");
+  const patch = { ...payload, testStatus: "active" };
+  for (const k of Object.keys(patch)) if (patch[k] === undefined) delete patch[k];
+  if (patch.providerSpecificData && existing.providerSpecificData) {
+    patch.providerSpecificData = { ...existing.providerSpecificData, ...patch.providerSpecificData };
+  }
+  return updateProviderConnection(reconnectId, patch);
+}
 import { getProviderConnections } from "@/lib/localDb";
 import { requestLease, requestStatus, resolveLeaseEndpoint, resolveMcodeDataDir, AuthLeaseError } from "open-sse/services/minimaxCodeLease.js";
 import { readDesktopPassToken } from "open-sse/shared/mimoAccount.js";
@@ -202,7 +229,7 @@ export async function GET(request, { params }) {
         })();
       }
       // Collect provider-specific meta params (e.g. gitlab passes baseUrl, clientId, clientSecret)
-      const reservedParams = new Set(["redirect_uri"]);
+      const reservedParams = new Set(["redirect_uri", "reconnectId"]);
       const meta = {};
       searchParams.forEach((value, key) => { if (!reservedParams.has(key)) meta[key] = value; });
       // Zed: derive native_app_port from the local callback URL so the RSA keypair
@@ -217,6 +244,9 @@ export async function GET(request, { params }) {
         );
       }
       const authData = await generateAuthData(provider, redirectUri, Object.keys(meta).length ? meta : undefined);
+      if (authData?.state && searchParams.get("reconnectId")) {
+        rememberReconnect(authData.state, searchParams.get("reconnectId"));
+      }
       return NextResponse.json(authData);
     }
 
@@ -494,6 +524,9 @@ export async function POST(request, { params }) {
       const searchParams = new URL(request.url).searchParams;
       const state = searchParams.get("state") || body?.state;
       if (!state) return NextResponse.json({ error: "Missing state" }, { status: 400 });
+      if (body?.reconnectId || searchParams.get("reconnectId")) {
+        rememberReconnect(state, body?.reconnectId || searchParams.get("reconnectId"));
+      }
       let ok = false;
       if (provider === "trae") ok = registerTraeSession({ state });
       else if (provider === "windsurf") ok = registerWindsurfSession({ state });
@@ -535,6 +568,8 @@ export async function POST(request, { params }) {
 
     if (action === "exchange") {
       const { code, redirectUri, codeVerifier, state, meta, systemId } = body;
+      const reconnectId = body.reconnectId || takeReconnectId(state);
+      const saveConnection = (payload) => saveOAuthConnection(payload, reconnectId);
 
       // Xiaomi MiMo: no token exchange needed, the callback already decrypted the sk.
       // Just read the session result and create the connection.
@@ -562,7 +597,7 @@ export async function POST(request, { params }) {
         }
 
         try {
-          const connection = await createProviderConnection({
+          const connection = await saveConnection({
             provider: "mimo",
             authType: "oauth",
             accessToken,
@@ -621,7 +656,7 @@ export async function POST(request, { params }) {
             clientId: result.clientId,
             clientSecret: result.clientSecret,
           });
-          const connection = await createProviderConnection({
+          const connection = await saveConnection({
             provider: "aq",
             authType: "oauth",
             ...tokenData,
@@ -658,7 +693,7 @@ export async function POST(request, { params }) {
         }
         try {
           const tokenData = await exchangeTokens(provider, token, null, null, state);
-          const connection = await createProviderConnection({
+          const connection = await saveConnection({
             provider,
             authType: provider === "windsurf" ? "api_key" : "oauth",
             ...tokenData,
@@ -703,7 +738,7 @@ export async function POST(request, { params }) {
         if (accountId) providerSpecificData.chatgptAccountId = accountId;
         if (planType) providerSpecificData.chatgptPlanType = planType;
 
-        const connection = await createProviderConnection({
+        const connection = await saveConnection({
           provider,
           authType: "access_token",
           accessToken: code,
@@ -738,7 +773,7 @@ export async function POST(request, { params }) {
       });
 
       // Save to database
-      const connection = await createProviderConnection({
+      const connection = await saveConnection({
         provider,
         authType: "oauth",
         ...tokenData,
@@ -761,6 +796,8 @@ export async function POST(request, { params }) {
 
     if (action === "poll") {
       const { deviceCode, codeVerifier, extraData } = body;
+      const reconnectId = body.reconnectId || takeReconnectId(extraData?.state);
+      const saveConnection = (payload) => saveOAuthConnection(payload, reconnectId);
 
       if (!deviceCode) {
         return NextResponse.json({ error: "Missing device code" }, { status: 400 });
@@ -813,7 +850,7 @@ export async function POST(request, { params }) {
           result.tokens?.email &&
             previous?.some?.((c) => c.email && c.email === result.tokens.email),
         );
-        const connection = await createProviderConnection({
+        const connection = await saveConnection({
           provider: providerId,
           authType: "oauth",
           ...result.tokens,
@@ -856,6 +893,8 @@ export async function POST(request, { params }) {
         return NextResponse.json({ error: "Manual code only supported for xai" }, { status: 400 });
       }
       const { code, state } = body;
+      const reconnectId = body.reconnectId || takeReconnectId(state);
+      const saveConnection = (payload) => saveOAuthConnection(payload, reconnectId);
       const connection = await completeXaiManualCode(String(code || "").trim(), String(state || "").trim());
       return NextResponse.json({ success: true, connection });
     }

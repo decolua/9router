@@ -10,14 +10,14 @@ import { Card } from "@/shared/components";
 const GB = 1024 ** 3;
 
 function fmtBytes(bytes) {
-  if (!Number.isFinite(bytes) || bytes <= 0) return "—";
+  if (!Number.isFinite(bytes) || bytes <= 0) return "n/a";
   if (bytes >= GB) return `${(bytes / GB).toFixed(2)} GB`;
   if (bytes >= 1024 ** 2) return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
   return `${bytes} B`;
 }
 
 function fmtUptime(seconds) {
-  if (!Number.isFinite(seconds)) return "—";
+  if (!Number.isFinite(seconds)) return "n/a";
   const d = Math.floor(seconds / 86400);
   const h = Math.floor((seconds % 86400) / 3600);
   const m = Math.floor((seconds % 3600) / 60);
@@ -113,14 +113,14 @@ export default function HostStatsCard() {
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <UsageBar
           label="Memory (RAM)"
-          usedText={mem ? fmtBytes(mem.used) : "—"}
-          freeText={mem ? fmtBytes(mem.free) : "—"}
+          usedText={mem ? fmtBytes(mem.used) : "n/a"}
+          freeText={mem ? fmtBytes(mem.free) : "n/a"}
           percent={mem?.usedPercent}
         />
         <UsageBar
           label="Storage"
-          usedText={storage ? fmtBytes(storage.used) : "—"}
-          freeText={storage ? fmtBytes(storage.free) : "—"}
+          usedText={storage ? fmtBytes(storage.used) : "n/a"}
+          freeText={storage ? fmtBytes(storage.free) : "n/a"}
           percent={storage?.usedPercent}
         />
       </div>
@@ -128,21 +128,21 @@ export default function HostStatsCard() {
       <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
         <Stat
           label="CPU usage"
-          value={cpu?.usagePercent == null ? "—" : `${cpu.usagePercent}%`}
+          value={cpu?.usagePercent == null ? "n/a" : `${cpu.usagePercent}%`}
         />
         <Stat
           label="Load average"
-          value={cpu ? cpu.loadavg.map((l) => l.toFixed(2)).join(" / ") : "—"}
+          value={cpu ? cpu.loadavg.map((l) => l.toFixed(2)).join(" / ") : "n/a"}
         />
         <Stat
           label="Cores"
-          value={cpu ? `${cpu.cores}${cpu.model ? ` · ${cpu.model}` : ""}` : "—"}
+          value={cpu ? `${cpu.cores}${cpu.model ? ` · ${cpu.model}` : ""}` : "n/a"}
         />
         <Stat label="Uptime" value={fmtUptime(stats?.uptimeSeconds)} />
-        <Stat label="Router process RSS" value={stats ? fmtBytes(stats.process.rss) : "—"} />
-        <Stat label="Heap used" value={stats ? fmtBytes(stats.process.heapUsed) : "—"} />
-        <Stat label="Node" value={stats ? stats.process.nodeVersion : "—"} />
-        <Stat label="PID" value={stats ? stats.process.pid : "—"} />
+        <Stat label="Router process RSS" value={stats ? fmtBytes(stats.process.rss) : "n/a"} />
+        <Stat label="Heap used" value={stats ? fmtBytes(stats.process.heapUsed) : "n/a"} />
+        <Stat label="Node" value={stats ? stats.process.nodeVersion : "n/a"} />
+        <Stat label="PID" value={stats ? stats.process.pid : "n/a"} />
       </div>
     </Card>
   );

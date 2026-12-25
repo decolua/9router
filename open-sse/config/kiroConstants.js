@@ -85,7 +85,7 @@ export const KIRO_AGENTIC_SYSTEM_PROMPT = `
 You MUST follow these rules for ALL file operations. Violation causes server timeouts and task failure.
 
 ## ABSOLUTE LIMITS
-- **MAXIMUM 350 LINES** per single write/edit operation - NO EXCEPTIONS
+- **MAXIMUM 350 LINES** per single write/edit operation, NO EXCEPTIONS
 - **RECOMMENDED 300 LINES** or less for optimal performance
 - **NEVER** write entire files in one operation if >300 lines
 
@@ -98,7 +98,7 @@ You MUST follow these rules for ALL file operations. Violation causes server tim
 
 ### For EDITING EXISTING FILES:
 1. Use surgical edits (apply_diff/targeted edits) - change ONLY what's needed
-2. NEVER rewrite entire files - use incremental modifications
+2. NEVER rewrite entire files, use incremental modifications
 3. Split large refactors into multiple small, focused edits
 
 ### For LARGE CODE GENERATION:

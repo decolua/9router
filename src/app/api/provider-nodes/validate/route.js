@@ -26,21 +26,21 @@ const isValidUrl = (url) => {
 
 // Parse error details for user-friendly messages
 const getErrorMessage = (error) => {
-  if (error.cause?.code === "ECONNREFUSED") return "Connection refused - provider node offline or unreachable";
-  if (error.cause?.code === "ENOTFOUND") return "DNS lookup failed - invalid domain or network issue";
-  if (error.cause?.code === "ETIMEDOUT") return "Connection timeout - provider node too slow";
+  if (error.cause?.code === "ECONNREFUSED") return "Connection refused, provider node offline or unreachable";
+  if (error.cause?.code === "ENOTFOUND") return "DNS lookup failed, invalid domain or network issue";
+  if (error.cause?.code === "ETIMEDOUT") return "Connection timeout, provider node too slow";
   if (error.message.includes("timeout")) return "Request timeout (>10s) - provider node not responding";
   if (error.cause?.code === "CERT_HAS_EXPIRED") return "SSL certificate expired";
   if (error.cause?.code === "UNABLE_TO_VERIFY_LEAF_SIGNATURE") return "SSL certificate verification failed";
   if (error.cause?.code) return `Network error: ${error.cause.code}`;
-  return "Network connection failed - check URL and network connectivity";
+  return "Network connection failed, check URL and network connectivity";
 };
 
 // Get status-specific error message for /models endpoint
 const getModelsErrorMessage = (status) => {
   if (status === 401 || status === 403) return "API key unauthorized";
-  if (status === 404) return "/models endpoint not found - try chat validation with model ID";
-  if (status >= 500) return "Server error - try again later";
+  if (status === 404) return "/models endpoint not found, try chat validation with model ID";
+  if (status >= 500) return "Server error, try again later";
   return `Unexpected response (${status})`;
 };
 
@@ -49,7 +49,7 @@ const getChatErrorMessage = (status) => {
   if (status === 401 || status === 403) return "API key unauthorized";
   if (status === 400) return "Invalid model or bad request";
   if (status === 404) return "Chat endpoint not found";
-  if (status >= 500) return "Server error - try again later";
+  if (status >= 500) return "Server error, try again later";
   return `Chat request failed (${status})`;
 };
 

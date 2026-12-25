@@ -339,7 +339,7 @@ async function createWarmupPage(context, warmupUrl) {
 export async function acquireBrowserContext(key, options) {
   if (!isPoolEnabled()) {
     throw new Error(
-      "browserPool: NINEROUTER_BROWSER_POOL=off — context requested but pool is disabled"
+      "browserPool: NINEROUTER_BROWSER_POOL=off, context requested but pool is disabled"
     );
   }
   const headless = options.headless !== false;

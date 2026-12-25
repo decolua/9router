@@ -225,7 +225,7 @@ async function updateNssDatabases(certPath, action = 'add') {
 
 async function installCertLinux(sudoPassword, certPath) {
   if (!isSudoAvailable()) {
-    log(`🔐 Cert: cannot install to system store without sudo - trust this file on clients: ${certPath}`);
+    log(`🔐 Cert: cannot install to system store without sudo, trust this file on clients: ${certPath}`);
     // Still try to update user NSS DBs even if no sudo!
     await updateNssDatabases(certPath, 'add');
     return;

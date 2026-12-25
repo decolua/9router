@@ -501,7 +501,7 @@ export default function OpenCodeToolCard({ tool, isExpanded, onToggle, baseUrl, 
       <ManualConfigModal
         isOpen={showManualConfigModal}
         onClose={() => setShowManualConfigModal(false)}
-        title="OpenCode - Manual Configuration"
+        title="OpenCode, Manual Configuration"
         configs={getManualConfigs()}
       />
     </Card>

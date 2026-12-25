@@ -311,7 +311,7 @@ function sseTransform(upstreamBody, model, id) {
 
 export async function runHttpChat({ messages, tools, toolChoice, stream, accessToken, signal, log }) {
   const creds = loadCredentials(accessToken);
-  if (!creds) throw new Error("freebuff credentials not found — connect FreeBuff Code first (OAuth writes them)");
+  if (!creds) throw new Error("freebuff credentials not found, connect FreeBuff Code first (OAuth writes them)");
   const state = { ...creds, ...(await loadOrCreateDeviceKey(creds.authToken, creds.userId)) };
   state.userId ??= null;
 
@@ -374,7 +374,7 @@ export async function runHttpChat({ messages, tools, toolChoice, stream, accessT
     claim = `cli:${randomUUID()}`;
     await admitSession(state, row, claim, cat.fetchId, signal);
     try { writeFileSync(claimFile, JSON.stringify({ instanceId: claim }, null, 2), { mode: 0o600 }); } catch { /* best-effort */ }
-    log?.info?.("FREEBUFF-CODE-HTTP", `claim re-minted ${claim.slice(0, 14)} — retrying completions`);
+    log?.info?.("FREEBUFF-CODE-HTTP", `claim re-minted ${claim.slice(0, 14)}, retrying completions`);
     wire.codebuff_metadata.freebuff_instance_id = claim;
     plain = JSON.stringify(wire);
     gz = zlib.gzipSync(Buffer.from(plain));
@@ -382,7 +382,7 @@ export async function runHttpChat({ messages, tools, toolChoice, stream, accessT
   }
   // Gate refused the caller-tools body: fall back to the CLI's own template.
   if (res.status === 403 && tools?.length) {
-    log?.info?.("FREEBUFF-CODE-HTTP", "gate refused caller tools — retrying text-only with the CLI template");
+    log?.info?.("FREEBUFF-CODE-HTTP", "gate refused caller tools, retrying text-only with the CLI template");
     const fallbackWire = buildBody(row, mapMessages(messages), runId, stream === true, claim);
     const fallbackGz = zlib.gzipSync(Buffer.from(JSON.stringify(fallbackWire)));
     res = await sendCompletions(fallbackGz);

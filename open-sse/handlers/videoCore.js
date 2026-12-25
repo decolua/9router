@@ -172,7 +172,7 @@ export async function handleVideoProxyCore({
         return createErrorResult(HTTP_STATUS.BAD_GATEWAY, sanitizeSecrets(`[${provider}] video retry after refresh failed: ${error.message}`, credentials));
       }
     } else {
-      log?.warn?.("TOKEN", `${provider.toUpperCase()} | video refresh failed - account needs re-auth`);
+      log?.warn?.("TOKEN", `${provider.toUpperCase()} | video refresh failed, account needs re-auth`);
     }
   }
 

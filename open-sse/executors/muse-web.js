@@ -227,7 +227,7 @@ async function attachImages(page, images) {
   // answers with "which image?" (which burns a multi-minute video turn).
   if (!attached && failed > 0) {
     throw new MuseWebUpstreamError(
-      `could not download any input image (${failed} failed — check the URLs)`
+      `could not download any input image (${failed} failed, check the URLs)`
     );
   }
   if (attached) await sleep(1000);

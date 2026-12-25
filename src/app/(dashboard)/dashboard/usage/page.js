@@ -4,6 +4,7 @@ import { Suspense, useState, useEffect } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { RequestLogger, CardSkeleton, SegmentedControl } from "@/shared/components";
 import UsageStats from "@/shared/components/UsageStats";
+import ApiKeyDashboard from "@/shared/components/ApiKeyDashboard";
 import RequestDetailsTab from "./components/RequestDetailsTab";
 import InsightsTab from "./components/InsightsTab";
 import ErrorClassificationTab from "./components/ErrorClassificationTab";
@@ -49,6 +50,14 @@ function UsageContent() {
   const tabFromUrl = searchParams.get("tab");
   const allowedTabs = keySession ? ["overview"] : ["overview", "logs", "details", "errors", "leaderboard", "savings", "insights"];
   const activeTab = tabFromUrl && allowedTabs.includes(tabFromUrl) ? tabFromUrl : "overview";
+
+  if (keySession) {
+    return (
+      <Suspense fallback={<CardSkeleton />}>
+        <ApiKeyDashboard />
+      </Suspense>
+    );
+  }
 
   const handleTabChange = (value) => {
     if (value === activeTab) return;

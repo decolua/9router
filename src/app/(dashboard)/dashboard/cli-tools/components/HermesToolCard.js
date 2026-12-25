@@ -625,7 +625,7 @@ export default function HermesToolCard({
       <ManualConfigModal
         isOpen={showManualConfigModal}
         onClose={() => setShowManualConfigModal(false)}
-        title="Hermes Agent - Manual Configuration"
+        title="Hermes Agent, Manual Configuration"
         configs={getManualConfigs()}
       />
     </Card>

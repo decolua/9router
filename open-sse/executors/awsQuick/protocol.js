@@ -180,7 +180,7 @@ export class QuickSocket {
   async _connect() {
     if (this.closed) throw new QuickWsError("socket closed", { kind: "ws" });
     const sess = await this.getSession();
-    if (!sess?.ws_host || !sess?.id_token) throw new QuickWsError("Quick session is missing ws_host/id_token — reconnect the provider", { kind: "auth" });
+    if (!sess?.ws_host || !sess?.id_token) throw new QuickWsError("Quick session is missing ws_host/id_token, reconnect the provider", { kind: "auth" });
     // ws_host is normally a bare hostname (→ wss); tests/local gateways may hand
     // us a full ws:// or wss:// base already.
     const base = /^wss?:\/\//.test(sess.ws_host) ? sess.ws_host.replace(/\/+$/, "") : `wss://${sess.ws_host}`;

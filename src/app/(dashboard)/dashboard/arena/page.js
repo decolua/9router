@@ -11,6 +11,12 @@ import { resolveRouterOrigin } from "@/shared/utils/publicOrigin";
 const MAX_MODELS = 4;
 const MIN_MODELS = 1;
 
+const PRESET_PROMPTS = [
+  "Explain what this project does in three short bullets.",
+  "Rewrite this paragraph so a new user can follow it.",
+  "List the edge cases a reviewer should test in this diff.",
+];
+
 const ALIAS_TO_PROVIDER_ID = Object.fromEntries(
   Object.entries(PROVIDER_ID_TO_ALIAS).map(([id, alias]) => [alias, id])
 );
@@ -364,21 +370,28 @@ function ArenaContent() {
 
   return (
       <div className="grid min-w-0 grid-cols-1 items-start gap-6 px-1 sm:px-0 lg:grid-cols-[minmax(260px,0.75fr)_minmax(0,1.6fr)]">
-      <div className="flex flex-col gap-2 lg:col-span-2">
-        <p className="text-sm text-text-muted">
-          Send the same prompt to up to {MAX_MODELS} models and compare response time, token use, estimated cost, and output.
-        </p>
-        <p className="text-[11px] text-text-muted">
-          Responses stream as they arrive; first-token time is measured separately from total response time.
-        </p>
-      </div>
+      <header className="st-hero lg:col-span-2">
+        <div className="st-hero-copy">
+          <p className="st-eyebrow">Model Lab</p>
+          <h1 className="st-title">Compare models side by side</h1>
+          <p className="st-sub">
+            Send one prompt to up to {MAX_MODELS} models and compare speed, tokens, cost and the answer itself.
+            Responses stream as they arrive, first-token time is measured separately from total time.
+          </p>
+        </div>
+        <div className="st-hero-side">
+          <span className="st-chip"><span className="material-symbols-outlined">tune</span>{slots.length} of {MAX_MODELS} slots</span>
+          <span className="st-chip"><span className="material-symbols-outlined">bolt</span>First token + total time</span>
+          <span className="st-chip"><span className="material-symbols-outlined">payments</span>Cost per answer</span>
+        </div>
+      </header>
 
-      <Card padding="md" className={`flex flex-col gap-4 lg:row-start-2 ${done.length > 0 || busy ? "lg:col-start-1" : "lg:col-span-2"}`}>
+      <Card padding="md" className={`arena-form flex flex-col gap-4 lg:row-start-2 ${done.length > 0 || busy ? "lg:col-start-1" : "lg:col-span-2"}`}>
         <div className="grid grid-cols-1 gap-3">
           {slots.map((model, index) => (
-            <div key={index} className="min-w-0 rounded-xl border border-border-subtle bg-surface-2/35 p-3">
+            <div key={index} className="arena-slot min-w-0 rounded-xl border border-border-subtle bg-surface-2/35 p-3">
               <div className="mb-2 flex items-center justify-between gap-2">
-                <label htmlFor={`model-slot-${index}`} className="text-xs font-semibold text-text-muted">
+                <label htmlFor={`model-slot-${index}`} className="arena-slot-label text-xs font-semibold text-text-muted">
                   Model {index + 1}
                 </label>
                 {slots.length > MIN_MODELS && !busy && (
@@ -426,16 +439,32 @@ function ArenaContent() {
         )}
 
         <div className="flex flex-col gap-2">
-          <label className="text-sm font-medium">Shared prompt</label>
+          <div className="arena-prompt-head">
+            <label className="text-sm font-medium" htmlFor="arena-prompt">Shared prompt</label>
+            <span className="arena-prompt-count">{prompt.length} chars</span>
+          </div>
           <textarea
-            className="w-full min-h-[120px] p-3 rounded-lg border border-border bg-surface-2 text-sm focus:outline-none focus:border-primary/50 transition-colors"
+            id="arena-prompt"
+            className="arena-prompt w-full min-h-[120px] p-3 rounded-lg border border-border bg-surface-2 text-sm focus:outline-none focus:border-primary/50 transition-colors"
             placeholder="Enter the same prompt that each model should answer."
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
           />
+          <div className="arena-presets" aria-label="Prompt ideas">
+            {PRESET_PROMPTS.map((item) => (
+              <button key={item} type="button" className="arena-preset" onClick={() => setPrompt(item)}>
+                {item}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div className="flex justify-end">
+        <div className="arena-actions">
+          {done.length === 0 && !busy && (
+            <p className="arena-hint">
+              Pick at least two models, write a prompt, then run the comparison. Answers stream in side by side.
+            </p>
+          )}
           <Button
             icon={busy ? "stop" : "play_arrow"}
             onClick={busy ? stopBattle : runBattle}

@@ -61,7 +61,7 @@ const glm = {
         ok: true,
         data: {
           error: "access_denied",
-          error_description: "Missing ZCode poll token - restart the login flow",
+          error_description: "Missing ZCode poll token, restart the login flow",
         },
       };
     }

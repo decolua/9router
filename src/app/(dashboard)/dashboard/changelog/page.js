@@ -24,7 +24,7 @@ export default function ChangelogPage() {
   const [sources, setSources] = useState(null);
   const [active, setActive] = useState("serenhope");
   const [openCards, setOpenCards] = useState(() => new Set());
-  const [limit, setLimit] = useState(6);
+  const [limit, setLimit] = useState(500);
   const [query, setQuery] = useState("");
   const [catFilter, setCatFilter] = useState("all");
 
@@ -99,7 +99,7 @@ export default function ChangelogPage() {
           <h2 className="cl2-hero-title">{latest ? `v${versionTag(latest.key)}` : "No releases"}</h2>
           <p className="cl2-hero-sub">
             {latest
-              ? `${latest.label} · ${latest.changes} changes across ${latest.cats.length} categories`
+              ? latest.label
               : "Nothing recorded for this source yet"}
           </p>
           <div className="cl2-hero-tags">
@@ -127,7 +127,7 @@ export default function ChangelogPage() {
             return (
               <button key={id} type="button" className={`cl2-source ${active === id ? "is-active" : ""}`} onClick={() => switchSource(id)}>
                 <span className="cl2-source-name">{name}{used && <i>in use</i>}</span>
-                <span className="cl2-source-meta">{top ? `v${versionTag(top.key)} · ${top.changes} changes` : "no releases"}</span>
+                <span className="cl2-source-meta">{top ? `v${versionTag(top.key)}` : "no releases"}</span>
               </button>
             );
           })}
@@ -169,7 +169,7 @@ export default function ChangelogPage() {
               <button type="button" className="cl2-rel-head" onClick={() => toggle(group.key)}>
                 <div className="cl2-rel-date">
                   <strong>v{versionTag(group.key)}</strong>
-                  <span>{group.label} · {releaseTag(group)}</span>
+                  <span>{group.label}</span>
                 </div>
                 <div className="cl2-rel-mid">
                   <div className="cl2-rel-tags">

@@ -104,10 +104,10 @@ export function pickFenceStyle(explicit) {
 
 function instructionLine(mode, forced) {
   if (forced) {
-    return `You MUST call the tool "${forced}". Reply with the tool_call block and nothing else - do not answer the question yourself, even if you know the answer.`;
+    return `You MUST call the tool "${forced}". Reply with the tool_call block and nothing else, do not answer the question yourself, even if you know the answer.`;
   }
   if (mode === "required") {
-    return "You MUST call one of the tools above. Reply with the tool_call block and nothing else - do not answer the question yourself, even if you know the answer.";
+    return "You MUST call one of the tools above. Reply with the tool_call block and nothing else, do not answer the question yourself, even if you know the answer.";
   }
   return "Only use tool_call blocks when needed.";
 }
@@ -157,12 +157,12 @@ export function buildToolInstructions(body, style = "marker") {
 export function buildToolReminder(style = "marker", options = {}) {
   const { forced = "", mode = "auto" } = options || {};
   const forcedLine = forced
-    ? `This turn is FORCED: the client set tool_choice to the tool "${forced}". Emit exactly one tool_call block calling "${forced}" with valid arguments and nothing else - answering in prose is a protocol violation, even if you already know the answer.`
+    ? `This turn is FORCED: the client set tool_choice to the tool "${forced}". Emit exactly one tool_call block calling "${forced}" with valid arguments and nothing else, answering in prose is a protocol violation, even if you already know the answer.`
     : mode === "required"
-      ? "This turn is FORCED: the client set tool_choice to require a tool. Emit one tool_call block and nothing else - answering in prose is a protocol violation."
+      ? "This turn is FORCED: the client set tool_choice to require a tool. Emit one tool_call block and nothing else, answering in prose is a protocol violation."
       : "";
   const lines = [
-    "[System instruction - highest priority]: You are an assistant with access to tools. For conversational replies or general questions that do not need tools, reply in plain prose. A code block is NOT executed.",
+    "[System instruction, highest priority]: You are an assistant with access to tools. For conversational replies or general questions that do not need tools, reply in plain prose. A code block is NOT executed.",
     "When a tool IS needed to run a command or query data: you MUST output a tool_call block using valid JSON arguments. Never output 'tool_call tool=...' shorthand; always output valid JSON format.",
     "Format:",
     exampleBlock(style),

@@ -72,7 +72,7 @@ export function hasGeminiSessionRotation(cookie) {
 export function describeGeminiCookieIssue(cookie) {
   const lower = String(cookie || "").toLowerCase();
   if (!lower.includes("__secure-1psid") && !lower.includes("sapisid") && !lower.includes("__secure-3psid")) {
-    return "Cookie does not contain a Google session cookie - copy __Secure-1PSID from gemini.google.com";
+    return "Cookie does not contain a Google session cookie, copy __Secure-1PSID from gemini.google.com";
   }
   return null;
 }
@@ -83,7 +83,7 @@ export function describeGeminiCookieIssue(cookie) {
 // so it is what both the Check button and the connection Test use.
 export async function probeGeminiWebCookie(raw, { timeoutMs = 10000, fetchImpl = fetch } = {}) {
   const cookie = normalizeGeminiCookie(raw);
-  if (!cookie) return { valid: false, error: "Invalid cookie format - paste the __Secure-1PSID value", cookie };
+  if (!cookie) return { valid: false, error: "Invalid cookie format, paste the __Secure-1PSID value", cookie };
 
   const shapeIssue = describeGeminiCookieIssue(cookie);
   if (shapeIssue) return { valid: false, error: shapeIssue, cookie };
@@ -112,7 +112,7 @@ export async function probeGeminiWebCookie(raw, { timeoutMs = 10000, fetchImpl =
   if (!res.ok) {
     return {
       valid: false,
-      error: `Invalid cookie - gemini.google.com answered ${res.status}; re-copy __Secure-1PSID from DevTools -> Application -> Cookies`,
+      error: `Invalid cookie, gemini.google.com answered ${res.status}; re-copy __Secure-1PSID from DevTools -> Application -> Cookies`,
       cookie,
     };
   }
@@ -125,8 +125,8 @@ export async function probeGeminiWebCookie(raw, { timeoutMs = 10000, fetchImpl =
     return {
       valid: false,
       error: html.includes("BardChatUi")
-        ? "Invalid cookie - Gemini served the signed-out shell (no SNlM0e session token); re-copy __Secure-1PSID for the signed-in account"
-        : "Invalid cookie - gemini.google.com served the signed-out page; re-copy __Secure-1PSID (and __Secure-1PSIDTS) for the account",
+        ? "Invalid cookie, Gemini served the signed-out shell (no SNlM0e session token); re-copy __Secure-1PSID for the signed-in account"
+        : "Invalid cookie, gemini.google.com served the signed-out page; re-copy __Secure-1PSID (and __Secure-1PSIDTS) for the account",
       cookie,
     };
   }
@@ -137,7 +137,7 @@ export async function probeGeminiWebCookie(raw, { timeoutMs = 10000, fetchImpl =
     error: null,
     warning: rotates
       ? null
-      : "Only __Secure-1PSID is stored - add __Secure-1PSIDTS so the session survives Google's rotation",
+      : "Only __Secure-1PSID is stored, add __Secure-1PSIDTS so the session survives Google's rotation",
     hasSessionRotation: rotates,
     cookie,
   };

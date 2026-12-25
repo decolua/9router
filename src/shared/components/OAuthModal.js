@@ -35,7 +35,7 @@ const PASTE_TOKEN_PROVIDERS = {
  * - Localhost: Auto callback via popup message
  * - Remote: Manual paste callback URL
  */
-export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, onClose, oauthMeta, idcConfig }) {
+export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, onClose, oauthMeta, idcConfig, reconnectId = null }) {
   const [step, setStep] = useState("waiting"); // waiting | input | success | error
   // Which account actually landed in the DB (and whether it replaced an
   // existing row). Without this the modal said "Connected!" even when GitHub
@@ -130,9 +130,11 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           code,
+          ...(reconnectId ? { reconnectId } : {}),
           redirectUri: authData.redirectUri,
           codeVerifier: authData.codeVerifier,
           state,
+          ...(reconnectId ? { reconnectId } : {}),
           // Zed: thread the login attempt's system_id so the stored
           // connection keeps the id sent to zed.dev (see register-session).
           ...(authData.systemId ? { systemId: authData.systemId } : {}),
@@ -276,6 +278,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
     // 2. Build the authorize URL with redirect_uri = proxy callback URL.
     const authorizeUrl = new URL(`/api/oauth/${providerId}/authorize`, window.location.origin);
     authorizeUrl.searchParams.set("redirect_uri", startData.callbackUrl);
+    if (reconnectId) authorizeUrl.searchParams.set("reconnectId", reconnectId);
     const authRes = await fetch(authorizeUrl);
     const authData = await authRes.json();
     if (!authRes.ok) {
@@ -453,6 +456,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
       // Build authorize URL first to get codeVerifier/state for codex server-side mode
       const authorizeUrl = new URL(`/api/oauth/${provider}/authorize`, window.location.origin);
       authorizeUrl.searchParams.set("redirect_uri", redirectUri);
+      if (reconnectId) authorizeUrl.searchParams.set("reconnectId", reconnectId);
       if (oauthMeta) {
         Object.entries(oauthMeta).forEach(([k, v]) => { if (v) authorizeUrl.searchParams.set(k, v); });
       }
@@ -991,7 +995,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
                   <span className="block text-xs text-text-muted mt-1">
                     {waSidecarInstalling
                       ? "Downloading the sidecar binary (~20MB), hang on..."
-                      : "The binary is no longer baked into the image - download it with the button below, or set WAMETAI_BIN / place it at <dataDir>/bin/wametaai on bare metal."}
+                      : "The binary is no longer baked into the image, download it with the button below, or set WAMETAI_BIN / place it at <dataDir>/bin/wametaai on bare metal."}
                   </span>
                   {!waSidecarInstalling && (
                     <button
@@ -1010,7 +1014,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
             {!waPair.mode && (
               <>
                 <p className="text-sm text-text-muted">
-                  Pair this server as a linked device on your WhatsApp account. Use a spare number — unofficial automation can get the account banned.
+                  Pair this server as a linked device on your WhatsApp account. Use a spare number, unofficial automation can get the account banned.
                 </p>
                 <div className="flex gap-2">
                   <button
@@ -1045,7 +1049,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
                     </div>
                   )}
                 </div>
-                <p className="text-xs text-text-muted text-center">The QR rotates automatically — keep this open and scan the current one.</p>
+                <p className="text-xs text-text-muted text-center">The QR rotates automatically, keep this open and scan the current one.</p>
               </div>
             )}
 
@@ -1096,7 +1100,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
                     <div className="text-center py-3 border border-border rounded-lg bg-sidebar/50">
                       <span className="text-2xl font-mono font-bold tracking-[0.35em] text-primary">{waPair.code}</span>
                     </div>
-                    <p className="text-xs text-text-muted text-center">Code expires in ~2 minutes — request a new one if it lapses.</p>
+                    <p className="text-xs text-text-muted text-center">Code expires in ~2 minutes, request a new one if it lapses.</p>
                     <div className="flex items-center gap-2 px-3 py-2 border border-border rounded-lg bg-sidebar/50">
                       <span className="material-symbols-outlined text-base text-primary animate-spin">autorenew</span>
                       <span className="text-sm">Waiting for the phone to finish pairing…</span>
@@ -1310,6 +1314,8 @@ OAuthModal.propTypes = {
   onClose: PropTypes.func.isRequired,
   /** Extra metadata passed to /authorize and /exchange (e.g. gitlab clientId/baseUrl) */
   oauthMeta: PropTypes.object,
+  /** Existing connection id when re-authorizing in place */
+  reconnectId: PropTypes.string,
   /** Optional Kiro IDC config for AWS IAM Identity Center device flow */
   idcConfig: PropTypes.shape({
     startUrl: PropTypes.string,

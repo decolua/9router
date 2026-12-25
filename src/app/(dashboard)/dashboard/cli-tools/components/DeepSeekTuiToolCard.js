@@ -337,7 +337,7 @@ model = "${selectedModel || "provider/model-id"}"
       <ManualConfigModal
         isOpen={showManualConfigModal}
         onClose={() => setShowManualConfigModal(false)}
-        title="DeepSeek TUI - Manual Configuration"
+        title="DeepSeek TUI, Manual Configuration"
         configs={getManualConfigs()}
       />
     </Card>

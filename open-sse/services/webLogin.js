@@ -144,7 +144,7 @@ export async function startWebLogin(providerId, profileName = "default") {
   if (existing?.status === "running") return existing;
   const profile = sanitizeProfileName(profileName);
   if (busyProfiles.has(profile)) {
-    throw new Error(`Profile "${profile}" is already open for ${busyProfiles.get(profile)} — finish that login first or pick another profile`);
+    throw new Error(`Profile "${profile}" is already open for ${busyProfiles.get(profile)}, finish that login first or pick another profile`);
   }
 
   const session = { providerId, profile, status: "running", startedAt: Date.now(), cancelled: false };
@@ -192,7 +192,7 @@ async function runLogin(session, config) {
   const { chromium } = await loadRuntimeDep("playwright-core");
   const executablePath = resolveSystemChromeExecutable();
   if (!executablePath) {
-    throw new Error("No Chrome/Chromium executable found — set CHROME_PATH or install Google Chrome");
+    throw new Error("No Chrome/Chromium executable found, set CHROME_PATH or install Google Chrome");
   }
   const dir = profileDir(session.profile);
   mkdirSync(dir, { recursive: true });
@@ -230,7 +230,7 @@ async function runLogin(session, config) {
       return;
     }
     session.status = "timeout";
-    session.error = "Login window timed out after 5 minutes — try again";
+    session.error = "Login window timed out after 5 minutes, try again";
   } finally {
     await context.close().catch(() => {});
     clearStaleSingletonLocks(dir);

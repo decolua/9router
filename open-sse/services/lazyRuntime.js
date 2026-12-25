@@ -62,7 +62,7 @@ async function installIntoRuntime(pkg, version) {
   if (!res.ok) {
     const reason = (res.stderr.match(/npm ERR! ?(.+)/) || [])[1] || res.stderr.split("\n").filter(Boolean).pop() || "unknown npm error";
     throw new Error(
-      `${pkg} is missing and the on-demand install failed (${String(reason).slice(0, 160)}) — ` +
+      `${pkg} is missing and the on-demand install failed (${String(reason).slice(0, 160)}), ` +
       `install it manually: cd "${dir}" && npm install ${pkg}@${version}`
     );
   }

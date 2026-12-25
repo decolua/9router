@@ -202,7 +202,7 @@ export async function startHeadroomProxy({ port = DEFAULT_PORT, codeAware = fals
   await new Promise((resolve, reject) => {
     const startupTimer = setTimeout(() => {
       if (isPidAlive(child.pid)) resolve();
-      else reject(new Error("headroom proxy exited during startup - see proxy.log"));
+      else reject(new Error("headroom proxy exited during startup, see proxy.log"));
     }, STARTUP_TIMEOUT_MS);
 
     child.once("exit", (code) => {

@@ -45,7 +45,7 @@ async function validate({ callName, targetModel, previousName }) {
   getModelAliases().catch(() => ({})),
   ]);
   if (callName !== previousName && models.some((m) => m.callName === callName)) {
-  return `"${callName}" already exists - pick another name.`;
+  return `"${callName}" already exists, pick another name.`;
   }
   if (callName !== previousName && combos.some((c) => c.name === callName)) {
   return `"${callName}" is already used by a combo.`;

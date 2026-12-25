@@ -517,7 +517,7 @@ export default function CoworkToolCard({
       <ManualConfigModal
         isOpen={showManualConfigModal}
         onClose={() => setShowManualConfigModal(false)}
-        title="Claude Cowork - Manual Configuration"
+        title="Claude Cowork, Manual Configuration"
         configs={getManualConfigs()}
       />
 

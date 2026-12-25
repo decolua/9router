@@ -113,8 +113,8 @@ export function buildToolPreamble(tools, toolChoice, { lite = false, namesOnly =
   const shown = only.length ? only : tools;
   const must = forced
     ? only.length === 1 && typeof forced === "string"
-      ? `This request requires the client tool "${forced}" — reply with only its ${TOOL_CALL_OPEN_TAG} block.`
-      : "This request requires a client tool — reply with " + `${TOOL_CALL_OPEN_TAG} block(s) only.`
+      ? `This request requires the client tool "${forced}", reply with only its ${TOOL_CALL_OPEN_TAG} block.`
+      : "This request requires a client tool, reply with " + `${TOOL_CALL_OPEN_TAG} block(s) only.`
     : "";
   // Reused threads already carry the full spec in Quick's server-side
   // history, and everything sent in `text` stays there: re-sending a 30 KB
@@ -123,7 +123,7 @@ export function buildToolPreamble(tools, toolChoice, { lite = false, namesOnly =
   // short reminder so the convention stays salient.
   if (reminder) {
     return [
-      "[Client tool calling — reminder]",
+      "[Client tool calling, reminder]",
       `The client tools described earlier in this conversation are still available: ${shown.slice(0, 80).map((t) => t.name).join(", ")}.`,
       `To call one, reply with ONLY ${CALL_FORMAT} block(s), no other text; after a [tool_result …] message arrives, continue in plain text.`,
       must,
@@ -135,7 +135,7 @@ export function buildToolPreamble(tools, toolChoice, { lite = false, namesOnly =
     [
       "[Client tool calling]",
       "The application you are assisting exposes the tools below; it executes them on the user's machine and returns each result as a [tool_result …] message.",
-      `This channel has no native function-calling API — the ${TOOL_CALL_OPEN_TAG} marker below is the only way to invoke these tools.`,
+      `This channel has no native function-calling API, the ${TOOL_CALL_OPEN_TAG} marker below is the only way to invoke these tools.`,
       "When the task needs one of them, reply with ONLY a block in this format (no other text):",
       CALL_FORMAT,
       "Guidelines:",
@@ -154,8 +154,8 @@ export function buildToolPreamble(tools, toolChoice, { lite = false, namesOnly =
   const desc = (t) => String(t.description || "(no description)").slice(0, 200);
   const liteSpecs = shown.map((t) => `- ${t.name}: ${desc(t)}`).join("\n");
   const namesSpecs = shown.map((t) => `- ${t.name}`).join("\n");
-  const liteHeader = "Tools provided by the client (parameter schemas omitted — use the tool name and reasonable arguments):";
-  const namesHeader = "Tools provided by the client (names only — infer arguments from each tool's purpose):";
+  const liteHeader = "Tools provided by the client (parameter schemas omitted, use the tool name and reasonable arguments):";
+  const namesHeader = "Tools provided by the client (names only, infer arguments from each tool's purpose):";
   let out = namesOnly
     ? assemble(namesSpecs, namesHeader)
     : lite

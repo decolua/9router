@@ -160,7 +160,7 @@ export default function TokenSavingsTab({ period }) {
 
   if (loading) return <div className="text-sm text-text-muted">Loading savings...</div>;
   if (!data || !data.totals) {
-    return <div className="text-sm text-text-muted">Couldn&apos;t load savings - refresh the page and try again.</div>;
+    return <div className="text-sm text-text-muted">Couldn&apos;t load savings, refresh the page and try again.</div>;
   }
 
   return (

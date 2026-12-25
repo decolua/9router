@@ -301,7 +301,7 @@ export async function getOpenDesignUsage(ctx = {}) {
     if (rowCount === 0 && errors.length >= 2) {
       return {
         plan: PLAN,
-        message: `Could not read OpenDesign Go quota — ${errors.join("; ")}`,
+        message: `Could not read OpenDesign Go quota, ${errors.join("; ")}`,
       };
     }
 

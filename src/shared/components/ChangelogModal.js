@@ -72,9 +72,6 @@ export default function ChangelogModal({ isOpen, onClose }) {
               <header className="clm-rel-head">
                 <span className="clm-rel-ver">v{versionTag(section.key)}</span>
                 {i === 0 && <span className="clm-rel-new">latest</span>}
-                <span className="clm-rel-meta">
-                  {`${section.label} · ${section.changes} changes${section.titles.length > 1 ? ` · ${section.titles.length} entries merged` : ""}`}
-                </span>
               </header>
 
               {section.cats.map((cat) => {

@@ -31,7 +31,7 @@ function optionToBullet(tag, label) {
   const name = label.replace(/\s+/g, " ").trim();
   if (!name && !desc) return "";
   if (!name) return `- ${desc}`;
-  return desc ? `- **${name}** — ${desc}` : `- **${name}**`;
+  return desc ? `- **${name}**, ${desc}` : `- **${name}**`;
 }
 
 /**

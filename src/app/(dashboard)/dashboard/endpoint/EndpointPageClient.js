@@ -1684,7 +1684,7 @@ const scopedModelPatterns =
           <div className="mt-4 flex flex-col gap-2">
             {!requireApiKey && (
               <SecurityWarning
-                message="Require API key is disabled - your endpoint is publicly accessible without authentication."
+                message="Require API key is disabled, your endpoint is publicly accessible without authentication."
                 action={{ label: "Enable", href: "#require-api-key" }}
               />
             )}
@@ -1802,7 +1802,7 @@ const scopedModelPatterns =
               })));
               const failed = results.filter((r) => r.status === "rejected" || r.value?.status === undefined || r.value?.status >= 400).length;
               if (failed) {
-                addNotification?.({ type: "error", title: "Error", message: `Group renamed, but ${failed} key${failed === 1 ? "" : "s"} failed to move — reopen Manage groups and retry.` });
+                addNotification?.({ type: "error", title: "Error", message: `Group renamed, but ${failed} key${failed === 1 ? "" : "s"} failed to move, reopen Manage groups and retry.` });
               }
               if (keyGroupFilter === from) setKeyGroupFilter(to);
               await fetchData();

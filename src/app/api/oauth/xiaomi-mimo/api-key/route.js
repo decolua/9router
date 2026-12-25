@@ -26,7 +26,7 @@ export async function POST(request) {
 
     if (key && !key.startsWith("sk-")) {
       return NextResponse.json(
-        { error: "Invalid key format - expected sk- prefix" },
+        { error: "Invalid key format, expected sk- prefix" },
         { status: 400 },
       );
     }

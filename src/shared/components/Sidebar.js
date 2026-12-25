@@ -134,6 +134,7 @@ export default function Sidebar({ onClose, side = "right" }) {
   const sessionPermissions = useSessionStore((state) => state.permissions);
   const sessionLoaded = useSessionStore((state) => state.loaded);
   const setSession = useSessionStore((state) => state.setSession);
+  const sessionDisplayName = useSessionStore((state) => state.displayName);
   const authStatus = { role: sessionRole, permissions: sessionPermissions };
 
   useEffect(() => {
@@ -262,7 +263,7 @@ export default function Sidebar({ onClose, side = "right" }) {
           {sessionReady && isApiKeyUser && (
             <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-primary/10 border border-primary/20 text-xs text-primary font-medium">
               <span className="material-symbols-outlined text-[15px]" aria-hidden="true">passkey</span>
-              <span className="truncate">{authStatus?.displayName || "API Key User"}</span>
+              <span className="truncate">{sessionDisplayName || "API Key User"}</span>
             </div>
           )}
         </div>

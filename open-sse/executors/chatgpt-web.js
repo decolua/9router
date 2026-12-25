@@ -214,7 +214,7 @@ export class ChatGptWebExecutor extends BaseExecutor {
       // Turnstile enforcement is the only case the browser path still wins;
       // everything else should surface its real error.
       if (error?.code !== "TURNSTILE_REQUIRED" && !/Turnstile/i.test(error?.message || "")) throw error;
-      log?.warn?.("CGPT-WEB", "Sentinel demanded Turnstile — falling back to the browser path");
+      log?.warn?.("CGPT-WEB", "Sentinel demanded Turnstile, falling back to the browser path");
     }
 
     const connectionId =

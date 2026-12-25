@@ -196,7 +196,7 @@ const PROBES = {
       const sessions = Array.isArray(payload?.sessions) ? payload.sessions : [];
       const active = sessions.find((s) => s?.status === "active") ?? sessions[0];
       sid = typeof active?.id === "string" ? active.id : "";
-      if (!sid) return REJECTED("Not signed in to uncensored.com — use Login via Browser");
+      if (!sid) return REJECTED("Not signed in to uncensored.com, use Login via Browser");
     }
     const res = await request(
       `https://clerk.uncensored.com/v1/client/sessions/${encodeURIComponent(sid)}/tokens?_clerk_js_version=5.127.1`,

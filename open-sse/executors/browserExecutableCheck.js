@@ -49,7 +49,7 @@ export async function launchChromiumWithFallback(chromium, options = {}) {
     return await chromium.launch(options);
   } catch (error) {
     console.warn(
-      `[browser] ${executablePath} failed to launch (${error?.message || error}) — retrying with Playwright's Chromium`
+      `[browser] ${executablePath} failed to launch (${error?.message || error}), retrying with Playwright's Chromium`
     );
     const { executablePath: _ignored, ...rest } = options;
     return chromium.launch(rest);

@@ -178,7 +178,7 @@ export default function PxpipeClient() {
       </Card>
 
       <Card className="p-4">
-        <h3 className="font-medium mb-3">Tokens saved - last 30 days</h3>
+        <h3 className="font-medium mb-3">Tokens saved, last 30 days</h3>
         {stats?.timeline?.some((d) => d.tokensSavedEst > 0) ? (
           <ResponsiveContainer width="100%" height={220}>
             <AreaChart data={stats.timeline} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
@@ -197,7 +197,7 @@ export default function PxpipeClient() {
           </ResponsiveContainer>
         ) : (
           <div className="h-32 flex items-center justify-center text-text-muted text-sm">
-            No savings recorded yet - enable PXPIPE in the Token Saver and route a large Claude-format request.
+            No savings recorded yet, enable PXPIPE in the Token Saver and route a large Claude-format request.
           </div>
         )}
       </Card>

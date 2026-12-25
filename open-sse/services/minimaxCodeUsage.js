@@ -257,7 +257,7 @@ export async function getMiniMaxCodeUsage(connection) {
     if (e instanceof AccountRefused) {
       // Wording matches the route's isAuthExpiredMessage patterns so the
       // OAuth path force-refreshes the token and retries once.
-      return { message: `MiniMax Code sign-in expired — unauthorized, please re-authorize (${e.message})` };
+      return { message: `MiniMax Code sign-in expired, unauthorized, please re-authorize (${e.message})` };
     }
     return { message: e?.message ?? String(e) };
   }

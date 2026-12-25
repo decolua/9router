@@ -98,7 +98,7 @@ const muse = {
     }
 
     if (payload.is_subs_active === false) {
-      throw new Error("Muse Code subscription is inactive - activate it on muse.ai first");
+      throw new Error("Muse Code subscription is inactive, activate it on muse.ai first");
     }
     const actionUrl = payload.action_url || payload.require_payment_action_url;
     if (!payload.api_key && (payload.require_payment || actionUrl)) {

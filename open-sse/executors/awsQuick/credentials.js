@@ -96,7 +96,7 @@ export async function ensureFreshAwsQuickCredentials(credentials, log) {
     return {
       credentials,
       refreshed: false,
-      error: new Error("Amazon Quick access token expired and no refresh token is stored — reconnect the provider"),
+      error: new Error("Amazon Quick access token expired and no refresh token is stored, reconnect the provider"),
     };
   }
 
@@ -111,7 +111,7 @@ export async function ensureFreshAwsQuickCredentials(credentials, log) {
     try {
       const refreshed = await refreshAwsQuickToken(credentials.refreshToken, credentials.providerSpecificData, log);
       if (!refreshed?.accessToken) {
-        return { credentials, refreshed: false, error: new Error(refreshed?.error || "Amazon Quick token refresh failed — reconnect the provider") };
+        return { credentials, refreshed: false, error: new Error(refreshed?.error || "Amazon Quick token refresh failed, reconnect the provider") };
       }
       const merged = { ...credentials };
       merged.accessToken = refreshed.accessToken;

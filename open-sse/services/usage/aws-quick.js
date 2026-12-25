@@ -155,7 +155,7 @@ export async function getAwsQuickUsage(accessToken, providerSpecificData, proxyO
     });
     if (authError) {
       return {
-        message: "Amazon Quick login has expired — please reconnect the provider.",
+        message: "Amazon Quick login has expired, please reconnect the provider.",
         signIn: "expired",
         quotas: {},
       };

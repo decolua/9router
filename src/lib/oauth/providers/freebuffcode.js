@@ -101,11 +101,11 @@ const freebuffcode = {
   pollToken: async (config, deviceCode) => {
     const session = pendingLogins.get(deviceCode);
     if (!session) {
-      return { ok: true, data: { error: "access_denied", error_description: "Login session expired or unknown — start again." } };
+      return { ok: true, data: { error: "access_denied", error_description: "Login session expired or unknown, start again." } };
     }
     if (Date.now() - session.startedAt > LOGIN_MAX_AGE_MS) {
       pendingLogins.delete(deviceCode);
-      return { ok: true, data: { error: "access_denied", error_description: "Login window expired — start again." } };
+      return { ok: true, data: { error: "access_denied", error_description: "Login window expired, start again." } };
     }
 
     const query = new URLSearchParams({
@@ -121,7 +121,7 @@ const freebuffcode = {
         ok: true,
         data: {
           error: "authorization_pending",
-          error_description: `Network error while polling freebuff (${err?.message || err}) — will retry.`,
+          error_description: `Network error while polling freebuff (${err?.message || err}), will retry.`,
         },
       };
     }

@@ -109,7 +109,7 @@ export function solveProofOfWork({ seed, difficulty, userAgent }) {
 /** Thrown when the server demands the Turnstile VM challenge (browser-only). */
 export class TurnstileRequiredError extends Error {
   constructor() {
-    super("ChatGPT requires the Turnstile challenge — falling back to the browser path");
+    super("ChatGPT requires the Turnstile challenge, falling back to the browser path");
     this.name = "TurnstileRequiredError";
     this.code = "TURNSTILE_REQUIRED";
   }

@@ -58,7 +58,7 @@ export async function grokTlsFetch(url, { method = "GET", headers = {}, body, ti
     session = await loadSession();
   } catch (error) {
     throw new GrokTlsUnavailableError(
-      `wreq-js unavailable (${error instanceof Error ? error.message : "unknown"}) — install the optional wreq-js dependency to use Grok Web`
+      `wreq-js unavailable (${error instanceof Error ? error.message : "unknown"}), install the optional wreq-js dependency to use Grok Web`
     );
   }
 

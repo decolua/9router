@@ -144,7 +144,7 @@ export default function AutoPingScheduleModal({ isOpen, onClose, onSave, connect
                 step="0.5"
                 value={form.windowHours}
                 onChange={(e) => update({ windowHours: e.target.value })}
-                error={windowValid ? "" : "0.5 – 24"}
+                error={windowValid ? "" : "0.5 to 24"}
                 inputClassName="ring-1 ring-border-subtle"
               />
               <Input
@@ -155,7 +155,7 @@ export default function AutoPingScheduleModal({ isOpen, onClose, onSave, connect
                 step="1"
                 value={form.slotsPerDay}
                 onChange={(e) => update({ slotsPerDay: e.target.value })}
-                error={slotsValid ? "" : `1 – ${slotsMax}`}
+                error={slotsValid ? "" : `1 to ${slotsMax}`}
                 hint={slotsValid ? `Max ${slotsMax}` : ""}
                 inputClassName="ring-1 ring-border-subtle"
               />
@@ -168,7 +168,7 @@ export default function AutoPingScheduleModal({ isOpen, onClose, onSave, connect
                 </p>
                 <p className="mt-1 text-sm font-medium text-text-main">{previewSlots.join("  →  ")}</p>
                 <p className="mt-1 text-xs text-text-muted">
-                  Covers {previewSlots[0]} – {coverageEnd}, then pauses until {previewSlots[0]} next day.
+                  Covers {previewSlots[0]} to {coverageEnd}, then pauses until {previewSlots[0]} next day.
                 </p>
               </div>
             )}

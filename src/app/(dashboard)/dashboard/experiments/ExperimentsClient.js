@@ -191,24 +191,21 @@ export default function ExperimentsClient() {
   return (
     <PageShell width="full" className="min-w-0">
       <div className="flex flex-col gap-5 max-w-5xl min-w-0">
-        <header className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-primary/10 text-primary shrink-0">
-            <span className="material-symbols-outlined text-[26px]">science</span>
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-lg sm:text-xl font-semibold text-text-main flex items-center gap-2 flex-wrap">
-              Labs &amp; Experiments
-              <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-primary/10 text-primary border border-primary/30">
-                {activeCount} active
-              </span>
-            </h1>
-            <p className="text-xs sm:text-sm text-text-muted mt-0.5">
-              Experimental capabilities and advanced protection for 9Router — flip a switch, everything else keeps working.
+        <header className="st-hero">
+          <div className="st-hero-copy">
+            <p className="st-eyebrow">Labs &amp; Experiments</p>
+            <h1 className="st-title">Experimental features</h1>
+            <p className="st-sub">
+              Capabilities and protections that are still settling in. Flip a switch and everything else keeps working.
             </p>
+          </div>
+          <div className="st-hero-side">
+            <span className="st-chip is-accent"><span className="material-symbols-outlined">science</span>{activeCount} active</span>
+            <span className="st-chip"><span className="material-symbols-outlined">toggle_on</span>3 features</span>
           </div>
         </header>
 
-        <Card padding="md" className="flex flex-col gap-4">
+        <Card padding="md" className="exp-card flex flex-col gap-4">
           <div className="flex items-start gap-3">
             <div className="p-2 rounded-xl bg-warning/10 text-warning shrink-0 mt-0.5">
               <span className="material-symbols-outlined text-[22px]">shield_lock</span>
@@ -294,7 +291,7 @@ export default function ExperimentsClient() {
           </div>
         </Card>
 
-        <Card padding="md" className="flex flex-col gap-4">
+        <Card padding="md" className="exp-card flex flex-col gap-4">
           <div className="flex items-start gap-3">
             <div className="p-2 rounded-xl bg-danger/10 text-danger shrink-0 mt-0.5">
               <span className="material-symbols-outlined text-[22px]">auto_delete</span>
@@ -333,7 +330,7 @@ export default function ExperimentsClient() {
           </div>
         </Card>
 
-        <Card padding="md" className="flex flex-col gap-4">
+        <Card padding="md" className="exp-card flex flex-col gap-4">
           <div className="flex items-start gap-3">
             <div className="p-2 rounded-xl bg-primary/10 text-primary shrink-0 mt-0.5">
               <span className="material-symbols-outlined text-[22px]">visibility</span>
@@ -363,7 +360,7 @@ export default function ExperimentsClient() {
                 vision-capable <strong>eyes</strong> model (e.g.{" "}
                 <code className="font-mono text-xs">anthropic/claude-haiku-5.5</code>). When a
                 request to the primary carries images, the eyes model describes each image in
-                detail and the descriptions are injected into the conversation as plain text — the
+                detail and the descriptions are injected into the conversation as plain text, the
                 primary model still answers with its own personality and transport, it just never
                 sees a pixel. The eyes call runs on every image request, so expect its cost and
                 latency on top of the primary&apos;s.
@@ -382,7 +379,7 @@ export default function ExperimentsClient() {
                 </div>
                 {vbPairs.length === 0 && (
                   <p className="text-xs text-text-muted py-2 text-center border border-dashed border-border rounded-lg">
-                    No pairs yet — add one and pick both models.
+                    No pairs yet, add one and pick both models.
                   </p>
                 )}
                 {vbPairs.map((pair, index) => (

@@ -19,7 +19,7 @@ export default function ErrorClassificationTab({ period }) {
     return <div className="rounded-xl border border-border p-5 text-sm text-text-muted">Loading error data...</div>;
   }
   if (!data || data.total === 0) {
-    return <EmptyWithAction icon="task_alt" title="No errors in this period" hint="Nothing failed - pick a wider period to see past errors." actionHref="/dashboard/console-log" actionLabel="Open console log" />;
+    return <EmptyWithAction icon="task_alt" title="No errors in this period" hint="Nothing failed, pick a wider period to see past errors." actionHref="/dashboard/console-log" actionLabel="Open console log" />;
   }
 
   return (

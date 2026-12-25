@@ -517,7 +517,7 @@ export default function ClaudeToolCard({
       <ManualConfigModal
         isOpen={showManualConfigModal}
         onClose={() => setShowManualConfigModal(false)}
-        title="Claude CLI - Manual Configuration"
+        title="Claude CLI, Manual Configuration"
         configs={getManualConfigs()}
       />
     </Card>

@@ -520,7 +520,7 @@ export default function ProvidersPage() {
         anthropicCompatibleProviders.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 px-4 py-4 border border-dashed border-border rounded-xl text-text-muted text-sm text-center">
             <span className="material-symbols-outlined text-[22px]">extension_off</span>
-            <span className="max-w-md text-center">No custom providers - use buttons above to add OpenAI/Anthropic/MoonshotAI compatible endpoints</span>
+            <span className="max-w-md text-center">No custom providers, use buttons above to add OpenAI/Anthropic/MoonshotAI compatible endpoints</span>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-3">

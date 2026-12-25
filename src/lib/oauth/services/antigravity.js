@@ -176,7 +176,7 @@ export class AntigravityService {
       await new Promise(resolve => setTimeout(resolve, 5000));
     }
 
-    throw new Error("Onboarding timeout - please try again");
+    throw new Error("Onboarding timeout, please try again");
   }
 
   /**

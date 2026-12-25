@@ -145,7 +145,7 @@ function resolveBinary() {
 
 async function runTuiSession(prompt, signal, log) {
   const binary = resolveBinary();
-  if (!binary) throw new Error("freebuff CLI not found — install with `npm i -g freebuff` and run `freebuff login`");
+  if (!binary) throw new Error("freebuff CLI not found, install with `npm i -g freebuff` and run `freebuff login`");
 
   const cwd = mkdtempSync(join(tmpdir(), "freebuff-run-"));
   const child = spawn("script", ["-qfc", `${binary} --trust-agents`, "/dev/null"], {
@@ -236,7 +236,7 @@ export class FreebuffCodeExecutor extends BaseExecutor {
       }
       return { response: result.response, url: "freebuff-http", headers: {}, transformedBody: body };
     } catch (httpErr) {
-      log?.info?.("FREEBUFF-CODE", `http path failed (${httpErr?.message || httpErr}) — falling back to the CLI`);
+      log?.info?.("FREEBUFF-CODE", `http path failed (${httpErr?.message || httpErr}), falling back to the CLI`);
       // fall through to the CLI path
     }
 

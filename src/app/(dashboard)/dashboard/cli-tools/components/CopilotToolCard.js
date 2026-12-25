@@ -322,7 +322,7 @@ export default function CopilotToolCard({ tool, isExpanded, onToggle, baseUrl, a
       <ManualConfigModal
         isOpen={showManualConfigModal}
         onClose={() => setShowManualConfigModal(false)}
-        title="GitHub Copilot - Manual Configuration"
+        title="GitHub Copilot, Manual Configuration"
         configs={getManualConfigs()}
       />
     </Card>

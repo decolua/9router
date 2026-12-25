@@ -53,7 +53,7 @@ export default async function proxy(request) {
       }
     } else {
       // Anomaly (should not happen in a healthy flow): cookie present but unparseable.
-      console.log(`${new Date().toISOString().slice(11,23)} [mimo-login] session cookie undecodable - falling through (${pathname})`);
+      console.log(`${new Date().toISOString().slice(11,23)} [mimo-login] session cookie undecodable, falling through (${pathname})`);
     }
   }
 

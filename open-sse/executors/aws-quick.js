@@ -205,8 +205,8 @@ async function* runTurn({ credentials, socket, body, options, signal }) {
   // have no connected device, so built-in device tools cannot run — say so, or
   // the model burns agentic turns on guaranteed failures.
   const customPrompt = tools.length
-    ? "Calling context: this chat is driven by an external application. The client tools listed in the message are executed by that application on the user's machine; this session has no connected device, so built-in device tools (local files, apps) cannot run here. For questions about the user's project, files or code, call the client tools to read current contents — earlier tool results may be partial, and a fresh read beats guessing."
-    : "Calling context: this chat is driven by an external application and has no connected device. Built-in tools that need the user's device (local files, apps) cannot run in this session — say so plainly rather than attempting them.";
+    ? "Calling context: this chat is driven by an external application. The client tools listed in the message are executed by that application on the user's machine; this session has no connected device, so built-in device tools (local files, apps) cannot run here. For questions about the user's project, files or code, call the client tools to read current contents, earlier tool results may be partial, and a fresh read beats guessing."
+    : "Calling context: this chat is driven by an external application and has no connected device. Built-in tools that need the user's device (local files, apps) cannot run in this session, say so plainly rather than attempting them.";
   const textCap = Math.max(8 * 1024, UPSTREAM_TEXT_LIMIT - byteLen(systemPrompt) - byteLen(customPrompt) - 1024);
 
   // Tool specs are part of thread identity: changing them must not resume a
@@ -530,7 +530,7 @@ export class AwsQuickExecutor extends BaseExecutor {
     if (signal?.aborted) return fail(499, "Request aborted by client", "api_error");
 
     if (!psd.wsHost) {
-      return fail(401, "Amazon Quick connection is missing providerSpecificData.wsHost — reconnect the provider", "authentication_error");
+      return fail(401, "Amazon Quick connection is missing providerSpecificData.wsHost, reconnect the provider", "authentication_error");
     }
 
     // Pre-flight freshness: the id_token is baked into the WS handshake URL, so
@@ -549,7 +549,7 @@ export class AwsQuickExecutor extends BaseExecutor {
       log?.warn?.("TOKEN_REFRESH", `aq pre-flight refresh failed, using existing token: ${e.message}`);
     }
     if (!creds?.accessToken) {
-      return fail(401, "Amazon Quick connection has no access token — reconnect the provider", "authentication_error");
+      return fail(401, "Amazon Quick connection has no access token, reconnect the provider", "authentication_error");
     }
 
     // One shared socket per connection (globalThis-cached across hot reloads).
@@ -740,7 +740,7 @@ export class AwsQuickExecutor extends BaseExecutor {
             if (queued > 0 && queued + bytes.byteLength > maxQueuedBytes) {
               throw new QuickWsError(
                 `stream buffer would reach ${queued + bytes.byteLength} bytes with no consumer read ` +
-                  `(limit ${maxQueuedBytes}B, QUICK_STREAM_MAX_QUEUED_BYTES) — aborting the turn instead of buffering it`,
+                  `(limit ${maxQueuedBytes}B, QUICK_STREAM_MAX_QUEUED_BYTES), aborting the turn instead of buffering it`,
                 { kind: "backpressure" }
               );
             }

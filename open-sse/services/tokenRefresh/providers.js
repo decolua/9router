@@ -743,7 +743,7 @@ export async function refreshMiniMaxCodeToken(provider, refreshToken, log) {
       if (!response.ok || (data && typeof data.error === "string" && data.error)) {
         const code = data?.error || `HTTP ${response.status}`;
         if (response.status === 400 && data?.error === "invalid_grant") {
-          log?.warn?.("TOKEN_REFRESH", `MiniMax refresh token spent/rejected (${provider}) — sign-in gone`);
+          log?.warn?.("TOKEN_REFRESH", `MiniMax refresh token spent/rejected (${provider}), sign-in gone`);
           return { error: "invalid_grant" };
         }
         log?.error?.("TOKEN_REFRESH", `MiniMax token refresh failed (${provider})`, { status: response.status, error: code });

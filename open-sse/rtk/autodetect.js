@@ -14,6 +14,8 @@ import { tree } from "./filters/tree.js";
 import { smartTruncate } from "./filters/smartTruncate.js";
 import { readNumbered, READ_NUMBERED_LINE_RE } from "./filters/readNumbered.js";
 import { searchList, SEARCH_LIST_HEADER_RE } from "./filters/searchList.js";
+import { pytest } from "./filters/pytest.js";
+import { goTestJson } from "./filters/goTestJson.js";
 
 const RE_GIT_DIFF = /^diff --git /m;
 const RE_GIT_DIFF_HUNK = /^@@ /m;
@@ -29,6 +31,8 @@ export function autoDetectFilter(text) {
   // Rust: floor_char_boundary to avoid UTF-8 split - JS .slice() by char is safe
   const head = text.length > DETECT_WINDOW ? text.slice(0, DETECT_WINDOW) : text;
 
+  if (/"Action":"(pass|fail|skip|output)"/.test(head) && /"Package":/.test(head)) return goTestJson;
+  if (/={3,}\s*(FAILURES|ERRORS)\s*={3,}|^FAILED\s+\S+/m.test(head)) return pytest;
   if (RE_GIT_LOG.test(head)) return gitLog;
   if (RE_GIT_DIFF.test(head) || RE_GIT_DIFF_HUNK.test(head)) return gitDiff;
   if (RE_GIT_STATUS.test(head)) return gitStatus;

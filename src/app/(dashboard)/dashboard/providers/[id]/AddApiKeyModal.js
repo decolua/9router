@@ -372,7 +372,7 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
               type="text"
               value={geminiParts.psidts}
               onChange={(e) => updateGeminiPart("psidts", e.target.value)}
-              placeholder="Optional - leave empty if you only have PSID"
+              placeholder="Optional, leave empty if you only have PSID"
               hint="Optional. With it the session survives Google rotating the timestamp; without it the cookie dies at the next rotation."
             />
           </div>

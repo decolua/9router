@@ -643,7 +643,7 @@ default_subagent_model = "${effectiveSubagentModel}"
       <ManualConfigModal
         isOpen={showManualConfigModal}
         onClose={() => setShowManualConfigModal(false)}
-        title="Codex CLI - Manual Configuration"
+        title="Codex CLI, Manual Configuration"
         configs={getManualConfigs()}
       />
     </Card>

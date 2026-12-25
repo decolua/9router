@@ -48,10 +48,10 @@ function normalizeCapEntry(entry) {
 }
 
 const STRATEGY_OPTIONS = [
-  { value: "fallback", label: "Fallback - try in order" },
-  { value: "round-robin", label: "Round Robin - rotate" },
-  { value: "fusion", label: "Fusion - panel + judge" },
-  { value: "smart", label: "Smart - router picks per turn" },
+  { value: "fallback", label: "Fallback, try in order" },
+  { value: "round-robin", label: "Round Robin, rotate" },
+  { value: "fusion", label: "Fusion, panel + judge" },
+  { value: "smart", label: "Smart, router picks per turn" },
 ];
 
 export default function CombosPage() {
@@ -381,10 +381,10 @@ export default function CombosPage() {
             Group models under one name, then pick a strategy per combo:
           </p>
           <ul className="text-sm text-text-muted mt-2 flex flex-col gap-1">
-            <li><span className="font-medium text-text-main">Fallback</span> - tries models in order (next on failure)</li>
-            <li><span className="font-medium text-text-main">Round Robin</span> - rotates models across requests to spread load</li>
-            <li><span className="font-medium text-text-main">Fusion</span> - queries all models in parallel and merges their answers into one, giving the best quality at the highest cost because every request bills all panel models plus the judge (N+1 calls)</li>
-            <li><span className="font-medium text-text-main">Smart</span> - scores every model each turn (reasoning load, context fit, health, latency, cost) and routes to the best-scoring one; sticky keeps the same model through a session and confidence below the threshold escalates to the next candidate</li>
+            <li><span className="font-medium text-text-main">Fallback</span>, tries models in order (next on failure)</li>
+            <li><span className="font-medium text-text-main">Round Robin</span>, rotates models across requests to spread load</li>
+            <li><span className="font-medium text-text-main">Fusion</span>, queries all models in parallel and merges their answers into one, giving the best quality at the highest cost because every request bills all panel models plus the judge (N+1 calls)</li>
+            <li><span className="font-medium text-text-main">Smart</span>, scores every model each turn (reasoning load, context fit, health, latency, cost) and routes to the best-scoring one; sticky keeps the same model through a session and confidence below the threshold escalates to the next candidate</li>
           </ul>
           <p className="hidden text-xs text-text-muted mt-3 max-w-2xl">
             <span className="font-medium text-text-main">Cursor / Claude Default</span> create combos named exactly like those clients&apos; model IDs (e.g. <code className="font-mono">composer-2.5</code>, <code className="font-mono">opus</code>), seeded with the matching <code className="font-mono">cu/…</code> or <code className="font-mono">cc/…</code> route so traffic can hit 9router without the prefix.

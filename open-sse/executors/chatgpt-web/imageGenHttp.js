@@ -224,7 +224,7 @@ async function pollConversationImages(ctx, conversationId, initial, { signal, lo
     // fail fast so the shared fallback loop can try the next connection.
     if (/ChatGPTAgentToolRateLimitException|Free plan limit for image generation/i.test(text)) {
       throw new ChatGptWebImageError(
-        "ChatGPT account has hit its image generation quota — add another account or wait for the reset",
+        "ChatGPT account has hit its image generation quota, add another account or wait for the reset",
         429
       );
     }

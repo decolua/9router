@@ -529,7 +529,7 @@ async function intercept(req, res, bodyBuffer, mappedModel) {
     // 1 + 2: CodeWhisperer → OpenAI messages + tools
     const messages = codeWhispererToMessages(body);
     if (messages.length === 0) {
-      throw new Error("codeWhispererToMessages produced 0 messages - check request body");
+      throw new Error("codeWhispererToMessages produced 0 messages, check request body");
     }
 
     const tools = extractTools(body);

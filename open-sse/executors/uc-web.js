@@ -188,7 +188,7 @@ async function mintSession(cookieHeader, signal) {
   const jar = parseCookieJar(cookieHeader);
   const client = jar.get("__client");
   if (!client) {
-    throw Object.assign(new Error("UC credential missing the __client cookie — paste the full uncensored.com Cookie header from a logged-in session"), { status: 401 });
+    throw Object.assign(new Error("UC credential missing the __client cookie, paste the full uncensored.com Cookie header from a logged-in session"), { status: 401 });
   }
   const clerkHeaders = {
     Cookie: buildCookieHeader(jar),
@@ -199,7 +199,7 @@ async function mintSession(cookieHeader, signal) {
   const resolved = await resolveClerkSessionId(client, clerkHeaders, signal);
   const sid = resolved.sid;
   if (!sid) {
-    throw Object.assign(new Error("UC Clerk session not found — the __client cookie has no active session. Log in again via Login via Browser"), { status: 401 });
+    throw Object.assign(new Error("UC Clerk session not found, the __client cookie has no active session. Log in again via Login via Browser"), { status: 401 });
   }
   const res = await fetch(`${UC_CLERK_FAPI}/v1/client/sessions/${encodeURIComponent(sid)}/tokens?_clerk_js_version=${UC_CLERK_JS_VERSION}`, {
     method: "POST",
@@ -287,7 +287,7 @@ async function pollResultUrl(url, { signal, log, intervalMs = POLL_INTERVAL_MS, 
     }
     if (status === 200) return;
     if (status >= 400 && status < 500 && status !== 429) {
-      log?.warn?.("UC-WEB", `result poll got HTTP ${status} — continuing until timeout`);
+      log?.warn?.("UC-WEB", `result poll got HTTP ${status}, continuing until timeout`);
     }
   }
   throw new Error("UC result did not become available in time");
@@ -324,7 +324,7 @@ export class UcWebExecutor extends BaseExecutor {
   async execute() {
     return {
       response: new Response(JSON.stringify({
-        error: { message: "uc is a media provider — use /v1/images/generations or /v1/videos/generations", type: "invalid_request" },
+        error: { message: "uc is a media provider, use /v1/images/generations or /v1/videos/generations", type: "invalid_request" },
       }), { status: 400, headers: { "Content-Type": "application/json" } }),
       url: UC_IMAGE_URL, headers: {}, transformedBody: {},
     };
@@ -350,7 +350,7 @@ export class UcWebExecutor extends BaseExecutor {
     if (kind === "image") {
       const imageModel = model || UC_DEFAULT_IMAGE_MODEL;
       if (!UC_IMAGE_MODELS[imageModel]) {
-        throw Object.assign(new Error(`Unknown UC image model "${imageModel}" — see the provider's model list`), { status: 400 });
+        throw Object.assign(new Error(`Unknown UC image model "${imageModel}", see the provider's model list`), { status: 400 });
       }
       const spec = UC_IMAGE_MODELS[imageModel];
       const body = {
@@ -381,7 +381,7 @@ export class UcWebExecutor extends BaseExecutor {
 
     const videoModel = model || UC_DEFAULT_VIDEO_MODEL;
     if (!UC_VIDEO_MODELS[videoModel]) {
-      throw Object.assign(new Error(`Unknown UC video model "${videoModel}" — see the provider's model list`), { status: 400 });
+      throw Object.assign(new Error(`Unknown UC video model "${videoModel}", see the provider's model list`), { status: 400 });
     }
     const spec = UC_VIDEO_MODELS[videoModel];
     const inputImage = Array.isArray(images) ? images[0] : images;
@@ -414,7 +414,7 @@ export class UcWebExecutor extends BaseExecutor {
 
     if (inputImage) {
       // Image-to-video: signed URL → PUT bytes → generate with blob name.
-      if (!uid) throw Object.assign(new Error("Could not derive the account uid — re-paste the full Cookie header"), { status: 401 });
+      if (!uid) throw Object.assign(new Error("Could not derive the account uid, re-paste the full Cookie header"), { status: 401 });
       const bytes = await resolveImageBytes(inputImage, signal, log);
       if (!bytes) throw new Error("UC image-to-video could not decode the input image");
       const signedRes = await fetch(UC_SIGNED_URL, {

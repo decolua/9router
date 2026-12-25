@@ -281,7 +281,21 @@ export default function ProxyPoolsPage() {
     }
   };
 
-  const toggleSelect = (id) => setSelectedIds((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]);
+  const lastSelectedRef = useRef(null);
+  const toggleSelect = (id, shiftKey = false) => {
+    setSelectedIds((prev) => {
+      const visibleIds = visiblePools.map((p) => p.id);
+      const anchor = lastSelectedRef.current;
+      if (shiftKey && anchor && visibleIds.includes(anchor) && visibleIds.includes(id)) {
+        const a = visibleIds.indexOf(anchor);
+        const b = visibleIds.indexOf(id);
+        const range = visibleIds.slice(Math.min(a, b), Math.max(a, b) + 1);
+        return [...new Set([...prev, ...range])];
+      }
+      return prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
+    });
+    lastSelectedRef.current = id;
+  };
   const filteredPools = useMemo(() => {
     const q = search.trim().toLowerCase();
     return proxyPools.filter((pool) => {
@@ -1082,7 +1096,7 @@ export default function ProxyPoolsPage() {
                   <input
                     type="checkbox"
                     checked={selectedIds.includes(pool.id)}
-                    onChange={() => toggleSelect(pool.id)}
+                    onChange={(e) => toggleSelect(pool.id, e.nativeEvent?.shiftKey)}
                     className="mt-1 size-4 shrink-0 rounded border-border-subtle"
                   />
                   <div className="min-w-0 flex-1">
@@ -1221,7 +1235,7 @@ export default function ProxyPoolsPage() {
             </p>
             <ul className="text-xs text-text-muted list-disc pl-4 space-y-0.5">
               <li>Your IP is replaced by Vercel&apos;s dynamic edge IPs (hundreds of IPs across 20+ global regions)</li>
-              <li>Vercel serves millions of apps - providers can&apos;t block Vercel IPs without affecting legitimate traffic</li>
+              <li>Vercel serves millions of apps, providers can&apos;t block Vercel IPs without affecting legitimate traffic</li>
               <li>Free tier: 100GB bandwidth/month, 500K edge invocations</li>
               <li>Deploy multiple relays on different accounts for more IP diversity</li>
             </ul>

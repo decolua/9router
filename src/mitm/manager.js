@@ -539,7 +539,7 @@ async function startServer(apiKey, sudoPassword, forceKillPort443 = false) {
   if (!certExists || isCertExpired(rootCACertPath)) {
     if (certExists) {
       // Uninstall expired cert from system store before regenerating
-      log("🔐 Cert expired - uninstalling old cert...");
+      log("🔐 Cert expired, uninstalling old cert...");
       const password = sudoPassword || getCachedPassword() || await loadEncryptedPassword();
       try { await uninstallCert(password, rootCACertPath); } catch { /* best effort */ }
     }

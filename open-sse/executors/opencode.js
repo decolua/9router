@@ -570,7 +570,7 @@ export class OpenCodeExecutor extends BaseExecutor {
         const retryAfterMs = Math.min(cooldown.retryAfterMs, selection.earliestCooldownMs ?? Infinity);
         log?.warn?.(
           "EGRESS",
-          `${describeEgress(egress)} cooling ${Math.ceil(cooldown.retryAfterMs / 1000)}s; no alternate — local 429`
+          `${describeEgress(egress)} cooling ${Math.ceil(cooldown.retryAfterMs / 1000)}s; no alternate, local 429`
         );
         return {
           response: syntheticRateLimitResponse(retryAfterMs),

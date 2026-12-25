@@ -315,7 +315,7 @@ export default function ZedAuthModal({ isOpen, providerInfo, onSuccess, onClose 
                   task_alt
                 </span>
                 <p className="text-sm text-success">
-                  Zed IDE session detected (user {ideSession.userId}). Import failed - retry or use browser sign-in below.
+                  Zed IDE session detected (user {ideSession.userId}). Import failed, retry or use browser sign-in below.
                 </p>
               </div>
             </div>
