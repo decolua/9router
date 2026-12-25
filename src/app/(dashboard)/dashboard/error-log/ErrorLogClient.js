@@ -58,7 +58,7 @@ export default function ErrorLogClient() {
 
   useEffect(() => {
     fetchLogs();
-    const interval = setInterval(fetchLogs, 5000);
+    const interval = setInterval(() => { if (!document.hidden) fetchLogs(); }, 8000);
     return () => clearInterval(interval);
   }, [fetchLogs]);
 

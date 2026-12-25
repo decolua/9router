@@ -105,7 +105,7 @@ function cellColor(value, max) {
 /**
  * Activity heatmap: requests per weekday × hour.
  *
- * Rows are Mon…Sun, columns are 00–23, so a nightly cron or a working-hours
+ * Rows are Mon…Sun, columns are 00-23, so a nightly cron or a working-hours
  * spike is visible at a glance. Cells with no traffic stay outlined - an
  * inactive slot still reads as "checked, empty" rather than a hole.
  */
@@ -133,7 +133,7 @@ export function ActivityHeatmap({ grid = [], max = 0, cell = 14, gap = 3 }) {
             {row.map((v, hi) => (
               <div
                 key={hi}
-                title={`${dayNames[di]} ${String(hi).padStart(2, "0")}:00 - ${v} request${v === 1 ? "" : "s"}`}
+                title={`${dayNames[di]} ${String(hi).padStart(2, "0")}:00, ${v} request${v === 1 ? "" : "s"}`}
                 className="aspect-square w-full rounded-[10px] border border-border"
                 style={{ backgroundColor: cellColor(v, max) }}
               />

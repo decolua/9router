@@ -336,7 +336,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
       // Meta AI (WhatsApp): pairing flow (QR or phone code), not OAuth.
       if (provider === "wameta") {
         // This flow never sets authData, so the authData-effect reset of the
-        // completion guard never runs — reset it here, along with the pairing
+        // completion guard never runs, reset it here, along with the pairing
         // state, or a reopened modal silently skips its own polling.
         callbackProcessedRef.current = false;
         setWaPair({ mode: null, phone: "", code: null, qrPng: null, busy: false, sidecarError: null });
@@ -667,7 +667,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
 
     const finishPair = async () => {
       try {
-        // The oauth dispatcher parses the JSON body up front — send an empty
+        // The oauth dispatcher parses the JSON body up front, send an empty
         // object, a bare POST fails with "Invalid or empty request body".
         await fetch("/api/oauth/wameta/wa-complete", {
           method: "POST",
@@ -984,7 +984,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
           </>
         )}
 
-        {/* Meta AI (WhatsApp): wa_pair — pair via QR scan or phone code */}
+        {/* Meta AI (WhatsApp): wa_pair, pair via QR scan or phone code */}
         {provider === "wameta" && step === "wa_pair" && (
           <div className="space-y-3">
             {waPair.sidecarError && (
@@ -1262,7 +1262,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
             </p>
             {successInfo?.email && (
               <p className="text-sm font-mono mb-3 break-all">
-                {successInfo.displayName ? `${successInfo.displayName} · ` : ""}
+                {successInfo.displayName ? `${successInfo.displayName}, ` : ""}
                 {successInfo.email}
               </p>
             )}

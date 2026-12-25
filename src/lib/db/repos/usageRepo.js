@@ -338,7 +338,7 @@ export async function saveRequestUsage(entry) {
       );
 
       // Retention: usageHistory is one row per request and nothing pruned it,
-      // so a long-running server's table grew unbounded — every full read
+      // so a long-running server's table grew unbounded, every full read
       // (history API, export, backup) then loaded the whole table into RAM.
       // Trim in place past USAGE_HISTORY_KEEP rows; daily aggregates in
       // usageDaily keep the charts complete beyond the raw window.
@@ -440,8 +440,8 @@ export async function getUsageHistory(filter = {}, { limit, offset } = {}) {
   // Server-side window: loading the whole table into JS objects (and then
   // serializing it again) was the spike behind small-host OOM crashes once
   // usageHistory grew to hundreds of thousands of rows. Callers that truly
-  // need everything can pass limit: 0, but the default keeps responses —
-  // and the memory behind them — bounded.
+  // need everything can pass limit: 0, but the default keeps responses, 
+  // and the memory behind them, bounded.
   const windowSql = limit == null ? "LIMIT ?" : (limit > 0 ? "LIMIT ? OFFSET ?" : "");
   if (limit == null) params.push(USAGE_HISTORY_DEFAULT_LIMIT);
   else if (limit > 0) { params.push(limit, Math.max(0, parseInt(offset, 10) || 0)); }

@@ -147,7 +147,7 @@ export default function LogsClient({ initialTab = "errors" }) {
 
   useEffect(() => {
     fetchErrorLogs();
-    const interval = setInterval(fetchErrorLogs, 6000);
+    const interval = setInterval(() => { if (!document.hidden) fetchErrorLogs(); }, 8000);
     return () => clearInterval(interval);
   }, [fetchErrorLogs]);
 

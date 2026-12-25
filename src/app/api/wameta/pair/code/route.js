@@ -3,7 +3,7 @@ import { sidecarProxy } from "@/lib/wameta/sidecar.js";
 
 export const dynamic = "force-dynamic";
 
-// POST /api/wameta/pair/code — request an 8-character pairing code for the
+// POST /api/wameta/pair/code, request an 8-character pairing code for the
 // given phone number (WhatsApp > Linked devices > Link with phone number).
 export async function POST(request) {
   let phone = "";

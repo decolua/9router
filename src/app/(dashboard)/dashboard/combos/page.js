@@ -667,7 +667,7 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
                 <span title="Context window: the largest member model, or the custom value set on this combo">
                   ctx {fmtK(comboCaps.contextWindow)}
                 </span>
-                <span className="opacity-40">·</span>
+                <span className="opacity-40">/</span>
                 <span>max {fmtK(comboCaps.maxOutput)}</span>
                 {combo.contextWindow > 0 && (
                   <span className="rounded bg-primary/10 px-1 py-0.5 text-[9px] font-medium text-primary">custom</span>
@@ -718,7 +718,7 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
                   title="Pick the model that fuses panel answers"
                 >
                   <span className="material-symbols-outlined text-[13px]">rule</span>
-                  <span className="truncate">{judge || `Auto - ${combo.models[0] || "first model"}`}</span>
+                  <span className="truncate">{judge || `Auto, ${combo.models[0] || "first model"}`}</span>
                 </button>
                 {judge && (
                   <button

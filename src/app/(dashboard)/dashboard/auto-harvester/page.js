@@ -65,7 +65,7 @@ export default function AutoHarvesterPage() {
 
   useEffect(() => {
     refreshAll();
-    timerRef.current = setInterval(refreshAll, 3000);
+    timerRef.current = setInterval(() => { if (!document.hidden) refreshAll(); }, 5000);
     return () => clearInterval(timerRef.current);
   }, [refreshAll]);
 

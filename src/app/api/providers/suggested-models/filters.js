@@ -91,7 +91,7 @@ export const FILTERS = {
       .filter((m) => typeof m?.id === "string" && m.id.trim() !== "")
       .map((m) => ({ id: m.id, name: m.name || m.id })),
 
-  // Kilo Gateway catalogue ({ data: [{ id, isFree, context_length, ... }] }) —
+  // Kilo Gateway catalogue ({ data: [{ id, isFree, context_length, ... }] }), 
   // the gateway itself marks free rows; keep the kilo-auto routers too.
   "kilo-free": (models) =>
     (Array.isArray(models) ? models : [])

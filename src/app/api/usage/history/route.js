@@ -15,7 +15,7 @@ export async function GET(request) {
 
     // Windowed reads keep responses bounded: without them a long-running
     // server's full-table load (and its JSON copy) could reach hundreds of MB
-    // — the shape behind small-host OOM crashes. limit=0 streams everything.
+    //, the shape behind small-host OOM crashes. limit=0 streams everything.
     const rawLimit = parseInt(searchParams.get("limit"), 10);
     const window = {
       limit: Number.isFinite(rawLimit) ? Math.min(rawLimit, 100000) : undefined,

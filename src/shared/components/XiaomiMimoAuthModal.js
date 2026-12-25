@@ -20,7 +20,7 @@ import { translate } from "@/i18n/runtime";
 const CLUSTERS = [
   { id: "cn", tag: "CN", name: "China (Mainland)", host: "mimo-server-cn" },
   { id: "sgp", tag: "SG", name: "Singapore", host: "mimo-server-sgp" },
-  { id: "ams", tag: "EU", name: "Europe · Amsterdam", host: "mimo-server-ams" },
+  { id: "ams", tag: "EU", name: "Europe, Amsterdam", host: "mimo-server-ams" },
   { id: "ru", tag: "RU", name: "Russia", host: "mimo-server-ru" },
   { id: "in", tag: "IN", name: "India", host: "mimo-server-in" },
 ];
@@ -256,7 +256,7 @@ export default function XiaomiMimoAuthModal({ isOpen, onSuccess, onClose }) {
           <div className="flex flex-col gap-3">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-text-muted px-0.5">
               <span className="material-symbols-outlined text-primary text-sm">computer</span>
-              <span>Desktop Plan · Local credentials</span>
+              <span>Desktop Plan, Local credentials</span>
             </div>
 
             {existingConnection ? (
@@ -268,7 +268,7 @@ export default function XiaomiMimoAuthModal({ isOpen, onSuccess, onClose }) {
                   <div className="text-sm text-info">
                     <p className="font-medium">This account is already connected (no need to import again)</p>
                     <p className="text-xs mt-0.5 opacity-80">
-                      UID: {detectResult.uid || "n/a"} · Status: {existingConnection.testStatus === "active" ? "Active" : "Untested"}
+                      UID: {detectResult.uid || "n/a"}, Status: {existingConnection.testStatus === "active" ? "Active" : "Untested"}
                     </p>
                   </div>
                 </div>
@@ -282,7 +282,7 @@ export default function XiaomiMimoAuthModal({ isOpen, onSuccess, onClose }) {
                   <div className="text-sm text-success">
                     <p className="font-medium">Xiaomi MiMo Desktop credentials found!</p>
                     <p className="text-xs mt-0.5 opacity-80">
-                      UID: {detectResult.uid || "n/a"} · Source: {detectResult.source?.split(/[\\/]/).pop()}
+                      UID: {detectResult.uid || "n/a"}, Source: {detectResult.source?.split(/[\\/]/).pop()}
                     </p>
                   </div>
                 </div>

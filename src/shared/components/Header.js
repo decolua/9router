@@ -272,7 +272,7 @@ export const getPageInfo = (pathname) => {
 };
 
 /* ---------------------------------------------------------------------------
-   Top chrome — brand, page context, global actions, collapsible menu sheet
+   Top chrome, brand, page context, global actions, collapsible menu sheet
    (chevron-down toggle under the title row) and the ⌘K jump palette.
    --------------------------------------------------------------------------- */
 
@@ -629,7 +629,7 @@ export default function Header({ onMenuClick }) {
             </ul>
             <p className="jump-foot">
               <kbd>↑</kbd>
-              <kbd>↓</kbd> move · <kbd>↵</kbd> open · <kbd>⌘K</kbd> toggle
+              <kbd>↓</kbd> move, <kbd>↵</kbd> open, <kbd>⌘K</kbd> toggle
             </p>
           </div>
         </div>

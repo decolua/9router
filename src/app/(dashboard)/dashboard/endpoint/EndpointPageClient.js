@@ -952,7 +952,7 @@ const scopedModelPatterns =
 
       if (data.needsLogin && data.authUrl) {
         requestUserAuth(data.authUrl, "Open Login Page");
-        setTsProgress("Login required - click \"Open Login Page\" to continue");
+        setTsProgress("Login required, click \"Open Login Page\" to continue");
         for (let i = 0; i < 40; i++) {
           await new Promise((r) => setTimeout(r, 3000));
           try {
@@ -1136,7 +1136,7 @@ const scopedModelPatterns =
         }
         if (!cancelled) { groupRegistryRef.current = serverGroups; setGroupRegistry(serverGroups); }
       } catch {
-        // Server unreachable — fall back to the browser cache if present.
+        // Server unreachable, fall back to the browser cache if present.
         try {
           const raw = localStorage.getItem("9router.apiKeyGroups");
           if (raw && !cancelled) { groupRegistryRef.current = JSON.parse(raw) || []; setGroupRegistry(groupRegistryRef.current); }
@@ -1148,7 +1148,7 @@ const scopedModelPatterns =
 
   const persistGroups = (next) => {
     // Accept a list or an updater; resolve against the ref, not the render
-    // closure — two renames in one Manage-session must not overwrite each
+    // closure, two renames in one Manage-session must not overwrite each
     // other with stale snapshots (the second used to revert the first).
     const list = typeof next === "function" ? next(groupRegistryRef.current) : next;
     groupRegistryRef.current = list;
@@ -1915,7 +1915,7 @@ const scopedModelPatterns =
                       </span>
                       {(key.rpmLimit > 0 || key.tpmLimit > 0) && (
                         <span className="text-xs max-w-full truncate px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 font-medium">
-                          Rate: {key.rpmLimit > 0 ? `${key.rpmLimit} RPM` : ""}{key.rpmLimit > 0 && key.tpmLimit > 0 ? " · " : ""}{key.tpmLimit > 0 ? `${formatTokensNumber(key.tpmLimit)} TPM` : ""}
+                          Rate: {key.rpmLimit > 0 ? `${key.rpmLimit} RPM` : ""}{key.rpmLimit > 0 && key.tpmLimit > 0 ? ", " : ""}{key.tpmLimit > 0 ? `${formatTokensNumber(key.tpmLimit)} TPM` : ""}
                         </span>
                       )}
                       {key.expiresAt && (() => {

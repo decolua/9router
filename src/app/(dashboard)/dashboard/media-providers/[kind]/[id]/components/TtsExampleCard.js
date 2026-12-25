@@ -359,7 +359,7 @@ export function TtsExampleCard({ providerId }) {
               {apiKey
                 ? `${apiKey.slice(0, 8)}${"•".repeat(Math.min(20, Math.max(0, apiKey.length - 8)))}`
                 : connectionCount > 0
-                  ? <span className="text-text-muted italic">Using stored key(s) · {connectionCount} connection{connectionCount > 1 ? "s" : ""}</span>
+                  ? <span className="text-text-muted italic">Using stored key(s), {connectionCount} connection{connectionCount > 1 ? "s" : ""}</span>
                   : <span className="text-text-muted italic">No key configured</span>}
             </span>
           </Row>
@@ -450,8 +450,8 @@ export function TtsExampleCard({ providerId }) {
                     }`}
                   >
                     {v.name}
-                    {v.language ? ` · ${v.language}` : ""}
-                    {v.gender ? ` · ${v.gender[0].toUpperCase()}` : ""}
+                    {v.language ? `, ${v.language}` : ""}
+                    {v.gender ? `, ${v.gender[0].toUpperCase()}` : ""}
                     {v.free_users_allowed === true && (
                       <span className="ml-1.5 px-1 py-0.5 text-[9px] font-semibold rounded bg-green-500/15 text-green-600 border border-green-500/20">Free</span>
                     )}

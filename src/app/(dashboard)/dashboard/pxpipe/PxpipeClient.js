@@ -172,8 +172,8 @@ export default function PxpipeClient() {
         <p className="text-xs text-text-muted mt-3">
           Estimates from body size before/after imaging; billed usage per request
           (recorded on the Usage page) remains the ground truth. Images generated:{" "}
-          {w ? w.imagesGenerated.toLocaleString() : "-"} · avg compression time:{" "}
-          {w ? `${w.avgCompressionMs}ms` : "-"} · errors: {w ? w.errors : "-"}
+          {w ? w.imagesGenerated.toLocaleString() : "-"}, avg compression time:{" "}
+          {w ? `${w.avgCompressionMs}ms` : "-"}, errors: {w ? w.errors : "-"}
         </p>
       </Card>
 

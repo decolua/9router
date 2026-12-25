@@ -1,0 +1,193 @@
+/* Workbench skin for the operator surfaces.
+   Direction: exact, tactile, instrument-like. Paper sheet, ink rules, mono
+   indices, one coral signal. No gradients, glows, blobs or pill spam. */
+
+html[data-page] main .landing-grid { display: none !important; }
+
+html[data-page] main .st-hero,
+html[data-page] main .lgx-hero,
+html[data-page] main header.st-hero {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 2px solid var(--neo-ink) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 16px 0 14px !important;
+  margin-bottom: 4px !important;
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px !important;
+  position: relative;
+}
+html[data-page] main .st-eyebrow,
+html[data-page] main .lgx-eyebrow {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  color: var(--neo-accent-text, #B93A1C) !important;
+  margin: 0 0 6px !important;
+}
+html[data-page] main .st-title,
+html[data-page] main .lgx-title,
+html[data-page] main h1 {
+  font-size: 26px !important;
+  line-height: 1.15 !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.02em !important;
+  color: var(--neo-ink) !important;
+  margin: 0 !important;
+}
+html[data-page] main .st-sub,
+html[data-page] main .lgx-sub {
+  max-width: 62ch;
+  font-size: 13px !important;
+  line-height: 1.5 !important;
+  color: var(--neo-muted) !important;
+  margin: 8px 0 0 !important;
+}
+html[data-page] main .st-chip,
+html[data-page] main .st-hero-side,
+html[data-page] main .lgx-chip {
+  border: 1.5px solid var(--neo-ink) !important;
+  border-radius: 6px !important;
+  background: var(--neo-white) !important;
+  box-shadow: none !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  padding: 5px 9px !important;
+  color: var(--neo-ink) !important;
+}
+
+/* All panels on workbench routes become flat ruled sheets */
+html[data-page="dashboard-model-editor"] main,
+html[data-page="dashboard-arena"] main,
+html[data-page="dashboard-experiments"] main {
+  --wb-border: var(--neo-ink);
+}
+html[data-page="dashboard-model-editor"] main [class*="rounded-xl"],
+html[data-page="dashboard-model-editor"] main [class*="rounded-2xl"],
+html[data-page="dashboard-arena"] main [class*="rounded-xl"],
+html[data-page="dashboard-arena"] main [class*="rounded-2xl"],
+html[data-page="dashboard-experiments"] main [class*="rounded-xl"],
+html[data-page="dashboard-experiments"] main [class*="rounded-2xl"],
+html[data-page] main .lgx-card,
+html[data-page] main .neo-panel {
+  border: 1.5px solid var(--wb-border, var(--neo-ink)) !important;
+  border-radius: 8px !important;
+  background: var(--neo-white) !important;
+  box-shadow: none !important;
+}
+html[data-page] main .lgx-card > *:first-child,
+html[data-page] main .neo-panel > *:first-child { border-top-left-radius: 6px !important; border-top-right-radius: 6px !important; }
+
+/* Consistent text and icon rhythm (Task #8) */
+html[data-page] main .material-symbols-outlined {
+  font-size: 18px !important;
+  line-height: 1 !important;
+  vertical-align: -3px !important;
+}
+html[data-page] main button,
+html[data-page] main select,
+html[data-page] main input {
+  font-size: 13px !important;
+}
+html[data-page] main h2,
+html[data-page] main h3 {
+  letter-spacing: -0.01em !important;
+  color: var(--neo-ink) !important;
+}
+html[data-page] main p {
+  line-height: 1.5 !important;
+}
+
+/* Section index strip: adds structure without new decoration */
+html[data-page="dashboard-model-editor"] main h2::before,
+html[data-page="dashboard-experiments"] main h2::before {
+  content: "§ ";
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--neo-accent-text, #B93A1C);
+  font-weight: 700;
+}
+
+/* Model Studio: dense catalog ledger */
+html[data-page="dashboard-model-editor"] main .grid[class*="lg:grid-cols-"] {
+  align-items: start !important;
+}
+html[data-page="dashboard-model-editor"] main [class*="overflow-y-auto"] {
+  border: 1.5px solid var(--neo-ink) !important;
+  border-radius: 8px !important;
+  background: var(--neo-white) !important;
+}
+html[data-page="dashboard-model-editor"] main button[class*="rounded"] {
+  border-radius: 6px !important;
+}
+
+/* Model Lab: side-by-side bench with ruled slots */
+html[data-page="dashboard-arena"] main .neo-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px !important;
+}
+html[data-page="dashboard-arena"] main .neo-panel > div {
+  border: 1px solid rgba(18, 18, 18, 0.22) !important;
+  border-radius: 6px !important;
+  padding: 10px !important;
+  background: var(--neo-paper) !important;
+}
+
+/* Experiments: numbered switch rows */
+html[data-page="dashboard-experiments"] main .max-w-5xl {
+  max-width: 68rem !important;
+}
+html[data-page="dashboard-experiments"] main [class*="flex"][class*="items-center"][class*="justify-between"] {
+  border-bottom: 1px solid rgba(18, 18, 18, 0.18) !important;
+  padding: 10px 0 !important;
+}
+
+/* Quiet down remaining simple menus without changing their behavior */
+html[data-page="dashboard-token-saver"] main,
+html[data-page="dashboard-skills"] main,
+html[data-page="dashboard-auto-harvester"] main,
+html[data-page="dashboard-profile"] main,
+html[data-page="dashboard-plugins"] main,
+html[data-page="dashboard-mitm"] main {
+  --wb-border: var(--neo-ink);
+}
+html[data-page="dashboard-token-saver"] main .st-hero,
+html[data-page="dashboard-skills"] main .st-hero,
+html[data-page="dashboard-auto-harvester"] main .st-hero,
+html[data-page="dashboard-profile"] main .st-hero,
+html[data-page="dashboard-plugins"] main .st-hero,
+html[data-page="dashboard-mitm"] main .st-hero {
+  border-bottom: 2px solid var(--neo-ink) !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+html[data-page="dashboard-token-saver"] main .lgx-card,
+html[data-page="dashboard-skills"] main .lgx-card,
+html[data-page="dashboard-auto-harvester"] main .lgx-card,
+html[data-page="dashboard-profile"] main .lgx-card,
+html[data-page="dashboard-plugins"] main .lgx-card,
+html[data-page="dashboard-mitm"] main .lgx-card {
+  border: 1.5px solid var(--neo-ink) !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+}
+
+/* Motion: word reveal + card hover (Task #5) */
+html.materialyou .motion-card { transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease; }
+html.materialyou .motion-card:hover { border-color: var(--neo-ink); }
+html.materialyou .motion-word { will-change: auto; }
+
+/* Unslop: no looping pulse/ping on non-live chrome */
+html[data-page] main .animate-pulse:not([data-live]),
+html[data-page] main .animate-ping:not([data-live]) {
+  animation: none !important;
+}

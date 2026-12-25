@@ -373,7 +373,7 @@ function ArenaContent() {
       <header className="st-hero lg:col-span-2">
         <div className="st-hero-copy">
           <p className="st-eyebrow">Model Lab</p>
-          <h1 className="st-title">Compare models side by side</h1>
+          <h1 data-reveal-title className="st-title">Compare models side by side</h1>
           <p className="st-sub">
             Send one prompt to up to {MAX_MODELS} models and compare speed, tokens, cost and the answer itself.
             Responses stream as they arrive, first-token time is measured separately from total time.
@@ -1024,7 +1024,7 @@ function Elapsed({ startedAt }) {
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 500);
+    const id = setInterval(() => { if (!document.hidden) setNow(Date.now()); }, 1000);
     return () => clearInterval(id);
   }, []);
 

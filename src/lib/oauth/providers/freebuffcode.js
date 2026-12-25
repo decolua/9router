@@ -1,9 +1,9 @@
-// FreeBuff Code OAuth — pure HTTP device flow (no CLI needed to log in).
+// FreeBuff Code OAuth, pure HTTP device flow (no CLI needed to log in).
 //
 // Reverse-engineered from the freebuff CLI's open source tree (the CLI is a
 // rebrand of CodebuffAI/codebuff; see cli/src/login/login-flow.ts and
 // cli/src/utils/codebuff-api.ts there). The CLI's own login is NOT a standard
-// OAuth device grant — it is two plain HTTP calls against the web app:
+// OAuth device grant, it is two plain HTTP calls against the web app:
 //   1. POST /api/auth/cli/code { fingerprintId }
 //        → { loginUrl (freebuff.com/login?auth_code=...), fingerprintHash,
 //            expiresAt, expiresInMs }

@@ -177,7 +177,7 @@ export default function ChangelogPage() {
                     {i === 0 && <span className="cl2-tag is-live">latest</span>}
                   </div>
                   <div className="cl2-rel-counts">
-                    {group.cats.map((c) => `${c.items.length} ${c.name.toLowerCase()}`).join(" · ")}
+                    {group.cats.map((c) => `${c.items.length} ${c.name.toLowerCase()}`).join(", ")}
                   </div>
                 </div>
                 <span className="cl2-rel-badge">{group.changes}</span>

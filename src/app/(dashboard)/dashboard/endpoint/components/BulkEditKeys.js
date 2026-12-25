@@ -59,7 +59,7 @@ export default function BulkEditKeys({ selectedCount, onApply, onClose }) {
   };
   // Batch handlers for the model picker's select-all / provider actions: the
   // modal falls back to calling onSelect per model, and each call would re-read
-  // the stale comma-separated field and overwrite the previous append — so a
+  // the stale comma-separated field and overwrite the previous append, so a
   // provider pick ended up keeping only the last model. Merge in one update.
   const addAllowedModelsBatch = (models) => {
     const list = allowedModelsList();

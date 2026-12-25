@@ -1,9 +1,9 @@
 // Daily, lightweight model sync for web-cookie, OAuth and API-key providers.
 //
 // Two sources, no credential guessing:
-//  1. Public model catalogues declared by registry entries (modelsFetcher) —
+//  1. Public model catalogues declared by registry entries (modelsFetcher), 
 //     no auth needed, ~20 providers.
-//  2. Active providerConnections — one live model discovery per connected
+//  2. Active providerConnections, one live model discovery per connected
 //     provider, using the same PROVIDER_MODELS_CONFIG resolvers the dashboard
 //     uses (including OAuth token refresh).
 //
@@ -181,7 +181,7 @@ export async function syncAllProviderModels() {
       }
     }, deadline);
 
-    // 2. Active connections — one discovery per connected provider, union of
+    // 2. Active connections, one discovery per connected provider, union of
     //    its active connections so multi-account setups get the full set.
     const byProvider = new Map();
     for (const c of active) {

@@ -83,7 +83,7 @@ export { extractCodexAccountInfo, fetchKiroProfileArn };
  */
 export function getProvider(name) {
   // Legacy kimi-coding → kimi (dual-auth merge). freebuff-code/fbcode are the
-  // dash/short aliases the executors map and the model picker use — the OAuth
+  // dash/short aliases the executors map and the model picker use, the OAuth
   // registry only knows the bare id, so remap them here or every Connect click
   // 500s with "Unknown provider: freebuff-code".
   const key =

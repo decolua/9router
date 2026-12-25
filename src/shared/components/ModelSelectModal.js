@@ -980,7 +980,7 @@ export default function ModelSelectModal({
         <div className="pk-head-text">
           <p className="pk-title">{title || "Select models"}</p>
           <p className="pk-sub">
-            {visibleModels.length} models{addedModelValues.length ? ` · ${addedModelValues.length} selected` : ""}
+            {visibleModels.length} models{addedModelValues.length ? `, ${addedModelValues.length} selected` : ""}
           </p>
         </div>
         <button
@@ -1137,7 +1137,7 @@ export default function ModelSelectModal({
                 const names = groupModels.map((m) => m.callName);
                 const allIn = names.every((n) => addedModelValues.includes(n));
                 if (allIn) {
-                  // Remove everything in one shot when a batch handler exists —
+                  // Remove everything in one shot when a batch handler exists, 
                   // the per-model fallback re-reads stale parent state and can
                   // leave rows behind.
                   const batch = names

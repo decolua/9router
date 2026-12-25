@@ -4326,3 +4326,100 @@ html.materialyou .ak-collapse-head:hover .ak-h2 { color: var(--neo-accent-text);
   html.materialyou .ak-call-prov { display: none; }
   html.materialyou .ak-call-time { grid-column: 2 / -1; }
 }
+
+/* sidebar identity: no plate, no card, larger donut mark; active is a ">" caret only */
+html.materialyou aside.neo-sidebar > div:first-child {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html.materialyou aside.neo-sidebar .sb-stamp {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+}
+html.materialyou aside.neo-sidebar .sb-stamp > div:first-child {
+  width: 56px !important;
+  height: 56px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+html.materialyou aside.neo-sidebar .sb-stamp > div:first-child img {
+  width: 56px !important;
+  height: 56px !important;
+}
+html.materialyou aside.neo-sidebar nav > section > div {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+}
+html.materialyou aside.neo-sidebar a.sb-link-active,
+html.materialyou aside.neo-sidebar a.sb-link-active:hover {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  color: var(--neo-ink) !important;
+  font-weight: 600 !important;
+}
+html.materialyou aside.neo-sidebar a.sb-link-active .material-symbols-outlined,
+html.materialyou aside.neo-sidebar a.sb-link-active .material-symbols-outlined.fill-1 {
+  color: var(--neo-ink) !important;
+  fill: none !important;
+}
+html.materialyou aside.neo-sidebar a.sb-link-active .sb-active-caret {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--neo-accent-text, #B93A1C);
+}
+
+/* pixel fishing pond (Usage visual only, transform/opacity animations) */
+html.materialyou .pf-pond {
+  background: var(--neo-white); border: 2px solid var(--neo-ink); border-radius: 14px;
+  padding: 18px 20px; min-width: 0; content-visibility: auto; contain-intrinsic-size: 260px;
+}
+html.materialyou .pf-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+html.materialyou .pf-head h2 { margin: 0; font-size: 16px; font-weight: 800; color: var(--neo-ink); }
+html.materialyou .pf-head p { margin: 4px 0 0; font-size: 12px; color: var(--neo-muted); }
+html.materialyou .pf-count { font: 700 11px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--neo-muted); white-space: nowrap; }
+html.materialyou .pf-empty { margin: 0; padding: 20px 0; font-size: 13px; color: var(--neo-muted); }
+html.materialyou .pf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; }
+html.materialyou .pf-slot {
+  position: relative; min-height: 96px; padding: 8px 6px 6px; overflow: hidden;
+  border: 1.5px solid var(--neo-ink); border-radius: 10px; background: var(--neo-paper);
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px;
+}
+html.materialyou .pf-water { position: absolute; inset: auto 0 0 0; height: 22px; background: #D9E8E4; border-top: 1.5px solid var(--neo-ink); }
+html.materialyou .pf-angler { position: relative; width: 56px; height: 56px; margin-bottom: 14px; }
+html.materialyou .pf-angler svg { position: absolute; left: 0; bottom: 0; width: 42px; height: 42px; image-rendering: pixelated; }
+html.materialyou .pf-rod { position: absolute; left: 34px; bottom: 26px; width: 20px; height: 2px; background: var(--neo-ink); transform-origin: left center; transform: rotate(-24deg); }
+html.materialyou .pf-line { position: absolute; left: 53px; bottom: 14px; width: 1.5px; height: 12px; background: var(--neo-ink); opacity: 0; }
+html.materialyou .pf-catch { position: absolute; left: 46px; bottom: 4px; width: 14px; height: 12px; opacity: 0; }
+html.materialyou .pf-catch svg { width: 100%; height: 100%; }
+html.materialyou .pf-zzz { position: absolute; left: 30px; top: 0; font: 800 11px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--neo-muted); opacity: 0; }
+html.materialyou .pf-slot.is-fishing .pf-line,
+html.materialyou .pf-slot.is-fishing .pf-catch { opacity: 1; }
+html.materialyou .pf-slot.is-fishing .pf-rod { animation: pf-cast 2.6s ease-in-out infinite; }
+html.materialyou .pf-slot.is-fishing .pf-catch { animation: pf-bob 2.6s ease-in-out infinite; }
+html.materialyou .pf-slot.is-fishing .pf-angler svg { animation: pf-nod 3.2s ease-in-out infinite; }
+html.materialyou .pf-slot.is-sleeping .pf-angler svg { transform: rotate(10deg) translateY(3px); opacity: 0.65; }
+html.materialyou .pf-slot.is-sleeping .pf-zzz { animation: pf-zzz 3s ease-in-out infinite; }
+html.materialyou .pf-label {
+  position: relative; z-index: 1; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font: 700 11px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--neo-ink);
+}
+@keyframes pf-cast { 0%,100% { transform: rotate(-24deg) } 50% { transform: rotate(-14deg) } }
+@keyframes pf-bob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-3px) } }
+@keyframes pf-nod { 0%,100% { transform: translateY(0) } 50% { transform: translateY(1px) } }
+@keyframes pf-zzz { 0%,100% { opacity: 0; transform: translateY(2px) } 50% { opacity: 1; transform: translateY(-3px) } }
+@media (prefers-reduced-motion: reduce) {
+  html.materialyou .pf-slot *, html.materialyou .motion-word { animation: none !important; }
+}

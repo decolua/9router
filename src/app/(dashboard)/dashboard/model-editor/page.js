@@ -175,7 +175,7 @@ export default function ModelStudioPage() {
         <header className="st-hero">
           <div className="st-hero-copy">
             <p className="st-eyebrow">Model Studio</p>
-            <h1 className="st-title">Your models, named your way</h1>
+            <h1 data-reveal-title className="st-title">Your models, named your way</h1>
             <p className="st-sub">
               Give any connected model your own name, context size and behaviour. Each one becomes a callable model ID for clients, combos and API keys.
             </p>
@@ -777,7 +777,7 @@ function ModelStudioContent({ antiProbe = true }) {
                 {(model.inputMultiplier > 0 || model.outputMultiplier > 0) && (
                   <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-success font-medium">
                     {model.inputMultiplier ? `${model.inputMultiplier}x In` : ""}
-                    {model.inputMultiplier && model.outputMultiplier ? " · " : ""}
+                    {model.inputMultiplier && model.outputMultiplier ? ", " : ""}
                     {model.outputMultiplier ? `${model.outputMultiplier}x Out` : ""}
                   </span>
                 )}
@@ -1290,7 +1290,7 @@ function StudioFormModal({
                     {targetCaps?.contextWindow ? (
                       <span className="block text-[11px] text-text-muted mt-0.5">
                         {formatTokens(targetCaps.contextWindow)} context
-                        {targetCaps.maxOutput ? ` · ${formatTokens(targetCaps.maxOutput)} output` : ""}
+                        {targetCaps.maxOutput ? `, ${formatTokens(targetCaps.maxOutput)} output` : ""}
                       </span>
                     ) : null}
                   </>
@@ -1459,7 +1459,7 @@ function StudioFormModal({
                   {targetModel} is listed at{" "}
                   <code className="font-mono">{formatTokens(targetCaps.contextWindow)}</code>
                   {targetCaps.maxOutput ? (
-                    <> · {formatTokens(targetCaps.maxOutput)} output</>
+                    <>, {formatTokens(targetCaps.maxOutput)} output</>
                   ) : null}
                 </span>
                 {Number(contextWindow || 0) !== targetCaps.contextWindow ? (
@@ -1655,7 +1655,7 @@ function PrefixCard({ nodes, onSaved }) {
       </Card>
 
       {showPrefixModal && editNode && (
-        <Modal isOpen onClose={() => setShowPrefixModal(false)} title={`Prefix · ${editNode.name}`}>
+        <Modal isOpen onClose={() => setShowPrefixModal(false)} title={`Prefix, ${editNode.name}`}>
           <form onSubmit={savePrefix} className="flex flex-col gap-4">
             <div>
               <label className="block text-xs font-medium text-text-main mb-1">Prefix</label>

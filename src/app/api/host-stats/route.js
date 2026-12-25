@@ -1,4 +1,4 @@
-// Host statistics for the dashboard endpoint page — RAM, storage, CPU, uptime.
+// Host statistics for the dashboard endpoint page, RAM, storage, CPU, uptime.
 // Host-level info: only password/SSO dashboard sessions may read it; an API-key
 // session is a delegation of model access, not of infra visibility.
 import os from "node:os";

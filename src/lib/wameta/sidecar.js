@@ -1,4 +1,4 @@
-// Meta AI (WhatsApp) sidecar manager — spawns and health-checks the
+// Meta AI (WhatsApp) sidecar manager, spawns and health-checks the
 // wa-metaai Go binary (whatsmeow bridge with native bot-JID support).
 // The sidecar is NOT part of the git repo: set WAMETAI_BIN or drop the
 // binary at <dataDir>/bin/wametaai (build recipe in the provider docs).
@@ -153,7 +153,7 @@ async function spawnSidecar({ log } = {}) {
       env: { ...process.env, WA_PORT: String(PORT) },
       cwd,
       // Sidecar logs must survive: the Go process logs pairing, ask/reply
-      // matching and supervisor decisions — without this they vanish.
+      // matching and supervisor decisions, without this they vanish.
       stdio: ["ignore", fs.openSync(path.join(cwd, "wametaai.log"), "a"), fs.openSync(path.join(cwd, "wametaai.log"), "a")],
       detached: true,
     });

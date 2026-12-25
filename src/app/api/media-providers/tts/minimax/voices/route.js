@@ -40,7 +40,7 @@ function normalizeMiniMaxVoices(data) {
       const lang = group.key === "system_voice" ? inferLanguage(voiceId) : "Custom";
       addVoice(byLang, lang, {
         id: voiceId,
-        name: group.key === "system_voice" ? voiceName : `${voiceName} · ${group.label}`,
+        name: group.key === "system_voice" ? voiceName : `${voiceName}, ${group.label}`,
         lang,
         category: group.key,
       });

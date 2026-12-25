@@ -60,7 +60,7 @@ export async function POST(request) {
       antiProbe,
     });
     // Type change: the kv key embeds the type, so re-registering under a new
-    // type creates a second row — drop the old one when the caller says which
+    // type creates a second row, drop the old one when the caller says which
     // type it is replacing.
     if (typeof previousType === "string" && previousType && previousType !== effectiveType) {
       await deleteCustomModel({ providerAlias, id, type: previousType });

@@ -214,7 +214,7 @@ export default function McpMarketplaceModal({ isOpen, onClose, onAdd, addedNames
                             <span className="text-[10px] text-text-muted">{selectedCount}/{toolKeys.length} tools enabled</span>
                             <div className="flex gap-1">
                               <button onClick={() => setAllTools(s.url, true)} className="text-[10px] text-primary hover:underline">All</button>
-                              <span className="text-[10px] text-text-muted">·</span>
+                              <span className="text-[10px] text-text-muted">/</span>
                               <button onClick={() => setAllTools(s.url, false)} className="text-[10px] text-primary hover:underline">None</button>
                             </div>
                           </div>

@@ -1,7 +1,7 @@
 // Runtime installer for CLIs that the Docker image no longer ships.
 // The image used to bake the opencode CLI globally (~203MB) although only the
 // CLI lane of the opencode provider needs it; now the dashboard installs it
-// on demand. Single-flight: one install at a time, state kept in memory —
+// on demand. Single-flight: one install at a time, state kept in memory, 
 // a container restart simply clears it, the button just runs again.
 import fs from "node:fs";
 import { spawn, execSync } from "node:child_process";
@@ -117,7 +117,7 @@ async function installBinary(meta) {
 
 // Remove a previously installed CLI/sidecar. npm-managed tools run
 // `npm uninstall -g`; binary sidecars are unlinked from <dataDir>/bin (a
-// currently running sidecar keeps its inode and dies with the container —
+// currently running sidecar keeps its inode and dies with the container, 
 // future spawns fail after removal, which is the intended effect).
 // Boot-time install: the provider cards no longer carry a Download button, so
 // everything in INSTALLABLE_CLIS is fetched here when it is missing. Each tool

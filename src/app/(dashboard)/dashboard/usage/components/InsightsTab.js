@@ -86,16 +86,16 @@ export default function InsightsTab() {
           ))}
         </div>
         <p className="text-xs text-text-muted mt-3">
-          Daily trend {usd(forecast.dailyTrendUsd)}/day · {forecast.daysLeftInMonth} days left this month
-          {forecast.dailyTrendUsd > 0 ? " · budget checkpoint: set a monthly cap in Endpoint & Keys" : ""}
+          Daily trend {usd(forecast.dailyTrendUsd)}/day, {forecast.daysLeftInMonth} days left this month
+          {forecast.dailyTrendUsd > 0 ? ", budget checkpoint: set a monthly cap in Endpoint & Keys" : ""}
         </p>
       </Card>
 
       <Card>
         <h3 className="font-semibold">Cache efficiency</h3>
         <p className="text-xs text-text-muted">
-          Overall hit rate {pct(cache.overallHitRate)} · {cache.totalCachedTokens.toLocaleString()} of{" "}
-          {cache.totalPromptTokens.toLocaleString()} prompt tokens served from cache · ~{usd(cache.estimatedSavedUsd)} saved
+          Overall hit rate {pct(cache.overallHitRate)}, {cache.totalCachedTokens.toLocaleString()} of{" "}
+          {cache.totalPromptTokens.toLocaleString()} prompt tokens served from cache, ~{usd(cache.estimatedSavedUsd)} saved
         </p>
         <div className="overflow-x-auto mt-3">
           <table className="w-full text-sm">
@@ -147,7 +147,7 @@ export default function InsightsTab() {
                 {p.cells.map((count, hour) => (
                   <div
                     key={hour}
-                    title={`${p.provider} ${heatmap.hours[hour]} · ${count} errors`}
+                    title={`${p.provider} ${heatmap.hours[hour]}, ${count} errors`}
                     className={`w-6 h-5 rounded-sm text-[9px] flex items-center justify-center ${heatTint(count, maxCell)}`}
                   >
                     {count || ""}

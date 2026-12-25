@@ -16,13 +16,11 @@ import OverviewCards from "@/app/(dashboard)/dashboard/usage/components/Overview
 import { ActivityHeatmap, bucketTimestampsByDowHour } from "@/app/(dashboard)/dashboard/usage/components/UsageChartsBits";
 import KeyQuotaCard from "@/app/(dashboard)/dashboard/usage/components/KeyQuotaCard";
 import AvailableModelsCard from "@/app/(dashboard)/dashboard/usage/components/AvailableModelsCard";
-import UsageTable, { fmt, fmtTime } from "@/app/(dashboard)/dashboard/usage/components/UsageTable";
+import { fmt, fmtTime } from "@/app/(dashboard)/dashboard/usage/components/UsageTable";
 import dynamic from "next/dynamic";
 // Lazy-load: keeps @xyflow/react and recharts out of the initial bundle
-const ProviderTopology = dynamic(() => import("@/app/(dashboard)/dashboard/usage/components/ProviderTopology"), { ssr: false });
+import PixelFishing from "@/app/(dashboard)/dashboard/usage/components/PixelFishing";
 const UsageChart = dynamic(() => import("@/app/(dashboard)/dashboard/usage/components/UsageChart"), { ssr: false });
-const ProviderBarChart = dynamic(() => import("@/app/(dashboard)/dashboard/usage/components/ProviderBarChart"), { ssr: false });
-const TopModelsChart = dynamic(() => import("@/app/(dashboard)/dashboard/usage/components/TopModelsChart"), { ssr: false });
 
 function timeAgo(timestamp) {
   const diff = Math.floor((Date.now() - new Date(timestamp)) / 1000);
@@ -668,11 +666,10 @@ export default function UsageStats({ period: periodProp, setPeriod: setPeriodPro
       ) : (
         <div className="grid min-w-0 grid-cols-1 items-stretch gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(320px,1fr)]">
           <div className="order-2 lg:order-1 min-w-0">
-            <ProviderTopology
+            <PixelFishing
               providers={providers}
               activeRequests={stats.activeRequests || []}
               lastProvider={stats.recentRequests?.[0]?.provider || ""}
-              errorProvider={stats.errorProvider || ""}
             />
           </div>
           <div className="order-1 lg:order-2 min-w-0">
@@ -687,72 +684,9 @@ export default function UsageStats({ period: periodProp, setPeriod: setPeriodPro
         <>
           <UsageChart period={period} updateKey={chartUpdateKey} />
 
-          {/* By Provider + Top Models. Both charts group the shared catalog by
-              provider and by model. A key session is one customer's slice of
-              that catalog, so the two read as if the key had traffic everywhere
-              and had used nothing at all - which is exactly what an empty
-              "No provider usage yet" looked like. The usage chart and heatmap
-              above stay: those are this key's own requests over time. */}
-          {!isApiKeyUser && (stats.byProvider || stats.byModel) && (
-            <div className="grid min-w-0 grid-cols-1 gap-2 lg:grid-cols-2">
-              <ProviderBarChart byProvider={stats.byProvider} labels={stats.providerLabels} />
-              <TopModelsChart byModel={stats.byModel} />
-            </div>
-          )}
         </>
       )}
 
-      {/* Breakdown table (by model / account / key / endpoint). All four views
-          group the shared catalog, so for a key session they read the same way
-          the charts did: an empty "No usage recorded yet" where the key
-          expected its own numbers. Hidden for key sessions; their history is
-          already above in the usage chart, heatmap and recent requests. */}
-      {!isApiKeyUser && (
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <select
-            value={tableView}
-            onChange={(e) => setTableView(e.target.value)}
-            className="w-full rounded-lg border border-border bg-surface px-3 py-1.5 text-sm font-medium text-text-main focus:outline-none focus:ring-2 focus:ring-primary/50 sm:w-auto"
-            style={{ colorScheme: 'auto' }}
-          >
-            {TABLE_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>{opt.label}</option>
-            ))}
-          </select>
-          <div className="grid grid-cols-2 items-center gap-1 rounded-lg border border-border bg-bg-subtle p-1 sm:flex">
-            <button
-              onClick={() => setViewMode("costs")}
-              className={`h-8 px-3 rounded-lg text-xs font-medium transition-colors ${viewMode === "costs" ? "bg-primary text-white shadow-sm" : "text-text-muted hover:text-text hover:bg-bg-hover"}`}
-            >
-              Costs
-            </button>
-            <button
-              onClick={() => setViewMode("tokens")}
-              className={`h-8 px-3 rounded-lg text-xs font-medium transition-colors ${viewMode === "tokens" ? "bg-primary text-white shadow-sm" : "text-text-muted hover:text-text hover:bg-bg-hover"}`}
-            >
-              Tokens
-            </button>
-          </div>
-        </div>
-        {loading ? spinner : activeTableConfig && (
-          <UsageTable
-            title=""
-            columns={activeTableConfig.columns}
-            groupedData={activeTableConfig.groupedData}
-            tableType={tableView}
-            sortBy={sortBy}
-            sortOrder={sortOrder}
-            onToggleSort={toggleSort}
-            viewMode={viewMode}
-            storageKey={activeTableConfig.storageKey}
-            renderSummaryCells={activeTableConfig.renderSummaryCells}
-            renderDetailCells={activeTableConfig.renderDetailCells}
-            emptyMessage={activeTableConfig.emptyMessage}
-          />
-        )}
-      </div>
-      )}
     </div>
   );
 }

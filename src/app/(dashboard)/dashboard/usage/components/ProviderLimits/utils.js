@@ -660,7 +660,7 @@ export function parseQuotaData(provider, data) {
       case "gcli":
         // Grok Build credits (on-demand window + prepaid balance).
         // Do NOT forward absolute `remaining`, getRemainingPercentage treats
-        // it as a 0–100 percentage (same as Qoder). Use remainingPercentage.
+        // it as a 0-100 percentage (same as Qoder). Use remainingPercentage.
         if (data.quotas) {
           Object.entries(data.quotas).forEach(([name, quota]) => {
             normalizedQuotas.push({

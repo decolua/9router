@@ -417,8 +417,8 @@ export default function RequestDetailsTab() {
               </Button>
               {replayResult && (
                 <span className={cn("text-xs font-medium", replayResult.identical ? "text-green-600" : "text-amber-600")}>
-                  {replayResult.identical ? "Identical output" : "Output differs"} · {replayResult.replayMs}ms
-                  {replayResult.usageDelta ? ` · Δ prompt ${replayResult.usageDelta.promptTokens} / completion ${replayResult.usageDelta.completionTokens}` : ""}
+                  {replayResult.identical ? "Identical output" : "Output differs"}, {replayResult.replayMs}ms
+                  {replayResult.usageDelta ? `, Δ prompt ${replayResult.usageDelta.promptTokens} / completion ${replayResult.usageDelta.completionTokens}` : ""}
                 </span>
               )}
               {replayError && <span className="text-xs text-red-600">{replayError}</span>}

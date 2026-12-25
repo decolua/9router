@@ -1,4 +1,4 @@
-// API key groups registry — DB-backed (kv scope "apiKeyGroups") so database
+// API key groups registry, DB-backed (kv scope "apiKeyGroups") so database
 // backups/imports carry groups and membership consistently. Previously the
 // group names lived only in the browser's localStorage, which is why an
 // export/import round trip kept the groups but dropped their members.

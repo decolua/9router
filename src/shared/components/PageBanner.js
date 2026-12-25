@@ -28,7 +28,7 @@ export default function PageBanner() {
           <span className="material-symbols-outlined" style={{ fontSize: 14 }}>
             {info.icon || "dashboard"}
           </span>
-          9router · {trail.length ? trail[trail.length - 1].label : "Workspace"}
+          9router, {trail.length ? trail[trail.length - 1].label : "Workspace"}
         </span>
         <h2 className="v2-banner-title">{info.title}</h2>
         {info.description ? <p className="v2-banner-desc">{info.description}</p> : null}

@@ -101,10 +101,10 @@ export default function SettingsHistory({ onReverted }) {
             <div className="min-w-0 flex-1">
               <p className="text-xs text-text-main">
                 {entry.reason || "settings changed"}
-                {entry.actor && <span className="text-text-muted"> · {entry.actor}</span>}
+                {entry.actor && <span className="text-text-muted">, {entry.actor}</span>}
               </p>
               <p className="text-[10px] text-text-muted mt-0.5">
-                {new Date(entry.at).toLocaleString()} · {entry.keys?.length || 0} field{entry.keys?.length === 1 ? "" : "s"}
+                {new Date(entry.at).toLocaleString()}, {entry.keys?.length || 0} field{entry.keys?.length === 1 ? "" : "s"}
               </p>
             </div>
             <Button

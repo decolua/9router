@@ -88,9 +88,7 @@ function NavLink({ href, icon, label, active, onClick, sub = false }) {
       </span>
       <span className="text-[13.5px] leading-none min-w-0 truncate" title={label}>{label}</span>
       {active && (
-        <span className="material-symbols-outlined ml-auto text-[14px]" aria-hidden="true">
-          check
-        </span>
+        <span className="sb-active-caret ml-auto" aria-hidden="true">&gt;</span>
       )}
     </Link>
   );

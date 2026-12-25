@@ -2,7 +2,7 @@
 
 // Host statistics card for the Endpoint page: RAM, storage, CPU, uptime and
 // the router process itself. Polls /api/host-stats every 10 seconds; the
-// server computes CPU% as a delta between polls, so the first load shows "—"
+// server computes CPU% as a delta between polls, so the first load shows ","
 // until the second sample arrives.
 import { useEffect, useState } from "react";
 import { Card } from "@/shared/components";
@@ -37,7 +37,7 @@ function UsageBar({ label, usedText, freeText, percent }) {
       <div className="flex items-baseline justify-between gap-2">
         <span className="text-sm font-medium">{label}</span>
         <span className="text-[12px] text-[var(--color-text-muted)]">
-          {usedText} used · {freeText} free
+          {usedText} used, {freeText} free
         </span>
       </div>
       <div className="h-2 w-full overflow-hidden rounded-full bg-surface-2">
@@ -136,7 +136,7 @@ export default function HostStatsCard() {
         />
         <Stat
           label="Cores"
-          value={cpu ? `${cpu.cores}${cpu.model ? ` · ${cpu.model}` : ""}` : "n/a"}
+          value={cpu ? `${cpu.cores}${cpu.model ? `, ${cpu.model}` : ""}` : "n/a"}
         />
         <Stat label="Uptime" value={fmtUptime(stats?.uptimeSeconds)} />
         <Stat label="Router process RSS" value={stats ? fmtBytes(stats.process.rss) : "n/a"} />

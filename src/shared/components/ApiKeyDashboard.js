@@ -434,7 +434,7 @@ export default function ApiKeyDashboard() {
           </div>
           <div className="ak-chart-meta">
             <span className="ak-figure">{fmtNumber(chartTotal)} <small>{metric === "requests" ? "requests" : "tokens"}</small></span>
-            <span className="ak-chart-note">{periodRequests} requests · {fmtUsd(periodCost)} in this period</span>
+            <span className="ak-chart-note">{periodRequests} requests, {fmtUsd(periodCost)} in this period</span>
           </div>
           {chart.length === 0 || chartMax === 0 ? (
             <p className="ak-empty">No calls recorded in this period.</p>
@@ -557,13 +557,13 @@ export default function ApiKeyDashboard() {
                       <td className="ak-num">{fmtNumber(r.prompt)}</td>
                       <td className="ak-num">{fmtNumber(r.completion)}</td>
                       <td className="ak-num">{fmtNumber(r.avg)}</td>
-                      <td className="ak-num">{r.successRate != null ? `${Number(r.successRate).toFixed(0)}%` : "—"}</td>
+                      <td className="ak-num">{r.successRate != null ? `${Number(r.successRate).toFixed(0)}%` : "n/a"}</td>
                       <td className="ak-num">{fmtUsd(r.cost)}</td>
                       <td className="ak-share-cell">
                         <span className="ak-share"><span style={{ width: `${share}%` }} /></span>
                         <span className="ak-share-num">{share.toFixed(0)}%</span>
                       </td>
-                      <td className="ak-last">{r.lastUsed ? fmtDate(r.lastUsed) : "—"}</td>
+                      <td className="ak-last">{r.lastUsed ? fmtDate(r.lastUsed) : "n/a"}</td>
                     </tr>
                   );
                 })}
@@ -673,7 +673,7 @@ export default function ApiKeyDashboard() {
                             {copied === r.id ? "Copied" : r.id}
                           </button>
                           <span className="ak-msub">
-                            {ctx ? `${ctx} · ` : ""}{label}
+                            {ctx ? `${ctx}, ` : ""}{label}
                           </span>
                         </div>
                         <span className={`ak-status is-${r.status || "ready"}`}>

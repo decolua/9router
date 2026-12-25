@@ -1,5 +1,6 @@
 import { Inter } from "next/font/google";
-import { GoogleAnalytics } from "@next/third-parties/google";
+import Script from "next/script";
+import MotionShell from "@/shared/components/MotionShell";
 import "./globals.css";
 import { ThemeProvider } from "@/shared/components/ThemeProvider";
 import "@/lib/network/initOutboundProxy"; // Auto-initialize outbound proxy env
@@ -55,10 +56,13 @@ export default function RootLayout({ children }) {
       <body className={`${inter.variable} font-sans antialiased`}>
         <ThemeProvider>
           <RuntimeI18nProvider>
-            {children}
+            <MotionShell>{children}</MotionShell>
           </RuntimeI18nProvider>
         </ThemeProvider>
-        <GoogleAnalytics gaId={"G-LC959F603F"} />
+        <Script id="ga-lazy" strategy="lazyOnload">
+          {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-LC959F603F');`}
+        </Script>
+        <Script src="https://www.googletagmanager.com/gtag/js?id=G-LC959F603F" strategy="lazyOnload" />
       </body>
     </html>
   );

@@ -188,7 +188,7 @@ export function SttExampleCard({ providerId }) {
             />
             {audioFile && (
               <span className="text-xs text-text-muted font-mono">
-                {audioFile.name} · {(audioFile.size / 1024).toFixed(1)} KB
+                {audioFile.name}, {(audioFile.size / 1024).toFixed(1)} KB
               </span>
             )}
           </div>
@@ -228,7 +228,7 @@ export function SttExampleCard({ providerId }) {
               max="1"
               value={temperature}
               onChange={(e) => setTemperature(e.target.value)}
-              placeholder="0 - 1 (default 0)"
+              placeholder="0 to 1 (default 0)"
               className="w-full px-3 py-1.5 text-sm border border-border rounded-lg bg-background focus:outline-none focus:border-primary"
             />
           </Row>

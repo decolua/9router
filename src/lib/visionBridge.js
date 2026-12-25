@@ -1,4 +1,4 @@
-// Vision Bridge experiment — lets a text-only ("blind") model answer requests
+// Vision Bridge experiment, lets a text-only ("blind") model answer requests
 // that carry images. The primary model never sees a pixel: every image in the
 // request is routed to a paired vision-capable "eyes" model, which returns a
 // detailed text description; the descriptions are then injected into the

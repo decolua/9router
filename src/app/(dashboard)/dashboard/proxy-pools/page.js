@@ -1130,7 +1130,7 @@ export default function ProxyPoolsPage() {
                   ) : null}
                   <p className="mt-2 text-[11px] text-text-muted">
                     Last tested {formatDateTime(pool.lastTestedAt)}
-                    {pool.lastError ? ` · ${pool.lastError}` : ""}
+                    {pool.lastError ? `, ${pool.lastError}` : ""}
                   </p>
                   </div>
                 </div>

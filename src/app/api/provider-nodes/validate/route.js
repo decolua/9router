@@ -29,7 +29,7 @@ const getErrorMessage = (error) => {
   if (error.cause?.code === "ECONNREFUSED") return "Connection refused, provider node offline or unreachable";
   if (error.cause?.code === "ENOTFOUND") return "DNS lookup failed, invalid domain or network issue";
   if (error.cause?.code === "ETIMEDOUT") return "Connection timeout, provider node too slow";
-  if (error.message.includes("timeout")) return "Request timeout (>10s) - provider node not responding";
+  if (error.message.includes("timeout")) return "Request timeout (>10s), provider node not responding";
   if (error.cause?.code === "CERT_HAS_EXPIRED") return "SSL certificate expired";
   if (error.cause?.code === "UNABLE_TO_VERIFY_LEAF_SIGNATURE") return "SSL certificate verification failed";
   if (error.cause?.code) return `Network error: ${error.cause.code}`;

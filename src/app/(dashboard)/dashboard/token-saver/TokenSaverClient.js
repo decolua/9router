@@ -266,6 +266,7 @@ export default function TokenSaverClient() {
     setInstallLog("");
     if (logPollRef.current) clearInterval(logPollRef.current);
     const tick = async () => {
+      if (document.hidden) return;
       try {
         const r = await fetch("/api/headroom/extras?log=1", {
           headers: { "Cache-Control": "no-store" },
@@ -275,7 +276,7 @@ export default function TokenSaverClient() {
       } catch { /* ignore transient poll errors */ }
     };
     tick();
-    logPollRef.current = setInterval(tick, 1500);
+    logPollRef.current = setInterval(tick, 3000);
   }, []);
 
   const stopLogPolling = useCallback(() => {
@@ -615,7 +616,7 @@ export default function TokenSaverClient() {
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-xs text-text-muted">
                 Compression extras
-                {headroomExtras.version ? ` · v${headroomExtras.version}` : ""}:
+                {headroomExtras.version ? `, v${headroomExtras.version}` : ""}:
               </span>
               {headroomExtras.available.map((extra) => {
                 const installed = !!headroomExtras.extras[extra];
@@ -828,7 +829,7 @@ export default function TokenSaverClient() {
                   className="w-full px-3 py-2 text-xs font-mono rounded-[10px] bg-surface text-text-main shadow-[var(--md-elev-1)] focus:outline-none focus:shadow-[var(--md-elev-1)]"
                 />
                 <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-text-muted">
-                  {customPrompt.trim().length} chars · appended only when token saver is on
+                  {customPrompt.trim().length} chars, appended only when token saver is on
                 </p>
               </div>
             )}
@@ -940,7 +941,7 @@ export default function TokenSaverClient() {
                 </div>
                 {cacheStats && (
                   <p className="text-xs text-primary">
-                    {cacheStats.hits} hits / {cacheStats.misses} misses ·{" "}
+                    {cacheStats.hits} hits / {cacheStats.misses} misses, {" "}
                     {cacheStats.entries} cached
                   </p>
                 )}
@@ -1135,7 +1136,7 @@ export default function TokenSaverClient() {
             <span>Status</span>
             <span className={pxpipeHealthy || pxpipeStatus.running ? "text-success" : "text-warning"}>
               {pxpipeStatusLabel}
-              {pxpipeStatus.version ? ` · v${pxpipeStatus.version}` : ""}
+              {pxpipeStatus.version ? `, v${pxpipeStatus.version}` : ""}
             </span>
           </div>
           {pxpipeHealth?.checks?.length > 0 && (

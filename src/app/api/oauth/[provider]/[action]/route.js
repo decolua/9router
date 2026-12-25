@@ -498,7 +498,7 @@ export async function POST(request, { params }) {
     }
 
     if (action === "wa-complete") {
-      // Meta AI (WhatsApp): finalize the pairing — create the connection row
+      // Meta AI (WhatsApp): finalize the pairing, create the connection row
       // (idempotent; the sidecar session is the real credential).
       if (provider !== "wameta") {
         return NextResponse.json({ error: "wa-complete is wameta-only" }, { status: 400 });
@@ -509,7 +509,7 @@ export async function POST(request, { params }) {
       }
       const connection = await createProviderConnection({
         provider,
-        // authType "oauth" is what the providers-page cards filter on — a
+        // authType "oauth" is what the providers-page cards filter on, a
         // custom value here makes the card show "No connections" forever.
         authType: "oauth",
         name: "Meta AI (WhatsApp)",

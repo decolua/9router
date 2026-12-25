@@ -87,7 +87,7 @@ function DailyBars({ daily, peak }) {
                     <div className="font-medium">{longDate(d.date)}</div>
                     <div className="tabular-nums text-emerald-400">{fmt(d.savedTokens)} tokens</div>
                     <div className="tabular-nums text-text-muted">
-                      {money(d.savedCost)} · {d.requests} req
+                      {money(d.savedCost)}, {d.requests} req
                     </div>
                   </div>
                   <div className="relative mt-1 text-[10px] leading-3 text-text-muted">
@@ -250,7 +250,7 @@ export default function TokenSavingsTab({ period }) {
                           </span>
                           <span className="max-w-[260px] truncate text-[11px] text-text-muted" title={providerLabel}>
                             {providerLabel}
-                            {m.model ? "" : " · all models"}
+                            {m.model ? "" : ", all models"}
                           </span>
                         </div>
                       </td>

@@ -136,7 +136,7 @@ function KeyCard({ k, expanded, onToggle }) {
               <div key={m.model} className="flex items-center justify-between text-xs">
                 <span className="truncate font-mono">{m.model}</span>
                 <span className="text-text-muted shrink-0 ml-3">
-                  {formatNumber(m.requests)} req · {formatNumber(m.tokens)} tok · {formatCost(m.cost)}
+                  {formatNumber(m.requests)} req, {formatNumber(m.tokens)} tok, {formatCost(m.cost)}
                 </span>
               </div>
             ))}
@@ -176,7 +176,7 @@ export default function ApiKeyUsagePage() {
 
   useEffect(() => {
     if (!autoRefresh) return undefined;
-    const t = setInterval(load, 10000);
+    const t = setInterval(() => { if (!document.hidden) load(); }, 15000);
     return () => clearInterval(t);
   }, [autoRefresh, load]);
 

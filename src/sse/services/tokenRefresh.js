@@ -315,7 +315,7 @@ export async function checkAndRefreshToken(provider, credentials, options = {}) 
  * Refresh the GitHub OAuth token and immediately exchange it for a fresh
  * Copilot token.
  *
- * @param {object} credentials  – must contain `refreshToken`
+ * @param {object} credentials , must contain `refreshToken`
  * @returns {Promise<object|null>} merged credentials or the raw GitHub credentials on Copilot failure
  */
 export async function refreshGitHubAndCopilotTokens(credentials) {

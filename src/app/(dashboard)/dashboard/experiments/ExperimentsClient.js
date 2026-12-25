@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { Card, Toggle, PageShell, ModelSelectModal } from "@/shared/components";
+import RevealCard from "@/shared/components/RevealCard";
 import { useNotificationStore } from "@/store/notificationStore";
 
 export default function ExperimentsClient() {
@@ -194,7 +195,7 @@ export default function ExperimentsClient() {
         <header className="st-hero">
           <div className="st-hero-copy">
             <p className="st-eyebrow">Labs &amp; Experiments</p>
-            <h1 className="st-title">Experimental features</h1>
+            <h1 data-reveal-title className="st-title">Experimental features</h1>
             <p className="st-sub">
               Capabilities and protections that are still settling in. Flip a switch and everything else keeps working.
             </p>
@@ -205,7 +206,7 @@ export default function ExperimentsClient() {
           </div>
         </header>
 
-        <Card padding="md" className="exp-card flex flex-col gap-4">
+        <RevealCard><Card padding="md" className="exp-card flex flex-col gap-4">
           <div className="flex items-start gap-3">
             <div className="p-2 rounded-xl bg-warning/10 text-warning shrink-0 mt-0.5">
               <span className="material-symbols-outlined text-[22px]">shield_lock</span>
@@ -289,9 +290,9 @@ export default function ExperimentsClient() {
               </div>
             </div>
           </div>
-        </Card>
+        </Card></RevealCard>
 
-        <Card padding="md" className="exp-card flex flex-col gap-4">
+        <RevealCard><Card padding="md" className="exp-card flex flex-col gap-4">
           <div className="flex items-start gap-3">
             <div className="p-2 rounded-xl bg-danger/10 text-danger shrink-0 mt-0.5">
               <span className="material-symbols-outlined text-[22px]">auto_delete</span>
@@ -328,9 +329,9 @@ export default function ExperimentsClient() {
               </div>
             </div>
           </div>
-        </Card>
+        </Card></RevealCard>
 
-        <Card padding="md" className="exp-card flex flex-col gap-4">
+        <RevealCard><Card padding="md" className="exp-card flex flex-col gap-4">
           <div className="flex items-start gap-3">
             <div className="p-2 rounded-xl bg-primary/10 text-primary shrink-0 mt-0.5">
               <span className="material-symbols-outlined text-[22px]">visibility</span>
@@ -385,7 +386,7 @@ export default function ExperimentsClient() {
                 {vbPairs.map((pair, index) => (
                   <div key={index} className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-end min-w-0">
                     <div className="min-w-0 flex-1">
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-text-muted mb-1">Primary · blind</p>
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-text-muted mb-1">Primary, blind</p>
                       <button
                         type="button"
                         onClick={() => setVbPicker({ index, field: "primary" })}
@@ -399,7 +400,7 @@ export default function ExperimentsClient() {
                     </div>
                     <span className="hidden sm:flex items-center justify-center material-symbols-outlined text-text-muted text-[18px] pb-1 shrink-0">east</span>
                     <div className="min-w-0 flex-1">
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-text-muted mb-1">Eyes · vision</p>
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-text-muted mb-1">Eyes, vision</p>
                       <button
                         type="button"
                         onClick={() => setVbPicker({ index, field: "eyes" })}
@@ -425,7 +426,7 @@ export default function ExperimentsClient() {
               </div>
             </div>
           </div>
-        </Card>
+        </Card></RevealCard>
 
         {vbPicker && (
           <ModelSelectModal

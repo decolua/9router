@@ -517,7 +517,7 @@ export function GenericExampleCard({ providerId, kind }) {
             </span>
             <span className="text-xs text-text-muted">
               {progress?.stage || "starting"}
-              {!running && progress?.bytesReceived ? ` · ${(progress.bytesReceived / 1024).toFixed(1)} KB` : ""}
+              {!running && progress?.bytesReceived ? `, ${(progress.bytesReceived / 1024).toFixed(1)} KB` : ""}
             </span>
           </div>
         )}
