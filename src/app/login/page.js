@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import { Button, Input, Spinner } from "@/shared/components";
-import { APP_CONFIG } from "@/shared/constants/config";
+import { APP_CONFIG, GITHUB_CONFIG } from "@/shared/constants/config";
 
 // Aurora gate: an animated field behind a two-panel shell. Left explains the
 // instance, right takes the credential. Everything here is CSS, no extra deps.
@@ -253,7 +253,6 @@ export default function LoginPage() {
                 <LogoMark size={30} />
                 <span>9Router</span>
               </div>
-              <span className="lgx-card-eyebrow">Secure entry</span>
             </div>
             {children}
             <div className="lgx-trust">
@@ -280,6 +279,20 @@ export default function LoginPage() {
               <span>Endpoint<strong>/v1</strong></span>
               <span>Mode<strong>self-hosted</strong></span>
             </div>
+            <div className="lgx-links">
+              <a href="/dashboard/endpoint" className="lgx-link-chip">
+                <span className="material-symbols-outlined">api</span>
+                API guide
+              </a>
+              <a href="/dashboard/changelog" className="lgx-link-chip">
+                <span className="material-symbols-outlined">new_releases</span>
+                Changelog
+              </a>
+              <a href={GITHUB_CONFIG.repoUrl} target="_blank" rel="noopener noreferrer" className="lgx-link-chip">
+                <span className="material-symbols-outlined">code</span>
+                GitHub
+              </a>
+            </div>
           </div>
         </aside>
       </div>
@@ -292,6 +305,33 @@ export default function LoginPage() {
             <p>{text}</p>
           </article>
         ))}
+      </section>
+
+      <section className="lgx-more" aria-label="Release notes and next steps">
+        <article className="lgx-more-card">
+          <h2><span className="material-symbols-outlined">bolt</span>What shipped in v{APP_CONFIG.release}</h2>
+          <ul>
+            <li>One-row topbar with a page breadcrumb, quick actions and a ⌘K menu search.</li>
+            <li>Sidebar grouped by Traffic, Build, Observe, Instance and Media Services.</li>
+            <li>Dialogs, key modals and the changelog rebuilt on the same paper-and-ink sheet.</li>
+          </ul>
+        </article>
+        <article className="lgx-more-card">
+          <h2><span className="material-symbols-outlined">shield</span>How sign-in works here</h2>
+          <ul>
+            <li>The session is a local cookie — nothing is sent to a third party.</li>
+            <li>API keys inherit only the permissions you gave them, page by page.</li>
+            <li>Changing the factory password takes one step in Instance settings.</li>
+          </ul>
+        </article>
+        <article className="lgx-more-card">
+          <h2><span className="material-symbols-outlined">ads_click</span>Where to go first</h2>
+          <ol>
+            <li><a href="/dashboard/endpoint">Endpoint &amp; keys</a> — copy the base URL and issue a key.</li>
+            <li><a href="/dashboard/providers">Provider connections</a> — attach at least one upstream.</li>
+            <li><a href="/dashboard/usage">Usage &amp; analytics</a> — watch the first request land.</li>
+          </ol>
+        </article>
       </section>
 
     </div>
