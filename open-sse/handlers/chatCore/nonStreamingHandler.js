@@ -136,7 +136,7 @@ export function translateNonStreamingResponse(responseBody, targetFormat, source
         result.usage.completion_tokens_details = { reasoning_tokens: usage.thoughtsTokenCount };
       }
     }
-    return result;
+    return sourceFormat === FORMATS.CLAUDE ? openAICompletionToClaudeMessage(result) : result;
   }
 
   // Claude
