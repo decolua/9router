@@ -6,14 +6,13 @@ import Link from "next/link";
 import Image from "next/image";
 import PropTypes from "prop-types";
 import { cn } from "@/shared/utils/cn";
-import { APP_CONFIG } from "@/shared/constants/config";
+import { APP_CONFIG } from "@/shared/constants/appConfig";
 import HeaderMenu from "@/shared/components/HeaderMenu";
 import NotificationBell from "@/shared/components/NotificationBell";
 import { useHeaderSearchStore } from "@/store/headerSearchStore";
 import useSettingsStore from "@/store/settingsStore";
 import { useSessionStore } from "@/store/sessionStore";
-import { OAUTH_PROVIDERS, DEVICE_PROVIDERS, APIKEY_PROVIDERS } from "@/shared/constants/config";
-import { MEDIA_PROVIDER_KINDS, AI_PROVIDERS } from "@/shared/constants/providers";
+import { MEDIA_KINDS as MEDIA_PROVIDER_KINDS, PROVIDER_META as AI_PROVIDERS } from "@/shared/constants/providerLite";
 import { getProviderIconSrc } from "@/shared/utils/providerIcon";
 import { translate } from "@/i18n/runtime";
 
@@ -60,7 +59,7 @@ export const getPageInfo = (pathname) => {
   if (providerMatch) {
     const providerId = providerMatch[1];
     const providerInfo =
-      OAUTH_PROVIDERS[providerId] || DEVICE_PROVIDERS[providerId] || APIKEY_PROVIDERS[providerId];
+      AI_PROVIDERS[providerId];
     if (providerInfo) {
       return {
         title: providerInfo.name,

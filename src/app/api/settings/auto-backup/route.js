@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getAutoBackupConfig, setAutoBackupConfig, getAutoBackupStatus } from "@/lib/db/repos/autoBackupRepo.js";
 import { configureTelegramBackup, getTelegramBackupState, sendTelegramBackupNow } from "@/shared/services/telegramBackup";
 import { verifyDashboardPassword } from "@/lib/auth/dashboardSession";
-import { AUTO_BACKUP_CONFIG } from "@/shared/constants/config";
+import { AUTO_BACKUP_CONFIG } from "@/shared/constants/appConfig";
 
 export const dynamic = "force-dynamic";
 

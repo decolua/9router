@@ -6,7 +6,7 @@ import PropTypes from "prop-types";
 import Button from "./Button";
 import { ConfirmModal } from "./Modal";
 import ManualUpdatePanel from "./ManualUpdatePanel";
-import { GITHUB_CONFIG, UPDATER_CONFIG } from "@/shared/constants/config";
+import { GITHUB_CONFIG, UPDATER_CONFIG } from "@/shared/constants/appConfig";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import { useSessionStore } from "@/store/sessionStore";
 

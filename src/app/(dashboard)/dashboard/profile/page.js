@@ -7,7 +7,7 @@ import SettingsHistory from "@/shared/components/SettingsHistory";
 import { cn } from "@/shared/utils/cn";
 import { useSessionStore } from "@/store/sessionStore";
 import { useTaskStore } from "@/store/taskStore";
-import { APP_CONFIG } from "@/shared/constants/config";
+import { APP_CONFIG } from "@/shared/constants/appConfig";
 import { LOCALE_COOKIE, normalizeLocale } from "@/i18n/config";
 
 function getLocaleFromCookie() {

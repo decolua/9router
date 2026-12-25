@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { APP_CONFIG, GITHUB_CONFIG } from "@/shared/constants/config";
+import { APP_CONFIG, GITHUB_CONFIG } from "@/shared/constants/appConfig";
 
 const MEDIA_LABELS = {
   embedding: "Embeddings",

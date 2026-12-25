@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { uiConfirm } from "@/shared/ui/dialogBus";
 import { Card, Button, PageShell } from "@/shared/components";
-import { CONSOLE_LOG_CONFIG } from "@/shared/constants/config";
+import { CONSOLE_LOG_CONFIG } from "@/shared/constants/appConfig";
 import { stripEmoji } from "@/shared/utils/plainText";
 
 function colorLine(line, index) {

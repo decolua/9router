@@ -6,8 +6,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { cn } from "@/shared/utils/cn";
-import { APP_CONFIG } from "@/shared/constants/config";
-import { MEDIA_PROVIDER_KINDS } from "@/shared/constants/providers";
+import { APP_CONFIG } from "@/shared/constants/appConfig";
+import { MEDIA_KINDS as MEDIA_PROVIDER_KINDS } from "@/shared/constants/providerLite";
 import useSettingsStore from "@/store/settingsStore";
 import { useSessionStore } from "@/store/sessionStore";
 

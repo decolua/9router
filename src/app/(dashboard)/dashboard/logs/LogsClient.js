@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { uiConfirm } from "@/shared/ui/dialogBus";
 import { useSearchParams } from "next/navigation";
 import { Card, Button, Badge, SegmentedControl, PageShell } from "@/shared/components";
-import { CONSOLE_LOG_CONFIG } from "@/shared/constants/config";
+import { CONSOLE_LOG_CONFIG } from "@/shared/constants/appConfig";
 import { stripEmoji } from "@/shared/utils/plainText";
 
 function getStatusBadge(code) {

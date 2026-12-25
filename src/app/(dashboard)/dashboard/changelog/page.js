@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Card from "@/shared/components/Card";
-import { APP_CONFIG } from "@/shared/constants/config";
+import { APP_CONFIG } from "@/shared/constants/appConfig";
 import { CATEGORY_META, mergeChangelog, parseChangelog } from "@/shared/utils/changelogParse";
 
 function releaseTag(group) {

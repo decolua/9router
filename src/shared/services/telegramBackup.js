@@ -9,7 +9,7 @@ import { proxyAwareFetch } from "open-sse/utils/proxyFetch.js";
 import { exportDb } from "@/lib/db/index.js";
 import { getAutoBackupConfig, getAutoBackupStatus, setAutoBackupStatus } from "@/lib/db/repos/autoBackupRepo.js";
 import { getAppVersion } from "@/lib/db/version.js";
-import { AUTO_BACKUP_CONFIG } from "@/shared/constants/config";
+import { AUTO_BACKUP_CONFIG } from "@/shared/constants/appConfig";
 
 const C = AUTO_BACKUP_CONFIG;
 

@@ -16,7 +16,7 @@ import { execFile } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import https from "node:https";
 import path from "node:path";
-import { GITHUB_CONFIG, UPDATER_CONFIG } from "@/shared/constants/config";
+import { GITHUB_CONFIG, UPDATER_CONFIG } from "@/shared/constants/appConfig";
 import { compareDateReleases, releaseFromHeading } from "./changelogRelease.mjs";
 
 const API = "https://api.github.com";

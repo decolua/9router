@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import { Button, Input, Spinner } from "@/shared/components";
-import { APP_CONFIG, GITHUB_CONFIG } from "@/shared/constants/config";
+import { APP_CONFIG, GITHUB_CONFIG } from "@/shared/constants/appConfig";
 
 // Aurora gate: an animated field behind a two-panel shell. Left explains the
 // instance, right takes the credential. Everything here is CSS, no extra deps.

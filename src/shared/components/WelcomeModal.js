@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Modal from "./Modal";
 import ChangelogModal from "./ChangelogModal";
-import { GITHUB_CONFIG } from "@/shared/constants/config";
+import { GITHUB_CONFIG } from "@/shared/constants/appConfig";
 
 // Welcome sheet, fully self-contained styling: one solid rounded card, a calm
 // gradient header and a plain ledger body. Inline styles are deliberate, the
