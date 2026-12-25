@@ -28,9 +28,9 @@ html.materialyou {
   --neo-red: #c22b1b;
   --neo-amber: #96620a;
   --neo-blue: #1e4fd8;
-  --neo-shadow: 4px 4px 0 var(--neo-ink);
-  --neo-shadow-sm: 2px 2px 0 var(--neo-ink);
-  --neo-shadow-lg: 8px 8px 0 var(--neo-ink);
+  --neo-shadow: none;
+  --neo-shadow-sm: none;
+  --neo-shadow-lg: none;
 
   /* core tokens */
   --color-bg: var(--neo-paper) !important;
@@ -198,7 +198,7 @@ html.materialyou aside.neo-sidebar {
   background: var(--neo-white) !important;
   background-image: none !important;
   border: 0 !important;
-  border-right: 2px solid var(--neo-ink) !important;
+  border-right: 1px solid var(--neo-line) !important;
   border-radius: 0 !important;
   box-shadow: none !important;
   backdrop-filter: none !important;
@@ -231,7 +231,7 @@ html.materialyou .sb-link-active,
 html.materialyou .sb-link-active:hover {
   background: var(--neo-coral) !important;
   color: var(--neo-ink) !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 10px !important;
   box-shadow: var(--neo-shadow-sm) !important;
 }
@@ -242,13 +242,13 @@ html.materialyou .sb-link-active .material-symbols-outlined.fill-1 {
 html.materialyou .sb-badge {
   background: var(--neo-coral) !important;
   color: var(--neo-ink) !important;
-  border: 1.5px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 999px !important;
   font-weight: 700 !important;
 }
 html.materialyou .sb-stamp {
   background: var(--neo-white) !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 12px !important;
   box-shadow: var(--neo-shadow-sm) !important;
 }
@@ -270,7 +270,7 @@ html.materialyou .neo-topbar {
   background: var(--neo-white) !important;
   background-image: none !important;
   border: 0 !important;
-  border-bottom: 2px solid var(--neo-ink) !important;
+  border-bottom: 1px solid var(--neo-line) !important;
   border-radius: 0 !important;
   box-shadow: none !important;
   backdrop-filter: none !important;
@@ -340,7 +340,7 @@ html.materialyou [role="menu"] {
   background: var(--neo-white) !important;
   background-image: none !important;
   color: var(--neo-ink) !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 12px !important;
   box-shadow: var(--neo-shadow) !important;
   backdrop-filter: none !important;
@@ -352,7 +352,7 @@ html.materialyou main .neo-panel [class~="bg-surface"],
 html.materialyou .md-sheet .md-sheet,
 html.materialyou .pc-card .pc-card {
   background: var(--neo-wash) !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 10px !important;
   box-shadow: none !important;
 }
@@ -387,7 +387,7 @@ html.materialyou .lp2-btn,
 html.materialyou .bk-switch {
   background: var(--neo-white) !important;
   color: var(--neo-ink) !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 10px !important;
   box-shadow: var(--neo-shadow-sm) !important;
   font-weight: 600 !important;
@@ -404,7 +404,7 @@ html.materialyou .lgx-sso:hover,
 html.materialyou .lp2-btn:hover {
   background: var(--neo-coral-wash) !important;
   transform: translate(-2px, -2px) !important;
-  box-shadow: 4px 4px 0 var(--neo-ink) !important;
+  box-shadow: none !important;
 }
 html.materialyou .neo-button:active,
 html.materialyou .dlg-btn:active,
@@ -445,7 +445,7 @@ html.materialyou .auth-card button[class*="bg-brand-500"],
 html.materialyou .lgx-default button {
   background: var(--neo-coral) !important;
   color: var(--neo-ink) !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   box-shadow: var(--neo-shadow-sm) !important;
 }
 html.materialyou .neo-button[variant="primary"]:hover,
@@ -473,7 +473,7 @@ html.materialyou main button[class*="bg-bg"],
 html.materialyou .neo-button[class*="bg-transparent"] {
   background: var(--neo-white) !important;
   color: var(--neo-ink) !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   box-shadow: var(--neo-shadow-sm) !important;
 }
 html.materialyou main button[class*="bg-surface"]:hover,
@@ -487,7 +487,7 @@ html.materialyou main button[class*="bg-rose"],
 html.materialyou .dlg-btn.danger {
   background: #ffdad4 !important;
   color: #8a1c12 !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   box-shadow: var(--neo-shadow-sm) !important;
 }
 
@@ -505,7 +505,7 @@ html.materialyou .cl2-search input,
 html.materialyou .lp2-field {
   background: var(--neo-white) !important;
   color: var(--neo-ink) !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 10px !important;
   box-shadow: inset 2px 2px 0 rgba(18, 18, 18, 0.05) !important;
 }
@@ -538,7 +538,7 @@ html.materialyou input[type="radio"] {
 /* toggles */
 html.materialyou main button[role="switch"] {
   background: var(--neo-white) !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   box-shadow: none !important;
 }
 html.materialyou main button[role="switch"][aria-checked="true"],
@@ -552,7 +552,7 @@ html.materialyou main button[role="switch"] > span {
 }
 html.materialyou .bk-switch {
   background: var(--neo-white) !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
 }
 html.materialyou .bk-switch.is-on {
   background: var(--neo-coral) !important;
@@ -571,7 +571,7 @@ html.materialyou .pk-tabs,
 html.materialyou .lgx-seg,
 html.materialyou .cl2-cats {
   background: var(--neo-white) !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 12px !important;
   box-shadow: var(--neo-shadow-sm) !important;
   padding: 4px !important;
@@ -598,7 +598,7 @@ html.materialyou .lgx-seg button[aria-pressed="true"],
 html.materialyou .cl2-cats > button.is-active {
   background: var(--neo-coral) !important;
   color: var(--neo-ink) !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   box-shadow: none !important;
 }
 
@@ -621,7 +621,7 @@ html.materialyou .sk-chip,
 html.materialyou .sk-tag {
   background: var(--neo-white) !important;
   color: var(--neo-ink) !important;
-  border: 1.5px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 999px !important;
   box-shadow: none !important;
   font-weight: 600 !important;
@@ -652,7 +652,7 @@ html.materialyou main table thead th {
   font-size: 10.5px !important;
   letter-spacing: 0.08em !important;
   text-transform: uppercase !important;
-  border-bottom: 2px solid var(--neo-ink) !important;
+  border-bottom: 1px solid var(--neo-line) !important;
 }
 html.materialyou main table td,
 html.materialyou main table th {
@@ -695,7 +695,7 @@ html.materialyou [role="menu"] {
 html.materialyou .slide-in-right {
   background: var(--neo-white) !important;
   color: var(--neo-ink) !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 12px !important;
   box-shadow: var(--neo-shadow) !important;
   backdrop-filter: none !important;
@@ -724,7 +724,7 @@ html.materialyou .bell-panel .md-sheet {
 html.materialyou .pt-icon {
   background: var(--neo-coral) !important;
   color: var(--neo-ink) !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 999px !important;
 }
 html.materialyou .pt-lead,
@@ -745,7 +745,7 @@ html.materialyou .pc-card,
 html.materialyou .pc-tile,
 html.materialyou .pc-tab {
   background: var(--neo-white) !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 12px !important;
   box-shadow: var(--neo-shadow) !important;
   backdrop-filter: none !important;
@@ -760,7 +760,7 @@ html.materialyou .pc-tab:hover {
 }
 html.materialyou .provider-logo-frame {
   background: var(--neo-white) !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 10px !important;
   box-shadow: none !important;
 }
@@ -820,7 +820,7 @@ html.materialyou .lgx-details p {
 }
 html.materialyou .lgx-brand-head .lgx-logo {
   background: var(--neo-white) !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 10px !important;
 }
 html.materialyou .lgx-features li,
@@ -840,7 +840,7 @@ html.materialyou .lgx-inline-link {
    -------------------------------------------------------------------------- */
 html.materialyou .cl2-search {
   background: var(--neo-white) !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 10px !important;
   box-shadow: none !important;
 }
@@ -849,7 +849,7 @@ html.materialyou .rd-row,
 html.materialyou .pk-sections > div,
 html.materialyou .group-manage-row {
   background: var(--neo-white) !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 10px !important;
   color: var(--neo-ink) !important;
 }
@@ -861,7 +861,7 @@ html.materialyou .cl2-rel.is-newest {
 html.materialyou .rd-pre,
 html.materialyou .dlg-input {
   background: var(--neo-wash) !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 10px !important;
   color: var(--neo-ink) !important;
 }
@@ -929,7 +929,7 @@ html.materialyou .upd-banner {
 html.materialyou .upd-icon {
   background: var(--neo-coral) !important;
   color: var(--neo-ink) !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 10px !important;
 }
 html.materialyou *::-webkit-scrollbar-thumb {
@@ -947,7 +947,7 @@ html.materialyou main [class~="rounded-xl"][class*="bg-[var(--color-surface)]"],
 html.materialyou main [class~="rounded-2xl"][class*="bg-[var(--color-surface)]"],
 html.materialyou main [class~="rounded-xl"][class~="bg-surface"],
 html.materialyou main [class~="rounded-2xl"][class~="bg-surface"] {
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 12px !important;
   box-shadow: var(--neo-shadow) !important;
 }
@@ -955,7 +955,7 @@ html.materialyou main [class*="bg-[color-mix(in_srgb,var(--color-brand-500)"],
 html.materialyou main [class*="bg-[color-mix(in_srgb,var(--color-brand-400)"] {
   background: var(--neo-coral) !important;
   color: var(--neo-ink) !important;
-  border: 1.5px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 999px !important;
 }
 html.materialyou main [class*="bg-[color-mix(in_srgb,var(--color-brand-500)"] *,
@@ -972,7 +972,7 @@ html.materialyou .provider-directory-card h3 {
 }
 html.materialyou .group-new-pill {
   background: var(--neo-white) !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 10px !important;
   box-shadow: none !important;
 }
@@ -981,7 +981,7 @@ html.materialyou .md-search-shell input.md-search-bare {
 }
 /* portal dialogs are rendered outside <main> */
 html.materialyou .fixed.inset-0:has([role="dialog"]) > div[role="dialog"] {
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 16px !important;
   box-shadow: var(--neo-shadow-lg) !important;
 }
@@ -1013,7 +1013,7 @@ html.materialyou main [class*="uppercase"][class*="truncate"] {
 /* changelog search pill */
 html.materialyou .cl2-search {
   background: var(--neo-white) !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 10px !important;
   box-shadow: none !important;
   height: 38px !important;
@@ -1029,7 +1029,7 @@ html.materialyou .cl2-search input {
 /* basic-chat composer: one slab around a borderless textarea */
 html.materialyou main div[class*="rounded-[26px]"][class*="bg-surface-2"] {
   background: var(--neo-white) !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 18px !important;
   box-shadow: var(--neo-shadow) !important;
 }
@@ -1082,7 +1082,7 @@ html.materialyou header.topbar {
   min-height: 0 !important;
   background: var(--neo-white) !important;
   border: 0 !important;
-  border-bottom: 2px solid var(--neo-ink) !important;
+  border-bottom: 1px solid var(--neo-line) !important;
   border-radius: 0 !important;
   box-shadow: none !important;
   z-index: 30;
@@ -1109,7 +1109,7 @@ html.materialyou .topbar-mark {
   width: 38px;
   height: 38px;
   padding: 3px;
-  border: 2px solid var(--neo-ink);
+  border: 1px solid var(--neo-line);
   border-radius: 10px;
   background: var(--neo-coral);
   box-shadow: var(--neo-shadow-sm);
@@ -1156,7 +1156,7 @@ html.materialyou .topbar-icon-btn {
   justify-content: center;
   width: 36px;
   height: 36px;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 10px !important;
   background: var(--neo-white) !important;
   color: var(--neo-ink) !important;
@@ -1170,7 +1170,7 @@ html.materialyou .topbar-who {
   gap: 6px;
   height: 36px;
   padding: 0 10px;
-  border: 2px solid var(--neo-ink);
+  border: 1px solid var(--neo-line);
   border-radius: 999px;
   background: var(--neo-paper);
   color: var(--neo-ink);
@@ -1180,14 +1180,14 @@ html.materialyou .topbar-who {
 }
 html.materialyou .topbar-who .material-symbols-outlined { font-size: 17px; }
 html.materialyou .topbar-who-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-html.materialyou .topbar-who-tag { font-size: 9px; font-weight: 800; letter-spacing: 0.08em; padding: 2px 6px; border-radius: 999px; background: var(--neo-coral); border: 1.5px solid var(--neo-ink); }
+html.materialyou .topbar-who-tag { font-size: 9px; font-weight: 800; letter-spacing: 0.08em; padding: 2px 6px; border-radius: 999px; background: var(--neo-coral); border: 1px solid var(--neo-line); }
 html.materialyou .topbar-jump {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   height: 36px;
   padding: 0 10px 0 8px;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 10px !important;
   background: var(--neo-white) !important;
   color: var(--neo-ink) !important;
@@ -1205,7 +1205,7 @@ html.materialyou .jump-foot kbd {
   font-size: 10px;
   font-weight: 700;
   padding: 2px 5px;
-  border: 1.5px solid var(--neo-ink);
+  border: 1px solid var(--neo-line);
   border-radius: 6px;
   background: var(--neo-paper);
   color: var(--neo-ink);
@@ -1224,7 +1224,7 @@ html.materialyou .topbar-search {
   height: 36px;
   min-width: 190px;
   padding: 0 9px !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 10px !important;
   background: var(--neo-white) !important;
   box-shadow: none !important;
@@ -1299,7 +1299,7 @@ html.materialyou .topnav-menu {
   display: grid;
   gap: 2px;
   background: var(--neo-white) !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 12px !important;
   box-shadow: var(--neo-shadow-lg) !important;
 }
@@ -1338,11 +1338,11 @@ html.materialyou .jump-box {
   flex-direction: column;
   overflow: hidden;
   background: var(--neo-white) !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 16px !important;
-  box-shadow: 10px 10px 0 var(--neo-ink) !important;
+  box-shadow: none !important;
 }
-html.materialyou .jump-input-row { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 2px solid var(--neo-ink); }
+html.materialyou .jump-input-row { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--neo-line); }
 html.materialyou .jump-input-row .material-symbols-outlined { font-size: 20px; color: var(--neo-ink); }
 html.materialyou .jump-input-row input {
   flex: 1;
@@ -1386,7 +1386,7 @@ html.materialyou .jump-foot {
   gap: 6px;
   margin: 0;
   padding: 10px 16px;
-  border-top: 2px solid var(--neo-ink);
+  border-top: 1px solid var(--neo-line);
   background: var(--neo-paper);
   font-size: 11px;
   color: var(--neo-muted);
@@ -1400,7 +1400,7 @@ html.materialyou .guide-fab {
   gap: 8px;
   height: 44px;
   padding: 0 16px 0 12px;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 999px;
   background: var(--neo-coral) !important;
   color: var(--neo-ink) !important;
@@ -1417,18 +1417,18 @@ html.materialyou .guide-sheet {
   overflow-y: auto;
   padding: 14px 16px 16px;
   background: var(--neo-white) !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 16px !important;
   box-shadow: var(--neo-shadow-lg) !important;
 }
-html.materialyou .guide-head { display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 2px solid var(--neo-ink); }
+html.materialyou .guide-head { display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--neo-line); }
 html.materialyou .guide-icon {
   display: grid;
   place-items: center;
   width: 34px;
   height: 34px;
   flex: 0 0 auto;
-  border: 2px solid var(--neo-ink);
+  border: 1px solid var(--neo-line);
   border-radius: 10px;
   background: var(--neo-coral);
   color: var(--neo-ink);
@@ -1437,22 +1437,22 @@ html.materialyou .guide-icon {
 html.materialyou .guide-head-text { flex: 1; min-width: 0; }
 html.materialyou .guide-eyebrow { margin: 0; font-size: 9.5px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--neo-muted); }
 html.materialyou .guide-head-title { margin: 0; font-size: 14px; font-weight: 800; letter-spacing: -0.01em; color: var(--neo-ink); }
-html.materialyou .guide-close { display: grid; place-items: center; width: 30px; height: 30px; border: 2px solid var(--neo-ink); border-radius: 8px; background: var(--neo-white); color: var(--neo-ink); cursor: pointer; }
+html.materialyou .guide-close { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--neo-line); border-radius: 8px; background: var(--neo-white); color: var(--neo-ink); cursor: pointer; }
 html.materialyou .guide-close .material-symbols-outlined { font-size: 17px; }
 html.materialyou .guide-lead { margin: 10px 0 12px; font-size: 12.5px; line-height: 1.55; color: var(--neo-ink); }
 html.materialyou .guide-tips { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
-html.materialyou .guide-tips li { display: flex; gap: 9px; padding: 9px 10px; border: 1.5px solid var(--neo-ink); border-radius: 10px; background: var(--neo-wash); }
+html.materialyou .guide-tips li { display: flex; gap: 9px; padding: 9px 10px; border: 1px solid var(--neo-line); border-radius: 10px; background: var(--neo-wash); }
 html.materialyou .guide-tips .material-symbols-outlined { font-size: 18px; color: var(--neo-accent-text); margin-top: 1px; }
 html.materialyou .guide-tips strong { display: block; font-size: 12px; font-weight: 700; color: var(--neo-ink); }
 html.materialyou .guide-tips p { margin: 2px 0 0; font-size: 11.5px; line-height: 1.45; color: var(--neo-muted); }
-html.materialyou .guide-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 10px; border-top: 2px solid var(--neo-ink); }
+html.materialyou .guide-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 10px; border-top: 1px solid var(--neo-line); }
 html.materialyou .guide-actions-label { margin-right: 2px; font-size: 9.5px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--neo-muted); }
 html.materialyou .guide-action {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   padding: 5px 10px;
-  border: 2px solid var(--neo-ink);
+  border: 1px solid var(--neo-line);
   border-radius: 999px;
   background: var(--neo-white);
   color: var(--neo-ink) !important;
@@ -1478,7 +1478,7 @@ html.materialyou .page-foot {
   max-width: 88rem;
   margin: 28px auto 0;
   padding: 12px 4px 0;
-  border-top: 2px solid var(--neo-ink);
+  border-top: 1px solid var(--neo-line);
   font-size: 11.5px;
   color: var(--neo-muted);
 }
@@ -1498,7 +1498,7 @@ html.materialyou .lgx-masthead {
   gap: 14px;
   padding: 12px 24px;
   background: var(--neo-white);
-  border-bottom: 2px solid var(--neo-ink);
+  border-bottom: 1px solid var(--neo-line);
 }
 html.materialyou .lgx-mast-brand { display: flex; align-items: center; gap: 10px; }
 html.materialyou .lgx-mast-brand .lgx-logo {
@@ -1507,14 +1507,14 @@ html.materialyou .lgx-mast-brand .lgx-logo {
   width: 34px;
   height: 34px;
   background: var(--neo-coral) !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 10px !important;
   box-shadow: var(--neo-shadow-sm);
 }
 html.materialyou .lgx-mast-right { display: flex; align-items: center; gap: 8px; }
 html.materialyou .lgx-mast-chip {
   padding: 4px 10px;
-  border: 2px solid var(--neo-ink);
+  border: 1px solid var(--neo-line);
   border-radius: 999px;
   background: var(--neo-paper);
   color: var(--neo-ink);
@@ -1547,24 +1547,24 @@ html.materialyou .lgx-brand {
 html.materialyou .lgx-brand-copy h1 { font-size: clamp(34px, 4vw, 52px) !important; line-height: 1.02 !important; letter-spacing: -0.03em !important; }
 html.materialyou .lgx-brand-copy h1 em { color: var(--neo-accent-text) !important; }
 html.materialyou .lgx-brand-copy p { margin-top: 12px !important; font-size: 14px !important; max-width: 46ch !important; }
-html.materialyou .lgx-brand-foot { margin-top: 0 !important; padding-top: 14px !important; border-top: 2px solid var(--neo-ink) !important; }
+html.materialyou .lgx-brand-foot { margin-top: 0 !important; padding-top: 14px !important; border-top: 1px solid var(--neo-line) !important; }
 html.materialyou .lgx-card { padding: 22px !important; }
 html.materialyou .lgx-card-eyebrow { font-size: 9.5px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--neo-muted); }
 html.materialyou .lgx-strip {
   display: grid !important;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  border-top: 2px solid var(--neo-ink);
-  border-bottom: 2px solid var(--neo-ink);
+  border-top: 1px solid var(--neo-line);
+  border-bottom: 1px solid var(--neo-line);
   background: var(--neo-white);
 }
-html.materialyou .lgx-strip-card { padding: 18px 22px; border-right: 2px solid var(--neo-ink); }
+html.materialyou .lgx-strip-card { padding: 18px 22px; border-right: 1px solid var(--neo-line); }
 html.materialyou .lgx-strip-card:last-child { border-right: 0; }
 html.materialyou .lgx-strip-card .material-symbols-outlined {
   display: inline-grid;
   place-items: center;
   width: 38px;
   height: 38px;
-  border: 2px solid var(--neo-ink);
+  border: 1px solid var(--neo-line);
   border-radius: 10px;
   background: var(--neo-coral);
   color: var(--neo-ink);
@@ -1575,7 +1575,7 @@ html.materialyou .lgx-strip-card p { margin: 4px 0 0; font-size: 12px; line-heig
 @media (max-width: 980px) {
   html.materialyou .lgx-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   html.materialyou .lgx-strip-card:nth-child(2) { border-right: 0; }
-  html.materialyou .lgx-strip-card:nth-child(-n + 2) { border-bottom: 2px solid var(--neo-ink); }
+  html.materialyou .lgx-strip-card:nth-child(-n + 2) { border-bottom: 1px solid var(--neo-line); }
 }
 html.materialyou .lgx-bottom {
   display: flex;
@@ -1591,17 +1591,17 @@ html.materialyou .lgx-bottom {
 html.materialyou .lgx-bottom-links { display: inline-flex; gap: 14px; }
 html.materialyou .lgx-bottom-links a { color: var(--neo-ink) !important; font-weight: 600; text-decoration: none; border-bottom: 2px solid transparent; }
 html.materialyou .lgx-bottom-links a:hover { border-bottom-color: var(--neo-ink); }
-html.materialyou .lgx-notice { border: 2px solid var(--neo-ink) !important; border-radius: 10px !important; padding: 9px 11px !important; font-size: 12px !important; }
+html.materialyou .lgx-notice { border: 1px solid var(--neo-line) !important; border-radius: 10px !important; padding: 9px 11px !important; font-size: 12px !important; }
 html.materialyou .lgx-notice.is-error { background: #ffdad4 !important; color: #8a1c12 !important; }
 html.materialyou .lgx-notice.is-warn { background: #fff0c2 !important; color: #6b4a00 !important; }
 html.materialyou .lgx-notice.is-info { background: var(--neo-wash) !important; color: var(--neo-ink) !important; }
-html.materialyou .lgx-default { background: var(--neo-paper) !important; border: 2px solid var(--neo-ink) !important; border-radius: 12px !important; }
-html.materialyou .lgx-checks { display: grid; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 2px solid var(--neo-ink); }
+html.materialyou .lgx-default { background: var(--neo-paper) !important; border: 1px solid var(--neo-line) !important; border-radius: 12px !important; }
+html.materialyou .lgx-checks { display: grid; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--neo-line); }
 html.materialyou .lgx-checks div { display: flex; justify-content: space-between; gap: 10px; font-size: 11.5px; }
 html.materialyou .lgx-checks strong { color: var(--neo-ink); font-weight: 700; }
 html.materialyou .lgx-checks span { color: var(--neo-muted); text-align: right; }
 html.materialyou .lgx-features { display: none !important; }
-html.materialyou .lgx-trust { border-top: 2px solid var(--neo-ink) !important; padding-top: 10px !important; }
+html.materialyou .lgx-trust { border-top: 1px solid var(--neo-line) !important; padding-top: 10px !important; }
 
 /* login polish + rail wrap */
 html.materialyou .lgx-wrap { padding: 22px 24px 20px !important; gap: 26px !important; align-content: start; flex: 1 0 auto; }
@@ -1611,8 +1611,8 @@ html.materialyou .lgx-strip-card { padding: 14px 20px; }
 html.materialyou .lgx-strip-card .material-symbols-outlined { width: 32px; height: 32px; font-size: 19px; }
 html.materialyou .lgx-strip-card strong { margin-top: 8px; }
 html.materialyou .lgx-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-html.materialyou .lgx-steps li { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; background: var(--neo-white); border: 2px solid var(--neo-ink); border-radius: 12px; box-shadow: var(--neo-shadow-sm); }
-html.materialyou .lgx-steps b { display: grid; place-items: center; width: 26px; height: 26px; flex: 0 0 auto; border: 2px solid var(--neo-ink); border-radius: 8px; background: var(--neo-coral); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; font-weight: 800; color: var(--neo-ink); }
+html.materialyou .lgx-steps li { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; background: var(--neo-white); border: 1px solid var(--neo-line); border-radius: 12px; box-shadow: var(--neo-shadow-sm); }
+html.materialyou .lgx-steps b { display: grid; place-items: center; width: 26px; height: 26px; flex: 0 0 auto; border: 1px solid var(--neo-line); border-radius: 8px; background: var(--neo-coral); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; font-weight: 800; color: var(--neo-ink); }
 html.materialyou .lgx-steps strong { display: block; font-size: 12.5px; font-weight: 800; color: var(--neo-ink); }
 html.materialyou .lgx-steps p { margin: 2px 0 0; font-size: 11.5px; line-height: 1.45; color: var(--neo-muted); }
 @media (min-width: 1150px) {
@@ -1934,7 +1934,7 @@ html.materialyou main .text-brand-400 {
 html.materialyou .group-new-pill .group-new-btn {
   background: var(--neo-coral) !important;
   color: var(--neo-ink) !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 8px !important;
 }
 html.materialyou .group-new-pill .group-new-btn .material-symbols-outlined { color: var(--neo-ink) !important; }
@@ -1947,7 +1947,7 @@ html.materialyou main .neo-button[class*="bg-linear-to"],
 html.materialyou main .neo-button[class*="bg-gradient-to"] {
   background-image: none !important;
   background-color: var(--neo-coral) !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   color: var(--neo-ink) !important;
   box-shadow: var(--neo-shadow-sm) !important;
   text-shadow: none !important;
@@ -1960,7 +1960,7 @@ html.materialyou main .neo-button[class*="bg-gradient-to"] * { color: var(--neo-
 html.materialyou main .topology-router-core {
   background: var(--neo-coral) !important;
   background-image: none !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   box-shadow: var(--neo-shadow-sm) !important;
 }
 html.materialyou main .topology-router-core .topology-router-label { color: var(--neo-ink) !important; }
@@ -1986,7 +1986,7 @@ html.materialyou .cl2-source.is-active .cl2-source-meta { color: var(--neo-ink) 
 html.materialyou .cl2-source.is-active i {
   background: var(--neo-white) !important;
   color: var(--neo-ink) !important;
-  border: 1.5px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 999px !important;
   padding: 1px 6px !important;
   font-style: normal !important;
@@ -2005,7 +2005,7 @@ html.materialyou .topnav-toggle {
   width: 100%;
   height: 40px;
   padding: 0 12px;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 12px !important;
   background: var(--neo-white) !important;
   color: var(--neo-ink) !important;
@@ -2041,11 +2041,11 @@ html.materialyou .menusheet {
   overflow-y: auto;
   padding: 14px 16px 16px;
   background: var(--neo-white) !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 16px !important;
   box-shadow: var(--neo-shadow-lg) !important;
 }
-html.materialyou .menusheet-head { display: flex; align-items: center; gap: 10px; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 2px solid var(--neo-ink); }
+html.materialyou .menusheet-head { display: flex; align-items: center; gap: 10px; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--neo-line); }
 html.materialyou .menusheet-logo {
   display: grid;
   place-items: center;
@@ -2053,7 +2053,7 @@ html.materialyou .menusheet-logo {
   height: 40px;
   padding: 3px;
   flex: 0 0 auto;
-  border: 2px solid var(--neo-ink);
+  border: 1px solid var(--neo-line);
   border-radius: 10px;
   background: var(--neo-coral);
   box-shadow: var(--neo-shadow-sm);
@@ -2063,7 +2063,7 @@ html.materialyou .menusheet-logo img { width: 100%; height: 100%; object-fit: co
 html.materialyou .menusheet-head-text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.1; }
 html.materialyou .menusheet-head-text strong { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; }
 html.materialyou .menusheet-head-text small { margin-top: 2px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--neo-muted); }
-html.materialyou .menusheet-close { display: grid; place-items: center; width: 34px; height: 34px; flex: 0 0 auto; border: 2px solid var(--neo-ink); border-radius: 10px; background: var(--neo-white); color: var(--neo-ink); cursor: pointer; }
+html.materialyou .menusheet-close { display: grid; place-items: center; width: 34px; height: 34px; flex: 0 0 auto; border: 1px solid var(--neo-line); border-radius: 10px; background: var(--neo-white); color: var(--neo-ink); cursor: pointer; }
 html.materialyou .menusheet-close .material-symbols-outlined { font-size: 19px; }
 html.materialyou .menusheet-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px 18px; align-items: start; }
 html.materialyou .menusheet-group h3 { margin: 0 0 6px; font-size: 10px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--neo-muted); }
@@ -2138,7 +2138,7 @@ html.materialyou .lgx-default p { color: var(--neo-accent-text) !important; }
 html.materialyou .lgx-default code {
   background: var(--neo-paper-2) !important;
   color: var(--neo-ink) !important;
-  border: 1.5px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 8px !important;
   padding: 3px 8px !important;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
@@ -2183,7 +2183,7 @@ html.materialyou .lgx-default > span { color: var(--neo-muted) !important; }
     overflow-y: hidden !important;
     scrollbar-width: none;
     background: var(--neo-white) !important;
-    border: 2px solid var(--neo-ink) !important;
+    border: 1px solid var(--neo-line) !important;
     border-radius: 12px !important;
     box-shadow: var(--neo-shadow-sm) !important;
   }
@@ -2214,9 +2214,9 @@ html.materialyou .mdlg-root { z-index: 90; }
 html.materialyou .mdlg-root .mdlg-overlay { background: rgba(18, 18, 18, 0.55) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 html.materialyou .mdlg-box {
   background: var(--neo-white) !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 16px !important;
-  box-shadow: 10px 10px 0 var(--neo-ink) !important;
+  box-shadow: none !important;
 }
 html.materialyou .mdlg-head {
   display: flex;
@@ -2225,9 +2225,9 @@ html.materialyou .mdlg-head {
   flex: 0 0 auto;
   padding: 12px 14px;
   background: var(--neo-paper);
-  border-bottom: 2px solid var(--neo-ink);
+  border-bottom: 1px solid var(--neo-line);
 }
-html.materialyou .mdlg-head-mark { width: 10px; height: 24px; flex: 0 0 auto; border: 2px solid var(--neo-ink); border-radius: 4px; background: var(--neo-coral); }
+html.materialyou .mdlg-head-mark { width: 10px; height: 24px; flex: 0 0 auto; border: 1px solid var(--neo-line); border-radius: 4px; background: var(--neo-coral); }
 html.materialyou .mdlg-head-text { flex: 1; min-width: 0; }
 html.materialyou .mdlg-title { margin: 0; font-size: 15px; font-weight: 800; letter-spacing: -0.01em; color: var(--neo-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html.materialyou .mdlg-head-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
@@ -2237,7 +2237,7 @@ html.materialyou .mdlg-close {
   width: 34px;
   height: 34px;
   flex: 0 0 auto;
-  border: 2px solid var(--neo-ink);
+  border: 1px solid var(--neo-line);
   border-radius: 10px;
   background: var(--neo-white);
   color: var(--neo-ink);
@@ -2256,7 +2256,7 @@ html.materialyou .mdlg-foot {
   flex-wrap: wrap;
   padding: 12px 14px;
   background: var(--neo-paper);
-  border-top: 2px solid var(--neo-ink);
+  border-top: 1px solid var(--neo-line);
 }
 html.materialyou .mdlg-confirm { display: flex; align-items: flex-start; gap: 12px; }
 html.materialyou .mdlg-confirm-icon {
@@ -2265,7 +2265,7 @@ html.materialyou .mdlg-confirm-icon {
   width: 40px;
   height: 40px;
   flex: 0 0 auto;
-  border: 2px solid var(--neo-ink);
+  border: 1px solid var(--neo-line);
   border-radius: 10px;
   background: var(--neo-coral);
   color: var(--neo-ink);
@@ -2277,7 +2277,7 @@ html.materialyou .mdlg-confirm p { margin: 0; font-size: 13px; line-height: 1.55
 /* form sections inside dialogs (Issue/Edit key, etc.) */
 html.materialyou .mdlg-body > div > section {
   background: var(--neo-wash) !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 12px !important;
   padding: 12px 14px !important;
 }
@@ -2291,7 +2291,7 @@ html.materialyou .mdlg-body > div > section > div:first-child > .material-symbol
   width: 32px;
   height: 32px;
   flex: 0 0 auto;
-  border: 2px solid var(--neo-ink);
+  border: 1px solid var(--neo-line);
   border-radius: 9px;
   background: var(--neo-coral);
   color: var(--neo-ink);
@@ -2305,7 +2305,7 @@ html.materialyou .clm-tabs {
   display: inline-flex;
   gap: 4px;
   padding: 4px;
-  border: 2px solid var(--neo-ink);
+  border: 1px solid var(--neo-line);
   border-radius: 12px;
   background: var(--neo-white);
   box-shadow: var(--neo-shadow-sm);
@@ -2335,15 +2335,15 @@ html.materialyou .clm-rel {
   flex-direction: column;
   gap: 10px;
   padding: 12px 14px;
-  border: 2px solid var(--neo-ink);
+  border: 1px solid var(--neo-line);
   border-radius: 14px;
   background: var(--neo-white);
   box-shadow: var(--neo-shadow-sm);
 }
 html.materialyou .clm-rel.is-newest { box-shadow: var(--neo-shadow); }
-html.materialyou .clm-rel-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-bottom: 8px; border-bottom: 2px solid var(--neo-ink); }
+html.materialyou .clm-rel-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-bottom: 8px; border-bottom: 1px solid var(--neo-line); }
 html.materialyou .clm-rel-ver { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 16px; font-weight: 800; letter-spacing: -0.02em; color: var(--neo-ink); }
-html.materialyou .clm-rel-new { padding: 2px 8px; border: 1.5px solid var(--neo-ink); border-radius: 999px; background: var(--neo-coral); color: var(--neo-ink); font-size: 9.5px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+html.materialyou .clm-rel-new { padding: 2px 8px; border: 1px solid var(--neo-line); border-radius: 999px; background: var(--neo-coral); color: var(--neo-ink); font-size: 9.5px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
 html.materialyou .clm-rel-meta { font-size: 11.5px; font-weight: 600; color: var(--neo-muted); }
 html.materialyou .clm-cat { display: flex; flex-direction: column; gap: 6px; }
 html.materialyou .clm-cat-chip {
@@ -2352,7 +2352,7 @@ html.materialyou .clm-cat-chip {
   gap: 5px;
   width: fit-content;
   padding: 3px 9px;
-  border: 1.5px solid var(--neo-ink);
+  border: 1px solid var(--neo-line);
   border-radius: 999px;
   background: var(--neo-paper);
   color: var(--neo-ink);
@@ -2409,7 +2409,7 @@ html.materialyou .mdlg-root .mdlg-overlay {
 /* account / notification dropdown panels inside the topbar */
 html.materialyou header.topbar div[class*="absolute"][class*="bg-surface"] {
   background: var(--neo-white) !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 14px !important;
   box-shadow: var(--neo-shadow) !important;
   padding: 6px !important;
@@ -2452,7 +2452,7 @@ html.materialyou .mdlg-body textarea,
 html.materialyou .mdlg-body select {
   background: var(--neo-white) !important;
   color: var(--neo-ink) !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 10px !important;
   box-shadow: inset 2px 2px 0 rgba(18, 18, 18, 0.05) !important;
 }
@@ -2473,7 +2473,7 @@ html.materialyou .mdlg-box button[class*="bg-brand-400"],
 html.materialyou .mdlg-box button[class*="bg-primary"] {
   background: var(--neo-coral) !important;
   color: var(--neo-ink) !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   box-shadow: var(--neo-shadow-sm) !important;
 }
 html.materialyou .mdlg-box .neo-button[class*="bg-brand-500"]:hover,
@@ -2486,7 +2486,7 @@ html.materialyou .mdlg-box button[class*="bg-danger"],
 html.materialyou .mdlg-box button[class*="bg-red"] {
   background: var(--neo-red) !important;
   color: #fff7f4 !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   box-shadow: var(--neo-shadow-sm) !important;
 }
 html.materialyou .mdlg-box .neo-button[class*="bg-danger"]:hover,
@@ -2496,7 +2496,7 @@ html.materialyou .mdlg-box button[class*="bg-red"]:hover { background: #8f2419 !
 html.materialyou .mdlg-box .neo-button[class*="bg-danger"] *,
 html.materialyou .mdlg-box button[class*="bg-danger"] * { color: #fff7f4 !important; }
 html.materialyou .mdlg-box .neo-button[class*="bg-success"],
-html.materialyou .mdlg-box button[class*="bg-success"] { background: var(--neo-green) !important; color: #f4fff8 !important; border: 2px solid var(--neo-ink) !important; }
+html.materialyou .mdlg-box button[class*="bg-success"] { background: var(--neo-green) !important; color: #f4fff8 !important; border: 1px solid var(--neo-line) !important; }
 html.materialyou .mdlg-box .neo-button[class*="bg-success"] *,
 html.materialyou .mdlg-box button[class*="bg-success"] * { color: #f4fff8 !important; }
 
@@ -2551,7 +2551,7 @@ html.materialyou header.topbar {
   position: relative;
   z-index: 45;
   background: var(--neo-white) !important;
-  border-bottom: 2px solid var(--neo-ink) !important;
+  border-bottom: 1px solid var(--neo-line) !important;
   border-radius: 0 !important;
   box-shadow: none !important;
 }
@@ -2577,7 +2577,7 @@ html.materialyou .topbar-mark {
   place-items: center;
   padding: 2px;
   background: var(--neo-coral) !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 9px !important;
   box-shadow: var(--neo-shadow-sm);
   overflow: hidden;
@@ -2591,7 +2591,7 @@ html.materialyou .topbar-version {
   line-height: 1;
   color: var(--neo-ink);
   background: var(--neo-paper);
-  border: 2px solid var(--neo-ink);
+  border: 1px solid var(--neo-line);
   border-radius: 6px;
   padding: 3px 5px 2px;
   white-space: nowrap;
@@ -2621,7 +2621,7 @@ html.materialyou header.topbar a.topbar-icon-btn {
   height: 36px !important;
   min-height: 0 !important;
   padding: 0 !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 10px !important;
   background: var(--neo-white) !important;
   color: var(--neo-ink) !important;
@@ -2647,7 +2647,7 @@ html.materialyou header.topbar kbd {
   font-weight: 800;
   line-height: 1;
   padding: 3px 5px 2px;
-  border: 2px solid var(--neo-ink);
+  border: 1px solid var(--neo-line);
   border-radius: 6px;
   background: var(--neo-paper);
   color: var(--neo-ink);
@@ -2682,12 +2682,12 @@ html.materialyou .menusheet {
   overflow-y: auto;
   padding: 14px 16px 16px;
   background: var(--neo-white) !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 14px !important;
   box-shadow: var(--neo-shadow-lg) !important;
   z-index: 60;
 }
-html.materialyou .menusheet-head { display: flex; align-items: center; gap: 8px; padding: 0 0 10px; margin-bottom: 12px; border-bottom: 2px solid var(--neo-ink); }
+html.materialyou .menusheet-head { display: flex; align-items: center; gap: 8px; padding: 0 0 10px; margin-bottom: 12px; border-bottom: 1px solid var(--neo-line); }
 html.materialyou .menusheet-title { font-size: 14px; font-weight: 800; letter-spacing: -0.01em; color: var(--neo-ink); }
 html.materialyou .menusheet-sub { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; font-weight: 800; color: var(--neo-muted); }
 html.materialyou .menusheet-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(184px, 1fr)); gap: 14px 22px; align-items: start; }
@@ -2719,12 +2719,12 @@ html.materialyou .upd-card {
   gap: 12px !important;
   padding: 10px 12px 10px 14px !important;
   background: var(--neo-white) !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 12px !important;
   box-shadow: var(--neo-shadow-sm) !important;
   max-height: none !important;
 }
-html.materialyou .upd-icon { display: grid; place-items: center; width: 30px; height: 30px; flex: 0 0 auto; background: var(--neo-coral); border: 2px solid var(--neo-ink); border-radius: 8px; color: var(--neo-ink) !important; font-size: 17px !important; }
+html.materialyou .upd-icon { display: grid; place-items: center; width: 30px; height: 30px; flex: 0 0 auto; background: var(--neo-coral); border: 1px solid var(--neo-line); border-radius: 8px; color: var(--neo-ink) !important; font-size: 17px !important; }
 html.materialyou .upd-inline { display: flex; align-items: baseline; gap: 4px 10px; flex: 1; min-width: 0; flex-wrap: wrap; }
 html.materialyou .upd-kicker { margin: 0 !important; font-size: 13px !important; font-weight: 800 !important; color: var(--neo-ink) !important; letter-spacing: 0 !important; text-transform: none !important; }
 html.materialyou .upd-version { font-family: ui-monospace, monospace; font-size: 11px; font-weight: 700; color: var(--neo-muted); }
@@ -2778,7 +2778,7 @@ html.materialyou :is(.lgx-eyebrow, .lgx-card-eyebrow, .lgx-kicker, .lgx-steps b,
 /* provider logo tiles: paper plate so light logo marks (FreePI) stay visible */
 html.materialyou .provider-logo-frame {
   background: var(--neo-paper-2) !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 9px !important;
 }
 
@@ -2794,13 +2794,13 @@ html.materialyou aside.neo-sidebar {
   height: 100% !important;
   flex-direction: column;
   background: var(--neo-paper) !important;
-  border-right: 2px solid var(--neo-ink) !important;
+  border-right: 1px solid var(--neo-line) !important;
   border-left: 0 !important;
   box-shadow: none !important;
 }
 html.materialyou aside.neo-sidebar > div:first-child {
   padding: 14px 16px 12px !important;
-  border-bottom: 2px solid var(--neo-ink);
+  border-bottom: 1px solid var(--neo-line);
   gap: 8px !important;
 }
 html.materialyou aside.neo-sidebar .sb-stamp { gap: 10px !important; text-decoration: none !important; }
@@ -2809,7 +2809,7 @@ html.materialyou aside.neo-sidebar .sb-stamp > div:first-child {
   height: 34px !important;
   padding: 3px;
   background: var(--neo-coral) !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 9px !important;
   box-shadow: var(--neo-shadow-sm);
 }
@@ -2852,7 +2852,7 @@ html.materialyou aside.neo-sidebar nav > section > div {
   gap: 2px !important;
   padding: 6px !important;
   background: var(--neo-white) !important;
-  border: 2px solid var(--neo-ink) !important;
+  border: 1px solid var(--neo-line) !important;
   border-radius: 14px !important;
   box-shadow: var(--neo-shadow-sm) !important;
 }
@@ -2911,3 +2911,656 @@ html.materialyou .sidebar-scrim { position: fixed; inset: 0; z-index: 65; border
 html.materialyou .neo-shell { flex-direction: row !important; }
 html.materialyou .app-col { height: 100%; min-height: 0; }
 html.materialyou .sidebar-wrap.is-open { transform: none !important; visibility: visible !important; }
+
+
+/* ==========================================================================
+   GLASS SKIN — frosted aurora surfaces, no cards, no table chrome
+   ========================================================================== */
+html.materialyou {
+  --neo-ink: #e9eff8 !important;
+  --neo-ink-soft: #cbd6e6 !important;
+  --neo-paper: #0b1324 !important;
+  --neo-paper-2: #0e1830 !important;
+  --neo-white: rgba(255, 255, 255, 0.06) !important;
+  --neo-wash: rgba(255, 255, 255, 0.04) !important;
+  --neo-muted: rgba(226, 233, 245, 0.66) !important;
+  --neo-subtle: rgba(206, 218, 236, 0.44) !important;
+  --neo-coral: #ffb454 !important;
+  --neo-coral-hi: #ffc777 !important;
+  --neo-coral-soft: rgba(255, 180, 84, 0.35) !important;
+  --neo-coral-wash: rgba(255, 180, 84, 0.14) !important;
+  --neo-accent-text: #ffc97e !important;
+  --neo-green: #4ade80 !important;
+  --neo-red: #f87171 !important;
+  --neo-amber: #fbbf24 !important;
+  --neo-blue: #7dd3fc !important;
+  --neo-line: rgba(255, 255, 255, 0.1) !important;
+  --neo-line-strong: rgba(255, 255, 255, 0.18) !important;
+  --neo-shadow-sm: none !important;
+  --neo-shadow: none !important;
+  --neo-shadow-lg: 0 30px 60px -20px rgba(0, 0, 0, 0.65) !important;
+
+  --color-bg: #0b1324 !important;
+  --color-bg-alt: #0e1830 !important;
+  --color-surface: rgba(255, 255, 255, 0.06) !important;
+  --color-surface-2: rgba(255, 255, 255, 0.04) !important;
+  --color-surface-3: rgba(255, 255, 255, 0.09) !important;
+  --color-sidebar: transparent !important;
+  --color-border: rgba(255, 255, 255, 0.14) !important;
+  --color-border-subtle: rgba(255, 255, 255, 0.09) !important;
+  --color-border-hover: rgba(255, 255, 255, 0.26) !important;
+  --color-text: #e9eff8 !important;
+  --color-text-main: #e9eff8 !important;
+  --color-text-muted: rgba(226, 233, 245, 0.66) !important;
+  --color-text-subtle: rgba(206, 218, 236, 0.44) !important;
+  --color-primary: #ffb454 !important;
+  --color-primary-hover: #ffc777 !important;
+  --color-accent: #ffb454 !important;
+  --color-danger: #f87171 !important;
+  --color-success: #4ade80 !important;
+  --color-warning: #fbbf24 !important;
+  --color-info: #7dd3fc !important;
+  --color-scrim: rgba(3, 7, 18, 0.55) !important;
+  --color-bg-hover: rgba(255, 255, 255, 0.07) !important;
+  --color-state-hover: rgba(255, 255, 255, 0.07) !important;
+  --color-state-press: rgba(255, 255, 255, 0.12) !important;
+  --color-bg-light: rgba(255, 255, 255, 0.06) !important;
+  --color-surface-light: rgba(255, 255, 255, 0.06) !important;
+  --color-border-light: rgba(255, 255, 255, 0.14) !important;
+  --color-text-main-light: #e9eff8 !important;
+  --color-text-muted-light: rgba(226, 233, 245, 0.66) !important;
+
+  --md-primary: #ffb454 !important;
+  --md-on-primary: #1b1204 !important;
+  --md-primary-container: rgba(255, 180, 84, 0.18) !important;
+  --md-on-primary-container: #ffd9a3 !important;
+  --md-surface: #0f1a2e !important;
+  --md-surface-container-lowest: rgba(255, 255, 255, 0.05) !important;
+  --md-surface-container-low: rgba(255, 255, 255, 0.04) !important;
+  --md-surface-container: rgba(255, 255, 255, 0.07) !important;
+  --md-surface-container-high: rgba(255, 255, 255, 0.1) !important;
+  --md-on-surface: #e9eff8 !important;
+  --md-on-surface-variant: rgba(226, 233, 245, 0.66) !important;
+  --md-outline: rgba(255, 255, 255, 0.18) !important;
+  --md-outline-variant: rgba(255, 255, 255, 0.12) !important;
+  --md-secondary: #8ea0b8 !important;
+  --md-on-secondary: #0b1324 !important;
+  --md-secondary-container: rgba(255, 255, 255, 0.08) !important;
+  --md-on-secondary-container: #dbe6f5 !important;
+  --md-tertiary: #7dd3fc !important;
+  --md-on-tertiary: #08152b !important;
+  --md-tertiary-container: rgba(125, 211, 252, 0.18) !important;
+  --md-on-tertiary-container: #cdeeff !important;
+
+  --color-gray-50: #0d1526 !important;
+  --color-gray-100: #111c33 !important;
+  --color-gray-200: #1a2740 !important;
+  --color-gray-300: #28395a !important;
+  --color-gray-400: #3d5175 !important;
+  --color-gray-500: #5b7192 !important;
+  --color-gray-600: #8798b4 !important;
+  --color-gray-700: #b2c1d8 !important;
+  --color-gray-800: #d3ddf0 !important;
+  --color-gray-900: #e9eff8 !important;
+  --color-gray-950: #f6f9fd !important;
+  --color-slate-50: #0d1526 !important;
+  --color-slate-100: #111c33 !important;
+  --color-slate-200: #1a2740 !important;
+  --color-slate-300: #28395a !important;
+  --color-slate-400: #3d5175 !important;
+  --color-slate-500: #5b7192 !important;
+  --color-slate-600: #8798b4 !important;
+  --color-slate-700: #b2c1d8 !important;
+  --color-slate-800: #d3ddf0 !important;
+  --color-slate-900: #e9eff8 !important;
+  --color-slate-950: #f6f9fd !important;
+  --color-zinc-50: #0d1526 !important;
+  --color-zinc-100: #111c33 !important;
+  --color-zinc-200: #1a2740 !important;
+  --color-zinc-300: #28395a !important;
+  --color-zinc-400: #3d5175 !important;
+  --color-zinc-500: #5b7192 !important;
+  --color-zinc-600: #8798b4 !important;
+  --color-zinc-700: #b2c1d8 !important;
+  --color-zinc-800: #d3ddf0 !important;
+  --color-zinc-900: #e9eff8 !important;
+  --color-zinc-950: #f6f9fd !important;
+  --color-neutral-50: #0d1526 !important;
+  --color-neutral-100: #111c33 !important;
+  --color-neutral-200: #1a2740 !important;
+  --color-neutral-300: #28395a !important;
+  --color-neutral-400: #3d5175 !important;
+  --color-neutral-500: #5b7192 !important;
+  --color-neutral-600: #8798b4 !important;
+  --color-neutral-700: #b2c1d8 !important;
+  --color-neutral-800: #d3ddf0 !important;
+  --color-neutral-900: #e9eff8 !important;
+  --color-neutral-950: #f6f9fd !important;
+  --color-stone-50: #0d1526 !important;
+  --color-stone-100: #111c33 !important;
+  --color-stone-200: #1a2740 !important;
+  --color-stone-300: #28395a !important;
+  --color-stone-400: #3d5175 !important;
+  --color-stone-500: #5b7192 !important;
+  --color-stone-600: #8798b4 !important;
+  --color-stone-700: #b2c1d8 !important;
+  --color-stone-800: #d3ddf0 !important;
+  --color-stone-900: #e9eff8 !important;
+  --color-stone-950: #f6f9fd !important;
+  --color-brand-50: #2a1a06 !important;
+  --color-brand-100: #3f2709 !important;
+  --color-brand-200: #5c3a0d !important;
+  --color-brand-300: #845314 !important;
+  --color-brand-400: #c2803a !important;
+  --color-brand-500: #ffb454 !important;
+  --color-brand-600: #ffc777 !important;
+  --color-brand-700: #ffd99c !important;
+  --color-brand-800: #ffe8c2 !important;
+  --color-brand-900: #fff3dd !important;
+  --color-brand-950: #fffaf0 !important;
+  --color-amber-50: #2a1a06 !important;
+  --color-amber-100: #3f2709 !important;
+  --color-amber-200: #5c3a0d !important;
+  --color-amber-300: #845314 !important;
+  --color-amber-400: #c2803a !important;
+  --color-amber-500: #ffb454 !important;
+  --color-amber-600: #ffc777 !important;
+  --color-amber-700: #ffd99c !important;
+  --color-amber-800: #ffe8c2 !important;
+  --color-amber-900: #fff3dd !important;
+  --color-amber-950: #fffaf0 !important;
+  --color-orange-50: #2a1a06 !important;
+  --color-orange-100: #3f2709 !important;
+  --color-orange-200: #5c3a0d !important;
+  --color-orange-300: #845314 !important;
+  --color-orange-400: #c2803a !important;
+  --color-orange-500: #ffb454 !important;
+  --color-orange-600: #ffc777 !important;
+  --color-orange-700: #ffd99c !important;
+  --color-orange-800: #ffe8c2 !important;
+  --color-orange-900: #fff3dd !important;
+  --color-orange-950: #fffaf0 !important;
+  --color-yellow-50: #2a1a06 !important;
+  --color-yellow-100: #3f2709 !important;
+  --color-yellow-200: #5c3a0d !important;
+  --color-yellow-300: #845314 !important;
+  --color-yellow-400: #c2803a !important;
+  --color-yellow-500: #ffb454 !important;
+  --color-yellow-600: #ffc777 !important;
+  --color-yellow-700: #ffd99c !important;
+  --color-yellow-800: #ffe8c2 !important;
+  --color-yellow-900: #fff3dd !important;
+  --color-yellow-950: #fffaf0 !important;
+  --color-blue-50: #0a1c2c !important;
+  --color-blue-100: #0d2740 !important;
+  --color-blue-200: #123a5c !important;
+  --color-blue-300: #19537f !important;
+  --color-blue-400: #2b7cab !important;
+  --color-blue-500: #7dd3fc !important;
+  --color-blue-600: #bae6fd !important;
+  --color-blue-700: #d7f1fe !important;
+  --color-blue-800: #e8f8ff !important;
+  --color-blue-900: #f4fcff !important;
+  --color-blue-950: #fbffff !important;
+  --color-sky-50: #0a1c2c !important;
+  --color-sky-100: #0d2740 !important;
+  --color-sky-200: #123a5c !important;
+  --color-sky-300: #19537f !important;
+  --color-sky-400: #2b7cab !important;
+  --color-sky-500: #7dd3fc !important;
+  --color-sky-600: #bae6fd !important;
+  --color-sky-700: #d7f1fe !important;
+  --color-sky-800: #e8f8ff !important;
+  --color-sky-900: #f4fcff !important;
+  --color-sky-950: #fbffff !important;
+  --color-cyan-50: #0a1c2c !important;
+  --color-cyan-100: #0d2740 !important;
+  --color-cyan-200: #123a5c !important;
+  --color-cyan-300: #19537f !important;
+  --color-cyan-400: #2b7cab !important;
+  --color-cyan-500: #7dd3fc !important;
+  --color-cyan-600: #bae6fd !important;
+  --color-cyan-700: #d7f1fe !important;
+  --color-cyan-800: #e8f8ff !important;
+  --color-cyan-900: #f4fcff !important;
+  --color-cyan-950: #fbffff !important;
+  --color-emerald-50: #062a20 !important;
+  --color-emerald-100: #0a3c2e !important;
+  --color-emerald-200: #0f5540 !important;
+  --color-emerald-300: #177457 !important;
+  --color-emerald-400: #22a06f !important;
+  --color-emerald-500: #4ade80 !important;
+  --color-emerald-600: #86efac !important;
+  --color-emerald-700: #b7f5cf !important;
+  --color-emerald-800: #d9fbe6 !important;
+  --color-emerald-900: #effef5 !important;
+  --color-emerald-950: #f8fffb !important;
+  --color-green-50: #062a20 !important;
+  --color-green-100: #0a3c2e !important;
+  --color-green-200: #0f5540 !important;
+  --color-green-300: #177457 !important;
+  --color-green-400: #22a06f !important;
+  --color-green-500: #4ade80 !important;
+  --color-green-600: #86efac !important;
+  --color-green-700: #b7f5cf !important;
+  --color-green-800: #d9fbe6 !important;
+  --color-green-900: #effef5 !important;
+  --color-green-950: #f8fffb !important;
+  --color-teal-50: #062a20 !important;
+  --color-teal-100: #0a3c2e !important;
+  --color-teal-200: #0f5540 !important;
+  --color-teal-300: #177457 !important;
+  --color-teal-400: #22a06f !important;
+  --color-teal-500: #4ade80 !important;
+  --color-teal-600: #86efac !important;
+  --color-teal-700: #b7f5cf !important;
+  --color-teal-800: #d9fbe6 !important;
+  --color-teal-900: #effef5 !important;
+  --color-teal-950: #f8fffb !important;
+  --color-lime-50: #062a20 !important;
+  --color-lime-100: #0a3c2e !important;
+  --color-lime-200: #0f5540 !important;
+  --color-lime-300: #177457 !important;
+  --color-lime-400: #22a06f !important;
+  --color-lime-500: #4ade80 !important;
+  --color-lime-600: #86efac !important;
+  --color-lime-700: #b7f5cf !important;
+  --color-lime-800: #d9fbe6 !important;
+  --color-lime-900: #effef5 !important;
+  --color-lime-950: #f8fffb !important;
+  --color-red-50: #2c0d0d !important;
+  --color-red-100: #3f1313 !important;
+  --color-red-200: #591b1b !important;
+  --color-red-300: #7f2626 !important;
+  --color-red-400: #b93a3a !important;
+  --color-red-500: #f87171 !important;
+  --color-red-600: #fca5a5 !important;
+  --color-red-700: #fecaca !important;
+  --color-red-800: #ffe4e4 !important;
+  --color-red-900: #fff1f1 !important;
+  --color-red-950: #fff8f8 !important;
+  --color-rose-50: #2c0d0d !important;
+  --color-rose-100: #3f1313 !important;
+  --color-rose-200: #591b1b !important;
+  --color-rose-300: #7f2626 !important;
+  --color-rose-400: #b93a3a !important;
+  --color-rose-500: #f87171 !important;
+  --color-rose-600: #fca5a5 !important;
+  --color-rose-700: #fecaca !important;
+  --color-rose-800: #ffe4e4 !important;
+  --color-rose-900: #fff1f1 !important;
+  --color-rose-950: #fff8f8 !important;
+  --color-pink-50: #2c0d0d !important;
+  --color-pink-100: #3f1313 !important;
+  --color-pink-200: #591b1b !important;
+  --color-pink-300: #7f2626 !important;
+  --color-pink-400: #b93a3a !important;
+  --color-pink-500: #f87171 !important;
+  --color-pink-600: #fca5a5 !important;
+  --color-pink-700: #fecaca !important;
+  --color-pink-800: #ffe4e4 !important;
+  --color-pink-900: #fff1f1 !important;
+  --color-pink-950: #fff8f8 !important;
+  --color-violet-50: #1a1330 !important;
+  --color-violet-100: #241a45 !important;
+  --color-violet-200: #33255f !important;
+  --color-violet-300: #4d3a8c !important;
+  --color-violet-400: #7b5fd6 !important;
+  --color-violet-500: #a78bfa !important;
+  --color-violet-600: #c4b5fd !important;
+  --color-violet-700: #ddd6fe !important;
+  --color-violet-800: #ede9fe !important;
+  --color-violet-900: #f5f3ff !important;
+  --color-violet-950: #fbfaff !important;
+  --color-purple-50: #1a1330 !important;
+  --color-purple-100: #241a45 !important;
+  --color-purple-200: #33255f !important;
+  --color-purple-300: #4d3a8c !important;
+  --color-purple-400: #7b5fd6 !important;
+  --color-purple-500: #a78bfa !important;
+  --color-purple-600: #c4b5fd !important;
+  --color-purple-700: #ddd6fe !important;
+  --color-purple-800: #ede9fe !important;
+  --color-purple-900: #f5f3ff !important;
+  --color-purple-950: #fbfaff !important;
+  --color-fuchsia-50: #1a1330 !important;
+  --color-fuchsia-100: #241a45 !important;
+  --color-fuchsia-200: #33255f !important;
+  --color-fuchsia-300: #4d3a8c !important;
+  --color-fuchsia-400: #7b5fd6 !important;
+  --color-fuchsia-500: #a78bfa !important;
+  --color-fuchsia-600: #c4b5fd !important;
+  --color-fuchsia-700: #ddd6fe !important;
+  --color-fuchsia-800: #ede9fe !important;
+  --color-fuchsia-900: #f5f3ff !important;
+  --color-fuchsia-950: #fbfaff !important;
+  --color-indigo-50: #1a1330 !important;
+  --color-indigo-100: #241a45 !important;
+  --color-indigo-200: #33255f !important;
+  --color-indigo-300: #4d3a8c !important;
+  --color-indigo-400: #7b5fd6 !important;
+  --color-indigo-500: #a78bfa !important;
+  --color-indigo-600: #c4b5fd !important;
+  --color-indigo-700: #ddd6fe !important;
+  --color-indigo-800: #ede9fe !important;
+  --color-indigo-900: #f5f3ff !important;
+  --color-indigo-950: #fbfaff !important;
+}
+
+/* aurora canvas */
+html.materialyou { background-color: #0a1120 !important; }
+html.materialyou body {
+  background-color: #0a1120 !important;
+  background-image:
+    radial-gradient(1100px 760px at 6% -12%, rgba(56, 189, 248, 0.26), transparent 62%),
+    radial-gradient(900px 700px at 102% -4%, rgba(255, 180, 84, 0.18), transparent 58%),
+    radial-gradient(1100px 900px at 50% 118%, rgba(99, 102, 241, 0.22), transparent 62%) !important;
+  background-attachment: fixed !important;
+  background-repeat: no-repeat !important;
+  color: #e9eff8 !important;
+}
+html.materialyou .neo-shell,
+html.materialyou main.neo-canvas { background: transparent !important; }
+
+/* frosted chrome */
+html.materialyou header.topbar {
+  background: rgba(9, 16, 30, 0.5) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(150%) !important;
+  backdrop-filter: blur(22px) saturate(150%) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+html.materialyou aside.neo-sidebar {
+  background: rgba(9, 16, 30, 0.42) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(150%) !important;
+  backdrop-filter: blur(26px) saturate(150%) !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+html.materialyou aside.neo-sidebar nav > section > div {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  gap: 2px !important;
+}
+html.materialyou aside.neo-sidebar .sb-stamp {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html.materialyou aside.neo-sidebar .sb-stamp > div:first-child {
+  background: rgba(255, 180, 84, 0.18) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html.materialyou aside.neo-sidebar a.sb-link,
+html.materialyou aside.neo-sidebar a.sb-link-active {
+  border: 0 !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+}
+html.materialyou aside.neo-sidebar a.sb-link:hover { background: rgba(255, 255, 255, 0.07) !important; border: 0 !important; }
+html.materialyou aside.neo-sidebar a.sb-link-active {
+  background: rgba(255, 180, 84, 0.16) !important;
+  color: #ffd28c !important;
+}
+html.materialyou aside.neo-sidebar a.sb-link-active .material-symbols-outlined { color: #ffd28c !important; }
+html.materialyou aside.neo-sidebar > div:first-child { border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important; }
+
+/* no cards: panels lose their slab, separation comes from spacing + hairlines */
+html.materialyou main .neo-panel,
+html.materialyou main .neo-card,
+html.materialyou main .card,
+html.materialyou main .card-soft,
+html.materialyou main [data-neo-card="true"],
+html.materialyou main [class*="rounded-[var(--r-card)]"],
+html.materialyou main [class*="rounded-xl"][class*="border"],
+html.materialyou main [class*="rounded-2xl"][class*="border"],
+html.materialyou main [class*="rounded-3xl"][class*="border"],
+html.materialyou .rd-list, html.materialyou .rd-stat, html.materialyou .pt-card,
+html.materialyou .cl2-hero, html.materialyou .cl2-rel, html.materialyou .pc-card,
+html.materialyou .pc-tile, html.materialyou .v2-banner, html.materialyou .upd-card,
+html.materialyou .prov-card, html.materialyou .provider-directory-card,
+html.materialyou .sk-card, html.materialyou .bk-shell, html.materialyou .bk-field {
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html.materialyou main *,
+html.materialyou main *::before,
+html.materialyou main *::after { box-shadow: none !important; }
+
+/* no tables: rows become hairline list entries */
+html.materialyou main table { background: transparent !important; border-collapse: collapse !important; }
+html.materialyou main thead th {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+  color: var(--neo-subtle) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  padding: 6px 8px !important;
+}
+html.materialyou main tbody tr {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+}
+html.materialyou main tbody td {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07) !important;
+  padding: 12px 8px !important;
+  color: var(--neo-ink) !important;
+}
+html.materialyou main tbody tr:last-child td { border-bottom: 0 !important; }
+html.materialyou main tbody tr:hover { background: rgba(255, 255, 255, 0.04) !important; }
+
+/* inputs + controls on glass */
+html.materialyou main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+html.materialyou main textarea,
+html.materialyou main select,
+html.materialyou .dlg-input,
+html.materialyou .lgx-input,
+html.materialyou .mdlg-body input,
+html.materialyou .mdlg-body textarea,
+html.materialyou .mdlg-body select,
+html.materialyou .cl2-search input {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border-radius: 12px !important;
+  color: #eef3fb !important;
+  box-shadow: none !important;
+}
+html.materialyou main input::placeholder,
+html.materialyou main textarea::placeholder { color: rgba(226, 233, 245, 0.4) !important; }
+html.materialyou main input:focus,
+html.materialyou main textarea:focus,
+html.materialyou main select:focus {
+  outline: none !important;
+  border-color: rgba(255, 180, 84, 0.65) !important;
+  box-shadow: 0 0 0 3px rgba(255, 180, 84, 0.18) !important;
+}
+
+html.materialyou .neo-button,
+html.materialyou .dlg-btn,
+html.materialyou .lp2-btn,
+html.materialyou .lgx-sso,
+html.materialyou main button[class*="bg-surface"],
+html.materialyou main button[class*="bg-bg"],
+html.materialyou header.topbar button,
+html.materialyou header.topbar a.topbar-icon-btn,
+html.materialyou header.topbar button.topbar-search-trigger {
+  background: rgba(255, 255, 255, 0.07) !important;
+  color: #e9eff8 !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+html.materialyou .neo-button:hover,
+html.materialyou .dlg-btn:hover,
+html.materialyou main button[class*="bg-surface"]:hover,
+html.materialyou header.topbar button:hover { background: rgba(255, 255, 255, 0.13) !important; }
+html.materialyou header.topbar button.topbar-hamburger,
+html.materialyou header.topbar button.topbar-search-trigger { border-color: transparent !important; background: transparent !important; }
+
+html.materialyou .neo-button[variant="primary"],
+html.materialyou main button[class*="bg-brand-500"],
+html.materialyou main button[class*="bg-brand-400"],
+html.materialyou main button[class*="bg-brand-600"],
+html.materialyou main button[class*="bg-primary"],
+html.materialyou main .neo-button[class*="bg-danger"],
+html.materialyou main button[class*="bg-red"],
+html.materialyou .dlg-btn.is-primary,
+html.materialyou .lp2-btn--fill,
+html.materialyou .cl2-source.is-active,
+html.materialyou .cl2-cats > button.is-active,
+html.materialyou .sk-tabs button.is-active,
+html.materialyou .rd-tabs button.is-active,
+html.materialyou .pk-tabs button.is-active,
+html.materialyou .lgx-seg button[aria-pressed="true"],
+html.materialyou .lgx-card button[type="submit"],
+html.materialyou .auth-card button[type="submit"] {
+  background: #ffb454 !important;
+  color: #1b1204 !important;
+  border: 1px solid rgba(255, 214, 156, 0.6) !important;
+}
+html.materialyou .neo-button[variant="primary"] *,
+html.materialyou main button[class*="bg-brand-500"] *,
+html.materialyou main button[class*="bg-primary"] *,
+html.materialyou .lgx-card button[type="submit"] * { color: #1b1204 !important; }
+
+html.materialyou main button[class*="bg-primary/"],
+html.materialyou main button[class*="bg-brand-500/"],
+html.materialyou main span[class*="bg-primary/"] {
+  background: rgba(255, 180, 84, 0.16) !important;
+  color: #ffd28c !important;
+  border-color: rgba(255, 180, 84, 0.4) !important;
+}
+html.materialyou main [class*="bg-[color-mix(in_srgb,var(--color-brand-500)"],
+html.materialyou main [class*="bg-[color-mix(in_srgb,var(--color-brand-400)"] {
+  background: rgba(255, 180, 84, 0.16) !important;
+  color: #ffd28c !important;
+  border: 0 !important;
+}
+html.materialyou main [class*="bg-[color-mix(in_srgb,var(--color-brand-500)"] *,
+html.materialyou main [class*="bg-[color-mix(in_srgb,var(--color-brand-400)"] * { color: inherit !important; }
+
+/* tabs: quiet underline on glass */
+html.materialyou :is(.rd-tabs, .sk-tabs, .sk-picks, .pk-tabs, .cl2-cats) {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  gap: 2px !important;
+}
+html.materialyou :is(.rd-tabs, .sk-tabs, .sk-picks, .pk-tabs, .cl2-cats) button {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: var(--neo-muted) !important;
+  font-weight: 500 !important;
+  padding: 9px 12px !important;
+}
+html.materialyou :is(.rd-tabs, .sk-tabs, .sk-picks, .pk-tabs, .cl2-cats) button.is-active {
+  background: transparent !important;
+  color: #ffc97e !important;
+  box-shadow: inset 0 -2px 0 #ffb454 !important;
+}
+
+/* dialogs, palette, menus: frosted glass slabs */
+html.materialyou .mdlg-box,
+html.materialyou .jump-box,
+html.materialyou .menusheet,
+html.materialyou .menusheet-veil,
+html.materialyou .bell-panel,
+html.materialyou .group-modal,
+html.materialyou .pk-modal,
+html.materialyou .md-sheet {
+  background: rgba(15, 23, 42, 0.62) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(160%) !important;
+  backdrop-filter: blur(28px) saturate(160%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.8) !important;
+}
+html.materialyou .mdlg-head,
+html.materialyou .mdlg-foot {
+  background: transparent !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+html.materialyou .mdlg-root .mdlg-overlay,
+html.materialyou .jump-overlay,
+html.materialyou .menusheet-veil { background: rgba(3, 7, 18, 0.55) !important; }
+html.materialyou .mdlg-body { background: transparent !important; }
+html.materialyou .mdlg-close { background: transparent !important; border: 0 !important; box-shadow: none !important; color: var(--neo-muted) !important; }
+html.materialyou .mdlg-close:hover { background: rgba(255, 255, 255, 0.1) !important; }
+
+/* login on glass */
+html.materialyou .lgx-root, html.materialyou .lp-root { background: transparent !important; }
+html.materialyou .lgx-masthead {
+  background: rgba(9, 16, 30, 0.45) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(150%) !important;
+  backdrop-filter: blur(20px) saturate(150%) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+html.materialyou .lgx-card {
+  background: rgba(15, 23, 42, 0.5) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(160%) !important;
+  backdrop-filter: blur(24px) saturate(160%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.8) !important;
+}
+html.materialyou .lgx-strip { background: rgba(15, 23, 42, 0.4) !important; border-color: rgba(255, 255, 255, 0.1) !important; }
+html.materialyou .lgx-strip-card { background: transparent !important; border: 0 !important; }
+html.materialyou .lgx-steps li { background: rgba(255, 255, 255, 0.05) !important; border: 1px solid rgba(255, 255, 255, 0.1) !important; border-radius: 14px !important; box-shadow: none !important; }
+html.materialyou .lgx-brand-copy h1 em { color: #ffc97e !important; }
+
+/* code, chips, misc legibility */
+html.materialyou code, html.materialyou pre, html.materialyou kbd {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  color: #e9eff8 !important;
+}
+html.materialyou .page-tips, html.materialyou .guide-dock { background: rgba(15, 23, 42, 0.55) !important; -webkit-backdrop-filter: blur(18px) !important; backdrop-filter: blur(18px) !important; border: 1px solid rgba(255,255,255,.14) !important; }
+
+/* glass: amber fills always take dark label */
+html.materialyou [class*="bg-brand-5"],
+html.materialyou [class*="bg-brand-4"],
+html.materialyou [class*="bg-primary"] { color: #1b1204 !important; }
+html.materialyou [class*="bg-brand-5"] *,
+html.materialyou [class*="bg-brand-4"] *,
+html.materialyou [class*="bg-primary"] * { color: inherit !important; }
+html.materialyou .lgx-default button { background: #ffb454 !important; color: #1b1204 !important; border: 0 !important; border-radius: 10px !important; padding: 4px 10px !important; }
+/* provider logo plates stay light so dark marks read on the glass */
+html.materialyou .provider-logo-frame { background: #eef2f7 !important; border: 0 !important; border-radius: 12px !important; }
+/* login: no boxes, hairline rows */
+html.materialyou .lgx-steps li { background: transparent !important; border: 0 !important; border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important; border-radius: 0 !important; }
+html.materialyou .lgx-default { background: transparent !important; border: 0 !important; border-left: 2px solid rgba(255, 180, 84, 0.7) !important; border-radius: 0 !important; padding-left: 12px !important; }
+html.materialyou .lgx-strip-card { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+html.materialyou .lgx-strip-card + .lgx-strip-card { border-left: 1px solid rgba(255, 255, 255, 0.08) !important; }
+
+/* logo plate: mid slate reads both dark and pale marks */
+html.materialyou .provider-logo-frame { background: #8f9bb0 !important; border-radius: 12px !important; border: 0 !important; }
+/* login primary submit: amber fill, ink label (covers the plain .neo-button in the login form) */
+html.materialyou .lgx-card button.neo-button,
+html.materialyou .lgx-form button.neo-button,
+html.materialyou .lgx-wrap button.neo-button {
+  background: #ffb454 !important;
+  color: #1b1204 !important;
+  -webkit-text-fill-color: #1b1204 !important;
+  border: 0 !important;
+}
+html.materialyou .lgx-card button.neo-button *,
+html.materialyou .lgx-form button.neo-button * { color: #1b1204 !important; -webkit-text-fill-color: #1b1204 !important; }
