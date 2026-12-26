@@ -86,3 +86,64 @@ html.materialyou .sidebar-wrap aside.neo-sidebar {
 html.materialyou .sidebar-scrim {
   background: rgba(18, 18, 18, 0.14) !important;
 }
+
+/* ==========================================================================
+   Unified color ramp across every menu: ink #121212, muted #5A564E,
+   paper #F1EEE5, white #FFFFFF, coral #FF7A59 / #B93A1C / #FFE7DF.
+   No stray green, amber, blue or translucent tint patches.
+   ========================================================================== */
+html.materialyou, html.materialyou :root {
+  --neo-subtle: #5A564E !important;
+  --color-text-subtle: #5A564E !important;
+  --neo-green: #B93A1C !important;
+  --neo-amber: #B93A1C !important;
+  --neo-blue: #5A564E !important;
+  --color-success: #B93A1C !important;
+  --color-warning: #B93A1C !important;
+  --color-info: #5A564E !important;
+  --color-brand-600: #B93A1C !important;
+  --neo-coral-soft: #FFE7DF !important;
+  --color-brand-200: #FFE7DF !important;
+  --md-tertiary-container: #FFE7DF !important;
+}
+html.materialyou .sb-head { color: #5A564E !important; }
+html.materialyou main :is(.rd-badge.is-ok, .cl2-tag.is-ok) {
+  color: #B93A1C !important;
+  border-color: rgba(185, 58, 28, 0.35) !important;
+}
+html.materialyou :is(
+  [class*="text-green"], [class*="text-emerald"], [class*="text-teal"],
+  [class*="text-amber"], [class*="text-yellow"], [class*="text-lime"],
+  [class*="text-success"], [class*="text-warning"], [class*="text-coral"]
+) { color: #B93A1C !important; }
+html.materialyou :is(
+  [class*="text-blue"], [class*="text-cyan"], [class*="text-sky"],
+  [class*="text-indigo"], [class*="text-purple"], [class*="text-violet"],
+  [class*="text-info"]
+) { color: #5A564E !important; }
+html.materialyou :is(
+  [class*="bg-green"], [class*="bg-emerald"], [class*="bg-teal"],
+  [class*="bg-amber"], [class*="bg-yellow"], [class*="bg-lime"],
+  [class*="bg-success"], [class*="bg-warning"]
+) { background-color: #FFE7DF !important; }
+html.materialyou :is(
+  [class*="bg-blue"], [class*="bg-cyan"], [class*="bg-sky"],
+  [class*="bg-indigo"], [class*="bg-purple"], [class*="bg-violet"],
+  [class*="bg-info"]
+) { background-color: #E6E1D4 !important; }
+html.materialyou :is(
+  [class*="border-green"], [class*="border-emerald"], [class*="border-teal"],
+  [class*="border-amber"], [class*="border-yellow"], [class*="border-lime"]
+) { border-color: rgba(185, 58, 28, 0.35) !important; }
+html.materialyou :is(
+  [class*="border-blue"], [class*="border-cyan"], [class*="border-sky"],
+  [class*="border-indigo"], [class*="border-purple"], [class*="border-violet"]
+) { border-color: rgba(18, 18, 18, 0.22) !important; }
+/* Alpha tints from Tailwind (oklab patches) become clean paper. */
+html.materialyou main :is(div, section, aside, article, span, button)[class*="bg-"][class*="/"] {
+  background-color: transparent !important;
+}
+html.materialyou main .material-symbols-outlined,
+html.materialyou main svg {
+  color: var(--neo-ink, #121212) !important;
+}
