@@ -6,6 +6,7 @@
    ========================================================================== */
 
 html.materialyou {
+  --font-inter: "Space Grotesk", system-ui, sans-serif;
   --nb-ink: #141414;
   --nb-paper: #f6f1e3;
   --nb-surface: #fffdf7;
@@ -391,3 +392,4 @@ html.materialyou main .provider-logo-frame img[class] {
   border-radius: 8px !important;
   background: #ffffff !important;
 }
+html.materialyou .topbar-version { font-size: 11px !important; }

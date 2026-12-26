@@ -14,8 +14,8 @@
   font-display: swap;
 }
 
-/* source() sets scan base to src/ for both webpack + Turbopack; auto-detection still skips binaries + gitignore */
-@import "tailwindcss" source("../../");
+/* source("../") sets scan base to src/ only: skips open-sse, tests, docs, public. */
+@import "tailwindcss" source("../");
 /* Chrome design tokens. Unlayered here on purpose: unlayered rules outrank
    Tailwind's @layer utilities, so an interaction state (.chrome-focus,
    .chrome-interactive) cannot be silently defeated by a stale utility still
@@ -26,17 +26,14 @@
 /* Stock decolua theme: tokens only, no Material You shape layer. */
 @import "../shared/styles/md-tokens.css";
 /* Surfaces this fork added, styled with the same tokens. */
-@import "../shared/styles/custom-pages.css";
-/* Fresh system: palette, spacing and component shapes for every surface. */
-@import "../shared/styles/fresh-theme.css";
+/* Legacy theme layers (custom-pages, fresh-theme, unslop-final) removed for lighter CSS. */
 /* Clean Neobrutalism: paper canvas, ink outlines, hard offset shadows. Loaded last so it wins. */
 @import "../shared/styles/clean-neo.css";
 /* Workbench + unslop route skins, loaded last */
 @import "../shared/styles/workbench.css";
 /* Usage telemetry console, loaded last */
 @import "../shared/styles/usage-console.css";
-/* Final unslop pass, loaded last */
-@import "../shared/styles/unslop-final.css";
+/* Final unslop pass disabled: active Studio Brut skin in neobrutalism-final.css */
 @import "../shared/styles/neobrutalism-final.css";
 /* Icon font comes from the material-symbols package; declared here instead of importing
    the package stylesheet because its unlayered .material-symbols-outlined rule would

@@ -1,8 +1,15 @@
 "use client";
 
 import PropTypes from "prop-types";
+import dynamic from "next/dynamic";
 import Modal from "./Modal";
-import ExperimentsClient from "@/app/(dashboard)/dashboard/experiments/ExperimentsClient";
+
+// Heavy experiments workbench (motion, full component barrel, model picker)
+// loads only when the floating menu is opened, not on every dashboard page.
+const ExperimentsClient = dynamic(
+  () => import("@/app/(dashboard)/dashboard/experiments/ExperimentsClient"),
+  { ssr: false, loading: () => <div className="st-panel" style={{ padding: 24 }}>Loading experiments…</div> },
+);
 
 // Same floating treatment as ChangelogModal: the experimental switches open
 // in a dialog instead of navigating away from the current menu.

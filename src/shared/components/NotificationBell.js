@@ -64,6 +64,7 @@ export default function NotificationBell() {
     load();
     fetch("/api/notifications/scan", { cache: "no-store" }).catch(() => {});
     const timer = setInterval(() => {
+      if (document.hidden) return;
       load();
       fetch("/api/notifications/scan", { cache: "no-store" }).catch(() => {});
     }, POLL_MS);
@@ -130,7 +131,7 @@ export default function NotificationBell() {
   useEffect(() => {
     if (!isAdmin) return undefined;
     loadJobs();
-    const timer = setInterval(loadJobs, 4000);
+    const timer = setInterval(() => { if (!document.hidden) loadJobs(); }, 8000);
     return () => clearInterval(timer);
   }, [isAdmin, loadJobs]);
 
