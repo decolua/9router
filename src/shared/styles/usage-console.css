@@ -248,6 +248,7 @@ html.materialyou main .pg-graph .pg-node.is-dimmed { opacity: 0.16; }
 html.materialyou main .pg-graph .pg-node.is-catalog .pg-hex { fill: var(--nb-paper, #f6f1e3); stroke-dasharray: 4 3; stroke-width: 1.5; }
 html.materialyou main .pg-graph .pg-node.is-catalog .pg-label { fill: var(--nb-muted, #5c564b); }
 html.materialyou main .pg-graph .pg-select-ring { fill: none; stroke: var(--nb-coral, #ff6b4a); stroke-width: 2.5; stroke-dasharray: 5 3; }
+html.materialyou main .pg-graph .pg-logo-plate { fill: #ffffff; stroke: rgba(20, 20, 20, 0.18); stroke-width: 1; }
 html.materialyou main .pg-graph .pg-node.is-pulsing .pg-hex.is-active { animation: pgPulse 1.8s ease-in-out infinite; }
 @keyframes pgPulse { 0%, 100% { stroke-width: 2; } 50% { stroke-width: 5; } }
 

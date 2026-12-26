@@ -373,6 +373,7 @@ export default function ProviderGraph({ providers = [], activeRequests = [], las
                       <polygon points={hexPoints(n.x + 3, n.y + 3, NODE_R)} className="pg-hex-shadow" />
                       <polygon points={hexPoints(n.x, n.y, NODE_R)} className={n.active ? "pg-hex is-active" : "pg-hex"} />
                       <text x={n.x} y={n.y + 6} textAnchor="middle" className="pg-initial" aria-hidden="true">{String(n.displayName || "P").slice(0, 1).toUpperCase()}</text>
+                      <rect x={n.x - 15} y={n.y - 15} width="30" height="30" rx="7" className="pg-logo-plate" />
                       <image href={n.logo} x={n.x - 13} y={n.y - 13} width="26" height="26" preserveAspectRatio="xMidYMid meet" onError={(e) => { e.currentTarget.style.display = "none"; }} />
                       {splitLabel(n.displayName).map((line, li) => (
                         <text key={li} x={n.x} y={n.y + 42 + li * 15} textAnchor="middle" className="pg-label">{line}</text>
@@ -385,6 +386,7 @@ export default function ProviderGraph({ providers = [], activeRequests = [], las
                 <title>9Router hub</title>
                 <polygon points={hexPoints(CX + 4, CY + 4, HUB_R)} className="pg-hex-shadow" />
                 <polygon points={hexPoints(CX, CY, HUB_R)} className="pg-hub-hex" />
+                <rect x={CX - 21} y={CY - 33} width="42" height="42" rx="9" className="pg-logo-plate" />
                 <image href="/providers/v11/9router-logo.png" x={CX - 19} y={CY - 30} width="38" height="38" preserveAspectRatio="xMidYMid meet" />
                 <text x={CX} y={CY + 30} textAnchor="middle" className="pg-hub-label">9Router</text>
               </g>

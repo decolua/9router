@@ -373,3 +373,21 @@ html.materialyou main .material-symbols-outlined,
 html.materialyou main svg {
   color: var(--nb-ink) !important;
 }
+
+/* Provider logos: exact 1:1 square plates, pure white and rounded. */
+html.materialyou main :is(div, span, a).provider-logo-frame[class][class][class][class] {
+  aspect-ratio: 1 / 1 !important;
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  overflow: hidden !important;
+}
+html.materialyou main img[src*="/providers/"][class],
+html.materialyou main .provider-logo-frame img[class] {
+  aspect-ratio: 1 / 1 !important;
+  object-fit: contain !important;
+  border-radius: 8px !important;
+  background: #ffffff !important;
+}
