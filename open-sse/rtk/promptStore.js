@@ -1,5 +1,5 @@
-// Optional GitHub-fetched prompt overrides for caveman and ponytail.
-// Stored under <DATA_DIR>/prompts/<kind>.json; falls back to bundled prompts.
+// Optional GitHub-fetched prompt updates for caveman and ponytail.
+// Stored under <DATA_DIR>/prompts/<kind>.json; compacts SKILL.md by default.
 import fs from "node:fs";
 import path from "node:path";
 import { getWritableDataDir } from "../utils/writableDataDir.js";
@@ -30,6 +30,14 @@ const PROMPT_SOURCES = {
 const FETCH_TIMEOUT_MS = 10000;
 const MAX_SKILL_BYTES = 64 * 1024;
 const CACHE_TTL_MS = 30000;
+const BUNDLED_TARGETS = {
+  caveman: "open-sse/rtk/cavemanPrompts.js",
+  ponytail: "open-sse/rtk/ponytailPrompt.js",
+};
+const BUNDLED_VERSION = {
+  caveman: "2178ed6495c3c0ecd7d037e60acf3b1d0c554b97",
+  ponytail: "df9e89941d50419fd5bcf1de41e28097f1db49b2",
+};
 const LEVEL_KEYS = {
   caveman: Object.values(CAVEMAN_LEVELS),
   ponytail: Object.values(PONYTAIL_LEVELS),
@@ -55,31 +63,51 @@ function stripFrontmatter(markdown) {
   return markdown.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n*/, "").trim();
 }
 
+function compactSkillMarkdown(markdown) {
+  const body = stripFrontmatter(markdown);
+  if (!body) return "";
+  // Drop sections that only apply to slash-command skill hosts or repeat rules.
+  const kept = body
+    .split(/\n(?=## )/)
+    .filter((section) => !/^## (Why|Persistence|Levels|Pre-send check)\b/i.test(section))
+    .join("\n");
+  return kept
+    .replace(/^#{1,6}\s+.*$/gm, "")
+    .replace(/^\|.*\|$/gm, "")
+    .replace(/\r?\n\s*\r?\n/g, "\n")
+    .replace(/[ \t]+/g, " ")
+    .replace(/^\s+|\s+$/gm, "")
+    .replace(/\n+/g, " ")
+    .trim();
+}
+
 function buildOverridesFromSkills(kind, rawFiles) {
   if (kind === "caveman") {
-    const base = stripFrontmatter(rawFiles.caveman);
-    const ultra = stripFrontmatter(rawFiles.ultracave);
-    const mega = stripFrontmatter(rawFiles.megacave);
+    const base = compactSkillMarkdown(rawFiles.caveman);
+    const ultra = compactSkillMarkdown(rawFiles.ultracave);
+    const mega = compactSkillMarkdown(rawFiles.megacave);
     if (!base) throw new Error("Upstream caveman SKILL.md is empty");
     return {
-      [CAVEMAN_LEVELS.LITE]: `${base}\n\nIntensity override (lite): keep grammar and full sentences; drop filler, hedging, and pleasantries.`,
+      [CAVEMAN_LEVELS.LITE]: `${base} Intensity (lite): keep grammar and full sentences; drop filler, hedging, and pleasantries.`,
       [CAVEMAN_LEVELS.FULL]: base,
-      [CAVEMAN_LEVELS.ULTRA]: ultra || base,
+      [CAVEMAN_LEVELS.ULTRA]: ultra ? `${ultra} No invented abbreviations.` : base,
       [CAVEMAN_LEVELS.WENYAN_LITE]: mega
-        ? `${mega}\n\nIntensity override (wenyan-lite): semi-classical register; keep grammar structure.`
+        ? `${mega} Intensity (wenyan-lite): semi-classical register; keep grammar structure. No invented abbreviations; preserve language except classical Chinese.`
         : base,
-      [CAVEMAN_LEVELS.WENYAN]: mega || base,
+      [CAVEMAN_LEVELS.WENYAN]: mega
+        ? `${mega} No invented abbreviations; preserve language except classical Chinese.`
+        : base,
       [CAVEMAN_LEVELS.WENYAN_ULTRA]: mega
-        ? `${mega}\n\nIntensity override (wenyan-ultra): each fact once, one classical particle per relation.`
+        ? `${mega} Intensity (wenyan-ultra): each fact once, one classical particle per relation. No invented abbreviations; preserve language except classical Chinese.`
         : base,
     };
   }
-  const base = stripFrontmatter(rawFiles.ponytail);
+  const base = compactSkillMarkdown(rawFiles.ponytail);
   if (!base) throw new Error("Upstream ponytail SKILL.md is empty");
   return {
-    [PONYTAIL_LEVELS.LITE]: `${base}\n\nActive level: lite.`,
-    [PONYTAIL_LEVELS.FULL]: `${base}\n\nActive level: full.`,
-    [PONYTAIL_LEVELS.ULTRA]: `${base}\n\nActive level: ultra.`,
+    [PONYTAIL_LEVELS.LITE]: `${base} Level (lite): build what was asked; name the smaller option in one line and let the user pick.`,
+    [PONYTAIL_LEVELS.FULL]: `${base} Level (full): follow these rules.`,
+    [PONYTAIL_LEVELS.ULTRA]: `${base} Level (ultra): also question the request; push back before building on any unjustified scope.`,
   };
 }
 
@@ -128,9 +156,10 @@ export function getPromptStatus(kind) {
     kind,
     repo: src.repo,
     source: installed ? "github" : "bundled",
-    installedSha: installed?.sha || null,
+    installedSha: installed?.sha || BUNDLED_VERSION[kind] || null,
     installedDate: installed?.date || null,
     installedAt: installed?.installedAt || null,
+    bundledSha: BUNDLED_VERSION[kind] || null,
   };
 }
 
@@ -203,6 +232,63 @@ export async function checkPromptUpdate(kind) {
   };
 }
 
+function serializePromptsModule(kind, prompts, sha, date) {
+  if (kind === "caveman") {
+    return [
+      "// Caveman intensity-level prompts injected into system message to reduce output tokens.",
+      `// Synced from https://github.com/JuliusBrussee/caveman (${sha.slice(0, 7)}${date ? `, ${date.slice(0, 10)}` : ""}).`,
+      "",
+      "export const CAVEMAN_LEVELS = {",
+      '  LITE: "lite",',
+      '  FULL: "full",',
+      '  ULTRA: "ultra",',
+      '  WENYAN_LITE: "wenyan-lite",',
+      '  WENYAN: "wenyan",',
+      '  WENYAN_ULTRA: "wenyan-ultra",',
+      "};",
+      "",
+      "export const CAVEMAN_PROMPTS = {",
+      `  [CAVEMAN_LEVELS.LITE]: ${JSON.stringify(prompts.lite)},`,
+      `  [CAVEMAN_LEVELS.FULL]: ${JSON.stringify(prompts.full)},`,
+      `  [CAVEMAN_LEVELS.ULTRA]: ${JSON.stringify(prompts.ultra)},`,
+      `  [CAVEMAN_LEVELS.WENYAN_LITE]: ${JSON.stringify(prompts["wenyan-lite"])},`,
+      `  [CAVEMAN_LEVELS.WENYAN]: ${JSON.stringify(prompts.wenyan)},`,
+      `  [CAVEMAN_LEVELS.WENYAN_ULTRA]: ${JSON.stringify(prompts["wenyan-ultra"])},`,
+      "};",
+      "",
+    ].join("\n");
+  }
+  return [
+    "// Ponytail intensity-level prompts injected into system message to bias toward minimal code.",
+    `// Synced from https://github.com/DietrichGebert/ponytail (${sha.slice(0, 7)}${date ? `, ${date.slice(0, 10)}` : ""}).`,
+    "",
+    "export const PONYTAIL_LEVELS = {",
+    '  LITE: "lite",',
+    '  FULL: "full",',
+    '  ULTRA: "ultra",',
+    "};",
+    "",
+    "export const PONYTAIL_PROMPTS = {",
+    `  [PONYTAIL_LEVELS.LITE]: ${JSON.stringify(prompts.lite)},`,
+    `  [PONYTAIL_LEVELS.FULL]: ${JSON.stringify(prompts.full)},`,
+    `  [PONYTAIL_LEVELS.ULTRA]: ${JSON.stringify(prompts.ultra)},`,
+    "};",
+    "",
+  ].join("\n");
+}
+
+function tryUpdateBundledFile(kind, prompts, sha, date) {
+  const rel = BUNDLED_TARGETS[kind];
+  if (!rel) return false;
+  const target = path.resolve(process.cwd(), rel);
+  // Only overwrite when running directly from a source checkout containing the module.
+  if (!fs.existsSync(target)) return false;
+  const tmp = `${target}.${process.pid}.${Date.now()}.tmp`;
+  fs.writeFileSync(tmp, serializePromptsModule(kind, prompts, sha, date), "utf8");
+  fs.renameSync(tmp, target);
+  return true;
+}
+
 export async function installLatestPrompt(kind) {
   const src = assertKind(kind);
   const latest = await fetchLatestCommit(kind);
@@ -225,8 +311,20 @@ export async function installLatestPrompt(kind) {
   const tmp = `${target}.${process.pid}.${Date.now()}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(record, null, 2), "utf8");
   fs.renameSync(tmp, target);
+  let bundledUpdated = false;
+  try {
+    bundledUpdated = tryUpdateBundledFile(kind, prompts, latest.sha, latest.date);
+  } catch {
+    // Read-only or packaged runtime; keep the DATA_DIR copy active.
+  }
   clearPromptCache(kind);
-  return { ...getPromptStatus(kind), latestSha: latest.sha, latestDate: latest.date, hasUpdate: false };
+  return {
+    ...getPromptStatus(kind),
+    latestSha: latest.sha,
+    latestDate: latest.date,
+    hasUpdate: false,
+    bundledUpdated,
+  };
 }
 
 export function resetPromptToBundled(kind) {

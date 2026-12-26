@@ -596,8 +596,8 @@ export default function TokenSaverClient() {
       <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
         <span className="text-text-muted">
           {info?.source === "github"
-            ? `GitHub ${shortSha(info.installedSha)}`
-            : "Bundled"}
+            ? `Synced ${shortSha(info.installedSha)}`
+            : `Bundled${info?.installedSha ? ` ${shortSha(info.installedSha)}` : ""}`}
         </span>
         {info?.hasUpdate && (
           <span className="text-primary">
@@ -622,10 +622,10 @@ export default function TokenSaverClient() {
           onClick={() => runPromptSync(kind, "install")}
         >
           {busy === "install"
-            ? "Installing…"
+            ? "Updating…"
             : info?.source === "github"
               ? "Update from GitHub"
-              : "Fetch & install"}
+              : "Update bundled"}
         </Button>
         {info?.source === "github" && (
           <Button
@@ -634,7 +634,7 @@ export default function TokenSaverClient() {
             disabled={!!busy}
             onClick={() => runPromptSync(kind, "reset")}
           >
-            Use bundled
+            Revert bundled
           </Button>
         )}
         {err && <span role="alert" className="text-red-500">{err}</span>}

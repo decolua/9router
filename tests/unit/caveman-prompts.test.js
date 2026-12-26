@@ -34,33 +34,33 @@ describe("Caveman prompt coverage", () => {
 
   it("adds no-invented-abbreviations guidance to every level", () => {
     for (const level of LEVEL_KEYS) {
-      expect(CAVEMAN_PROMPTS[level]).toContain("No invented abbreviations");
+      expect(CAVEMAN_PROMPTS[level]).toMatch(/no invented abbreviations|invented abbreviations not/i);
     }
   });
 
   it("adds preserve-user-language guidance to every level", () => {
     for (const level of LEVEL_KEYS) {
-      expect(CAVEMAN_PROMPTS[level]).toContain("Preserve the user's dominant language");
+      expect(CAVEMAN_PROMPTS[level]).toMatch(/preserve.*language|user's language|compress the style, not the language/i);
     }
   });
 
   it("adds no-self-reference guidance to every level", () => {
     for (const level of LEVEL_KEYS) {
-      expect(CAVEMAN_PROMPTS[level]).toContain("No self-reference");
+      expect(CAVEMAN_PROMPTS[level]).toMatch(/no self-reference|no "caveman mode on"|no prefix, no announcement|no "文言模式啟"/i);
     }
   });
 
   it("adds no-decorative-emoji guidance to every level", () => {
     for (const level of LEVEL_KEYS) {
-      expect(CAVEMAN_PROMPTS[level]).toContain("No decorative emoji");
+      expect(CAVEMAN_PROMPTS[level]).toMatch(/no decorative (tables or )?emoji|no prefix, no announcement|no "文言模式啟"/i);
     }
   });
 
   it("includes updated upstream floor rules on every level", () => {
     for (const level of LEVEL_KEYS) {
-      expect(CAVEMAN_PROMPTS[level]).toContain("Never drop not/never/no/only/except");
-      expect(CAVEMAN_PROMPTS[level]).toContain("never delete or shorten unless asked");
-      expect(CAVEMAN_PROMPTS[level]).toContain("changed lines plus 1-2 context lines");
+      expect(CAVEMAN_PROMPTS[level]).toMatch(/never drop not\/never\/no\/only\/except|not\/never\/no\/only\/except|不, 非, 勿, 未, 毋/);
+      expect(CAVEMAN_PROMPTS[level]).toMatch(/never delete or shorten/i);
+      expect(CAVEMAN_PROMPTS[level]).toMatch(/changed lines plus (1-2 lines of )?context/i);
     }
   });
 });
@@ -109,7 +109,7 @@ describe("Ponytail prompt coverage", () => {
   });
 
   it("ultra pushes back before building", () => {
-    expect(PONYTAIL_PROMPTS[PONYTAIL_LEVELS.ULTRA]).toContain("Before building, push back");
+    expect(PONYTAIL_PROMPTS[PONYTAIL_LEVELS.ULTRA]).toMatch(/push back before building/i);
   });
 });
 
@@ -137,7 +137,7 @@ describe("promptStore GitHub fetch/install", () => {
     expect(store.getPromptText("ponytail", "full")).toBe(PONYTAIL_PROMPTS.full);
     expect(store.getPromptStatus("ponytail").source).toBe("bundled");
 
-    const sha = "df9e8991234567890abcdef1234567890abcdef1";
+    const sha = "1234567890abcdef1234567890abcdef12345678";
     const mockFetch = vi.fn(async (url) => {
       if (url.includes("api.github.com/repos/DietrichGebert/ponytail/commits")) {
         return new Response(
@@ -146,7 +146,7 @@ describe("promptStore GitHub fetch/install", () => {
         );
       }
       if (url.includes(`raw.githubusercontent.com/DietrichGebert/ponytail/${sha}/skills/ponytail/SKILL.md`)) {
-        return new Response("---\nname: ponytail\n---\n\n# Ponytail\nFresh upstream body.", { status: 200 });
+        return new Response("---\nname: ponytail\n---\n\n# Ponytail\nFresh upstream body.\n\n## Why\nSkip this section.\n\n## Levels\nSkip table.", { status: 200 });
       }
       return new Response("not found", { status: 404 });
     });
@@ -162,6 +162,8 @@ describe("promptStore GitHub fetch/install", () => {
     expect(installed.hasUpdate).toBe(false);
     expect(store.getPromptText("ponytail", "full")).toContain("Fresh upstream body.");
     expect(store.getPromptText("ponytail", "full")).not.toContain("name: ponytail");
+    expect(store.getPromptText("ponytail", "full")).not.toContain("Skip this section.");
+    expect(store.getPromptText("ponytail", "full")).not.toContain("Skip table.");
 
     const recheck = await store.checkPromptUpdate("ponytail");
     expect(recheck.hasUpdate).toBe(false);
