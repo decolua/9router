@@ -2,53 +2,21 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-// Hexagonal "universe" graph of connected providers. Native 9router memory
-// toggle remembers provider links in dashboard settings. Pure SVG, no timers,
-// no canvas, no external assets. Visual only; Usage numbers stay untouched.
+// Hexagonal "universe" graph of connected providers. Nodes sit exactly on
+// concentric orbit rings, and memory links follow the ring arcs instead of
+// random chords. Native 9router memory state persists in dashboard settings.
+// Pure SVG, no timers, no canvas, no external assets. Visual only.
 const VIEW_W = 560;
 const VIEW_H = 440;
 const CX = VIEW_W / 2;
 const CY = VIEW_H / 2;
-const HEX_SIZE = 40;
-const SQRT3 = Math.sqrt(3);
 
-// Axial hex coordinates for rings 1 and 2 (18 slots around the hub).
-const HEX_SLOTS = (() => {
-  const slots = [];
-  for (let q = -2; q <= 2; q++) {
-    for (let r = -2; r <= 2; r++) {
-      const dist = Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r));
-      if (dist >= 1 && dist <= 2) slots.push({ q, r, dist });
-    }
-  }
-  slots.sort((a, b) => a.dist - b.dist || a.q - b.q || a.r - b.r);
-  return slots;
-})();
-
-// Faint honeycomb backdrop, generated once.
-const LATTICE = (() => {
-  const cells = [];
-  const r = 36;
-  for (let q = -4; q <= 4; q++) {
-    for (let row = -4; row <= 4; row++) {
-      const x = CX + r * 1.5 * q;
-      const y = CY + r * SQRT3 * (row + q / 2);
-      if (x < -r || x > VIEW_W + r || y < -r || y > VIEW_H + r) continue;
-      cells.push({ x, y, points: hexPoints(x, y, r) });
-    }
-  }
-  return cells;
-})();
-
-function hashOf(str) {
-  let h = 2166136261;
-  const s = String(str || "p");
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 16777619) >>> 0;
-  }
-  return h >>> 0;
-}
+const RINGS = [
+  { r: 118, count: 6, start: -90 },
+  { r: 170, count: 12, start: -75 },
+];
+const MEMORY_RING = 210;
+const SPEED = Math.PI / 180;
 
 function hexPoints(cx, cy, radius) {
   const pts = [];
@@ -58,6 +26,48 @@ function hexPoints(cx, cy, radius) {
   }
   return pts.join(" ");
 }
+
+function slotAt(index) {
+  const first = RINGS[0].count;
+  if (index < first) {
+    const ring = RINGS[0];
+    return { ring, angle: ring.start + index * (360 / ring.count) };
+  }
+  const ring = RINGS[1];
+  const offset = index - first;
+  return { ring, angle: ring.start + (offset % ring.count) * (360 / ring.count) };
+}
+
+function pointAt(radius, angle) {
+  const a = angle * SPEED;
+  return { x: CX + Math.cos(a) * radius, y: CY + Math.sin(a) * radius };
+}
+
+function arcPath(radius, a1, a2) {
+  const p1 = pointAt(radius, a1);
+  const p2 = pointAt(radius, a2);
+  const delta = ((a2 - a1) % 360 + 360) % 360;
+  const largeArc = delta > 180 ? 1 : 0;
+  return `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} A ${radius} ${radius} 0 ${largeArc} 1 ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+}
+
+// Faint honeycomb backdrop, generated once.
+const LATTICE = (() => {
+  const cells = [];
+  const r = 36;
+  const sqrt3 = Math.sqrt(3);
+  for (let q = -4; q <= 4; q++) {
+    for (let row = -4; row <= 4; row++) {
+      const x = CX + r * 1.5 * q;
+      const y = CY + r * sqrt3 * (row + q / 2);
+      if (x < -r || x > VIEW_W + r || y < -r || y > VIEW_H + r) continue;
+      cells.push({ x, y, points: hexPoints(x, y, r) });
+    }
+  }
+  return cells;
+})();
+
+const MEMORY_TICKS = Array.from({ length: 12 }, (_, i) => pointAt(MEMORY_RING, -90 + i * 30));
 
 function splitLabel(name) {
   const s = String(name || "provider").trim();
@@ -126,32 +136,37 @@ export default function ProviderGraph({ providers = [], activeRequests = [], las
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
-    }).slice(0, 18);
+    }).slice(0, RINGS[0].count + RINGS[1].count);
   }, [providers]);
 
   const nodes = useMemo(() => rows.map((p, i) => {
-    const slot = HEX_SLOTS[i];
-    const h = hashOf(p.id || p.name);
+    const slot = slotAt(i);
+    const pos = pointAt(slot.ring.r, slot.angle);
     return {
       provider: p,
-      x: CX + HEX_SIZE * 1.5 * slot.q + ((h % 29) - 14),
-      y: CY + HEX_SIZE * SQRT3 * (slot.r + slot.q / 2) + (((h >>> 5) % 29) - 14),
+      x: pos.x,
+      y: pos.y,
+      angle: slot.angle,
+      ring: slot.ring.r,
       active: activeSet.has(p.id) || activeSet.has(p.name) || activeSet.has(p.displayName),
       logo: `/providers/v10/${p.id}.png`,
     };
   }), [rows, activeSet]);
 
-  const crossLinks = useMemo(() => {
-    const links = [];
-    for (let i = 0; i < nodes.length; i++) {
-      for (let j = i + 1; j < nodes.length; j++) {
-        const dist = Math.hypot(nodes[i].x - nodes[j].x, nodes[i].y - nodes[j].y);
-        if (dist > 170) continue;
-        const h = hashOf(`${nodes[i].provider.id}|${nodes[j].provider.id}`);
-        if (memoryOn ? h % 2 === 0 : h % 3 === 0) links.push([nodes[i], nodes[j]]);
+  // Memory links follow the orbit arcs between adjacent nodes on the same ring.
+  const memoryArcs = useMemo(() => {
+    if (!memoryOn) return [];
+    const arcs = [];
+    for (const ring of RINGS) {
+      const onRing = nodes.filter((n) => n.ring === ring.r).sort((a, b) => a.angle - b.angle);
+      for (let i = 0; i < onRing.length - 1; i++) {
+        arcs.push({ r: ring.r, a1: onRing[i].angle, a2: onRing[i + 1].angle });
+      }
+      if (onRing.length > 2) {
+        arcs.push({ r: ring.r, a1: onRing[onRing.length - 1].angle, a2: onRing[0].angle + 360 });
       }
     }
-    return links;
+    return arcs;
   }, [nodes, memoryOn]);
 
   return (
@@ -159,7 +174,7 @@ export default function ProviderGraph({ providers = [], activeRequests = [], las
       <header className="pg-head">
         <div>
           <h2 data-reveal-title>Provider universe</h2>
-          <p>Connected providers orbit 9Router on a hexagon lattice. Names stay visible on every node.</p>
+          <p>Connected providers sit on orbit rings around 9Router. Names stay visible on every node.</p>
         </div>
         <div className="pg-head-actions">
           <span className="pg-count">{rows.length} nodes</span>
@@ -180,19 +195,21 @@ export default function ProviderGraph({ providers = [], activeRequests = [], las
       ) : (
         <>
           <div className="pg-canvas">
-            <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} role="img" aria-label={`Hexagonal universe graph of ${nodes.length} connected providers`}>
+            <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} role="img" aria-label={`Orbital hexagon graph of ${nodes.length} connected providers`}>
               <g className="pg-lattice" aria-hidden="true">
                 {LATTICE.map((c) => <polygon key={`${c.x},${c.y}`} points={c.points} />)}
-                <circle cx={CX} cy={CY} r="108" className="pg-orbit" />
-                <circle cx={CX} cy={CY} r="164" className={memoryOn ? "pg-orbit is-memory" : "pg-orbit"} />
-                <circle cx={CX} cy={CY} r="212" className={memoryOn ? "pg-orbit is-memory" : "pg-orbit"} />
+                {RINGS.map((ring) => <circle key={ring.r} cx={CX} cy={CY} r={ring.r} className="pg-orbit is-track" />)}
+                <circle cx={CX} cy={CY} r={MEMORY_RING} className={memoryOn ? "pg-orbit is-memory" : "pg-orbit"} />
+                {memoryOn && MEMORY_TICKS.map((p, i) => (
+                  <circle key={i} cx={p.x} cy={p.y} r="2.5" className="pg-mem-dot" />
+                ))}
               </g>
               <g className="pg-edges">
                 {nodes.map((n) => (
                   <line key={n.provider.id || n.provider.name} x1={CX} y1={CY} x2={n.x} y2={n.y} className={n.active ? "pg-edge is-active" : "pg-edge"} />
                 ))}
-                {crossLinks.map(([a, b]) => (
-                  <line key={`${a.provider.id}-${b.provider.id}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className={memoryOn ? "pg-cross is-memory" : "pg-cross"} />
+                {memoryArcs.map((arc, i) => (
+                  <path key={i} d={arcPath(arc.r, arc.a1, arc.a2)} className="pg-arc" />
                 ))}
               </g>
               <g className="pg-nodes">
@@ -201,12 +218,12 @@ export default function ProviderGraph({ providers = [], activeRequests = [], las
                   return (
                     <g key={key} className="pg-node">
                       <title>{`${n.provider.name}${n.active ? ", active" : ", idle"}`}</title>
-                      <polygon points={hexPoints(n.x + 3, n.y + 3, 29)} className="pg-hex-shadow" />
-                      <polygon points={hexPoints(n.x, n.y, 29)} className={n.active ? "pg-hex is-active" : "pg-hex"} />
+                      <polygon points={hexPoints(n.x + 3, n.y + 3, 28)} className="pg-hex-shadow" />
+                      <polygon points={hexPoints(n.x, n.y, 28)} className={n.active ? "pg-hex is-active" : "pg-hex"} />
                       <text x={n.x} y={n.y + 6} textAnchor="middle" className="pg-initial" aria-hidden="true">{String(n.provider.name || "P").slice(0, 1).toUpperCase()}</text>
                       <image href={n.logo} x={n.x - 13} y={n.y - 13} width="26" height="26" preserveAspectRatio="xMidYMid meet" onError={(e) => { e.currentTarget.style.display = "none"; }} />
                       {splitLabel(n.provider.name).map((line, li) => (
-                        <text key={li} x={n.x} y={n.y + 44 + li * 15} textAnchor="middle" className="pg-label">{line}</text>
+                        <text key={li} x={n.x} y={n.y + 43 + li * 15} textAnchor="middle" className="pg-label">{line}</text>
                       ))}
                     </g>
                   );
@@ -224,7 +241,7 @@ export default function ProviderGraph({ providers = [], activeRequests = [], las
           <footer className="pg-legend">
             <span><i className="pg-dot is-active" />Active route</span>
             <span><i className="pg-dot" />Connected</span>
-            <span className="pg-note">{memoryOn ? "Memory on, links saved in 9Router" : "Visual only"}</span>
+            <span className="pg-note">{memoryOn ? "Memory on, orbit links saved in 9Router" : "Visual only"}</span>
           </footer>
         </>
       )}

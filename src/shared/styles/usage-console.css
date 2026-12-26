@@ -168,7 +168,9 @@ html.materialyou .pg-memory-btn:disabled { opacity: 0.7; cursor: wait; }
 html.materialyou .pg-lattice polygon { fill: none; stroke: rgba(18, 18, 18, 0.08); stroke-width: 1; }
 html.materialyou .pg-orbit { fill: none; stroke: rgba(18, 18, 18, 0.10); stroke-width: 1; }
 html.materialyou .pg-orbit.is-memory { stroke: rgba(185, 58, 28, 0.28); stroke-width: 1.25; }
-html.materialyou .pg-cross.is-memory { stroke: rgba(185, 58, 28, 0.32); stroke-width: 1.4; }
+html.materialyou .pg-orbit.is-track { stroke: rgba(18, 18, 18, 0.16); stroke-width: 1.25; stroke-dasharray: 4 4; }
+html.materialyou .pg-arc { fill: none; stroke: rgba(185, 58, 28, 0.55); stroke-width: 1.6; }
+html.materialyou .pg-mem-dot { fill: #B93A1C; stroke: #FFFFFF; stroke-width: 1; }
 html.materialyou .pg-empty { margin: 0; padding: 18px 0; font-size: 12px; color: var(--neo-muted, #5A564E); }
 html.materialyou .pg-canvas { width: 100%; overflow-x: auto; overflow-y: hidden; }
 html.materialyou .pg-canvas svg { display: block; width: 100%; min-width: 460px; height: auto; }
