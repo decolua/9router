@@ -1,0 +1,130 @@
+/* Final unslop pass across all 27 dashboard menus.
+   Applied last so it wins over legacy skin layers without touching features. */
+
+/* Sidebar chrome: sentence case, quiet weights, no NEW badge */
+html.materialyou aside.neo-sidebar h2.sb-head,
+html.materialyou .sb-head {
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  font-weight: 500 !important;
+  font-size: 12px !important;
+}
+html.materialyou .sb-badge { display: none !important; }
+html.materialyou .sb-stamp .text-lg,
+html.materialyou .sb-stamp + div .text-lg,
+html.materialyou .sb-active-caret,
+html.materialyou .topbar-brand-text,
+html.materialyou .topbar-version,
+html.materialyou .topbar-context h1 {
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+}
+
+/* Headings and emphasis: hierarchy through size and color, never 700-900 weight */
+html.materialyou h1,
+html.materialyou h2,
+html.materialyou .text-display,
+html.materialyou main h3,
+html.materialyou main strong,
+html.materialyou main [class*="font-bold"],
+html.materialyou main [class*="font-extrabold"],
+html.materialyou main [class*="font-black"],
+html.materialyou header strong,
+html.materialyou header [class*="font-bold"],
+html.materialyou .arena-slot-label,
+html.materialyou .arena-prompt-head label,
+html.materialyou .me-panel h2,
+html.materialyou .lgx-brand-copy h1,
+html.materialyou .lgx-wordmark {
+  font-weight: 600 !important;
+}
+
+/* Quiet square-ish tags instead of colored pills */
+html.materialyou main:not(:has(.uc-console)) :is(
+  .rd-chip, .rd-badge, .cl2-rel-badge, .cl2-cat-badge, .cl2-tag
+) {
+  border-radius: 6px !important;
+  border: 1px solid rgba(18, 18, 18, 0.14) !important;
+  background: var(--neo-paper, #F1EEE5) !important;
+  color: var(--neo-muted, #5A564E) !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  padding: 2px 7px !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+html.materialyou main:not(:has(.uc-console)) :is(.rd-badge.is-bad, .cl2-tag.is-live) {
+  color: #B93A1C !important;
+  border-color: rgba(185, 58, 28, 0.35) !important;
+}
+html.materialyou main:not(:has(.uc-console)) :is(.rd-badge.is-ok, .cl2-tag.is-ok) {
+  color: #2E6B4F !important;
+  border-color: rgba(46, 107, 79, 0.35) !important;
+}
+
+/* 11px floor on small labels across chrome and content */
+html.materialyou body :is(
+  [class*="text-[10px]"], [class*="text-[9.5px]"],
+  [class*="text-[9px]"], [class*="text-[8px]"]
+) { font-size: 11px !important; }
+html.materialyou body [class*="uppercase"][class*="tracking-wider"] {
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+}
+html.materialyou main:not(:has(.uc-console)) button.rounded-full.px-3 {
+  border-radius: 8px !important;
+}
+
+/* Dark telemetry console: same quiet tag treatment on its neutral ramp */
+html.materialyou .uc-console :is(.rd-chip, .rd-badge, .cl2-rel-badge, .cl2-tag) {
+  border-radius: 6px !important;
+  border: 1px solid rgba(230, 238, 243, 0.16) !important;
+  background: #172530 !important;
+  color: #8FA5B3 !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  padding: 2px 7px !important;
+}
+html.materialyou .uc-console :is(.rd-badge.is-bad, .cl2-tag.is-live) {
+  color: #F2B544 !important;
+  border-color: rgba(242, 181, 68, 0.35) !important;
+}
+html.materialyou .uc-console .rd-badge.is-ok {
+  color: #3DD6C4 !important;
+  border-color: rgba(61, 214, 196, 0.35) !important;
+}
+
+/* Status dots and progress bars keep their functional round shape */
+html.materialyou main .size-1\.5\.rounded-full,
+html.materialyou main .rounded-full.bg-surface-2,
+html.materialyou main .rounded-full.bg-emerald-500,
+html.materialyou main button.chrome-focus.rounded-full {
+  border-radius: 999px !important;
+}
+
+/* Legacy sub-11px label floor: raise all to 11px, sentence case */
+html.materialyou .ak-call-status, html.materialyou .auth-brand-endpoint, html.materialyou .auth-brand-foot, html.materialyou .auth-brand-role, html.materialyou .auth-conn, html.materialyou .auth-eyebrow, html.materialyou .auth-facts-title, html.materialyou .auth-foot code, html.materialyou .auth-mobile-brand .auth-brand-role, html.materialyou .auth-mobile-endpoint, html.materialyou .auth-root .auth-eyebrow, html.materialyou .auth-root [class*="bg-[#fdf3d8]"] button, html.materialyou .auth-root [class*="bg-[#fdf3d8]"] p:first-child, html.materialyou .auth-steps-num, html.materialyou .auth-wordmark-sub, html.materialyou .bk-chip-x, html.materialyou .bk-note, html.materialyou .cl-cat-badge, html.materialyou .cl-cat-count, html.materialyou .cl-more span, html.materialyou .cl-release-sub, html.materialyou .cl-source-meta, html.materialyou .cl-source-role, html.materialyou .cl-source-use, html.materialyou .cl-summary span, html.materialyou .cl-tag, html.materialyou .cl2-cat-badge, html.materialyou .cl2-cat-n, html.materialyou .cl2-cats > button, html.materialyou .cl2-cats > button span, html.materialyou .cl2-eyebrow, html.materialyou .cl2-filtered, html.materialyou .cl2-hero-stats span, html.materialyou .cl2-item-details li, html.materialyou .cl2-more span, html.materialyou .cl2-rel-counts, html.materialyou .cl2-rel-date span, html.materialyou .cl2-source-meta, html.materialyou .cl2-tag, html.materialyou .cl2-tools button, html.materialyou .clm-cat-chip, html.materialyou .clm-rel-new, html.materialyou .guide-actions-label, html.materialyou .guide-eyebrow, html.materialyou .jump-foot kbd, html.materialyou .jump-input-row kbd, html.materialyou .jump-item-group, html.materialyou .lgx-card-eyebrow, html.materialyou .lgx-checks div, html.materialyou .lgx-chip, html.materialyou .lgx-default button, html.materialyou .lgx-default p, html.materialyou .lgx-default span, html.materialyou .lgx-details p, html.materialyou .lgx-details summary, html.materialyou .lgx-eyebrow, html.materialyou .lgx-features p, html.materialyou .lgx-foot, html.materialyou .lgx-hint, html.materialyou .lgx-kicker, html.materialyou .lgx-links a, html.materialyou .lgx-live, html.materialyou .lgx-mast-chip, html.materialyou .lgx-meta span, html.materialyou .lgx-or span, html.materialyou .lgx-steps b, html.materialyou .lgx-trust span, html.materialyou .menusheet-group h3, html.materialyou .menusheet-head-text small, html.materialyou .menusheet-sub, html.materialyou .picker-v3 .pk-foot-chips span, html.materialyou .picker-v3 .prov-head-count, html.materialyou .picker-v3 .prov-head-selected, html.materialyou .prov-head-count, html.materialyou .provider-console .pc-card-head, html.materialyou .provider-console .pc-chip, html.materialyou .provider-console .pc-code, html.materialyou .provider-console .pc-finder-count, html.materialyou .provider-console .pc-finder-row, html.materialyou .rd-chip, html.materialyou .rd-label, html.materialyou .rd-metacell span, html.materialyou .rd-row-meta, html.materialyou .rd-stat span, html.materialyou .rd-stat-hint, html.materialyou .rd-stat-label, html.materialyou .sb-badge, html.materialyou .sb-head, html.materialyou .sk-badge, html.materialyou .sk-field > label, html.materialyou .sk-models span, html.materialyou .topbar-brand-text small, html.materialyou .topbar-jump kbd, html.materialyou .topbar-version, html.materialyou .topbar-who-tag, html.materialyou .topnav-label, html.materialyou .upd-kicker, html.materialyou .upd-version, html.materialyou aside.neo-sidebar .sb-badge, html.materialyou aside.neo-sidebar .sb-stamp > div:last-child > span, html.materialyou header.topbar kbd, html.materialyou main [class*="uppercase"][class*="truncate"], html.materialyou main table thead th {
+  font-size: 11px !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+}
+
+/* Legacy heavy heading cap: 600 max */
+html.materialyou .ak-axis, html.materialyou .ak-call-model, html.materialyou .ak-call-prov, html.materialyou .ak-call-status, html.materialyou .ak-chart-note, html.materialyou .ak-chip, html.materialyou .ak-copy, html.materialyou .ak-count, html.materialyou .ak-eyebrow, html.materialyou .ak-figure, html.materialyou .ak-figure small, html.materialyou .ak-h2, html.materialyou .ak-keymask, html.materialyou .ak-kpi-label, html.materialyou .ak-kpi-pct, html.materialyou .ak-kpi-sub strong, html.materialyou .ak-kpi-val, html.materialyou .ak-meter-label, html.materialyou .ak-meter-pct, html.materialyou .ak-meter-value, html.materialyou .ak-mix-legend strong, html.materialyou .ak-mname, html.materialyou .ak-model-btn, html.materialyou .ak-model-prov, html.materialyou .ak-name, html.materialyou .ak-period button, html.materialyou .ak-period-label, html.materialyou .ak-prov-name, html.materialyou .ak-rank, html.materialyou .ak-seg button, html.materialyou .ak-select, html.materialyou .ak-share-num, html.materialyou .ak-side-label, html.materialyou .ak-status, html.materialyou .ak-table th, html.materialyou .arena-prompt-count, html.materialyou .arena-prompt-head label, html.materialyou .arena-slot-label, html.materialyou .auth-eyebrow, html.materialyou .auth-root .auth-cta, html.materialyou .auth-root [class*="bg-[#fdf3d8]"] button, html.materialyou .auth-root button[type="submit"], html.materialyou .auth-steps-num, html.materialyou .auth-title, html.materialyou .bell-panel .font-mono, html.materialyou .bell-panel .space-y-2 > button, html.materialyou .bell-panel > div:first-child > div:first-child button, html.materialyou .bell-panel > div:first-child > div:first-child span[class*="bg-[var(--md-surface)]"], html.materialyou .bell-panel > div:first-child > div:nth-child(2) button, html.materialyou .bell-panel > div:first-child > div:nth-child(2) span:last-child, html.materialyou .bell-panel div[class~="py-1.5"] > button, html.materialyou .bk-count, html.materialyou .bk-title, html.materialyou .changelog-body h1, html.materialyou .cl-cat-badge, html.materialyou .cl-source-use, html.materialyou .cl2-cat-badge, html.materialyou .cl2-eyebrow, html.materialyou .cl2-hero-stats strong, html.materialyou .cl2-rel-badge, html.materialyou .cl2-source-name i, html.materialyou .clm-cat-chip, html.materialyou .clm-rel-new, html.materialyou .clm-rel-ver, html.materialyou .clm-scope, html.materialyou .group-modal-title, html.materialyou .guide-actions-label, html.materialyou .guide-eyebrow, html.materialyou .guide-fab, html.materialyou .guide-head-title, html.materialyou .guide-tips strong, html.materialyou .jump-foot kbd, html.materialyou .jump-input-row kbd, html.materialyou .jump-item-group, html.materialyou .landing-title, html.materialyou .lgx-brand-copy h1, html.materialyou .lgx-card-eyebrow, html.materialyou .lgx-checks strong, html.materialyou .lgx-default button, html.materialyou .lgx-default p, html.materialyou .lgx-eyebrow, html.materialyou .lgx-link-chip, html.materialyou .lgx-mast-chip, html.materialyou .lgx-mobile-logo, html.materialyou .lgx-mono, html.materialyou .lgx-more-card a, html.materialyou .lgx-more-card h2, html.materialyou .lgx-more-card li::marker, html.materialyou .lgx-steps b, html.materialyou .lgx-steps strong, html.materialyou .lgx-strip-card strong, html.materialyou .lgx-wordmark, html.materialyou .lp-root .lp2-field::before, html.materialyou .mdlg-title, html.materialyou .me-panel h2, html.materialyou .menusheet-group h3, html.materialyou .menusheet-head-text small, html.materialyou .menusheet-head-text strong, html.materialyou .menusheet-sub, html.materialyou .menusheet-title, html.materialyou .neo-actionbar-btns a, html.materialyou .neo-actionbar-btns button, html.materialyou .neo-card-actions a, html.materialyou .neo-card-actions button, html.materialyou .neo-crumb-sep, html.materialyou .neo-crumb-status, html.materialyou .neo-crumbs strong, html.materialyou .neo-endcap h2, html.materialyou .neo-endcap-hide, html.materialyou .neo-facts dd, html.materialyou .neo-landing h1, html.materialyou .pf-head h2, html.materialyou .picker-v3 .pk-done, html.materialyou .picker-v3 .pk-foot-count, html.materialyou .picker-v3 .pk-title, html.materialyou .provider-console .pc-card-head, html.materialyou .provider-console .pc-finder-count, html.materialyou .provider-console .pc-logo > span, html.materialyou .provider-console .pc-name, html.materialyou .provider-console .pc-tab, html.materialyou .rd-badge, html.materialyou .rd-detail-title p, html.materialyou .rd-head h1, html.materialyou .rd-label, html.materialyou .rd-stat span, html.materialyou .rd-stat strong, html.materialyou .sb-badge, html.materialyou .sb-head, html.materialyou .sb-stamp + div .text-lg, html.materialyou .sb-stamp .text-lg, html.materialyou .sk-badge, html.materialyou .sk-field > label, html.materialyou .sk-found-head, html.materialyou .sk-head h1, html.materialyou .sk-modal-title, html.materialyou .sk-onboard-cta, html.materialyou .sk-onboard-steps b, html.materialyou .sk-onboard-steps span, html.materialyou .sk-onboard-title, html.materialyou .st-chip, html.materialyou .st-eyebrow, html.materialyou .st-title, html.materialyou .text-display, html.materialyou .topbar-brand-text, html.materialyou .topbar-brand-text small, html.materialyou .topbar-brand-text strong, html.materialyou .topbar-context h1, html.materialyou .topbar-context-text h1, html.materialyou .topbar-jump kbd, html.materialyou .topbar-version, html.materialyou .topbar-who-tag, html.materialyou .topnav-label, html.materialyou .topnav-toggle, html.materialyou .topnav-toggle-title, html.materialyou .uc-head h1, html.materialyou .upd-btn, html.materialyou .upd-kicker, html.materialyou .upd-version, html.materialyou .v2-banner-title, html.materialyou .wel-btn, html.materialyou .wel-chip, html.materialyou .wel-kicker, html.materialyou .wel-label, html.materialyou .wel-step-n, html.materialyou .wel-steps strong, html.materialyou .wel-title, html.materialyou .wm-metrics b, html.materialyou .wm-title, html.materialyou [class*="font-black"], html.materialyou [data-hero] h1, html.materialyou aside.neo-sidebar .sb-badge, html.materialyou aside.neo-sidebar .sb-head, html.materialyou aside.neo-sidebar .sb-stamp > div:last-child > div, html.materialyou aside.neo-sidebar .sb-stamp > div:last-child > span, html.materialyou aside.neo-sidebar a.sb-link-active, html.materialyou aside.neo-sidebar a.sb-link-active .sb-active-caret, html.materialyou h1, html.materialyou h2, html.materialyou h3, html.materialyou h4, html.materialyou header.topbar button.topbar-menu-btn, html.materialyou header.topbar button.topbar-search-trigger, html.materialyou header.topbar kbd, html.neobrutalism .provider-notice a, html.neobrutalism .provider-surface h2, html[data-page="dashboard-experiments"] main h2::before, html[data-page="dashboard-model-editor"] main h2::before, html[data-page] main .lgx-chip, html[data-page] main .lgx-eyebrow, html[data-page] main .lgx-title, html[data-page] main .st-chip, html[data-page] main .st-eyebrow, html[data-page] main .st-hero-side, html[data-page] main .st-title, html[data-page] main h1, html.materialyou main table thead th {
+  font-weight: 600 !important;
+}
+
+/* Remaining shorthand font declarations and italic emphasis */
+html.materialyou .pf-count,
+html.materialyou .pf-zzz,
+html.materialyou .pf-label,
+html.materialyou .uc-rail-mark,
+html.materialyou i { font-weight: 600 !important; font-style: normal !important; }
+html.materialyou i { font-size: 11px !important; }
+
+/* Status chips that resolve to 999px through CSS variables or Tailwind classes */
+html.materialyou main [class*="rounded-[var(--r-chip)]"],
+html.materialyou main span.rounded-full.px-3,
+html.materialyou main span.rounded-full.border {
+  border-radius: 6px !important;
+}

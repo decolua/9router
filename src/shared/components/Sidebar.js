@@ -101,9 +101,6 @@ function NavSection({ title, items, isActive, onClose, badge }) {
     <section aria-label={title} className="pt-2 first:pt-0">
       <h2 className="sb-head px-3 pb-1.5">
         {title}
-        {badge && (
-          <span className="sb-badge">{badge}</span>
-        )}
       </h2>
       <div className="space-y-0.5">
         {items.map((item) => (

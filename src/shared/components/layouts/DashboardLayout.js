@@ -109,7 +109,6 @@ export default function DashboardLayout({ children }) {
         <Header onMenuClick={() => setNavOpen(true)} />
 
         <main className="neo-canvas order-2 flex flex-col flex-1 min-h-0 min-w-0 relative transition-colors duration-300 isolate">
-        <div className="landing-grid absolute inset-0 pointer-events-none -z-10" aria-hidden="true" />
         <div className={`flex-1 overflow-y-auto custom-scrollbar ${isChat ? "" : "px-3 sm:px-5 lg:px-8 pt-4 pb-8"} ${isChat ? "flex flex-col overflow-hidden" : ""}`}>
           <div className={`${isChat ? "flex-1 w-full h-full flex flex-col" : "mx-auto w-full max-w-[88rem]"}`}>
             {isChat ? null : <UpdateBanner />}

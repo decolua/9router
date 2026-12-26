@@ -102,7 +102,7 @@ export default function ToolSummaryCard({ toolId, tool, status }) {
               {installing ? "Installing..." : "Install"}
             </button>
           ) : (
-            <span className="text-[10px] text-text-muted">Setup →</span>
+            <span className="text-[11px] text-text-muted">Setup</span>
           )}
           {installError && <span className="text-[10px] text-red-500 truncate">{installError}</span>}
         </div>
