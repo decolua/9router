@@ -107,41 +107,10 @@ html.materialyou .uc-stat strong {
   color: var(--nb-ink, #141414);
 }
 
-/* Horizontal section switcher replaces the vertical rotated rail. */
-html.materialyou .uc-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-html.materialyou .uc-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 13px;
-  border: 2px solid var(--nb-ink, #141414);
-  border-radius: 9px;
-  background: var(--nb-surface, #fffdf7);
-  color: var(--nb-ink, #141414);
-  font-family: "Space Mono", ui-monospace, monospace;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  cursor: pointer;
-  transition: box-shadow 120ms ease, transform 120ms ease;
-}
-
-html.materialyou .uc-tab .material-symbols-outlined { font-size: 16px; }
-html.materialyou .uc-tab:hover { box-shadow: 2px 2px 0 var(--nb-ink, #141414); }
-html.materialyou .uc-tab.is-active {
-  background: var(--nb-yellow, #ffd23f);
-  box-shadow: 3px 3px 0 var(--nb-ink, #141414);
-}
-
-/* Content sits on the canvas with a single rule, no extra outer frame. */
-html.materialyou main section.uc-body[class][class][class] {
+/* Stacked sections on one page, separated by a single ruled heading. */
+html.materialyou main section.uc-block[class][class][class] {
   min-width: 0;
+  margin-top: 22px;
   padding: 0;
   border: 0 !important;
   background: transparent !important;

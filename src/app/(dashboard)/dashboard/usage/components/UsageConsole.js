@@ -22,14 +22,14 @@ const PERIODS = [
   { value: "all", label: "All" },
 ];
 
-const TABS = [
-  { id: "signal", label: "Signal", icon: "monitoring", title: "Timeline and provider universe", hint: "Request volume by day alongside the connected providers orbiting 9Router." },
-  { id: "leaderboard", label: "Leaderboard", icon: "leaderboard", title: "Leaderboard", hint: "Models ranked by traffic and spend in this period." },
-  { id: "savings", label: "Savings", icon: "savings", title: "Savings", hint: "Prompt cache hits and estimated token savings measured across the selected period." },
-  { id: "insights", label: "Insights", icon: "insights", title: "Insights", hint: "Spend forecast, cache hit rate and error density across the selected time window." },
-  { id: "errors", label: "Errors", icon: "error_outline", title: "Errors", hint: "Failure classes recorded in this period." },
-  { id: "details", label: "Details", icon: "receipt_long", title: "Request details", hint: "Individual calls with payload inspection and replay." },
-  { id: "logs", label: "Logs", icon: "terminal", title: "Logs", hint: "Recent request stream across the instance." },
+const SECTIONS = [
+  { title: "Timeline and provider universe", hint: "Request volume by day alongside the connected providers orbiting 9Router." },
+  { title: "Leaderboard", hint: "Models ranked by traffic and spend in this period." },
+  { title: "Savings", hint: "Prompt cache hits and estimated token savings measured across the selected period." },
+  { title: "Insights", hint: "Spend forecast, cache hit rate and error density across the selected time window." },
+  { title: "Errors", hint: "Failure classes recorded in this period." },
+  { title: "Request details", hint: "Individual calls with payload inspection and replay." },
+  { title: "Logs", hint: "Recent request stream across the instance." },
 ];
 
 function compact(n) {
@@ -45,10 +45,21 @@ function usd(n) {
   return v < 0.01 && v > 0 ? `$${v.toFixed(4)}` : `$${v.toFixed(2)}`;
 }
 
-// One clean view at a time: period controls and four KPI cards on top,
-// a horizontal section switcher below, then a single framed section body.
+function Section({ title, hint, children }) {
+  return (
+    <section className="uc-block">
+      <header className="uc-body-head">
+        <h2>{title}</h2>
+        <p>{hint}</p>
+      </header>
+      {children}
+    </section>
+  );
+}
+
+// All usage views live on one page: period controls and a single KPI strip on
+// top, then every section stacked under a plain rule with no tab switching.
 export default function UsageConsole({ period, setPeriod }) {
-  const [tab, setTab] = useState("signal");
   const [stats, setStats] = useState(null);
   const [successRate, setSuccessRate] = useState("n/a");
   const [providers, setProviders] = useState([]);
@@ -103,8 +114,6 @@ export default function UsageConsole({ period, setPeriod }) {
     { label: "Spend", value: usd(stats?.totalCost), tone: "sky" },
     { label: "Success", value: successRate, tone: "lilac" },
   ];
-  const active = TABS.find((t) => t.id === tab) || TABS[0];
-
   return (
     <div className="uc-console">
       <div className="uc-toolbar">
@@ -131,45 +140,34 @@ export default function UsageConsole({ period, setPeriod }) {
         ))}
       </div>
 
-      <nav className="uc-tabs" role="tablist" aria-label="Usage sections">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.id}
-            className={`uc-tab ${tab === t.id ? "is-active" : ""}`}
-            onClick={() => setTab(t.id)}
-          >
-            <span className="material-symbols-outlined">{t.icon}</span>
-            {t.label}
-          </button>
-        ))}
-      </nav>
-
-      <section className="uc-body" role="tabpanel" aria-label={active.title}>
-        <header className="uc-body-head">
-          <h2>{active.title}</h2>
-          <p>{active.hint}</p>
-        </header>
-
-        {tab === "signal" && (
-          <div className="uc-signal-grid">
-            <UsageChart period={period} updateKey={period} />
-            <ProviderGraph
-              providers={providers}
-              activeRequests={stats?.activeRequests || []}
-              lastProvider={stats?.recentRequests?.[0]?.provider || ""}
-            />
-          </div>
-        )}
-        {tab === "leaderboard" && <ModelLeaderboardTab period={period} />}
-        {tab === "savings" && <TokenSavingsTab period={period} />}
-        {tab === "insights" && <InsightsTab />}
-        {tab === "errors" && <ErrorClassificationTab period={period} />}
-        {tab === "details" && <RequestDetailsTab />}
-        {tab === "logs" && <RequestLogger />}
-      </section>
+      <Section title={SECTIONS[0].title} hint={SECTIONS[0].hint}>
+        <div className="uc-signal-grid">
+          <UsageChart period={period} updateKey={period} />
+          <ProviderGraph
+            providers={providers}
+            activeRequests={stats?.activeRequests || []}
+            lastProvider={stats?.recentRequests?.[0]?.provider || ""}
+          />
+        </div>
+      </Section>
+      <Section title={SECTIONS[1].title} hint={SECTIONS[1].hint}>
+        <ModelLeaderboardTab period={period} />
+      </Section>
+      <Section title={SECTIONS[2].title} hint={SECTIONS[2].hint}>
+        <TokenSavingsTab period={period} />
+      </Section>
+      <Section title={SECTIONS[3].title} hint={SECTIONS[3].hint}>
+        <InsightsTab />
+      </Section>
+      <Section title={SECTIONS[4].title} hint={SECTIONS[4].hint}>
+        <ErrorClassificationTab period={period} />
+      </Section>
+      <Section title={SECTIONS[5].title} hint={SECTIONS[5].hint}>
+        <RequestDetailsTab />
+      </Section>
+      <Section title={SECTIONS[6].title} hint={SECTIONS[6].hint}>
+        <RequestLogger />
+      </Section>
     </div>
   );
 }
