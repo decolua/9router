@@ -67,6 +67,14 @@ export default {
     { id: "gemini-2.0-flash", name: "Gemini 2.0 Flash", params: ["language","prompt"], kind: "stt" },
     { id: "gemini-2.5-flash-native-audio-preview-09-17", name: "Gemini Live Transcription (Realtime)", params: ["language","prompt","system_instruction","setup_timeout_ms","turn_timeout_ms"], kind: "stt", transport: "gemini-live" },
     { id: "gemini-3.5-transcribe-live", name: "Gemini 3.5 Transcribe Live", params: ["setup_timeout_ms","turn_timeout_ms"], kind: "stt", transport: "gemini-live" },
+    // Gemini Transcribe 1 family — released 10 Dec 2026. gemini-transcribe-1
+    // is a drop-in REST (generateContent) successor to gemini-3.5-transcribe:
+    // up to 8 hours of audio per request, 93 languages, word-level
+    // timestamps and speaker diarization via the verbatim mode.
+    // gemini-transcribe-live-1 is a drop-in Live API (WebSocket) successor to
+    // gemini-3.5-transcribe-live, tuned for 8 kHz telephony audio.
+    { id: "gemini-transcribe-1", name: "Gemini Transcribe 1", params: ["language","prompt"], kind: "stt" },
+    { id: "gemini-transcribe-live-1", name: "Gemini Transcribe Live 1", params: ["setup_timeout_ms","turn_timeout_ms"], kind: "stt", transport: "gemini-live" },
     { id: "gemini-3.1-flash-tts-preview", name: "Gemini 3.1 Flash TTS", kind: "tts" },
     { id: "gemini-2.5-flash-preview-tts", name: "Gemini 2.5 Flash TTS", kind: "tts" },
     { id: "gemini-2.5-pro-preview-tts", name: "Gemini 2.5 Pro TTS", kind: "tts" },
