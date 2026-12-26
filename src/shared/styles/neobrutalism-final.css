@@ -1,37 +1,118 @@
 /* ==========================================================================
-   9router — transparent outlined neobrutalism (imported last)
-   --------------------------------------------------------------------------
-   Every content panel is a card with a 2px black outline, a transparent
-   background (no fill), rounded corners and no shadow. Hero headers stay
-   borderless as requested; buttons and inputs keep crisp ink edges.
+   9router — Clean Minimalist Neobrutalism
+   Single design authority, imported last. Warm paper, 2px ink outlines,
+   rounded 14px cards, one coral accent, generous spacing, no visual noise.
    ========================================================================== */
 
 html.materialyou {
+  --nb-ink: #121212;
+  --nb-paper: #f8f6f0;
+  --nb-surface: #fffdf8;
+  --nb-muted: #5a564e;
+  --nb-line: rgba(18, 18, 18, 0.14);
+  --nb-wash: rgba(18, 18, 18, 0.05);
+  --nb-coral: #ff7a59;
+  --nb-coral-deep: #b93a1c;
+  --nb-coral-soft: #ffe7df;
+  --nb-radius: 14px;
+  --nb-radius-sm: 10px;
+  --nb-shadow: 3px 3px 0 var(--nb-ink);
+
+  --neo-ink: #121212 !important;
+  --neo-paper: #f8f6f0 !important;
+  --neo-white: #fffdf8 !important;
+  --neo-wash: #f2efe7 !important;
+  --neo-muted: #5a564e !important;
+  --neo-subtle: #5a564e !important;
+  --neo-coral: #ff7a59 !important;
+  --neo-coral-hi: #b93a1c !important;
+  --neo-coral-soft: #ffe7df !important;
+  --neo-coral-wash: #ffe7df !important;
   --neo-shadow: none !important;
   --neo-shadow-sm: none !important;
   --neo-shadow-lg: none !important;
-}
-
-html.materialyou main {
   --r-card: 14px !important;
   --r-chip: 8px !important;
+  --color-text-main: #121212 !important;
+  --color-text-muted: #5a564e !important;
+  --color-text-subtle: #5a564e !important;
+  --color-brand-500: #ff7a59 !important;
+  --color-brand-600: #b93a1c !important;
+  --color-success: #b93a1c !important;
+  --color-warning: #b93a1c !important;
+  --color-info: #5a564e !important;
+  --color-bg: #f8f6f0 !important;
+  --color-bg-alt: #f2efe7 !important;
+  --color-surface: #fffdf8 !important;
+  --color-border: #121212 !important;
 }
 
-/* No borders, radii or shadows on any content container.
-   Extra [class] tokens raise specificity above earlier theme slab rules. */
-html.materialyou main :is(div, section, aside, article)[class][class][class] {
-  border: 0 !important;
-  border-radius: 14px !important;
+html.materialyou body,
+html.materialyou main,
+html.materialyou .sidebar-wrap aside.neo-sidebar {
+  background: var(--nb-paper) !important;
+  color: var(--nb-ink) !important;
+}
+
+html.materialyou header.topbar {
+  background: var(--nb-paper) !important;
+  border-bottom: 2px solid var(--nb-ink) !important;
   box-shadow: none !important;
 }
 
-/* No card fill on plain layout or slab containers; keep inline-styled chart
-   bars and swatches intact. */
-html.materialyou main :is(div, section, aside, article)[class][class][class]:not([style]) {
+html.materialyou main > div,
+html.materialyou main > section {
+  max-width: 1440px;
+}
+
+html.materialyou main header.st-hero {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 22px 0 18px !important;
+  margin-bottom: 4px !important;
+}
+
+html.materialyou main header.st-hero h1,
+html.materialyou main header.st-hero .st-hero-title {
+  font-size: 26px !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  letter-spacing: -0.02em !important;
+  color: var(--nb-ink) !important;
+}
+
+html.materialyou main header.st-hero p,
+html.materialyou main header.st-hero .st-hero-subtitle {
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  line-height: 1.55 !important;
+  color: var(--nb-muted) !important;
+  max-width: 680px !important;
+  margin-top: 6px !important;
+}
+
+/* Reset nested containers, then give real cards one clean outline. */
+html.materialyou main :is(div, section, aside, article, header, footer)[class][class][class] {
+  border: 0 !important;
+  border-radius: var(--nb-radius) !important;
+  box-shadow: none !important;
   background: transparent !important;
 }
 
-/* Slab classes always lose their fill, even with an inline style attribute. */
+html.materialyou main :is(div, section, aside, article)[class][class]:is(
+  .neo-panel, .neo-card, .card, .st-panel, .st-card, .uc-console, .pg-graph,
+  .cl2-rel, .rd-stat, .me-side, .me-panel, .sk-empty, .arena-slot,
+  .uc-period, .uc-signal-grid, .sk-card, .pc-card, .pg-card
+) {
+  border: 2px solid var(--nb-ink) !important;
+  border-radius: var(--nb-radius) !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding: 16px 18px !important;
+}
+
 html.materialyou main :is(div, section, aside, article)[class][class][class]:is(
   .neo-panel, .neo-card, .card, .st-panel, .st-card, .uc-console, .pg-graph,
   [class*="bg-bg-subtle"]
@@ -39,30 +120,45 @@ html.materialyou main :is(div, section, aside, article)[class][class][class]:is(
   background: transparent !important;
 }
 
-/* Former card boundaries become a 2px black outline with no fill or shadow. */
-html.materialyou main :is(div, section, aside, article)[class][class]:is(
-  .neo-panel, .neo-card, .card, .st-panel, .st-card, .uc-console, .pg-graph,
-  .cl2-rel, .rd-stat, .me-side, .me-panel, .sk-empty, .arena-slot,
-  .uc-period, .uc-signal-grid
-) {
-  border: 2px solid var(--neo-ink, #121212) !important;
-  border-radius: 14px !important;
-  box-shadow: none !important;
-  background: transparent !important;
-  padding: 12px 16px !important;
+html.materialyou main h2,
+html.materialyou main h3 {
+  color: var(--nb-ink) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em !important;
 }
 
-/* Controls stay crisp, never card-like. */
+html.materialyou main :is(div, section, aside, article)[class][class]:is(
+  .neo-panel, .neo-card, .card, .st-panel, .st-card, .uc-console, .pg-graph
+) > :is(h1, h2, h3) {
+  font-size: 16px !important;
+  margin: 0 0 12px !important;
+}
+
+/* Controls: crisp ink outline, small radius, no cluttered shadows. */
 html.materialyou main .neo-button,
 html.materialyou main .st-btn,
-html.materialyou main button[class*="bg-primary"]:not([class*="bg-primary/"]) {
-  border: 2px solid var(--neo-ink, #121212) !important;
+html.materialyou main button[class*="bg-primary"]:not([class*="bg-primary/"]),
+html.materialyou header.topbar button[class*="bg-primary"] {
+  border: 2px solid var(--nb-ink) !important;
+  border-radius: var(--nb-radius-sm) !important;
   box-shadow: none !important;
-  border-radius: 8px !important;
+  background: var(--nb-coral) !important;
+  color: var(--nb-ink) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  padding: 8px 14px !important;
+}
+
+html.materialyou main button:not([class*="bg-primary"]):not(.neo-button):not(.st-btn),
+html.materialyou header.topbar button:not([class*="bg-primary"]) {
+  border-radius: var(--nb-radius-sm) !important;
+  box-shadow: none !important;
 }
 
 html.materialyou main .neo-button:hover,
-html.materialyou main .st-btn:hover {
+html.materialyou main .st-btn:hover,
+html.materialyou main button[class*="bg-primary"]:hover {
+  box-shadow: 2px 2px 0 var(--nb-ink) !important;
   transform: translate(-1px, -1px);
 }
 
@@ -74,123 +170,127 @@ html.materialyou main .st-btn:active {
 html.materialyou main input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]),
 html.materialyou main select,
 html.materialyou main textarea {
-  border: 2px solid var(--neo-ink, #121212) !important;
-  border-radius: 8px !important;
+  border: 2px solid var(--nb-ink) !important;
+  border-radius: var(--nb-radius-sm) !important;
   box-shadow: none !important;
+  background: var(--nb-surface) !important;
+  color: var(--nb-ink) !important;
+  font-size: 12.5px !important;
+  padding: 9px 12px !important;
 }
 
-/* Drawer: keep the 2px ink divider, drop the thick black offset shadow and
-   heavy dark scrim so opening navigation never creates a black band. */
+html.materialyou main input:focus,
+html.materialyou main select:focus,
+html.materialyou main textarea:focus {
+  outline: 2px solid var(--nb-coral) !important;
+  outline-offset: 1px !important;
+}
+
+/* Sidebar: calm navigation, one solid active state. */
 html.materialyou .sidebar-wrap aside.neo-sidebar {
+  border-right: 2px solid var(--nb-ink) !important;
   box-shadow: none !important;
 }
+
+html.materialyou .sidebar-wrap aside.neo-sidebar a {
+  border-radius: var(--nb-radius-sm) !important;
+  font-size: 13px !important;
+}
+
+html.materialyou .sidebar-wrap aside.neo-sidebar a:hover {
+  background: var(--nb-wash) !important;
+}
+
+html.materialyou .sidebar-wrap aside.neo-sidebar a[class*="active"],
+html.materialyou .sidebar-wrap aside.neo-sidebar a[aria-current="page"] {
+  background: var(--nb-ink) !important;
+  color: var(--nb-paper) !important;
+}
+
 html.materialyou .sidebar-scrim {
-  background: rgba(18, 18, 18, 0.14) !important;
+  background: rgba(18, 18, 18, 0.22) !important;
 }
 
-/* Floating 6-dot menu: rounded outline, no shadow */
+html.materialyou main div.lgx-card[class][class][class],
+html.materialyou .lgx-card[class][class][class] {
+  border: 2px solid var(--nb-ink) !important;
+  border-radius: var(--nb-radius) !important;
+  background: var(--nb-paper) !important;
+  box-shadow: 4px 4px 0 var(--nb-ink) !important;
+  padding: 24px !important;
+}
+
+/* Floating 6-dot menu and modals: the only elevated surfaces. */
 html.materialyou header.topbar .topbar-actions div.slide-in-top[class*="bg-surface"] {
-  border: 2px solid var(--neo-ink, #121212) !important;
-  border-radius: 14px !important;
-  box-shadow: none !important;
+  background: var(--nb-paper) !important;
+  border: 2px solid var(--nb-ink) !important;
+  border-radius: var(--nb-radius) !important;
+  box-shadow: var(--nb-shadow) !important;
 }
 
-/* ==========================================================================
-   Unified color ramp across every menu: ink #121212, muted #5A564E,
-   paper #F1EEE5, white #FFFFFF, coral #FF7A59 / #B93A1C / #FFE7DF.
-   No stray green, amber, blue or translucent tint patches.
-   ========================================================================== */
-html.materialyou, html.materialyou :root {
-  --neo-subtle: #5A564E !important;
-  --color-text-subtle: #5A564E !important;
-  --neo-green: #B93A1C !important;
-  --neo-amber: #B93A1C !important;
-  --neo-blue: #5A564E !important;
-  --color-success: #B93A1C !important;
-  --color-warning: #B93A1C !important;
-  --color-info: #5A564E !important;
-  --color-brand-600: #B93A1C !important;
-  --neo-coral-soft: #FFE7DF !important;
-  --color-brand-200: #FFE7DF !important;
-  --md-tertiary-container: #FFE7DF !important;
+html.materialyou [role="dialog"],
+html.materialyou .modal-content,
+html.materialyou div[class*="fixed"][class*="bg-surface"] {
+  background: var(--nb-paper) !important;
+  border: 2px solid var(--nb-ink) !important;
+  border-radius: var(--nb-radius) !important;
+  box-shadow: 6px 6px 0 var(--nb-ink) !important;
 }
-html.materialyou .sb-head { color: #5A564E !important; }
-html.materialyou main :is(.rd-badge.is-ok, .cl2-tag.is-ok) {
-  color: #B93A1C !important;
-  border-color: rgba(185, 58, 28, 0.35) !important;
+
+/* Tables: clean ink rules, no stripes or busy fills. */
+html.materialyou main table {
+  border-collapse: collapse !important;
+  width: 100% !important;
 }
+
+html.materialyou main thead th {
+  border-bottom: 2px solid var(--nb-ink) !important;
+  background: transparent !important;
+  color: var(--nb-ink) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.04em !important;
+}
+
+html.materialyou main tbody td {
+  border-bottom: 1px solid var(--nb-line) !important;
+  background: transparent !important;
+  color: var(--nb-ink) !important;
+}
+
+/* One calm color ramp: ink, muted, coral. No stray green, amber or blue. */
 html.materialyou :is(
   [class*="text-green"], [class*="text-emerald"], [class*="text-teal"],
   [class*="text-amber"], [class*="text-yellow"], [class*="text-lime"],
   [class*="text-success"], [class*="text-warning"], [class*="text-coral"],
-  [class*="text-red"]
-) { color: #B93A1C !important; }
-html.materialyou :is(
-  [class*="text-blue"], [class*="text-cyan"], [class*="text-sky"],
-  [class*="text-indigo"], [class*="text-purple"], [class*="text-violet"],
-  [class*="text-info"]
-) { color: #5A564E !important; }
+  [class*="text-red"], [class*="text-blue"], [class*="text-cyan"],
+  [class*="text-sky"], [class*="text-indigo"], [class*="text-purple"],
+  [class*="text-violet"], [class*="text-info"]
+) { color: var(--nb-coral-deep) !important; }
+
 html.materialyou :is(
   [class*="bg-green"], [class*="bg-emerald"], [class*="bg-teal"],
   [class*="bg-amber"], [class*="bg-yellow"], [class*="bg-lime"],
-  [class*="bg-success"], [class*="bg-warning"], [class*="bg-coral"]
-) { background-color: #FFE7DF !important; }
-html.materialyou :is(
+  [class*="bg-success"], [class*="bg-warning"], [class*="bg-coral"],
   [class*="bg-blue"], [class*="bg-cyan"], [class*="bg-sky"],
   [class*="bg-indigo"], [class*="bg-purple"], [class*="bg-violet"],
   [class*="bg-info"]
-) { background-color: #E6E1D4 !important; }
+) { background-color: var(--nb-coral-soft) !important; }
+
 html.materialyou :is(
   [class*="border-green"], [class*="border-emerald"], [class*="border-teal"],
   [class*="border-amber"], [class*="border-yellow"], [class*="border-lime"],
-  [class*="border-red"]
-) { border-color: rgba(185, 58, 28, 0.35) !important; }
-html.materialyou :is(
-  [class*="border-blue"], [class*="border-cyan"], [class*="border-sky"],
-  [class*="border-indigo"], [class*="border-purple"], [class*="border-violet"]
-) { border-color: rgba(18, 18, 18, 0.22) !important; }
-/* Alpha tints from Tailwind (oklab patches) become clean paper. */
+  [class*="border-red"], [class*="border-blue"], [class*="border-cyan"],
+  [class*="border-sky"], [class*="border-indigo"], [class*="border-purple"],
+  [class*="border-violet"]
+) { border-color: var(--nb-ink) !important; }
+
 html.materialyou main :is(div, section, aside, article, span, button)[class*="bg-"][class*="/"] {
   background-color: transparent !important;
 }
-html.materialyou main [class*="bg-red"]:not([class*="/"]) {
-  background-color: #B93A1C !important;
-}
+
 html.materialyou main .material-symbols-outlined,
 html.materialyou main svg {
-  color: var(--neo-ink, #121212) !important;
-}
-
-/* ==========================================================================
-   Transparent black-outlined cards: applied after the generic container
-   reset so every slab keeps its full 2px ink box, with no fill and no shadow.
-   ========================================================================== */
-html.materialyou main :is(div, section, aside, article, header, footer)[class][class][class] {
-  border-right: 0 !important;
-  border-bottom: 0 !important;
-  border-left: 0 !important;
-  border-radius: 14px !important;
-  box-shadow: none !important;
-  background: transparent !important;
-}
-html.materialyou main header.st-hero {
-  border: 0 !important;
-  border-top: 0 !important;
-  border-bottom: 0 !important;
-  border-radius: 14px !important;
-  box-shadow: none !important;
-  background: transparent !important;
-}
-html.materialyou main :is(div, section, aside, article)[class][class]:is(
-  .neo-panel, .neo-card, .card, .st-panel, .st-card, .uc-console, .pg-graph,
-  .cl2-rel, .rd-stat, .me-side, .me-panel, .sk-empty, .arena-slot,
-  .uc-period, .uc-signal-grid
-) {
-  border: 2px solid var(--neo-ink, #121212) !important;
-  border-right: 2px solid var(--neo-ink, #121212) !important;
-  border-bottom: 2px solid var(--neo-ink, #121212) !important;
-  border-left: 2px solid var(--neo-ink, #121212) !important;
-  border-radius: 14px !important;
-  box-shadow: none !important;
-  background: transparent !important;
+  color: var(--nb-ink) !important;
 }

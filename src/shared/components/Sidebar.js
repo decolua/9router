@@ -19,10 +19,8 @@ const navItems = [
   { href: "/dashboard/endpoint", label: "Endpoint & Keys", icon: "network_node" },
   { href: "/dashboard/providers", label: "Provider Connections", icon: "hub" },
   { href: "/dashboard/combos", label: "Model Routes", icon: "merge_type" },
-  // { href: "/dashboard/basic-chat", label: "Basic Chat", icon: "chat" }, // Hidden
   { href: "/dashboard/usage", label: "Usage & Analytics", icon: "query_stats" },
   { href: "/dashboard/quota", label: "Quota Tracker", icon: "speed" },
-  // { href: "/dashboard/pxpipe", label: "PXPIPE", icon: "image" },
   { href: "/dashboard/cli-tools", label: "CLI Tools", icon: "code_blocks" },
   { href: "/dashboard/token-saver", label: "Token Saver", icon: "compress" },
 ];
@@ -33,8 +31,6 @@ const workshopItems = [
   { href: "/dashboard/skills", label: "Skill Studio", icon: "psychology_alt" },
   { href: "/dashboard/arena", label: "Model Lab", icon: "compare" },
   { href: "/dashboard/auto-harvester", label: "Provider Discovery", icon: "network_check" },
-  { href: "/dashboard/cli-tools", label: "CLI Integrations", icon: "code_blocks" },
-  { href: "/dashboard/token-saver", label: "Request Optimizer", icon: "compress" },
 ];
 
 // Security Log and Inbox Error live in the bell, not the menu - they are
