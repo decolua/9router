@@ -1,4 +1,4 @@
-# 2026-12-26 · 27 changes
+# 2026-12-26 · 38 changes
 
 ## Features
 
@@ -18,6 +18,10 @@
 - **Studio Brut full UI remake** (`src/shared/styles/neobrutalism-final.css`, `src/app/layout.js`, `src/shared/styles/workbench.css`, `Sidebar.js`, `Header.js`, `pageHeroCopy.js`): coordinated paper/ink/yellow/mint/sky/coral/lilac palette, Space Grotesk and Space Mono typography, cream sidebar with yellow active row, distinct studio hero copy on all 27 menus, and reorganized navigation.
 - **Usage & Analytics Request ledger** (`UsageConsole.js`, `usage-console.css`): seven numbered tabs, white masthead, four identical white KPI cards, white ruled panels with hard ink shadow on every tab, and normalized icon and label sizes.
 - **Experimental features floating modal** (`src/shared/components/ExperimentsModal.js`, `HeaderMenu.js`): opens in the same modal shell as the changelog instead of leaving the current page.
+- **xRouter proxy and network port** (`2d096334`): `src/app/api/proxy-pools/{auto-scan,harvest,prune-dead,v2ray}/route.js`, `src/lib/v2ray/{manager,parser}.js`, `open-sse/utils/proxyDispatcher.js`, `open-sse/services/{wreqSessionPool,virtualDevice}.js`, `open-sse/config/{tlsConfig,zcodeIdentity}.js`, `src/lib/mimoReverseProxy.js` and `src/lib/network/harvesterUtils.js`.
+- **Specialized provider executors and registries** (`2d096334`): `adcode`, `gptme`, `ovh` and `venice` appended to the 193-entry registry and executor map, `AdcodeAuthModal` wired into provider OAuth, `bulkCreateProviderConnections`, `probeChatGptAccount`, `isFreePiApiKeyConnection`, GLM claim/reset card and balance helpers, plus `getAdcodeUsage`, `getChatGptWebUsage` and `getNousUsage`.
+- **Missing provider logos** (`0871e3a2`, `scripts/fillProviderLogos.mjs`, `src/shared/utils/providerIcon.js`): generated 96×96 white rounded 1:1 plates for `adcode`, `tagflow`, `gptme`, `desearch` and `google-ai-plan` with 125 alias copies (413 files in `public/providers/v10/`), plus alias mappings for `tagflow`, `gpt-me`, `kepler`, `freebuff-code`, `kilo-free`, `qianfan`, `ernie` and `hunyuan`.
+- **Host Statistics restyle** (`53c928b9`, `HostStatsCard.js`, `neobrutalism-final.css`): flat ruled Studio Brut header with yellow accent and platform pill, ink-bordered RAM and storage meters in mint/yellow/coral, and a 4×2 mono stat grid that collapses to 2 columns on mobile.
 
 ## Fixes
 
@@ -31,10 +35,20 @@
 - **Provider help text removed** (`open-sse/providers/registry/*.js`): stripped `display.notice.text` from 55 registries while keeping setup links.
 - **Meta AI sidecar discovery** (`src/lib/wameta/sidecar.js`, `src/lib/cliTools/installCli.js`, `src/app/api/wameta/sidecar-install/route.js`): widened binary search (env override, data dir, PATH, nested dirs), auto-chmod 755, reject stub files, clear cache on uninstall, and expose `binaryPath` in status.
 - **Upstream build reconciliation** (`open-sse/config/runtimeConfig.js`, `src/lib/db/driver.js`, `open-sse/services/thoughtSignatureStore.js`, `open-sse/translator/schema/index.js`): resolved missing thinking/signature exports, added `envChoice` and `closeDb`, and kept Gemini signature helpers in `geminiThoughtSignatureStore.js`; production build passes with zero import errors.
+- **Centered loading states** (`0871e3a2`, `src/app/(dashboard)/loading.js`, `ExperimentsModal.js`): replaced the top-left skeleton slab with a centered paper spinner panel and centered the dynamic experiments fallback.
+- **Host Statistics card palette and global rule isolation** (`53c928b9`, `neobrutalism-final.css`): scoped the nested-container reset with `:not()` so `.hs-card`, meters, dividers and `.st-hero` keep their palette; verified 0 computed-style diffs across 8 menus.
+
+## Improvements
+
+- **CSS payload trimmed** (`adcde398`): dropped 3 legacy stylesheets (`custom-pages.css`, `fresh-theme.css`, `unslop-final.css`), narrowed Tailwind source scan to `src/` and removed the `Inter` font download; built CSS `429K → 340K` (gzip `63.5K → 50.4K`).
+- **Layout JS split** (`adcde398`): `ExperimentsClient` is loaded only when the modal opens; first-load JS down to `313 / 305 / 298 / 286 / 267 kB` across the top dashboard routes.
+- **Provider logo compression** (`adcde398`, `scripts/optimizeProviderLogos.mjs`): capped 443 logos to 96×96 palette PNGs (`6.49MB → 0.66MB`) and compressed both landing previews; `public/` `9.2M → 3.5M` (4.0M after new logos).
+- **Notification polling** (`adcde398`, `NotificationBell.js`): job poll `4s → 8s`, skipped while the tab is hidden, with the notification scan gated on visibility.
+- **Visual parity check** (`adcde398`): A/B computed styles on 8 routes × 120 elements returned `0 diff`, zero horizontal overflow, RSS ~143MB.
 
 ## Chores
 
-- **Version bump**: `v26.12.2026` (`26.12.2026` in `package.json` and `package-lock.json`); dashboard badge, `/api/version`, `APP_RELEASE` and the changelog modal all read from this release.
+- **Version bump**: `v26.12.2026` (same-day release, `26.12.2026` in `package.json` and `package-lock.json`); dashboard badge, `/api/version`, `APP_RELEASE` and the changelog modal all read from this release.
 
 # 2026-12-25 · 18 changes
 
