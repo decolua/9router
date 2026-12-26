@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { AI_PROVIDERS, FREE_PROVIDERS } from "@/shared/constants/providers";
 
 // Hexagonal "universe" graph of connected providers. Nodes sit exactly on
 // concentric orbit rings, and memory links follow the ring arcs instead of
@@ -69,6 +70,20 @@ const LATTICE = (() => {
 
 const MEMORY_TICKS = Array.from({ length: 12 }, (_, i) => pointAt(MEMORY_RING, -90 + i * 30));
 
+// Connections carry an account/session label in `name` (for example an email
+// or GitHub handle). Show the canonical provider name instead, falling back to
+// custom node names only when the id is not in the provider catalog.
+function providerNameOf(p) {
+  return (
+    AI_PROVIDERS[p?.id]?.name ||
+    FREE_PROVIDERS[p?.id]?.name ||
+    p?.nodeName ||
+    p?.name ||
+    p?.id ||
+    "Provider"
+  );
+}
+
 function splitLabel(name) {
   const s = String(name || "provider").trim();
   if (s.length <= 12) return [s];
@@ -132,7 +147,7 @@ export default function ProviderGraph({ providers = [], activeRequests = [], las
   const rows = useMemo(() => {
     const seen = new Set();
     return providers.filter((p) => {
-      const key = p.id || p.name;
+      const key = p.id || p.nodeName || p.name;
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
@@ -142,13 +157,15 @@ export default function ProviderGraph({ providers = [], activeRequests = [], las
   const nodes = useMemo(() => rows.map((p, i) => {
     const slot = slotAt(i);
     const pos = pointAt(slot.ring.r, slot.angle);
+    const displayName = providerNameOf(p);
     return {
       provider: p,
+      displayName,
       x: pos.x,
       y: pos.y,
       angle: slot.angle,
       ring: slot.ring.r,
-      active: activeSet.has(p.id) || activeSet.has(p.name) || activeSet.has(p.displayName),
+      active: activeSet.has(p.id) || activeSet.has(displayName) || activeSet.has(p.name),
       logo: `/providers/v10/${p.id}.png`,
     };
   }), [rows, activeSet]);
@@ -217,12 +234,12 @@ export default function ProviderGraph({ providers = [], activeRequests = [], las
                   const key = n.provider.id || n.provider.name;
                   return (
                     <g key={key} className="pg-node">
-                      <title>{`${n.provider.name}${n.active ? ", active" : ", idle"}`}</title>
+                      <title>{`${n.displayName}${n.active ? ", active" : ", idle"}`}</title>
                       <polygon points={hexPoints(n.x + 3, n.y + 3, 28)} className="pg-hex-shadow" />
                       <polygon points={hexPoints(n.x, n.y, 28)} className={n.active ? "pg-hex is-active" : "pg-hex"} />
-                      <text x={n.x} y={n.y + 6} textAnchor="middle" className="pg-initial" aria-hidden="true">{String(n.provider.name || "P").slice(0, 1).toUpperCase()}</text>
+                      <text x={n.x} y={n.y + 6} textAnchor="middle" className="pg-initial" aria-hidden="true">{String(n.displayName || "P").slice(0, 1).toUpperCase()}</text>
                       <image href={n.logo} x={n.x - 13} y={n.y - 13} width="26" height="26" preserveAspectRatio="xMidYMid meet" onError={(e) => { e.currentTarget.style.display = "none"; }} />
-                      {splitLabel(n.provider.name).map((line, li) => (
+                      {splitLabel(n.displayName).map((line, li) => (
                         <text key={li} x={n.x} y={n.y + 43 + li * 15} textAnchor="middle" className="pg-label">{line}</text>
                       ))}
                     </g>

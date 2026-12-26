@@ -84,7 +84,7 @@ export default function UsageConsole({ period, setPeriod }) {
         if (c.isActive === false || !isLLM(c.provider) || seen.has(c.provider)) return false;
         seen.add(c.provider);
         return true;
-      }).map((c) => ({ id: c.provider, name: c.name || c.provider }));
+      }).map((c) => ({ id: c.provider, name: AI_PROVIDERS[c.provider]?.name || FREE_PROVIDERS[c.provider]?.name || c.provider }));
       for (const p of Object.values(FREE_PROVIDERS)) {
         if (p.noAuth && isLLM(p.id) && !seen.has(p.id) && used.has(p.id)) {
           seen.add(p.id);
