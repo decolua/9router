@@ -28,6 +28,7 @@ html.materialyou {
   --nb-border: 2.5px solid var(--nb-ink);
   --nb-shadow: 4px 4px 0 var(--nb-ink);
   --nb-shadow-sm: 3px 3px 0 var(--nb-ink);
+  --nb-mono: "Space Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --neo-ink: #141414 !important;
   --neo-paper: #f6f1e3 !important;
@@ -197,7 +198,7 @@ html.materialyou main header.st-hero .st-sub {
 }
 
 /* Collapse nested containers so only true cards carry a frame. */
-html.materialyou main :is(div, section, aside, article, header, footer)[class][class][class] {
+html.materialyou main :is(div, section, aside, article, header, footer)[class][class][class]:not(.hs-card, .hs-head, .hs-meters, .hs-track, .hs-fill, .hs-mark, .hs-platform, .hs-stat, .st-hero) {
   border: 0 !important;
   border-radius: var(--nb-radius) !important;
   box-shadow: none !important;
@@ -401,4 +402,85 @@ html.materialyou .mdlg-body .st-panel {
   color: var(--nb-ink) !important;
   font-size: 13px !important;
   font-weight: 600 !important;
+}
+
+/* Host Statistics: flat ruled grid, mono numerals, Studio Brut meters. */
+html.materialyou .hs-card { padding: 18px 20px !important; }
+html.materialyou .hs-head {
+  display: flex; align-items: center; gap: 10px;
+  padding-bottom: 12px; margin-bottom: 16px;
+  border-bottom: 2px solid var(--nb-ink);
+}
+html.materialyou .hs-mark {
+  width: 10px; height: 10px; flex: 0 0 auto;
+  background: var(--nb-yellow); border: 2px solid var(--nb-ink); border-radius: 2px;
+}
+html.materialyou .hs-title {
+  font-size: 16px !important; font-weight: 700 !important;
+  margin: 0 !important; color: var(--nb-ink) !important;
+  box-shadow: none !important;
+}
+html.materialyou .hs-platform {
+  margin-left: auto; padding: 3px 9px;
+  font-family: var(--nb-mono, "Space Mono", monospace); font-size: 10.5px;
+  color: var(--nb-muted); background: var(--nb-paper);
+  border: 1.5px solid var(--nb-ink); border-radius: 8px;
+  white-space: nowrap; max-width: 60%; overflow: hidden; text-overflow: ellipsis;
+}
+html.materialyou .hs-error { font-size: 12px; color: var(--nb-coral); margin: 0 0 12px; }
+html.materialyou .hs-meters {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px; padding-bottom: 16px; margin-bottom: 14px;
+  border-bottom: 1.5px solid rgba(20, 20, 20, 0.2);
+}
+html.materialyou .hs-meter { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+html.materialyou .hs-meter-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+html.materialyou .hs-label {
+  font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--nb-muted);
+}
+html.materialyou .hs-meter-pct {
+  font-family: var(--nb-mono, "Space Mono", monospace);
+  font-size: 15px; font-weight: 700; color: var(--nb-ink);
+}
+html.materialyou .hs-track {
+  height: 10px; width: 100%; overflow: hidden;
+  background: var(--nb-paper); border: 1.5px solid var(--nb-ink); border-radius: 6px;
+}
+html.materialyou .hs-fill { height: 100%; border-right: 1.5px solid var(--nb-ink); }
+html.materialyou .hs-fill-mint { background: var(--nb-mint); }
+html.materialyou .hs-fill-yellow { background: var(--nb-yellow); }
+html.materialyou .hs-fill-coral { background: var(--nb-coral); }
+html.materialyou .hs-meter-foot {
+  display: flex; justify-content: space-between; gap: 8px;
+  font-family: var(--nb-mono, "Space Mono", monospace);
+  font-size: 10.5px; color: var(--nb-muted);
+}
+html.materialyou .hs-grid {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+html.materialyou .hs-stat {
+  display: flex; flex-direction: column; gap: 3px; min-width: 0;
+  padding: 10px 12px; border-top: 1.5px solid rgba(20, 20, 20, 0.2);
+}
+html.materialyou .hs-stat:nth-child(4n + 1) { padding-left: 0; }
+html.materialyou .hs-stat:nth-child(4n + 2),
+html.materialyou .hs-stat:nth-child(4n + 3),
+html.materialyou .hs-stat:nth-child(4n + 4) { border-left: 1.5px solid rgba(20, 20, 20, 0.2); }
+html.materialyou .hs-value {
+  font-family: var(--nb-mono, "Space Mono", monospace);
+  font-size: 12.5px; font-weight: 700; color: var(--nb-ink);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+html.materialyou .hs-note {
+  font-size: 10.5px; color: var(--nb-muted);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+@media (max-width: 760px) {
+  html.materialyou .hs-meters { grid-template-columns: 1fr; gap: 14px; }
+  html.materialyou .hs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html.materialyou .hs-stat:nth-child(4n + 1) { padding-left: 12px; }
+  html.materialyou .hs-stat:nth-child(n + 3) { border-top: 1.5px solid rgba(20, 20, 20, 0.2); }
+  html.materialyou .hs-stat:nth-child(odd) { border-left: 0 !important; padding-left: 0 !important; }
+  html.materialyou .hs-stat:nth-child(even) { border-left: 1.5px solid rgba(20, 20, 20, 0.2); }
 }
