@@ -1,0 +1,68 @@
+// Metadata only: safe for client bundles (no node builtins or runtime secrets).
+export default {
+  id: "adcode",
+  priority: 158,
+  alias: "adc",
+  aliases: ["adcode", "tagflow"],
+  uiAlias: "adc",
+  category: "oauth",
+  hasFree: true,
+  noAuth: false,
+  display: {
+    name: "ADCode Tagflow",
+    icon: "auto_awesome",
+    color: "#6366F1",
+    textIcon: "ADC",
+    website: "https://adcode.bluethenics.com",
+  },
+  authType: "oauth",
+  hasOAuth: true,
+  authModes: ["oauth"],
+  authHint: "Sign in with ADCode via GitHub Device Flow OAuth.",
+  features: {
+    usage: true,
+  },
+  transport: {
+    baseUrl: "https://adcode.bluethenics.com/v1/ai/tagflow/chat/completions",
+    format: "openai",
+    forceStream: false,
+  },
+  models: [
+    {
+      id: "tagflow-code-flash-1",
+      name: "Tagflow Code Flash 1",
+      contextLength: 1000000,
+      maxOutput: 50000,
+      tools: true,
+    },
+    {
+      id: "tagflow-code-27b",
+      name: "Tagflow Code 27B",
+      contextLength: 262144,
+      maxOutput: 50000,
+      tools: true,
+    },
+    {
+      id: "gpt-6-luna",
+      name: "GPT 6 Luna",
+      contextLength: 1050000,
+      maxOutput: 50000,
+      tools: true,
+    },
+    {
+      id: "xpl-deepseek-v4.1-flash",
+      name: "DeepSeek V4.1 Flash",
+      contextLength: 1048576,
+      maxOutput: 50000,
+      tools: true,
+    },
+    {
+      id: "xpl-deepseek-v4.1-flash-1017",
+      name: "DeepSeek V4.1 Flash 1017",
+      contextLength: 1048576,
+      maxOutput: 50000,
+      tools: true,
+    },
+  ],
+  passthroughModels: true,
+};

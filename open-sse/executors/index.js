@@ -52,6 +52,9 @@ import { ChatGptExecutor } from "./chatgpt.js";
 import { GoogleAiPlanExecutor } from "./google-ai-plan.js";
 import { KimiExecutor } from "./kimi.js";
 import { MistralExecutor } from "./mistral.js";
+import { AdcodeExecutor } from "./adcode.js";
+import { GptMeExecutor } from "./gptme.js";
+import { VeniceExecutor } from "./venice.js";
 
 const executors = {
   antigravity: new AntigravityExecutor(),
@@ -60,6 +63,13 @@ const executors = {
   "google-ai-plan": new GoogleAiPlanExecutor(),
   kimi: new KimiExecutor(),
   mistral: new MistralExecutor(),
+  adcode: new AdcodeExecutor(),
+  adc: new AdcodeExecutor(),
+  gptme: new GptMeExecutor(),
+  gm: new GptMeExecutor(),
+  venice: new VeniceExecutor(),
+  "venice-ai": new VeniceExecutor(),
+  veniceai: new VeniceExecutor(),
   azure: new AzureExecutor(),
   "gc": new GeminiCLIExecutor(),
   "gemini-cli": new GeminiCLIExecutor(), // legacy alias, no dashes in canonical id
@@ -219,3 +229,6 @@ export { FreebuffCodeExecutor } from "./freebuff-code.js";
 export { FreePiExecutor } from "./freepi.js";
 export { AwsQuickExecutor } from "./aws-quick.js";
 export { JetBrainsExecutor } from "./jetbrains.js";
+export { AdcodeExecutor } from "./adcode.js";
+export { GptMeExecutor } from "./gptme.js";
+export { VeniceExecutor } from "./venice.js";

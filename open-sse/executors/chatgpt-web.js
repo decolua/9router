@@ -15,6 +15,20 @@ import { buildToolModeResponse } from "./chatgptWebTools.js";
 import { isMissingBrowserExecutable } from "./browserExecutableCheck.js";
 
 export { isMissingBrowserExecutable } from "./browserExecutableCheck.js";
+import { probeChatGptAccount as probeAccountProtocol } from "./chatgptWebProtocol.js";
+
+// Usage handler probe over the raw cookie / session token. Uses the protocol
+// parser from chatgptWebProtocol.js with plain fetch (or a caller-supplied
+// fetchImpl for proxy/TLS transports).
+export async function probeChatGptAccount(
+  rawCredential,
+  { proxyOptions = null, signal = null, connectionId = "", fetchImpl = null } = {},
+) {
+  return probeAccountProtocol(rawCredential, {
+    fetchFn: (url, opts) => (fetchImpl || fetch)(url, { ...opts, signal: signal ?? undefined }),
+    signal,
+  });
+}
 
 const CHATGPT_WEB_URL = "https://chatgpt.com";
 const DEFAULT_USER_AGENT =

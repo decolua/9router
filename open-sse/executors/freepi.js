@@ -32,6 +32,8 @@ export function isFreePiInferenceCredential(credentials) {
   return !access && Boolean(credentials.apiKey);
 }
 
+export const isFreePiApiKeyConnection = isFreePiInferenceCredential;
+
 /** Replace the upstream policy 426 body with one that tells the operator what to do. */
 export async function rewriteFreePiUpgradeResponse(result) {
   if (!result?.response || result.response.status !== 426) return result;

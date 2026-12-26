@@ -13,6 +13,8 @@ const ICON_ALIASES = {
   "pa": "perplexity",
   "gitlab-duo": "gitlab",
   "vercel": "vercel",
+  adcode: "adcode",
+  adc: "adcode",
   "ollamasearch": "ollama",
   // ChatGPT Web wears the OpenAI mark, shipped locally as chatgpt.png
   "cg": "chatgpt",

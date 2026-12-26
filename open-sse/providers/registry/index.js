@@ -189,6 +189,9 @@ import p189 from "./wameta.js";
 import p190 from "./chatgpt.js";
 import p191 from "./desearch.js";
 import p192 from "./google-ai-plan.js";
+import p193 from "./adcode.js";
+import p194 from "./gptme.js";
+import p195 from "./ovh.js";
 
 export default [
   p0,
@@ -381,4 +384,7 @@ export default [
   p190,
   p191,
   p192,
+  p193,
+  p194,
+  p195,
 ];

@@ -452,3 +452,44 @@ export async function pruneDeadProviderConnections({ includeWeb = true, dryRun =
 }
 
 export { isDeadConnection };
+
+/**
+ * Bulk add API key connections for one provider, returning per-entry results.
+ * Reuses createProviderConnection so sealing, normalization and priority
+ * assignment stay identical to a single-key add.
+ */
+export async function bulkCreateProviderConnections(provider, keys = []) {
+  const existing = await getProviderConnections({ provider });
+  const seen = new Set(existing.map((c) => String(c.apiKey || "").trim()).filter(Boolean));
+  const created = [];
+  const failed = [];
+  const duplicates = [];
+
+  for (let i = 0; i < keys.length; i++) {
+    const entry = keys[i] || {};
+    const apiKey = String(entry.apiKey || "").trim();
+    const name = String(entry.name || `Key ${i + 1}`).trim();
+    if (!apiKey) {
+      failed.push({ index: i, error: "Empty API key" });
+      continue;
+    }
+    if (seen.has(apiKey)) {
+      duplicates.push({ index: i, name, error: "Duplicate API key" });
+      continue;
+    }
+    try {
+      const conn = await createProviderConnection({
+        provider,
+        authType: "apikey",
+        name,
+        apiKey,
+        providerSpecificData: entry.providerSpecificData || {},
+      });
+      seen.add(apiKey);
+      created.push(conn.id);
+    } catch (err) {
+      failed.push({ index: i, name, error: err?.message || "Insert failed" });
+    }
+  }
+  return { created, failed, duplicates };
+}

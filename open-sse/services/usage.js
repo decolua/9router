@@ -10,6 +10,11 @@ import { getCodexUsage, consumeCodexRateLimitResetCredit, getCodexRateLimitReset
 // Re-exported for codexQuotaRecovery, which probes the live usage endpoint
 // before trusting a persisted model lock.
 export { getCodexUsage };
+export { getAdcodeUsage } from "./usage/adcode.js";
+export { getChatGptWebUsage } from "./usage/chatgpt-web.js";
+export { getNousUsage } from "./usage/nous.js";
+export { getGlmResetCards, redeemGlmResetCard, getGlmClaimablePlans, claimGlmPlan, getGlmBalance, checkAndClaimZcodeStartPlan } from "./usage/glm.js";
+export { ZCODE_START_PLAN_ID } from "./usage/glm.js";
 
 export { consumeCodexRateLimitResetCredit, getCodexRateLimitResetCredits, consumeClaudeResetGrant };
 import { getKiroUsage } from "./usage/kiro.js";
