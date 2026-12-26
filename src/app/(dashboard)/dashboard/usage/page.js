@@ -43,7 +43,7 @@ function UsageContent() {
 
   return (
     <div className="flex min-w-0 flex-col gap-6 px-1 sm:px-0">
-      {/* Tabs + period selector on same row */}
+      {/* Tabs */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <SegmentedControl
           options={[
@@ -54,16 +54,21 @@ function UsageContent() {
           onChange={handleTabChange}
           className="w-full sm:w-auto"
         />
-        {activeTab === "overview" && (
+      </div>
+
+      {/* Stays in view, so the period can be changed from any card */}
+      {activeTab === "overview" && (
+        <div className="sticky top-2 z-20 w-full rounded-full bg-surface shadow-lg sm:w-fit sm:self-center">
           <SegmentedControl
             options={PERIODS}
             value={period}
             onChange={setPeriod}
             size="sm"
-            className="w-full sm:w-auto"
+            ariaLabel="Period"
+            className="w-full justify-between sm:w-auto"
           />
-        )}
-      </div>
+        </div>
+      )}
 
       {activeTab === "overview" && (
         <Suspense fallback={<UsageStatsSkeleton />}>

@@ -55,6 +55,16 @@
   --color-text-muted: #6B7280;
   --color-text-subtle: #9CA3AF;
 
+  /* Series colors for charts, in this fixed order */
+  --chart-1: #257de0;
+  --chart-2: #f47230;
+  --chart-3: #00b894;
+  --chart-4: #f2a600;
+  --chart-5: #ee7fac;
+  --chart-6: #008a17;
+  --chart-7: #6a4ce2;
+  --chart-8: #ec4647;
+
   /* Status — dark enough for 4.5:1 text on light surfaces */
   --color-danger: #b91c1c;
   --color-success: #047857;
@@ -111,6 +121,16 @@
   --color-text-main: #ededed;
   --color-text-muted: #9ca3af;
   --color-text-subtle: #6b7280;
+
+  /* Series colors for charts, in this fixed order (dark) */
+  --chart-1: #338ced;
+  --chart-2: #e76624;
+  --chart-3: #00a888;
+  --chart-4: #d28e05;
+  --chart-5: #e24d8b;
+  --chart-6: #0aac23;
+  --chart-7: #9887ef;
+  --chart-8: #eb6263;
 
   --color-danger: #f87171;
   --color-success: #22c55e;
