@@ -1440,19 +1440,6 @@ const scopedModelPatterns =
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Compact base address strip: the page hero above already carries the
-          introduction, so this row only states the live base URL and key gate. */}
-      <section className="neo-panel flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">Base address</span>
-          <code className="font-mono text-[12px] text-[var(--color-text-main)]">{currentEndpoint}</code>
-          <span className="font-medium text-[var(--color-text-main)]">{requireApiKey ? "Key required" : "Open mode"}</span>
-        </div>
-        <div className="flex flex-wrap items-center gap-4 text-[var(--color-text-muted)]">
-          <span>{keys.length} access keys issued</span>
-          <span>{requireApiKey ? "Unkeyed requests rejected" : "Key checks optional"}</span>
-        </div>
-      </section>
       {/* Host statistics (RAM / storage / CPU / uptime) */}
       <HostStatsCard />
       {/* Endpoint Card */}

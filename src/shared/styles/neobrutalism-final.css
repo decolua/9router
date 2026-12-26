@@ -2,7 +2,7 @@
    9router — transparent outlined neobrutalism (imported last)
    --------------------------------------------------------------------------
    Every content panel is a card with a 2px black outline, a transparent
-   background (no fill), square corners and no shadow. Hero headers stay
+   background (no fill), rounded corners and no shadow. Hero headers stay
    borderless as requested; buttons and inputs keep crisp ink edges.
    ========================================================================== */
 
@@ -13,15 +13,15 @@ html.materialyou {
 }
 
 html.materialyou main {
-  --r-card: 0px !important;
-  --r-chip: 6px !important;
+  --r-card: 14px !important;
+  --r-chip: 8px !important;
 }
 
 /* No borders, radii or shadows on any content container.
    Extra [class] tokens raise specificity above earlier theme slab rules. */
 html.materialyou main :is(div, section, aside, article)[class][class][class] {
   border: 0 !important;
-  border-radius: 0 !important;
+  border-radius: 14px !important;
   box-shadow: none !important;
 }
 
@@ -46,7 +46,7 @@ html.materialyou main :is(div, section, aside, article)[class][class]:is(
   .uc-period, .uc-signal-grid
 ) {
   border: 2px solid var(--neo-ink, #121212) !important;
-  border-radius: 0 !important;
+  border-radius: 14px !important;
   box-shadow: none !important;
   background: transparent !important;
   padding: 12px 16px !important;
@@ -58,7 +58,7 @@ html.materialyou main .st-btn,
 html.materialyou main button[class*="bg-primary"]:not([class*="bg-primary/"]) {
   border: 2px solid var(--neo-ink, #121212) !important;
   box-shadow: none !important;
-  border-radius: 6px !important;
+  border-radius: 8px !important;
 }
 
 html.materialyou main .neo-button:hover,
@@ -75,7 +75,7 @@ html.materialyou main input:not([type="checkbox"]):not([type="radio"]):not([type
 html.materialyou main select,
 html.materialyou main textarea {
   border: 2px solid var(--neo-ink, #121212) !important;
-  border-radius: 6px !important;
+  border-radius: 8px !important;
   box-shadow: none !important;
 }
 
@@ -88,10 +88,10 @@ html.materialyou .sidebar-scrim {
   background: rgba(18, 18, 18, 0.14) !important;
 }
 
-/* Floating 6-dot menu: square neobrutalist edge, no rounded card */
+/* Floating 6-dot menu: rounded outline, no shadow */
 html.materialyou header.topbar .topbar-actions div.slide-in-top[class*="bg-surface"] {
   border: 2px solid var(--neo-ink, #121212) !important;
-  border-radius: 0 !important;
+  border-radius: 14px !important;
   box-shadow: none !important;
 }
 
@@ -169,7 +169,7 @@ html.materialyou main :is(div, section, aside, article, header, footer)[class][c
   border-right: 0 !important;
   border-bottom: 0 !important;
   border-left: 0 !important;
-  border-radius: 0 !important;
+  border-radius: 14px !important;
   box-shadow: none !important;
   background: transparent !important;
 }
@@ -177,7 +177,7 @@ html.materialyou main header.st-hero {
   border: 0 !important;
   border-top: 0 !important;
   border-bottom: 0 !important;
-  border-radius: 0 !important;
+  border-radius: 14px !important;
   box-shadow: none !important;
   background: transparent !important;
 }
@@ -190,7 +190,7 @@ html.materialyou main :is(div, section, aside, article)[class][class]:is(
   border-right: 2px solid var(--neo-ink, #121212) !important;
   border-bottom: 2px solid var(--neo-ink, #121212) !important;
   border-left: 2px solid var(--neo-ink, #121212) !important;
-  border-radius: 0 !important;
+  border-radius: 14px !important;
   box-shadow: none !important;
   background: transparent !important;
 }
