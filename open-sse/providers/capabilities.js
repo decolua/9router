@@ -1262,3 +1262,8 @@ export function getCapabilitiesForModel(provider, model, catalogProvider = provi
 export function isGemini4Model(model) {
   return /(?:^|\/)gemini-(?:4|helium)(?:$|[-.(])/i.test(String(model || ""));
 }
+
+// Nano Banana ids carry no "image" in the name (gemini-nano-banana-3).
+export function isNanoBananaModel(model) {
+  return /nano-banana/i.test(String(model || ""));
+}
