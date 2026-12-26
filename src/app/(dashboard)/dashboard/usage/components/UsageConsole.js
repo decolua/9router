@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import ProviderGraph from "./ProviderGraph";
 import { FREE_PROVIDERS, AI_PROVIDERS } from "@/shared/constants/providers";
-import LazySection from "./LazySection";
 
 const UsageChart = dynamic(() => import("./UsageChart"), { ssr: false });
 const ModelLeaderboardTab = dynamic(() => import("./ModelLeaderboardTab"), { ssr: false });
@@ -23,14 +22,14 @@ const PERIODS = [
   { value: "all", label: "All" },
 ];
 
-const SECTIONS = [
-  { id: "uc-signal", label: "Signal" },
-  { id: "uc-leaderboard", label: "Leaderboard" },
-  { id: "uc-savings", label: "Savings" },
-  { id: "uc-insights", label: "Insights" },
-  { id: "uc-errors", label: "Errors" },
-  { id: "uc-details", label: "Details" },
-  { id: "uc-logs", label: "Logs" },
+const TABS = [
+  { id: "signal", label: "Signal", icon: "monitoring", title: "Timeline and provider universe", hint: "Request volume by day alongside the connected providers orbiting 9Router." },
+  { id: "leaderboard", label: "Leaderboard", icon: "leaderboard", title: "Leaderboard", hint: "Models ranked by traffic and spend in this period." },
+  { id: "savings", label: "Savings", icon: "savings", title: "Savings", hint: "Prompt cache hits and estimated token savings measured across the selected period." },
+  { id: "insights", label: "Insights", icon: "insights", title: "Insights", hint: "Spend forecast, cache hit rate and error density across the selected time window." },
+  { id: "errors", label: "Errors", icon: "error_outline", title: "Errors", hint: "Failure classes recorded in this period." },
+  { id: "details", label: "Details", icon: "receipt_long", title: "Request details", hint: "Individual calls with payload inspection and replay." },
+  { id: "logs", label: "Logs", icon: "terminal", title: "Logs", hint: "Recent request stream across the instance." },
 ];
 
 function compact(n) {
@@ -46,9 +45,10 @@ function usd(n) {
   return v < 0.01 && v > 0 ? `$${v.toFixed(4)}` : `$${v.toFixed(2)}`;
 }
 
-// One continuous dark telemetry band. Every former Usage tab is a section in
-// this single scroll, no tab switching anywhere.
+// One clean view at a time: period controls and four KPI cards on top,
+// a horizontal section switcher below, then a single framed section body.
 export default function UsageConsole({ period, setPeriod }) {
+  const [tab, setTab] = useState("signal");
   const [stats, setStats] = useState(null);
   const [successRate, setSuccessRate] = useState("n/a");
   const [providers, setProviders] = useState([]);
@@ -97,48 +97,63 @@ export default function UsageConsole({ period, setPeriod }) {
   }, []);
 
   const totalTokens = (stats?.totalPromptTokens || 0) + (stats?.totalCompletionTokens || 0);
+  const readouts = [
+    { label: "Requests", value: compact(stats?.totalRequests ?? 0), tone: "yellow" },
+    { label: "Tokens", value: compact(totalTokens), tone: "mint" },
+    { label: "Spend", value: usd(stats?.totalCost), tone: "sky" },
+    { label: "Success", value: successRate, tone: "lilac" },
+  ];
+  const active = TABS.find((t) => t.id === tab) || TABS[0];
+
   return (
     <div className="uc-console">
-      <div className="uc-rail" aria-label="Usage sections">
-        <div className="uc-rail-mark">9R</div>
-        {SECTIONS.map((s) => (
-          <a key={s.id} href={`#${s.id}`} className="uc-rail-link">{s.label}</a>
+      <div className="uc-toolbar">
+        <div className="uc-period" role="group" aria-label="Reporting period">
+          {PERIODS.map((p) => (
+            <button
+              key={p.value}
+              type="button"
+              className={period === p.value ? "is-on" : undefined}
+              onClick={() => setPeriod(p.value)}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="uc-readouts">
+        {readouts.map((r) => (
+          <div key={r.label} className={`uc-readout is-${r.tone}`}>
+            <span className="uc-readout-label">{r.label}</span>
+            <strong>{r.value}</strong>
+          </div>
         ))}
       </div>
 
-      <div className="uc-main">
-        <header className="uc-head">
-          <div className="uc-head-top">
-            <div>
-              <h1 data-reveal-title>Usage telemetry</h1>
-              <p>One continuous report of traffic, spend, errors and request detail.</p>
-            </div>
-            <div className="uc-period" role="group" aria-label="Reporting period">
-              {PERIODS.map((p) => (
-                <button
-                  key={p.value}
-                  type="button"
-                  className={period === p.value ? "is-on" : undefined}
-                  onClick={() => setPeriod(p.value)}
-                >
-                  {p.label}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="uc-readouts">
-            <div><span>Requests</span><strong>{compact(stats?.totalRequests ?? 0)}</strong></div>
-            <div><span>Tokens</span><strong>{compact(totalTokens)}</strong></div>
-            <div><span>Spend</span><strong>{usd(stats?.totalCost)}</strong></div>
-            <div><span>Success</span><strong>{successRate}</strong></div>
-          </div>
+      <nav className="uc-tabs" role="tablist" aria-label="Usage sections">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.id}
+            className={`uc-tab ${tab === t.id ? "is-active" : ""}`}
+            onClick={() => setTab(t.id)}
+          >
+            <span className="material-symbols-outlined">{t.icon}</span>
+            {t.label}
+          </button>
+        ))}
+      </nav>
+
+      <section className="uc-section" role="tabpanel" aria-label={active.title}>
+        <header className="uc-section-head">
+          <h2>{active.title}</h2>
+          <p>{active.hint}</p>
         </header>
 
-        <section id="uc-signal" className="uc-section uc-signal-section">
-          <header className="uc-section-head">
-            <h2>Request timeline and provider universe</h2>
-            <p>Request volume by day alongside the connected providers orbiting 9Router, with node names and active routes visible on the hex lattice.</p>
-          </header>
+        {tab === "signal" && (
           <div className="uc-signal-grid">
             <UsageChart period={period} updateKey={period} />
             <ProviderGraph
@@ -147,32 +162,14 @@ export default function UsageConsole({ period, setPeriod }) {
               lastProvider={stats?.recentRequests?.[0]?.provider || ""}
             />
           </div>
-        </section>
-
-        <LazySection id="uc-leaderboard" title="Leaderboard" hint="Models ranked by traffic and spend in this period.">
-          <ModelLeaderboardTab period={period} />
-        </LazySection>
-
-        <LazySection id="uc-savings" title="Savings" hint="Prompt cache hits and estimated token savings measured across the selected period.">
-          <TokenSavingsTab period={period} />
-        </LazySection>
-
-        <LazySection id="uc-insights" title="Insights" hint="Spend forecast, cache hit rate and error density across the selected time window.">
-          <InsightsTab />
-        </LazySection>
-
-        <LazySection id="uc-errors" title="Errors" hint="Failure classes recorded in this period.">
-          <ErrorClassificationTab period={period} />
-        </LazySection>
-
-        <LazySection id="uc-details" title="Request details" hint="Individual calls with payload inspection and replay.">
-          <RequestDetailsTab />
-        </LazySection>
-
-        <LazySection id="uc-logs" title="Logs" hint="Recent request stream across the instance.">
-          <RequestLogger />
-        </LazySection>
-      </div>
+        )}
+        {tab === "leaderboard" && <ModelLeaderboardTab period={period} />}
+        {tab === "savings" && <TokenSavingsTab period={period} />}
+        {tab === "insights" && <InsightsTab />}
+        {tab === "errors" && <ErrorClassificationTab period={period} />}
+        {tab === "details" && <RequestDetailsTab />}
+        {tab === "logs" && <RequestLogger />}
+      </section>
     </div>
   );
 }

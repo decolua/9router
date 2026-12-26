@@ -1,195 +1,239 @@
-/* Usage telemetry console: same paper, white slab, ink and coral palette as
-   the rest of 9Router. Keeps the single-scroll console layout and section
-   rhythm, with no separate dark skin. */
+/* Usage telemetry: Studio Brut layout. One view at a time, four KPI cards,
+   horizontal section switcher, and a single framed body panel. */
 html.materialyou .uc-console {
-  --uc-canvas: #F1EEE5;
-  --uc-band: #FFFFFF;
-  --uc-inset: #F8F6F0;
-  --uc-text: #121212;
-  --uc-muted: #5A564E;
-  --uc-line: rgba(18, 18, 18, 0.18);
-  --uc-signal: #B93A1C;
-  --uc-warn: #8A5A12;
-
-  display: grid;
-  grid-template-columns: 56px minmax(0, 1fr);
-  min-height: 0;
-  background: var(--uc-canvas);
-  color: var(--uc-text);
-  font-family: inherit;
-  margin: 0;
-  padding: 0;
-  border: 2px solid var(--neo-ink, #121212);
-  border-radius: 10px;
-  overflow: hidden;
-}
-html.materialyou .uc-rail {
-  position: sticky;
-  top: 0;
-  height: 100%;
   display: flex;
   flex-direction: column;
-  align-items: center;
   gap: 14px;
-  padding: 18px 6px;
-  background: var(--uc-inset);
-  border-right: 1px solid var(--uc-line);
-}
-html.materialyou .uc-rail-mark {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border: 2px solid var(--neo-ink, #121212);
-  border-radius: 6px;
-  color: var(--uc-signal);
-  background: var(--uc-band);
-  font: 600 13px ui-monospace, SFMono-Regular, Menlo, monospace;
-  letter-spacing: 0;
-}
-html.materialyou .uc-rail-link {
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
-  padding: 8px 4px;
-  color: var(--uc-muted);
-  font-size: 11px;
-  font-weight: 500;
-  text-decoration: none;
-  border-left: 2px solid transparent;
-}
-html.materialyou .uc-rail-link:hover,
-html.materialyou .uc-rail-link:focus-visible {
-  color: var(--uc-signal);
-  border-left-color: var(--neo-coral, #FF7A59);
-  outline: none;
-}
-html.materialyou .uc-main {
   min-width: 0;
-  padding: 22px 24px 36px;
-  max-width: 1600px;
-  background: var(--uc-band);
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--nb-ink, #141414);
+  font-family: inherit;
 }
 
-/* Header and inline readouts */
-html.materialyou .uc-head { border-bottom: 1px solid var(--uc-line); padding-bottom: 18px; }
-html.materialyou .uc-head-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
-html.materialyou .uc-head h1 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: 0; color: var(--uc-text); }
-html.materialyou .uc-head p { margin: 6px 0 0; font-size: 12px; color: var(--uc-muted); }
-html.materialyou .uc-period {
-  display: inline-flex;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--neo-ink, #121212);
-  border-radius: 8px;
-  background: var(--uc-inset);
+html.materialyou .uc-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
 }
+
+html.materialyou main div.uc-period[class][class][class] {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px;
+  border: 2px solid var(--nb-ink, #141414) !important;
+  border-radius: 10px !important;
+  background: var(--nb-surface, #fffdf7) !important;
+  box-shadow: none !important;
+}
+
 html.materialyou .uc-period button {
   min-height: 30px;
   padding: 0 12px;
-  border: 0;
-  border-radius: 6px;
+  border: 2px solid transparent;
+  border-radius: 7px;
   background: transparent;
-  color: var(--uc-muted);
-  font-size: 12px;
-  font-weight: 500;
+  color: var(--nb-muted, #5c564b);
+  font-family: "Space Mono", ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 700;
   cursor: pointer;
 }
-html.materialyou .uc-period button:hover { color: var(--uc-text); }
-html.materialyou .uc-period button.is-on { background: var(--neo-coral, #FF7A59); color: var(--uc-text); }
+
+html.materialyou .uc-period button:hover { color: var(--nb-ink, #141414); }
+html.materialyou .uc-period button.is-on {
+  background: var(--nb-yellow, #ffd23f);
+  border-color: var(--nb-ink, #141414);
+  color: var(--nb-ink, #141414);
+}
+
+/* Four KPI slabs, one accent dot each. */
 html.materialyou .uc-readouts {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
-  margin-top: 18px;
-  padding-top: 16px;
-  border-top: 1px solid var(--uc-line);
+  gap: 14px;
 }
-html.materialyou .uc-readouts > div { display: flex; flex-direction: column; gap: 4px; }
-html.materialyou .uc-readouts span { font-size: 11px; color: var(--uc-muted); }
-html.materialyou .uc-readouts strong {
-  font: 600 24px ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-variant-numeric: tabular-nums;
-  color: var(--uc-text);
-}
-html.materialyou .uc-readouts > div:first-child strong { color: var(--uc-signal); }
 
-/* Continuous sections, same quiet rules as the rest of the dashboard */
-html.materialyou .uc-section {
-  padding: 18px 0 22px;
-  border-bottom: 1px solid var(--uc-line);
+html.materialyou main div.uc-readout[class][class][class] {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 2.5px solid var(--nb-ink, #141414) !important;
+  border-radius: 12px !important;
+  background: var(--nb-surface, #fffdf7) !important;
+  box-shadow: 4px 4px 0 var(--nb-ink, #141414) !important;
   min-width: 0;
 }
-html.materialyou .uc-section-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin-bottom: 14px; }
-html.materialyou .uc-section-head h2 { margin: 0; font-size: 15px; font-weight: 600; color: var(--uc-text); }
+
+html.materialyou main div.uc-readout[class][class][class]::before {
+  content: "";
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--nb-ink, #141414);
+  border-radius: 3px;
+  background: var(--nb-yellow, #ffd23f);
+}
+html.materialyou .uc-readout.is-mint::before { background: var(--nb-mint, #8ce5b8); }
+html.materialyou .uc-readout.is-sky::before { background: var(--nb-sky, #9bd4ff); }
+html.materialyou .uc-readout.is-lilac::before { background: var(--nb-lilac, #d4bfff); }
+
+html.materialyou .uc-readout-label {
+  font-family: "Space Mono", ui-monospace, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--nb-muted, #5c564b);
+}
+
+html.materialyou .uc-readout strong {
+  font-family: "Space Grotesk", var(--font-inter), system-ui, sans-serif;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--nb-ink, #141414);
+}
+
+/* Horizontal section switcher replaces the vertical rotated rail. */
+html.materialyou .uc-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+html.materialyou .uc-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border: 2px solid var(--nb-ink, #141414);
+  border-radius: 9px;
+  background: var(--nb-surface, #fffdf7);
+  color: var(--nb-ink, #141414);
+  font-family: "Space Mono", ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: box-shadow 120ms ease, transform 120ms ease;
+}
+
+html.materialyou .uc-tab .material-symbols-outlined { font-size: 16px; }
+html.materialyou .uc-tab:hover { box-shadow: 2px 2px 0 var(--nb-ink, #141414); }
+html.materialyou .uc-tab.is-active {
+  background: var(--nb-yellow, #ffd23f);
+  box-shadow: 3px 3px 0 var(--nb-ink, #141414);
+}
+
+/* One framed body panel per view. */
+html.materialyou main section.uc-section[class][class][class] {
+  min-width: 0;
+  padding: 18px 20px 20px;
+  border: 2.5px solid var(--nb-ink, #141414) !important;
+  border-radius: 12px !important;
+  background: var(--nb-surface, #fffdf7) !important;
+  box-shadow: 4px 4px 0 var(--nb-ink, #141414) !important;
+}
+
+html.materialyou main header.uc-section-head[class][class][class] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+  border-bottom: 2.5px solid var(--nb-ink, #141414) !important;
+}
+
+html.materialyou .uc-section-head h2 {
+  margin: 0;
+  font-family: "Space Grotesk", var(--font-inter), system-ui, sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--nb-ink, #141414);
+}
 html.materialyou .uc-section-head h2::before { content: none !important; }
-html.materialyou .uc-section-head p { margin: 0; font-size: 12px; color: var(--uc-muted); }
-html.materialyou .uc-placeholder { padding: 24px 0; font-size: 12px; color: var(--uc-muted); }
+html.materialyou .uc-section-head h2:empty { display: none; }
+html.materialyou .uc-section-head p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--nb-muted, #5c564b);
+}
+html.materialyou .uc-section-head:has(h2:empty) { display: none; }
+
+html.materialyou .uc-placeholder { padding: 24px 0; font-size: 12px; color: var(--nb-muted, #5c564b); }
+html.materialyou .uc-section-body { color: var(--nb-ink, #141414); min-width: 0; }
+
 html.materialyou .uc-signal-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-  gap: 0;
-  border: 1px solid var(--uc-line);
-  border-radius: 8px;
-  background: var(--uc-inset);
-  overflow: hidden;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 16px;
+  min-width: 0;
 }
 html.materialyou .uc-signal-grid > * { min-width: 0; }
-html.materialyou .uc-signal-grid > * + * { border-left: 1px solid var(--uc-line); }
-html.materialyou .uc-section-body { color: var(--uc-text); }
 
 @media (max-width: 960px) {
-  html.materialyou .uc-console { grid-template-columns: 1fr; }
-  html.materialyou .uc-rail { position: static; height: auto; flex-direction: row; flex-wrap: wrap; padding: 10px 16px; border-right: 0; border-bottom: 1px solid var(--uc-line); }
-  html.materialyou .uc-rail-link { writing-mode: horizontal-tb; transform: none; border-left: 0; border-bottom: 2px solid transparent; padding: 4px 8px; }
-  html.materialyou .uc-main { padding: 18px 16px 32px; }
   html.materialyou .uc-signal-grid { grid-template-columns: 1fr; }
-  html.materialyou .uc-signal-grid > * + * { border-left: 0; border-top: 1px solid var(--uc-line); }
   html.materialyou .uc-readouts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html.materialyou .uc-section { padding: 16px; }
 }
 
-/* Provider graph (hexagonal lattice, Obsidian/Notion-style, visual only) */
+/* Provider graph: same Studio Brut accents, no legacy coral. */
 html.materialyou .pg-graph {
-  background: var(--uc-band, #ffffff) !important;
+  background: var(--nb-paper, #f6f1e3) !important;
+  border: 2px solid var(--nb-ink, #141414) !important;
+  border-radius: 12px !important;
+  box-shadow: 3px 3px 0 var(--nb-ink, #141414) !important;
   padding: 14px 16px 12px;
   min-height: 0;
   content-visibility: auto;
   contain-intrinsic-size: 320px;
 }
 html.materialyou .pg-head { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 10px 12px; margin-bottom: 10px; }
-html.materialyou .pg-head h2 { margin: 0; font-size: 16px; font-weight: 600; color: var(--neo-ink, #121212); }
-html.materialyou .pg-head p { margin: 3px 0 0; font-size: 11px; color: var(--neo-muted, #5A564E); }
-html.materialyou .pg-count { font: 600 11px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--neo-muted, #5A564E); white-space: nowrap; }
+html.materialyou .pg-head h2 { margin: 0; font-size: 15px; font-weight: 700; color: var(--nb-ink, #141414); }
+html.materialyou .pg-head p { margin: 3px 0 0; font-size: 11px; color: var(--nb-muted, #5c564b); }
+html.materialyou .pg-count { font: 700 11px "Space Mono", ui-monospace, monospace; color: var(--nb-muted, #5c564b); white-space: nowrap; }
 html.materialyou .pg-head-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
-html.materialyou .pg-memory-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; font: 600 11px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--neo-ink, #121212); background: #FFFFFF; border: 2px solid var(--neo-ink, #121212); border-radius: 6px; box-shadow: 2px 2px 0 var(--neo-ink, #121212); cursor: pointer; white-space: nowrap; }
-html.materialyou .pg-memory-btn .pg-dot { width: 8px; height: 8px; border: 1.5px solid var(--neo-ink, #121212); background: #FFFFFF; }
-html.materialyou .pg-memory-btn.is-on { background: var(--neo-coral, #FF7A59); }
-html.materialyou .pg-memory-btn.is-on .pg-dot { background: var(--neo-ink, #121212); }
+html.materialyou .pg-memory-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; font: 700 11px "Space Mono", ui-monospace, monospace; color: var(--nb-ink, #141414); background: var(--nb-surface, #fffdf7); border: 2px solid var(--nb-ink, #141414); border-radius: 8px; box-shadow: 2px 2px 0 var(--nb-ink, #141414); cursor: pointer; white-space: nowrap; }
+html.materialyou .pg-memory-btn .pg-dot { width: 8px; height: 8px; border: 1.5px solid var(--nb-ink, #141414); background: var(--nb-surface, #fffdf7); }
+html.materialyou .pg-memory-btn.is-on { background: var(--nb-mint, #8ce5b8); }
+html.materialyou .pg-memory-btn.is-on .pg-dot { background: var(--nb-ink, #141414); }
 html.materialyou .pg-memory-btn:disabled { opacity: 0.7; cursor: wait; }
-html.materialyou .pg-lattice polygon { fill: none; stroke: rgba(18, 18, 18, 0.08); stroke-width: 1; }
-html.materialyou .pg-orbit { fill: none; stroke: rgba(18, 18, 18, 0.10); stroke-width: 1; }
-html.materialyou .pg-orbit.is-memory { stroke: rgba(185, 58, 28, 0.28); stroke-width: 1.25; }
-html.materialyou .pg-orbit.is-track { stroke: rgba(18, 18, 18, 0.16); stroke-width: 1.25; stroke-dasharray: 4 4; }
-html.materialyou .pg-arc { fill: none; stroke: rgba(185, 58, 28, 0.55); stroke-width: 1.6; }
-html.materialyou .pg-mem-dot { fill: #B93A1C; stroke: #FFFFFF; stroke-width: 1; }
-html.materialyou .pg-empty { margin: 0; padding: 18px 0; font-size: 12px; color: var(--neo-muted, #5A564E); }
+html.materialyou .pg-lattice polygon { fill: none; stroke: rgba(20, 20, 20, 0.08); stroke-width: 1; }
+html.materialyou .pg-orbit { fill: none; stroke: rgba(20, 20, 20, 0.10); stroke-width: 1; }
+html.materialyou .pg-orbit.is-memory { stroke: rgba(30, 91, 140, 0.35); stroke-width: 1.25; }
+html.materialyou .pg-orbit.is-track { stroke: rgba(20, 20, 20, 0.16); stroke-width: 1.25; stroke-dasharray: 4 4; }
+html.materialyou .pg-arc { fill: none; stroke: rgba(184, 50, 26, 0.6); stroke-width: 1.6; }
+html.materialyou .pg-mem-dot { fill: var(--nb-coral, #ff6b4a); stroke: var(--nb-ink, #141414); stroke-width: 1; }
+html.materialyou .pg-empty { margin: 0; padding: 18px 0; font-size: 12px; color: var(--nb-muted, #5c564b); }
 html.materialyou .pg-canvas { width: 100%; overflow-x: auto; overflow-y: hidden; }
 html.materialyou .pg-canvas svg { display: block; width: 100%; min-width: 460px; height: auto; }
-html.materialyou .pg-edge { stroke: rgba(18, 18, 18, 0.32); stroke-width: 1.5; }
-html.materialyou .pg-edge.is-active { stroke: var(--neo-accent-text, #B93A1C); stroke-width: 2; }
-html.materialyou .pg-cross { stroke: rgba(18, 18, 18, 0.16); stroke-width: 1.25; }
-html.materialyou .pg-hex-shadow { fill: var(--neo-ink, #121212); }
-html.materialyou .pg-hex { fill: #FFFFFF; stroke: var(--neo-ink, #121212); stroke-width: 2; }
-html.materialyou .pg-hex.is-active { fill: var(--neo-coral-soft, #FFE7DF); stroke: var(--neo-accent-text, #B93A1C); }
-html.materialyou .pg-hub-hex { fill: var(--neo-coral, #FF7A59); stroke: var(--neo-ink, #121212); stroke-width: 2.5; }
-html.materialyou .pg-initial { fill: var(--neo-muted, #5A564E); font: 600 18px ui-monospace, SFMono-Regular, Menlo, monospace; }
-html.materialyou .pg-label { fill: var(--neo-ink, #121212); font: 600 15px ui-monospace, SFMono-Regular, Menlo, monospace; paint-order: stroke; stroke: #FFFFFF; stroke-width: 3px; stroke-linejoin: round; }
-html.materialyou .pg-hub-label { fill: var(--neo-ink, #121212); font: 600 15px ui-monospace, SFMono-Regular, Menlo, monospace; }
+html.materialyou .pg-edge { stroke: rgba(20, 20, 20, 0.32); stroke-width: 1.5; }
+html.materialyou .pg-edge.is-active { stroke: var(--nb-ink, #141414); stroke-width: 2; }
+html.materialyou .pg-cross { stroke: rgba(20, 20, 20, 0.16); stroke-width: 1.25; }
+html.materialyou .pg-hex-shadow { fill: var(--nb-ink, #141414); }
+html.materialyou .pg-hex { fill: var(--nb-surface, #fffdf7); stroke: var(--nb-ink, #141414); stroke-width: 2; }
+html.materialyou .pg-hex.is-active { fill: var(--nb-sky, #9bd4ff); stroke: var(--nb-ink, #141414); }
+html.materialyou .pg-hub-hex { fill: var(--nb-yellow, #ffd23f); stroke: var(--nb-ink, #141414); stroke-width: 2.5; }
+html.materialyou .pg-initial { fill: var(--nb-muted, #5c564b); font: 700 18px "Space Mono", ui-monospace, monospace; }
+html.materialyou .pg-label { fill: var(--nb-ink, #141414); font: 700 15px "Space Mono", ui-monospace, monospace; paint-order: stroke; stroke: var(--nb-surface, #fffdf7); stroke-width: 3px; stroke-linejoin: round; }
+html.materialyou .pg-hub-label { fill: var(--nb-ink, #141414); font: 700 15px "Space Mono", ui-monospace, monospace; }
 html.materialyou .pg-node:hover .pg-hex { stroke-width: 3; }
-html.materialyou .pg-legend { display: flex; align-items: center; gap: 16px; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(18, 18, 18, 0.18); font-size: 11px; color: var(--neo-muted, #5A564E); }
+html.materialyou .pg-legend { display: flex; align-items: center; gap: 16px; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(20, 20, 20, 0.18); font-size: 11px; color: var(--nb-muted, #5c564b); }
 html.materialyou .pg-legend span { display: inline-flex; align-items: center; gap: 6px; }
-html.materialyou .pg-dot { width: 9px; height: 9px; border: 1.5px solid var(--neo-ink, #121212); background: #FFFFFF; display: inline-block; }
-html.materialyou .pg-dot.is-active { background: var(--neo-coral, #FF7A59); }
-html.materialyou .pg-note { margin-left: auto; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+html.materialyou .pg-dot { width: 9px; height: 9px; border: 1.5px solid var(--nb-ink, #141414); background: var(--nb-surface, #fffdf7); display: inline-block; }
+html.materialyou .pg-dot.is-active { background: var(--nb-yellow, #ffd23f); }
+html.materialyou .pg-note { margin-left: auto; font-family: "Space Mono", ui-monospace, monospace; }
 @media (prefers-reduced-motion: reduce) {
   html.materialyou .motion-word { animation: none !important; }
 }
