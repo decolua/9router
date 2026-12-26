@@ -65,7 +65,7 @@ const LIMIT_KIND_OPTIONS = [
     tint: "bg-sky-500/10",
     chip: "bg-sky-500/15",
     border: "border-sky-500/60",
-    glow: "shadow-none",
+    glow: "shadow-[0_0_0_1px_rgba(56,189,248,0.25),0_8px_24px_-12px_rgba(56,189,248,0.55)]",
   },
   {
     value: "cost",
@@ -76,7 +76,7 @@ const LIMIT_KIND_OPTIONS = [
     tint: "bg-emerald-500/10",
     chip: "bg-emerald-500/15",
     border: "border-emerald-500/60",
-    glow: "shadow-none",
+    glow: "shadow-[0_0_0_1px_rgba(52,211,153,0.25),0_8px_24px_-12px_rgba(52,211,153,0.55)]",
   },
   {
     value: "requests",
@@ -87,7 +87,7 @@ const LIMIT_KIND_OPTIONS = [
     tint: "bg-teal-500/10",
     chip: "bg-teal-500/15",
     border: "border-teal-500/60",
-    glow: "shadow-none",
+    glow: "shadow-[0_0_0_1px_rgba(167,139,250,0.25),0_8px_24px_-12px_rgba(167,139,250,0.55)]",
   },
 ];
 
@@ -95,7 +95,7 @@ function LimitKindPicker({ value, onChange }) {
   return (
     <div className="flex flex-col gap-2">
       <label className="text-sm font-medium text-text-main">Limit Type</label>
-      <div role="radiogroup" aria-label="Limit type" className="flex flex-col gap-2">
+      <div role="radiogroup" aria-label="Limit Type" className="flex flex-col gap-2">
         {LIMIT_KIND_OPTIONS.map((opt) => {
           const selected = value === opt.value;
           return (
@@ -179,9 +179,9 @@ function formatLimitValue(kind, value) {
 }
 
 function limitFieldLabel(kind) {
-  if (kind === "cost") return "Cost limit (USD)";
-  if (kind === "requests") return "Request limit";
-  return "Token limit";
+  if (kind === "cost") return "Cost Limit (USD)";
+  if (kind === "requests") return "Request Limit";
+  return "Token Limit";
 }
 
 // One number whose meaning changes with the kind, so the hint has to state the unit's
@@ -242,11 +242,11 @@ function FormSection({ icon, title, description, children }) {
 
 const RESET_INTERVAL_OPTIONS = [
   { value: "never", label: "Never reset" },
-  { value: "5h", label: "Every 5 hours (5h)" },
-  { value: "7d", label: "Every 7 days (7d)" },
-  { value: "14d", label: "Every 14 days (14d)" },
-  { value: "30d", label: "Every 30 days (30d)" },
-  { value: "custom", label: "Custom interval" },
+  { value: "5h", label: "Every 5 Hours (5h)" },
+  { value: "7d", label: "Every 7 Days (7d)" },
+  { value: "14d", label: "Every 14 Days (14d)" },
+  { value: "30d", label: "Every 30 Days (30d)" },
+  { value: "custom", label: "Custom Interval..." },
 ];
 
 const PERMISSION_OPTIONS = [
@@ -1358,7 +1358,7 @@ const scopedModelPatterns =
 
   const handleManualResetUsage = async (key) => {
     setConfirmState({
-      title: "Reset token usage",
+      title: "Reset Token Usage",
       message: `Reset used tokens for "${key.name}" back to 0?`,
       onConfirm: async () => {
         setConfirmState(null);
@@ -1372,7 +1372,7 @@ const scopedModelPatterns =
 
   const handleDeleteKey = async (id) => {
     setConfirmState({
-      title: "Delete API key",
+      title: "Delete API Key",
       message: "Delete this API key?",
       onConfirm: async () => {
         setConfirmState(null);
@@ -1439,40 +1439,63 @@ const scopedModelPatterns =
   const currentEndpoint = baseUrl;
 
   return (
-    <div className="ep2-root flex flex-col gap-6">
-      {/* Patch bay masthead: one dark strip, no split hero tiles */}
-      <section className="ep2-masthead">
-        <div className="ep2-masthead-id">
-          <span className="ep2-lamp" aria-hidden="true" />
-          <div className="min-w-0">
-            <p className="ep2-eyebrow">Endpoint / {machineId ? `node ${String(machineId).slice(0, 8)}` : "local node"}</p>
-            <h2>One URL for every client</h2>
-            <p className="ep2-sub">Point your tools at this address. Key checks decide who can send requests, the keys below scope models and limits.</p>
+    <div className="flex flex-col gap-6">
+      {/* Full-width hero, then the two readout tiles on their own row: the
+          hero never shares a track with the tiles, so the heading and the
+          counters keep the same width at every breakpoint. */}
+      <section className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <div className="relative overflow-hidden rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] px-6 py-6">
+          <h3 className="mt-3 max-w-[22ch] text-[24px] font-semibold leading-[1.2] tracking-[-0.02em] text-[var(--color-text-main)]">
+            One URL for every client.
+          </h3>
+          <p className="mt-3 max-w-[46ch] text-[13px] leading-relaxed text-[var(--color-text-muted)]">
+            Point your tools at this address. Key checks decide who can send requests; the keys below scope models and limits.
+          </p>
+          <div className="mt-5 flex flex-wrap gap-2">
+            <span className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-2)] px-3 font-mono text-[11px] font-semibold text-[var(--color-text-main)]">
+              <span className="material-symbols-outlined text-[14px] text-[var(--color-brand-400)]">link</span>
+              {currentEndpoint}
+            </span>
+            <span className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[11px] font-semibold ${requireApiKey ? "bg-[color-mix(in_srgb,var(--color-brand-500)_16%,transparent)] text-[var(--color-brand-300)]" : "bg-[var(--color-surface-2)] text-[var(--color-text-muted)]"}`}>
+              <span className="material-symbols-outlined text-[14px]">{requireApiKey ? "key" : "lock_open"}</span>
+              {requireApiKey ? "key required" : "open mode"}
+            </span>
           </div>
         </div>
-        <div className="ep2-masthead-readout">
-          <span className="ep2-readout-label">Base address</span>
-          <code>{currentEndpoint}</code>
-          <div className="ep2-masthead-facts">
-            <span><strong>{keys.length}</strong> {keys.length === 1 ? "key" : "keys"} issued</span>
-            <span>{requireApiKey ? "Key required" : "Open mode"}</span>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+          <div className="flex items-center gap-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] px-5 py-4">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[color-mix(in_srgb,var(--color-brand-500)_16%,transparent)] text-[var(--color-brand-300)]">
+              <span className="material-symbols-outlined text-[20px]">vpn_key</span>
+            </span>
+            <span className="min-w-0">
+              <strong className="block text-[24px] font-semibold leading-none tabular-nums text-[var(--color-text-main)]">{keys.length}</strong>
+              <span className="mt-1 block text-[12px] text-[var(--color-text-muted)]">access keys issued</span>
+            </span>
+          </div>
+          <div className="flex items-center gap-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] px-5 py-4">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--color-surface-2)] text-[var(--color-text-muted)]">
+              <span className="material-symbols-outlined text-[20px]">speed</span>
+            </span>
+            <span className="min-w-0">
+              <strong className="block truncate text-[14px] font-semibold leading-tight text-[var(--color-text-main)]">
+                {requireApiKey ? "Unkeyed requests rejected" : "Key checks optional"}
+              </strong>
+              <span className="mt-1 block text-[12px] text-[var(--color-text-muted)]">request gate policy</span>
+            </span>
           </div>
         </div>
       </section>
       {/* Host statistics (RAM / storage / CPU / uptime) */}
-      <div className="ep2-stats"><HostStatsCard /></div>
+      <HostStatsCard />
       {/* Endpoint Card */}
-      <Card className="ep2-bay">
-        <div className="ep2-section-head">
-          <span className="ep2-section-tag">01</span>
-          <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
-            <span className="material-symbols-outlined text-primary">hub</span>
-            Connection addresses
-          </h2>
-        </div>
+      <Card>
+        <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
+          <span className="material-symbols-outlined text-primary">hub</span>
+          Connection Addresses
+        </h2>
 
         {/* Endpoint rows */}
-        <div className="ep2-ports flex flex-col gap-2">
+        <div className="flex flex-col gap-2">
           {/* Local */}
           <EndpointRow
             label="Local"
@@ -1563,7 +1586,7 @@ const scopedModelPatterns =
                 icon="cloud_sync"
                 onClick={() => {
                   if (!requireApiKey) {
-                    setTunnelStatus({ type: "error", message: "Security required: Enable \"Reject unkeyed requests\" before activating the tunnel." });
+                    setTunnelStatus({ type: "error", message: "Security required: Enable \"Require API key\" before activating the tunnel." });
                     return;
                   }
                   setShowEnableTunnelModal(true);
@@ -1661,7 +1684,7 @@ const scopedModelPatterns =
           <div className="mt-4 flex flex-col gap-2">
             {!requireApiKey && (
               <SecurityWarning
-                message="Reject unkeyed requests is disabled, your endpoint is publicly accessible without authentication."
+                message="Require API key is disabled, your endpoint is publicly accessible without authentication."
                 action={{ label: "Enable", href: "#require-api-key" }}
               />
             )}
@@ -1685,12 +1708,11 @@ const scopedModelPatterns =
       </Card>
 
       {/* API Keys */}
-      <Card id="require-api-key" className="ep2-keys">
+      <Card id="require-api-key">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <h2 className="text-lg font-semibold flex items-center gap-2">
-            <span className="ep2-section-tag">02</span>
             <span className="material-symbols-outlined text-primary">key</span>
-            Access keys
+            Access Keys
           </h2>
           <Button icon="vpn_key" onClick={() => { setNewKeyGroup(keyGroupFilter && keyGroupFilter !== "__all" ? keyGroupFilter : ""); setShowAddModal(true); }}>
             Issue Key
@@ -1700,7 +1722,7 @@ const scopedModelPatterns =
         {!isApiKeyUser && (
         <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-border">
           <div className="min-w-0 flex-1">
-            <p className="font-semibold">Reject unkeyed requests</p>
+            <p className="font-bold">Reject unkeyed requests</p>
             <p className="text-sm text-text-muted">
               Enforce a valid access key on every incoming request.
             </p>
@@ -1801,11 +1823,11 @@ const scopedModelPatterns =
         )}
 
         {keys.length === 0 ? (
-          <div className="ep2-empty text-center py-12">
+          <div className="text-center py-12">
             <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 text-primary mb-4">
               <span className="material-symbols-outlined text-[32px]">key</span>
             </div>
-            <p className="text-text-main font-semibold mb-1">No access keys yet</p>
+            <p className="text-text-main font-bold mb-1">No access keys yet</p>
             <p className="text-sm text-text-muted mb-4">Issue a scoped key for your first client or integration.</p>
             <Button icon="vpn_key" onClick={() => { setNewKeyGroup(keyGroupFilter && keyGroupFilter !== "__all" ? keyGroupFilter : ""); setShowAddModal(true); }}>
               Issue Key
@@ -1816,7 +1838,7 @@ const scopedModelPatterns =
             {visibleKeyList.map((key) => (
               <div
                 key={key.id}
-                className={`ep2-key-slot group grid min-w-0 grid-cols-1 gap-3 border-b border-border/30 py-4 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-4 ${key.isActive === false ? "opacity-60" : ""}`}
+                className={`group grid min-w-0 grid-cols-1 gap-3 border-b border-border/30 py-4 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-4 ${key.isActive === false ? "opacity-60" : ""}`}
               >
                 <div className="flex items-start gap-3 min-w-0 flex-1">
                   {!isApiKeyUser && (
@@ -2176,13 +2198,13 @@ const scopedModelPatterns =
           >
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Input
-                label="Key name"
+                label="Key Name"
                 value={newKeyName}
                 onChange={(e) => setNewKeyName(e.target.value)}
                 placeholder="Production Key"
               />
               <Input
-                label="Key prefix"
+                label="Key Prefix"
                 value={apiKeyPrefix}
                 onChange={(e) => setApiKeyPrefix(e.target.value.replace(/[^a-zA-Z0-9]/g, ""))}
                 placeholder="sk-"
@@ -2205,7 +2227,7 @@ const scopedModelPatterns =
               ))}
             </datalist>
             <Input
-              label="Expiry date (optional)"
+              label="Expiry Date (optional)"
               type="datetime-local"
               value={newKeyExpiresAt}
               onChange={(e) => setNewKeyExpiresAt(e.target.value)}
@@ -2215,7 +2237,7 @@ const scopedModelPatterns =
 
           <FormSection
             icon="tune"
-            title="Usage limit"
+            title="Usage Limit"
             description="One budget is enforced per key. Pick the unit it is measured in."
           >
             <LimitKindPicker value={newKeyLimitKind} onChange={setNewKeyLimitKind} />
@@ -2234,14 +2256,14 @@ const scopedModelPatterns =
             {newKeyLimitKind !== "cost" && Number(newKeyLimit) > 0 && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <Select
-                  label="Auto reset interval"
+                  label="Auto Reset Interval"
                   options={RESET_INTERVAL_OPTIONS}
                   value={newKeyReset}
                   onChange={(e) => setNewKeyReset(e.target.value)}
                 />
                 {newKeyReset === "custom" && (
                   <Input
-                    label="Custom interval"
+                    label="Custom Interval"
                     value={newKeyCustomReset}
                     onChange={(e) => setNewKeyCustomReset(e.target.value)}
                     placeholder="10h"
@@ -2254,12 +2276,12 @@ const scopedModelPatterns =
 
           <FormSection
             icon="electric_bolt"
-            title="Rate limits"
+            title="Rate Limits"
             description="Per-minute ceilings, enforced on their own."
           >
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Input
-                label="RPM limit"
+                label="RPM Limit"
                 type="number"
                 value={newKeyRpm}
                 onChange={(e) => setNewKeyRpm(e.target.value)}
@@ -2267,7 +2289,7 @@ const scopedModelPatterns =
                 hint="Max requests per minute; 0 = unlimited"
               />
               <Input
-                label="TPM limit"
+                label="TPM Limit"
                 type="number"
                 value={newKeyTpm}
                 onChange={(e) => setNewKeyTpm(e.target.value)}
@@ -2360,7 +2382,7 @@ const scopedModelPatterns =
             description="What you will see in the key list, and how long the key may live."
           >
             <Input
-              label="Key name"
+              label="Key Name"
               value={editName}
               onChange={(e) => setEditName(e.target.value)}
               placeholder="Production Key"
@@ -2373,7 +2395,7 @@ const scopedModelPatterns =
               list="api-key-groups"
             />
             <Input
-              label="Expiry date (optional)"
+              label="Expiry Date (optional)"
               type="datetime-local"
               value={editExpiresAt}
               onChange={(e) => setEditExpiresAt(e.target.value)}
@@ -2383,7 +2405,7 @@ const scopedModelPatterns =
 
           <FormSection
             icon="tune"
-            title="Usage limit"
+            title="Usage Limit"
             description="One budget is enforced per key. Pick the unit it is measured in."
           >
             <LimitKindPicker value={editLimitKind} onChange={setEditLimitKind} />
@@ -2402,14 +2424,14 @@ const scopedModelPatterns =
             {editLimitKind !== "cost" && Number(editLimit) > 0 && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <Select
-                  label="Auto reset interval"
+                  label="Auto Reset Interval"
                   options={RESET_INTERVAL_OPTIONS}
                   value={editReset}
                   onChange={(e) => setEditReset(e.target.value)}
                 />
                 {editReset === "custom" && (
                   <Input
-                    label="Custom interval"
+                    label="Custom Interval"
                     value={editCustomReset}
                     onChange={(e) => setEditCustomReset(e.target.value)}
                     placeholder="10h"
@@ -2422,12 +2444,12 @@ const scopedModelPatterns =
 
           <FormSection
             icon="electric_bolt"
-            title="Rate limits"
+            title="Rate Limits"
             description="Per-minute ceilings, enforced on their own."
           >
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Input
-                label="RPM limit"
+                label="RPM Limit"
                 type="number"
                 value={editRpm}
                 onChange={(e) => setEditRpm(e.target.value)}
@@ -2435,7 +2457,7 @@ const scopedModelPatterns =
                 hint="Max requests per minute; 0 = unlimited"
               />
               <Input
-                label="TPM limit"
+                label="TPM Limit"
                 type="number"
                 value={editTpm}
                 onChange={(e) => setEditTpm(e.target.value)}
@@ -2507,7 +2529,7 @@ const scopedModelPatterns =
       {/* Created Key Modal */}
       <Modal
         isOpen={!!createdKey}
-        title="API key created"
+        title="API Key Created"
         onClose={() => setCreatedKey(null)}
       >
         <div className="flex flex-col gap-4">
@@ -2531,7 +2553,7 @@ const scopedModelPatterns =
               className="flex-shrink-0"
               onClick={() => copy(createdKey, "created_key")}
             >
-              {copied === "created_key" ? "Copied." : "Copy"}
+              {copied === "created_key" ? "Copied!" : "Copy"}
             </Button>
           </div>
           <Button onClick={() => setCreatedKey(null)} fullWidth>
@@ -2568,7 +2590,7 @@ const scopedModelPatterns =
           onDeselect={handleDeselectModelForPicker}
           activeProviders={activeProviders}
           modelAliases={modelAliases}
-          title="Select allowed models"
+          title="Select Allowed Models"
           size="full"
           addedModelValues={parseAllowedModelsList(pickerTarget === "create" ? newKeyAllowedModels : editAllowedModels)}
           allowedModelPatterns={scopedModelPatterns}
@@ -2640,7 +2662,7 @@ const scopedModelPatterns =
       {/* Tailscale Modal */}
       <Modal
         isOpen={showTsModal}
-        title="Tailscale funnel"
+        title="Tailscale Funnel"
         onClose={() => { if (!tsInstalling) { setShowTsModal(false); setTsSudoPassword(""); setTsStatus(null); } }}
       >
         <div className="flex flex-col gap-4">
