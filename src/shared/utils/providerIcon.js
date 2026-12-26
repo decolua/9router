@@ -27,6 +27,21 @@ const ICON_ALIASES = {
   // Free-tier twins ship without their own art; borrow the base brand mark
   "gemini-free": "gemini",
   "freepi-search": "freepi",
+  // New specialized providers and their brand aliases
+  tagflow: "adcode",
+  "gpt-me": "gptme",
+  "gpt6-me": "gptme",
+  "gptme-web": "gptme",
+  kepler: "ovh",
+  "ovh-kepler": "ovh",
+  "kepler-ai": "ovh",
+  "freebuff-code": "freebuffcode",
+  fbcode: "freebuffcode",
+  "kilo-free": "kfree",
+  "fp-search": "freepi",
+  "qianfan": "baidu",
+  "ernie": "baidu",
+  "hunyuan": "tencent",
 };
 
 const TYPE_PREFIX_ALIASES = {

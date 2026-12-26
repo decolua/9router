@@ -393,3 +393,12 @@ html.materialyou main .provider-logo-frame img[class] {
   background: #ffffff !important;
 }
 html.materialyou .topbar-version { font-size: 11px !important; }
+html.materialyou .mdlg-body .st-panel {
+  background: var(--nb-surface) !important;
+  border: var(--nb-border) !important;
+  border-radius: var(--nb-radius) !important;
+  box-shadow: none !important;
+  color: var(--nb-ink) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+}
