@@ -39,6 +39,12 @@ export default {
     },
   },
   models: [
+    // Opus/Sonnet 5.6 — released 2026-12-21; Sonnet 5.6 confirmed as
+    // experimental across the Kiro IDE/CLI/Crew/Web for Pro tiers.
+    { id: "claude-sonnet-5.6", name: "Claude Sonnet 5.6" },
+    { id: "claude-sonnet-5.6-thinking", name: "Claude Sonnet 5.6 (Thinking)" },
+    { id: "claude-sonnet-5.6-agentic", name: "Claude Sonnet 5.6 (Agentic)" },
+    { id: "claude-sonnet-5.6-thinking-agentic", name: "Claude Sonnet 5.6 (Thinking + Agentic)" },
     // Opus 5.5 — experimental preview, 1M context, 2x credits (#4410)
     // Announced 2026-09-22; confirmed in kiro.dev session UI.
     { id: "claude-opus-5.5", name: "Claude Opus 5.5" },
@@ -65,6 +71,11 @@ export default {
     // Sonnet
     { id: "claude-sonnet-5", name: "Claude Sonnet 5" },
     { id: "claude-sonnet-4.5", name: "Claude Sonnet 4.5" },
+    // Haiku 5.5 — released 2026-10-07 with 1M context.
+    { id: "claude-haiku-5.5", name: "Claude Haiku 5.5" },
+    { id: "claude-haiku-5.5-thinking", name: "Claude Haiku 5.5 (Thinking)" },
+    { id: "claude-haiku-5.5-agentic", name: "Claude Haiku 5.5 (Agentic)" },
+    { id: "claude-haiku-5.5-thinking-agentic", name: "Claude Haiku 5.5 (Thinking + Agentic)" },
     // Haiku
     { id: "claude-haiku-4.5", name: "Claude Haiku 4.5" },
     // Non-Anthropic
@@ -72,6 +83,8 @@ export default {
     { id: "qwen3-coder-next", name: "Qwen3 Coder Next", strip: ["image","audio"] },
     { id: "glm-5", name: "GLM 5" },
     { id: "MiniMax-M2.5", name: "MiniMax M2.5" },
+    // GPT 6.2 Astra — OpenAI flagship (2026-11-17) served through Kiro.
+    { id: "gpt-6.2-astra", name: "GPT 6.2 Astra" },
     { id: "gpt-5.6-sol", name: "GPT 5.6 Sol", contextLength: 272000, rateMultiplier: 2.4, upstreamModelId: "gpt-5.6-sol", description: "Experimental preview of OpenAI GPT 5.6 Sol with 272k context window" },
     { id: "gpt-5.6-terra", name: "GPT 5.6 Terra", contextLength: 272000, rateMultiplier: 1.2, upstreamModelId: "gpt-5.6-terra", description: "Experimental preview of OpenAI GPT 5.6 Terra with 272k context window" },
     { id: "gpt-5.6-luna", name: "GPT 5.6 Luna", contextLength: 272000, rateMultiplier: 0.6, upstreamModelId: "gpt-5.6-luna", description: "Experimental preview of OpenAI GPT 5.6 Luna with 272k context window" },
