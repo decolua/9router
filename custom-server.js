@@ -80,7 +80,12 @@ http.createServer = (...args) => {
   // JBR 25 sends h2c upgrades that the HTTP/1.1 server would otherwise close.
   server.emit = function (event, ...eventArgs) {
     const [req, socket, head] = eventArgs;
-    if (event !== "upgrade" || String(req.headers.upgrade || "").toLowerCase() !== "h2c") {
+    if (event !== "upgrade") return origEmit.call(this, event, ...eventArgs);
+    const protocol = String(req.headers.upgrade || "").toLowerCase();
+    if (protocol === "websocket" && globalThis[Symbol.for("9router.realtimeUpgrade")]?.(req, socket, head)) {
+      return true;
+    }
+    if (protocol !== "h2c") {
       return origEmit.call(this, event, ...eventArgs);
     }
 
