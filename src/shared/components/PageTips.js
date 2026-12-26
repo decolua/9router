@@ -30,7 +30,7 @@ const CONTENT = {
   },
   "/dashboard/providers": {
     icon: "hub",
-    lead: "Connect every upstream you own. Anything green here can be called by its model id.",
+    lead: "Connect upstream accounts and verify live routing you own. Anything green here can be called by its model id.",
     tips: [
       ["cable", "OAuth or key", "OAuth providers reuse a browser login, API key providers take a token."],
       ["tune", "Custom nodes", "OpenAI compatible endpoints plug in through Add provider."],

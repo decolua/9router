@@ -881,9 +881,9 @@ export default function BasicChatPageClient() {
                     <span className="material-symbols-outlined text-[30px]">forum</span>
                   </div>
                   <div className="space-y-2">
-                    <h2 className="text-2xl font-semibold text-text-main">Start a conversation</h2>
+                    <h2 className="text-2xl font-semibold text-text-main">Send a first message</h2>
                     <p className="text-sm leading-6 text-text-muted">
-                      Chat with any model from your connected providers.
+                      Send a message to any connected model and inspect the raw response before configuring Codex, Claude Code, or another client against your endpoint.
                     </p>
                   </div>
                 </div>

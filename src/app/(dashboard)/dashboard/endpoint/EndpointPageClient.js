@@ -1446,7 +1446,7 @@ const scopedModelPatterns =
       <section className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <div className="relative overflow-hidden rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] px-6 py-6">
           <h3 className="mt-3 max-w-[22ch] text-[24px] font-semibold leading-[1.2] tracking-[-0.02em] text-[var(--color-text-main)]">
-            One URL for every client.
+            Every client sends requests to this single base address. Each access key attached to the call decides which models are reachable, what limits apply, and whether the request is accepted.
           </h3>
           <p className="mt-3 max-w-[46ch] text-[13px] leading-relaxed text-[var(--color-text-muted)]">
             Point your tools at this address. Key checks decide who can send requests; the keys below scope models and limits.

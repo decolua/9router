@@ -279,7 +279,7 @@ export default function LogsClient({ initialTab = "errors" }) {
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 rounded-2xl border border-border-subtle px-4 py-4 sm:px-5">
           <div>
             <p className="text-xs text-text-muted mt-0.5">
-              System output and exception logs
+              Timestamped system output and exception records captured from the proxy and dashboard runtime.
             </p>
           </div>
 

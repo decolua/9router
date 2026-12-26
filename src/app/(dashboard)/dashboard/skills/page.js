@@ -324,7 +324,7 @@ export default function SkillsPage() {
         <div className="sk-empty sk-onboard">
           <span className="sk-onboard-icon material-symbols-outlined">psychology_alt</span>
           <div className="sk-onboard-copy">
-            <p className="sk-onboard-title">No skills yet</p>
+            <p className="sk-onboard-title">No skills installed yet</p>
             <p className="sk-onboard-sub">
               A skill is a markdown brief that rides along with the requests of the models you attach it to.
             </p>

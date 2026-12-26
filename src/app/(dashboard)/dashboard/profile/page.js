@@ -1083,7 +1083,7 @@ export default function ProfilePage() {
     <div className="w-full max-w-6xl mx-auto px-4 sm:px-0 min-w-0">
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         <header className="space-y-1 lg:col-span-2">
-          <p className="text-sm text-text-muted">Manage access, integrations, backups, and dashboard preferences.</p>
+          <p className="text-sm text-text-muted">Manage dashboard login, single sign-on, outbound networking, automatic backups, routing defaults, and appearance from one settings page.</p>
         </header>
         {/* Local Mode Info */}
         <Card>
@@ -1093,7 +1093,7 @@ export default function ProfilePage() {
             </div>
             <div className="min-w-0">
               <h2 className="text-base sm:text-lg font-semibold text-text-main">Database &amp; Backups</h2>
-              <p className="text-xs sm:text-sm text-text-muted">Local storage and backup operations.</p>
+              <p className="text-xs sm:text-sm text-text-muted">Inspect the SQLite database location, download a snapshot, or import an earlier backup to restore provider connections and settings.</p>
             </div>
           </div>
           <div className="flex flex-col gap-3">

@@ -195,9 +195,9 @@ export default function ExperimentsClient() {
         <header className="st-hero">
           <div className="st-hero-copy">
             <p className="st-eyebrow">Labs &amp; Experiments</p>
-            <h1 data-reveal-title className="st-title">Experimental features</h1>
+            <h1 data-reveal-title className="st-title">Optional capabilities in active testing</h1>
             <p className="st-sub">
-              Capabilities and protections that are still settling in. Flip a switch and everything else keeps working.
+              Optional behaviors that are still being refined. Each switch changes one specific path in the proxy and leaves the rest of the routing pipeline untouched.
             </p>
           </div>
           <div className="st-hero-side">
@@ -380,7 +380,7 @@ export default function ExperimentsClient() {
                 </div>
                 {vbPairs.length === 0 && (
                   <p className="text-xs text-text-muted py-2 text-center border border-dashed border-border rounded-lg">
-                    No pairs yet, add one and pick both models.
+                    No model pairings are configured yet. Add a pair and choose both models to compare how they behave on the same prompt.
                   </p>
                 )}
                 {vbPairs.map((pair, index) => (

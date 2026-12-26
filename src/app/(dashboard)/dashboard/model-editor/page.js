@@ -453,7 +453,7 @@ function ModelStudioContent({ antiProbe = true }) {
           </span>
           <div className="min-w-0">
             <p className="text-sm font-bold text-text-main">Model library</p>
-            <p className="text-xs text-text-muted">{models.length} {models.length === 1 ? "model" : "models"} available to clients</p>
+            <p className="text-xs text-text-muted">{models.length} {models.length === 1 ? "model alias" : "model aliases"} exposed to clients</p>
           </div>
           {error && <span className="text-xs text-red-500 truncate">{error}</span>}
         </div>
@@ -531,7 +531,7 @@ function ModelStudioContent({ antiProbe = true }) {
       <div className="mb-4 flex flex-wrap items-end justify-between gap-2 border-b-2 border-border pb-3">
         <div>
           <h2 className="text-base font-bold text-text-main">Your custom routes</h2>
-          <p className="mt-0.5 text-xs text-text-muted">Names and routing rules exposed through your model API.</p>
+          <p className="mt-0.5 text-xs text-text-muted">Custom aliases, context sizes and routing rules currently exposed through the OpenAI compatible model API.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
 
@@ -615,9 +615,9 @@ function ModelStudioContent({ antiProbe = true }) {
         <Card padding="lg" className="flex flex-col items-center gap-3 text-center py-10">
           <span className="material-symbols-outlined text-[34px] text-text-muted/50">model_training</span>
           <div>
-            <p className="text-sm font-medium text-text-main">No models yet</p>
+            <p className="text-sm font-medium text-text-main">No model aliases created yet</p>
             <p className="text-xs text-text-muted mt-1 max-w-md">
-              Pick any connected model, name it however you like, and call it by that name.
+              Choose a connected upstream model, give it a memorable alias with its own context size and behavior, then call that alias from clients, combos and access keys.
             </p>
           </div>
           <Button size="sm" icon="add_circle" onClick={openCreate}>

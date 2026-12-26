@@ -174,7 +174,7 @@ export default function ProviderGraph({ providers = [], activeRequests = [], las
       <header className="pg-head">
         <div>
           <h2 data-reveal-title>Provider universe</h2>
-          <p>Connected providers sit on orbit rings around 9Router. Names stay visible on every node.</p>
+          <p>Each connected provider sits on a concentric orbit ring around 9Router. Provider logos and names stay readable on every hexagon, while memory links follow the ring arcs.</p>
         </div>
         <div className="pg-head-actions">
           <span className="pg-count">{rows.length} nodes</span>

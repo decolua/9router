@@ -136,8 +136,8 @@ export default function UsageConsole({ period, setPeriod }) {
 
         <section id="uc-signal" className="uc-section uc-signal-section">
           <header className="uc-section-head">
-            <h2>Activity and provider graph</h2>
-            <p>Daily volume and connected providers linked to 9Router.</p>
+            <h2>Request timeline and provider universe</h2>
+            <p>Request volume by day alongside the connected providers orbiting 9Router, with node names and active routes visible on the hex lattice.</p>
           </header>
           <div className="uc-signal-grid">
             <UsageChart period={period} updateKey={period} />
@@ -153,11 +153,11 @@ export default function UsageConsole({ period, setPeriod }) {
           <ModelLeaderboardTab period={period} />
         </LazySection>
 
-        <LazySection id="uc-savings" title="Savings" hint="Cache hits and token savings measured in this period.">
+        <LazySection id="uc-savings" title="Savings" hint="Prompt cache hits and estimated token savings measured across the selected period.">
           <TokenSavingsTab period={period} />
         </LazySection>
 
-        <LazySection id="uc-insights" title="Insights" hint="Forecast, cache performance and error density.">
+        <LazySection id="uc-insights" title="Insights" hint="Spend forecast, cache hit rate and error density across the selected time window.">
           <InsightsTab />
         </LazySection>
 

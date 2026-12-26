@@ -886,7 +886,7 @@ export default function ProxyPoolsPage() {
     <PageShell width="reading">
       <div className="flex flex-col gap-4 border-b border-border-subtle pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <p className="text-sm text-text-muted">Manage proxy endpoints and relay deployments for your connections.</p>
+          <p className="text-sm text-text-muted">Register outbound proxy endpoints and relay deployments, then assign them to the provider connections that need a specific exit address.</p>
         </div>
 
         <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center sm:justify-end">
@@ -1065,9 +1065,9 @@ export default function ProxyPoolsPage() {
 
         {proxyPools.length === 0 ? (
           <div className="text-center py-10">
-            <p className="text-text-main font-medium mb-1">No proxy pool entries yet</p>
+            <p className="text-text-main font-medium mb-1">No proxy pool entries configured</p>
             <p className="text-sm text-text-muted mb-4">
-              Create a proxy pool entry, then assign it to connections.
+              Add a proxy endpoint or relay deployment first, then assign it to the connections that should use that exit route.
             </p>
             <Button icon="playlist_add" onClick={openCreateModal}>Add Proxy Pool</Button>
           </div>

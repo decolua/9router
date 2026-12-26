@@ -53,7 +53,7 @@ export default function PricingSettingsPage() {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-text-muted">Rates used for cost tracking across providers and models.</p>
+        <p className="text-sm text-text-muted">Per model dollar rates per million tokens used to compute spend in Usage, quota estimates and per key reports.</p>
         <button
           onClick={() => setShowModal(true)}
           className="px-4 py-2 rounded-xl bg-[rgba(155,163,177,0.22)] text-text-main font-semibold text-sm shrink-0"

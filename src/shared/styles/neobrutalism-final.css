@@ -147,3 +147,35 @@ html.materialyou main .material-symbols-outlined,
 html.materialyou main svg {
   color: var(--neo-ink, #121212) !important;
 }
+
+/* ==========================================================================
+   Single ink rule per section: headers and nested slabs never stack a second
+   horizontal line on top of an existing one.
+   ========================================================================== */
+html.materialyou main :is(div, section, aside, article, header, footer)[class][class][class] {
+  border-right: 0 !important;
+  border-bottom: 0 !important;
+  border-left: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+html.materialyou main header.st-hero {
+  border: 0 !important;
+  border-top: 2px solid var(--neo-ink, #121212) !important;
+  border-bottom: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+html.materialyou main :is(div, section, aside, article)[class][class]:is(
+  .neo-panel, .neo-card, .card, .st-panel, .st-card, .uc-console, .pg-graph,
+  .cl2-rel, .rd-stat, .me-side, .me-panel, .sk-empty, .arena-slot,
+  .uc-period, .uc-signal-grid
+) > :is(div, section, aside, article)[class][class]:is(
+  .neo-panel, .neo-card, .card, .st-panel, .st-card, .uc-console, .pg-graph,
+  .cl2-rel, .rd-stat, .me-side, .me-panel, .sk-empty, .arena-slot,
+  .uc-period, .uc-signal-grid
+) {
+  border-top: 0 !important;
+}

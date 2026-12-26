@@ -132,7 +132,7 @@ export default function AutoHarvesterPage() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between lg:col-span-2">
           <div className="min-w-0">
             <p className="text-xs text-text-muted mt-0.5">
-              Autonomous background worker discovering and testing public proxy feeds.
+              A background worker probes public proxy feeds, checks each candidate against live endpoints, and promotes only working routes into your provider pool.
             </p>
           </div>
 

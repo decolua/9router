@@ -185,8 +185,8 @@ export default function ApiKeyUsagePage() {
       <aside className="flex flex-col gap-4">
         <div>
           <p className="text-sm text-text-muted">
-            Quota and activity per generated key
-            {updatedAt ? `, updated ${relativeTime(updatedAt)}` : ""}
+            Per key request counts, token totals, spend estimates and recent calls
+            {updatedAt ? `, refreshed ${relativeTime(updatedAt)}` : ""}
           </p>
         </div>
         <div className="flex items-center gap-3">

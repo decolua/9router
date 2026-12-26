@@ -19,7 +19,7 @@ export default function ModelLeaderboardTab({ period }) {
     return <div className="rounded-xl border border-border p-5 text-sm text-text-muted">Loading leaderboard...</div>;
   }
   if (!data || !data.leaderboard || data.leaderboard.length === 0) {
-    return <EmptyWithAction icon="social_leaderboard" title="No model traffic yet" hint="The leaderboard ranks models by request volume once your first request lands." actionHref="/dashboard/endpoint" actionLabel="Get an API key" secondaryHref="/dashboard/arena" secondaryLabel="Send a test request" />;
+    return <EmptyWithAction icon="social_leaderboard" title="No model traffic recorded for this window" hint="The leaderboard ranks models by request volume once your first request lands." actionHref="/dashboard/endpoint" actionLabel="Get an API key" secondaryHref="/dashboard/arena" secondaryLabel="Send a test request" />;
   }
 
   const fmt = (n) => {
