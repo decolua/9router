@@ -1,48 +1,55 @@
 /* ==========================================================================
-   9router — final neobrutalism pass (imported last)
+   9router — cardless neobrutalism (imported last)
    --------------------------------------------------------------------------
-   Every visible slab in every menu carries a 2px ink outline and a hard
-   offset shadow. Controls get crisp ink edges and square-ish corners.
-   No gradients, glows or blurred drop shadows.
+   No card boxes in any menu: containers lose their fill, outline, radius and
+   shadow. Where a card used to be, only a single 2px ink rule remains along
+   the top edge. Buttons and form controls keep crisp ink edges.
    ========================================================================== */
 
 html.materialyou {
-  --neo-shadow: 4px 4px 0 var(--neo-ink) !important;
-  --neo-shadow-sm: 2px 2px 0 var(--neo-ink) !important;
-  --neo-shadow-lg: 6px 6px 0 var(--neo-ink) !important;
+  --neo-shadow: none !important;
+  --neo-shadow-sm: none !important;
+  --neo-shadow-lg: none !important;
 }
 
 html.materialyou main {
-  --r-card: 6px !important;
+  --r-card: 0px !important;
   --r-chip: 6px !important;
 }
 
-html.materialyou main .neo-panel,
-html.materialyou main .neo-card,
-html.materialyou main .card,
-html.materialyou main .st-panel,
-html.materialyou main .st-card,
-html.materialyou main .uc-console,
-html.materialyou main .pg-graph {
-  border: 2px solid var(--neo-ink, #121212) !important;
-  box-shadow: 3px 3px 0 var(--neo-ink, #121212) !important;
-  border-radius: 6px !important;
+/* No borders, radii or shadows on any content container.
+   Extra [class] tokens raise specificity above earlier theme slab rules. */
+html.materialyou main :is(div, section, aside, article)[class][class][class] {
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
 }
 
-html.materialyou main .neo-panel .neo-panel,
-html.materialyou main .neo-card .neo-panel,
-html.materialyou main .neo-panel .neo-card {
-  box-shadow: 2px 2px 0 var(--neo-ink, #121212) !important;
+/* No card fill on plain layout or slab containers; keep inline-styled chart
+   bars and swatches intact. */
+html.materialyou main :is(div, section, aside, article)[class][class][class]:not([style]) {
+  background: transparent !important;
 }
 
-/* Search-shell wrappers are slabs too, never borderless transparent gutters. */
-html.materialyou main .neo-panel:has(.md-search-shell) {
-  background: var(--neo-white, #ffffff) !important;
-  border: 2px solid var(--neo-ink, #121212) !important;
-  box-shadow: 3px 3px 0 var(--neo-ink, #121212) !important;
-  padding: 12px 14px !important;
+/* Slab classes always lose their fill, even with an inline style attribute. */
+html.materialyou main :is(div, section, aside, article)[class][class][class]:is(
+  .neo-panel, .neo-card, .card, .st-panel, .st-card, .uc-console, .pg-graph,
+  [class*="bg-bg-subtle"]
+) {
+  background: transparent !important;
 }
 
+/* Former card boundaries become a top-only ink rule. */
+html.materialyou main :is(div, section, aside, article)[class][class]:is(
+  .neo-panel, .neo-card, .card, .st-panel, .st-card, .uc-console, .pg-graph,
+  .cl2-rel, .rd-stat, .me-side, .me-panel, .sk-empty, .arena-slot,
+  .uc-period, .uc-signal-grid
+) {
+  border-top: 2px solid var(--neo-ink, #121212) !important;
+  padding: 12px 0 0 !important;
+}
+
+/* Controls stay crisp, never card-like. */
 html.materialyou main .neo-button,
 html.materialyou main .st-btn,
 html.materialyou main button[class*="bg-primary"]:not([class*="bg-primary/"]) {
