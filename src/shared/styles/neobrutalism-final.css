@@ -198,7 +198,7 @@ html.materialyou main header.st-hero .st-sub {
 }
 
 /* Collapse nested containers so only true cards carry a frame. */
-html.materialyou main :is(div, section, aside, article, header, footer)[class][class][class]:not(.hs-card, .hs-head, .hs-meters, .hs-track, .hs-fill, .hs-mark, .hs-platform, .hs-stat, .st-hero) {
+html.materialyou main :is(div, section, aside, article, header, footer)[class][class][class] {
   border: 0 !important;
   border-radius: var(--nb-radius) !important;
   box-shadow: none !important;
@@ -483,4 +483,33 @@ html.materialyou .hs-note {
   html.materialyou .hs-stat:nth-child(n + 3) { border-top: 1.5px solid rgba(20, 20, 20, 0.2); }
   html.materialyou .hs-stat:nth-child(odd) { border-left: 0 !important; padding-left: 0 !important; }
   html.materialyou .hs-stat:nth-child(even) { border-left: 1.5px solid rgba(20, 20, 20, 0.2); }
+}
+
+/* Beat the global nested-container reset (line 201) only inside .hs-card. */
+html.materialyou main .hs-head[class][class][class] { border-bottom: 2px solid var(--nb-ink) !important; }
+html.materialyou main .hs-meters[class][class][class] { border-bottom: 1.5px solid rgba(20, 20, 20, 0.2) !important; }
+html.materialyou main .hs-track[class][class][class] {
+  border: 1.5px solid var(--nb-ink) !important;
+  background: var(--nb-paper) !important;
+  border-radius: 6px !important;
+}
+html.materialyou main .hs-fill[class][class][class] { border-right: 1.5px solid var(--nb-ink) !important; }
+html.materialyou main .hs-fill-mint[class][class][class] { background: var(--nb-mint) !important; }
+html.materialyou main .hs-fill-yellow[class][class][class] { background: var(--nb-yellow) !important; }
+html.materialyou main .hs-fill-coral[class][class][class] { background: var(--nb-coral) !important; }
+html.materialyou main .hs-mark[class][class][class] {
+  border: 2px solid var(--nb-ink) !important;
+  background: var(--nb-yellow) !important;
+}
+html.materialyou main .hs-platform[class][class][class] {
+  border: 1.5px solid var(--nb-ink) !important;
+  background: var(--nb-paper) !important;
+}
+html.materialyou main .hs-stat[class][class][class] { border-top: 1.5px solid rgba(20, 20, 20, 0.2) !important; }
+html.materialyou main .hs-stat:nth-child(4n + 2)[class][class][class],
+html.materialyou main .hs-stat:nth-child(4n + 3)[class][class][class],
+html.materialyou main .hs-stat:nth-child(4n + 4)[class][class][class] { border-left: 1.5px solid rgba(20, 20, 20, 0.2) !important; }
+@media (max-width: 760px) {
+  html.materialyou main .hs-stat:nth-child(odd)[class][class][class] { border-left: 0 !important; }
+  html.materialyou main .hs-stat:nth-child(even)[class][class][class] { border-left: 1.5px solid rgba(20, 20, 20, 0.2) !important; }
 }
