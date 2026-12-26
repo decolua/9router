@@ -529,6 +529,16 @@ without a `baseUrl` is reported as a configuration error rather than quietly
 falling back to `api.openai.com`, which would send your input text and API key to
 a third party under a provider named "Self-hosted".
 
+### Direct provider APIs
+
+| Capability | Provider | 9Router API |
+| --- | --- | --- |
+| [Document reranking](docs/rerank.md) | Cohere and Voyage AI | `POST /v1/rerank` |
+| [Text and image moderation](docs/moderations.md) | OpenAI | `POST /v1/moderations` |
+| [Document OCR](docs/ocr.md) | Mistral | `POST /v1/ocr` |
+| [File transcription](docs/mistral-transcription.md) | Mistral Voxtral | `POST /v1/audio/transcriptions` |
+| [StepFun chat](docs/stepfun.md) | StepFun international API | `POST /v1/chat/completions` with `stepfun/<model>` |
+
 ---
 
 ## 💡 Key Features

@@ -26,6 +26,7 @@ import { installCodeBuddyMetadataSource } from "open-sse/providers/codebuddyMeta
 import { getCapabilitiesForModel } from "open-sse/providers/capabilities.js";
 import { getThinkingLevels } from "open-sse/providers/thinkingLevels.js";
 import codexProvider from "open-sse/providers/registry/codex.js";
+import stepfunProvider from "open-sse/providers/registry/stepfun.js";
 
 /**
  * Fill in what the provider omitted, in the field names the pickers already read.
@@ -382,6 +383,14 @@ const PROVIDER_MODELS_CONFIG = {
   groq: createOpenAIModelsConfig("https://api.groq.com/openai/v1/models"),
   xai: createOpenAIModelsConfig("https://api.x.ai/v1/models"),
   mistral: createOpenAIModelsConfig("https://api.mistral.ai/v1/models"),
+  stepfun: {
+    ...createOpenAIModelsConfig(stepfunProvider.transport.validateUrl),
+    parseResponse: (data) => {
+      const availableIds = new Set(parseOpenAIStyleModels(data).map(({ id }) => id));
+      // StepFun's full catalog includes models for separate audio and music endpoints.
+      return stepfunProvider.models.filter(({ id }) => availableIds.has(id));
+    },
+  },
   perplexity: createOpenAIModelsConfig(PROVIDERS.perplexity?.validateUrl),
   "perplexity-agent": createOpenAIModelsConfig("https://api.perplexity.ai/v1/models"),
   together: createOpenAIModelsConfig("https://api.together.xyz/v1/models"),

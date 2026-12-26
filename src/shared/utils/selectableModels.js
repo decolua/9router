@@ -48,7 +48,7 @@ export const LIVE_CATALOG_PROVIDERS = [
   "agnes", "alicode", "alicode-intl", "alims-intl", "anthropic", "atria", "bai", "byteplus",
   "cerebras", "chutes", "cohere", "dahl", "deepseek", "fireworks", "gemini", "groq", "hyperbolic",
   "minimax", "mistral", "muse", "nebius", "nous", "nvidia", "ollama", "ollama-local", "openai",
-  "openrouter", "perplexity", "perplexity-agent", "siliconflow", "synthetic", "together",
+  "openrouter", "perplexity", "perplexity-agent", "siliconflow", "stepfun", "synthetic", "together",
   "tokenharbor", "vercel-ai-gateway", "volcengine-ark", "xai", "blackbox", "xiaomi-tokenplan",
   "glm", "glm-cn", "kimi", "minimax-code", "minimax-code-global", "opencode-go", "opencode-zen", "kilocode", "alitp-intl",
 ];

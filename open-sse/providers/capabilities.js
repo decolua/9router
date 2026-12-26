@@ -289,6 +289,13 @@ const OPENCODE_FAST_CAPS = {
  * Provider-specific capability overrides. Keyed by provider alias/id.
  */
 export const PROVIDER_CAPABILITIES = {
+  "stepfun": {
+    "step-5": { tools: true, vision: true, videoInput: true, reasoning: true, thinkingEffortSupported: true, contextWindow: 1000000, maxOutput: 64000 },
+    "step-5-preview": { tools: true, vision: true, videoInput: true, reasoning: true, thinkingEffortSupported: true, contextWindow: 1000000, maxOutput: 64000 },
+    "step-3.7-flash": { tools: true, vision: true, videoInput: true, reasoning: true, thinkingEffortSupported: true, contextWindow: 262144 },
+    "step-3.5-flash": { tools: true, reasoning: true, contextWindow: 262144 },
+    "step-3.5-flash-2603": { tools: true, reasoning: true, thinkingEffortSupported: true, contextWindow: 262144 },
+  },
   gemini: {
     "gemini-4-carbon": { ...GEMINI_LONG_DECODE_CAPS, nonStreamingHopTokens: 32768 },
     "gemini-4-neon": GEMINI_LONG_DECODE_CAPS,

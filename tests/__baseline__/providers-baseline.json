@@ -909,6 +909,11 @@
     },
     "format": "openai"
   },
+  "stepfun": {
+    "baseUrl": "https://api.stepfun.ai/v1/chat/completions",
+    "validateUrl": "https://api.stepfun.ai/v1/models",
+    "format": "openai"
+  },
   "together": {
     "baseUrl": "https://api.together.xyz/v1/chat/completions",
     "validateUrl": "https://api.together.xyz/v1/models",
