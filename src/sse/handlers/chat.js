@@ -35,6 +35,20 @@ import { getKeyAccessContext, enforceKeyAccess, filterAdapterModels } from "../s
 import { resolveSmartChoice } from "../services/systemoneRouter.js";
 import { detectClientTool } from "open-sse/utils/clientDetector.js";
 import { CLAUDE_COMPACT_HEADER, CLAUDE_COMPACT_TRIGGERS, isValidClaudeCompactModel } from "@/shared/constants/cliTools.js";
+import { randomUUID } from "node:crypto";
+
+// Per-request log correlation ID (#6305): console lines of concurrent requests
+// interleave, and the 8 rotating color dots cannot be grepped. A short ID is
+// minted per request and threaded through every log line via AsyncLocalStorage
+// (logger.withRequestId). A client-supplied x-request-id is honored when it is
+// short and grep-safe, so callers can correlate it with their own logs.
+const REQUEST_ID_RE = /^[A-Za-z0-9_-]{1,16}$/;
+
+function resolveRequestId(request) {
+  const incoming = request?.headers?.get?.("x-request-id");
+  if (incoming && REQUEST_ID_RE.test(incoming)) return incoming;
+  return randomUUID().slice(0, 8);
+}
 
 function getClaudeCompactModel({ headers, endpoint }, body) {
   const model = headers?.[CLAUDE_COMPACT_HEADER];
@@ -51,8 +65,29 @@ function getClaudeCompactModel({ headers, endpoint }, body) {
  * Handle chat completion request
  * Supports: OpenAI, Claude, Gemini, OpenAI Responses API formats
  * Format detection and translation handled by translator
+ *
+ * Wraps the actual handler with a per-request correlation context: every log
+ * line emitted below this entry point (CHAT/COMBO/FALLBACK/TOKEN and the
+ * stream-complete lines) is prefixed with the same request ID, and the ID is
+ * echoed back in the x-request-id response header.
  */
 export async function handleChat(request, clientRawRequest = null) {
+  const requestId = resolveRequestId(request);
+  const startedAt = Date.now();
+  return log.withRequestId(requestId, async () => {
+    let path = "/v1/chat";
+    try { path = new URL(request.url).pathname; } catch { /* keep fallback */ }
+    log.request("POST", path);
+    const response = await handleChatInner(request, clientRawRequest);
+    try {
+      response.headers.set("x-request-id", requestId);
+    } catch { /* opaque response — header stamping is best-effort */ }
+    log.response(response.status, Date.now() - startedAt);
+    return response;
+  });
+}
+
+async function handleChatInner(request, clientRawRequest = null) {
   let body;
   try {
     body = await request.json();
