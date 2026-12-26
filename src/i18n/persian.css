@@ -1,6 +1,8 @@
-/* Keep Persian letters connected and allow room for marks above and below. */
+/* Use locally installed or self-hosted IRANSans without bundling font files. */
 html:lang(fa) body {
-  font-family: var(--font-inter), Tahoma, "Segoe UI", sans-serif;
+  --font-sans: "IRANSans", "IRANSansX", "IRANSansXFaNum", "IRANSansWeb",
+    var(--font-inter), Tahoma, "Segoe UI", sans-serif;
+  font-family: var(--font-sans);
   line-height: 1.65;
 }
 
