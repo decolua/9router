@@ -128,3 +128,29 @@ html.materialyou main span.rounded-full.px-3,
 html.materialyou main span.rounded-full.border {
   border-radius: 6px !important;
 }
+
+/* Compact, bounded cards: content never stretches edge-to-edge on wide screens.
+   Replaces the legacy `max-width: 100% !important` override on the page column. */
+html.materialyou main > div > div[class*="max-w-["] {
+  max-width: min(100%, 76rem) !important;
+  margin: 0 auto !important;
+}
+html.materialyou main > div[class*="overflow-y-auto"] {
+  padding-left: clamp(16px, 2.8vw, 44px) !important;
+  padding-right: clamp(16px, 2.8vw, 44px) !important;
+  padding-top: 20px !important;
+}
+html.materialyou main .neo-panel,
+html.materialyou main .neo-card,
+html.materialyou main .card {
+  padding: 12px 14px !important;
+  border-radius: 10px !important;
+}
+html.materialyou main .neo-panel .neo-panel,
+html.materialyou main .neo-panel [class~="bg-surface"] {
+  padding: 10px 12px !important;
+  border-radius: 8px !important;
+}
+html.materialyou main .st-hero {
+  padding: 12px 0 10px !important;
+}
