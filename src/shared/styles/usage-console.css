@@ -1,36 +1,38 @@
-/* Usage telemetry console. Distinct graphite instrument skin, scoped only to
-   .uc-console so the rest of the dashboard keeps its paper/ink/coral chrome. */
+/* Usage telemetry console: same paper, white slab, ink and coral palette as
+   the rest of 9Router. Keeps the single-scroll console layout and section
+   rhythm, with no separate dark skin. */
 html.materialyou .uc-console {
-  --uc-canvas: #0D151C;
-  --uc-band: #121D27;
-  --uc-inset: #172530;
-  --uc-text: #E6EEF3;
-  --uc-muted: #8FA5B3;
-  --uc-line: rgba(230, 238, 243, 0.16);
-  --uc-signal: #3DD6C4;
-  --uc-warn: #F2B544;
+  --uc-canvas: #F1EEE5;
+  --uc-band: #FFFFFF;
+  --uc-inset: #F8F6F0;
+  --uc-text: #121212;
+  --uc-muted: #5A564E;
+  --uc-line: rgba(18, 18, 18, 0.18);
+  --uc-signal: #B93A1C;
+  --uc-warn: #8A5A12;
 
   display: grid;
   grid-template-columns: 56px minmax(0, 1fr);
-  min-height: 100%;
+  min-height: 0;
   background: var(--uc-canvas);
   color: var(--uc-text);
   font-family: inherit;
-  margin: -16px -20px;
+  margin: 0;
   padding: 0;
-  border-radius: 0;
+  border: 2px solid var(--neo-ink, #121212);
+  border-radius: 10px;
   overflow: hidden;
 }
 html.materialyou .uc-rail {
   position: sticky;
   top: 0;
-  height: 100vh;
+  height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 14px;
   padding: 18px 6px;
-  background: var(--uc-band);
+  background: var(--uc-inset);
   border-right: 1px solid var(--uc-line);
 }
 html.materialyou .uc-rail-mark {
@@ -38,11 +40,12 @@ html.materialyou .uc-rail-mark {
   place-items: center;
   width: 34px;
   height: 34px;
-  border: 1.5px solid var(--uc-signal);
-  border-radius: 4px;
+  border: 2px solid var(--neo-ink, #121212);
+  border-radius: 6px;
   color: var(--uc-signal);
-  font: 800 13px ui-monospace, SFMono-Regular, Menlo, monospace;
-  letter-spacing: 0.02em;
+  background: var(--uc-band);
+  font: 600 13px ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0;
 }
 html.materialyou .uc-rail-link {
   writing-mode: vertical-rl;
@@ -50,69 +53,69 @@ html.materialyou .uc-rail-link {
   padding: 8px 4px;
   color: var(--uc-muted);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: none;
-  letter-spacing: 0.04em;
   border-left: 2px solid transparent;
 }
 html.materialyou .uc-rail-link:hover,
 html.materialyou .uc-rail-link:focus-visible {
   color: var(--uc-signal);
-  border-left-color: var(--uc-signal);
+  border-left-color: var(--neo-coral, #FF7A59);
   outline: none;
 }
 html.materialyou .uc-main {
   min-width: 0;
-  padding: 24px 28px 48px;
+  padding: 22px 24px 36px;
   max-width: 1600px;
+  background: var(--uc-band);
 }
 
 /* Header and inline readouts */
-html.materialyou .uc-head { border-bottom: 1px solid var(--uc-line); padding-bottom: 20px; }
+html.materialyou .uc-head { border-bottom: 1px solid var(--uc-line); padding-bottom: 18px; }
 html.materialyou .uc-head-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
-html.materialyou .uc-head h1 { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.025em; color: var(--uc-text); }
-html.materialyou .uc-head p { margin: 6px 0 0; font-size: 13px; color: var(--uc-muted); }
+html.materialyou .uc-head h1 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: 0; color: var(--uc-text); }
+html.materialyou .uc-head p { margin: 6px 0 0; font-size: 12px; color: var(--uc-muted); }
 html.materialyou .uc-period {
   display: inline-flex;
   gap: 2px;
   padding: 3px;
-  border: 1px solid var(--uc-line);
-  border-radius: 6px;
-  background: var(--uc-band);
+  border: 1px solid var(--neo-ink, #121212);
+  border-radius: 8px;
+  background: var(--uc-inset);
 }
 html.materialyou .uc-period button {
   min-height: 30px;
   padding: 0 12px;
   border: 0;
-  border-radius: 4px;
+  border-radius: 6px;
   background: transparent;
   color: var(--uc-muted);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
 }
 html.materialyou .uc-period button:hover { color: var(--uc-text); }
-html.materialyou .uc-period button.is-on { background: var(--uc-inset); color: var(--uc-signal); }
+html.materialyou .uc-period button.is-on { background: var(--neo-coral, #FF7A59); color: var(--uc-text); }
 html.materialyou .uc-readouts {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
-  margin-top: 20px;
+  margin-top: 18px;
   padding-top: 16px;
   border-top: 1px solid var(--uc-line);
 }
 html.materialyou .uc-readouts > div { display: flex; flex-direction: column; gap: 4px; }
 html.materialyou .uc-readouts span { font-size: 11px; color: var(--uc-muted); }
 html.materialyou .uc-readouts strong {
-  font: 600 26px ui-monospace, SFMono-Regular, Menlo, monospace;
+  font: 600 24px ui-monospace, SFMono-Regular, Menlo, monospace;
   font-variant-numeric: tabular-nums;
   color: var(--uc-text);
 }
 html.materialyou .uc-readouts > div:first-child strong { color: var(--uc-signal); }
 
-/* Continuous sections, no cards */
+/* Continuous sections, same quiet rules as the rest of the dashboard */
 html.materialyou .uc-section {
-  padding: 20px 0 24px;
+  padding: 18px 0 22px;
   border-bottom: 1px solid var(--uc-line);
   min-width: 0;
 }
@@ -126,83 +129,19 @@ html.materialyou .uc-signal-grid {
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
   gap: 0;
   border: 1px solid var(--uc-line);
-  border-radius: 6px;
-  background: var(--uc-band);
+  border-radius: 8px;
+  background: var(--uc-inset);
   overflow: hidden;
 }
 html.materialyou .uc-signal-grid > * { min-width: 0; }
 html.materialyou .uc-signal-grid > * + * { border-left: 1px solid var(--uc-line); }
-
-/* Dark adaptation for embedded tab components */
 html.materialyou .uc-section-body { color: var(--uc-text); }
-html.materialyou .uc-section-body :is(h1, h2, h3, h4, p, span, label, li, td, th, strong, a, div) {
-  color: var(--uc-text);
-}
-html.materialyou .uc-section-body :is(.text-text-main, .text-text, .text-primary) { color: var(--uc-text) !important; }
-html.materialyou .uc-section-body :is(.text-text-muted, .text-muted, .text-text-muted\/70) { color: var(--uc-muted) !important; }
-html.materialyou .uc-section-body :is(.text-success, .text-green-500) { color: var(--uc-signal) !important; }
-html.materialyou .uc-section-body :is(.text-error, .text-red-500, .text-danger) { color: var(--uc-warn) !important; }
-html.materialyou .uc-section-body :is(.bg-surface, .bg-surface-2, .bg-bg-subtle, .bg-white, .bg-card, .bg-surface-1, .bg-muted) {
-  background: var(--uc-inset) !important;
-}
-html.materialyou .uc-section-body [class*="border"] { border-color: var(--uc-line) !important; }
-html.materialyou .uc-section-body :is(button, input, select, textarea) {
-  border-color: var(--uc-line) !important;
-  background: var(--uc-inset) !important;
-  color: var(--uc-text) !important;
-}
-html.materialyou .uc-section-body button:hover { border-color: var(--uc-signal) !important; }
-html.materialyou .uc-section-body :is(.bg-primary, .bg-primary\/10, .bg-primary\/20) {
-  background: var(--uc-signal) !important;
-  color: #0D151C !important;
-}
-html.materialyou .uc-section-body table { border-collapse: collapse; width: 100%; }
-html.materialyou .uc-section-body th {
-  background: var(--uc-inset) !important;
-  color: var(--uc-muted) !important;
-  border-bottom: 1px solid var(--uc-line) !important;
-  font-size: 12px;
-  font-weight: 600;
-  text-align: left;
-  padding: 10px 12px;
-}
-html.materialyou .uc-section-body td {
-  border-bottom: 1px solid var(--uc-line) !important;
-  padding: 10px 12px;
-  font-size: 12.5px;
-}
-html.materialyou .uc-section-body tr:hover td { background: rgba(61, 214, 196, 0.06) !important; }
-html.materialyou .uc-section-body .recharts-cartesian-axis-tick-value { fill: var(--uc-muted) !important; font-size: 11px; }
-html.materialyou .uc-section-body .recharts-cartesian-grid line { stroke: var(--uc-line) !important; }
-html.materialyou .uc-section-body .recharts-tooltip-wrapper { color: var(--uc-text) !important; }
-
-/* Pixel pond in dark console */
-html.materialyou .uc-console .pf-pond {
-  background: var(--uc-band) !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  padding: 16px 18px !important;
-}
-html.materialyou .uc-console .pf-head h2 { color: var(--uc-text) !important; }
-html.materialyou .uc-console .pf-head p,
-html.materialyou .uc-console .pf-count { color: var(--uc-muted) !important; }
-html.materialyou .uc-console .pf-slot {
-  background: var(--uc-inset) !important;
-  border-color: var(--uc-line) !important;
-}
-html.materialyou .uc-console .pf-water { background: #1B3A3B !important; border-top-color: var(--uc-signal) !important; }
-html.materialyou .uc-console .pf-label { color: var(--uc-text) !important; }
-html.materialyou .uc-console .pf-rod,
-html.materialyou .uc-console .pf-line { background: var(--uc-signal) !important; }
-html.materialyou .uc-console .pf-zzz { color: var(--uc-muted) !important; }
-html.materialyou .uc-console .pf-angler svg rect[fill="#121212"] { fill: var(--uc-text) !important; }
-html.materialyou .uc-console .pf-angler svg rect[fill="#FF7A59"] { fill: var(--uc-signal) !important; }
 
 @media (max-width: 960px) {
-  html.materialyou .uc-console { grid-template-columns: 1fr; margin: -16px; }
+  html.materialyou .uc-console { grid-template-columns: 1fr; }
   html.materialyou .uc-rail { position: static; height: auto; flex-direction: row; flex-wrap: wrap; padding: 10px 16px; border-right: 0; border-bottom: 1px solid var(--uc-line); }
   html.materialyou .uc-rail-link { writing-mode: horizontal-tb; transform: none; border-left: 0; border-bottom: 2px solid transparent; padding: 4px 8px; }
-  html.materialyou .uc-main { padding: 18px 16px 36px; }
+  html.materialyou .uc-main { padding: 18px 16px 32px; }
   html.materialyou .uc-signal-grid { grid-template-columns: 1fr; }
   html.materialyou .uc-signal-grid > * + * { border-left: 0; border-top: 1px solid var(--uc-line); }
   html.materialyou .uc-readouts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
