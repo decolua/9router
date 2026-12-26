@@ -85,11 +85,27 @@ html[data-page] main .neo-panel {
 html[data-page] main .lgx-card > *:first-child,
 html[data-page] main .neo-panel > *:first-child { border-top-left-radius: 6px !important; border-top-right-radius: 6px !important; }
 
-/* Consistent text and icon rhythm (Task #8) */
+/* Consistent text and icon rhythm: respect utility sizes, never oversize glyphs. */
 html[data-page] main .material-symbols-outlined {
-  font-size: 18px !important;
   line-height: 1 !important;
   vertical-align: -3px !important;
+}
+html[data-page] main .material-symbols-outlined:not([class*="text-["]) {
+  font-size: 14px !important;
+}
+html[data-page] main .neo-panel .material-symbols-outlined,
+html[data-page] main .ul-figure .material-symbols-outlined {
+  font-size: 16px !important;
+}
+html[data-page] main .neo-panel button .material-symbols-outlined,
+html[data-page] main button .material-symbols-outlined,
+html[data-page] main .ul-tab .material-symbols-outlined {
+  font-size: 14px !important;
+}
+html[data-page] main .neo-panel [class*="text-2xl"],
+html[data-page] main .neo-panel [class*="text-3xl"],
+html[data-page] main .cl2-hero-stats strong {
+  font-size: 17px !important;
 }
 html[data-page] main button,
 html[data-page] main select,

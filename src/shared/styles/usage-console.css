@@ -97,7 +97,7 @@ html.materialyou .ul-figure.is-mint .ul-figure-label::before { background: var(-
 html.materialyou .ul-figure.is-sky .ul-figure-label::before { background: var(--nb-sky, #9bd4ff); }
 html.materialyou .ul-figure.is-lilac .ul-figure-label::before { background: var(--nb-lilac, #d4bfff); }
 html.materialyou .ul-figure strong {
-  font: 700 24px "Space Mono", ui-monospace, monospace;
+  font: 700 20px "Space Mono", ui-monospace, monospace;
   letter-spacing: -0.04em;
   color: var(--nb-ink, #141414);
   font-variant-numeric: tabular-nums;
