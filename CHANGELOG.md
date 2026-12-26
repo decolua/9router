@@ -1,4 +1,4 @@
-# 2026-12-26 · 38 changes
+# 2026-12-26 · 39 changes
 
 ## Features
 
@@ -36,7 +36,7 @@
 - **Meta AI sidecar discovery** (`src/lib/wameta/sidecar.js`, `src/lib/cliTools/installCli.js`, `src/app/api/wameta/sidecar-install/route.js`): widened binary search (env override, data dir, PATH, nested dirs), auto-chmod 755, reject stub files, clear cache on uninstall, and expose `binaryPath` in status.
 - **Upstream build reconciliation** (`open-sse/config/runtimeConfig.js`, `src/lib/db/driver.js`, `open-sse/services/thoughtSignatureStore.js`, `open-sse/translator/schema/index.js`): resolved missing thinking/signature exports, added `envChoice` and `closeDb`, and kept Gemini signature helpers in `geminiThoughtSignatureStore.js`; production build passes with zero import errors.
 - **Centered loading states** (`0871e3a2`, `src/app/(dashboard)/loading.js`, `ExperimentsModal.js`): replaced the top-left skeleton slab with a centered paper spinner panel and centered the dynamic experiments fallback.
-- **Host Statistics card palette and global rule isolation** (`53c928b9`, `neobrutalism-final.css`): scoped the nested-container reset with `:not()` so `.hs-card`, meters, dividers and `.st-hero` keep their palette; verified 0 computed-style diffs across 8 menus.
+- **Host Statistics card palette and global rule isolation** (`53c928b9`, `19672084`, `neobrutalism-final.css`): scoped the Host Stats overrides to `.hs-*` selectors without raising the global nested-container reset specificity, restoring white framed cards on every menu while keeping `.hs-card`, meters and dividers intact.
 
 ## Improvements
 
