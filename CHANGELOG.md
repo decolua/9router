@@ -1,4 +1,4 @@
-# 2026-12-26 · 14 changes
+# 2026-12-26 · 27 changes
 
 ## Features
 
@@ -8,18 +8,33 @@
 - **OAuth Reconnect** (`src/app/api/oauth/[provider]/[action]/route.js`, `src/shared/components/OAuthModal.js`, `src/app/(dashboard)/dashboard/providers/[id]/ConnectionRow.js`): re-authorize an existing OAuth connection in place, preserving its id, name, priority and settings while refreshing credentials and clearing stale health state.
 - **RTK test-output filters** (`open-sse/rtk/filters/pytest.js`, `open-sse/rtk/filters/goTestJson.js`, `open-sse/rtk/filters/testOutputUtils.js`): `pytest` and `go-test-json` filters keep failure sections verbatim, normalize ANSI/OSC and carriage-return redraws, and exempt Read/read_file/view results.
 - **Proxy Pools range selection** (`src/app/(dashboard)/dashboard/proxy-pools/page.js`): Shift+click selects a contiguous range of visible rows; bulk actions keep targeting the filtered selection.
+- **Upstream v0.6.5 code port** (`9cba39ce`, `ed755243`, `104b9a4b`): 439 upstream-only files brought in (172 provider logos, 170 unit tests, `thinkingRepo.js`, `usageQuery.js`, `usageGrouping.js`, `keyLimits.js`, `keyAccessDraft.js`, `KeyEditor.module.css`, `UsageCredentialModal.js`, `AzureDeploymentPoolFields.js`, `DeferredGoogleAnalytics.js`, `docs/usage-by-key.md`, `docs/CODEX_STT.md`) while preserving fork-specific DB, key, chat and UI modules.
+- **Direct provider executors and registries** (`open-sse/executors/{chatgpt,claude,google-ai-plan,kimi,mistral}.js`, `open-sse/providers/registry/{chatgpt,desearch,google-ai-plan}.js`, `src/lib/oauth/providers/{chatgpt,google-ai-plan,opencode-console,opendesign}.js`): five direct executors wired into the dispatch map alongside existing web aliases, three provider registries appended to the 190-entry registry, and four OAuth modules integrated.
+- **Claude and Codex thinking replay** (`open-sse/services/{claudeThinkingStore,codexThinkingStore,geminiThoughtSignatureStore}.js`, `open-sse/executors/codex.js`, `open-sse/executors/claude.js`, `src/sse/services/auth.js`): encrypted SQLite replay with per-provider and per-endpoint scope, reasoning scope capture and input preparation for Codex, and automatic recovery of Codex/Claude rate-limit locks before credential selection.
+- **Desearch search provider** (`open-sse/services/desearch.js`, `open-sse/handlers/search/{callers,normalizers}.js`, `src/app/api/providers/validate/route.js`, `src/app/api/providers/[id]/test/testUtils.js`): request builder, offset validation, result normalizer, and live probe for key validation and connection tests.
+- **Token Saver custom prompt presets and REA allow** (`open-sse/rtk/customPrompt.js`, `open-sse/handlers/chatCore.js`, `src/app/api/chat.js`, `src/lib/db/repos/settingsRepo.js`, `TokenSaverClient.js`): preset custom prompts with example conversation pairs, plus an `REA allow` toggle applied to translated requests and surfaced in the Token Saver UI.
+- **Centralized usage query** (`src/app/api/usage/usageQuery.js`, `src/app/api/usage/stats/route.js`): shared `parseUsageQuery` for period and key filters, with admin key scoping preserved.
+- **Provider Universe expansion** (`src/app/(dashboard)/dashboard/usage/components/ProviderGraph.js`, `src/shared/styles/usage-console.css`): 800×620 canvas, three orbit rings with 36-node capacity, catalog adding 18 nodes (23 total), search and filter, Orbit/Roster views, node inspector, zoom to 115%, Live pulse and memory toggle.
+- **Studio Brut full UI remake** (`src/shared/styles/neobrutalism-final.css`, `src/app/layout.js`, `src/shared/styles/workbench.css`, `Sidebar.js`, `Header.js`, `pageHeroCopy.js`): coordinated paper/ink/yellow/mint/sky/coral/lilac palette, Space Grotesk and Space Mono typography, cream sidebar with yellow active row, distinct studio hero copy on all 27 menus, and reorganized navigation.
+- **Usage & Analytics Request ledger** (`UsageConsole.js`, `usage-console.css`): seven numbered tabs, white masthead, four identical white KPI cards, white ruled panels with hard ink shadow on every tab, and normalized icon and label sizes.
+- **Experimental features floating modal** (`src/shared/components/ExperimentsModal.js`, `HeaderMenu.js`): opens in the same modal shell as the changelog instead of leaving the current page.
 
 ## Fixes
 
+- **Provider logos forced 1:1 white and rounded** (`src/shared/styles/neobrutalism-final.css`, `ProviderGraph.js`, `usage-console.css`): frame and image pinned to square aspect ratio with white background and 10px/8px radii, plus white rounded `.pg-logo-plate` on SVG nodes; verified zero violations across providers, CLI tools, media-providers and quota.
+- **Usage cards invisible and active tab clipped** (`usage-console.css`): `.ul-tabs` overflow set to visible with wrapping, active yellow tab kept intact, and white bordered panels restored on Signal, Leaderboard, Savings, Insights, Errors, Details and Logs.
+- **Oversized icons and text** (`workbench.css`, `usage-console.css`): removed the global 18px icon override, normalized buttons to 14px, panels to 16px and KPI figures to 20px across all 27 routes.
+- **Topbar search button and GitHub shadow removed** (`Header.js`, `neobrutalism-final.css`): `⌘K` shortcut kept; GitHub icon button renders without offset shadow.
 - **Changelog release meta removed** (`src/shared/components/ChangelogModal.js`, `src/app/(dashboard)/dashboard/changelog/page.js`): dropped the "date, N changes" line from release headers and source tabs.
 - **Full changelog history restored** (`CHANGELOG.md`): 103 earlier release sections recovered from git history instead of showing only the two newest versions.
-- **UI cleanup** (`src/shared/components/layouts/DashboardLayout.js`, `src/app/login/page.js`, `src/shared/components/ChangelogModal.js`, `UpdateBanner.js`, `WelcomeModal.js`, `Modal.js`, `src/shared/styles/clean-neo.css`): removed breadcrumb card, guide FAB, sidebar plate, "Open full page", login feature cards and masthead, duplicate X on banners; unified paper/ink/coral palette, notification panel, status dot and rounded white provider logo plates.
+- **UI cleanup** (`src/shared/components/layouts/DashboardLayout.js`, `src/app/login/page.js`, `src/shared/components/ChangelogModal.js`, `UpdateBanner.js`, `WelcomeModal.js`, `Modal.js`, `src/shared/styles/clean-neo.css`): removed breadcrumb card, guide FAB, sidebar plate, "Open full page", login feature cards and masthead, duplicate X on banners; unified paper/ink/coral palette, notification panel and status dot.
 - **Provider help text removed** (`open-sse/providers/registry/*.js`): stripped `display.notice.text` from 55 registries while keeping setup links.
 - **Meta AI sidecar discovery** (`src/lib/wameta/sidecar.js`, `src/lib/cliTools/installCli.js`, `src/app/api/wameta/sidecar-install/route.js`): widened binary search (env override, data dir, PATH, nested dirs), auto-chmod 755, reject stub files, clear cache on uninstall, and expose `binaryPath` in status.
+- **Upstream build reconciliation** (`open-sse/config/runtimeConfig.js`, `src/lib/db/driver.js`, `open-sse/services/thoughtSignatureStore.js`, `open-sse/translator/schema/index.js`): resolved missing thinking/signature exports, added `envChoice` and `closeDb`, and kept Gemini signature helpers in `geminiThoughtSignatureStore.js`; production build passes with zero import errors.
 
 ## Chores
 
-- **Version bump**: `26.12.2026` in `package.json`; the dashboard badge and `/api/version` stamp from this changelog heading.
+- **Version bump**: `v26.12.2026` (`26.12.2026` in `package.json` and `package-lock.json`); dashboard badge, `/api/version`, `APP_RELEASE` and the changelog modal all read from this release.
 
 # 2026-12-25 · 18 changes
 
