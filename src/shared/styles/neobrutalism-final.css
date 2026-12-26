@@ -70,3 +70,12 @@ html.materialyou main textarea {
   border-radius: 6px !important;
   box-shadow: none !important;
 }
+
+/* Drawer: keep the 2px ink divider, drop the thick black offset shadow and
+   heavy dark scrim so opening navigation never creates a black band. */
+html.materialyou .sidebar-wrap aside.neo-sidebar {
+  box-shadow: none !important;
+}
+html.materialyou .sidebar-scrim {
+  background: rgba(18, 18, 18, 0.14) !important;
+}
