@@ -192,43 +192,106 @@ html.materialyou main section.ul-view [class*="overflow-hidden"][class][class][c
   overflow: hidden !important;
 }
 html.materialyou .ul-console .pg-graph { min-height: 0; }
-html.materialyou .ul-console .pg-graph .pg-head { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 10px 12px; margin-bottom: 10px; }
-html.materialyou .ul-console .pg-graph .pg-head h2 { margin: 0; font: 700 15px "Space Grotesk", var(--font-inter), system-ui, sans-serif; color: var(--nb-ink, #141414); }
-html.materialyou .ul-console .pg-graph .pg-head p { margin: 3px 0 0; font-size: 11px; color: var(--nb-muted, #5c564b); }
-html.materialyou .ul-console .pg-graph .pg-count { font: 700 11px "Space Mono", ui-monospace, monospace; color: var(--nb-muted, #5c564b); white-space: nowrap; }
-html.materialyou .ul-console .pg-graph .pg-head-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
-html.materialyou .ul-console .pg-memory-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; font: 700 11px "Space Mono", ui-monospace, monospace; color: var(--nb-ink, #141414); background: var(--nb-surface, #fffdf7); border: 2px solid var(--nb-ink, #141414); border-radius: 8px; box-shadow: 2px 2px 0 var(--nb-ink, #141414); cursor: pointer; white-space: nowrap; }
-html.materialyou .ul-console .pg-memory-btn .pg-dot { width: 8px; height: 8px; border: 1.5px solid var(--nb-ink, #141414); background: var(--nb-surface, #fffdf7); }
-html.materialyou .ul-console .pg-memory-btn.is-on { background: var(--nb-mint, #8ce5b8); }
-html.materialyou .ul-console .pg-memory-btn.is-on .pg-dot { background: var(--nb-ink, #141414); }
-html.materialyou .ul-console .pg-memory-btn:disabled { opacity: 0.7; cursor: wait; }
-html.materialyou .ul-console .pg-lattice polygon { fill: none; stroke: rgba(20, 20, 20, 0.08); stroke-width: 1; }
-html.materialyou .ul-console .pg-orbit { fill: none; stroke: rgba(20, 20, 20, 0.10); stroke-width: 1; }
-html.materialyou .ul-console .pg-orbit.is-memory { stroke: rgba(30, 91, 140, 0.35); stroke-width: 1.25; }
-html.materialyou .ul-console .pg-orbit.is-track { stroke: rgba(20, 20, 20, 0.16); stroke-width: 1.25; stroke-dasharray: 4 4; }
-html.materialyou .ul-console .pg-arc { fill: none; stroke: rgba(184, 50, 26, 0.6); stroke-width: 1.6; }
-html.materialyou .ul-console .pg-mem-dot { fill: var(--nb-coral, #ff6b4a); stroke: var(--nb-ink, #141414); stroke-width: 1; }
-html.materialyou .ul-console .pg-empty { margin: 0; padding: 18px 0; font-size: 12px; color: var(--nb-muted, #5c564b); }
-html.materialyou .ul-console .pg-canvas { width: 100%; overflow-x: auto; overflow-y: hidden; }
-html.materialyou .ul-console .pg-canvas svg { display: block; width: 100%; min-width: 460px; height: auto; }
-html.materialyou .ul-console .pg-edge { stroke: rgba(20, 20, 20, 0.32); stroke-width: 1.5; }
-html.materialyou .ul-console .pg-edge.is-active { stroke: var(--nb-ink, #141414); stroke-width: 2; }
-html.materialyou .ul-console .pg-cross { stroke: rgba(20, 20, 20, 0.16); stroke-width: 1.25; }
-html.materialyou .ul-console .pg-hex-shadow { fill: var(--nb-ink, #141414); }
-html.materialyou .ul-console .pg-hex { fill: var(--nb-surface, #fffdf7); stroke: var(--nb-ink, #141414); stroke-width: 2; }
-html.materialyou .ul-console .pg-hex.is-active { fill: var(--nb-sky, #9bd4ff); stroke: var(--nb-ink, #141414); }
-html.materialyou .ul-console .pg-hub-hex { fill: var(--nb-yellow, #ffd23f); stroke: var(--nb-ink, #141414); stroke-width: 2.5; }
-html.materialyou .ul-console .pg-initial { fill: var(--nb-muted, #5c564b); font: 700 18px "Space Mono", ui-monospace, monospace; }
-html.materialyou .ul-console .pg-label { fill: var(--nb-ink, #141414); font: 700 15px "Space Mono", ui-monospace, monospace; paint-order: stroke; stroke: var(--nb-paper, #f6f1e3); stroke-width: 3px; stroke-linejoin: round; }
-html.materialyou .ul-console .pg-hub-label { fill: var(--nb-ink, #141414); font: 700 15px "Space Mono", ui-monospace, monospace; }
-html.materialyou .ul-console .pg-node:hover .pg-hex { stroke-width: 3; }
-html.materialyou .ul-console .pg-legend { display: flex; align-items: center; gap: 16px; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(20, 20, 20, 0.18); font-size: 11px; color: var(--nb-muted, #5c564b); }
-html.materialyou .ul-console .pg-legend span { display: inline-flex; align-items: center; gap: 6px; }
-html.materialyou .ul-console .pg-legend .pg-dot { width: 9px; height: 9px; border: 1.5px solid var(--nb-ink, #141414); background: var(--nb-surface, #fffdf7); display: inline-block; }
-html.materialyou .ul-console .pg-legend .pg-dot.is-active { background: var(--nb-yellow, #ffd23f); }
-html.materialyou .ul-console .pg-note { margin-left: auto; font-family: "Space Mono", ui-monospace, monospace; }
+html.materialyou main .pg-graph { display: flex; flex-direction: column; min-width: 0; color: var(--nb-ink, #141414); }
+html.materialyou main .pg-graph .pg-head { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 10px 12px; margin-bottom: 12px; }
+html.materialyou main .pg-graph .pg-head h2 { margin: 0; font: 700 16px "Space Grotesk", var(--font-inter), system-ui, sans-serif; color: var(--nb-ink, #141414); }
+html.materialyou main .pg-graph .pg-head p { margin: 3px 0 0; font-size: 11px; line-height: 1.45; color: var(--nb-muted, #5c564b); max-width: 520px; }
+html.materialyou main .pg-graph .pg-count { font: 700 11px "Space Mono", ui-monospace, monospace; color: var(--nb-muted, #5c564b); white-space: nowrap; }
+html.materialyou main .pg-graph .pg-head-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+html.materialyou main .pg-graph .pg-memory-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; font: 700 11px "Space Mono", ui-monospace, monospace; color: var(--nb-ink, #141414); background: var(--nb-surface, #fffdf7); border: 2px solid var(--nb-ink, #141414); border-radius: 8px; box-shadow: 2px 2px 0 var(--nb-ink, #141414); cursor: pointer; white-space: nowrap; }
+html.materialyou main .pg-graph .pg-memory-btn .pg-dot { width: 8px; height: 8px; border: 1.5px solid var(--nb-ink, #141414); background: var(--nb-surface, #fffdf7); }
+html.materialyou main .pg-graph .pg-memory-btn.is-on { background: var(--nb-mint, #8ce5b8); }
+html.materialyou main .pg-graph .pg-memory-btn.is-on .pg-dot { background: var(--nb-ink, #141414); }
+html.materialyou main .pg-graph .pg-memory-btn:disabled { opacity: 0.7; cursor: wait; }
+
+html.materialyou main .pg-graph .pg-stats { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 9px 12px; border: 1.5px solid var(--nb-ink, #141414); border-radius: 8px; background: var(--nb-paper, #f6f1e3); font: 700 10px "Space Mono", ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.05em; color: var(--nb-muted, #5c564b); }
+html.materialyou main .pg-graph .pg-stats strong { font-size: 13px; color: var(--nb-ink, #141414); margin-right: 3px; }
+html.materialyou main .pg-graph .pg-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+html.materialyou main .pg-graph .pg-segment { display: inline-flex; border: 1.5px solid var(--nb-ink, #141414); border-radius: 8px; overflow: hidden; background: var(--nb-surface, #fffdf7); }
+html.materialyou main .pg-graph .pg-segment button { padding: 5px 10px; border: 0; border-right: 1.5px solid var(--nb-ink, #141414); background: transparent; color: var(--nb-muted, #5c564b); font: 700 10px "Space Mono", ui-monospace, monospace; text-transform: uppercase; cursor: pointer; }
+html.materialyou main .pg-graph .pg-segment button:last-child { border-right: 0; }
+html.materialyou main .pg-graph .pg-segment button.is-on { background: var(--nb-yellow, #ffd23f); color: var(--nb-ink, #141414); }
+html.materialyou main .pg-graph .pg-search { flex: 1 1 160px; min-width: 120px; height: 30px; padding: 0 10px; border: 1.5px solid var(--nb-ink, #141414); border-radius: 8px; background: var(--nb-surface, #fffdf7); color: var(--nb-ink, #141414); font-size: 12px; }
+html.materialyou main .pg-graph .pg-switches { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+html.materialyou main .pg-graph .pg-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border: 1.5px solid var(--nb-ink, #141414); border-radius: 8px; background: var(--nb-surface, #fffdf7); color: var(--nb-muted, #5c564b); font: 700 10px "Space Mono", ui-monospace, monospace; cursor: pointer; }
+html.materialyou main .pg-graph .pg-chip .pg-dot { width: 8px; height: 8px; border: 1.5px solid var(--nb-ink, #141414); background: transparent; }
+html.materialyou main .pg-graph .pg-chip.is-on { background: var(--nb-mint, #8ce5b8); color: var(--nb-ink, #141414); }
+html.materialyou main .pg-graph .pg-chip.is-on .pg-dot { background: var(--nb-ink, #141414); }
+html.materialyou main .pg-graph .pg-zoom { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; font: 700 10px "Space Mono", ui-monospace, monospace; }
+html.materialyou main .pg-graph .pg-zoom button { min-width: 26px; height: 26px; padding: 0 7px; border: 1.5px solid var(--nb-ink, #141414); border-radius: 6px; background: var(--nb-surface, #fffdf7); color: var(--nb-ink, #141414); cursor: pointer; }
+html.materialyou main .pg-graph .pg-zoom button:hover { background: var(--nb-yellow, #ffd23f); }
+html.materialyou main .pg-graph .pg-zoom span { min-width: 38px; text-align: center; }
+
+html.materialyou main .pg-graph .pg-lattice polygon { fill: none; stroke: rgba(20, 20, 20, 0.08); stroke-width: 1; }
+html.materialyou main .pg-graph .pg-orbit { fill: none; stroke: rgba(20, 20, 20, 0.10); stroke-width: 1; }
+html.materialyou main .pg-graph .pg-orbit.is-memory { stroke: rgba(30, 91, 140, 0.35); stroke-width: 1.25; }
+html.materialyou main .pg-graph .pg-orbit.is-track { stroke: rgba(20, 20, 20, 0.16); stroke-width: 1.25; stroke-dasharray: 4 4; }
+html.materialyou main .pg-graph .pg-arc { fill: none; stroke: rgba(184, 50, 26, 0.6); stroke-width: 1.6; }
+html.materialyou main .pg-graph .pg-mem-dot { fill: var(--nb-coral, #ff6b4a); stroke: var(--nb-ink, #141414); stroke-width: 1; }
+html.materialyou main .pg-graph .pg-empty { margin: 0; padding: 18px 0; font-size: 12px; color: var(--nb-muted, #5c564b); }
+html.materialyou main .pg-graph .pg-canvas { width: 100%; margin-top: 10px; overflow-x: auto; overflow-y: hidden; }
+html.materialyou main .pg-graph .pg-canvas-inner { min-width: 100%; margin: 0 auto; transition: width 0.15s ease; }
+html.materialyou main .pg-graph .pg-canvas svg { display: block; width: 100%; min-width: 460px; height: auto; }
+html.materialyou main .pg-graph .pg-edge { stroke: rgba(20, 20, 20, 0.32); stroke-width: 1.5; }
+html.materialyou main .pg-graph .pg-edge.is-active { stroke: var(--nb-ink, #141414); stroke-width: 2; }
+html.materialyou main .pg-graph .pg-cross { stroke: rgba(20, 20, 20, 0.16); stroke-width: 1.25; }
+html.materialyou main .pg-graph .pg-hex-shadow { fill: var(--nb-ink, #141414); }
+html.materialyou main .pg-graph .pg-hex { fill: var(--nb-surface, #fffdf7); stroke: var(--nb-ink, #141414); stroke-width: 2; }
+html.materialyou main .pg-graph .pg-hex.is-active { fill: var(--nb-sky, #9bd4ff); stroke: var(--nb-ink, #141414); }
+html.materialyou main .pg-graph .pg-hub-hex { fill: var(--nb-yellow, #ffd23f); stroke: var(--nb-ink, #141414); stroke-width: 2.5; }
+html.materialyou main .pg-graph .pg-initial { fill: var(--nb-muted, #5c564b); font: 700 18px "Space Mono", ui-monospace, monospace; }
+html.materialyou main .pg-graph .pg-label { fill: var(--nb-ink, #141414); font: 700 15px "Space Mono", ui-monospace, monospace; paint-order: stroke; stroke: var(--nb-paper, #f6f1e3); stroke-width: 3px; stroke-linejoin: round; }
+html.materialyou main .pg-graph .pg-hub-label { fill: var(--nb-ink, #141414); font: 700 15px "Space Mono", ui-monospace, monospace; }
+html.materialyou main .pg-graph .pg-node { cursor: pointer; }
+html.materialyou main .pg-graph .pg-node:hover .pg-hex { stroke-width: 3; }
+html.materialyou main .pg-graph .pg-node.is-dimmed { opacity: 0.16; }
+html.materialyou main .pg-graph .pg-node.is-catalog .pg-hex { fill: var(--nb-paper, #f6f1e3); stroke-dasharray: 4 3; stroke-width: 1.5; }
+html.materialyou main .pg-graph .pg-node.is-catalog .pg-label { fill: var(--nb-muted, #5c564b); }
+html.materialyou main .pg-graph .pg-select-ring { fill: none; stroke: var(--nb-coral, #ff6b4a); stroke-width: 2.5; stroke-dasharray: 5 3; }
+html.materialyou main .pg-graph .pg-node.is-pulsing .pg-hex.is-active { animation: pgPulse 1.8s ease-in-out infinite; }
+@keyframes pgPulse { 0%, 100% { stroke-width: 2; } 50% { stroke-width: 5; } }
+
+html.materialyou main .pg-graph .pg-roster { display: grid; gap: 6px; margin-top: 10px; max-height: 460px; overflow-y: auto; }
+html.materialyou main .pg-graph .pg-roster-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border: 1.5px solid var(--nb-ink, #141414); border-radius: 8px; background: var(--nb-surface, #fffdf7); color: var(--nb-ink, #141414); text-align: left; cursor: pointer; }
+html.materialyou main .pg-graph .pg-roster-row.is-selected { background: var(--nb-yellow, #ffd23f); }
+html.materialyou main .pg-graph .pg-roster-logo { width: 22px; height: 22px; object-fit: contain; flex: 0 0 auto; }
+html.materialyou main .pg-graph .pg-roster-name { font: 700 12px "Space Grotesk", var(--font-inter), system-ui, sans-serif; flex: 1; }
+html.materialyou main .pg-graph .pg-roster-meta { font: 700 10px "Space Mono", ui-monospace, monospace; color: var(--nb-muted, #5c564b); }
+html.materialyou main .pg-graph .pg-roster-state { font: 700 10px "Space Mono", ui-monospace, monospace; text-transform: uppercase; padding: 3px 7px; border: 1.5px solid var(--nb-ink, #141414); border-radius: 6px; }
+html.materialyou main .pg-graph .pg-roster-state.is-active { background: var(--nb-mint, #8ce5b8); }
+
+html.materialyou main .pg-graph .pg-inspector { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 10px; padding: 9px 12px; border: 1.5px solid var(--nb-ink, #141414); border-radius: 8px; background: var(--nb-yellow, #ffd23f); }
+html.materialyou main .pg-graph .pg-inspector-main { display: flex; align-items: center; gap: 10px; }
+html.materialyou main .pg-graph .pg-inspector-logo { width: 28px; height: 28px; object-fit: contain; }
+html.materialyou main .pg-graph .pg-inspector-main strong { display: block; font: 700 13px "Space Grotesk", var(--font-inter), system-ui, sans-serif; color: var(--nb-ink, #141414); }
+html.materialyou main .pg-graph .pg-inspector-main span { display: block; font: 700 10px "Space Mono", ui-monospace, monospace; color: var(--nb-muted, #5c564b); text-transform: uppercase; }
+html.materialyou main .pg-graph .pg-inspector-actions { display: flex; align-items: center; gap: 8px; }
+html.materialyou main .pg-graph .pg-inspector-link { padding: 5px 10px; border: 1.5px solid var(--nb-ink, #141414); border-radius: 6px; background: var(--nb-surface, #fffdf7); color: var(--nb-ink, #141414); font: 700 10px "Space Mono", ui-monospace, monospace; text-transform: uppercase; text-decoration: none; }
+html.materialyou main .pg-graph .pg-inspector-close { width: 26px; height: 26px; border: 1.5px solid var(--nb-ink, #141414); border-radius: 6px; background: transparent; color: var(--nb-ink, #141414); font-size: 16px; line-height: 1; cursor: pointer; }
+
+html.materialyou main .pg-graph .pg-legend { display: flex; align-items: center; gap: 16px; margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(20, 20, 20, 0.18); font-size: 11px; color: var(--nb-muted, #5c564b); }
+html.materialyou main .pg-graph .pg-legend span { display: inline-flex; align-items: center; gap: 6px; }
+html.materialyou main .pg-graph .pg-legend .pg-dot { width: 9px; height: 9px; border: 1.5px solid var(--nb-ink, #141414); background: var(--nb-surface, #fffdf7); display: inline-block; }
+html.materialyou main .pg-graph .pg-legend .pg-dot.is-active { background: var(--nb-yellow, #ffd23f); }
+html.materialyou main .pg-graph .pg-legend .pg-dot.is-catalog { background: transparent; border-style: dashed; }
+html.materialyou main .pg-graph .pg-note { margin-left: auto; font-family: "Space Mono", ui-monospace, monospace; }
+/* Beat the global flat-panel strip on multi-class containers. */
+html.materialyou main .pg-graph div.pg-stats[class][class][class],
+html.materialyou main .pg-graph div.pg-segment[class][class][class],
+html.materialyou main .pg-graph div.pg-inspector[class][class][class],
+html.materialyou main .pg-graph button.pg-roster-row[class][class][class] {
+  border: 1.5px solid var(--nb-ink, #141414) !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+}
+html.materialyou main .pg-graph div.pg-stats[class][class][class] { background: var(--nb-paper, #f6f1e3) !important; }
+html.materialyou main .pg-graph div.pg-segment[class][class][class],
+html.materialyou main .pg-graph button.pg-roster-row[class][class][class] { background: var(--nb-surface, #fffdf7) !important; }
+html.materialyou main .pg-graph div.pg-inspector[class][class][class] { background: var(--nb-yellow, #ffd23f) !important; }
+html.materialyou main .pg-graph button.pg-roster-row.is-selected[class][class][class] { background: var(--nb-yellow, #ffd23f) !important; }
 @media (prefers-reduced-motion: reduce) {
-  html.materialyou .ul-console .motion-word { animation: none !important; }
+  html.materialyou .ul-console .motion-word,
+  html.materialyou main .pg-graph .pg-node.is-pulsing .pg-hex.is-active { animation: none !important; }
 }
 
 @media (max-width: 960px) {
