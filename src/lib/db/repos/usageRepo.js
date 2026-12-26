@@ -411,6 +411,15 @@ export async function getKeyUsage(period = "7d", keyId = null) {
   );
 }
 
+/** What each API key spent through one account since `since`, as Map(apiKey -> cost). */
+export async function getCostByKey(provider, connectionId, since) {
+  const rows = (await getAdapter()).all(
+    `SELECT apiKey, SUM(cost) AS cost FROM usageHistory WHERE timestamp >= ? AND provider = ? AND connectionId = ? GROUP BY apiKey`,
+    [since, provider, connectionId]
+  );
+  return new Map(rows.map((row) => [row.apiKey, row.cost || 0]));
+}
+
 export async function getUsageStats(period = "all", keyId = null) {
   const db = await getAdapter();
 
@@ -569,7 +578,7 @@ export async function getUsageStats(period = "all", keyId = null) {
         const keyName = keyInfo?.name || (apiKeyVal ? (apiKeyMasked || apiKeyVal.slice(0, 8) + "...") : "Local (No API Key)");
         const apiKeyKey = apiKeyMasked || "local-no-key";
         if (!stats.byApiKey[akKey]) {
-          stats.byApiKey[akKey] = { requests: 0, promptTokens: 0, completionTokens: 0, cachedTokens: 0, cost: 0, rawModel, provider: providerDisplayName, apiKeyMasked, keyName, apiKeyKey, lastUsed: dateKey };
+          stats.byApiKey[akKey] = { requests: 0, promptTokens: 0, completionTokens: 0, cachedTokens: 0, cost: 0, rawModel, provider: providerDisplayName, apiKeyMasked, keyName, keyId: keyInfo?.id, apiKeyKey, lastUsed: dateKey };
         }
         stats.byApiKey[akKey].requests += ak.requests || 0;
         stats.byApiKey[akKey].promptTokens += ak.promptTokens || 0;
@@ -689,7 +698,7 @@ export async function getUsageStats(period = "all", keyId = null) {
         // Filtered reports use the public ID. Preserve legacy buckets otherwise.
         const akKey = `${selected?.id ?? r.apiKey}|${r.model}|${r.provider || "unknown"}`;
         if (!stats.byApiKey[akKey]) {
-          stats.byApiKey[akKey] = { requests: 0, promptTokens: 0, completionTokens: 0, cachedTokens: 0, cost: 0, rawModel: r.model, provider: providerDisplayName, apiKeyMasked, keyName, apiKeyKey: apiKeyMasked, lastUsed: r.timestamp };
+          stats.byApiKey[akKey] = { requests: 0, promptTokens: 0, completionTokens: 0, cachedTokens: 0, cost: 0, rawModel: r.model, provider: providerDisplayName, apiKeyMasked, keyName, keyId: keyInfo?.id, apiKeyKey: apiKeyMasked, lastUsed: r.timestamp };
         }
         const ake = stats.byApiKey[akKey];
         ake.requests++; ake.promptTokens += promptTokens; ake.completionTokens += completionTokens; ake.cachedTokens += cachedTokens; ake.cost += entryCost;
@@ -718,8 +727,21 @@ export async function getUsageStats(period = "all", keyId = null) {
   return stats;
 }
 
-export async function getChartData(period = "7d") {
+/** Usage over time, for one API key when `apiKey` is given. */
+export async function getChartData(period = "7d", apiKey = null) {
   const db = await getAdapter();
+  const rowFilter = apiKey ? "AND apiKey = ?" : "";
+  const filterParams = apiKey ? [apiKey] : [];
+  const readDay = (data) => {
+    const day = parseJson(data, {});
+    if (!apiKey) return day;
+    const total = { requests: 0, promptTokens: 0, completionTokens: 0, cost: 0 };
+    for (const entry of Object.values(day.byApiKey || {})) {
+      if (entry.apiKey !== apiKey) continue;
+      for (const field of Object.keys(total)) total[field] += entry[field] || 0;
+    }
+    return total;
+  };
   const now = Date.now();
 
   if (period === "today") {
@@ -733,8 +755,8 @@ export async function getChartData(period = "7d") {
     const buckets = Array.from({ length: bucketCount }, (_, i) => ({ label: labelFn(startTime + i * bucketMs), tokens: 0, cost: 0, requests: 0 }));
 
     const rows = db.all(
-      `SELECT timestamp, promptTokens, completionTokens, cost FROM usageHistory WHERE timestamp >= ?`,
-      [new Date(startTime).toISOString()]
+      `SELECT timestamp, promptTokens, completionTokens, cost FROM usageHistory WHERE timestamp >= ? ${rowFilter}`,
+      [new Date(startTime).toISOString(), ...filterParams]
     );
     for (const r of rows) {
       const t = new Date(r.timestamp).getTime();
@@ -757,8 +779,8 @@ export async function getChartData(period = "7d") {
     const buckets = Array.from({ length: bucketCount }, (_, i) => ({ label: labelFn(startTime + i * bucketMs), tokens: 0, cost: 0, requests: 0 }));
 
     const rows = db.all(
-      `SELECT timestamp, promptTokens, completionTokens, cost FROM usageHistory WHERE timestamp >= ?`,
-      [new Date(startTime).toISOString()]
+      `SELECT timestamp, promptTokens, completionTokens, cost FROM usageHistory WHERE timestamp >= ? ${rowFilter}`,
+      [new Date(startTime).toISOString(), ...filterParams]
     );
     for (const r of rows) {
       const t = new Date(r.timestamp).getTime();
@@ -777,7 +799,7 @@ export async function getChartData(period = "7d") {
     const dayRows = loadDaysInRange(db, null);
     if (!dayRows.length) return [];
     const dayMap = {};
-    for (const r of dayRows) dayMap[r.dateKey] = parseJson(r.data, {});
+    for (const r of dayRows) dayMap[r.dateKey] = readDay(r.data);
 
     const earliest = new Date(dayRows[0].dateKey + "T00:00:00");
     const today = new Date();
@@ -804,7 +826,7 @@ export async function getChartData(period = "7d") {
   // Build map of dateKey → day data
   const dayRows = loadDaysInRange(db, bucketCount);
   const dayMap = {};
-  for (const r of dayRows) dayMap[r.dateKey] = parseJson(r.data, {});
+  for (const r of dayRows) dayMap[r.dateKey] = readDay(r.data);
 
   return Array.from({ length: bucketCount }, (_, i) => {
     const d = new Date(today);

@@ -15,7 +15,7 @@ import Card from "./Card";
 import { Skeleton } from "./Loading";
 import OverviewCardsBase from "@/app/(dashboard)/dashboard/usage/components/OverviewCards";
 import UsageTableBase, { fmt, fmtTime } from "@/app/(dashboard)/dashboard/usage/components/UsageTable";
-import { buildUsageGroups } from "@/shared/utils/usageGrouping";
+import { buildUsageGroups, modelPieItems } from "@/shared/utils/usageGrouping";
 import dynamic from "next/dynamic";
 const TOPOLOGY_SKELETON_NODES = [
   { left: "24%", top: "24%" },
@@ -167,6 +167,14 @@ const ProviderTopology = dynamic(() => import("@/app/(dashboard)/dashboard/usage
 const UsageChart = dynamic(() => import("@/app/(dashboard)/dashboard/usage/components/UsageChart"), {
   ssr: false,
   loading: () => <UsageChartSkeleton />,
+});
+const UserComparison = dynamic(() => import("@/app/(dashboard)/dashboard/usage/components/UserComparison"), {
+  ssr: false,
+  loading: () => <UsageChartSkeleton />,
+});
+const CostPie = dynamic(() => import("@/app/(dashboard)/dashboard/usage/components/CostPie"), {
+  ssr: false,
+  loading: () => <Skeleton className="h-48 w-full" />,
 });
 const ProviderBarChart = dynamic(() => import("@/app/(dashboard)/dashboard/usage/components/ProviderBarChart"), {
   ssr: false,
@@ -681,6 +689,17 @@ export default function UsageStats({ period: periodProp, setPeriod: setPeriodPro
 
       {/* Token / Cost chart - sync period */}
       {loading ? spinner : <MemoUsageChart period={period} />}
+
+      {/* Usage per API key */}
+      {loading ? spinner : <UserComparison period={period} byApiKey={stats.byApiKey} />}
+
+      {/* Cost per model */}
+      {!loading && (
+        <Card className="flex min-w-0 flex-col gap-4 p-3 sm:p-4">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-text-muted">By Model</h2>
+          <CostPie items={modelPieItems(stats.byModel)} label="Cost per model" />
+        </Card>
+      )}
 
       {/* Provider and model breakdown charts */}
       {!loading && (stats.byProvider || stats.byModel) && (
