@@ -155,10 +155,20 @@ html.materialyou .pg-graph {
   content-visibility: auto;
   contain-intrinsic-size: 320px;
 }
-html.materialyou .pg-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+html.materialyou .pg-head { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 10px 12px; margin-bottom: 10px; }
 html.materialyou .pg-head h2 { margin: 0; font-size: 16px; font-weight: 600; color: var(--neo-ink, #121212); }
 html.materialyou .pg-head p { margin: 3px 0 0; font-size: 11px; color: var(--neo-muted, #5A564E); }
 html.materialyou .pg-count { font: 600 11px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--neo-muted, #5A564E); white-space: nowrap; }
+html.materialyou .pg-head-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+html.materialyou .pg-memory-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; font: 600 11px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--neo-ink, #121212); background: #FFFFFF; border: 2px solid var(--neo-ink, #121212); border-radius: 6px; box-shadow: 2px 2px 0 var(--neo-ink, #121212); cursor: pointer; white-space: nowrap; }
+html.materialyou .pg-memory-btn .pg-dot { width: 8px; height: 8px; border: 1.5px solid var(--neo-ink, #121212); background: #FFFFFF; }
+html.materialyou .pg-memory-btn.is-on { background: var(--neo-coral, #FF7A59); }
+html.materialyou .pg-memory-btn.is-on .pg-dot { background: var(--neo-ink, #121212); }
+html.materialyou .pg-memory-btn:disabled { opacity: 0.7; cursor: wait; }
+html.materialyou .pg-lattice polygon { fill: none; stroke: rgba(18, 18, 18, 0.08); stroke-width: 1; }
+html.materialyou .pg-orbit { fill: none; stroke: rgba(18, 18, 18, 0.10); stroke-width: 1; }
+html.materialyou .pg-orbit.is-memory { stroke: rgba(185, 58, 28, 0.28); stroke-width: 1.25; }
+html.materialyou .pg-cross.is-memory { stroke: rgba(185, 58, 28, 0.32); stroke-width: 1.4; }
 html.materialyou .pg-empty { margin: 0; padding: 18px 0; font-size: 12px; color: var(--neo-muted, #5A564E); }
 html.materialyou .pg-canvas { width: 100%; overflow-x: auto; overflow-y: hidden; }
 html.materialyou .pg-canvas svg { display: block; width: 100%; min-width: 460px; height: auto; }
