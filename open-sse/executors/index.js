@@ -47,9 +47,19 @@ import { WametaExecutor } from "./wameta.js";
 import { FreePiExecutor } from "./freepi.js";
 import { AwsQuickExecutor } from "./aws-quick.js";
 import { JetBrainsExecutor } from "./jetbrains.js";
+import { ClaudeExecutor } from "./claude.js";
+import { ChatGptExecutor } from "./chatgpt.js";
+import { GoogleAiPlanExecutor } from "./google-ai-plan.js";
+import { KimiExecutor } from "./kimi.js";
+import { MistralExecutor } from "./mistral.js";
 
 const executors = {
   antigravity: new AntigravityExecutor(),
+  claude: new ClaudeExecutor(),
+  chatgpt: new ChatGptExecutor(),
+  "google-ai-plan": new GoogleAiPlanExecutor(),
+  kimi: new KimiExecutor(),
+  mistral: new MistralExecutor(),
   azure: new AzureExecutor(),
   "gc": new GeminiCLIExecutor(),
   "gemini-cli": new GeminiCLIExecutor(), // legacy alias, no dashes in canonical id

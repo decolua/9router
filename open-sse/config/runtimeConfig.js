@@ -23,6 +23,21 @@ export const CACHE_TTL = {
   modelAlias: 3600  // 1 hour
 };
 
+// Bound capture independently from client-supplied native history.
+const REPLAY_FRAME_CHARS = 2 * 1024 * 1024;
+export const THINKING_LIMITS = {
+  frameChars: REPLAY_FRAME_CHARS,
+  streamChars: 4 * REPLAY_FRAME_CHARS,
+  nativeChars: 32 * 1024 * 1024,
+  items: 256,
+  entryBytes: 3 * 1024 * 1024,
+  ttlMs: 7 * 24 * 60 * 60 * 1000,
+  cleanupMs: 60 * 60 * 1000,
+  maxRows: 30_000,
+  maxBytes: 128 * 1024 * 1024,
+  maxSqlJsBytes: 4 * 1024 * 1024,
+};
+
 // Memory management config
 export const MEMORY_CONFIG = {
   sessionTtlMs: 2 * 60 * 60 * 1000,
@@ -44,28 +59,6 @@ function envUrl(name, def) {
   return raw || def;
 }
 
-function envChoice(name, allowed, def) {
-  const raw = process.env[name]?.trim();
-  return raw && allowed.includes(raw) ? raw : def;
-}
-
-// Egress (direct-IP probing) tuning, consumed by open-sse/utils/egress.js.
-export const EGRESS_CONFIG = {
-  mode: envChoice("EGRESS_PROBE_MODE", ["off", "auto", "always"], "auto"),
-  probeUrl: envUrl("EGRESS_PROBE_URL", "https://api64.ipify.org?format=json"),
-  probeTimeoutMs: envMs("EGRESS_PROBE_TIMEOUT_MS", 2500),
-  ipCacheTtlMs: envMs("EGRESS_IP_CACHE_TTL_MS", 10 * 60 * 1000),
-  ipStaleTtlMs: envMs("EGRESS_IP_STALE_TTL_MS", 60 * 60 * 1000),
-  directRecheckMs: envMs("EGRESS_DIRECT_RECHECK_MS", 15 * 1000),
-  minCooldownMs: envMs("EGRESS_MIN_COOLDOWN_MS", 1000),
-  maxCooldownMs: envMs("EGRESS_MAX_COOLDOWN_MS", 24 * 60 * 60 * 1000),
-  defaultCooldownMs: envMs("EGRESS_DEFAULT_COOLDOWN_MS", 60 * 1000),
-  limitMessage: envUrl(
-    "EGRESS_LIMIT_MESSAGE",
-    "Free usage limit reached on the current egress. Retry after the indicated delay or switch proxies."
-  ),
-};
-
 // SearXNG endpoint used by the unauthenticated web-search provider.
 // Configure this for a separate Docker service or remote SearXNG instance.
 export const SEARXNG_URL = envUrl("SEARXNG_URL", "http://localhost:8888/search");
@@ -73,6 +66,9 @@ export const SEARXNG_URL = envUrl("SEARXNG_URL", "http://localhost:8888/search")
 // Inter-chunk stall timeout (once tokens are flowing). Generous headroom so
 // slow reasoning models aren't aborted mid-stream. Env: STREAM_STALL_TIMEOUT_MS.
 export const STREAM_STALL_TIMEOUT_MS = envMs("STREAM_STALL_TIMEOUT_MS", 360 * 1000);
+
+// Idle deadline for Responses SSE buffered into a non-streaming reply.
+export const RESPONSES_JSON_IDLE_TIMEOUT_MS = envMs("RESPONSES_JSON_IDLE_TIMEOUT_MS", 120 * 1000);
 
 // Time-to-first-token timeout (prompt prefill). Env: STREAM_FIRST_CHUNK_TIMEOUT_MS.
 export const STREAM_FIRST_CHUNK_TIMEOUT_MS = envMs("STREAM_FIRST_CHUNK_TIMEOUT_MS", 200 * 1000);
@@ -85,12 +81,21 @@ export const EMPTY_PEEK_DEADLINE_MS = envMs("EMPTY_PEEK_DEADLINE_MS", 45 * 1000)
 // Fetch connect timeout: abort if upstream doesn't return response headers within this duration
 export const FETCH_CONNECT_TIMEOUT_MS = envMs("FETCH_CONNECT_TIMEOUT_MS", 60 * 1000);
 
+// MiniMax Code gateways can delay headers until generation has finished.
+export const MINIMAX_CODE_RESPONSE_HEADERS_TIMEOUT_MS = envMs(
+  "MINIMAX_CODE_RESPONSE_HEADERS_TIMEOUT_MS",
+  FETCH_CONNECT_TIMEOUT_MS
+);
+
 // Keep-alive socket TTL. Cap it below upstream/edge idle windows (Cloudflare, AWS Global
 // Accelerator / NVIDIA NIM) that drop idle sockets without a TCP RST. keepAliveMaxTimeout is
 // clamped to the same value so an upstream `Keep-Alive` header cannot extend it to 600s.
 export const DEFAULT_KEEPALIVE_TIMEOUT_MS = 4 * 1000;
 export const FRESH_RETRY_KEEPALIVE_TIMEOUT_MS = 1;
 export const FETCH_KEEPALIVE_TIMEOUT_MS = envMs("FETCH_KEEPALIVE_TIMEOUT_MS", DEFAULT_KEEPALIVE_TIMEOUT_MS);
+
+// Idle TTL for the Claude Code TLS transport pool (api.anthropic.com). Env: CLAUDE_TLS_POOL_IDLE_TIMEOUT_MS.
+export const CLAUDE_TLS_POOL_IDLE_TIMEOUT_MS = envMs("CLAUDE_TLS_POOL_IDLE_TIMEOUT_MS", 90 * 1000);
 
 export function resolveKeepAliveTimeouts() {
   const timeout = envMs("FETCH_KEEPALIVE_TIMEOUT_MS", DEFAULT_KEEPALIVE_TIMEOUT_MS);
@@ -169,6 +174,23 @@ export const SKIP_PATTERNS = [
   "Please write a 5-10 word title for the following conversation:"
 ];
 
+// Egress (direct-IP probing) tuning, consumed by open-sse/utils/egress.js.
+export const EGRESS_CONFIG = {
+  mode: envChoice("EGRESS_PROBE_MODE", ["off", "auto", "always"], "auto"),
+  probeUrl: envUrl("EGRESS_PROBE_URL", "https://api64.ipify.org?format=json"),
+  probeTimeoutMs: envMs("EGRESS_PROBE_TIMEOUT_MS", 2500),
+  ipCacheTtlMs: envMs("EGRESS_IP_CACHE_TTL_MS", 10 * 60 * 1000),
+  ipStaleTtlMs: envMs("EGRESS_IP_STALE_TTL_MS", 60 * 60 * 1000),
+  directRecheckMs: envMs("EGRESS_DIRECT_RECHECK_MS", 15 * 1000),
+  minCooldownMs: envMs("EGRESS_MIN_COOLDOWN_MS", 1000),
+  maxCooldownMs: envMs("EGRESS_MAX_COOLDOWN_MS", 24 * 60 * 60 * 1000),
+  defaultCooldownMs: envMs("EGRESS_DEFAULT_COOLDOWN_MS", 60 * 1000),
+  limitMessage: envUrl(
+    "EGRESS_LIMIT_MESSAGE",
+    "Free usage limit reached on the current egress. Retry after the indicated delay or switch proxies."
+  ),
+};
+
 // OpenCode local transport sidecar config (imported by utils/opencodeTransport.js;
 // the export was dropped upstream). mode "off" keeps the sidecar inert.
 export const OPENCODE_TRANSPORT_CONFIG = {
@@ -177,3 +199,8 @@ export const OPENCODE_TRANSPORT_CONFIG = {
   bunBin: process.env.OPENCODE_TRANSPORT_BUN || "bun",
   readyTimeoutMs: envMs("OPENCODE_TRANSPORT_READY_TIMEOUT_MS", 30 * 1000),
 };
+
+function envChoice(name, allowed, def) {
+  const raw = process.env[name]?.trim();
+  return raw && allowed.includes(raw) ? raw : def;
+}

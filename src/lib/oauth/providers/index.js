@@ -36,6 +36,10 @@ import nous from "./nous.js";
 import freepi from "./freepi.js";
 import freebuffcode from "./freebuffcode.js";
 import jetbrains from "./jetbrains.js";
+import chatgpt from "./chatgpt.js";
+import googleAiPlan from "./google-ai-plan.js";
+import opencodeConsole from "./opencode-console.js";
+import opendesign from "./opendesign.js";
 
 // Provider configurations
 const PROVIDERS = {
@@ -71,6 +75,10 @@ const PROVIDERS = {
   freepi,
   freebuffcode,
   jetbrains,
+  chatgpt,
+  "google-ai-plan": googleAiPlan,
+  "opencode-console": opencodeConsole,
+  opendesign,
 };
 
 export { PROVIDERS };
