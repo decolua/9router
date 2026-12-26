@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
 import PropTypes from "prop-types";
 import ChangelogModal from "./ChangelogModal";
+import ExperimentsModal from "./ExperimentsModal";
 import { ConfirmModal } from "./Modal";
 import { useSessionStore } from "@/store/sessionStore";
 
@@ -36,12 +36,12 @@ MenuItem.propTypes = {
 
 export default function HeaderMenu({ onLogout }) {
   const role = useSessionStore((state) => state.role);
-  const router = useRouter();
   // Same rule: a key session is a guest, not an operator, so
   // it never sees shutdown or experimental features.
   const canShutdown = role !== "apikey";
   const [isOpen, setIsOpen] = useState(false);
   const [changelogOpen, setChangelogOpen] = useState(false);
+  const [experimentsOpen, setExperimentsOpen] = useState(false);
   const [shutdownOpen, setShutdownOpen] = useState(false);
   const [isShuttingDown, setIsShuttingDown] = useState(false);
   const menuRef = useRef(null);
@@ -88,7 +88,7 @@ export default function HeaderMenu({ onLogout }) {
               <MenuItem
                 icon="biotech"
                 label="Experimental features"
-                onClick={() => { close(); router.push("/dashboard/experiments"); }}
+                onClick={() => { close(); setExperimentsOpen(true); }}
               />
             )}
             <MenuItem
@@ -115,6 +115,7 @@ export default function HeaderMenu({ onLogout }) {
       </div>
 
       <ChangelogModal isOpen={changelogOpen} onClose={() => setChangelogOpen(false)} />
+      <ExperimentsModal isOpen={experimentsOpen} onClose={() => setExperimentsOpen(false)} />
       <ConfirmModal
         isOpen={shutdownOpen}
         onClose={() => setShutdownOpen(false)}
