@@ -1,0 +1,72 @@
+/* ==========================================================================
+   9router — final neobrutalism pass (imported last)
+   --------------------------------------------------------------------------
+   Every visible slab in every menu carries a 2px ink outline and a hard
+   offset shadow. Controls get crisp ink edges and square-ish corners.
+   No gradients, glows or blurred drop shadows.
+   ========================================================================== */
+
+html.materialyou {
+  --neo-shadow: 4px 4px 0 var(--neo-ink) !important;
+  --neo-shadow-sm: 2px 2px 0 var(--neo-ink) !important;
+  --neo-shadow-lg: 6px 6px 0 var(--neo-ink) !important;
+}
+
+html.materialyou main {
+  --r-card: 6px !important;
+  --r-chip: 6px !important;
+}
+
+html.materialyou main .neo-panel,
+html.materialyou main .neo-card,
+html.materialyou main .card,
+html.materialyou main .st-panel,
+html.materialyou main .st-card,
+html.materialyou main .uc-console,
+html.materialyou main .pf-pond {
+  border: 2px solid var(--neo-ink, #121212) !important;
+  box-shadow: 3px 3px 0 var(--neo-ink, #121212) !important;
+  border-radius: 6px !important;
+}
+
+html.materialyou main .neo-panel .neo-panel,
+html.materialyou main .neo-card .neo-panel,
+html.materialyou main .neo-panel .neo-card {
+  box-shadow: 2px 2px 0 var(--neo-ink, #121212) !important;
+}
+
+/* Search-shell wrappers are slabs too, never borderless transparent gutters. */
+html.materialyou main .neo-panel:has(.md-search-shell) {
+  background: var(--neo-white, #ffffff) !important;
+  border: 2px solid var(--neo-ink, #121212) !important;
+  box-shadow: 3px 3px 0 var(--neo-ink, #121212) !important;
+  padding: 12px 14px !important;
+}
+
+html.materialyou main .neo-button,
+html.materialyou main .st-btn,
+html.materialyou main button[class*="bg-primary"]:not([class*="bg-primary/"]) {
+  border: 2px solid var(--neo-ink, #121212) !important;
+  box-shadow: 2px 2px 0 var(--neo-ink, #121212) !important;
+  border-radius: 6px !important;
+}
+
+html.materialyou main .neo-button:hover,
+html.materialyou main .st-btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--neo-ink, #121212) !important;
+}
+
+html.materialyou main .neo-button:active,
+html.materialyou main .st-btn:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--neo-ink, #121212) !important;
+}
+
+html.materialyou main input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]),
+html.materialyou main select,
+html.materialyou main textarea {
+  border: 2px solid var(--neo-ink, #121212) !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+}
