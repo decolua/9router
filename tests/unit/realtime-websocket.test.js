@@ -40,7 +40,11 @@ beforeAll(async () => {
       (new URL(request.url).searchParams.get("access_token") === "fixture-token" || request.headers.get("authorization") === "Token fixture-token")
       ? { token: "fixture-token", model: "gemini-4-live" } : null,
     getSessionAccess: (_, family, id) => ownedSessions.get(`${family}/${id}`) || { status: 404 },
-    rememberSession: (_, family, id, access) => ownedSessions.set(`${family}/${id}`, { ...access, apiKey: "pinned-key" }),
+    rememberSession: (_, family, id, access) => {
+      if (!keyActive || !id) return false;
+      ownedSessions.set(`${family}/${id}`, { ...access, apiKey: "pinned-key" });
+      return true;
+    },
     isEventAllowed: (_, event) => keyActive && event?.session?.delegation?.responses?.model !== "denied",
     connect: (url, options) => {
       upstreamDials.push(url.href);
@@ -228,6 +232,20 @@ test("GPT-Live waits for session.start and registers the session before deliveri
   assert.equal(sideband.url, "/v1/live/sessions/live_fixture/attach");
   assert.equal(sideband.headers.authorization, "Bearer pinned-key");
   assert.equal(await rejected("/v1/live/sessions/unknown/attach"), 404);
+});
+
+test("GPT-Live does not acknowledge a session if the owning key was revoked during setup", async () => {
+  const connected = once(upstream, "connection");
+  const ws = client("/v1/live/sessions");
+  await once(ws, "open");
+  ws.send('{"type":"session.start","session":{"model":"gpt-live-1.1"}}');
+  const [provider] = await connected;
+  await once(provider, "message");
+  keyActive = false;
+  const result = Promise.race([once(ws, "close"), once(ws, "message")]);
+  provider.send('{"type":"session.started","session":{"id":"live_revoked"}}');
+  assert.equal((await result)[0], 1011);
+  assert.equal(ownedSessions.size, 0);
 });
 
 test("GPT-Live rejects unauthorized delegation at setup without dialing upstream", async () => {

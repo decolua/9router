@@ -190,8 +190,9 @@ export function createRealtimeUpgrade({
     };
     const inspectUpstream = route.kind === "live" && rememberSession ? async (data) => {
       const event = readEvent(data);
-      if (event?.type === "session.started" && event.session?.id) {
-        await rememberSession(request, "live", event.session.id, { model: route.model, connectionId: access.connectionId });
+      if (event?.type === "session.started") {
+        const saved = await rememberSession(request, "live", event.session?.id, { model: route.model, connectionId: access.connectionId });
+        if (!saved) throw new Error("Could not register live session ownership");
       }
     } : undefined;
     relay(client, connect(upstreamUrl, { ...socketOptions, headers, handshakeTimeout: TIMEOUT_MS }), {
