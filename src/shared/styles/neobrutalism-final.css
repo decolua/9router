@@ -1,9 +1,9 @@
 /* ==========================================================================
-   9router — cardless neobrutalism (imported last)
+   9router — transparent outlined neobrutalism (imported last)
    --------------------------------------------------------------------------
-   No card boxes in any menu: containers lose their fill, outline, radius and
-   shadow. Where a card used to be, only a single 2px ink rule remains along
-   the top edge. Buttons and form controls keep crisp ink edges.
+   Every content panel is a card with a 2px black outline, a transparent
+   background (no fill), square corners and no shadow. Hero headers stay
+   borderless as requested; buttons and inputs keep crisp ink edges.
    ========================================================================== */
 
 html.materialyou {
@@ -39,14 +39,17 @@ html.materialyou main :is(div, section, aside, article)[class][class][class]:is(
   background: transparent !important;
 }
 
-/* Former card boundaries become a top-only ink rule. */
+/* Former card boundaries become a 2px black outline with no fill or shadow. */
 html.materialyou main :is(div, section, aside, article)[class][class]:is(
   .neo-panel, .neo-card, .card, .st-panel, .st-card, .uc-console, .pg-graph,
   .cl2-rel, .rd-stat, .me-side, .me-panel, .sk-empty, .arena-slot,
   .uc-period, .uc-signal-grid
 ) {
-  border-top: 2px solid var(--neo-ink, #121212) !important;
-  padding: 12px 0 0 !important;
+  border: 2px solid var(--neo-ink, #121212) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding: 12px 16px !important;
 }
 
 /* Controls stay crisp, never card-like. */
@@ -54,20 +57,18 @@ html.materialyou main .neo-button,
 html.materialyou main .st-btn,
 html.materialyou main button[class*="bg-primary"]:not([class*="bg-primary/"]) {
   border: 2px solid var(--neo-ink, #121212) !important;
-  box-shadow: 2px 2px 0 var(--neo-ink, #121212) !important;
+  box-shadow: none !important;
   border-radius: 6px !important;
 }
 
 html.materialyou main .neo-button:hover,
 html.materialyou main .st-btn:hover {
   transform: translate(-1px, -1px);
-  box-shadow: 3px 3px 0 var(--neo-ink, #121212) !important;
 }
 
 html.materialyou main .neo-button:active,
 html.materialyou main .st-btn:active {
   transform: translate(1px, 1px);
-  box-shadow: 1px 1px 0 var(--neo-ink, #121212) !important;
 }
 
 html.materialyou main input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]),
@@ -91,7 +92,7 @@ html.materialyou .sidebar-scrim {
 html.materialyou header.topbar .topbar-actions div.slide-in-top[class*="bg-surface"] {
   border: 2px solid var(--neo-ink, #121212) !important;
   border-radius: 0 !important;
-  box-shadow: 2px 2px 0 var(--neo-ink, #121212) !important;
+  box-shadow: none !important;
 }
 
 /* ==========================================================================
@@ -161,8 +162,8 @@ html.materialyou main svg {
 }
 
 /* ==========================================================================
-   Single ink rule per section: headers and nested slabs never stack a second
-   horizontal line on top of an existing one.
+   Transparent black-outlined cards: applied after the generic container
+   reset so every slab keeps its full 2px ink box, with no fill and no shadow.
    ========================================================================== */
 html.materialyou main :is(div, section, aside, article, header, footer)[class][class][class] {
   border-right: 0 !important;
@@ -184,10 +185,12 @@ html.materialyou main :is(div, section, aside, article)[class][class]:is(
   .neo-panel, .neo-card, .card, .st-panel, .st-card, .uc-console, .pg-graph,
   .cl2-rel, .rd-stat, .me-side, .me-panel, .sk-empty, .arena-slot,
   .uc-period, .uc-signal-grid
-) > :is(div, section, aside, article)[class][class]:is(
-  .neo-panel, .neo-card, .card, .st-panel, .st-card, .uc-console, .pg-graph,
-  .cl2-rel, .rd-stat, .me-side, .me-panel, .sk-empty, .arena-slot,
-  .uc-period, .uc-signal-grid
 ) {
-  border-top: 0 !important;
+  border: 2px solid var(--neo-ink, #121212) !important;
+  border-right: 2px solid var(--neo-ink, #121212) !important;
+  border-bottom: 2px solid var(--neo-ink, #121212) !important;
+  border-left: 2px solid var(--neo-ink, #121212) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
 }
