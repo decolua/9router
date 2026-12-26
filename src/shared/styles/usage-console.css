@@ -107,13 +107,13 @@ html.materialyou .ul-figure strong {
 html.materialyou .ul-tabs {
   display: flex;
   align-items: stretch;
-  gap: 2px;
+  flex-wrap: wrap;
+  gap: 6px 2px;
+  padding-top: 6px;
   margin-top: 18px;
-  overflow-x: auto;
+  overflow: visible;
   border-bottom: 2.5px solid var(--nb-ink, #141414);
-  scrollbar-width: none;
 }
-html.materialyou .ul-tabs::-webkit-scrollbar { display: none; }
 html.materialyou .ul-tab {
   display: inline-flex;
   align-items: center;
@@ -130,14 +130,16 @@ html.materialyou .ul-tab {
   text-transform: uppercase;
   cursor: pointer;
   white-space: nowrap;
+  position: relative;
 }
 html.materialyou .ul-tab .ul-num { font-size: 9px; opacity: 0.65; }
 html.materialyou .ul-tab:hover { color: var(--nb-ink, #141414); background: var(--nb-paper, #f6f1e3); }
 html.materialyou .ul-tab.is-on {
+  z-index: 1;
   margin-bottom: -2.5px;
   padding-bottom: 11px;
-  border-color: var(--nb-ink, #141414);
-  border-bottom: 2.5px solid var(--nb-yellow, #ffd23f);
+  border: 2px solid var(--nb-ink, #141414);
+  border-bottom: 3px solid var(--nb-yellow, #ffd23f);
   background: var(--nb-yellow, #ffd23f);
   color: var(--nb-ink, #141414);
   box-shadow: none !important;
@@ -174,14 +176,20 @@ html.materialyou .ul-signal {
 }
 html.materialyou .ul-signal > * { min-width: 0; }
 
-/* Flatten nested chart and graph panels into plain top-ruled columns. */
-html.materialyou main .ul-console .ul-signal > [class][class][class] {
-  padding: 14px 0 0 !important;
-  border: 0 !important;
-  border-top: 2.5px solid var(--nb-ink, #141414) !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
+/* Every tab's content panels are white cards with ink outline and hard shadow. */
+html.materialyou main section.ul-view div.neo-panel[class][class][class],
+html.materialyou main section.ul-view section.neo-panel[class][class][class],
+html.materialyou main section.ul-view [class*="rounded-xl"][class][class][class],
+html.materialyou main section.ul-view .ul-signal > [class][class][class] {
+  padding: 16px !important;
+  border: 2px solid var(--nb-ink, #141414) !important;
+  border-radius: 12px !important;
+  background: var(--nb-surface, #fffdf7) !important;
+  box-shadow: 4px 4px 0 var(--nb-ink, #141414) !important;
+}
+html.materialyou main section.ul-view [class*="overflow-hidden"][class][class][class] {
+  padding: 0 !important;
+  overflow: hidden !important;
 }
 html.materialyou .ul-console .pg-graph { min-height: 0; }
 html.materialyou .ul-console .pg-graph .pg-head { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 10px 12px; margin-bottom: 10px; }
