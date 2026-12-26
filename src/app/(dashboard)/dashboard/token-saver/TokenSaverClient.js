@@ -243,6 +243,9 @@ export default function TokenSaverClient() {
   const [cavemanLevel, setCavemanLevel] = useState("full");
   const [ponytailEnabled, setPonytailEnabled] = useState(false);
   const [ponytailLevel, setPonytailLevel] = useState("full");
+  const [promptSync, setPromptSync] = useState({});
+  const [promptSyncBusy, setPromptSyncBusy] = useState({});
+  const [promptSyncError, setPromptSyncError] = useState({});
   const [promptSettings, setPromptSettings] = useState(null);
   const [reaAllowEnabled, setReaAllowEnabled] = useState(false);
   const [pxpipeEnabled, setPxpipeEnabled] = useState(false);
@@ -554,6 +557,91 @@ export default function TokenSaverClient() {
     patchSetting({ ponytailLevel: level });
   };
 
+  const refreshPromptSync = useCallback(async () => {
+    try {
+      const res = await fetch("/api/prompts", { headers: { "Cache-Control": "no-store" } });
+      if (!res.ok) return;
+      const data = await res.json();
+      const next = {};
+      for (const item of data.prompts || []) next[item.kind] = item;
+      setPromptSync(next);
+    } catch {}
+  }, []);
+
+  const runPromptSync = useCallback(async (kind, action) => {
+    setPromptSyncBusy((s) => ({ ...s, [kind]: action }));
+    setPromptSyncError((s) => ({ ...s, [kind]: "" }));
+    try {
+      const res = await fetch("/api/prompts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind, action }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Prompt ${action} failed`);
+      setPromptSync((s) => ({ ...s, [kind]: data }));
+    } catch (e) {
+      setPromptSyncError((s) => ({ ...s, [kind]: e.message || `Prompt ${action} failed` }));
+    } finally {
+      setPromptSyncBusy((s) => ({ ...s, [kind]: null }));
+    }
+  }, []);
+
+  const renderPromptSyncControls = (kind) => {
+    const info = promptSync[kind];
+    const busy = promptSyncBusy[kind];
+    const err = promptSyncError[kind];
+    const shortSha = (sha) => (sha ? sha.slice(0, 7) : "");
+    return (
+      <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
+        <span className="text-text-muted">
+          {info?.source === "github"
+            ? `GitHub ${shortSha(info.installedSha)}`
+            : "Bundled"}
+        </span>
+        {info?.hasUpdate && (
+          <span className="text-primary">
+            Update available ({shortSha(info.latestSha)})
+          </span>
+        )}
+        {info?.hasUpdate === false && info?.latestSha && (
+          <span className="text-success">Up to date</span>
+        )}
+        <Button
+          size="xs"
+          variant="ghost"
+          disabled={!!busy}
+          onClick={() => runPromptSync(kind, "check")}
+        >
+          {busy === "check" ? "Checking…" : "Check GitHub"}
+        </Button>
+        <Button
+          size="xs"
+          variant={info?.hasUpdate ? "primary" : "secondary"}
+          disabled={!!busy}
+          onClick={() => runPromptSync(kind, "install")}
+        >
+          {busy === "install"
+            ? "Installing…"
+            : info?.source === "github"
+              ? "Update from GitHub"
+              : "Fetch & install"}
+        </Button>
+        {info?.source === "github" && (
+          <Button
+            size="xs"
+            variant="ghost"
+            disabled={!!busy}
+            onClick={() => runPromptSync(kind, "reset")}
+          >
+            Use bundled
+          </Button>
+        )}
+        {err && <span role="alert" className="text-red-500">{err}</span>}
+      </div>
+    );
+  };
+
   const handleReaAllowEnabled = (value) => {
     setReaAllowEnabled(value);
     patchSetting({ reaAllowEnabled: value });
@@ -640,13 +728,14 @@ export default function TokenSaverClient() {
           setPxpipeEnabled(!!data.pxpipeEnabled);
           if (typeof data.pxpipeMinChars === "number") setPxpipeMinChars(data.pxpipeMinChars);
           refreshHeadroomStatus();
+          refreshPromptSync();
           // PRD: run the PXPIPE health check automatically when the page opens
           refreshPxpipeStatus().then(runPxpipeHealth);
         }
       } catch {}
     };
     loadSettings();
-  }, [refreshHeadroomStatus, refreshPxpipeStatus, runPxpipeHealth]);
+  }, [refreshHeadroomStatus, refreshPromptSync, refreshPxpipeStatus, runPxpipeHealth]);
 
   const headroomRunning = !!headroomStatus.running;
   const headroomStatusLabel = headroomStatus.loading
@@ -863,6 +952,7 @@ export default function TokenSaverClient() {
             <p className="text-sm text-text-muted">
               Terse-style system prompt → ~65% fewer output tokens (up to 87%)
             </p>
+            {renderPromptSyncControls("caveman")}
           </div>
           <div className="flex items-center gap-3 shrink-0">
             {cavemanEnabled && (
@@ -916,6 +1006,7 @@ export default function TokenSaverClient() {
               Bias the model toward minimal code: YAGNI, reuse stdlib,
               deletion over addition
             </p>
+            {renderPromptSyncControls("ponytail")}
           </div>
           <div className="flex items-center gap-3 shrink-0">
             {ponytailEnabled && (

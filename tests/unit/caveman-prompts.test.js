@@ -1,5 +1,9 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { CAVEMAN_LEVELS, CAVEMAN_PROMPTS } from "../../open-sse/rtk/cavemanPrompts.js";
+import { PONYTAIL_LEVELS, PONYTAIL_PROMPTS } from "../../open-sse/rtk/ponytailPrompt.js";
 
 const LEVEL_KEYS = [
   CAVEMAN_LEVELS.LITE,
@@ -51,6 +55,14 @@ describe("Caveman prompt coverage", () => {
       expect(CAVEMAN_PROMPTS[level]).toContain("No decorative emoji");
     }
   });
+
+  it("includes updated upstream floor rules on every level", () => {
+    for (const level of LEVEL_KEYS) {
+      expect(CAVEMAN_PROMPTS[level]).toContain("Never drop not/never/no/only/except");
+      expect(CAVEMAN_PROMPTS[level]).toContain("never delete or shorten unless asked");
+      expect(CAVEMAN_PROMPTS[level]).toContain("changed lines plus 1-2 context lines");
+    }
+  });
 });
 
 describe("Caveman internal consistency", () => {
@@ -61,6 +73,11 @@ describe("Caveman internal consistency", () => {
     for (const level of LEVEL_KEYS) {
       expect(CAVEMAN_PROMPTS[level]).not.toContain("→");
     }
+  });
+
+  it("wenyan levels do not claim fixed character reduction percentages", () => {
+    expect(CAVEMAN_PROMPTS[CAVEMAN_LEVELS.WENYAN]).not.toContain("80-90%");
+    expect(CAVEMAN_PROMPTS[CAVEMAN_LEVELS.WENYAN]).toContain("never claim them");
   });
 });
 
@@ -75,5 +92,82 @@ describe("Caveman ULTRA targeted sync", () => {
     const ultra = CAVEMAN_PROMPTS[CAVEMAN_LEVELS.ULTRA];
     expect(ultra).not.toContain("use arrows for causality");
     expect(ultra).not.toContain("X → Y");
+  });
+});
+
+describe("Ponytail prompt coverage", () => {
+  const levels = Object.values(PONYTAIL_LEVELS);
+
+  it("uses updated shortcut marker and codebase-reuse rung", () => {
+    for (const level of levels) {
+      expect(PONYTAIL_PROMPTS[level]).toContain("shortcut: <the limit>, <when to upgrade>");
+      expect(PONYTAIL_PROMPTS[level]).not.toContain("ponytail:");
+      expect(PONYTAIL_PROMPTS[level]).toContain("Already in this codebase");
+      expect(PONYTAIL_PROMPTS[level]).toContain("calibration real hardware needs");
+      expect(PONYTAIL_PROMPTS[level]).not.toContain("→");
+    }
+  });
+
+  it("ultra pushes back before building", () => {
+    expect(PONYTAIL_PROMPTS[PONYTAIL_LEVELS.ULTRA]).toContain("Before building, push back");
+  });
+});
+
+describe("promptStore GitHub fetch/install", () => {
+  let tmpDir;
+  let originalDataDir;
+  let store;
+
+  beforeEach(async () => {
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "9router-prompt-store-"));
+    originalDataDir = process.env.DATA_DIR;
+    process.env.DATA_DIR = tmpDir;
+    vi.resetModules();
+    store = await import("../../open-sse/rtk/promptStore.js");
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    if (originalDataDir === undefined) delete process.env.DATA_DIR;
+    else process.env.DATA_DIR = originalDataDir;
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  it("falls back to bundled prompts and installs/resets GitHub overrides", async () => {
+    expect(store.getPromptText("ponytail", "full")).toBe(PONYTAIL_PROMPTS.full);
+    expect(store.getPromptStatus("ponytail").source).toBe("bundled");
+
+    const sha = "df9e8991234567890abcdef1234567890abcdef1";
+    const mockFetch = vi.fn(async (url) => {
+      if (url.includes("api.github.com/repos/DietrichGebert/ponytail/commits")) {
+        return new Response(
+          JSON.stringify([{ sha, commit: { committer: { date: "2026-10-16T07:43:16Z" } } }]),
+          { status: 200 }
+        );
+      }
+      if (url.includes(`raw.githubusercontent.com/DietrichGebert/ponytail/${sha}/skills/ponytail/SKILL.md`)) {
+        return new Response("---\nname: ponytail\n---\n\n# Ponytail\nFresh upstream body.", { status: 200 });
+      }
+      return new Response("not found", { status: 404 });
+    });
+    vi.stubGlobal("fetch", mockFetch);
+
+    const check = await store.checkPromptUpdate("ponytail");
+    expect(check.hasUpdate).toBe(true);
+    expect(check.latestSha).toBe(sha);
+
+    const installed = await store.installLatestPrompt("ponytail");
+    expect(installed.source).toBe("github");
+    expect(installed.installedSha).toBe(sha);
+    expect(installed.hasUpdate).toBe(false);
+    expect(store.getPromptText("ponytail", "full")).toContain("Fresh upstream body.");
+    expect(store.getPromptText("ponytail", "full")).not.toContain("name: ponytail");
+
+    const recheck = await store.checkPromptUpdate("ponytail");
+    expect(recheck.hasUpdate).toBe(false);
+
+    const reset = store.resetPromptToBundled("ponytail");
+    expect(reset.source).toBe("bundled");
+    expect(store.getPromptText("ponytail", "full")).toBe(PONYTAIL_PROMPTS.full);
   });
 });
