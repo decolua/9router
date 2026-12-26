@@ -139,6 +139,31 @@ describe("stripUnsupportedModalities", () => {
     ]);
   });
 
+  it.each(["function_call_output", "custom_tool_call_output"])(
+    "responses: filters unsupported audio and images in %s while preserving files",
+    (type) => {
+      const file = { type: "input_file", file_id: "file-1" };
+      const body = { input: [{
+        type,
+        call_id: "call_1",
+        output: [
+          file,
+          { type: "input_image", image_url: "data:image/png;base64,AA==" },
+          { type: "input_audio", file_id: "file-2" },
+          { type: "input_audio", file_id: "file-3" },
+        ],
+      }] };
+
+      stripUnsupportedModalities(body, FORMATS.OPENAI_RESPONSES, { ...NO_AUDIO, vision: false });
+
+      expect(body.input[0].output).toEqual([
+        file,
+        { type: "input_text", text: "[image omitted: model has no vision support]" },
+        { type: "input_text", text: "[audio omitted: model has no audio support]" },
+      ]);
+    },
+  );
+
   it("responses: keeps supported media and other tool output data", () => {
     const input = [
       { type: "function_call_output", call_id: "call_json", output: '{ "image": "example" }' },
@@ -146,6 +171,11 @@ describe("stripUnsupportedModalities", () => {
         type: "function_call_output",
         call_id: "call_media",
         output: [{ type: "input_image", image_url: "data:image/png;base64,AA==" }, { result: 3 }],
+      },
+      {
+        type: "custom_tool_call_output",
+        call_id: "call_audio",
+        output: [{ type: "input_audio", file_id: "file-audio" }],
       },
     ];
     const body = { input: structuredClone(input) };

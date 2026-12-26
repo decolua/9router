@@ -47,6 +47,7 @@ function capForClaudeBlock(block) {
 
 function capForResponsesBlock(block) {
   if (block?.type === RESPONSES_ITEM.INPUT_IMAGE) return "vision";
+  if (block?.type === RESPONSES_ITEM.INPUT_AUDIO) return "audioInput";
   if (block?.type === RESPONSES_ITEM.INPUT_FILE) return "pdf";
   return null;
 }
@@ -98,7 +99,7 @@ function stripClaude(body, caps) {
   });
 }
 
-// OpenAI Responses message content and function tool output may both carry media.
+// Responses messages, function outputs and custom tool outputs can carry media.
 function stripResponses(body, caps) {
   if (!Array.isArray(body.input)) return;
   const last = body.input.length - 1;
@@ -107,7 +108,9 @@ function stripResponses(body, caps) {
     if (Array.isArray(item?.content)) {
       item.content = filterBlocks(item.content, capForResponsesBlock, caps, isLast, RESPONSES_ITEM.INPUT_TEXT);
     }
-    if (item?.type === RESPONSES_ITEM.FUNCTION_CALL_OUTPUT && Array.isArray(item.output)) {
+    const isToolOutput = item?.type === RESPONSES_ITEM.FUNCTION_CALL_OUTPUT ||
+      item?.type === RESPONSES_ITEM.CUSTOM_TOOL_CALL_OUTPUT;
+    if (isToolOutput && Array.isArray(item.output)) {
       item.output = filterBlocks(item.output, capForResponsesBlock, caps, isLast, RESPONSES_ITEM.INPUT_TEXT);
     }
   });
