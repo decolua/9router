@@ -23,7 +23,7 @@ html.materialyou main .card,
 html.materialyou main .st-panel,
 html.materialyou main .st-card,
 html.materialyou main .uc-console,
-html.materialyou main .pf-pond {
+html.materialyou main .pg-graph {
   border: 2px solid var(--neo-ink, #121212) !important;
   box-shadow: 3px 3px 0 var(--neo-ink, #121212) !important;
   border-radius: 6px !important;

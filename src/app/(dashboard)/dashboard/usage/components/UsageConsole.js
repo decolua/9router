@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
-import PixelFishing from "./PixelFishing";
+import ProviderGraph from "./ProviderGraph";
 import { FREE_PROVIDERS, AI_PROVIDERS } from "@/shared/constants/providers";
 import LazySection from "./LazySection";
 
@@ -136,12 +136,12 @@ export default function UsageConsole({ period, setPeriod }) {
 
         <section id="uc-signal" className="uc-section uc-signal-section">
           <header className="uc-section-head">
-            <h2>Activity and provider pond</h2>
-            <p>Daily volume, connected providers at work, and decorative catches.</p>
+            <h2>Activity and provider graph</h2>
+            <p>Daily volume and connected providers linked to 9Router.</p>
           </header>
           <div className="uc-signal-grid">
             <UsageChart period={period} updateKey={period} />
-            <PixelFishing
+            <ProviderGraph
               providers={providers}
               activeRequests={stats?.activeRequests || []}
               lastProvider={stats?.recentRequests?.[0]?.provider || ""}

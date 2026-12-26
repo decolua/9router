@@ -19,7 +19,7 @@ import AvailableModelsCard from "@/app/(dashboard)/dashboard/usage/components/Av
 import { fmt, fmtTime } from "@/app/(dashboard)/dashboard/usage/components/UsageTable";
 import dynamic from "next/dynamic";
 // Lazy-load: keeps @xyflow/react and recharts out of the initial bundle
-import PixelFishing from "@/app/(dashboard)/dashboard/usage/components/PixelFishing";
+import ProviderGraph from "@/app/(dashboard)/dashboard/usage/components/ProviderGraph";
 const UsageChart = dynamic(() => import("@/app/(dashboard)/dashboard/usage/components/UsageChart"), { ssr: false });
 
 function timeAgo(timestamp) {
@@ -666,7 +666,7 @@ export default function UsageStats({ period: periodProp, setPeriod: setPeriodPro
       ) : (
         <div className="grid min-w-0 grid-cols-1 items-stretch gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(320px,1fr)]">
           <div className="order-2 lg:order-1 min-w-0">
-            <PixelFishing
+            <ProviderGraph
               providers={providers}
               activeRequests={stats.activeRequests || []}
               lastProvider={stats.recentRequests?.[0]?.provider || ""}

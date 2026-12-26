@@ -146,3 +146,36 @@ html.materialyou .uc-section-body { color: var(--uc-text); }
   html.materialyou .uc-signal-grid > * + * { border-left: 0; border-top: 1px solid var(--uc-line); }
   html.materialyou .uc-readouts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Provider graph (Obsidian/Notion-style node-link view, visual only) */
+html.materialyou .pg-graph {
+  background: var(--uc-band, #ffffff) !important;
+  padding: 14px 16px 12px;
+  min-height: 0;
+  content-visibility: auto;
+  contain-intrinsic-size: 320px;
+}
+html.materialyou .pg-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+html.materialyou .pg-head h2 { margin: 0; font-size: 16px; font-weight: 600; color: var(--neo-ink, #121212); }
+html.materialyou .pg-head p { margin: 3px 0 0; font-size: 11px; color: var(--neo-muted, #5A564E); }
+html.materialyou .pg-count { font: 600 11px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--neo-muted, #5A564E); white-space: nowrap; }
+html.materialyou .pg-empty { margin: 0; padding: 18px 0; font-size: 12px; color: var(--neo-muted, #5A564E); }
+html.materialyou .pg-canvas { width: 100%; overflow-x: auto; overflow-y: hidden; }
+html.materialyou .pg-canvas svg { display: block; width: 100%; min-width: 420px; height: auto; }
+html.materialyou .pg-edge { stroke: rgba(18, 18, 18, 0.32); stroke-width: 1.5; }
+html.materialyou .pg-edge.is-active { stroke: var(--neo-accent-text, #B93A1C); stroke-width: 2; }
+html.materialyou .pg-shadow { fill: var(--neo-ink, #121212); }
+html.materialyou .pg-box { fill: #FFFFFF; stroke: var(--neo-ink, #121212); stroke-width: 2; }
+html.materialyou .pg-box.is-active { fill: var(--neo-coral-soft, #FFE7DF); stroke: var(--neo-accent-text, #B93A1C); }
+html.materialyou .pg-hub-box { fill: var(--neo-coral, #FF7A59); stroke: var(--neo-ink, #121212); stroke-width: 2; }
+html.materialyou .pg-label { fill: var(--neo-ink, #121212); font: 600 13px ui-monospace, SFMono-Regular, Menlo, monospace; }
+html.materialyou .pg-hub-label { fill: var(--neo-ink, #121212); font: 600 16px ui-monospace, SFMono-Regular, Menlo, monospace; }
+html.materialyou .pg-node:hover .pg-box { stroke-width: 3; }
+html.materialyou .pg-legend { display: flex; align-items: center; gap: 16px; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(18, 18, 18, 0.18); font-size: 11px; color: var(--neo-muted, #5A564E); }
+html.materialyou .pg-legend span { display: inline-flex; align-items: center; gap: 6px; }
+html.materialyou .pg-dot { width: 9px; height: 9px; border: 1.5px solid var(--neo-ink, #121212); background: #FFFFFF; display: inline-block; }
+html.materialyou .pg-dot.is-active { background: var(--neo-coral, #FF7A59); }
+html.materialyou .pg-note { margin-left: auto; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+@media (prefers-reduced-motion: reduce) {
+  html.materialyou .motion-word { animation: none !important; }
+}
