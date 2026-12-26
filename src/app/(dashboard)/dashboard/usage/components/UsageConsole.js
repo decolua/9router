@@ -22,14 +22,14 @@ const PERIODS = [
   { value: "all", label: "All" },
 ];
 
-const SECTIONS = [
-  { title: "Timeline and provider universe", hint: "Request volume by day alongside the connected providers orbiting 9Router." },
-  { title: "Leaderboard", hint: "Models ranked by traffic and spend in this period." },
-  { title: "Savings", hint: "Prompt cache hits and estimated token savings measured across the selected period." },
-  { title: "Insights", hint: "Spend forecast, cache hit rate and error density across the selected time window." },
-  { title: "Errors", hint: "Failure classes recorded in this period." },
-  { title: "Request details", hint: "Individual calls with payload inspection and replay." },
-  { title: "Logs", hint: "Recent request stream across the instance." },
+const VIEWS = [
+  { id: "signal", title: "Signal", hint: "Daily volume and the connected provider orbit." },
+  { id: "leaderboard", title: "Leaderboard", hint: "Models ranked by requests and spend." },
+  { id: "savings", title: "Savings", hint: "Prompt cache hits and avoided cost." },
+  { id: "insights", title: "Insights", hint: "Forecast, cache efficiency, error heatmap and latency." },
+  { id: "errors", title: "Errors", hint: "Failure classes across this period." },
+  { id: "details", title: "Details", hint: "Individual requests with payload inspection." },
+  { id: "logs", title: "Logs", hint: "Live request stream." },
 ];
 
 function compact(n) {
@@ -45,21 +45,10 @@ function usd(n) {
   return v < 0.01 && v > 0 ? `$${v.toFixed(4)}` : `$${v.toFixed(2)}`;
 }
 
-function Section({ title, hint, children }) {
-  return (
-    <section className="uc-block">
-      <header className="uc-body-head">
-        <h2>{title}</h2>
-        <p>{hint}</p>
-      </header>
-      {children}
-    </section>
-  );
-}
-
-// All usage views live on one page: period controls and a single KPI strip on
-// top, then every section stacked under a plain rule with no tab switching.
+// Usage ledger: ink masthead, typographic stat columns, numbered rule tabs,
+// and flat ruled panels. Built from scratch, independent of the prior shells.
 export default function UsageConsole({ period, setPeriod }) {
+  const [view, setView] = useState("signal");
   const [stats, setStats] = useState(null);
   const [successRate, setSuccessRate] = useState("n/a");
   const [providers, setProviders] = useState([]);
@@ -108,16 +97,23 @@ export default function UsageConsole({ period, setPeriod }) {
   }, []);
 
   const totalTokens = (stats?.totalPromptTokens || 0) + (stats?.totalCompletionTokens || 0);
-  const readouts = [
+  const figures = [
     { label: "Requests", value: compact(stats?.totalRequests ?? 0), tone: "yellow" },
     { label: "Tokens", value: compact(totalTokens), tone: "mint" },
     { label: "Spend", value: usd(stats?.totalCost), tone: "sky" },
     { label: "Success", value: successRate, tone: "lilac" },
   ];
+  const active = VIEWS.find((v) => v.id === view) || VIEWS[0];
+  const activeIndex = VIEWS.indexOf(active) + 1;
+
   return (
-    <div className="uc-console">
-      <div className="uc-toolbar">
-        <div className="uc-period" role="group" aria-label="Reporting period">
+    <div className="ul-console">
+      <div className="ul-mast">
+        <div className="ul-mast-id">
+          <span className="ul-mast-kicker">Usage &amp; Analytics</span>
+          <strong>Request ledger</strong>
+        </div>
+        <div className="ul-period" role="group" aria-label="Reporting period">
           {PERIODS.map((p) => (
             <button
               key={p.value}
@@ -131,43 +127,54 @@ export default function UsageConsole({ period, setPeriod }) {
         </div>
       </div>
 
-      <div className="uc-strip">
-        {readouts.map((r) => (
-          <div key={r.label} className={`uc-stat is-${r.tone}`}>
-            <span className="uc-stat-label">{r.label}</span>
-            <strong>{r.value}</strong>
+      <div className="ul-figures">
+        {figures.map((f) => (
+          <div key={f.label} className={`ul-figure is-${f.tone}`}>
+            <span className="ul-figure-label">{f.label}</span>
+            <strong>{f.value}</strong>
           </div>
         ))}
       </div>
 
-      <Section title={SECTIONS[0].title} hint={SECTIONS[0].hint}>
-        <div className="uc-signal-grid">
-          <UsageChart period={period} updateKey={period} />
-          <ProviderGraph
-            providers={providers}
-            activeRequests={stats?.activeRequests || []}
-            lastProvider={stats?.recentRequests?.[0]?.provider || ""}
-          />
-        </div>
-      </Section>
-      <Section title={SECTIONS[1].title} hint={SECTIONS[1].hint}>
-        <ModelLeaderboardTab period={period} />
-      </Section>
-      <Section title={SECTIONS[2].title} hint={SECTIONS[2].hint}>
-        <TokenSavingsTab period={period} />
-      </Section>
-      <Section title={SECTIONS[3].title} hint={SECTIONS[3].hint}>
-        <InsightsTab />
-      </Section>
-      <Section title={SECTIONS[4].title} hint={SECTIONS[4].hint}>
-        <ErrorClassificationTab period={period} />
-      </Section>
-      <Section title={SECTIONS[5].title} hint={SECTIONS[5].hint}>
-        <RequestDetailsTab />
-      </Section>
-      <Section title={SECTIONS[6].title} hint={SECTIONS[6].hint}>
-        <RequestLogger />
-      </Section>
+      <nav className="ul-tabs" role="tablist" aria-label="Usage views">
+        {VIEWS.map((v, i) => (
+          <button
+            key={v.id}
+            type="button"
+            role="tab"
+            aria-selected={view === v.id}
+            className={`ul-tab ${view === v.id ? "is-on" : ""}`}
+            onClick={() => setView(v.id)}
+          >
+            <span className="ul-num">{String(i + 1).padStart(2, "0")}</span>
+            {v.title}
+          </button>
+        ))}
+      </nav>
+
+      <section className="ul-view" role="tabpanel" aria-label={active.title}>
+        <header className="ul-view-head">
+          <span className="ul-view-index">{String(activeIndex).padStart(2, "0")} / {active.title}</span>
+          <p>{active.hint}</p>
+        </header>
+
+        {view === "signal" && (
+          <div className="ul-signal">
+            <UsageChart period={period} updateKey={period} />
+            <ProviderGraph
+              providers={providers}
+              activeRequests={stats?.activeRequests || []}
+              lastProvider={stats?.recentRequests?.[0]?.provider || ""}
+            />
+          </div>
+        )}
+        {view === "leaderboard" && <ModelLeaderboardTab period={period} />}
+        {view === "savings" && <TokenSavingsTab period={period} />}
+        {view === "insights" && <InsightsTab />}
+        {view === "errors" && <ErrorClassificationTab period={period} />}
+        {view === "details" && <RequestDetailsTab />}
+        {view === "logs" && <RequestLogger />}
+      </section>
     </div>
   );
 }
