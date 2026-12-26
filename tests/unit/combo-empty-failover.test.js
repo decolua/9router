@@ -395,3 +395,107 @@ describe("combo fall-through per client format (real combo.js + streaming pipeli
     });
   });
 });
+
+// Non-streaming upstream behind a streaming combo: the candidate answers with one plain JSON
+// completion body labelled text/event-stream (a same-format upstream that defaulted to
+// non-streaming). The peek must read the JSON completion instead of declaring it empty.
+const completionJson = (content) => ({
+  id: "chatcmpl-mock", object: "chat.completion", created: 1, model: "mock-model",
+  choices: [{ index: 0, message: { role: "assistant", content, reasoning_content: "thinking..." }, finish_reason: "stop" }],
+  usage: { prompt_tokens: 35, completion_tokens: 8, total_tokens: 43 },
+});
+
+describe("JSON completion bodies labelled as SSE", () => {
+  it("peek: a JSON chat completion with content is content, finish stop", async () => {
+    const p = await peekStreamForContent(sseStream([JSON.stringify(completionJson("OK"))]));
+    expect(p.outcome).toBe("content");
+    expect(p.finishReason).toBe("stop");
+  });
+
+  it("peek: JSON split across chunks with a glued data: [DONE] still resolves to content", async () => {
+    const raw = JSON.stringify(completionJson("OK"));
+    const p = await peekStreamForContent(sseStream([raw.slice(0, 40), raw.slice(40) + "data: [DONE]\n\n"]));
+    expect(p.outcome).toBe("content");
+  });
+
+  it("peek: JSON tool calls count as content", async () => {
+    const body = {
+      id: "x", object: "chat.completion",
+      choices: [{ index: 0, message: { role: "assistant", content: null, tool_calls: [{ id: "call_1", type: "function", function: { name: "f", arguments: "{}" } }] }, finish_reason: "tool_calls" }],
+    };
+    const p = await peekStreamForContent(sseStream([JSON.stringify(body)]));
+    expect(p.outcome).toBe("content");
+    expect(p.finishReason).toBe("tool_calls");
+  });
+
+  it("peek: a reasoning-only JSON completion stays empty with its finish reason", async () => {
+    const body = { id: "x", object: "chat.completion", choices: [{ index: 0, message: { role: "assistant", content: "", reasoning_content: "thinking..." }, finish_reason: "stop" }] };
+    const p = await peekStreamForContent(sseStream([JSON.stringify(body)]));
+    expect(p.outcome).toBe("empty");
+    expect(p.finishReason).toBe("stop");
+  });
+
+  it("inspectCompletionJson: Claude and Responses JSON shapes follow the SSE rules", async () => {
+    const { inspectCompletionJson } = await import("../../open-sse/services/emptyFailover.js");
+    expect(inspectCompletionJson({ type: "message", content: [{ type: "text", text: "hi" }], stop_reason: "end_turn" })).toEqual({ content: true, finishReason: "stop" });
+    expect(inspectCompletionJson({ type: "message", content: [{ type: "thinking", thinking: "hmm" }], stop_reason: "refusal" })).toEqual({ content: false, finishReason: "content_filter" });
+    expect(inspectCompletionJson({ object: "response", status: "completed", output: [{ type: "message", content: [{ type: "output_text", text: "hi" }] }] })).toEqual({ content: true, finishReason: "stop" });
+    expect(inspectCompletionJson({ object: "response", status: "completed", output: [{ type: "reasoning", summary: [] }] })).toEqual({ content: false, finishReason: "stop" });
+    expect(inspectCompletionJson({ error: { message: "nope" } })).toEqual({ content: false, finishReason: null });
+  });
+
+  it("parseLeadingJsonBody: extracts the object ahead of trailing junk and rejects non-JSON", async () => {
+    const { parseLeadingJsonBody } = await import("../../open-sse/services/emptyFailover.js");
+    expect(parseLeadingJsonBody(' {"a":{"b":"}x{"}}data: [DONE]')).toEqual({ a: { b: "}x{" } });
+    expect(parseLeadingJsonBody('data: {"a":1}')).toBe(null);
+    expect(parseLeadingJsonBody('{"a":')).toBe(null);
+  });
+});
+
+describe("combo accepts a non-streaming JSON candidate through the streaming pipeline", async () => {
+  const { createStreamController } = await import("../../open-sse/utils/streamHandler.js");
+  const { handleStreamingResponse, buildOnStreamComplete } = await import("../../open-sse/handlers/chatCore/streamingHandler.js");
+  const { handleComboChat } = await import("../../open-sse/services/combo.js");
+  const { initTranslators } = await import("../../open-sse/translator/index.js");
+  const { FORMATS } = await import("../../open-sse/translator/formats.js");
+  await initTranslators();
+
+  const LOG = { line: vi.fn(), errorLine: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() };
+  const jsonMemberResponse = async (payload, model) => {
+    const body = { model, stream: true, messages: [{ role: "user", content: "hi" }] };
+    const { onStreamComplete, streamDetailId } = buildOnStreamComplete({
+      provider: "openai", model, connectionId: "conn", apiKey: "sk-x", requestStartTime: Date.now(), body, stream: true,
+      clientRawRequest: { endpoint: "/v1/chat/completions" }, reqTag: "t", log: LOG,
+    });
+    const res = await handleStreamingResponse({
+      providerResponse: new Response(JSON.stringify(payload), { status: 200, headers: { "Content-Type": "application/json" } }),
+      provider: "openai", model, sourceFormat: FORMATS.OPENAI, targetFormat: FORMATS.OPENAI, body, stream: true, requestStartTime: Date.now(),
+      connectionId: "conn", apiKey: "sk-x", streamController: createStreamController({ log: LOG, provider: "openai", model }),
+      onStreamComplete, streamDetailId, reqTag: "t", log: LOG,
+    });
+    return res.response;
+  };
+  async function combo(memberPayloads) {
+    const tried = [];
+    const res = await handleComboChat({
+      body: { messages: [{ role: "user", content: "hi" }] },
+      models: memberPayloads.map((_, i) => `openai/m${i}`),
+      handleSingleModel: async (_b, m) => { tried.push(m); return jsonMemberResponse(memberPayloads[Number(m.slice(-1))], m); },
+      log: LOG, comboName: `c-${Math.random()}`, comboStrategy: "fallback",
+    });
+    return { out: await res.text(), tried };
+  }
+
+  it("first candidate answered JSON content, so the second is never called", async () => {
+    const { out, tried } = await combo([completionJson("from-m0"), completionJson("from-m1")]);
+    expect(tried).toEqual(["openai/m0"]);
+    expect(out).toContain("from-m0");
+  });
+
+  it("empty JSON first candidate falls through to the second", async () => {
+    const empty = { id: "x", object: "chat.completion", choices: [{ index: 0, message: { role: "assistant", content: "" }, finish_reason: "incomplete" }] };
+    const { out, tried } = await combo([empty, completionJson("from-m1")]);
+    expect(tried).toEqual(["openai/m0", "openai/m1"]);
+    expect(out).toContain("from-m1");
+  });
+});

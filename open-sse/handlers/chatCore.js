@@ -562,6 +562,17 @@ export async function handleChatCore({ body, modelInfo, credentials, accountChan
     if (result) { streamController.handleComplete(); return result; }
   }
 
+  // A JSON answer is not SSE. Same-format upstreams that default to non-streaming (the client
+  // omitted `stream`) reply with a plain JSON completion, and the SSE passthrough would label
+  // it text/event-stream and append a stray `data: [DONE]`. When the client did not ask for a
+  // stream, send that body down the non-streaming path so it reaches the client as JSON.
+  const upstreamContentType = (providerResponse.headers.get("content-type") || "").toLowerCase();
+  if (stream && !clientRequestedStreaming && upstreamContentType.includes("application/json")) {
+    const result = await handleNonStreamingResponse({ ...sharedCtx, stream: false, providerResponse, sourceFormat, targetFormat: providerResponseFormat, reqLogger, toolNameMap, customToolNames, trackDone, appendLog });
+    streamController.handleComplete();
+    return result;
+  }
+
   // True non-streaming response
   if (!stream) {
     const result = await handleNonStreamingResponse({ ...sharedCtx, providerResponse, sourceFormat, targetFormat: providerResponseFormat, reqLogger, toolNameMap, customToolNames, trackDone, appendLog });

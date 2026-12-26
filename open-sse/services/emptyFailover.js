@@ -144,6 +144,72 @@ export function isNoRetryFinish(finishReason) {
   return NO_RETRY_EMPTY_FINISH.has(String(finishReason).toLowerCase());
 }
 
+// A non-streaming upstream behind the combo can answer with one plain JSON completion body
+// even though the combo reads it as a stream (same-format upstreams default to non-streaming,
+// so the body is labelled text/event-stream while carrying JSON). The SSE scan never sees a
+// `data:` frame there. Pull the leading JSON object out of the buffered text and judge it by
+// the same rules as stream events: assistant text and tool calls are content, reasoning is not.
+export function parseLeadingJsonBody(text) {
+  const start = text.search(/\S/);
+  if (start === -1 || text[start] !== "{") return null;
+  let depth = 0, inString = false, escaped = false;
+  for (let i = start; i < text.length; i++) {
+    const ch = text[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === "{") depth++;
+    else if (ch === "}" && --depth === 0) {
+      try { return JSON.parse(text.slice(start, i + 1)); } catch { return null; }
+    }
+  }
+  return null;
+}
+
+// JSON completion body in any client format the peek understands. Same verdict shape as
+// inspectSSELine: { content, finishReason } with finish reasons in the hub (OpenAI) vocabulary.
+export function inspectCompletionJson(data) {
+  let content = false, finishReason = null;
+  if (!data || typeof data !== "object") return { content, finishReason };
+
+  // OpenAI Chat Completions: choices[].message carries the final answer (not a delta).
+  if (Array.isArray(data.choices)) {
+    for (const choice of data.choices) {
+      if (deltaHasClientContent(choice?.message || {})) content = true;
+      if (choice?.finish_reason) finishReason = choice.finish_reason;
+    }
+    return { content, finishReason };
+  }
+
+  // Anthropic Messages: content blocks + stop_reason.
+  if (data.type === "message" && Array.isArray(data.content)) {
+    for (const block of data.content) {
+      if (block?.type === CLAUDE_BLOCK.TOOL_USE) content = true;
+      if (block?.type === CLAUDE_BLOCK.TEXT && nonEmptyString(block.text)) content = true;
+    }
+    if (data.stop_reason) finishReason = toOpenAIFinish(data.stop_reason, FORMATS.CLAUDE);
+    return { content, finishReason };
+  }
+
+  // OpenAI Responses: output items + status.
+  if (Array.isArray(data.output) || data.object === "response") {
+    for (const item of data.output || []) {
+      if (RESPONSES_TOOL_ITEMS.has(item?.type)) content = true;
+      if (item?.type === RESPONSES_ITEM.MESSAGE && Array.isArray(item.content) && item.content.some((part) => nonEmptyString(part?.text))) content = true;
+    }
+    if (data.status === RESPONSES_STATUS.COMPLETED) finishReason = OPENAI_FINISH.STOP;
+    else if (data.status === RESPONSES_STATUS.INCOMPLETE) finishReason = RESPONSES_INCOMPLETE_FINISH[data.incomplete_details?.reason] || RESPONSES_STATUS.INCOMPLETE;
+    else if (data.status === RESPONSES_STATUS.FAILED) finishReason = RESPONSES_STATUS.FAILED;
+    return { content, finishReason };
+  }
+
+  return { content, finishReason };
+}
+
 // Peek a streaming Response body: read frames until the first content frame (→ "content"),
 // the stream ends (→ "empty"), or the deadline elapses (→ "content", fail-open: never hold a
 // possibly-valid slow stream). Returns the decision, the buffered head bytes, the live reader,
@@ -155,6 +221,9 @@ export async function peekStreamForContent(body, { deadlineMs = EMPTY_PEEK_DEADL
   const headChunks = [];
   const state = { sawContent: false, finishReason: null };
   let textBuf = "";
+  // Kept only while the stream can still be a plain JSON body (first non-space char is "{").
+  let jsonBuf = "";
+  let jsonCandidate = true;
 
   // Clamp: 0 / NaN / negative would otherwise disable the timeout and let a stalled-but-open
   // upstream hang the request forever in the hot path. There is no "disable" via this value.
@@ -184,12 +253,23 @@ export async function peekStreamForContent(body, { deadlineMs = EMPTY_PEEK_DEADL
     pendingRead = null;
     if (done) {
       if (textBuf) scanSSEBuffer(textBuf + "\n", state); // final line without a trailing newline
+      if (!state.sawContent && jsonCandidate && jsonBuf) {
+        const verdict = inspectCompletionJson(parseLeadingJsonBody(jsonBuf + decoder.decode()));
+        state.sawContent = verdict.content;
+        if (verdict.finishReason) state.finishReason = verdict.finishReason;
+      }
       return settle({ outcome: state.sawContent ? "content" : "empty", timedOut: false, head: headChunks, reader, pendingRead: null, finishReason: state.finishReason });
     }
     headChunks.push(value);
-    textBuf += decoder.decode(value, { stream: true });
+    const decoded = decoder.decode(value, { stream: true });
+    textBuf += decoded;
     scanSSEBuffer(textBuf, state);
     textBuf = state.pending; // only the not-yet-complete line carries over
+    if (jsonCandidate) {
+      jsonBuf += decoded;
+      const lead = jsonBuf.trimStart();
+      if (lead.length > 0 && !lead.startsWith("{")) { jsonCandidate = false; jsonBuf = ""; }
+    }
     if (state.sawContent) {
       return settle({ outcome: "content", timedOut: false, head: headChunks, reader, pendingRead: null, finishReason: state.finishReason });
     }
