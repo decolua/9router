@@ -65,6 +65,27 @@ export function isAntigravityPromptRejection(status, bodyText) {
   return !(Array.isArray(err.details) && err.details.length > 0);
 }
 
+// Google disables Antigravity access server-side for Terms-of-Service violations
+// (#6296): generateContent answers 403 PERMISSION_DENIED with reason TOS_VIOLATION
+// and an appeal_url in ErrorInfo metadata. The ban is account-scoped and permanent —
+// no retry, token refresh or cooldown window helps — but every model on the
+// connection keeps answering 403, so it must park the account, not the model.
+// Detect the shape: { error: { status: "PERMISSION_DENIED", details: [{ reason: "TOS_VIOLATION", metadata: { appeal_url } }] } }
+export function parseAntigravityTosViolation(bodyText) {
+  if (!bodyText) return null;
+  let err;
+  try { err = JSON.parse(bodyText)?.error; } catch { return null; }
+  if (!Array.isArray(err?.details)) return null;
+  for (const d of err.details) {
+    if (d?.reason !== "TOS_VIOLATION") continue;
+    return {
+      message: String(err.message || "Antigravity access disabled for Terms of Service violation"),
+      appealUrl: typeof d?.metadata?.appeal_url === "string" ? d.metadata.appeal_url : null,
+    };
+  }
+  return null;
+}
+
 // Read an upstream error body once and keep it readable for later callers. proxyAwareFetch's
 // DNS-bypass path (the default for Antigravity's Google hosts) returns a plain object with no
 // clone(), and its text() drains the socket, so the retry hook, the prompt-rejection check and
@@ -403,6 +424,13 @@ export class AntigravityExecutor extends BaseExecutor {
 
   // Parse Antigravity quota error to extract precise resetsAtMs from ErrorInfo/RetryInfo
   parseError(response, bodyText) {
+    // A TOS_VIOLATION ban (403 PERMISSION_DENIED with reason TOS_VIOLATION) is
+    // account-scoped and permanent (#6296): surface the ban reason and appeal_url
+    // so the account-fallback layer can park the connection instead of retrying.
+    if (response.status === HTTP_STATUS.FORBIDDEN) {
+      const ban = parseAntigravityTosViolation(bodyText);
+      if (ban) return { status: HTTP_STATUS.FORBIDDEN, message: ban.message, banReason: "TOS_VIOLATION", appealUrl: ban.appealUrl };
+    }
     // Request-scoped (400): no account lock, no quota refresh, and combos move to their next model.
     if (isAntigravityPromptRejection(response.status, bodyText)) {
       return { status: HTTP_STATUS.BAD_REQUEST, message: ANTIGRAVITY_PROMPT_REJECTED_MESSAGE };

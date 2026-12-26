@@ -382,6 +382,25 @@ async function handleSingleModelChat(body, modelStr, context, requestedModel = n
       if (quotaResetMs) resetsAtMs = quotaResetMs;
     }
 
+    // Antigravity account ban (403 TOS_VIOLATION, #6296): parking the whole
+    // connection is the fix, so skip the quota-only shortcut above and persist
+    // banReason/appealUrl with an account-wide lock.
+    if (result.banReason) {
+      const banned = await markAccountUnavailable(
+        credentials.connectionId, result.status, result.error, provider, null, null,
+        { banReason: result.banReason, appealUrl: result.appealUrl }
+      );
+      if (banned.shouldFallback) {
+        log.warn("FALLBACK", `⇄ ACC:${credentials.connectionName} BANNED (${result.banReason}) → NEXT ACCOUNT`);
+        excludeConnectionIds.add(credentials.connectionId);
+        lastError = result.error;
+        lastStatus = result.status;
+        lastHeaders = upstreamResponseHeaders(result.response?.headers);
+        continue;
+      }
+      return result.response;
+    }
+
     // Exhausted Antigravity model is blocked only in RAM cache until upstream resetAt.
     // Do not persist a modelLock_* for this path.
     const shouldFallback = provider === "antigravity" && quotaResetMs
