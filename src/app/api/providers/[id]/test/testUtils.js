@@ -848,6 +848,18 @@ async function testApiKeyConnection(connection, effectiveProxy = null) {
         const res = await fetchWithConnectionProxy("https://api.hyperbolic.xyz/v1/models", { headers: { Authorization: `Bearer ${connection.apiKey}` } }, effectiveProxy);
         return { valid: res.ok, error: res.ok ? null : "Invalid API key" };
       }
+      case "farsirouter": {
+        // GET /v1/models is public (200 for any key), so probe the chat route:
+        // an empty body gets 401 for a bad key and 400 for a good one, and no
+        // model is called.
+        const res = await fetchWithConnectionProxy(PROVIDERS.farsirouter.baseUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${connection.apiKey}` },
+          body: "{}",
+        }, effectiveProxy);
+        const valid = res.status !== 401 && res.status !== 403;
+        return { valid, error: valid ? null : "Invalid API key" };
+      }
       case "tokenharbor":
       case "dahl":
       case "atria":
