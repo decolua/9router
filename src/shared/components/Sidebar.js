@@ -308,13 +308,6 @@ export default function Sidebar({ onClose, side = "right" }) {
                       active={isActive("/dashboard/profile")}
                       onClick={onClose}
                     />
-                    <NavLink
-                      href="/dashboard/experiments"
-                      icon="biotech"
-                      label="Labs & Experiments"
-                      active={isActive("/dashboard/experiments")}
-                      onClick={onClose}
-                    />
                   </>
                 )}
               </div>

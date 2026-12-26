@@ -314,7 +314,6 @@ const NAV_GROUPS = [
       { href: "/dashboard/translator", label: "Translator", icon: "swap_horiz", flag: "translator" },
       { href: "/dashboard/proxy-pools", label: "Network Pools", icon: "router" },
       { href: "/dashboard/profile", label: "Instance Settings", icon: "manage_accounts" },
-      { href: "/dashboard/experiments", label: "Labs & Experiments", icon: "biotech" },
     ],
   },
 ];

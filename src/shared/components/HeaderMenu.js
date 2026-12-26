@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import PropTypes from "prop-types";
 import ChangelogModal from "./ChangelogModal";
 import { ConfirmModal } from "./Modal";
@@ -35,8 +36,9 @@ MenuItem.propTypes = {
 
 export default function HeaderMenu({ onLogout }) {
   const role = useSessionStore((state) => state.role);
+  const router = useRouter();
   // Same rule: a key session is a guest, not an operator, so
-  // it never sees shutdown (the route refuses it anyway).
+  // it never sees shutdown or experimental features.
   const canShutdown = role !== "apikey";
   const [isOpen, setIsOpen] = useState(false);
   const [changelogOpen, setChangelogOpen] = useState(false);
@@ -81,7 +83,14 @@ export default function HeaderMenu({ onLogout }) {
         </button>
 
         {isOpen && (
-          <div className="absolute right-0 top-full mt-2 w-60 bg-surface border border-border-subtle rounded-xl shadow-[var(--shadow-elev)] z-50 slide-in-top overflow-hidden py-1">
+          <div className="absolute right-0 top-full mt-2 w-60 bg-surface border-2 border-[var(--neo-ink,#121212)] rounded-none shadow-[2px_2px_0_#121212] z-50 slide-in-top overflow-hidden py-1">
+            {canShutdown && (
+              <MenuItem
+                icon="biotech"
+                label="Experimental features"
+                onClick={() => { close(); router.push("/dashboard/experiments"); }}
+              />
+            )}
             <MenuItem
               icon="history_toggle_off"
               label="Change Log"

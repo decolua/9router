@@ -87,6 +87,13 @@ html.materialyou .sidebar-scrim {
   background: rgba(18, 18, 18, 0.14) !important;
 }
 
+/* Floating 6-dot menu: square neobrutalist edge, no rounded card */
+html.materialyou header.topbar .topbar-actions div.slide-in-top[class*="bg-surface"] {
+  border: 2px solid var(--neo-ink, #121212) !important;
+  border-radius: 0 !important;
+  box-shadow: 2px 2px 0 var(--neo-ink, #121212) !important;
+}
+
 /* ==========================================================================
    Unified color ramp across every menu: ink #121212, muted #5A564E,
    paper #F1EEE5, white #FFFFFF, coral #FF7A59 / #B93A1C / #FFE7DF.
