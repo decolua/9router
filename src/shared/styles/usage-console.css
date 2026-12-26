@@ -8,7 +8,7 @@ html.materialyou .ul-console {
   font-family: inherit;
 }
 
-/* Ink masthead with period controls set directly into it. */
+/* White masthead with period controls set directly into it. */
 html.materialyou main div.ul-mast[class][class][class] {
   display: flex;
   align-items: center;
@@ -18,9 +18,9 @@ html.materialyou main div.ul-mast[class][class][class] {
   padding: 14px 18px;
   border: 2.5px solid var(--nb-ink, #141414) !important;
   border-radius: 12px !important;
-  background: var(--nb-ink, #141414) !important;
-  box-shadow: none !important;
-  color: var(--nb-surface, #fffdf7);
+  background: var(--nb-surface, #fffdf7) !important;
+  box-shadow: 4px 4px 0 var(--nb-ink, #141414) !important;
+  color: var(--nb-ink, #141414);
 }
 
 html.materialyou .ul-mast-id { display: flex; flex-direction: column; gap: 3px; }
@@ -28,55 +28,54 @@ html.materialyou .ul-mast-kicker {
   font: 700 10px "Space Mono", ui-monospace, monospace;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--nb-yellow, #ffd23f);
+  color: var(--nb-coral-deep, #b93a1c);
 }
 html.materialyou .ul-mast-id strong {
   font: 700 18px "Space Grotesk", var(--font-inter), system-ui, sans-serif;
-  color: var(--nb-surface, #fffdf7);
+  color: var(--nb-ink, #141414);
 }
 
 html.materialyou .ul-period { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 html.materialyou .ul-period button {
   min-height: 28px;
   padding: 0 10px;
-  border: 1.5px solid rgba(246, 241, 227, 0.45);
+  border: 1.5px solid var(--nb-ink, #141414);
   border-radius: 6px;
   background: transparent;
-  color: var(--nb-paper, #f6f1e3);
+  color: var(--nb-ink, #141414);
   font: 700 10px "Space Mono", ui-monospace, monospace;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   cursor: pointer;
 }
-html.materialyou .ul-period button:hover { border-color: var(--nb-yellow, #ffd23f); }
+html.materialyou .ul-period button:hover { background: var(--nb-paper, #f6f1e3); }
 html.materialyou .ul-period button.is-on {
   background: var(--nb-yellow, #ffd23f);
-  border-color: var(--nb-yellow, #ffd23f);
+  border-color: var(--nb-ink, #141414);
   color: var(--nb-ink, #141414);
 }
 
-/* Typographic figures: no boxes, just columns divided by ink rules. */
+/* Four visible KPI cards on white, ink outline and hard shadow. */
 html.materialyou .ul-figures {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin-top: 20px;
-  padding-bottom: 16px;
-  border-bottom: 2.5px solid var(--nb-ink, #141414);
+  gap: 14px;
+  margin-top: 16px;
 }
 html.materialyou main div.ul-figure[class][class][class] {
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  padding: 0 18px;
-  border: 0 !important;
-  border-left: 2px solid var(--nb-ink, #141414) !important;
-  background: transparent !important;
-  box-shadow: none !important;
+  gap: 6px;
+  padding: 13px 15px;
+  border: 2.5px solid var(--nb-ink, #141414) !important;
+  border-radius: 12px !important;
+  background: var(--nb-surface, #fffdf7) !important;
+  box-shadow: 4px 4px 0 var(--nb-ink, #141414) !important;
   min-width: 0;
 }
 html.materialyou main div.ul-figure[class][class][class]:first-child {
-  padding-left: 0;
-  border-left: 0 !important;
+  padding: 13px 15px;
+  border: 2.5px solid var(--nb-ink, #141414) !important;
 }
 html.materialyou .ul-figure-label {
   display: inline-flex;
@@ -98,7 +97,7 @@ html.materialyou .ul-figure.is-mint .ul-figure-label::before { background: var(-
 html.materialyou .ul-figure.is-sky .ul-figure-label::before { background: var(--nb-sky, #9bd4ff); }
 html.materialyou .ul-figure.is-lilac .ul-figure-label::before { background: var(--nb-lilac, #d4bfff); }
 html.materialyou .ul-figure strong {
-  font: 700 27px "Space Mono", ui-monospace, monospace;
+  font: 700 24px "Space Mono", ui-monospace, monospace;
   letter-spacing: -0.04em;
   color: var(--nb-ink, #141414);
   font-variant-numeric: tabular-nums;
@@ -225,10 +224,6 @@ html.materialyou .ul-console .pg-note { margin-left: auto; font-family: "Space M
 }
 
 @media (max-width: 960px) {
-  html.materialyou .ul-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 0; }
-  html.materialyou main div.ul-figure[class][class][class]:nth-child(3) {
-    padding-left: 0;
-    border-left: 0 !important;
-  }
+  html.materialyou .ul-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   html.materialyou .ul-signal { grid-template-columns: 1fr; }
 }
