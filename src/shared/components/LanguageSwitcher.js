@@ -71,10 +71,6 @@ export default function LanguageSwitcher({ className = "", isOpen: controlledOpe
     setLocale(getPreferredLocale());
   }, []);
 
-  useEffect(() => {
-    document.documentElement.lang = locale;
-  }, [locale]);
-
   // Close modal when clicking outside
   useEffect(() => {
     function handleClickOutside(event) {
@@ -114,22 +110,21 @@ export default function LanguageSwitcher({ className = "", isOpen: controlledOpe
           type="button"
           onClick={() => setIsOpen(!isOpen)}
           disabled={isPending}
-          className="flex items-center gap-2 px-3 py-2 rounded-full text-text-muted hover:text-text-main hover:bg-white/45 dark:hover:bg-white/8 transition-colors"
+          className="flex min-h-11 items-center gap-2 px-3 py-2 rounded-full text-text-muted hover:text-text-main hover:bg-white/45 dark:hover:bg-white/8 transition-colors"
           title="Language"
           aria-label="Change language"
           aria-haspopup="dialog"
           aria-expanded={isOpen}
-          data-i18n-skip="true"
         >
           <span className="material-symbols-outlined text-[20px]">language</span>
-          <span className="text-sm font-medium">{getLocaleInfo(locale).name}</span>
+          <span data-i18n-skip="true" lang={locale} className="text-sm font-medium">{getLocaleInfo(locale).name}</span>
           <span className="text-lg">{getLocaleInfo(locale).flag}</span>
         </button>
       )}
 
       {/* Portal modal - renders at document.body to avoid parent layout constraints */}
       {isOpen && createPortal(
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" data-i18n-skip="true">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           {/* Overlay */}
           <div
             className="absolute inset-0 lg-scrim"
@@ -160,13 +155,15 @@ export default function LanguageSwitcher({ className = "", isOpen: controlledOpe
 
             {/* Modal body - fixed grid columns, equal sizing */}
             <div className="p-6 overflow-y-auto flex-1">
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(100px,1fr))] gap-2">
+              <div data-i18n-skip="true" className="grid grid-cols-[repeat(auto-fill,minmax(100px,1fr))] gap-2">
                 {LOCALES.map((item) => {
                   const active = locale === item;
                   const info = getLocaleInfo(item);
                   return (
                     <button
                       key={item}
+                      lang={item}
+                      dir="auto"
                       type="button"
                       aria-pressed={active}
                       onClick={() => handleSetLocale(item)}

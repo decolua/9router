@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Card from "@/shared/components/Card";
 import Button from "@/shared/components/Button";
 import Input from "@/shared/components/Input";
+import LanguageSwitcher from "@/shared/components/LanguageSwitcher";
 
 export default function LoginPage() {
   const [password, setPassword] = useState("");
@@ -265,6 +266,7 @@ export default function LoginPage() {
           </div>
           )}
         </Card>
+        <LanguageSwitcher className="mt-4 flex justify-center" />
       </div>
     </div>
   );
