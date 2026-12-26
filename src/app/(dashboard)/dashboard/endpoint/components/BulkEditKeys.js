@@ -201,10 +201,10 @@ export default function BulkEditKeys({ selectedCount, onApply, onClose }) {
                     className="bk-input"
                   >
                     <option value="never">No reset</option>
-                    <option value="hourly">Hourly</option>
-                    <option value="daily">Daily</option>
-                    <option value="weekly">Weekly</option>
-                    <option value="monthly">Monthly</option>
+                    <option value="5h">Every 5 hours</option>
+                    <option value="7d">Every 7 days</option>
+                    <option value="14d">Every 14 days</option>
+                    <option value="30d">Every 30 days</option>
                   </select>
                 ) : name === "limitKind" ? (
                   <select
@@ -289,12 +289,12 @@ export default function BulkEditKeys({ selectedCount, onApply, onClose }) {
                       onChange={(e) => setValue(name, e.target.value)}
                       disabled={!fields[name].on}
                       placeholder={placeholderFor(name)}
-                      type={name === "expiresAt" ? "date" : "text"}
+                      type={name === "expiresAt" ? "datetime-local" : "text"}
                     />
                     {name === "name" && (
                       <p className="bk-note">
-                        {"{name}"} keeps the current name, {"{n}"} is the row number ,
-                        e.g. <code className="font-mono">{"{name} - prod"}</code>.
+                        {"{name}"} keeps the current name, {"{n}"} is the row number,
+                        e.g. <code className="font-mono">{"{name}, prod"}</code>.
                       </p>
                     )}
                   </div>
