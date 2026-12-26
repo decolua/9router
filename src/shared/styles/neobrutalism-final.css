@@ -81,16 +81,16 @@ html.materialyou .sidebar-wrap aside.neo-sidebar small {
   opacity: 0.6 !important;
 }
 
-/* Sidebar: dark ink anchor with cream type and one yellow active block. */
+/* Sidebar: cream paper with ink type and one yellow active block. */
 html.materialyou .sidebar-wrap aside.neo-sidebar {
-  background: var(--nb-ink) !important;
+  background: var(--nb-paper) !important;
   border-right: var(--nb-border) !important;
   box-shadow: none !important;
-  color: var(--nb-paper) !important;
+  color: var(--nb-ink) !important;
 }
 
 html.materialyou .sidebar-wrap aside.neo-sidebar :is(a, span, p, h1, h2, h3, div, button) {
-  color: var(--nb-paper) !important;
+  color: var(--nb-ink) !important;
 }
 
 html.materialyou .sidebar-wrap aside.neo-sidebar .sb-head {
@@ -99,7 +99,7 @@ html.materialyou .sidebar-wrap aside.neo-sidebar .sb-head {
   font-weight: 700 !important;
   letter-spacing: 0.1em !important;
   text-transform: uppercase !important;
-  color: rgba(246, 241, 227, 0.55) !important;
+  color: var(--nb-muted) !important;
 }
 
 html.materialyou .sidebar-wrap aside.neo-sidebar .sb-stamp {
@@ -115,7 +115,7 @@ html.materialyou .sidebar-wrap aside.neo-sidebar a {
 }
 
 html.materialyou .sidebar-wrap aside.neo-sidebar a:hover {
-  background: rgba(246, 241, 227, 0.12) !important;
+  background: var(--nb-wash) !important;
 }
 
 html.materialyou .sidebar-wrap aside.neo-sidebar a[class*="active"],
@@ -123,13 +123,17 @@ html.materialyou .sidebar-wrap aside.neo-sidebar a[aria-current="page"] {
   background: var(--nb-yellow) !important;
   color: var(--nb-ink) !important;
   border: 2px solid var(--nb-ink) !important;
-  box-shadow: 2px 2px 0 rgba(246, 241, 227, 0.4) !important;
+  box-shadow: none !important;
   font-weight: 700 !important;
 }
 
 html.materialyou .sidebar-wrap aside.neo-sidebar a[class*="active"] :is(*),
 html.materialyou .sidebar-wrap aside.neo-sidebar a[aria-current="page"] :is(*) {
   color: var(--nb-ink) !important;
+}
+
+html.materialyou header.topbar a.topbar-github.topbar-icon-btn {
+  box-shadow: none !important;
 }
 
 html.materialyou .sidebar-scrim {
