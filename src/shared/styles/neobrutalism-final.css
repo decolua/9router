@@ -162,7 +162,7 @@ html.materialyou main :is(div, section, aside, article, header, footer)[class][c
 }
 html.materialyou main header.st-hero {
   border: 0 !important;
-  border-top: 2px solid var(--neo-ink, #121212) !important;
+  border-top: 0 !important;
   border-bottom: 0 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
