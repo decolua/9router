@@ -166,6 +166,14 @@ describe("OpenCode Free Muse Spark thinking", () => {
     }
   });
 
+  it("routes muse-ember-1.1-free to Responses API", () => {
+    const executor = new OpenCodeExecutor();
+    expect(executor.buildUrl("muse-ember-1.1-free")).toBe("https://opencode.ai/inference/v1/responses");
+    expect(executor.buildUrl("muse-ember-1.1-free(high)")).toBe("https://opencode.ai/inference/v1/responses");
+    expect(getModelTargetFormat("oc", "muse-ember-1.1-free")).toBe(FORMATS.OPENAI_RESPONSES);
+    expect(getModelTargetFormat("opencode", "muse-ember-1.1-free")).toBe(FORMATS.OPENAI_RESPONSES);
+  });
+
   it("strips prior-turn reasoning items carrying encrypted_content from input", () => {
     const executor = new OpenCodeExecutor();
     const model = "muse-spark-1.3-contributor-free";

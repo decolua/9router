@@ -6,7 +6,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 // Keep the retry loop under test in isolation: no network, no credentials.
-const { baseExecuteMock } = vi.hoisted(() => ({ baseExecuteMock: vi.fn() }));
+const { baseExecuteMock, getProxyPoolsMock } = vi.hoisted(() => ({
+  baseExecuteMock: vi.fn(),
+  getProxyPoolsMock: vi.fn(async () => []),
+}));
 
 vi.mock("../../open-sse/executors/base.js", () => ({
   BaseExecutor: class {
@@ -20,7 +23,11 @@ vi.mock("../../open-sse/services/opencodeTlsClient.js", () => ({
   opencodeTlsFetch: vi.fn(),
 }));
 
-const { OpenCodeExecutor, forgetOpencodeSession } = await import("../../open-sse/executors/opencode.js");
+vi.mock("@/lib/localDb", () => ({
+  getProxyPools: getProxyPoolsMock,
+}));
+
+const { OpenCodeExecutor, forgetOpencodeSession, resetOpencodeProxyFailoverState } = await import("../../open-sse/executors/opencode.js");
 
 const OVERLOAD = JSON.stringify({
   error: {
@@ -61,6 +68,8 @@ async function run(executor, log, credentials = {}) {
 describe("OpenCodeExecutor overload retry", () => {
   beforeEach(() => {
     baseExecuteMock.mockReset();
+    getProxyPoolsMock.mockReset().mockResolvedValue([]);
+    resetOpencodeProxyFailoverState();
     vi.useFakeTimers();
   });
 
@@ -254,5 +263,99 @@ describe("OpenCodeExecutor session invalidation", () => {
   it("forgetOpencodeSession ignores ids it never minted", () => {
     expect(forgetOpencodeSession("ses_unknown")).toBe(false);
     expect(forgetOpencodeSession(undefined)).toBe(false);
+  });
+});
+
+describe("OpenCodeExecutor proxy failover on 429 FreeUsageLimitError", () => {
+  beforeEach(() => {
+    baseExecuteMock.mockReset();
+    getProxyPoolsMock.mockReset();
+    resetOpencodeProxyFailoverState();
+  });
+
+  it("rotates to the next active proxy, cools down the blocked one, and re-mints a minted session", async () => {
+    getProxyPoolsMock.mockResolvedValue([
+      { proxyUrl: "http://proxy-a:1084", isActive: true },
+      { proxyUrl: "http://proxy-b:1087", isActive: true },
+    ]);
+    baseExecuteMock
+      .mockResolvedValueOnce(upstream(429, FREE_USAGE))
+      .mockResolvedValueOnce(upstream(200, "data: ok\n\n"))
+      .mockResolvedValueOnce(upstream(200, "data: ok\n\n"));
+    const executor = new OpenCodeExecutor("opencode", {});
+    const log = { debug: vi.fn() };
+    const proxyOptions = { connectionProxyEnabled: true, connectionProxyUrl: "http://proxy-a:1084" };
+
+    const first = await executor.execute({
+      model: "big-pickle",
+      body: { messages: [{ role: "user", content: "ok" }] },
+      stream: true,
+      credentials: { rawHeaders: { authorization: "Bearer proxy-test-1" } },
+      proxyOptions,
+      log,
+    });
+    expect(first.response.status).toBe(200);
+    expect(baseExecuteMock).toHaveBeenCalledTimes(2);
+    expect(baseExecuteMock.mock.calls[0][0].proxyOptions.connectionProxyUrl).toBe("http://proxy-a:1084");
+    expect(baseExecuteMock.mock.calls[1][0].proxyOptions.connectionProxyUrl).toBe("http://proxy-b:1087");
+    expect(baseExecuteMock.mock.calls[1][0].credentials._opencodeSession).not.toBe(
+      baseExecuteMock.mock.calls[0][0].credentials._opencodeSession
+    );
+    expect(log.debug).toHaveBeenCalledWith("RETRY", expect.stringContaining("http://proxy-b:1087"));
+
+    // Next request skips proxy-a immediately while it is on cooldown.
+    await executor.execute({
+      model: "big-pickle",
+      body: { messages: [{ role: "user", content: "ok" }] },
+      stream: true,
+      credentials: { rawHeaders: { authorization: "Bearer proxy-test-2" } },
+      proxyOptions,
+    });
+    expect(baseExecuteMock).toHaveBeenCalledTimes(3);
+    expect(baseExecuteMock.mock.calls[2][0].proxyOptions.connectionProxyUrl).toBe("http://proxy-b:1087");
+  });
+
+  it("keeps a client-supplied native session while rotating proxies on 429", async () => {
+    const native = "ses_0123456789abABCDEFGHIJKLMN";
+    getProxyPoolsMock.mockResolvedValue([
+      { proxyUrl: "http://proxy-a:1084", isActive: true },
+      { proxyUrl: "http://proxy-b:1087", isActive: true },
+    ]);
+    baseExecuteMock
+      .mockResolvedValueOnce(upstream(429, FREE_USAGE))
+      .mockResolvedValueOnce(upstream(200, "data: ok\n\n"));
+    const executor = new OpenCodeExecutor("opencode", {});
+
+    const res = await executor.execute({
+      model: "big-pickle",
+      body: { messages: [{ role: "user", content: "ok" }] },
+      stream: true,
+      credentials: { rawHeaders: { "x-opencode-session": native } },
+      proxyOptions: { connectionProxyEnabled: true, connectionProxyUrl: "http://proxy-a:1084" },
+    });
+
+    expect(res.response.status).toBe(200);
+    expect(baseExecuteMock.mock.calls.map((c) => c[0].credentials._opencodeSession)).toEqual([native, native]);
+    expect(baseExecuteMock.mock.calls.map((c) => c[0].proxyOptions.connectionProxyUrl)).toEqual([
+      "http://proxy-a:1084",
+      "http://proxy-b:1087",
+    ]);
+  });
+
+  it("does not loop when no alternate proxy is available", async () => {
+    getProxyPoolsMock.mockResolvedValue([{ proxyUrl: "http://proxy-a:1084", isActive: true }]);
+    baseExecuteMock.mockResolvedValue(upstream(429, FREE_USAGE));
+    const executor = new OpenCodeExecutor("opencode", {});
+
+    const res = await executor.execute({
+      model: "big-pickle",
+      body: { messages: [{ role: "user", content: "ok" }] },
+      stream: true,
+      credentials: { rawHeaders: { authorization: "Bearer proxy-test-3" } },
+      proxyOptions: { connectionProxyEnabled: true, connectionProxyUrl: "http://proxy-a:1084" },
+    });
+
+    expect(res.response.status).toBe(429);
+    expect(baseExecuteMock).toHaveBeenCalledTimes(1);
   });
 });
