@@ -549,20 +549,6 @@ export default function Header({ onMenuClick }) {
               </div>
             )}
             <HeaderSearch />
-            <button
-              type="button"
-              className="topbar-search-trigger"
-              onClick={() => {
-                setPaletteQuery("");
-                setPaletteOpen(true);
-              }}
-              aria-label="Search menus"
-              title="Search menus (⌘K)"
-            >
-              <span className="material-symbols-outlined">search</span>
-              <span className="topbar-search-hint">Search</span>
-              <kbd>⌘K</kbd>
-            </button>
             <a
               href="https://github.com/serenhope/9router"
               target="_blank"
