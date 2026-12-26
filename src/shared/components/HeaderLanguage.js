@@ -23,7 +23,6 @@ export default function HeaderLanguage() {
         aria-label="Change language"
         aria-haspopup="dialog"
         aria-expanded={open}
-        data-i18n-skip="true"
       >
         <span className="text-lg leading-none">{LOCALE_FLAGS[locale] || "🌐"}</span>
       </button>

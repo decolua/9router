@@ -1,0 +1,45 @@
+/* Use locally installed or self-hosted IRANSans without bundling font files. */
+html:lang(fa) body {
+  --font-sans: "IRANSans", "IRANSansX", "IRANSansXFaNum", "IRANSansWeb",
+    var(--font-inter), Tahoma, "Segoe UI", sans-serif;
+  font-family: var(--font-sans);
+  line-height: 1.65;
+}
+
+html:lang(fa) :is(h1, h2, h3, .tracking-wide, .tracking-wider, .tracking-widest) {
+  letter-spacing: normal;
+}
+
+/* Preserve the order of paths, credentials and code inside RTL prose. */
+html:lang(fa) :is(code, pre, kbd, samp, .font-mono, input[type="url"], input[type="email"],
+  input[type="number"], input[type="password"], input[readonly]) {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+html:lang(fa) input::placeholder {
+  unicode-bidi: plaintext;
+}
+
+/* Switch thumbs use physical translateX offsets. */
+html:lang(fa) button[role="switch"] {
+  direction: ltr;
+}
+
+html:lang(fa) .lg-mobile-sidebar {
+  left: auto;
+  right: 0;
+}
+
+html:lang(fa):not(.lg-sidebar-open) .lg-mobile-sidebar {
+  translate: 110% 0;
+}
+
+html:lang(fa) .lg-app-shell > .lg\:flex:has(> aside) {
+  padding-inline: 0.75rem 0;
+}
+
+html:lang(fa) .lg-toast-region {
+  right: auto;
+  left: max(1rem, env(safe-area-inset-left));
+}
