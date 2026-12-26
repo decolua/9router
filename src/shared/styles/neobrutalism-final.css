@@ -114,7 +114,8 @@ html.materialyou main :is(.rd-badge.is-ok, .cl2-tag.is-ok) {
 html.materialyou :is(
   [class*="text-green"], [class*="text-emerald"], [class*="text-teal"],
   [class*="text-amber"], [class*="text-yellow"], [class*="text-lime"],
-  [class*="text-success"], [class*="text-warning"], [class*="text-coral"]
+  [class*="text-success"], [class*="text-warning"], [class*="text-coral"],
+  [class*="text-red"]
 ) { color: #B93A1C !important; }
 html.materialyou :is(
   [class*="text-blue"], [class*="text-cyan"], [class*="text-sky"],
@@ -124,7 +125,7 @@ html.materialyou :is(
 html.materialyou :is(
   [class*="bg-green"], [class*="bg-emerald"], [class*="bg-teal"],
   [class*="bg-amber"], [class*="bg-yellow"], [class*="bg-lime"],
-  [class*="bg-success"], [class*="bg-warning"]
+  [class*="bg-success"], [class*="bg-warning"], [class*="bg-coral"]
 ) { background-color: #FFE7DF !important; }
 html.materialyou :is(
   [class*="bg-blue"], [class*="bg-cyan"], [class*="bg-sky"],
@@ -133,7 +134,8 @@ html.materialyou :is(
 ) { background-color: #E6E1D4 !important; }
 html.materialyou :is(
   [class*="border-green"], [class*="border-emerald"], [class*="border-teal"],
-  [class*="border-amber"], [class*="border-yellow"], [class*="border-lime"]
+  [class*="border-amber"], [class*="border-yellow"], [class*="border-lime"],
+  [class*="border-red"]
 ) { border-color: rgba(185, 58, 28, 0.35) !important; }
 html.materialyou :is(
   [class*="border-blue"], [class*="border-cyan"], [class*="border-sky"],
@@ -142,6 +144,9 @@ html.materialyou :is(
 /* Alpha tints from Tailwind (oklab patches) become clean paper. */
 html.materialyou main :is(div, section, aside, article, span, button)[class*="bg-"][class*="/"] {
   background-color: transparent !important;
+}
+html.materialyou main [class*="bg-red"]:not([class*="/"]) {
+  background-color: #B93A1C !important;
 }
 html.materialyou main .material-symbols-outlined,
 html.materialyou main svg {

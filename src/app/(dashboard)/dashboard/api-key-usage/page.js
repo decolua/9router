@@ -107,7 +107,7 @@ function KeyCard({ k, expanded, onToggle }) {
           )}
         </div>
         <div className="rounded-lg bg-surface-2/50 p-2">
-          <p className="text-[10px] uppercase tracking-wider text-text-muted">Errors</p>
+          <p className="text-[10px] uppercase tracking-wider text-text-muted">Error rate</p>
           <p className={`text-sm font-semibold ${k.errorRate > 0.1 ? "text-red-500" : ""}`}>
             {(k.errorRate * 100).toFixed(1)}%
           </p>
@@ -190,12 +190,12 @@ export default function ApiKeyUsagePage() {
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-xs text-text-muted">Auto refresh 10s</span>
+          <span className="text-xs text-text-muted">Auto refresh 15s</span>
           <Toggle checked={autoRefresh} onChange={setAutoRefresh} />
         </div>
       </aside>
 
-      <main className="flex min-w-0 flex-col gap-6">
+      <div className="flex min-w-0 flex-col gap-6">
         {error && (
           <Card className="border-red-300 bg-red-500/5">
             <p className="text-sm text-red-500">{error}</p>
@@ -226,7 +226,7 @@ export default function ApiKeyUsagePage() {
             ))}
           </div>
         )}
-      </main>
+      </div>
     </div>
   );
 }
