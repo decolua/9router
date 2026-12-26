@@ -41,6 +41,13 @@ export const TRANSIENT_COOLDOWN_MS = 30 * 1000;
 // Hard cap for provider-reported rate limit cooldown (e.g. codex resets_at can be 5-6h)
 export const MAX_RATE_LIMIT_COOLDOWN_MS = 30 * 60 * 1000;
 
+// Account-level ban cooldown (e.g. Antigravity 403 TOS_VIOLATION, #6296): the
+// account is disabled server-side until the user appeals, which outlasts any
+// cooldown window. Park it long enough to stop the retry loop without a magic
+// "forever": a year keeps the lock visible in the dashboard and still expires
+// if the user reconnects after a successful appeal (which rewrites lastError).
+export const BAN_COOLDOWN_MS = 365 * 24 * 60 * 60 * 1000;
+
 // Cooldown durations (ms)
 const COOLDOWN = {
   long: 2 * 60 * 1000,
@@ -88,6 +95,12 @@ export const ERROR_RULES = [
   { text: "credit balance is too low", backoff: true },
   { text: "capacity",                 backoff: true },
   { text: "overloaded",               backoff: true },
+  // Antigravity TOS bans (#6296): Google disables the account server-side
+  // (403 PERMISSION_DENIED, reason TOS_VIOLATION, with an appeal_url). The generic
+  // 403 rule below would re-admit the connection after 2 minutes and resume the
+  // 403 loop; a ban must park the account until the user acts on the appeal.
+  { provider: "antigravity", text: "violation of terms of service", cooldownMs: BAN_COOLDOWN_MS, accountScoped: true },
+  { provider: "antigravity", status: 403, cooldownMs: BAN_COOLDOWN_MS, accountScoped: true },
 
   // --- Status-based rules (fallback when text doesn't match) ---
   { status: 401, cooldownMs: COOLDOWN.long },

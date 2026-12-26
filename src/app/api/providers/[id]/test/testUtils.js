@@ -36,6 +36,7 @@ import {
 } from "@/lib/oauth/constants/oauth";
 import { buildClineHeaders } from "@/shared/utils/clineAuth";
 import { hasWebIdentityProbe, fetchWebIdentity } from "open-sse/services/webIdentity.js";
+import { parseAntigravityTosViolation } from "open-sse/executors/antigravity.js";
 
 // OAuth provider test endpoints
 const OAUTH_TEST_CONFIG = {
@@ -296,6 +297,18 @@ async function probeCloudCodeAssistAccess(connection, accessToken, effectiveProx
   if (res.ok) return { valid: true, error: null };
 
   const bodyText = await res.text().catch(() => "");
+  // Surface a TOS_VIOLATION ban (#6296) instead of a generic probe failure so the
+  // dashboard can show the account is banned and where to appeal.
+  const ban = parseAntigravityTosViolation(bodyText);
+  if (ban) {
+    return {
+      valid: false,
+      error: `${ban.message}${ban.appealUrl ? ` Appeal: ${ban.appealUrl}` : ""}`,
+      status: res.status,
+      banReason: "TOS_VIOLATION",
+      appealUrl: ban.appealUrl,
+    };
+  }
   return {
     valid: false,
     error: parseProviderErrorMessage(bodyText, `API returned ${res.status}`),
@@ -1072,6 +1085,15 @@ export async function testSingleConnection(id) {
         : null
       : new Date().toISOString(),
   };
+
+  // Persist ban details (e.g. Antigravity 403 TOS_VIOLATION, #6296) so the
+  // dashboard shows why the connection is banned and where to appeal, instead
+  // of a generic "invalid" test result that hides the real cause.
+  if (result.banReason) {
+    updateData.banReason = result.banReason;
+    updateData.banAt = new Date().toISOString();
+    updateData.appealUrl = result.appealUrl || null;
+  }
 
   if (result.refreshed && result.newTokens) {
     if (result.newTokens.accessToken) updateData.accessToken = result.newTokens.accessToken;
