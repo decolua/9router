@@ -50,42 +50,46 @@ html.materialyou .uc-period button.is-on {
   color: var(--nb-ink, #141414);
 }
 
-/* Four KPI slabs, one accent dot each. */
-html.materialyou .uc-readouts {
+/* One strip instead of four separate KPI cards. */
+html.materialyou main div.uc-strip[class][class][class] {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
-}
-
-html.materialyou main div.uc-readout[class][class][class] {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 14px 16px;
   border: 2.5px solid var(--nb-ink, #141414) !important;
   border-radius: 12px !important;
   background: var(--nb-surface, #fffdf7) !important;
   box-shadow: 4px 4px 0 var(--nb-ink, #141414) !important;
-  min-width: 0;
+  overflow: hidden;
 }
 
-html.materialyou main div.uc-readout[class][class][class]::before {
+html.materialyou main div.uc-stat[class][class][class] {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 16px;
+  min-width: 0;
+  border: 0 !important;
+  border-right: 2px solid var(--nb-ink, #141414) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+html.materialyou main div.uc-stat[class][class][class]:last-child { border-right: 0 !important; }
+html.materialyou main div.uc-stat[class][class][class]::before {
   content: "";
   position: absolute;
-  top: 12px;
-  right: 12px;
-  width: 12px;
-  height: 12px;
-  border: 2px solid var(--nb-ink, #141414);
-  border-radius: 3px;
+  top: 13px;
+  right: 14px;
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--nb-ink, #141414);
+  border-radius: 2px;
   background: var(--nb-yellow, #ffd23f);
 }
-html.materialyou .uc-readout.is-mint::before { background: var(--nb-mint, #8ce5b8); }
-html.materialyou .uc-readout.is-sky::before { background: var(--nb-sky, #9bd4ff); }
-html.materialyou .uc-readout.is-lilac::before { background: var(--nb-lilac, #d4bfff); }
+html.materialyou .uc-stat.is-mint::before { background: var(--nb-mint, #8ce5b8); }
+html.materialyou .uc-stat.is-sky::before { background: var(--nb-sky, #9bd4ff); }
+html.materialyou .uc-stat.is-lilac::before { background: var(--nb-lilac, #d4bfff); }
 
-html.materialyou .uc-readout-label {
+html.materialyou .uc-stat-label {
   font-family: "Space Mono", ui-monospace, monospace;
   font-size: 10px;
   font-weight: 700;
@@ -94,9 +98,9 @@ html.materialyou .uc-readout-label {
   color: var(--nb-muted, #5c564b);
 }
 
-html.materialyou .uc-readout strong {
+html.materialyou .uc-stat strong {
   font-family: "Space Grotesk", var(--font-inter), system-ui, sans-serif;
-  font-size: 26px;
+  font-size: 24px;
   font-weight: 700;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
@@ -135,57 +139,58 @@ html.materialyou .uc-tab.is-active {
   box-shadow: 3px 3px 0 var(--nb-ink, #141414);
 }
 
-/* One framed body panel per view. */
-html.materialyou main section.uc-section[class][class][class] {
+/* Content sits on the canvas with a single rule, no extra outer frame. */
+html.materialyou main section.uc-body[class][class][class] {
   min-width: 0;
-  padding: 18px 20px 20px;
-  border: 2.5px solid var(--nb-ink, #141414) !important;
-  border-radius: 12px !important;
-  background: var(--nb-surface, #fffdf7) !important;
-  box-shadow: 4px 4px 0 var(--nb-ink, #141414) !important;
+  padding: 0;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
 }
 
-html.materialyou main header.uc-section-head[class][class][class] {
+html.materialyou .uc-body-head {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 4px 14px;
-  padding-bottom: 12px;
-  margin-bottom: 16px;
+  padding-bottom: 10px;
+  margin-bottom: 14px;
   border-bottom: 2.5px solid var(--nb-ink, #141414) !important;
 }
-
-html.materialyou .uc-section-head h2 {
+html.materialyou .uc-body-head h2 {
   margin: 0;
   font-family: "Space Grotesk", var(--font-inter), system-ui, sans-serif;
   font-size: 17px;
   font-weight: 700;
   color: var(--nb-ink, #141414);
 }
-html.materialyou .uc-section-head h2::before { content: none !important; }
-html.materialyou .uc-section-head h2:empty { display: none; }
-html.materialyou .uc-section-head p {
+html.materialyou .uc-body-head h2::before { content: none !important; }
+html.materialyou .uc-body-head p {
   margin: 0;
   font-size: 12px;
   color: var(--nb-muted, #5c564b);
 }
-html.materialyou .uc-section-head:has(h2:empty) { display: none; }
 
 html.materialyou .uc-placeholder { padding: 24px 0; font-size: 12px; color: var(--nb-muted, #5c564b); }
-html.materialyou .uc-section-body { color: var(--nb-ink, #141414); min-width: 0; }
+html.materialyou .uc-body { color: var(--nb-ink, #141414); min-width: 0; }
 
-html.materialyou .uc-signal-grid {
+html.materialyou main div.uc-signal-grid[class][class][class] {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   gap: 16px;
   min-width: 0;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
 }
 html.materialyou .uc-signal-grid > * { min-width: 0; }
 
 @media (max-width: 960px) {
-  html.materialyou .uc-signal-grid { grid-template-columns: 1fr; }
-  html.materialyou .uc-readouts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  html.materialyou .uc-section { padding: 16px; }
+  html.materialyou main div.uc-signal-grid[class][class][class] { grid-template-columns: 1fr; }
+  html.materialyou main div.uc-strip[class][class][class] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html.materialyou main div.uc-stat[class][class][class]:nth-child(2) { border-right: 0 !important; }
+  html.materialyou main div.uc-stat[class][class][class]:nth-child(-n+2) { border-bottom: 2px solid var(--nb-ink, #141414) !important; }
 }
 
 /* Provider graph: same Studio Brut accents, no legacy coral. */

@@ -122,10 +122,10 @@ export default function UsageConsole({ period, setPeriod }) {
         </div>
       </div>
 
-      <div className="uc-readouts">
+      <div className="uc-strip">
         {readouts.map((r) => (
-          <div key={r.label} className={`uc-readout is-${r.tone}`}>
-            <span className="uc-readout-label">{r.label}</span>
+          <div key={r.label} className={`uc-stat is-${r.tone}`}>
+            <span className="uc-stat-label">{r.label}</span>
             <strong>{r.value}</strong>
           </div>
         ))}
@@ -147,8 +147,8 @@ export default function UsageConsole({ period, setPeriod }) {
         ))}
       </nav>
 
-      <section className="uc-section" role="tabpanel" aria-label={active.title}>
-        <header className="uc-section-head">
+      <section className="uc-body" role="tabpanel" aria-label={active.title}>
+        <header className="uc-body-head">
           <h2>{active.title}</h2>
           <p>{active.hint}</p>
         </header>
