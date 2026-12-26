@@ -7,6 +7,7 @@ import Header from "../Header";
 import Sidebar from "../Sidebar";
 import WelcomeModal from "../WelcomeModal";
 import UpdateBanner from "../UpdateBanner";
+import PageHero from "../PageHero";
 import DialogHost from "../DialogHost";
 
 function getToastStyle(type) {
@@ -112,6 +113,7 @@ export default function DashboardLayout({ children }) {
         <div className={`flex-1 overflow-y-auto custom-scrollbar ${isChat ? "" : "px-3 sm:px-5 lg:px-8 pt-4 pb-8"} ${isChat ? "flex flex-col overflow-hidden" : ""}`}>
           <div className={`${isChat ? "flex-1 w-full h-full flex flex-col" : "mx-auto w-full max-w-[88rem]"}`}>
             {isChat ? null : <UpdateBanner />}
+            <PageHero />
             {children}
           </div>
         </div>
