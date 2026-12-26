@@ -587,6 +587,11 @@ async function handleSingleModelChat(body, modelStr, clientRawRequest = null, re
       ponytailEnabled: !!chatSettings.ponytailEnabled,
       customPromptEnabled: !!chatSettings.customPromptEnabled,
       customPrompt: chatSettings.customPrompt || "",
+      customPromptPairs: (() => {
+        const config = chatSettings.customPromptConfig;
+        return config?.presets?.find((p) => p.name === config?.active)?.pairs || null;
+      })(),
+      reaAllowEnabled: !!chatSettings.reaAllowEnabled,
       ponytailLevel: chatSettings.ponytailLevel || "full",
       pxpipeEnabled: !!chatSettings.pxpipeEnabled,
       pxpipeMinChars: chatSettings.pxpipeMinChars,

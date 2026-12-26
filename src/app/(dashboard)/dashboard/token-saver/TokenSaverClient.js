@@ -54,6 +54,8 @@ export default function TokenSaverClient() {
   const [ponytailEnabled, setPonytailEnabled] = useState(false);
   const [customPromptEnabled, setCustomPromptEnabled] = useState(false);
   const [customPrompt, setCustomPrompt] = useState("");
+  const [reaAllowEnabled, setReaAllowEnabled] = useState(false);
+  const [promptSettings, setPromptSettings] = useState({ enabled: false, presets: [], active: "" });
   const [ponytailLevel, setPonytailLevel] = useState("full");
   const [pxpipeEnabled, setPxpipeEnabled] = useState(false);
   const [pxpipeMinChars, setPxpipeMinChars] = useState(25000);
@@ -408,6 +410,30 @@ export default function TokenSaverClient() {
     patchSetting({ customPrompt: value });
   };
 
+  const handleReaAllowEnabled = (value) => {
+    setReaAllowEnabled(value);
+    patchSetting({ reaAllowEnabled: value });
+  };
+
+  const persistPromptConfig = async (patch) => {
+    try {
+      const response = await fetch("/api/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not save preset");
+      setPromptSettings({
+        enabled: !!data.customPromptEnabled,
+        presets: data.customPromptConfig?.presets || [],
+        active: data.customPromptConfig?.active || "",
+      });
+    } catch (err) {
+      console.error("custom prompt preset save failed:", err);
+    }
+  };
+
   const handlePonytailLevel = (level) => {
     setPonytailLevel(level);
     patchSetting({ ponytailLevel: level });
@@ -498,6 +524,12 @@ export default function TokenSaverClient() {
           setPonytailLevel(data.ponytailLevel || "full");
           setCustomPromptEnabled(!!data.customPromptEnabled);
           setCustomPrompt(data.customPrompt || "");
+          setReaAllowEnabled(!!data.reaAllowEnabled);
+          setPromptSettings({
+            enabled: !!data.customPromptEnabled,
+            presets: data.customPromptConfig?.presets || [],
+            active: data.customPromptConfig?.active || "",
+          });
           setPxpipeEnabled(!!data.pxpipeEnabled);
           if (typeof data.pxpipeMinChars === "number") setPxpipeMinChars(data.pxpipeMinChars);
           refreshHeadroomStatus();
@@ -838,6 +870,78 @@ export default function TokenSaverClient() {
             <Toggle
               checked={customPromptEnabled}
               onChange={() => handleCustomPromptEnabled(!customPromptEnabled)}
+            />
+          </div>
+        </div>
+        {/* Custom prompt presets */}
+        <div className="flex items-start justify-between py-4 border-b border-border gap-4 flex-wrap">
+          <div className="min-w-0 flex-1">
+            <p className="font-medium">Custom prompt presets</p>
+            <p className="text-sm text-text-muted">
+              Save system prompts with example conversation pairs and switch them per session
+            </p>
+            {promptSettings.enabled && (
+              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                <select
+                  value={promptSettings.active}
+                  onChange={(e) => persistPromptConfig({ customPromptConfig: { ...promptSettings, active: e.target.value } })}
+                  className="px-2.5 py-1.5 text-xs rounded-[8px] border border-border bg-surface text-text-main"
+                >
+                  <option value="">No preset active</option>
+                  {promptSettings.presets.map((preset) => (
+                    <option key={preset.name} value={preset.name}>{preset.name}</option>
+                  ))}
+                </select>
+                <button
+                  onClick={() => {
+                    const name = window.prompt("Preset name");
+                    if (!name?.trim()) return;
+                    if (promptSettings.presets.some((p) => p.name.toLowerCase() === name.trim().toLowerCase())) return;
+                    const next = [...promptSettings.presets, { name: name.trim(), system: customPrompt, pairs: [] }];
+                    persistPromptConfig({ customPromptConfig: { active: name.trim(), presets: next } });
+                  }}
+                  className="px-2.5 py-1.5 text-xs font-medium rounded-[8px] border border-border bg-surface text-text-main"
+                >
+                  Save current as preset
+                </button>
+                {promptSettings.active && (
+                  <button
+                    onClick={() => {
+                      const next = promptSettings.presets.filter((p) => p.name !== promptSettings.active);
+                      persistPromptConfig({ customPromptConfig: { active: "", presets: next } });
+                    }}
+                    className="px-2.5 py-1.5 text-xs font-medium rounded-[8px] border border-border bg-surface text-text-muted"
+                  >
+                    Delete preset
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+          <div className="shrink-0 pt-0.5">
+            <Toggle
+              checked={promptSettings.enabled}
+              onChange={(value) => persistPromptConfig({ customPromptEnabled: value })}
+            />
+          </div>
+        </div>
+        {/* REA allow */}
+        <div className="flex items-start justify-between py-4 border-b border-border gap-4 flex-wrap">
+          <div className="min-w-0 flex-1">
+            <p className="font-medium">
+              REA allow{" "}
+              <a href="https://github.com/morluto/rea" target="_blank" rel="noreferrer" className="text-xs font-normal text-primary underline">
+                morluto/rea
+              </a>
+            </p>
+            <p className="text-sm text-text-muted">
+              Replace built-in security-policy paragraphs with REA reverse-engineering guidance
+            </p>
+          </div>
+          <div className="shrink-0 pt-0.5">
+            <Toggle
+              checked={reaAllowEnabled}
+              onChange={() => handleReaAllowEnabled(!reaAllowEnabled)}
             />
           </div>
         </div>

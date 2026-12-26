@@ -80,6 +80,8 @@ const DEFAULT_SETTINGS = {
   ponytailLevel: "full",
   customPromptEnabled: false,
   customPrompt: "",
+  customPromptConfig: { active: "", presets: [] },
+  reaAllowEnabled: false,
   pxpipeEnabled: false,
   pxpipeAutoInstall: true,
   pxpipeMinChars: 25000,

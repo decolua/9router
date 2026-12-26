@@ -13,6 +13,9 @@ import { DEFAULT_RETRY_CONFIG, HTTP_STATUS, resolveRetryEntry } from "../config/
 import { dbg } from "../utils/debugLog.js";
 import { resolveSessionId } from "../utils/sessionManager.js";
 import { stripCodexUnsupportedPatterns } from "../utils/codexToolSchema.js";
+import { captureReasoning, prepareReasoningInput, reasoningScope } from "../services/codexThinkingStore.js";
+
+const REASONING_SCOPE = Symbol("codexReasoningScope");
 
 // SSE error patterns inside 200-OK bodies. Some retry same account first; capacity rotates accounts.
 const CODEX_SSE_RETRY_PATTERNS = ["server_is_overloaded", "service_unavailable_error"];
@@ -277,6 +280,7 @@ export class CodexExecutor extends BaseExecutor {
   }
 
   async execute(args) {
+    const scope = args.reasoningScope || reasoningScope(args);
     const imgCount = Array.isArray(args.body?.input) ? args.body.input.reduce((n, it) => n + (Array.isArray(it.content) ? it.content.filter(c => c.type === "image_url").length : 0), 0) : 0;
     const inputLen = Array.isArray(args.body?.input) ? args.body.input.length : 0;
     dbg("CODEX", `execute start | inputItems=${inputLen} | images=${imgCount} | sessionId=${this._currentSessionId || "pending"}`);
@@ -305,6 +309,7 @@ export class CodexExecutor extends BaseExecutor {
             headers: result.response.headers,
           });
         }
+        if (!args.body?._compact) result.response = captureReasoning(result.response, scope);
         return result;
       }
       if (peek.accountFallback) {
@@ -418,7 +423,10 @@ export class CodexExecutor extends BaseExecutor {
     this._currentSessionId = resolveCacheSessionId(body, credentials);
     // Convert string input to array format (Codex API requires input as array)
     const normalized = normalizeResponsesInput(body.input);
-    if (normalized) body.input = normalized;
+    if (normalized) {
+      const scope = body[REASONING_SCOPE] || reasoningScope({ model, body, credentials });
+      body.input = prepareReasoningInput(normalized, scope, body);
+    }
     const upstreamModel = getModelUpstreamId("cx", body.model || model);
     const responsesLite = isCodexResponsesLiteModel(upstreamModel);
 
