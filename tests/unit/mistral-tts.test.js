@@ -23,6 +23,10 @@ vi.mock("@/sse/services/auth.js", () => ({
   clearAccountError: async () => {},
 }));
 vi.mock("open-sse/utils/proxyFetch.js", () => ({ proxyAwareFetch: fixtures.proxyAwareFetch }));
+vi.mock("open-sse/config/runtimeConfig.js", async (importOriginal) => ({
+  ...await importOriginal(),
+  FETCH_CONNECT_TIMEOUT_MS: 30,
+}));
 
 const { POST } = await import("../../src/app/api/v1/audio/speech/route.js");
 
@@ -89,6 +93,33 @@ describe("Mistral at POST /v1/audio/speech", () => {
     expect(JSON.parse(request.body)).toMatchObject({ stream: true, voice_id: "gb_jane_neutral" });
     expect(response.headers.get("Content-Type")).toBe("text/event-stream");
     expect(await response.text()).toBe(events);
+  });
+
+  it("keeps a speech stream open past the connection deadline after headers arrive", async () => {
+    let send;
+    fixtures.proxyAwareFetch.mockImplementationOnce(async (_, { signal }) => {
+      const body = new ReadableStream({
+        start(controller) {
+          signal.addEventListener("abort", () => controller.error(signal.reason), { once: true });
+          send = () => {
+            controller.enqueue(new TextEncoder().encode("data: done\n\n"));
+            controller.close();
+          };
+        },
+      });
+      return new Response(body, { headers: { "Content-Type": "text/event-stream" } });
+    });
+
+    const response = await speak({ stream: true });
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    send();
+    expect(await response.text()).toBe("data: done\n\n");
+  });
+
+  it("still times out if the speech stream never returns headers", async () => {
+    fixtures.proxyAwareFetch.mockImplementationOnce((_, { signal }) =>
+      new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason), { once: true })));
+    expect((await speak({ stream: true })).status).toBe(504);
   });
 
   it("denies a restricted key before selecting provider credentials", async () => {

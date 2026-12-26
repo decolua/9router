@@ -39,6 +39,10 @@ export default {
     if (stream) body.stream = true;
 
     const proxyOptions = credentials.providerSpecificData;
+    // The connection deadline must not cut off an active speech stream.
+    const controller = stream ? new AbortController() : null;
+    const signal = controller?.signal ?? AbortSignal.timeout(FETCH_CONNECT_TIMEOUT_MS);
+    const timer = controller ? setTimeout(() => controller.abort(), FETCH_CONNECT_TIMEOUT_MS) : null;
     const upstream = await proxyAwareFetch(baseUrl, {
       method: "POST",
       headers: {
@@ -48,10 +52,15 @@ export default {
       },
       body: JSON.stringify(body),
       redirect: "error",
-      signal: AbortSignal.timeout(FETCH_CONNECT_TIMEOUT_MS),
-    }, { ...proxyOptions, proxyPoolId: proxyOptions?.connectionProxyPoolId }).catch(() => null);
+      signal,
+    }, { ...proxyOptions, proxyPoolId: proxyOptions?.connectionProxyPoolId })
+      .catch(() => null)
+      .finally(() => clearTimeout(timer));
 
     if (!upstream) {
+      if (signal.aborted) {
+        return createErrorResult(HTTP_STATUS.GATEWAY_TIMEOUT, "Mistral speech endpoint timed out");
+      }
       return createErrorResult(HTTP_STATUS.BAD_GATEWAY, "Mistral speech endpoint unavailable");
     }
     if (!upstream.ok) {
