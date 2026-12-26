@@ -1,62 +1,145 @@
 /* ==========================================================================
-   9router — Clean Minimalist Neobrutalism
-   Single design authority, imported last. Warm paper, 2px ink outlines,
-   rounded 14px cards, one coral accent, generous spacing, no visual noise.
+   9router — "Studio Brut" Neobrutalism
+   Full design system: cream canvas, ink outlines, chunky hard shadows,
+   five coordinated accents (yellow / mint / sky / coral / lilac).
+   Imported last in globals.css so every menu inherits one visual language.
    ========================================================================== */
 
 html.materialyou {
-  --nb-ink: #121212;
-  --nb-paper: #f8f6f0;
-  --nb-surface: #fffdf8;
-  --nb-muted: #5a564e;
-  --nb-line: rgba(18, 18, 18, 0.14);
-  --nb-wash: rgba(18, 18, 18, 0.05);
-  --nb-coral: #ff7a59;
-  --nb-coral-deep: #b93a1c;
-  --nb-coral-soft: #ffe7df;
-  --nb-radius: 14px;
-  --nb-radius-sm: 10px;
-  --nb-shadow: 3px 3px 0 var(--nb-ink);
+  --nb-ink: #141414;
+  --nb-paper: #f6f1e3;
+  --nb-surface: #fffdf7;
+  --nb-muted: #5c564b;
+  --nb-line: rgba(20, 20, 20, 0.16);
+  --nb-wash: rgba(20, 20, 20, 0.06);
+  --nb-yellow: #ffd23f;
+  --nb-mint: #8ce5b8;
+  --nb-sky: #9bd4ff;
+  --nb-coral: #ff6b4a;
+  --nb-lilac: #d4bfff;
+  --nb-green-ink: #0e6b47;
+  --nb-blue-ink: #1e5b8c;
+  --nb-purple-ink: #5938a8;
+  --nb-red-ink: #b8321a;
+  --nb-amber-ink: #7a5600;
+  --nb-radius: 12px;
+  --nb-radius-sm: 9px;
+  --nb-border: 2.5px solid var(--nb-ink);
+  --nb-shadow: 4px 4px 0 var(--nb-ink);
+  --nb-shadow-sm: 3px 3px 0 var(--nb-ink);
 
-  --neo-ink: #121212 !important;
-  --neo-paper: #f8f6f0 !important;
-  --neo-white: #fffdf8 !important;
-  --neo-wash: #f2efe7 !important;
-  --neo-muted: #5a564e !important;
-  --neo-subtle: #5a564e !important;
-  --neo-coral: #ff7a59 !important;
-  --neo-coral-hi: #b93a1c !important;
-  --neo-coral-soft: #ffe7df !important;
-  --neo-coral-wash: #ffe7df !important;
-  --neo-shadow: none !important;
-  --neo-shadow-sm: none !important;
-  --neo-shadow-lg: none !important;
-  --r-card: 14px !important;
+  --neo-ink: #141414 !important;
+  --neo-paper: #f6f1e3 !important;
+  --neo-white: #fffdf7 !important;
+  --neo-wash: #eee7d4 !important;
+  --neo-muted: #5c564b !important;
+  --neo-subtle: #5c564b !important;
+  --neo-coral: #ffd23f !important;
+  --neo-coral-hi: #b8321a !important;
+  --neo-coral-soft: #ffd23f !important;
+  --neo-coral-wash: #ffd23f !important;
+  --neo-shadow: var(--nb-shadow) !important;
+  --neo-shadow-sm: var(--nb-shadow-sm) !important;
+  --neo-shadow-lg: 6px 6px 0 var(--nb-ink) !important;
+  --r-card: 12px !important;
   --r-chip: 8px !important;
-  --color-text-main: #121212 !important;
-  --color-text-muted: #5a564e !important;
-  --color-text-subtle: #5a564e !important;
-  --color-brand-500: #ff7a59 !important;
-  --color-brand-600: #b93a1c !important;
-  --color-success: #b93a1c !important;
-  --color-warning: #b93a1c !important;
-  --color-info: #5a564e !important;
-  --color-bg: #f8f6f0 !important;
-  --color-bg-alt: #f2efe7 !important;
-  --color-surface: #fffdf8 !important;
-  --color-border: #121212 !important;
+  --color-text-main: #141414 !important;
+  --color-text-muted: #5c564b !important;
+  --color-text-subtle: #5c564b !important;
+  --color-brand-500: #ffd23f !important;
+  --color-brand-600: #b8321a !important;
+  --color-success: #0e6b47 !important;
+  --color-warning: #7a5600 !important;
+  --color-info: #1e5b8c !important;
+  --color-bg: #f6f1e3 !important;
+  --color-bg-alt: #eee7d4 !important;
+  --color-surface: #fffdf7 !important;
+  --color-border: #141414 !important;
 }
 
 html.materialyou body,
-html.materialyou main,
-html.materialyou .sidebar-wrap aside.neo-sidebar {
+html.materialyou main {
   background: var(--nb-paper) !important;
+  color: var(--nb-ink) !important;
+  font-family: var(--font-inter), system-ui, sans-serif !important;
+}
+
+html.materialyou main h1,
+html.materialyou main h2,
+html.materialyou main h3,
+html.materialyou main header.st-hero .st-title {
+  font-family: "Space Grotesk", var(--font-inter), system-ui, sans-serif !important;
+}
+
+html.materialyou .sidebar-wrap aside.neo-sidebar :is(p, span)[class*="label"],
+html.materialyou .sidebar-wrap aside.neo-sidebar small {
+  font-family: "Space Mono", ui-monospace, monospace !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+  opacity: 0.6 !important;
+}
+
+/* Sidebar: dark ink anchor with cream type and one yellow active block. */
+html.materialyou .sidebar-wrap aside.neo-sidebar {
+  background: var(--nb-ink) !important;
+  border-right: var(--nb-border) !important;
+  box-shadow: none !important;
+  color: var(--nb-paper) !important;
+}
+
+html.materialyou .sidebar-wrap aside.neo-sidebar :is(a, span, p, h1, h2, h3, div, button) {
+  color: var(--nb-paper) !important;
+}
+
+html.materialyou .sidebar-wrap aside.neo-sidebar .sb-head {
+  font-family: "Space Mono", ui-monospace, monospace !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.1em !important;
+  text-transform: uppercase !important;
+  color: rgba(246, 241, 227, 0.55) !important;
+}
+
+html.materialyou .sidebar-wrap aside.neo-sidebar .sb-stamp {
+  font-family: "Space Grotesk", var(--font-inter), system-ui, sans-serif !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em !important;
+}
+
+html.materialyou .sidebar-wrap aside.neo-sidebar a {
+  border-radius: var(--nb-radius-sm) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+}
+
+html.materialyou .sidebar-wrap aside.neo-sidebar a:hover {
+  background: rgba(246, 241, 227, 0.12) !important;
+}
+
+html.materialyou .sidebar-wrap aside.neo-sidebar a[class*="active"],
+html.materialyou .sidebar-wrap aside.neo-sidebar a[aria-current="page"] {
+  background: var(--nb-yellow) !important;
+  color: var(--nb-ink) !important;
+  border: 2px solid var(--nb-ink) !important;
+  box-shadow: 2px 2px 0 rgba(246, 241, 227, 0.4) !important;
+  font-weight: 700 !important;
+}
+
+html.materialyou .sidebar-wrap aside.neo-sidebar a[class*="active"] :is(*),
+html.materialyou .sidebar-wrap aside.neo-sidebar a[aria-current="page"] :is(*) {
   color: var(--nb-ink) !important;
 }
 
+html.materialyou .sidebar-scrim {
+  background: rgba(20, 20, 20, 0.32) !important;
+}
+
+/* Topbar: crisp cream bar, ink rule. */
 html.materialyou header.topbar {
-  background: var(--nb-paper) !important;
-  border-bottom: 2px solid var(--nb-ink) !important;
+  background: var(--nb-surface) !important;
+  border-bottom: var(--nb-border) !important;
   box-shadow: none !important;
 }
 
@@ -65,35 +148,50 @@ html.materialyou main > section {
   max-width: 1440px;
 }
 
-html.materialyou main header.st-hero {
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  padding: 22px 0 18px !important;
-  margin-bottom: 4px !important;
+/* Hero: signature yellow banner, one per menu, bold display type. */
+html.materialyou main header.st-hero[class][class][class] {
+  background: var(--nb-yellow) !important;
+  border: var(--nb-border) !important;
+  border-radius: var(--nb-radius) !important;
+  box-shadow: var(--nb-shadow) !important;
+  padding: 18px 22px !important;
+  margin: 4px 4px 18px 0 !important;
 }
 
-html.materialyou main header.st-hero h1,
-html.materialyou main header.st-hero .st-hero-title {
-  font-size: 26px !important;
-  font-weight: 600 !important;
-  line-height: 1.2 !important;
-  letter-spacing: -0.02em !important;
+html.materialyou main header.st-hero * {
   color: var(--nb-ink) !important;
 }
 
-html.materialyou main header.st-hero p,
-html.materialyou main header.st-hero .st-hero-subtitle {
-  font-size: 13px !important;
-  font-weight: 400 !important;
-  line-height: 1.55 !important;
-  color: var(--nb-muted) !important;
-  max-width: 680px !important;
-  margin-top: 6px !important;
+html.materialyou main header.st-hero .st-eyebrow {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, monospace !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.1em !important;
+  text-transform: uppercase !important;
+  opacity: 0.75 !important;
+  margin: 0 0 6px !important;
 }
 
-/* Reset nested containers, then give real cards one clean outline. */
+html.materialyou main header.st-hero h1,
+html.materialyou main header.st-hero .st-title {
+  font-size: 26px !important;
+  font-weight: 700 !important;
+  line-height: 1.15 !important;
+  letter-spacing: -0.025em !important;
+  margin: 0 !important;
+}
+
+html.materialyou main header.st-hero p,
+html.materialyou main header.st-hero .st-sub {
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  line-height: 1.5 !important;
+  max-width: 720px !important;
+  margin: 7px 0 0 !important;
+  opacity: 0.85 !important;
+}
+
+/* Collapse nested containers so only true cards carry a frame. */
 html.materialyou main :is(div, section, aside, article, header, footer)[class][class][class] {
   border: 0 !important;
   border-radius: var(--nb-radius) !important;
@@ -104,27 +202,21 @@ html.materialyou main :is(div, section, aside, article, header, footer)[class][c
 html.materialyou main :is(div, section, aside, article)[class][class]:is(
   .neo-panel, .neo-card, .card, .st-panel, .st-card, .uc-console, .pg-graph,
   .cl2-rel, .rd-stat, .me-side, .me-panel, .sk-empty, .arena-slot,
-  .uc-period, .uc-signal-grid, .sk-card, .pc-card, .pg-card
-) {
-  border: 2px solid var(--nb-ink) !important;
-  border-radius: var(--nb-radius) !important;
-  box-shadow: none !important;
-  background: transparent !important;
-  padding: 16px 18px !important;
-}
-
-html.materialyou main :is(div, section, aside, article)[class][class][class]:is(
-  .neo-panel, .neo-card, .card, .st-panel, .st-card, .uc-console, .pg-graph,
+  .uc-period, .uc-signal-grid, .sk-card, .pc-card, .pg-card,
   [class*="bg-bg-subtle"]
 ) {
-  background: transparent !important;
+  background: var(--nb-surface) !important;
+  border: var(--nb-border) !important;
+  border-radius: var(--nb-radius) !important;
+  box-shadow: var(--nb-shadow) !important;
+  padding: 16px 18px !important;
 }
 
 html.materialyou main h2,
 html.materialyou main h3 {
   color: var(--nb-ink) !important;
-  font-weight: 600 !important;
-  letter-spacing: -0.01em !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.015em !important;
 }
 
 html.materialyou main :is(div, section, aside, article)[class][class]:is(
@@ -134,19 +226,27 @@ html.materialyou main :is(div, section, aside, article)[class][class]:is(
   margin: 0 0 12px !important;
 }
 
-/* Controls: crisp ink outline, small radius, no cluttered shadows. */
+/* Buttons: yellow primary, coral danger, hard press. */
 html.materialyou main .neo-button,
 html.materialyou main .st-btn,
 html.materialyou main button[class*="bg-primary"]:not([class*="bg-primary/"]),
 html.materialyou header.topbar button[class*="bg-primary"] {
-  border: 2px solid var(--nb-ink) !important;
+  background: var(--nb-yellow) !important;
+  border: var(--nb-border) !important;
   border-radius: var(--nb-radius-sm) !important;
-  box-shadow: none !important;
-  background: var(--nb-coral) !important;
+  box-shadow: var(--nb-shadow-sm) !important;
   color: var(--nb-ink) !important;
   font-size: 12px !important;
-  font-weight: 600 !important;
+  font-weight: 700 !important;
   padding: 8px 14px !important;
+}
+
+html.materialyou main button[class*="bg-red"]:not([class*="bg-red/"]),
+html.materialyou main button[class*="bg-rose"]:not([class*="bg-rose/"]) {
+  background: var(--nb-coral) !important;
+  color: var(--nb-ink) !important;
+  border: var(--nb-border) !important;
+  box-shadow: var(--nb-shadow-sm) !important;
 }
 
 html.materialyou main button:not([class*="bg-primary"]):not(.neo-button):not(.st-btn),
@@ -158,22 +258,24 @@ html.materialyou header.topbar button:not([class*="bg-primary"]) {
 html.materialyou main .neo-button:hover,
 html.materialyou main .st-btn:hover,
 html.materialyou main button[class*="bg-primary"]:hover {
-  box-shadow: 2px 2px 0 var(--nb-ink) !important;
+  box-shadow: 5px 5px 0 var(--nb-ink) !important;
   transform: translate(-1px, -1px);
 }
 
 html.materialyou main .neo-button:active,
 html.materialyou main .st-btn:active {
-  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--nb-ink) !important;
+  transform: translate(2px, 2px);
 }
 
+/* Inputs: cream fill, ink outline, yellow focus ring. */
 html.materialyou main input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]),
 html.materialyou main select,
 html.materialyou main textarea {
+  background: var(--nb-surface) !important;
   border: 2px solid var(--nb-ink) !important;
   border-radius: var(--nb-radius-sm) !important;
   box-shadow: none !important;
-  background: var(--nb-surface) !important;
   color: var(--nb-ink) !important;
   font-size: 12.5px !important;
   padding: 9px 12px !important;
@@ -182,48 +284,24 @@ html.materialyou main textarea {
 html.materialyou main input:focus,
 html.materialyou main select:focus,
 html.materialyou main textarea:focus {
-  outline: 2px solid var(--nb-coral) !important;
+  outline: 3px solid var(--nb-yellow) !important;
   outline-offset: 1px !important;
 }
 
-/* Sidebar: calm navigation, one solid active state. */
-html.materialyou .sidebar-wrap aside.neo-sidebar {
-  border-right: 2px solid var(--nb-ink) !important;
-  box-shadow: none !important;
-}
-
-html.materialyou .sidebar-wrap aside.neo-sidebar a {
-  border-radius: var(--nb-radius-sm) !important;
-  font-size: 13px !important;
-}
-
-html.materialyou .sidebar-wrap aside.neo-sidebar a:hover {
-  background: var(--nb-wash) !important;
-}
-
-html.materialyou .sidebar-wrap aside.neo-sidebar a[class*="active"],
-html.materialyou .sidebar-wrap aside.neo-sidebar a[aria-current="page"] {
-  background: var(--nb-ink) !important;
-  color: var(--nb-paper) !important;
-}
-
-html.materialyou .sidebar-scrim {
-  background: rgba(18, 18, 18, 0.22) !important;
-}
-
+/* Login card: same bold treatment. */
 html.materialyou main div.lgx-card[class][class][class],
 html.materialyou .lgx-card[class][class][class] {
-  border: 2px solid var(--nb-ink) !important;
+  background: var(--nb-surface) !important;
+  border: var(--nb-border) !important;
   border-radius: var(--nb-radius) !important;
-  background: var(--nb-paper) !important;
-  box-shadow: 4px 4px 0 var(--nb-ink) !important;
+  box-shadow: 6px 6px 0 var(--nb-ink) !important;
   padding: 24px !important;
 }
 
-/* Floating 6-dot menu and modals: the only elevated surfaces. */
+/* Floating 6-dot menu and modals: raised ink-shadow surfaces. */
 html.materialyou header.topbar .topbar-actions div.slide-in-top[class*="bg-surface"] {
-  background: var(--nb-paper) !important;
-  border: 2px solid var(--nb-ink) !important;
+  background: var(--nb-surface) !important;
+  border: var(--nb-border) !important;
   border-radius: var(--nb-radius) !important;
   box-shadow: var(--nb-shadow) !important;
 }
@@ -231,59 +309,56 @@ html.materialyou header.topbar .topbar-actions div.slide-in-top[class*="bg-surfa
 html.materialyou [role="dialog"],
 html.materialyou .modal-content,
 html.materialyou div[class*="fixed"][class*="bg-surface"] {
-  background: var(--nb-paper) !important;
-  border: 2px solid var(--nb-ink) !important;
+  background: var(--nb-surface) !important;
+  border: var(--nb-border) !important;
   border-radius: var(--nb-radius) !important;
   box-shadow: 6px 6px 0 var(--nb-ink) !important;
 }
 
-/* Tables: clean ink rules, no stripes or busy fills. */
+/* Tables: bold ink header rule, soft cream row rules. */
 html.materialyou main table {
   border-collapse: collapse !important;
   width: 100% !important;
 }
 
 html.materialyou main thead th {
-  border-bottom: 2px solid var(--nb-ink) !important;
-  background: transparent !important;
+  border-bottom: 2.5px solid var(--nb-ink) !important;
+  background: var(--nb-wash) !important;
   color: var(--nb-ink) !important;
-  font-size: 11px !important;
-  font-weight: 600 !important;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, monospace !important;
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.06em !important;
   text-transform: uppercase !important;
-  letter-spacing: 0.04em !important;
 }
 
 html.materialyou main tbody td {
   border-bottom: 1px solid var(--nb-line) !important;
-  background: transparent !important;
+  background: var(--nb-surface) !important;
   color: var(--nb-ink) !important;
 }
 
-/* One calm color ramp: ink, muted, coral. No stray green, amber or blue. */
-html.materialyou :is(
-  [class*="text-green"], [class*="text-emerald"], [class*="text-teal"],
-  [class*="text-amber"], [class*="text-yellow"], [class*="text-lime"],
-  [class*="text-success"], [class*="text-warning"], [class*="text-coral"],
-  [class*="text-red"], [class*="text-blue"], [class*="text-cyan"],
-  [class*="text-sky"], [class*="text-indigo"], [class*="text-purple"],
-  [class*="text-violet"], [class*="text-info"]
-) { color: var(--nb-coral-deep) !important; }
+/* Coordinated semantic palette: five accents, dark-ink text for legibility. */
+html.materialyou :is([class*="text-green"], [class*="text-emerald"], [class*="text-teal"], [class*="text-success"]) { color: var(--nb-green-ink) !important; }
+html.materialyou :is([class*="text-red"], [class*="text-rose"], [class*="text-danger"]) { color: var(--nb-red-ink) !important; }
+html.materialyou :is([class*="text-amber"], [class*="text-yellow"], [class*="text-warning"]) { color: var(--nb-amber-ink) !important; }
+html.materialyou :is([class*="text-blue"], [class*="text-sky"], [class*="text-cyan"], [class*="text-info"]) { color: var(--nb-blue-ink) !important; }
+html.materialyou :is([class*="text-purple"], [class*="text-violet"], [class*="text-indigo"]) { color: var(--nb-purple-ink) !important; }
+html.materialyou :is([class*="text-coral"], [class*="text-orange"]) { color: var(--nb-red-ink) !important; }
 
-html.materialyou :is(
-  [class*="bg-green"], [class*="bg-emerald"], [class*="bg-teal"],
-  [class*="bg-amber"], [class*="bg-yellow"], [class*="bg-lime"],
-  [class*="bg-success"], [class*="bg-warning"], [class*="bg-coral"],
-  [class*="bg-blue"], [class*="bg-cyan"], [class*="bg-sky"],
-  [class*="bg-indigo"], [class*="bg-purple"], [class*="bg-violet"],
-  [class*="bg-info"]
-) { background-color: var(--nb-coral-soft) !important; }
+html.materialyou :is([class*="bg-green"], [class*="bg-emerald"], [class*="bg-teal"], [class*="bg-success"]) { background-color: var(--nb-mint) !important; }
+html.materialyou :is([class*="bg-red"], [class*="bg-rose"], [class*="bg-danger"]) { background-color: var(--nb-coral) !important; }
+html.materialyou :is([class*="bg-amber"], [class*="bg-yellow"], [class*="bg-warning"]) { background-color: var(--nb-yellow) !important; }
+html.materialyou :is([class*="bg-blue"], [class*="bg-sky"], [class*="bg-cyan"], [class*="bg-info"]) { background-color: var(--nb-sky) !important; }
+html.materialyou :is([class*="bg-purple"], [class*="bg-violet"], [class*="bg-indigo"]) { background-color: var(--nb-lilac) !important; }
+html.materialyou :is([class*="bg-coral"], [class*="bg-orange"]) { background-color: var(--nb-coral) !important; }
 
 html.materialyou :is(
   [class*="border-green"], [class*="border-emerald"], [class*="border-teal"],
   [class*="border-amber"], [class*="border-yellow"], [class*="border-lime"],
   [class*="border-red"], [class*="border-blue"], [class*="border-cyan"],
   [class*="border-sky"], [class*="border-indigo"], [class*="border-purple"],
-  [class*="border-violet"]
+  [class*="border-violet"], [class*="border-rose"], [class*="border-orange"]
 ) { border-color: var(--nb-ink) !important; }
 
 html.materialyou main :is(div, section, aside, article, span, button)[class*="bg-"][class*="/"] {
