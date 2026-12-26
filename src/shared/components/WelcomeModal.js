@@ -177,7 +177,7 @@ export default function WelcomeModal() {
   if (!isOpen && !changelogOpen) return null;
 
   const steps = [
-    { n: "01", title: "Connect a provider", body: "Providers → account or API key." },
+    { n: "01", title: "Connect a provider", body: "Providers, account or API key." },
     { n: "02", title: "Choose a route", body: "A default model, or a combo with fallbacks." },
     { n: "03", title: "Point your client", body: "Base URL and key from Endpoint & Keys." },
   ];

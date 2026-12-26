@@ -11,10 +11,10 @@ const Editor = dynamic(() => import("@monaco-editor/react"), { ssr: false });
 const STEPS = [
   { id: 1, label: "Client Request",         file: "1_req_client.json",  lang: "json", desc: "Raw request from client" },
   { id: 2, label: "Source Body",            file: "2_req_source.json",  lang: "json", desc: "After initial conversion" },
-  { id: 3, label: "OpenAI Intermediate",    file: "3_req_openai.json",  lang: "json", desc: "source → openai" },
-  { id: 4, label: "Target Request",         file: "4_req_target.json",  lang: "json", desc: "openai → target + URL + headers" },
+  { id: 3, label: "OpenAI Intermediate",    file: "3_req_openai.json",  lang: "json", desc: "source to openai" },
+  { id: 4, label: "Target Request",         file: "4_req_target.json",  lang: "json", desc: "openai to target + URL + headers" },
   { id: 5, label: "Provider Response",      file: "5_res_provider.txt", lang: "text", desc: "Raw SSE from provider" },
-  { id: 6, label: "OpenAI Response",        file: "6_res_openai.txt",   lang: "text", desc: "target → openai (response)" },
+  { id: 6, label: "OpenAI Response",        file: "6_res_openai.txt",   lang: "text", desc: "target to openai (response)" },
   { id: 7, label: "Client Response",        file: "7_res_client.txt",   lang: "text", desc: "Final response to client" },
 ];
 
@@ -204,8 +204,8 @@ export default function TranslatorPage() {
 
   // Render action button per step
   const getAction = (stepId) => {
-    if (stepId === 1) return <Button size="sm" icon="transform" loading={loading["toOpenAI"]} onClick={handleToOpenAI}>→ OpenAI</Button>;
-    if (stepId === 3) return <Button size="sm" icon="transform" loading={loading["toTarget"]} onClick={handleToTarget}>→ Target</Button>;
+    if (stepId === 1) return <Button size="sm" icon="transform" loading={loading["toOpenAI"]} onClick={handleToOpenAI}>To OpenAI</Button>;
+    if (stepId === 3) return <Button size="sm" icon="transform" loading={loading["toTarget"]} onClick={handleToTarget}>To Target</Button>;
     if (stepId === 4) return <Button size="sm" icon="outbound" loading={loading["send"]} onClick={handleSend}>Send</Button>;
     return null;
   };

@@ -154,3 +154,61 @@ html.materialyou main .neo-panel [class~="bg-surface"] {
 html.materialyou main .st-hero {
   padding: 12px 0 10px !important;
 }
+
+/* Recolor all off-palette utility colors to the 9Router ramp */
+html.materialyou, html.materialyou :root {
+  --neo-subtle: #6E685C !important;
+  --color-text-subtle: #6E685C !important;
+  --neo-green: #2E6B4F !important;
+  --neo-red: #B93A1C !important;
+  --neo-amber: #8A5A12 !important;
+  --neo-blue: #5A564E !important;
+  --color-success: #2E6B4F !important;
+  --color-warning: #8A5A12 !important;
+  --color-danger: #B93A1C !important;
+  --color-error: #B93A1C !important;
+  --color-info: #5A564E !important;
+  --color-brand-600: #B93A1C !important;
+  --neo-coral-soft: #FFE7DF !important;
+  --color-brand-200: #FFE7DF !important;
+  --md-tertiary: #5A564E !important;
+  --md-tertiary-container: #E6E1D4 !important;
+}
+html.materialyou main .material-symbols-outlined { color: inherit !important; }
+html.materialyou [class*="text-text-muted/"] { color: var(--neo-muted) !important; }
+html.materialyou .text-amber-100, html.materialyou .text-amber-200, html.materialyou .text-amber-300, html.materialyou .text-amber-400, html.materialyou .text-amber-500, html.materialyou .text-amber-600, html.materialyou .text-amber-700, html.materialyou .text-amber-800, html.materialyou .text-amber-900, html.materialyou .text-yellow-200, html.materialyou .text-yellow-300, html.materialyou .text-yellow-400, html.materialyou .text-yellow-500, html.materialyou .text-yellow-600, html.materialyou .text-yellow-700, html.materialyou .text-yellow-800 { color: #8A5A12 !important; }
+html.materialyou .text-blue-200, html.materialyou .text-blue-300, html.materialyou .text-blue-400, html.materialyou .text-blue-500, html.materialyou .text-blue-600, html.materialyou .text-blue-800, html.materialyou .text-cyan-400, html.materialyou .text-sky-400 { color: #5A564E !important; }
+html.materialyou .text-emerald-400, html.materialyou .text-emerald-500, html.materialyou .text-emerald-600, html.materialyou .text-green-200, html.materialyou .text-green-400, html.materialyou .text-green-500, html.materialyou .text-green-600, html.materialyou .text-green-800, html.materialyou .text-teal-500, html.materialyou .text-teal-600 { color: #2E6B4F !important; }
+html.materialyou .text-pink-500, html.materialyou .text-red-300, html.materialyou .text-red-400, html.materialyou .text-red-500, html.materialyou .text-red-600, html.materialyou .text-rose-100, html.materialyou .text-rose-400, html.materialyou .text-rose-500, html.materialyou .text-rose-600 { color: #B93A1C !important; }
+html.materialyou .bg-amber-50, html.materialyou .bg-yellow-50 { background-color: #F5EAD4 !important; }
+html.materialyou .bg-amber-500, html.materialyou .bg-amber-900, html.materialyou .bg-amber-950, html.materialyou .bg-yellow-400, html.materialyou .bg-yellow-500, html.materialyou .bg-yellow-900 { background-color: #8A5A12 !important; }
+html.materialyou .bg-blue-50 { background-color: #E6E1D4 !important; }
+html.materialyou .bg-blue-500, html.materialyou .bg-blue-900, html.materialyou .bg-cyan-500, html.materialyou .bg-cyan-700, html.materialyou .bg-sky-500 { background-color: #5A564E !important; }
+html.materialyou .bg-green-50 { background-color: #E3EDE6 !important; }
+html.materialyou .bg-emerald-400, html.materialyou .bg-emerald-500, html.materialyou .bg-emerald-600, html.materialyou .bg-green-400, html.materialyou .bg-green-500, html.materialyou .bg-green-700, html.materialyou .bg-green-900, html.materialyou .bg-teal-500, html.materialyou .bg-teal-600, html.materialyou .bg-teal-700 { background-color: #2E6B4F !important; }
+html.materialyou .bg-red-50 { background-color: #F6E4DF !important; }
+html.materialyou .bg-pink-500, html.materialyou .bg-red-500, html.materialyou .bg-red-600, html.materialyou .bg-red-900, html.materialyou .bg-rose-500 { background-color: #B93A1C !important; }
+html.materialyou .border-amber-200, html.materialyou .border-amber-300, html.materialyou .border-amber-400, html.materialyou .border-amber-500, html.materialyou .border-amber-800, html.materialyou .border-yellow-200, html.materialyou .border-yellow-300, html.materialyou .border-yellow-500, html.materialyou .border-yellow-800 { border-color: rgba(138, 90, 18, 0.45) !important; }
+html.materialyou .border-blue-200, html.materialyou .border-blue-400, html.materialyou .border-blue-500, html.materialyou .border-blue-800, html.materialyou .border-sky-500 { border-color: rgba(18, 18, 18, 0.22) !important; }
+html.materialyou .border-emerald-500, html.materialyou .border-green-200, html.materialyou .border-green-500, html.materialyou .border-green-800, html.materialyou .border-teal-500 { border-color: rgba(46, 107, 79, 0.45) !important; }
+html.materialyou .border-pink-500, html.materialyou .border-red-200, html.materialyou .border-red-300, html.materialyou .border-red-500, html.materialyou .border-red-800, html.materialyou .border-rose-500 { border-color: rgba(185, 58, 28, 0.45) !important; }
+
+/* Dark telemetry console keeps its own semantic ramp */
+html.materialyou .uc-console :is(.text-amber-100, .text-amber-200, .text-amber-300, .text-amber-400, .text-amber-500, .text-amber-600, .text-amber-700, .text-amber-800, .text-amber-900, .text-blue-200, .text-blue-300, .text-blue-400, .text-blue-500, .text-blue-600, .text-blue-800, .text-cyan-400, .text-emerald-400, .text-emerald-500, .text-emerald-600, .text-green-200, .text-green-400, .text-green-500, .text-green-600, .text-green-800, .text-pink-500, .text-red-300, .text-red-400, .text-red-500, .text-red-600, .text-rose-100, .text-rose-400, .text-rose-500, .text-rose-600, .text-sky-400, .text-teal-500, .text-teal-600, .text-yellow-200, .text-yellow-300, .text-yellow-400, .text-yellow-500, .text-yellow-600, .text-yellow-700, .text-yellow-800) { color: var(--uc-muted) !important }
+html.materialyou .uc-console :is(.bg-amber-50, .bg-amber-500, .bg-amber-900, .bg-amber-950, .bg-blue-50, .bg-blue-500, .bg-blue-900, .bg-cyan-500, .bg-cyan-700, .bg-emerald-400, .bg-emerald-500, .bg-emerald-600, .bg-green-400, .bg-green-50, .bg-green-500, .bg-green-700, .bg-green-900, .bg-pink-500, .bg-red-50, .bg-red-500, .bg-red-600, .bg-red-900, .bg-rose-500, .bg-sky-500, .bg-teal-500, .bg-teal-600, .bg-teal-700, .bg-yellow-400, .bg-yellow-50, .bg-yellow-500, .bg-yellow-900) { background-color: #172530 !important }
+html.materialyou .uc-console :is(.border-amber-200, .border-amber-300, .border-amber-400, .border-amber-500, .border-amber-800, .border-blue-200, .border-blue-400, .border-blue-500, .border-blue-800, .border-emerald-500, .border-green-200, .border-green-500, .border-green-800, .border-pink-500, .border-red-200, .border-red-300, .border-red-500, .border-red-800, .border-rose-500, .border-sky-500, .border-teal-500, .border-yellow-200, .border-yellow-300, .border-yellow-500, .border-yellow-800) { border-color: rgba(230, 238, 243, 0.18) !important }
+
+/* Dark console: plain descendants inherit cream text instead of legacy ink */
+html.materialyou .uc-console { color: var(--uc-text) !important; }
+html.materialyou .uc-console :is(div:not([class]), p:not([class]), span:not([class]), h1:not([class]), h2:not([class]), h3:not([class]), .uc-section-head, .uc-section-head *, .neo-button, .neo-button *) {
+  color: var(--uc-text) !important;
+}
+
+html.materialyou .rd-badge.is-bad,
+html.materialyou .lgx-notice.is-error,
+html.materialyou main button[class*="bg-red"],
+html.materialyou main button[class*="bg-rose"],
+html.materialyou .dlg-btn.danger {
+  background: #FFE7DF !important;
+  color: #B93A1C !important;
+}

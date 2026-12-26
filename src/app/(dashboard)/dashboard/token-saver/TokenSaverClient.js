@@ -566,7 +566,7 @@ export default function TokenSaverClient() {
               </a>
             </p>
             <p className="text-sm text-text-muted">
-              git/grep/ls/tree/logs → 60-90% fewer input tokens
+              git/grep/ls/tree/logs, 60-90% fewer input tokens
             </p>
           </div>
           <Toggle
@@ -723,7 +723,7 @@ export default function TokenSaverClient() {
               </a>
             </p>
             <p className="text-sm text-text-muted">
-              Terse-style system prompt → ~65% fewer output tokens (up to 87%)
+              Terse-style system prompt, ~65% fewer output tokens (up to 87%)
             </p>
             {cavemanEnabled && (
               <div className="mt-2 space-y-1.5">

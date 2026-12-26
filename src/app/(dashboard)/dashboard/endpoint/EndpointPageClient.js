@@ -1439,63 +1439,40 @@ const scopedModelPatterns =
   const currentEndpoint = baseUrl;
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* Full-width hero, then the two readout tiles on their own row: the
-          hero never shares a track with the tiles, so the heading and the
-          counters keep the same width at every breakpoint. */}
-      <section className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-        <div className="relative overflow-hidden rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] px-6 py-6">
-          <h3 className="mt-3 max-w-[22ch] text-[24px] font-semibold leading-[1.2] tracking-[-0.02em] text-[var(--color-text-main)]">
-            One URL for every client.
-          </h3>
-          <p className="mt-3 max-w-[46ch] text-[13px] leading-relaxed text-[var(--color-text-muted)]">
-            Point your tools at this address. Key checks decide who can send requests; the keys below scope models and limits.
-          </p>
-          <div className="mt-5 flex flex-wrap gap-2">
-            <span className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-2)] px-3 font-mono text-[11px] font-semibold text-[var(--color-text-main)]">
-              <span className="material-symbols-outlined text-[14px] text-[var(--color-brand-400)]">link</span>
-              {currentEndpoint}
-            </span>
-            <span className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[11px] font-semibold ${requireApiKey ? "bg-[color-mix(in_srgb,var(--color-brand-500)_16%,transparent)] text-[var(--color-brand-300)]" : "bg-[var(--color-surface-2)] text-[var(--color-text-muted)]"}`}>
-              <span className="material-symbols-outlined text-[14px]">{requireApiKey ? "key" : "lock_open"}</span>
-              {requireApiKey ? "key required" : "open mode"}
-            </span>
+    <div className="ep2-root flex flex-col gap-6">
+      {/* Patch bay masthead: one dark strip, no split hero tiles */}
+      <section className="ep2-masthead">
+        <div className="ep2-masthead-id">
+          <span className="ep2-lamp" aria-hidden="true" />
+          <div className="min-w-0">
+            <p className="ep2-eyebrow">Endpoint / {machineId ? `node ${String(machineId).slice(0, 8)}` : "local node"}</p>
+            <h2>One URL for every client</h2>
+            <p className="ep2-sub">Point your tools at this address. Key checks decide who can send requests, the keys below scope models and limits.</p>
           </div>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-          <div className="flex items-center gap-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] px-5 py-4">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[color-mix(in_srgb,var(--color-brand-500)_16%,transparent)] text-[var(--color-brand-300)]">
-              <span className="material-symbols-outlined text-[20px]">vpn_key</span>
-            </span>
-            <span className="min-w-0">
-              <strong className="block text-[24px] font-semibold leading-none tabular-nums text-[var(--color-text-main)]">{keys.length}</strong>
-              <span className="mt-1 block text-[12px] text-[var(--color-text-muted)]">access keys issued</span>
-            </span>
-          </div>
-          <div className="flex items-center gap-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] px-5 py-4">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--color-surface-2)] text-[var(--color-text-muted)]">
-              <span className="material-symbols-outlined text-[20px]">speed</span>
-            </span>
-            <span className="min-w-0">
-              <strong className="block truncate text-[14px] font-semibold leading-tight text-[var(--color-text-main)]">
-                {requireApiKey ? "Unkeyed requests rejected" : "Key checks optional"}
-              </strong>
-              <span className="mt-1 block text-[12px] text-[var(--color-text-muted)]">request gate policy</span>
-            </span>
+        <div className="ep2-masthead-readout">
+          <span className="ep2-readout-label">Base address</span>
+          <code>{currentEndpoint}</code>
+          <div className="ep2-masthead-facts">
+            <span><strong>{keys.length}</strong> {keys.length === 1 ? "key" : "keys"} issued</span>
+            <span>{requireApiKey ? "Key required" : "Open mode"}</span>
           </div>
         </div>
       </section>
       {/* Host statistics (RAM / storage / CPU / uptime) */}
-      <HostStatsCard />
+      <div className="ep2-stats"><HostStatsCard /></div>
       {/* Endpoint Card */}
-      <Card>
-        <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
-          <span className="material-symbols-outlined text-primary">hub</span>
-          Connection Addresses
-        </h2>
+      <Card className="ep2-bay">
+        <div className="ep2-section-head">
+          <span className="ep2-section-tag">01</span>
+          <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
+            <span className="material-symbols-outlined text-primary">hub</span>
+            Connection addresses
+          </h2>
+        </div>
 
         {/* Endpoint rows */}
-        <div className="flex flex-col gap-2">
+        <div className="ep2-ports flex flex-col gap-2">
           {/* Local */}
           <EndpointRow
             label="Local"
@@ -1708,11 +1685,12 @@ const scopedModelPatterns =
       </Card>
 
       {/* API Keys */}
-      <Card id="require-api-key">
+      <Card id="require-api-key" className="ep2-keys">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <h2 className="text-lg font-semibold flex items-center gap-2">
+            <span className="ep2-section-tag">02</span>
             <span className="material-symbols-outlined text-primary">key</span>
-            Access Keys
+            Access keys
           </h2>
           <Button icon="vpn_key" onClick={() => { setNewKeyGroup(keyGroupFilter && keyGroupFilter !== "__all" ? keyGroupFilter : ""); setShowAddModal(true); }}>
             Issue Key
@@ -1823,7 +1801,7 @@ const scopedModelPatterns =
         )}
 
         {keys.length === 0 ? (
-          <div className="text-center py-12">
+          <div className="ep2-empty text-center py-12">
             <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 text-primary mb-4">
               <span className="material-symbols-outlined text-[32px]">key</span>
             </div>
@@ -1838,7 +1816,7 @@ const scopedModelPatterns =
             {visibleKeyList.map((key) => (
               <div
                 key={key.id}
-                className={`group grid min-w-0 grid-cols-1 gap-3 border-b border-border/30 py-4 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-4 ${key.isActive === false ? "opacity-60" : ""}`}
+                className={`ep2-key-slot group grid min-w-0 grid-cols-1 gap-3 border-b border-border/30 py-4 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-4 ${key.isActive === false ? "opacity-60" : ""}`}
               >
                 <div className="flex items-start gap-3 min-w-0 flex-1">
                   {!isApiKeyUser && (

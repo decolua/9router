@@ -1,0 +1,371 @@
+/* Endpoint & Keys: Patch Bay remake.
+   Scope: /dashboard/endpoint (and /dashboard, which mounts the same client).
+   Hard-edged rack panels, numbered ports, ink header bands, coral signal lamp. */
+
+html[data-page="dashboard-endpoint"] .ep2-root,
+html[data-page="dashboard"] .ep2-root {
+  gap: 14px !important;
+  --ep2-ink: #121212;
+  --ep2-paper: #F1EEE5;
+  --ep2-slab: #FFFFFF;
+  --ep2-coral: #FF7A59;
+  --ep2-muted: #5A564E;
+  --ep2-rule: rgba(18, 18, 18, 0.22);
+}
+
+html[data-page="dashboard-endpoint"] .ep2-root *,
+html[data-page="dashboard"] .ep2-root * {
+  border-radius: 0 !important;
+}
+
+html[data-page="dashboard-endpoint"] .ep2-root strong,
+html[data-page="dashboard-endpoint"] .ep2-root b,
+html[data-page="dashboard"] .ep2-root strong,
+html[data-page="dashboard"] .ep2-root b {
+  font-weight: 600 !important;
+}
+
+/* 00 Masthead */
+html[data-page="dashboard-endpoint"] .ep2-masthead,
+html[data-page="dashboard"] .ep2-masthead {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) !important;
+  gap: 0 !important;
+  background: var(--ep2-ink) !important;
+  color: var(--ep2-paper) !important;
+  border: 2px solid var(--ep2-ink) !important;
+  box-shadow: 4px 4px 0 var(--ep2-coral) !important;
+}
+html[data-page="dashboard-endpoint"] .ep2-masthead-id,
+html[data-page="dashboard"] .ep2-masthead-id {
+  display: flex !important;
+  align-items: flex-start !important;
+  gap: 14px !important;
+  padding: 18px 20px !important;
+  border-right: 1px solid rgba(241, 238, 229, 0.24) !important;
+}
+html[data-page="dashboard-endpoint"] .ep2-lamp,
+html[data-page="dashboard"] .ep2-lamp {
+  width: 10px !important;
+  height: 10px !important;
+  margin-top: 6px !important;
+  flex: 0 0 10px !important;
+  background: var(--ep2-coral) !important;
+  border: 1px solid var(--ep2-paper) !important;
+}
+html[data-page="dashboard-endpoint"] .ep2-eyebrow,
+html[data-page="dashboard"] .ep2-eyebrow {
+  margin: 0 0 6px !important;
+  font: 500 11px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  color: var(--ep2-coral) !important;
+}
+html[data-page="dashboard-endpoint"] .ep2-masthead h2,
+html[data-page="dashboard"] .ep2-masthead h2 {
+  margin: 0 !important;
+  font: 600 20px/1.2 inherit !important;
+  color: var(--ep2-paper) !important;
+}
+html[data-page="dashboard-endpoint"] .ep2-sub,
+html[data-page="dashboard"] .ep2-sub {
+  margin: 8px 0 0 !important;
+  max-width: 52ch !important;
+  font: 400 12px/1.5 inherit !important;
+  color: rgba(241, 238, 229, 0.78) !important;
+}
+html[data-page="dashboard-endpoint"] .ep2-masthead-readout,
+html[data-page="dashboard"] .ep2-masthead-readout {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  padding: 18px 20px !important;
+}
+html[data-page="dashboard-endpoint"] .ep2-readout-label,
+html[data-page="dashboard"] .ep2-readout-label {
+  font: 500 11px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  color: rgba(241, 238, 229, 0.62) !important;
+}
+html[data-page="dashboard-endpoint"] .ep2-masthead-readout code,
+html[data-page="dashboard"] .ep2-masthead-readout code {
+  display: block !important;
+  padding: 8px 10px !important;
+  border: 1px solid rgba(241, 238, 229, 0.36) !important;
+  background: rgba(241, 238, 229, 0.06) !important;
+  color: var(--ep2-paper) !important;
+  font: 500 12px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html[data-page="dashboard-endpoint"] .ep2-masthead-facts,
+html[data-page="dashboard"] .ep2-masthead-facts {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 14px !important;
+  font: 400 11px/1.3 inherit !important;
+  color: rgba(241, 238, 229, 0.78) !important;
+}
+html[data-page="dashboard-endpoint"] .ep2-masthead-facts strong,
+html[data-page="dashboard"] .ep2-masthead-facts strong {
+  color: var(--ep2-coral) !important;
+  font-size: 13px !important;
+}
+
+/* Host telemetry strip */
+html[data-page="dashboard-endpoint"] .ep2-stats,
+html[data-page="dashboard"] .ep2-stats {
+  border: 2px solid var(--ep2-ink) !important;
+  background: var(--ep2-slab) !important;
+  box-shadow: none !important;
+}
+
+/* Shared rack panel frame */
+html[data-page="dashboard-endpoint"] .ep2-bay,
+html[data-page="dashboard-endpoint"] .ep2-keys,
+html[data-page="dashboard"] .ep2-bay,
+html[data-page="dashboard"] .ep2-keys {
+  background: var(--ep2-paper) !important;
+  border: 2px solid var(--ep2-ink) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+html[data-page="dashboard-endpoint"] .ep2-section-head,
+html[data-page="dashboard"] .ep2-section-head {
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  padding: 12px 16px !important;
+  background: var(--ep2-ink) !important;
+  color: var(--ep2-paper) !important;
+}
+html[data-page="dashboard-endpoint"] .ep2-section-head h2,
+html[data-page="dashboard"] .ep2-section-head h2 {
+  margin: 0 !important;
+  color: var(--ep2-paper) !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+}
+html[data-page="dashboard-endpoint"] .ep2-section-tag,
+html[data-page="dashboard"] .ep2-section-tag {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 28px !important;
+  height: 22px !important;
+  padding: 0 5px !important;
+  border: 1px solid var(--ep2-coral) !important;
+  color: var(--ep2-coral) !important;
+  font: 600 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace !important;
+}
+
+/* 01 Connection ports */
+html[data-page="dashboard-endpoint"] .ep2-bay > h2,
+html[data-page="dashboard"] .ep2-bay > h2 {
+  margin: 0 !important;
+  padding: 12px 16px !important;
+  background: var(--ep2-ink) !important;
+  color: var(--ep2-paper) !important;
+}
+html[data-page="dashboard-endpoint"] .ep2-ports,
+html[data-page="dashboard"] .ep2-ports {
+  padding: 12px 16px 16px !important;
+  gap: 0 !important;
+  counter-reset: ep2port !important;
+}
+html[data-page="dashboard-endpoint"] .ep2-ports > *,
+html[data-page="dashboard"] .ep2-ports > * {
+  counter-increment: ep2port !important;
+  display: grid !important;
+  grid-template-columns: 112px minmax(0, 1fr) auto !important;
+  align-items: center !important;
+  gap: 12px !important;
+  padding: 12px 0 !important;
+  border-bottom: 1px solid var(--ep2-rule) !important;
+}
+html[data-page="dashboard-endpoint"] .ep2-ports > *:last-child,
+html[data-page="dashboard"] .ep2-ports > *:last-child {
+  border-bottom: 0 !important;
+}
+html[data-page="dashboard-endpoint"] .ep2-ports > *::before,
+html[data-page="dashboard"] .ep2-ports > *::before {
+  content: "PORT " counter(ep2port, decimal-leading-zero) !important;
+  font: 600 11px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  color: var(--ep2-muted) !important;
+}
+html[data-page="dashboard-endpoint"] .ep2-ports input[readonly],
+html[data-page="dashboard"] .ep2-ports input[readonly] {
+  border: 1px solid var(--ep2-rule) !important;
+  background: var(--ep2-slab) !important;
+  color: var(--ep2-ink) !important;
+  font-size: 12px !important;
+  height: 34px !important;
+}
+html[data-page="dashboard-endpoint"] .ep2-ports button,
+html[data-page="dashboard"] .ep2-ports button {
+  border: 1px solid var(--ep2-ink) !important;
+  background: var(--ep2-slab) !important;
+  color: var(--ep2-ink) !important;
+  min-height: 32px !important;
+}
+html[data-page="dashboard-endpoint"] .ep2-ports button:hover,
+html[data-page="dashboard"] .ep2-ports button:hover {
+  background: var(--ep2-coral) !important;
+  color: var(--ep2-ink) !important;
+}
+html[data-page="dashboard-endpoint"] .ep2-ports > div > span:first-child,
+html[data-page="dashboard"] .ep2-ports > div > span:first-child {
+  border: 1px solid var(--ep2-ink) !important;
+  font: 600 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  padding: 6px 8px !important;
+}
+
+/* 02 Access keys: numbered patch slots in a two-column rack */
+html[data-page="dashboard-endpoint"] .ep2-keys > div:first-child,
+html[data-page="dashboard"] .ep2-keys > div:first-child {
+  padding: 14px 16px !important;
+  border-bottom: 2px solid var(--ep2-ink) !important;
+  margin: 0 !important;
+}
+html[data-page="dashboard-endpoint"] .ep2-keys > div:first-child h2,
+html[data-page="dashboard"] .ep2-keys > div:first-child h2 {
+  color: var(--ep2-ink) !important;
+  font-size: 15px !important;
+}
+html[data-page="dashboard-endpoint"] .ep2-keys > div:nth-child(2),
+html[data-page="dashboard"] .ep2-keys > div:nth-child(2) {
+  padding: 10px 16px !important;
+  border-bottom: 1px solid var(--ep2-rule) !important;
+  margin: 0 !important;
+}
+html[data-page="dashboard-endpoint"] .ep2-keys .ep2-empty,
+html[data-page="dashboard"] .ep2-keys .ep2-empty {
+  padding: 40px 16px !important;
+}
+html[data-page="dashboard-endpoint"] .ep2-keys .ep2-key-slot,
+html[data-page="dashboard"] .ep2-keys .ep2-key-slot {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 10px !important;
+  margin: 0 !important;
+  padding: 14px 14px 8px !important;
+  background: var(--ep2-slab) !important;
+  border: 2px solid var(--ep2-ink) !important;
+  box-shadow: 3px 3px 0 var(--ep2-ink) !important;
+  position: relative !important;
+}
+html[data-page="dashboard-endpoint"] .ep2-keys .ep2-key-slot::before,
+html[data-page="dashboard"] .ep2-keys .ep2-key-slot::before {
+  content: "" !important;
+  position: absolute !important;
+  left: 0 !important;
+  top: 0 !important;
+  bottom: 0 !important;
+  width: 4px !important;
+  background: var(--ep2-coral) !important;
+}
+html[data-page="dashboard-endpoint"] .ep2-keys .ep2-key-slot > div:first-child,
+html[data-page="dashboard"] .ep2-keys .ep2-key-slot > div:first-child {
+  padding-left: 6px !important;
+}
+html[data-page="dashboard-endpoint"] .ep2-keys .ep2-key-slot > div:last-child,
+html[data-page="dashboard"] .ep2-keys .ep2-key-slot > div:last-child {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 4px !important;
+  padding-top: 8px !important;
+  border-top: 1px solid var(--ep2-rule) !important;
+  opacity: 1 !important;
+}
+html[data-page="dashboard-endpoint"] .ep2-keys .ep2-key-slot > div[class*="sm:hidden"],
+html[data-page="dashboard"] .ep2-keys .ep2-key-slot > div[class*="sm:hidden"] {
+  display: none !important;
+}
+html[data-page="dashboard-endpoint"] .ep2-keys .ep2-key-slot code,
+html[data-page="dashboard"] .ep2-keys .ep2-key-slot code {
+  padding: 4px 6px !important;
+  border: 1px solid var(--ep2-rule) !important;
+  background: var(--ep2-paper) !important;
+  font-size: 11px !important;
+}
+html[data-page="dashboard-endpoint"] .ep2-keys .ep2-key-slot button,
+html[data-page="dashboard"] .ep2-keys .ep2-key-slot button {
+  border-radius: 0 !important;
+  border: 1px solid var(--ep2-ink) !important;
+  background: var(--ep2-paper) !important;
+  color: var(--ep2-ink) !important;
+}
+html[data-page="dashboard-endpoint"] .ep2-keys .ep2-key-slot button:hover,
+html[data-page="dashboard"] .ep2-keys .ep2-key-slot button:hover {
+  background: var(--ep2-coral) !important;
+}
+html[data-page="dashboard-endpoint"] .ep2-keys .ep2-key-slot span[class*="rounded"],
+html[data-page="dashboard"] .ep2-keys .ep2-key-slot span[class*="rounded"] {
+  border: 1px solid var(--ep2-rule) !important;
+  border-radius: 0 !important;
+  background: var(--ep2-paper) !important;
+  color: var(--ep2-ink) !important;
+  font-size: 11px !important;
+  padding: 2px 6px !important;
+}
+
+/* Lay out the key slots as a compact two-column patch rack */
+html[data-page="dashboard-endpoint"] .ep2-keys > div:last-child,
+html[data-page="dashboard"] .ep2-keys > div:last-child {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)) !important;
+  gap: 14px !important;
+  padding: 16px !important;
+  background: var(--ep2-paper) !important;
+}
+
+/* Dialogs on this route share the same hard-edged patch frame */
+html[data-page="dashboard-endpoint"] .mdlg-box,
+html[data-page="dashboard"] .mdlg-box {
+  border: 2px solid var(--ep2-ink) !important;
+  border-radius: 0 !important;
+  box-shadow: 5px 5px 0 var(--ep2-ink) !important;
+}
+html[data-page="dashboard-endpoint"] .mdlg-head,
+html[data-page="dashboard"] .mdlg-head {
+  background: var(--ep2-ink) !important;
+  color: var(--ep2-paper) !important;
+  border-radius: 0 !important;
+}
+html[data-page="dashboard-endpoint"] .mdlg-body,
+html[data-page="dashboard"] .mdlg-body,
+html[data-page="dashboard-endpoint"] .mdlg-foot,
+html[data-page="dashboard"] .mdlg-foot {
+  background: var(--ep2-paper) !important;
+  color: var(--ep2-ink) !important;
+  border-radius: 0 !important;
+}
+
+@media (max-width: 860px) {
+  html[data-page="dashboard-endpoint"] .ep2-masthead,
+  html[data-page="dashboard"] .ep2-masthead {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  html[data-page="dashboard-endpoint"] .ep2-masthead-id,
+  html[data-page="dashboard"] .ep2-masthead-id {
+    border-right: 0 !important;
+    border-bottom: 1px solid rgba(241, 238, 229, 0.24) !important;
+  }
+  html[data-page="dashboard-endpoint"] .ep2-ports > *,
+  html[data-page="dashboard"] .ep2-ports > * {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 6px !important;
+  }
+  html[data-page="dashboard-endpoint"] .ep2-ports > *::before,
+  html[data-page="dashboard"] .ep2-ports > *::before {
+    margin-bottom: 2px !important;
+  }
+}
+
+/* Dark telemetry console: plain headings and buttons stay cream on the dark ramp */
+html.materialyou .uc-console .font-semibold,
+html.materialyou .uc-console .neo-button,
+html.materialyou .uc-console .neo-button * {
+  color: var(--uc-text) !important;
+}

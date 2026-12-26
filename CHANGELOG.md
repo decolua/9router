@@ -11,7 +11,7 @@
 
 ## Fixes
 
-- **Changelog release meta removed** (`src/shared/components/ChangelogModal.js`, `src/app/(dashboard)/dashboard/changelog/page.js`): dropped the "date · N changes" line from release headers and source tabs.
+- **Changelog release meta removed** (`src/shared/components/ChangelogModal.js`, `src/app/(dashboard)/dashboard/changelog/page.js`): dropped the "date, N changes" line from release headers and source tabs.
 - **Full changelog history restored** (`CHANGELOG.md`): 103 earlier release sections recovered from git history instead of showing only the two newest versions.
 - **UI cleanup** (`src/shared/components/layouts/DashboardLayout.js`, `src/app/login/page.js`, `src/shared/components/ChangelogModal.js`, `UpdateBanner.js`, `WelcomeModal.js`, `Modal.js`, `src/shared/styles/clean-neo.css`): removed breadcrumb card, guide FAB, sidebar plate, "Open full page", login feature cards and masthead, duplicate X on banners; unified paper/ink/coral palette, notification panel, status dot and rounded white provider logo plates.
 - **Provider help text removed** (`open-sse/providers/registry/*.js`): stripped `display.notice.text` from 55 registries while keeping setup links.

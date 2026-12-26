@@ -15,7 +15,7 @@ const PASTE_TOKEN_PROVIDERS = {
   trae: {
     label: "Cloud-IDE-JWT",
     instructions:
-      "Sign in at trae.ai (or solo.trae.ai), open DevTools → Network, copy the Cloud-IDE-JWT token from any request's Authorization header (~14-day lifetime).",
+      "Sign in at trae.ai (or solo.trae.ai), open DevTools, Network, copy the Cloud-IDE-JWT token from any request's Authorization header (~14-day lifetime).",
     placeholder: "Paste Cloud-IDE-JWT here...",
     ideName: "Trae",
     ideOptional: true, // token can be grabbed from DevTools without the IDE
@@ -1038,7 +1038,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
             {waPair.mode === "qr" && (
               <div className="space-y-2">
                 <p className="text-sm text-text-muted">
-                  WhatsApp → <b>Settings → Linked devices → Link a device</b>, then scan:
+                  WhatsApp, <b>Settings, Linked devices, Link a device</b>, then scan:
                 </p>
                 <div className="flex justify-center py-2">
                   {waPair.qrPng ? (
@@ -1095,7 +1095,7 @@ export default function OAuthModal({ isOpen, provider, providerInfo, onSuccess, 
                 ) : (
                   <div className="space-y-2">
                     <p className="text-sm text-text-muted">
-                      On the phone: <b>WhatsApp → Settings → Linked devices → Link a device → Link with phone number instead</b>, then enter:
+                      On the phone: <b>WhatsApp, Settings, Linked devices, Link a device, Link with phone number instead</b>, then enter:
                     </p>
                     <div className="text-center py-3 border border-border rounded-lg bg-sidebar/50">
                       <span className="text-2xl font-mono font-bold tracking-[0.35em] text-primary">{waPair.code}</span>

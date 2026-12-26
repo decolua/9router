@@ -83,7 +83,7 @@ export default function IFlowCookieModal({ isOpen, onSuccess, onClose }) {
                 <ol className="list-decimal list-inside space-y-1 text-text-muted">
                   <li>Open platform.iflow.cn in your browser</li>
                   <li>Login to your account</li>
-                  <li>Open DevTools (F12) → Application/Storage → Cookies</li>
+                  <li>Open DevTools (F12), Application/Storage, Cookies</li>
                   <li>Copy the entire cookie string (must include BXAuth)</li>
                   <li>Paste it below</li>
                 </ol>
