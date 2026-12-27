@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   filterModelsListForKey: vi.fn(),
 }));
 
+vi.mock("@/lib/localDb", () => ({ getSettings: async () => ({}) }));
 vi.mock("@/sse/handlers/chat.js", () => ({ handleChat: mocks.handleChat }));
 vi.mock("@/sse/handlers/embeddings.js", () => ({ handleEmbeddings: mocks.handleEmbeddings }));
 vi.mock("@/app/api/v1/models/route.js", () => ({ buildModelsList: mocks.buildModelsList }));
@@ -32,7 +33,7 @@ import { GET as ps } from "@/app/api/ps/route.js";
 
 const MODELS = [
   { id: "ollama/gpt-oss:120b", created: 1_700_000_000, context_length: 131072, capabilities: { tools: true, reasoning: true } },
-  { id: "team-combo" },
+  { id: "team-combo", owned_by: "combo" },
 ];
 
 function post(route, body) {

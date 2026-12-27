@@ -45,14 +45,15 @@ export default function APIPageClient({ machineId }) {
 
   const [requireApiKey, setRequireApiKey] = useState(false);
   const ollamaEnabled = useSettingsStore((state) => state.settings?.ollamaServerEnabled);
+  const ollamaDiscovery = useSettingsStore((state) => state.settings?.ollamaDiscovery);
   const [ollamaSaving, setOllamaSaving] = useState(false);
   const [ollamaError, setOllamaError] = useState(false);
 
-  const handleOllamaToggle = async (value) => {
+  const saveOllamaSetting = async (key, value) => {
     setOllamaSaving(true);
     setOllamaError(false);
-    const updated = await useSettingsStore.getState().patchSettings({ ollamaServerEnabled: value });
-    setOllamaError(updated?.ollamaServerEnabled !== value);
+    const updated = await useSettingsStore.getState().patchSettings({ [key]: value });
+    setOllamaError(updated?.[key] !== value);
     setOllamaSaving(false);
   };
   const [requireLogin, setRequireLogin] = useState(true);
@@ -1051,8 +1052,19 @@ export default function APIPageClient({ machineId }) {
               </p>
             </div>
             <Toggle title="Enable Ollama Server" checked={ollamaEnabled === true}
-              disabled={ollamaSaving || ollamaEnabled === undefined} onChange={handleOllamaToggle} />
+              disabled={ollamaSaving || ollamaEnabled === undefined} onChange={(value) => saveOllamaSetting("ollamaServerEnabled", value)} />
           </div>
+          {ollamaEnabled && (
+            <label className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+              <span>Model discovery</span>
+              <select aria-label="Ollama model discovery" className="rounded-lg border border-border bg-transparent px-3 py-2"
+                disabled={ollamaSaving || !ollamaDiscovery} value={ollamaDiscovery ?? "combos"}
+                onChange={(event) => saveOllamaSetting("ollamaDiscovery", event.target.value)}>
+                <option value="combos">Chat combos only</option>
+                <option value="all">All allowed models</option>
+              </select>
+            </label>
+          )}
           {ollamaError && <p role="alert" className="mt-2 text-sm text-red-500">Could not save the Ollama setting. Try again.</p>}
           {ollamaEnabled && !isRemoteHost && baseUrl !== "/v1" && (
             <div className="mt-3 flex items-center gap-2 text-sm">

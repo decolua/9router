@@ -18,7 +18,7 @@ export async function OPTIONS() {
 export async function GET(request) {
   try {
     // An expired or over-limit key gets the denial, not the catalog.
-    const listed = await listModelsForOllamaClient(request);
+    const listed = await listModelsForOllamaClient(request, { discovery: true });
     if (listed.denied) return toOllamaErrorResponse(listed.denied);
     return Response.json(toOllamaTags(listed.models), { headers: CORS_HEADERS });
   } catch (error) {

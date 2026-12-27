@@ -26,6 +26,7 @@ const DEFAULT_SETTINGS = {
   requireLogin: true,
   requireApiKey: true,
   ollamaServerEnabled: true,
+  ollamaDiscovery: "combos",
   tunnelDashboardAccess: true,
   authMode: "password",
   ssoType: "oidc",

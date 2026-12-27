@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("@/lib/localDb", () => ({ getSettings: vi.fn() }));
+import { getSettings } from "@/lib/localDb";
 vi.mock("@/app/api/v1/models/route.js", () => ({ buildModelsList: vi.fn() }));
 vi.mock("@/sse/services/keyAccess.js", () => ({
   getKeyAccessContext: vi.fn(),
@@ -10,7 +12,7 @@ import { GET, OPTIONS } from "@/app/api/tags/route.js";
 import { buildModelsList } from "@/app/api/v1/models/route.js";
 import { filterModelsListForKey, getKeyAccessContext } from "@/sse/services/keyAccess.js";
 
-const LISTED = [{ id: "ollama/gpt-oss:120b", created: 1_700_000_000 }, { id: "team-combo" }, { id: "xai/grok-4" }];
+const LISTED = [{ id: "ollama/gpt-oss:120b", created: 1_700_000_000 }, { id: "team-combo", owned_by: "combo" }, { id: "xai/grok-4" }];
 
 function tagsRequest() {
   return new Request("http://localhost:20128/api/tags");
@@ -23,6 +25,7 @@ describe("GET /api/tags", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(getSettings).mockResolvedValue({});
     vi.mocked(buildModelsList).mockResolvedValue(LISTED);
     vi.mocked(getKeyAccessContext).mockResolvedValue(null);
     vi.mocked(filterModelsListForKey).mockImplementation(async (ctx, list) => (
@@ -30,7 +33,19 @@ describe("GET /api/tags", () => {
     ));
   });
 
-  it("lists every chat model for a caller without a restricted key", async () => {
+  it("defaults to chat combos without fetching other catalogs", async () => {
+    const body = await (await GET(tagsRequest())).json();
+    expect(body.models.map(m => m.name)).toEqual(["team-combo"]);
+    expect(buildModelsList).toHaveBeenCalledExactlyOnceWith(["llm"], { skipDynamicFetch: true });
+  });
+
+  it("does not leak a disallowed combo", async () => {
+    vi.mocked(getKeyAccessContext).mockResolvedValue({ restricted: true, allow: ["xai/grok-4"] });
+    expect((await (await GET(tagsRequest())).json()).models).toEqual([]);
+  });
+
+  it("lists every chat model for a caller without a restricted key in all mode", async () => {
+    vi.mocked(getSettings).mockResolvedValue({ ollamaDiscovery: "all" });
     const response = await GET(tagsRequest());
     const body = await response.json();
 
@@ -39,7 +54,8 @@ describe("GET /api/tags", () => {
     expect(buildModelsList).toHaveBeenCalledWith(["llm"]);
   });
 
-  it("lists only what a restricted key may use", async () => {
+  it("lists only what a restricted key may use in all mode", async () => {
+    vi.mocked(getSettings).mockResolvedValue({ ollamaDiscovery: "all" });
     vi.mocked(getKeyAccessContext).mockResolvedValue({ restricted: true, allow: ["team-combo"] });
 
     const body = await (await GET(tagsRequest())).json();
