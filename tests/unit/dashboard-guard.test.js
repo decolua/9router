@@ -63,6 +63,23 @@ describe("dashboard guard public LLM API access", () => {
     mocks.verifyDashboardAuthToken.mockResolvedValue(false);
   });
 
+  it.each(["tags", "show", "chat", "generate", "embed", "embeddings", "ps", "create",
+    "copy", "delete", "pull", "push", "blobs/sha256:abc"])("gates Ollama /api/%s", async (route) => {
+    const req = localRequest("/api/" + route, { host: "localhost:20128" });
+    expect(await proxy(req)).toBe(mocks.nextResponse);
+    mocks.getSettings.mockResolvedValue({ ollamaServerEnabled: false });
+    expect((await proxy(req)).status).toBe(404);
+    mocks.getSettings.mockResolvedValue({ ollamaServerEnabled: true });
+    expect(await proxy(req)).toBe(mocks.nextResponse);
+  });
+
+  it("keeps the shared version and OpenAI routes when Ollama is disabled", async () => {
+    mocks.getSettings.mockResolvedValue({ ollamaServerEnabled: false });
+    for (const path of ["/api/version", "/v1/models", "/api/v1/chat/completions"]) {
+      expect(await proxy(localRequest(path, { host: "localhost:20128" }))).toBe(mocks.nextResponse);
+    }
+  });
+
   it("allows loopback public LLM API without API key", async () => {
     const response = await proxy(localRequest("/v1/chat/completions", { host: "localhost:20128" }));
 
