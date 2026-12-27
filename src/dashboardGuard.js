@@ -35,7 +35,10 @@ const PUBLIC_API_PATHS = [
 
 // Public top-level prefixes (LLM API endpoints with their own API key auth).
 // Keep root-level rewrites here too: middleware runs before Next.js rewrites.
-const PUBLIC_PREFIXES = ["/v1", "/v1beta", "/api/v1", "/api/v1beta", "/codex", "/responses"];
+// OLLAMA SERVER routes (the gateway answers as an Ollama server; role map at the top of open-sse/services/ollamaServer.js): same rule as /v1
+// (open on loopback, API key remote). /api/version is public above and also answers Ollama clients.
+const OLLAMA_ROUTES = ["/api/tags", "/api/show", "/api/chat", "/api/generate", "/api/embed", "/api/embeddings", "/api/ps", "/api/create", "/api/copy", "/api/delete", "/api/pull", "/api/push", "/api/blobs"];
+const PUBLIC_PREFIXES = ["/v1", "/v1beta", "/api/v1", "/api/v1beta", ...OLLAMA_ROUTES, "/codex", "/responses"];
 
 // Always require JWT token regardless of requireLogin setting
 const ALWAYS_PROTECTED = [
@@ -64,7 +67,6 @@ const PROTECTED_API_PATHS = [
   "/api/cloud",
   "/api/media-providers",
   "/api/pricing",
-  "/api/tags",
   "/api/cli-tools",
   "/api/mcp",
   "/api/translator",
@@ -226,6 +228,13 @@ export async function proxy(request) {
   }
 
   if (isPublicLlmApi(pathname)) {
+    if (OLLAMA_ROUTES.some((path) => pathname === path || pathname.startsWith(path + "/"))) {
+      const settings = await loadSettings();
+      if (!settings) return NextResponse.json({ error: "Settings unavailable" }, { status: 503 });
+      if (settings.ollamaServerEnabled === false) {
+        return NextResponse.json({ error: "Ollama server disabled" }, { status: 404 });
+      }
+    }
     if (await canAccessPublicLlmApi(request)) return NextResponse.next();
     return NextResponse.json({ error: "API key required for remote API access" }, { status: 401 });
   }

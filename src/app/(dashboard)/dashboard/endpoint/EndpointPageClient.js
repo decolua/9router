@@ -34,6 +34,7 @@ export default function APIPageClient({ machineId }) {
   const [createError, setCreateError] = useState("");
   const [createdKey, setCreatedKey] = useState(null);
   const [savingKey, setSavingKey] = useState(false);
+  const [editDiscovery, setEditDiscovery] = useState(null);
   const [editAccess, setEditAccess] = useState(KEY_ACCESS_UNRESTRICTED);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [confirmState, setConfirmState] = useState(null);
@@ -44,6 +45,18 @@ export default function APIPageClient({ machineId }) {
   const [editLimits, setEditLimits] = useState(() => limitFormFromKey(null));
 
   const [requireApiKey, setRequireApiKey] = useState(false);
+  const ollamaEnabled = useSettingsStore((state) => state.settings?.ollamaServerEnabled);
+  const modelDiscovery = useSettingsStore((state) => state.settings?.modelDiscovery);
+  const [endpointSaving, setEndpointSaving] = useState(false);
+  const [endpointError, setEndpointError] = useState(false);
+
+  const saveEndpointSetting = async (key, value) => {
+    setEndpointSaving(true);
+    setEndpointError(false);
+    const updated = await useSettingsStore.getState().patchSettings({ [key]: value });
+    setEndpointError(updated?.[key] !== value);
+    setEndpointSaving(false);
+  };
   const [requireLogin, setRequireLogin] = useState(true);
   const [hasPassword, setHasPassword] = useState(true);
  const [tunnelDashboardAccess, setTunnelDashboardAccess] = useState(false);
@@ -711,6 +724,7 @@ export default function APIPageClient({ machineId }) {
     setEditName(key.name || "");
     setEditNote(key.note || "");
     setEditLimits(limitFormFromKey(key));
+    setEditDiscovery(key.modelDiscovery ?? null);
     setEditAccess(key.access || KEY_ACCESS_UNRESTRICTED);
     setEditError("");
   };
@@ -724,6 +738,7 @@ export default function APIPageClient({ machineId }) {
       name: editName,
       note: editNote,
       access: editAccess,
+      modelDiscovery: editDiscovery,
       ...limitPayloadFromForm(editLimits),
     });
     if (!Object.keys(patch).length) return setEditKey(null);
@@ -1031,6 +1046,39 @@ export default function APIPageClient({ machineId }) {
           </div>
         )}
 
+        <div className="mt-4 pt-4 border-t border-border">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <p className="font-medium">Enable Ollama Server</p>
+              <p className="text-sm text-text-muted">
+                Let Ollama clients discover and use models on this port. OpenAI /v1 endpoints stay available.
+              </p>
+            </div>
+            <Toggle title="Enable Ollama Server" checked={ollamaEnabled === true}
+              disabled={endpointSaving || ollamaEnabled === undefined} onChange={(value) => saveEndpointSetting("ollamaServerEnabled", value)} />
+          </div>
+          <label className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+            <span>Model discovery</span>
+            <select aria-label="Default model discovery" className="rounded-lg border border-border bg-transparent px-3 py-2"
+              disabled={endpointSaving || !modelDiscovery} value={modelDiscovery ?? "combos"}
+              onChange={(event) => saveEndpointSetting("modelDiscovery", event.target.value)}>
+              <option value="combos">Combos only</option>
+              <option value="all">All allowed models</option>
+            </select>
+          </label>
+          <p className="text-sm text-text-muted">Applies to OpenAI, Gemini and Ollama lists. Combos only returns an empty list when no combos match. Key permissions still apply.</p>
+          {endpointError && <p role="alert" className="mt-2 text-sm text-red-500">Could not save the endpoint setting. Try again.</p>}
+          {ollamaEnabled && !isRemoteHost && baseUrl !== "/v1" && (
+            <div className="mt-3 flex items-center gap-2 text-sm">
+              <code className="break-all">OLLAMA_HOST={new URL(baseUrl).host}</code>
+              <button type="button" className="text-text-muted hover:text-primary" aria-label="Copy OLLAMA_HOST"
+                onClick={() => copy("OLLAMA_HOST=" + new URL(baseUrl).host, "ollama_host")}>
+                <span className="material-symbols-outlined text-[18px]">{copied === "ollama_host" ? "check" : "content_copy"}</span>
+              </button>
+            </div>
+          )}
+        </div>
+
         {/* Tunnel dashboard access option */}
         {(tunnelEnabled || tsEnabled) && (
           <div className="mt-4 pt-4 border-t border-border flex items-center gap-3">
@@ -1246,6 +1294,15 @@ export default function APIPageClient({ machineId }) {
             required
           />
           <KeyLimitFields idPrefix="edit-key" value={editLimits} onChange={(v) => { setEditLimits(v); setEditError(""); }} />
+          <label className="flex items-center justify-between gap-2 text-sm">
+            Model discovery
+            <select className="rounded-lg border border-border bg-transparent px-3 py-2"
+              value={editDiscovery ?? ""} onChange={(event) => setEditDiscovery(event.target.value || null)}>
+              <option value="">Use server default</option>
+              <option value="combos">Combos only</option>
+              <option value="all">All allowed models</option>
+            </select>
+          </label>
           <KeyAccessControls
             access={editAccess}
             onChange={(access) => { setEditAccess(access); setEditError(""); }}

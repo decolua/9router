@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/localDb", () => ({
-  getSettings: async () => ({ requireApiKey: false, comboStrategy: "fallback" }),
+  getSettings: async () => ({ requireApiKey: false, modelDiscovery: fx.discovery, comboStrategy: "fallback" }),
   getModelAliases: async () => ({}),
   getComboByName: async (name) => fx.combos.find((c) => c.name === name) || null,
   getProviderNodes: async () => [],
@@ -73,6 +73,7 @@ const post = (path, body, k, extra = {}) => new Request(`http://localhost${path}
 });
 
 beforeEach(() => {
+  fx.discovery = "all";
   vi.clearAllMocks();
   fx.keys = {
     "sk-open": { id: "o", name: "open", isActive: true, access: { restricted: false, allow: [] } },
@@ -209,6 +210,34 @@ describe("video: a body without a readable model is denied for restricted keys",
 
 describe("/v1/models routes filter by key", () => {
   const list = async (k) => (await (await modelsRoute.GET(new Request("http://localhost/v1/models", { headers: auth(k) }))).json()).data.map((m) => m.id);
+
+  it("shares discovery preferences across protocols without granting access", async () => {
+    const { GET: gemini } = await import("@/app/api/v1beta/models/route.js");
+    const google = async key => (await (await gemini(new Request("http://localhost/v1beta/models", { headers: { "x-goog-api-key": key } }))).json()).models.map(m => m.name);
+    const { GET: tags } = await import("@/app/api/tags/route.js");
+    const names = async key => (await (await tags(new Request("http://localhost/api/tags", { headers: auth(key) }))).json()).models.map(m => m.name);
+    const direct = (await list("sk-open")).find(id => id.startsWith("openai/"));
+    expect(direct).toBeTruthy();
+    fx.discovery = "combos";
+    expect(await google("sk-open")).toEqual(["models/Main"]);
+    expect(await list("sk-open")).toEqual(["Main"]);
+    expect(await names("sk-open")).toEqual(["Main"]);
+    const lookup = (model) => modelsKindRoute.GET(new Request("http://localhost/v1/models/" + model, { headers: auth("sk-open") }), { params: Promise.resolve({ model: model.split("/") }) });
+    expect((await lookup(direct)).status).toBe(200);
+    expect((await (await lookup("embedding")).json()).data).toEqual([]);
+    fx.keys["sk-open"].modelDiscovery = "all";
+    expect(await list("sk-open")).toContain(direct);
+    expect(await names("sk-open")).toContain(direct);
+    fx.keys["sk-combo"].modelDiscovery = "all";
+    expect(await list("sk-combo")).toEqual(["Main"]);
+    expect(await names("sk-combo")).toEqual(["Main"]);
+    expect(await google("sk-combo")).toEqual(["models/Main"]);
+    expect(await google("sk-empty")).toEqual([]);
+    fx.discovery = "all";
+    fx.keys["sk-open"].modelDiscovery = "combos";
+    expect(await list("sk-open")).toEqual(["Main"]);
+    expect(await names("sk-open")).toEqual(["Main"]);
+  });
 
   it("unrestricted sees the full catalog; restricted keys see only their entries", async () => {
     const all = await list("sk-open");

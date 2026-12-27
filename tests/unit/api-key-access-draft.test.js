@@ -52,3 +52,10 @@ describe("API key editor payload", () => {
     expect(keyEditPatch(existing, { ...existing, ...changes })).toEqual(changes);
   });
 });
+
+it("updates or clears discovery without changing the saved allowlist", () => {
+  const key = { name: "test", note: "", access: selected, expiresAt: null, modelDiscovery: "all" };
+  expect(keyEditPatch(key, { ...key })).toEqual({});
+  expect(keyEditPatch(key, { ...key, modelDiscovery: "combos" })).toEqual({ modelDiscovery: "combos" });
+  expect(keyEditPatch(key, { ...key, modelDiscovery: null })).toEqual({ modelDiscovery: null });
+});

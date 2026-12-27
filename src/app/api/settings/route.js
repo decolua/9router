@@ -62,6 +62,12 @@ function validatePromptConfig(config) {
 export async function PATCH(request) {
   try {
     const body = await request.json();
+    if (body.ollamaServerEnabled !== undefined && typeof body.ollamaServerEnabled !== "boolean") {
+      return NextResponse.json({ error: "ollamaServerEnabled must be a boolean" }, { status: 400 });
+    }
+    if (body.modelDiscovery !== undefined && !["combos", "all"].includes(body.modelDiscovery)) {
+      return NextResponse.json({ error: "modelDiscovery must be combos or all" }, { status: 400 });
+    }
     if (body.customPromptConfig !== undefined) {
       const error = validatePromptConfig(body.customPromptConfig);
       if (error) return NextResponse.json({ error }, { status: 400 });

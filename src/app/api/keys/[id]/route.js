@@ -58,8 +58,12 @@ export async function PUT(request, { params }) {
       if (!checked.ok) return NextResponse.json({ error: checked.error }, { status: 400 });
       updateData.access = checked.value;
     }
+    if (body.modelDiscovery != null && !["combos", "all"].includes(body.modelDiscovery)) {
+      return NextResponse.json({ error: "modelDiscovery must be combos, all or null" }, { status: 400 });
+    }
     const limits = validateKeyLimitInput(body);
     if (!limits.ok) return NextResponse.json({ error: limits.error }, { status: 400 });
+    if (body.modelDiscovery !== undefined) limits.value.modelDiscovery = body.modelDiscovery;
     Object.assign(updateData, limits.value);
 
     const updated = await updateApiKey(id, updateData);

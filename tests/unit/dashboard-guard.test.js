@@ -63,6 +63,23 @@ describe("dashboard guard public LLM API access", () => {
     mocks.verifyDashboardAuthToken.mockResolvedValue(false);
   });
 
+  it.each(["tags", "show", "chat", "generate", "embed", "embeddings", "ps", "create",
+    "copy", "delete", "pull", "push", "blobs/sha256:abc"])("gates Ollama /api/%s", async (route) => {
+    const req = localRequest("/api/" + route, { host: "localhost:20128" });
+    expect(await proxy(req)).toBe(mocks.nextResponse);
+    mocks.getSettings.mockResolvedValue({ ollamaServerEnabled: false });
+    expect((await proxy(req)).status).toBe(404);
+    mocks.getSettings.mockResolvedValue({ ollamaServerEnabled: true });
+    expect(await proxy(req)).toBe(mocks.nextResponse);
+  });
+
+  it("keeps the shared version and OpenAI routes when Ollama is disabled", async () => {
+    mocks.getSettings.mockResolvedValue({ ollamaServerEnabled: false });
+    for (const path of ["/api/version", "/v1/models", "/api/v1/chat/completions"]) {
+      expect(await proxy(localRequest(path, { host: "localhost:20128" }))).toBe(mocks.nextResponse);
+    }
+  });
+
   it("allows loopback public LLM API without API key", async () => {
     const response = await proxy(localRequest("/v1/chat/completions", { host: "localhost:20128" }));
 
@@ -88,6 +105,55 @@ describe("dashboard guard public LLM API access", () => {
 
     expect(response).toBe(mocks.nextResponse);
     expect(mocks.validateApiKey).not.toHaveBeenCalled();
+  });
+
+  it("allows loopback Ollama tags without API key", async () => {
+    const response = await proxy(localRequest("/api/tags", { host: "localhost:20128" }));
+
+    expect(response).toBe(mocks.nextResponse);
+    expect(mocks.validateApiKey).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    "/api/chat", "/api/generate", "/api/embed", "/api/embeddings", "/api/ps",
+    "/api/create", "/api/copy", "/api/delete", "/api/pull", "/api/push", "/api/blobs/sha256:abc",
+  ])("treats the Ollama server route %s like /v1", async (pathname) => {
+    const remote = await proxy(request(pathname, { host: "router.example.com" }));
+
+    expect(remote.status).toBe(401);
+    expect(remote.body.error).toBe("API key required for remote API access");
+  });
+
+  it("allows loopback Ollama show without API key", async () => {
+    const response = await proxy(localRequest("/api/show", { host: "localhost:20128" }));
+
+    expect(response).toBe(mocks.nextResponse);
+    expect(mocks.validateApiKey).not.toHaveBeenCalled();
+  });
+
+  it("rejects remote Ollama show without API key", async () => {
+    const response = await proxy(request("/api/show", { host: "router.example.com" }));
+
+    expect(response.status).toBe(401);
+  });
+
+  it("rejects remote Ollama tags without API key", async () => {
+    const response = await proxy(request("/api/tags", { host: "router.example.com" }));
+
+    expect(response.status).toBe(401);
+    expect(response.body.error).toBe("API key required for remote API access");
+  });
+
+  it("allows remote Ollama tags with a valid API key", async () => {
+    mocks.validateApiKey.mockResolvedValue(true);
+
+    const response = await proxy(request("/api/tags", {
+      host: "router.example.com",
+      authorization: "Bearer sk-valid",
+    }));
+
+    expect(response).toBe(mocks.nextResponse);
+    expect(mocks.validateApiKey).toHaveBeenCalledWith("sk-valid");
   });
 
   it("rejects remote rewritten public LLM API without API key", async () => {

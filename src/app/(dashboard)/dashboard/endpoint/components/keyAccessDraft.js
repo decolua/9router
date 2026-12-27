@@ -20,9 +20,10 @@ export function accessPatch(original, draft) {
   return unchanged ? {} : { access };
 }
 
-export function keyEditPatch(key, { name, note, access, limit, expiresAt }) {
+export function keyEditPatch(key, { name, note, access, limit, expiresAt, modelDiscovery }) {
   // A model-only edit must not reset a budget changed in another tab.
   const patch = accessPatch(key.access, access);
+  if (modelDiscovery !== undefined && modelDiscovery !== (key.modelDiscovery ?? null)) patch.modelDiscovery = modelDiscovery;
   if (name !== (key.name || "")) patch.name = name.trim();
   if (note !== (key.note || "")) patch.note = note.trim();
   if (limit?.type !== key.limit?.type || limit?.value !== key.limit?.value || limit?.reset !== key.limit?.reset) {
