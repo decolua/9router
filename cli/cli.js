@@ -77,6 +77,14 @@ const { ensureSqliteRuntime, buildEnvWithRuntime } = require("./hooks/sqliteRunt
 const { ensureTrayRuntime } = require("./hooks/trayRuntime");
 const args = process.argv.slice(2);
 
+if (args[0] === "models") {
+  require("./src/cli/commands/models").run(args.slice(1)).catch(err => {
+    console.error(err.message);
+    process.exitCode = 1;
+  });
+  return;
+}
+
 // Subcommands (`9router xai video …`) run against an already-running gateway
 // and bypass the launcher flow (no runtime self-heal, no server spawn).
 if (args[0] === "xai" && args[1] === "video") {
@@ -184,6 +192,7 @@ Options:
 Commands:
   connect <server-url> Configure Claude Code for a remote 9router server
                       (npx 9router connect http://host:20128 — no install needed)
+  models list|import  Preview or save a provider discovery filter (--provider ID --filter free)
   show [tool…]        Show each CLI tool's current 9router config and models
                       (e.g. 9router show claude)
   xai video --prompt "..." --output video.mp4

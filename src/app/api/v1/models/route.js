@@ -1,3 +1,5 @@
+import { discoveryFilters } from "@/lib/modelCatalog/filters";
+import { matcher } from "open-sse/services/discoveryFilter.js";
 import { PROVIDER_MODELS, PROVIDER_ID_TO_ALIAS, getModelKind } from "@/shared/constants/models";
 import {
   ALIAS_TO_ID,
@@ -423,6 +425,12 @@ function comboSeatLimits(combo, combosByName, visiting = new Set()) {
  * @param {string[]} kindFilter - List of service kinds to include (e.g. ["llm"], ["webSearch","webFetch"]).
  */
 export async function buildModelsList(kindFilter, options = {}) {
+  const filters = await discoveryFilters.getAll();
+  const query = options.discoveryQuery;
+  function predicate(provider) {
+    const saved = Object.hasOwn(filters, provider) && matcher(filters[provider]);
+    return model => (!saved || saved(model)) && (!query || query(model));
+  }
   // When this header is present, the /v1/models request came from another
   // 9router instance's fetchCompatibleModelIds — skip dynamic fetch to break
   // cross-instance recursive loops.
@@ -531,7 +539,7 @@ export async function buildModelsList(kindFilter, options = {}) {
       if (Number.isFinite(contextWindow)) entry.context_length = contextWindow;
       if (Number.isFinite(maxOutput)) entry.max_completion_tokens = maxOutput;
     }
-    models.push(entry);
+    if (!query || query(entry)) models.push(entry);
   }
 
   if (connections.length === 0) {
@@ -539,7 +547,9 @@ export async function buildModelsList(kindFilter, options = {}) {
     for (const [alias, providerModels] of Object.entries(PROVIDER_MODELS)) {
       const providerId = ALIAS_TO_PROVIDER_ID[alias] || alias;
       if (!providerMatchesKinds(providerId, kindFilter)) continue;
+      const matches = predicate(providerId);
       for (const model of providerModels) {
+        if (!matches(model)) continue;
         if (!kindFilter.includes(modelKind(model))) continue;
         if (isDisabled(alias, model.id) || isDisabled(providerId, model.id)) continue;
         models.push({
@@ -556,7 +566,7 @@ export async function buildModelsList(kindFilter, options = {}) {
       // Custom models without active connection are LLM-only by current schema
       if (!kindFilter.includes(LLM_KIND)) continue;
       const providerAlias = customModel.providerAlias;
-      if (!providerAlias) continue;
+      if (!providerAlias || !predicate(ALIAS_TO_PROVIDER_ID[providerAlias] || providerAlias)(customModel)) continue;
 
       const modelId = String(customModel.id).trim();
       if (!modelId) continue;
@@ -707,7 +717,12 @@ export async function buildModelsList(kindFilter, options = {}) {
 
       const mergedModelIds = Array.from(new Set([...modelIds, ...customModelIds, ...aliasModelIds]));
 
+      const matches = predicate(providerId);
+      const metadata = query || filters[providerId]
+        ? new Map([...providerModels, ...(saved || [])].map(m => [m.id, m]))
+        : null;
       for (const modelId of mergedModelIds) {
+        if (metadata && !matches(liveById.get(modelId) || metadata.get(modelId) || { id: modelId })) continue;
         // Resolve kind: prefer custom/live metadata, then static, then ID heuristics.
         const customKind = customModelKindById.get(modelId);
         const liveKind = liveModelKindById.get(modelId);
@@ -823,11 +838,21 @@ export async function OPTIONS() {
  */
 export async function GET(request) {
   try {
+    const params = new URL(request?.url || "/", "http://localhost").searchParams;
+    let discoveryQuery;
+    try {
+      if (params.has("filter")) discoveryQuery = matcher({
+        mode: params.get("filter"), marker: params.get("marker") || "",
+        include: params.get("include") || "", exclude: params.get("exclude") || "",
+      });
+    } catch {
+      return Response.json({ error: "Invalid model filter" }, { status: 400 });
+    }
     // Detect cross-instance recursive /models fetch (another 9router fetching our /models)
     const skipDynamicFetch = request?.headers?.get(INTERNAL_MODELS_FETCH_HEADER) === "1";
     const data = await filterModelsListForKey(
       await getKeyAccessContext(request),
-      await buildModelsList([LLM_KIND], { skipDynamicFetch })
+      await buildModelsList([LLM_KIND], { skipDynamicFetch, discoveryQuery })
     );
     return Response.json({ object: "list", data }, {
       headers: { "Access-Control-Allow-Origin": "*" },

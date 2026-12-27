@@ -287,7 +287,7 @@ export function buildModelGroups({
           isCustom: true,
         }));
 
-      const catalog = asArray(live[providerId]).length ? live[providerId] : getModelsByProviderId(providerId);
+      const catalog = Array.isArray(live[providerId]) ? live[providerId] : getModelsByProviderId(providerId);
       // Aliases lack type information.
       let combined = aliasModels;
       if (kindFilter && TYPED_KINDS.has(kindFilter)) {
@@ -377,7 +377,7 @@ export function buildModelGroups({
       };
     } else {
       const liveModels = asArray(live[providerId]);
-      const hardcodedModels = liveModels.length > 0
+      const hardcodedModels = Array.isArray(live[providerId])
         ? liveModels
         : getModelsByProviderId(providerId);
       let allModels = buildStandardProviderModels({

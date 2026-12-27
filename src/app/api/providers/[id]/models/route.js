@@ -1,3 +1,5 @@
+import { discoveryFilters } from "@/lib/modelCatalog/filters";
+import { matcher } from "open-sse/services/discoveryFilter.js";
 import { NextResponse } from "next/server";
 import { getProviderConnectionById } from "@/models";
 import { isOpenAICompatibleProvider, isAnthropicCompatibleProvider } from "@/shared/constants/providers";
@@ -100,10 +102,13 @@ async function listModels({ params }, forceRefresh) {
       : await discoverConnectionModels(connection);
     if (result.error) return NextResponse.json({ error: result.error }, { status: result.status || 502 });
     const { provider } = connection;
+    const discoveryFilter = await discoveryFilters.get(provider);
+    const visible = discoveryFilter ? result.models.filter(matcher(discoveryFilter)) : result.models;
     const prefix = ["nous", "qoder", "qoder-cn"].includes(provider);
     return NextResponse.json({
       provider, connectionId: id,
-      models: prefix ? result.models.map((model) => ({ ...model, id: `${provider}/${model.id}` })) : result.models,
+      ...(discoveryFilter && { discoveryFilter, filtered: visible.length < result.models.length }),
+      models: prefix ? visible.map((model) => ({ ...model, id: `${provider}/${model.id}` })) : visible,
       syncedAt: result.syncedAt,
       unsaved: result.unsaved,
       warning: result.warning,

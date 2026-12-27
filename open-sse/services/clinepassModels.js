@@ -1,3 +1,4 @@
+import { priceFields } from "./discoveryFilter.js";
 import { buildClineHeaders } from "../shared/clineAuth.js";
 
 const CLINEPASS_MODELS_ENDPOINT = "https://api.cline.bot/api/v1/models";
@@ -72,6 +73,7 @@ export async function resolveClinepassModels(credentials) {
     .filter((m) => typeof m?.id === "string" && m.id.startsWith("cline-pass/"))
     .map((m) => ({
       id: m.id,
+      ...priceFields(m),
       name: m.name || m.id,
     }));
 
@@ -128,6 +130,7 @@ export async function resolveClineModels(credentials) {
     .filter((m) => typeof m?.id === "string" && m.id.trim() !== "")
     .map((m) => ({
       id: m.id,
+      ...priceFields(m),
       name: m.name || m.id,
     }));
 
