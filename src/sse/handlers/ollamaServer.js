@@ -182,7 +182,10 @@ export function handleOllamaGenerate(request) {
 async function answerOllamaGenerate(request) {
   const body = await readJsonBody(request);
   if (!body || typeof body.model !== "string" || !body.model) return ollamaError("model is required", 400);
-  if (body.prompt === undefined || body.prompt === "") {
+  if (body.suffix != null && typeof body.suffix !== "string") return ollamaError("suffix must be a string", 400);
+  if (body.raw != null && typeof body.raw !== "boolean") return ollamaError("raw must be a boolean", 400);
+  if (body.prompt != null && typeof body.prompt !== "string") return ollamaError("prompt must be a string", 400);
+  if (!body.prompt && !body.suffix && !body.images?.length) {
     return answerLoadRequest(request, body, { response: "" });
   }
 
@@ -190,7 +193,12 @@ async function answerOllamaGenerate(request) {
   if (resolved.denied) return resolved.denied;
   await ensureTranslators();
   const payload = ollamaGenerateToOpenAi(resolved.body);
-  const response = await handleChat(forwardAsJson(request, payload));
+  // A chat completion cannot supply a fill-in-the-middle suffix or suppress templates.
+  const local = payload.model.startsWith("ollama-local/");
+  if (!local && (body.suffix || body.raw)) {
+    return ollamaError("suffix and raw generation require an explicit ollama-local model", 400);
+  }
+  const response = await handleChat(forwardAsJson(request, payload), null, local ? resolved.body : undefined);
   if (!response.ok) return toOllamaErrorResponse(response);
   if (payload.stream) return openAiStreamToOllama(response, body.model, "generate");
   return jsonResponse(openAiToOllamaGenerate(await response.json(), body.model));
@@ -203,7 +211,16 @@ async function forwardEmbeddings(request, convertResponse) {
 
   const resolved = await withResolvedModel(request, body);
   if (resolved.denied) return resolved.denied;
-  const response = await handleEmbeddings(forwardAsJson(request, ollamaEmbedToOpenAi(resolved.body)));
+  if (body.truncate != null && typeof body.truncate !== "boolean") return ollamaError("truncate must be a boolean", 400);
+  if (body.dimensions != null && (!Number.isInteger(body.dimensions) || body.dimensions < 1)) {
+    return ollamaError("dimensions must be a positive integer", 400);
+  }
+  const local = resolved.body.model.startsWith("ollama-local/");
+  if (!local && body.truncate === false) {
+    return ollamaError("truncate=false requires an explicit ollama-local embedding model", 400);
+  }
+  const native = local ? { truncate: body.truncate, options: body.options, keep_alive: body.keep_alive } : undefined;
+  const response = await handleEmbeddings(forwardAsJson(request, ollamaEmbedToOpenAi(resolved.body)), native);
   if (!response.ok) return toOllamaErrorResponse(response);
   return jsonResponse(convertResponse(await response.json(), body.model));
 }

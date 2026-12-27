@@ -237,6 +237,8 @@ function reasoningEffortOf(think) {
  */
 function sharedRequestFields(body) {
   const fields = { model: body.model, stream: body.stream !== false, ...mapOllamaOptions(body.options) };
+  if (typeof body.logprobs === "boolean") fields.logprobs = body.logprobs;
+  if (Number.isInteger(body.top_logprobs)) fields.top_logprobs = body.top_logprobs;
   const responseFormat = responseFormatOf(body.format);
   if (responseFormat) fields.response_format = responseFormat;
   const effort = reasoningEffortOf(body.think);
@@ -332,6 +334,7 @@ export function openAiToOllamaChat(completion, model) {
     message,
     done: true,
     done_reason: doneReasonOf(choice.finish_reason),
+    ...(Array.isArray(choice.logprobs?.content) && { logprobs: choice.logprobs.content }),
     ...usageFieldsOf(completion?.usage),
   };
 }
@@ -418,6 +421,7 @@ function toStreamLine(model, kind, fields) {
     line.response = fields.content ?? "";
     if (fields.thinking) line.thinking = fields.thinking;
   }
+  if (Array.isArray(fields.logprobs)) line.logprobs = fields.logprobs;
   line.done = fields.done;
   if (fields.done) Object.assign(line, { done_reason: fields.doneReason }, usageFieldsOf(fields.usage));
   return line;
@@ -506,7 +510,8 @@ export function openAiStreamToOllama(response, model, kind) {
     const delta = choice.delta || {};
     const content = typeof delta.content === "string" ? delta.content : "";
     const thinking = delta.reasoning_content || delta.reasoning || "";
-    if (content || thinking) send(controller, { content, thinking, done: false });
+    const logprobs = choice.logprobs?.content;
+    if (content || thinking || logprobs?.length) send(controller, { content, thinking, logprobs, done: false });
     if (Array.isArray(delta.tool_calls)) collectToolCallDeltas(toolCalls, delta.tool_calls);
     if (choice.finish_reason) finishReason = choice.finish_reason;
   };

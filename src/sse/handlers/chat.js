@@ -52,7 +52,7 @@ function getClaudeCompactModel({ headers, endpoint }, body) {
  * Supports: OpenAI, Claude, Gemini, OpenAI Responses API formats
  * Format detection and translation handled by translator
  */
-export async function handleChat(request, clientRawRequest = null) {
+export async function handleChat(request, clientRawRequest = null, ollamaGenerate = null) {
   let body;
   try {
     body = await request.json();
@@ -137,6 +137,10 @@ export async function handleChat(request, clientRawRequest = null) {
   if (bypassResponse) return bypassResponse.response || bypassResponse;
 
   const context = { clientRawRequest, request, apiKey, settings, keyAccess, sessionId };
+  // Native generation cannot be redirected to a capacity adapter or a combo.
+  if (ollamaGenerate) {
+    return handleSingleModelChat(body, modelStr, { ...context, ollamaGenerate });
+  }
   const comboModels = await getComboModels(modelStr);
   if (comboModels) return handleChatCombo(body, modelStr, comboModels, context);
 
@@ -263,6 +267,9 @@ async function handleSingleModelChat(body, modelStr, context, requestedModel = n
   }
 
   const { provider, model } = modelInfo;
+  if (context.ollamaGenerate && provider !== "ollama-local") {
+    return errorResponse(HTTP_STATUS.BAD_REQUEST, "Native generation requires ollama-local");
+  }
 
   // Routing shown in the unified "▶" line (client model → provider/model)
 
@@ -314,7 +321,7 @@ async function handleSingleModelChat(body, modelStr, context, requestedModel = n
     const providerThinking = (chatSettings.providerThinking || {})[provider] || null;
     const result = await handleChatCore({
       body: { ...body, model: `${provider}/${model}` },
-      modelInfo: { provider, model },
+      modelInfo: { provider, model, ...(context.ollamaGenerate && { ollamaGenerate: context.ollamaGenerate }) },
       accountChanged: excludeConnectionIds.size > 0,
       credentials: refreshedCredentials,
       log,

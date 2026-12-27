@@ -50,7 +50,7 @@ export async function handleEmbeddingsCore({
     );
   }
 
-  const ctx = { input };
+  const ctx = { input, ollamaEmbed: provider === "ollama-local" ? modelInfo.ollamaEmbed : undefined };
   // Models that declare extra request params (e.g. NVIDIA's asymmetric embedding
   // models need `input_type`) — resolved once here so the 401/403 retry below
   // reuses the same payload.
@@ -68,6 +68,7 @@ export async function handleEmbeddingsCore({
       input,
       encoding_format: body.encoding_format || "float",
       dimensions: body.dimensions,
+      ...(ctx.ollamaEmbed && { ollamaEmbed: ctx.ollamaEmbed }),
       ...(inputType ? { input_type: inputType } : {}),
     });
   } catch (error) {
@@ -141,9 +142,14 @@ export async function handleEmbeddingsCore({
     return createErrorResult(HTTP_STATUS.BAD_GATEWAY, `Invalid JSON response from ${provider}`);
   }
 
+  if (ctx.ollamaEmbed && (!Array.isArray(responseBody?.embeddings) ||
+      responseBody.embeddings.length !== (Array.isArray(input) ? input.length : 1) ||
+      responseBody.embeddings.some(row => !Array.isArray(row) || !row.length || !row.every(Number.isFinite)))) {
+    return createErrorResult(HTTP_STATUS.BAD_GATEWAY, "Invalid native Ollama embedding response");
+  }
   if (onRequestSuccess) await onRequestSuccess();
 
-  const normalized = adapter.normalize(responseBody, model);
+  const normalized = ctx.ollamaEmbed ? adapter.normalizeNative(responseBody, model) : adapter.normalize(responseBody, model);
   log?.debug?.("EMBEDDINGS", `Success | usage=${JSON.stringify(normalized.usage || {})}`);
 
   return {

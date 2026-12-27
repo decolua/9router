@@ -223,3 +223,24 @@ describe("management routes", () => {
     expect((await response.json()).error).toContain("does not store models");
   });
 });
+
+it("does not silently approximate suffix or raw on chat-only routes", async () => {
+  for (const extra of [{ suffix: "end" }, { raw: true }]) {
+    const res = await handleOllamaGenerate(post({ model: "m", prompt: "start", ...extra }));
+    expect(res.status).toBe(400);
+  }
+  expect(mocks.handleChat).not.toHaveBeenCalled();
+});
+
+it("refuses unsupported no-truncation guarantees before billing the caller", async () => {
+  expect((await handleOllamaEmbed(post({ model: "m", input: "x", truncate: false }))).status).toBe(400);
+  expect(mocks.handleEmbeddings).not.toHaveBeenCalled();
+});
+
+it("forwards native settings only for explicit local requests", async () => {
+  await handleOllamaGenerate(post({ model: "ollama-local/m", prompt: "x", suffix: "y", stream: false }));
+  expect(mocks.handleChat.mock.calls[0][2]).toMatchObject({ suffix: "y", prompt: "x" });
+  mocks.handleEmbeddings.mockResolvedValue(Response.json({ data: [{ embedding: [1] }] }));
+  await handleOllamaEmbed(post({ model: "ollama-local/e", input: "x", truncate: false }));
+  expect(mocks.handleEmbeddings.mock.calls[0][1]).toMatchObject({ truncate: false });
+});
