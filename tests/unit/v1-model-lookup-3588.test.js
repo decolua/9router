@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("@/lib/localDb", () => ({ getSettings: async () => ({ modelDiscovery: "all" }) }));
+
 const mocks = vi.hoisted(() => ({
   buildModelsList: vi.fn(),
 }));
@@ -45,7 +47,7 @@ describe("GET /v1/models/{id}", () => {
     expect(await response.json()).toEqual(chatModel);
   });
 
-  it("keeps capability-list routes unchanged", async () => {
+  it("keeps capability-list routes unchanged in all mode", async () => {
     const imageModel = { id: "image/gpt-image-1", object: "model", owned_by: "image" };
     mocks.buildModelsList.mockResolvedValue([imageModel]);
 
@@ -53,7 +55,7 @@ describe("GET /v1/models/{id}", () => {
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ object: "list", data: [imageModel] });
-    expect(mocks.buildModelsList).toHaveBeenCalledWith(["image"]);
+    expect(mocks.buildModelsList).toHaveBeenCalledWith(["image"], { skipDynamicFetch: false });
   });
 
   it("returns an OpenAI-style model_not_found response for an unknown model", async () => {

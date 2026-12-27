@@ -67,6 +67,19 @@ describe("apiKeys access columns: upgrade from the previous schema", () => {
     expect(backups.some((d) => d.startsWith(`schema-1-to-${SCHEMA_VERSION}`))).toBe(true);
   });
 
+  it("migrates, stores, restores and clears discovery independently of access", async () => {
+    writeLegacyDb(tempDir);
+    const { db } = await boot();
+    expect((await db.getApiKeyById("k1")).modelDiscovery).toBeNull();
+    const key = await db.createApiKey("combo", "machine", { modelDiscovery: "combos" });
+    await db.updateApiKey(key.id, { access: { restricted: true, allow: ["Main"] } });
+    expect((await db.getApiKeyByKey(key.key)).modelDiscovery).toBe("combos");
+    await db.updateApiKey(key.id, { modelDiscovery: "all" });
+    await db.importDb(await db.exportDb());
+    expect(await db.getApiKeyById(key.id)).toMatchObject({ modelDiscovery: "all", access: { restricted: true, allow: ["Main"] } });
+    expect((await db.updateApiKey(key.id, { modelDiscovery: null })).modelDiscovery).toBeNull();
+  });
+
   it("persists access through update, new keys default to unrestricted", async () => {
     writeLegacyDb(tempDir);
     const { db } = await boot();

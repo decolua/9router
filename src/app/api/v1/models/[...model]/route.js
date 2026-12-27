@@ -1,3 +1,4 @@
+import { advertisedModels, discoverCombosOnly } from "@/sse/services/modelDiscovery.js";
 import { buildModelsList } from "../route.js";
 import { getKeyAccessContext, filterModelsListForKey } from "@/sse/services/keyAccess.js";
 
@@ -44,10 +45,13 @@ export async function GET(request, { params }) {
     const path = Array.isArray(model) ? model : [model];
     const identifier = path.filter(Boolean).join("/");
     const kindFilter = path.length === 1 ? KIND_SLUG_MAP[identifier] : null;
-    const keyAccess = await getKeyAccessContext(request);
+    const keyAccess = await getKeyAccessContext(request, { discovery: !!kindFilter });
+    if (keyAccess?.denied) return keyAccess.denied;
 
     if (kindFilter) {
-      const data = await filterModelsListForKey(keyAccess, await buildModelsList(kindFilter));
+      const combosOnly = await discoverCombosOnly(keyAccess);
+      const entries = await buildModelsList(kindFilter, { skipDynamicFetch: combosOnly });
+      const data = await filterModelsListForKey(keyAccess, advertisedModels(entries, combosOnly));
       return json({ object: "list", data });
     }
 

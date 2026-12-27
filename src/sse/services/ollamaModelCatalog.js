@@ -11,7 +11,7 @@
  * back and no catalog is built.
  */
 
-import { getSettings } from "@/lib/localDb";
+import { advertisedModels, discoverCombosOnly } from "@/sse/services/modelDiscovery.js";
 import { buildModelsList } from "@/app/api/v1/models/route.js";
 import { getKeyAccessContext, filterModelsListForKey } from "@/sse/services/keyAccess.js";
 import { findModelEntry } from "open-sse/services/ollamaModelInfo.js";
@@ -27,13 +27,13 @@ const LATEST_TAG_SUFFIX = ":latest";
  * @returns {Promise<{denied: Response}|{models: object[]}>} the denial, or the list
  */
 export async function listModelsForOllamaClient(request, { discovery = false } = {}) {
-  const accessContext = await getKeyAccessContext(request);
+  const accessContext = await getKeyAccessContext(request, { discovery });
   if (accessContext?.denied) return { denied: accessContext.denied };
   // Limit advertisements only. Explicit provider and embedding lookups still work.
-  const combosOnly = discovery && (await getSettings()).ollamaDiscovery !== "all";
+  const combosOnly = discovery && await discoverCombosOnly(accessContext);
   if (combosOnly) {
     const chat = await buildModelsList(CHAT_MODEL_KINDS, { skipDynamicFetch: true });
-    const combos = chat.filter(entry => entry.owned_by === "combo");
+    const combos = advertisedModels(chat, combosOnly);
     return { models: await filterModelsListForKey(accessContext, combos) };
   }
   const [chatModels, embeddingModels] = await Promise.all([

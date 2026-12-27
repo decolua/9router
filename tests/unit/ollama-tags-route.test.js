@@ -45,7 +45,7 @@ describe("GET /api/tags", () => {
   });
 
   it("lists every chat model for a caller without a restricted key in all mode", async () => {
-    vi.mocked(getSettings).mockResolvedValue({ ollamaDiscovery: "all" });
+    vi.mocked(getSettings).mockResolvedValue({ modelDiscovery: "all" });
     const response = await GET(tagsRequest());
     const body = await response.json();
 
@@ -55,7 +55,7 @@ describe("GET /api/tags", () => {
   });
 
   it("lists only what a restricted key may use in all mode", async () => {
-    vi.mocked(getSettings).mockResolvedValue({ ollamaDiscovery: "all" });
+    vi.mocked(getSettings).mockResolvedValue({ modelDiscovery: "all" });
     vi.mocked(getKeyAccessContext).mockResolvedValue({ restricted: true, allow: ["team-combo"] });
 
     const body = await (await GET(tagsRequest())).json();

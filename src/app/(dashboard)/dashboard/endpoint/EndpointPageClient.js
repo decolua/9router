@@ -34,6 +34,7 @@ export default function APIPageClient({ machineId }) {
   const [createError, setCreateError] = useState("");
   const [createdKey, setCreatedKey] = useState(null);
   const [savingKey, setSavingKey] = useState(false);
+  const [editDiscovery, setEditDiscovery] = useState(null);
   const [editAccess, setEditAccess] = useState(KEY_ACCESS_UNRESTRICTED);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [confirmState, setConfirmState] = useState(null);
@@ -45,16 +46,16 @@ export default function APIPageClient({ machineId }) {
 
   const [requireApiKey, setRequireApiKey] = useState(false);
   const ollamaEnabled = useSettingsStore((state) => state.settings?.ollamaServerEnabled);
-  const ollamaDiscovery = useSettingsStore((state) => state.settings?.ollamaDiscovery);
-  const [ollamaSaving, setOllamaSaving] = useState(false);
-  const [ollamaError, setOllamaError] = useState(false);
+  const modelDiscovery = useSettingsStore((state) => state.settings?.modelDiscovery);
+  const [endpointSaving, setEndpointSaving] = useState(false);
+  const [endpointError, setEndpointError] = useState(false);
 
-  const saveOllamaSetting = async (key, value) => {
-    setOllamaSaving(true);
-    setOllamaError(false);
+  const saveEndpointSetting = async (key, value) => {
+    setEndpointSaving(true);
+    setEndpointError(false);
     const updated = await useSettingsStore.getState().patchSettings({ [key]: value });
-    setOllamaError(updated?.[key] !== value);
-    setOllamaSaving(false);
+    setEndpointError(updated?.[key] !== value);
+    setEndpointSaving(false);
   };
   const [requireLogin, setRequireLogin] = useState(true);
   const [hasPassword, setHasPassword] = useState(true);
@@ -723,6 +724,7 @@ export default function APIPageClient({ machineId }) {
     setEditName(key.name || "");
     setEditNote(key.note || "");
     setEditLimits(limitFormFromKey(key));
+    setEditDiscovery(key.modelDiscovery ?? null);
     setEditAccess(key.access || KEY_ACCESS_UNRESTRICTED);
     setEditError("");
   };
@@ -736,6 +738,7 @@ export default function APIPageClient({ machineId }) {
       name: editName,
       note: editNote,
       access: editAccess,
+      modelDiscovery: editDiscovery,
       ...limitPayloadFromForm(editLimits),
     });
     if (!Object.keys(patch).length) return setEditKey(null);
@@ -1052,20 +1055,19 @@ export default function APIPageClient({ machineId }) {
               </p>
             </div>
             <Toggle title="Enable Ollama Server" checked={ollamaEnabled === true}
-              disabled={ollamaSaving || ollamaEnabled === undefined} onChange={(value) => saveOllamaSetting("ollamaServerEnabled", value)} />
+              disabled={endpointSaving || ollamaEnabled === undefined} onChange={(value) => saveEndpointSetting("ollamaServerEnabled", value)} />
           </div>
-          {ollamaEnabled && (
-            <label className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm">
-              <span>Model discovery</span>
-              <select aria-label="Ollama model discovery" className="rounded-lg border border-border bg-transparent px-3 py-2"
-                disabled={ollamaSaving || !ollamaDiscovery} value={ollamaDiscovery ?? "combos"}
-                onChange={(event) => saveOllamaSetting("ollamaDiscovery", event.target.value)}>
-                <option value="combos">Chat combos only</option>
-                <option value="all">All allowed models</option>
-              </select>
-            </label>
-          )}
-          {ollamaError && <p role="alert" className="mt-2 text-sm text-red-500">Could not save the Ollama setting. Try again.</p>}
+          <label className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+            <span>Model discovery</span>
+            <select aria-label="Default model discovery" className="rounded-lg border border-border bg-transparent px-3 py-2"
+              disabled={endpointSaving || !modelDiscovery} value={modelDiscovery ?? "combos"}
+              onChange={(event) => saveEndpointSetting("modelDiscovery", event.target.value)}>
+              <option value="combos">Combos only</option>
+              <option value="all">All allowed models</option>
+            </select>
+          </label>
+          <p className="text-sm text-text-muted">Applies to OpenAI, Gemini and Ollama lists. Combos only returns an empty list when no combos match. Key permissions still apply.</p>
+          {endpointError && <p role="alert" className="mt-2 text-sm text-red-500">Could not save the endpoint setting. Try again.</p>}
           {ollamaEnabled && !isRemoteHost && baseUrl !== "/v1" && (
             <div className="mt-3 flex items-center gap-2 text-sm">
               <code className="break-all">OLLAMA_HOST={new URL(baseUrl).host}</code>
@@ -1292,6 +1294,15 @@ export default function APIPageClient({ machineId }) {
             required
           />
           <KeyLimitFields idPrefix="edit-key" value={editLimits} onChange={(v) => { setEditLimits(v); setEditError(""); }} />
+          <label className="flex items-center justify-between gap-2 text-sm">
+            Model discovery
+            <select className="rounded-lg border border-border bg-transparent px-3 py-2"
+              value={editDiscovery ?? ""} onChange={(event) => setEditDiscovery(event.target.value || null)}>
+              <option value="">Use server default</option>
+              <option value="combos">Combos only</option>
+              <option value="all">All allowed models</option>
+            </select>
+          </label>
           <KeyAccessControls
             access={editAccess}
             onChange={(access) => { setEditAccess(access); setEditError(""); }}

@@ -22,6 +22,7 @@ vi.mock("@/sse/services/auth.js", () => ({
 
 vi.mock("@/lib/localDb", () => ({
   getSettings: mocks.getSettings,
+  getCombos: async () => [],
 }));
 
 const { GET } = await import("../../src/app/api/v1beta/models/route.js");
@@ -80,6 +81,7 @@ describe("Gemini native v1beta endpoint", () => {
   });
 
   it("lists Gemini TTS models using standard Google model names", async () => {
+    mocks.getSettings.mockResolvedValueOnce({ modelDiscovery: "all" });
     const response = await GET();
     const body = await response.json();
     const names = body.models.map((model) => model.name);
