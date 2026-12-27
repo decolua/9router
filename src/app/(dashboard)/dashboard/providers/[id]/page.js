@@ -1,5 +1,6 @@
 "use client";
 
+import DiscoveryFilter from "./DiscoveryFilter";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -82,6 +83,7 @@ export default function ProviderDetailPage() {
   const [autoPing, setAutoPing] = useState({ enabled: false, connections: {}, schedules: {} });
   const [scheduleConnection, setScheduleConnection] = useState(null);
   const [suggestedModels, setSuggestedModels] = useState([]);
+  const [discovery, setDiscovery] = useState(null);
   const [liveModels, setLiveModels] = useState([]);
   const [refreshingModels, setRefreshingModels] = useState(false);
   const [lastModelSync, setLastModelSync] = useState(null);
@@ -176,7 +178,7 @@ export default function ProviderDetailPage() {
   const catalogId = catalogConnection?.id;
   const catalogUpdatedAt = catalogConnection?.updatedAt;
   const models = applyQoderModelNames(
-    catalogId && liveModels.length ? liveModels : staticModels, customModels, getProviderAlias(providerId)
+    catalogId && (liveModels.length || discovery?.filtered) ? liveModels : staticModels, customModels, getProviderAlias(providerId)
   );
   const providerAlias = getProviderAlias(providerId);
   
@@ -501,6 +503,7 @@ export default function ProviderDetailPage() {
     setLiveModelsError(null);
     if (!force) {
       setLiveModels([]);
+      setDiscovery(null);
       setLastModelSync(null);
     }
     if (!catalogId) return;
@@ -513,7 +516,11 @@ export default function ProviderDetailPage() {
       if (!response.ok || data.provider !== providerId) throw new Error(data.error || "Could not load models");
       if (data.warning) setLiveModelsError(data.warning);
       if (data.syncedAt) setLastModelSync(data.syncedAt);
-      if (!data.models?.length) return;
+      setDiscovery({ filter: data.discoveryFilter || {}, filtered: data.filtered });
+      if (!data.models?.length) {
+        if (data.filtered) setLiveModels([]);
+        return;
+      }
       const prefixed = ["nous", "qoder", "qoder-cn"].includes(providerId);
       const models = data.models.map((model) => prefixed && model.id.startsWith(`${providerId}/`)
         ? { ...model, id: model.id.slice(providerId.length + 1) }
@@ -1907,6 +1914,9 @@ export default function ProviderDetailPage() {
               );
             })()}
           </div>
+        )}
+        {catalogId && discovery && (
+          <DiscoveryFilter key={catalogId} provider={providerId} initial={discovery.filter} onSave={() => loadCatalog(false)} />
         )}
         {!!liveModelsError && (
           <p className="text-xs text-red-500 mb-3 break-words">{liveModelsError}</p>

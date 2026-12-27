@@ -1,3 +1,5 @@
+import { discoveryFilters } from "@/lib/modelCatalog/filters";
+import { matcher } from "open-sse/services/discoveryFilter.js";
 import { readProviderCatalogs } from "@/lib/db/repos/connectionsRepo.js";
 import { activeCatalogProviders, catalogModelsByProvider } from "@/shared/utils/selectableModels";
 import { NextResponse } from "next/server";
@@ -76,7 +78,12 @@ export async function GET(request) {
 
     if (request?.url && new URL(request.url).searchParams.get("include") === "models") {
       const catalogs = await readProviderCatalogs(activeCatalogProviders(connections));
-      return NextResponse.json({ connections: safeConnections, liveModels: catalogModelsByProvider(catalogs) });
+      const liveModels = catalogModelsByProvider(catalogs);
+      const filters = await discoveryFilters.getAll();
+      for (const provider of Object.keys(liveModels)) {
+        if (filters[provider]) liveModels[provider] = liveModels[provider].filter(matcher(filters[provider]));
+      }
+      return NextResponse.json({ connections: safeConnections, liveModels });
     }
     return NextResponse.json({ connections: safeConnections });
   } catch (error) {

@@ -1,3 +1,4 @@
+import { priceFields } from "open-sse/services/discoveryFilter.js";
 import { REGISTRY_MODEL_ENDPOINTS } from "@/shared/utils/selectableModels";
 import { AI_PROVIDERS } from "@/shared/constants/providers";
 import { FILTERS } from "@/app/api/providers/suggested-models/filters.js";
@@ -640,7 +641,7 @@ function normalizeCatalog(provider, rows) {
     if (!original && /^(omni-moderation|text-moderation|sora-|gpt-.*-realtime)/i.test(id)) continue;
     const name = [m.display_name, m.displayName, m.name, original?.name].find((v) => typeof v === "string" && v.trim());
     const model = { id, name: name || id };
-    if (m.isFree === true) model.isFree = true;
+    Object.assign(model, priceFields(m));
     if (kind) model.kind = kind;
     for (const key of MODEL_FIELDS) {
       const value = m[key];

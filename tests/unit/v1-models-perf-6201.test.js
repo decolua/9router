@@ -28,6 +28,8 @@ const disabledDb = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/localDb", () => db);
+vi.mock("@/lib/db/repos/connectionsRepo.js", () => ({ readProviderCatalogs: async () => new Map() }));
+vi.mock("@/lib/modelCatalog/filters", () => ({ discoveryFilters: { getAll: async () => ({}) } }));
 vi.mock("@/lib/disabledModelsDb", () => disabledDb);
 
 const {
