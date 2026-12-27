@@ -47,7 +47,7 @@ const IMAGE_MIME_BY_BASE64_PREFIX = [
   ["R0lGOD", "image/gif"],
   ["UklGR", "image/webp"],
 ];
-const REASONING_EFFORTS = new Set(["low", "medium", "high"]);
+export const REASONING_EFFORTS = new Set(["none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra"]);
 /** think:true asks for thinking at the model's normal depth; think:false turns it off. */
 const THINK_ENABLED_EFFORT = "medium";
 const THINK_DISABLED_EFFORT = "none";
@@ -216,8 +216,8 @@ function responseFormatOf(format) {
 }
 
 /**
- * Ollama think (true, false or low/medium/high/max) to reasoning_effort: true becomes
- * medium, false becomes none (thinking off), max becomes high.
+ * Ollama think to reasoning_effort: true becomes
+ * medium, false becomes none (thinking off), named levels stay intact until provider translation.
  * @param {boolean|string|undefined} think Ollama think field
  * @returns {string|undefined} reasoning_effort
  */
@@ -225,7 +225,6 @@ function reasoningEffortOf(think) {
   if (think === true) return THINK_ENABLED_EFFORT;
   if (think === false) return THINK_DISABLED_EFFORT;
   if (typeof think !== "string") return undefined;
-  if (think === "max") return "high";
   return REASONING_EFFORTS.has(think) ? think : undefined;
 }
 

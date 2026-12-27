@@ -6,6 +6,28 @@
 // Fields Ollama defines but a gateway cannot know (size, digest, quantization) are
 // empty strings, which is what Ollama itself returns for an unknown value.
 
+import { REASONING_EFFORTS } from "./ollamaServer.js";
+
+// The CLI requires distinct values and a default that belongs to the list.
+// Unknown controls stay absent. An explicit provider default wins over the
+// gateway's fallback for the bare /set think command.
+function thinkingOf(entry) {
+  const caps = entry.capabilities || {};
+  if (caps.reasoning !== true || entry.kind === "embedding") return;
+  const raw = entry.reasoning_efforts ?? entry.thinking_levels ?? caps.thinkingLevels;
+  if (raw != null && !Array.isArray(raw)) return;
+  const levels = (raw || []).map(v => typeof v === "string" ? v : v?.value)
+    .filter(v => REASONING_EFFORTS.has(v));
+  const allowOff = caps.thinkingCanDisable ?? levels.includes("none");
+  const names = [...new Set(levels.filter(v => v !== "none"))];
+  if (!names.length && !allowOff) return;
+  const values = [...(allowOff ? [false] : []), ...(names.length ? names : [true])];
+  const preferred = raw?.find(v => v?.default === true)?.value ?? caps.defaultEffort;
+  const choice = preferred === "none" ? false : preferred;
+  return { values, default: values.includes(choice) ? choice
+    : names.includes("medium") ? "medium" : names[0] ?? true };
+}
+
 const DEFAULT_FAMILY = "9router";
 const LATEST_TAG_SUFFIX = ":latest";
 
@@ -72,6 +94,7 @@ export function findModelEntry(models, requestedName) {
 // renderer, parser, template_source or licenses, so they are empty, never invented.
 export function toOllamaShow(entry) {
   const details = toOllamaDetails(entry);
+  const thinking = thinkingOf(entry);
   const modelInfo = { "general.architecture": details.family };
   const contextLength = contextLengthOf(entry);
   if (contextLength !== undefined) modelInfo[`${details.family}.context_length`] = contextLength;
@@ -88,5 +111,6 @@ export function toOllamaShow(entry) {
     details,
     model_info: modelInfo,
     capabilities: capabilityNamesOf(entry),
+    ...(thinking && { thinking }),
   };
 }

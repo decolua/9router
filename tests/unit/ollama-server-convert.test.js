@@ -100,7 +100,7 @@ describe("ollamaChatToOpenAi", () => {
   });
 
   it("maps a think level to reasoning_effort", () => {
-    expect(ollamaChatToOpenAi({ model: "m", messages: [], think: "max" }).reasoning_effort).toBe("high");
+    expect(ollamaChatToOpenAi({ model: "m", messages: [], think: "max" }).reasoning_effort).toBe("max");
   });
 
   it.each([[true, "medium"], [false, "none"]])("maps think %s to reasoning_effort %s", (think, effort) => {
