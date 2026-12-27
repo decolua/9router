@@ -7,6 +7,7 @@ import { classifyClaudeError } from "../utils/claudeCloaking.js";
 import { unavailableResponse } from "../utils/error.js";
 import { CAPABILITY_TIER, createCapabilityRanker } from "./capacityAdapter.js";
 import { parseModel } from "./model.js";
+import { getCapabilitiesForModel } from "../providers/capabilities.js";
 import { extractTextContent } from "../translator/formats/gemini.js";
 import { peekStreamForContent, reconstructStream, isNoRetryFinish } from "./emptyFailover.js";
 import {
@@ -128,6 +129,14 @@ function trailingUserItems(arr) {
   let i = arr.length - 1;
   while (i >= 0 && !isAssistant(arr[i]?.role)) i--;
   return arr.slice(i + 1);
+}
+
+// Command Code rejects oversized budgets. Keep the original for later seats.
+function limitCommandCodeOutput(body, model) {
+  const field = body.max_tokens != null ? "max_tokens" : "max_output_tokens";
+  if (!Number.isFinite(body[field])) return body;
+  const { maxOutput } = getCapabilitiesForModel("commandcode", model);
+  return body[field] > maxOutput ? { ...body, [field]: maxOutput } : body;
 }
 
 // Detect which capabilities a request needs. Modalities (vision/pdf) are scanned
@@ -498,7 +507,9 @@ export async function handleComboChat({
     log.info("COMBO", `Trying model ${i + 1}/${attempts.length}: ${modelStr}`);
 
     try {
-      const result = defer ? await run(body, modelStr, defer) : await run(body, modelStr);
+      const { provider, model } = parseModel(modelStr);
+      const attemptBody = provider === "commandcode" ? limitCommandCodeOutput(body, model) : body;
+      const result = defer ? await run(attemptBody, modelStr, defer) : await run(attemptBody, modelStr);
       
       // Success (2xx). A 2xx is necessary but NOT sufficient: Gemini aborts (e.g.
       // MALFORMED_FUNCTION_CALL) still return 200 and stream empty content, which would
@@ -596,7 +607,6 @@ export async function handleComboChat({
       }
 
       // Check if should fallback to next model
-      const { provider } = parseModel(modelStr);
       const claudeError = provider === "claude"
         ? classifyClaudeError(result.status, errorText, result.headers)
         : null;
