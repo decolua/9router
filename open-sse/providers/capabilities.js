@@ -273,6 +273,7 @@ const SPARSE_EFFORT = ["low", "high", "max"];
 const QWEN_EFFORT = ["none", "low", "high", "xhigh"];
 const OPTIONAL_SPARSE_EFFORT = ["none", ...SPARSE_EFFORT];
 const EFFORT_WITH_MINIMAL = ["minimal", ...FULL_EFFORT];
+const QWEN4_35B_A3B_CAPS = { vision: true, videoInput: true, reasoning: true, thinkingFormat: "qwen", contextWindow: 1000000, maxOutput: 262144 };
 const VISION_1M_CAPS = { vision: true, reasoning: true, thinkingFormat: "openai", contextWindow: 1048576, maxOutput: 1048576 };
 const VIDEO_1M_CAPS = { vision: true, videoInput: true, reasoning: true, thinkingFormat: "openai", contextWindow: 1048576, maxOutput: 524288 };
 const GPT_6_API_CAPS = { vision: true, pdf: true, reasoning: true, search: true, thinkingFormat: "openai", contextWindow: 1050000, maxOutput: 128000, thinkingCanDisable: false, thinkingLevels: FULL_EFFORT };
@@ -326,6 +327,7 @@ export const PROVIDER_CAPABILITIES = {
     "qwen3.6-plus": { vision: true, videoInput: true, reasoning: true, thinkingFormat: "qwen", contextWindow: 1000000, maxOutput: 65536 },
   },
   "alims-intl": {
+    "qwen4-35b-a3b": QWEN4_35B_A3B_CAPS,
     "qwen4-max": { vision: true, videoInput: true, pdf: true, reasoning: true, thinkingFormat: "qwen", contextWindow: 1000000, maxOutput: 262144 },
     "glm-5.4": { vision: true, reasoning: true, thinkingFormat: "zai", thinkingEffortSupported: true, thinkingCanDisable: false, thinkingLevels: SPARSE_EFFORT, contextWindow: 1048576, maxOutput: 131072 },
     "kimi-k3.1-pro": { vision: true, reasoning: true, thinkingFormat: "kimi", thinkingCanDisable: false, contextWindow: 1048576, maxOutput: 1048576 },
@@ -616,6 +618,7 @@ export const PROVIDER_CAPABILITIES = {
   },
   // Alibaba Token Plan — same infrastructure as QwenCloud, same model specs.
   "alitp-intl": {
+    "qwen4-35b-a3b": QWEN4_35B_A3B_CAPS,
     "qwen4-max":         { vision: true, videoInput: true, reasoning: true, thinkingFormat: "qwen", contextWindow: 1000000, maxOutput: 393216 },
     "qwen4-max-preview": { vision: true, videoInput: true, reasoning: true, thinkingFormat: "qwen", contextWindow: 1000000, maxOutput: 393216 },
     "qwen3.8-max":       { vision: true, videoInput: true, reasoning: true, thinkingFormat: "qwen", contextWindow: 1000000, maxOutput: 131072 },
@@ -628,6 +631,7 @@ export const PROVIDER_CAPABILITIES = {
   // Qwen3.8 lines (Qwen4 Max: 393K output, text+image+video in; others: 131K out),
   // while the generic *qwen* patterns cap at 262K/65K.
   "qwencloud": {
+    "qwen4-35b-a3b": QWEN4_35B_A3B_CAPS,
     "qwen4-max":         { vision: true, videoInput: true, reasoning: true, thinkingFormat: "qwen", contextWindow: 1000000, maxOutput: 393216 },
     "qwen4-max-preview": { vision: true, videoInput: true, reasoning: true, thinkingFormat: "qwen", contextWindow: 1000000, maxOutput: 393216 },
     "qwen3.8-max":       { vision: true, videoInput: true, reasoning: true, thinkingFormat: "qwen", contextWindow: 1000000, maxOutput: 131072 },
