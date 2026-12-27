@@ -44,6 +44,17 @@ export default function APIPageClient({ machineId }) {
   const [editLimits, setEditLimits] = useState(() => limitFormFromKey(null));
 
   const [requireApiKey, setRequireApiKey] = useState(false);
+  const ollamaEnabled = useSettingsStore((state) => state.settings?.ollamaServerEnabled);
+  const [ollamaSaving, setOllamaSaving] = useState(false);
+  const [ollamaError, setOllamaError] = useState(false);
+
+  const handleOllamaToggle = async (value) => {
+    setOllamaSaving(true);
+    setOllamaError(false);
+    const updated = await useSettingsStore.getState().patchSettings({ ollamaServerEnabled: value });
+    setOllamaError(updated?.ollamaServerEnabled !== value);
+    setOllamaSaving(false);
+  };
   const [requireLogin, setRequireLogin] = useState(true);
   const [hasPassword, setHasPassword] = useState(true);
  const [tunnelDashboardAccess, setTunnelDashboardAccess] = useState(false);
@@ -1030,6 +1041,29 @@ export default function APIPageClient({ machineId }) {
             )}
           </div>
         )}
+
+        <div className="mt-4 pt-4 border-t border-border">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <p className="font-medium">Enable Ollama Server</p>
+              <p className="text-sm text-text-muted">
+                Let Ollama clients discover and use models on this port. OpenAI /v1 endpoints stay available.
+              </p>
+            </div>
+            <Toggle title="Enable Ollama Server" checked={ollamaEnabled === true}
+              disabled={ollamaSaving || ollamaEnabled === undefined} onChange={handleOllamaToggle} />
+          </div>
+          {ollamaError && <p role="alert" className="mt-2 text-sm text-red-500">Could not save the Ollama setting. Try again.</p>}
+          {ollamaEnabled && !isRemoteHost && baseUrl !== "/v1" && (
+            <div className="mt-3 flex items-center gap-2 text-sm">
+              <code className="break-all">OLLAMA_HOST={new URL(baseUrl).host}</code>
+              <button type="button" className="text-text-muted hover:text-primary" aria-label="Copy OLLAMA_HOST"
+                onClick={() => copy("OLLAMA_HOST=" + new URL(baseUrl).host, "ollama_host")}>
+                <span className="material-symbols-outlined text-[18px]">{copied === "ollama_host" ? "check" : "content_copy"}</span>
+              </button>
+            </div>
+          )}
+        </div>
 
         {/* Tunnel dashboard access option */}
         {(tunnelEnabled || tsEnabled) && (

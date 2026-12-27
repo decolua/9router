@@ -31,6 +31,16 @@ export function ollamaToOpenAIResponse(chunk, state) {
 
   const { id, created, model } = state.ollama;
 
+  // Generate carries text at the top level, including on a terminal frame.
+  if (typeof chunk.response === "string") {
+    const delta = { content: chunk.response };
+    if (chunk.thinking) delta.reasoning_content = chunk.thinking;
+    const out = buildChunk({ id, created, model }, delta, chunk.done ? toOpenAIFinish(chunk.done_reason, "ollama") : null);
+    if (chunk.done) out.usage = extractUsage(chunk);
+    if (Array.isArray(chunk.logprobs)) out.choices[0].logprobs = { content: chunk.logprobs };
+    return out;
+  }
+
   // Final chunk with done=true
   if (chunk.done) {
     const usage = extractUsage(chunk);
@@ -106,7 +116,7 @@ function convertToolCalls(toolCalls) {
  * Convert Ollama non-streaming response body to OpenAI chat.completion format
  */
 export function ollamaBodyToOpenAI(body) {
-  const msg = body.message || {};
+  const msg = body.message || { content: body.response, thinking: body.thinking };
   const content = msg.content || "";
   const thinking = msg.thinking || "";
   const toolCalls = Array.isArray(msg.tool_calls) ? msg.tool_calls : [];
@@ -125,7 +135,7 @@ export function ollamaBodyToOpenAI(body) {
     object: "chat.completion",
     created: Math.floor(Date.now() / 1000),
     model: body.model || "ollama",
-    choices: [{ index: 0, message, finish_reason: finishReason }],
+    choices: [{ index: 0, message, finish_reason: finishReason, ...(Array.isArray(body.logprobs) && { logprobs: { content: body.logprobs } }) }],
     usage: extractUsage(body)
   };
 }

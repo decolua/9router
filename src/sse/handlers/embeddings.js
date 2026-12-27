@@ -30,7 +30,7 @@ function exactEmbeddingUsage(raw) {
  *
  * @param {Request} request
  */
-export async function handleEmbeddings(request) {
+export async function handleEmbeddings(request, ollamaEmbed = null) {
   let body;
   try {
     body = await request.json();
@@ -84,6 +84,10 @@ export async function handleEmbeddings(request) {
 
   const { provider, model } = modelInfo;
 
+  if (ollamaEmbed && provider !== "ollama-local") {
+    return errorResponse(HTTP_STATUS.BAD_REQUEST, "Native embedding requires ollama-local");
+  }
+
   // Per-key access control: checked before any credential lookup.
   const keyAccessDenied = await enforceKeyAccessResolved(await getKeyAccessContext(request), modelStr, provider, model);
   if (keyAccessDenied) return keyAccessDenied;
@@ -124,7 +128,7 @@ export async function handleEmbeddings(request) {
 
     const result = await handleEmbeddingsCore({
       body: { ...body, model: `${provider}/${model}` },
-      modelInfo: { provider, model },
+      modelInfo: { provider, model, ...(ollamaEmbed && { ollamaEmbed }) },
       credentials: refreshedCredentials,
       log,
       onCredentialsRefreshed: async (newCreds) => {

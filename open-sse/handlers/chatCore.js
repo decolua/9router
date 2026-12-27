@@ -359,7 +359,9 @@ export async function handleChatCore({ body, modelInfo, credentials, accountChan
   }
   if (targetFormat === FORMATS.CLAUDE) addDefaultThinking(translatedBody, provider, reasoning.policy);
 
-  const executor = getExecutor(provider);
+  const executor = provider === "ollama-local" && modelInfo.ollamaGenerate
+    ? getExecutor(provider).forGenerate(modelInfo.ollamaGenerate)
+    : getExecutor(provider);
   const pending = trackPendingRequest(model, provider, connectionId, true);
   const trackDone = () => pending?.finish();
   appendRequestLog({ model, provider, connectionId, status: "PENDING" }).catch(() => { });
