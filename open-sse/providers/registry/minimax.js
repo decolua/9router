@@ -79,10 +79,21 @@ export default {
   serviceKinds: ["llm","image","imageToText","webSearch","tts"],
   ttsConfig: { baseUrl: "https://api.minimax.io/v1/t2a_v2", authType: "apikey", authHeader: "bearer", format: "minimax-tts" },
   imageConfig: { baseUrl: "https://api.minimaxi.com/v1/images/generations" },
-  searchViaChat: {
-    defaultModel: "MiniMax-M2.7",
-    endpoint: "https://api.minimaxi.com/v1/text/chatcompletion_v2",
-    pricingUrl: "https://www.minimaxi.com/document/price",
+  // M Plan MCP route (the web_search tool of minimax-coding-plan-mcp). The old
+  // chat-completion route needed the CN host and an undocumented tool shape.
+  searchConfig: {
+    baseUrl: "https://api.minimax.io/v1/coding_plan/search",
+    method: "POST",
+    // The request carries the stored key; never follow a redirect to another origin.
+    maxRedirects: 0,
+    authType: "apikey",
+    authHeader: "bearer",
+    costPerQuery: 0,
+    searchTypes: ["web"],
+    defaultMaxResults: 5,
+    maxMaxResults: 10,
+    timeoutMs: 10000,
+    cacheTTLMs: 300000,
   },
   features: {
     usage: true,

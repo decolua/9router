@@ -8,7 +8,7 @@
  */
 
 import { buildSearchRequest } from "./callers.js";
-import { normalizeSearchResponse } from "./normalizers.js";
+import { extractSearchBodyError, normalizeSearchResponse } from "./normalizers.js";
 import { handleChatSearch } from "./chatSearch.js";
 import { fetchPublic } from "../../../src/shared/utils/ssrfGuard.js";
 
@@ -125,6 +125,11 @@ async function tryDedicatedProvider({ provider, providerConfig, body, credential
       return { success: false, status: resp.status, error: `${provider.id} returned ${resp.status}: ${detail}` };
     }
     const data = await resp.json();
+    const bodyError = extractSearchBodyError(provider.id, data);
+    if (bodyError) {
+      log?.error?.("SEARCH", `${provider.id} ${bodyError.status}: ${bodyError.message}`);
+      return { success: false, status: bodyError.status, error: `${provider.id} returned ${bodyError.message}` };
+    }
     const normalized = normalizeSearchResponse(provider.id, data, params.query, params.searchType);
     // TinyFish uses fixed 10-result pages; offset within a page is applied locally.
     const pageOffset = provider.id === "tinyfish" && Number.isInteger(params.offset) && params.offset > 0

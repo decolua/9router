@@ -283,6 +283,20 @@ function normalizeOllamaSearch(data, _query, _searchType) {
   return { results, totalResults: results.length };
 }
 
+function normalizeMinimaxSearch(data, _query, _searchType) {
+  const now = new Date().toISOString();
+  const items = Array.isArray(data?.organic) ? data.organic : [];
+  const results = items.map((item, idx) =>
+    makeResult("minimax", {
+      title: item.title,
+      url: item.link || item.url,
+      snippet: item.snippet || "",
+      published_at: item.date || null,
+    }, idx, now)
+  );
+  return { results, totalResults: results.length };
+}
+
 function normalizeGlmSearch(data, _query, _searchType) {
   const now = new Date().toISOString();
   // MCP envelope: { result: { content: [{ type: "text", text: "<json>" }] } }
@@ -334,8 +348,36 @@ const NORMALIZERS = {
   "xquik": normalizeXquik,
   "tinyfish": normalizeTinyfish,
   "ollama-search": normalizeOllamaSearch,
+  "minimax": normalizeMinimaxSearch,
   "glm": normalizeGlmSearch,
 };
+
+// MiniMax answers HTTP 200 and reports failures in base_resp; without this a
+// rejected key or an exhausted plan looks like an empty successful search.
+const MINIMAX_BODY_ERROR_STATUS = { 2049: 401, 2067: 429 };
+const BODY_ERROR_FALLBACK_STATUS = 502;
+
+/**
+ * Failure that a provider reports inside an HTTP 200 body, or null.
+ * @returns {{status:number, message:string}|null}
+ */
+export function extractSearchBodyError(providerId, data) {
+  if (providerId !== "minimax") return null;
+  const code = data?.base_resp?.status_code;
+  if (Number.isInteger(code) && code !== 0) {
+    return {
+      status: MINIMAX_BODY_ERROR_STATUS[code] || BODY_ERROR_FALLBACK_STATUS,
+      message: `${data.base_resp.status_msg || "error"} (code ${code})`,
+    };
+  }
+  // A 200 body without an organic array is not a search result: fail so the
+  // combo falls back instead of returning an empty success. An empty array is a
+  // genuine empty result.
+  if (!Array.isArray(data?.organic)) {
+    return { status: BODY_ERROR_FALLBACK_STATUS, message: "malformed response (no organic results array)" };
+  }
+  return null;
+}
 
 /**
  * Dispatch to the appropriate normalizer based on providerId.
