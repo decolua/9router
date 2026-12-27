@@ -9,6 +9,7 @@ import { Card, Button, Badge, Input, Modal, CardSkeleton, OAuthModal, KiroOAuthW
 import { OAUTH_PROVIDERS, APIKEY_PROVIDERS, FREE_PROVIDERS, FREE_TIER_PROVIDERS, WEB_COOKIE_PROVIDERS, getProviderAlias, isOpenAICompatibleProvider, isAnthropicCompatibleProvider, AI_PROVIDERS } from "@/shared/constants/providers";
 import { getModelsByProviderId, getModelKind } from "@/shared/constants/models";
 import { getThinkingLevels } from "open-sse/providers/thinkingLevels.js";
+import { filterMuseCatalog } from "open-sse/providers/models/helpers.js";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import { useModelCaps } from "@/shared/hooks/useModelCaps";
 import { translate } from "@/i18n/runtime";
@@ -176,7 +177,8 @@ export default function ProviderDetailPage() {
   const catalogId = catalogConnection?.id;
   const catalogUpdatedAt = catalogConnection?.updatedAt;
   const models = applyQoderModelNames(
-    catalogId && liveModels.length ? liveModels : staticModels, customModels, getProviderAlias(providerId)
+    filterMuseCatalog(providerId, catalogId && liveModels.length ? liveModels : staticModels, connections),
+    customModels, getProviderAlias(providerId)
   );
   const providerAlias = getProviderAlias(providerId);
   

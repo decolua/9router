@@ -28,6 +28,19 @@ export function isMuseSparkModel(modelId) {
   return /^muse[-_]?spark(?:$|[-_:.\s])/i.test(base);
 }
 
+// Meta removed these IDs from pay-as-you-go on 2026-12-16. Keep the shared
+// registry and Responses routing intact for Muse Code subscriptions.
+// https://dev.meta.ai/help/policies-and-privacy/contributor-tier
+export function filterMuseCatalog(providerId, models, connections) {
+  if (providerId !== "muse") return models;
+  const accounts = connections.filter((c) => c.provider === "muse" && c.isActive !== false);
+  if (!accounts.length || !accounts.every((c) => c.authType === "apikey")) return models;
+  return models.filter((model) => {
+    const id = typeof model === "string" ? model : model.id;
+    return id !== "muse-spark-1.2-contributor" && id !== "muse-spark-1.3-contributor";
+  });
+}
+
 // "model(level)" is a 9router thinking override; strip before matching.
 // Accepts both bare ids ("deepseek-v4-pro(max)") and provider-prefixed ones.
 export function isDeepSeekModel(modelId) {
