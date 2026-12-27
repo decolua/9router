@@ -90,6 +90,55 @@ describe("dashboard guard public LLM API access", () => {
     expect(mocks.validateApiKey).not.toHaveBeenCalled();
   });
 
+  it("allows loopback Ollama tags without API key", async () => {
+    const response = await proxy(localRequest("/api/tags", { host: "localhost:20128" }));
+
+    expect(response).toBe(mocks.nextResponse);
+    expect(mocks.validateApiKey).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    "/api/chat", "/api/generate", "/api/embed", "/api/embeddings", "/api/ps",
+    "/api/create", "/api/copy", "/api/delete", "/api/pull", "/api/push", "/api/blobs/sha256:abc",
+  ])("treats the Ollama server route %s like /v1", async (pathname) => {
+    const remote = await proxy(request(pathname, { host: "router.example.com" }));
+
+    expect(remote.status).toBe(401);
+    expect(remote.body.error).toBe("API key required for remote API access");
+  });
+
+  it("allows loopback Ollama show without API key", async () => {
+    const response = await proxy(localRequest("/api/show", { host: "localhost:20128" }));
+
+    expect(response).toBe(mocks.nextResponse);
+    expect(mocks.validateApiKey).not.toHaveBeenCalled();
+  });
+
+  it("rejects remote Ollama show without API key", async () => {
+    const response = await proxy(request("/api/show", { host: "router.example.com" }));
+
+    expect(response.status).toBe(401);
+  });
+
+  it("rejects remote Ollama tags without API key", async () => {
+    const response = await proxy(request("/api/tags", { host: "router.example.com" }));
+
+    expect(response.status).toBe(401);
+    expect(response.body.error).toBe("API key required for remote API access");
+  });
+
+  it("allows remote Ollama tags with a valid API key", async () => {
+    mocks.validateApiKey.mockResolvedValue(true);
+
+    const response = await proxy(request("/api/tags", {
+      host: "router.example.com",
+      authorization: "Bearer sk-valid",
+    }));
+
+    expect(response).toBe(mocks.nextResponse);
+    expect(mocks.validateApiKey).toHaveBeenCalledWith("sk-valid");
+  });
+
   it("rejects remote rewritten public LLM API without API key", async () => {
     const response = await proxy(request("/api/v1/chat/completions", { host: "router.example.com" }));
 
