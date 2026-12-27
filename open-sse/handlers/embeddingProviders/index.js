@@ -8,7 +8,7 @@ import ollamaLocal from "./ollamaLocal.js";
 
 const OPENAI_COMPAT_PROVIDERS = [
   "openai", "openrouter", "mistral", "voyage-ai", "fireworks",
-  "together", "nebius", "nvidia", "jina-ai",
+  "together", "nebius", "greenpt", "nvidia", "jina-ai",
   "vercel-ai-gateway",
 ];
 

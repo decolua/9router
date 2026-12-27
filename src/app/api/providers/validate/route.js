@@ -422,6 +422,7 @@ export async function POST(request) {
         case "cerebras":
         case "cohere":
         case "nebius":
+        case "greenpt":
         case "siliconflow":
         case "hyperbolic":
         case "ollama":
