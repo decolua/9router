@@ -424,6 +424,11 @@
       }
     ]
   },
+  "greenpt": {
+    "baseUrl": "https://api.greenpt.ai/v1/chat/completions",
+    "validateUrl": "https://api.greenpt.ai/v1/models",
+    "format": "openai"
+  },
   "grok-cli": {
     "baseUrl": "https://cli-chat-proxy.grok.com/v1/responses",
     "format": "openai-responses",
