@@ -16,16 +16,18 @@ function thinkingOf(entry) {
   if (caps.reasoning !== true || entry.kind === "embedding") return;
   const raw = entry.reasoning_efforts ?? entry.thinking_levels ?? caps.thinkingLevels;
   if (raw != null && !Array.isArray(raw)) return;
-  const levels = (raw || []).map(v => typeof v === "string" ? v : v?.value)
-    .filter(v => REASONING_EFFORTS.has(v));
-  const allowOff = caps.thinkingCanDisable ?? levels.includes("none");
-  const names = [...new Set(levels.filter(v => v !== "none"))];
-  if (!names.length && !allowOff) return;
-  const values = [...(allowOff ? [false] : []), ...(names.length ? names : [true])];
+  const levels = (raw || []).map(v => typeof v === "object" ? v?.value : v);
+  const allowOff = caps.thinkingCanDisable ?? (levels.includes("none") || levels.includes(false));
+  const names = [...new Set(levels.filter(v => v !== "none" && REASONING_EFFORTS.has(v)))];
+  // An explicit off-only list must not invent an enable switch.
+  const toggle = levels.includes(true) || (!levels.length && allowOff);
+  if (!names.length && !toggle && !allowOff) return;
+  const values = [...(allowOff ? [false] : []), ...names];
+  if (!names.length && toggle) values.push(true);
   const preferred = raw?.find(v => v?.default === true)?.value ?? caps.defaultEffort;
   const choice = preferred === "none" ? false : preferred;
   return { values, default: values.includes(choice) ? choice
-    : names.includes("medium") ? "medium" : names[0] ?? true };
+    : names.includes("medium") ? "medium" : names[0] ?? values.at(-1) };
 }
 
 const DEFAULT_FAMILY = "9router";

@@ -36,6 +36,22 @@ describe("POST /api/show", () => {
     ));
   });
 
+  it("reports thinking controls and context together on a verbose discovery request", async () => {
+    vi.mocked(buildModelsList).mockResolvedValue([{
+      id: "team-combo",
+      context_length: 1000000,
+      capabilities: { reasoning: true, tools: true, vision: true },
+      thinking_levels: ["none", "low", "medium", "high"],
+    }]);
+    const response = await POST(showRequest({ model: "team-combo", verbose: true }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      capabilities: ["completion", "tools", "vision", "thinking"],
+      model_info: { "9router.context_length": 1000000 },
+      thinking: { values: [false, "low", "medium", "high"], default: "medium" },
+    });
+  });
+
   it("returns the context length and capabilities of a listed model", async () => {
     const response = await POST(showRequest({ model: "ollama/gpt-oss:120b" }));
     const body = await response.json();

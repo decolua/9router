@@ -31,3 +31,12 @@ it("does not inject an effort when the client leaves thinking unset", () => {
     expect(ollamaChatToOpenAi({ model: "m", messages: [], think })).not.toHaveProperty("reasoning_effort");
   }
 });
+
+it("preserves boolean controls and explicit defaults without inventing a toggle", () => {
+  const show = thinking_levels => toOllamaShow({ ...entry, thinking_levels }).thinking;
+  expect(show([false])).toEqual({ values: [false], default: false });
+  expect(show([true])).toEqual({ values: [true], default: true });
+  expect(show([{ value: false, default: true }, true])).toEqual({ values: [false, true], default: false });
+  expect(show([null, "unknown"])).toBeUndefined();
+  expect(toOllamaShow({ ...entry, kind: "embedding", thinking_levels: ["high"] }).thinking).toBeUndefined();
+});
