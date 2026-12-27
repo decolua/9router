@@ -1,3 +1,4 @@
+import { createDisabledModelCheck } from "@/shared/utils/disabledModels";
 import { filterAvailableAccounts, getEarliestModelLockUntil } from "open-sse/services/accountFallback.js";
 import { applyQoderModelNames } from "@/shared/utils/providerCustomModels";
 // Model-set resolution for dashboard callers that need "the models a user can
@@ -200,7 +201,6 @@ export function buildModelGroups({
   const providerNodesSafe = asArray(providerNodes);
   const customModelsSafe = asArray(customModels);
   const modelAliasesSafe = modelAliases || {};
-  const disabledModelsSafe = disabledModels || {};
   const allProviders = providers || ALL_PROVIDERS;
   // Paused providers (every connection of theirs is inactive) drop out; providers
   // with no connection row at all stay, e.g. keyless local endpoints.
@@ -404,15 +404,10 @@ export function buildModelGroups({
     }
   });
 
-  // Filter out disabled models per provider (disabled keyed by storage alias OR providerId)
+  const isDisabled = createDisabledModelCheck(disabledModels);
   Object.entries(groups).forEach(([providerId, group]) => {
-    const aliasKey = getProviderAlias(providerId);
-    const disabledIds = new Set([
-      ...(disabledModelsSafe[aliasKey] || []),
-      ...(disabledModelsSafe[providerId] || []),
-    ]);
-    if (disabledIds.size === 0) return;
-    group.models = group.models.filter((m) => !disabledIds.has(m.id));
+    const alias = getProviderAlias(providerId);
+    group.models = group.models.filter((m) => !isDisabled(providerId, alias, m.id));
     if (group.models.length === 0) delete groups[providerId];
   });
 

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getModelAliases, setModelAlias, getCustomModels } from "@/models";
 import { getDisabledModels } from "@/lib/disabledModelsDb";
+import { createDisabledModelCheck } from "@/shared/utils/disabledModels";
 import { AI_MODELS } from "@/shared/constants/models";
 import { getProviderAlias, ALIAS_TO_ID } from "@/shared/constants/providers";
 import { getCapabilitiesForModel } from "open-sse/providers/capabilities.js";
@@ -10,13 +11,12 @@ import { getThinkingLevels } from "open-sse/providers/thinkingLevels.js";
 export async function GET() {
   try {
     const modelAliases = await getModelAliases();
-    const disabled = await getDisabledModels();
+    const isDisabled = createDisabledModelCheck(await getDisabledModels());
 
     const models = AI_MODELS
       .filter((m) => {
         const alias = getProviderAlias(m.provider) || m.provider;
-        const list = disabled[alias] || disabled[m.provider] || [];
-        return !list.includes(m.model);
+        return !isDisabled(m.provider, alias, m.model);
       })
       .map((m) => {
         const fullModel = `${m.provider}/${m.model}`;
@@ -55,6 +55,8 @@ export async function GET() {
     const seenRouted = new Set(models.map((m) => m.routedModel));
     const customModels = (await getCustomModels()).filter((m) => {
       if (!m?.id || (m.kind || m.type || "llm") !== "llm") return false;
+      const providerId = ALIAS_TO_ID[m.providerAlias] || m.providerAlias;
+      if (isDisabled(providerId, getProviderAlias(providerId), m.id)) return false;
       if (seenRouted.has(`${m.providerAlias}/${m.id}`)) return false;
       return !seenFull.has(`${m.providerAlias}/${m.id}`);
     });
