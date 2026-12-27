@@ -372,109 +372,141 @@ function ArenaContent() {
       <div className="grid min-w-0 grid-cols-1 items-start gap-6 px-1 sm:px-0 lg:grid-cols-[minmax(260px,0.75fr)_minmax(0,1.6fr)]">
       <header className="st-hero lg:col-span-2">
         <div className="st-hero-copy">
-          <p className="st-eyebrow">Model Lab</p>
-          <h1 data-reveal-title className="st-title">Compare models side by side</h1>
-          <p className="st-sub">
-            Send one prompt to up to {MAX_MODELS} models and compare speed, tokens, cost and the answer itself.
-            Responses stream as they arrive, first-token time is measured separately from total time.
-          </p>
+          <h1 data-reveal-title className="st-title">Model Lab</h1>
+          <p className="st-sub">Send the same prompt to several models and compare speed, tokens and cost.</p>
         </div>
         <div className="st-hero-side">
-          <span className="st-chip"><span className="material-symbols-outlined">tune</span>{slots.length} of {MAX_MODELS} slots</span>
-          <span className="st-chip"><span className="material-symbols-outlined">bolt</span>First token + total time</span>
-          <span className="st-chip"><span className="material-symbols-outlined">payments</span>Cost per answer</span>
         </div>
       </header>
 
-      <Card padding="md" className={`arena-form flex flex-col gap-4 lg:row-start-2 ${done.length > 0 || busy ? "lg:col-start-1" : "lg:col-span-2"}`}>
-        <div className="grid grid-cols-1 gap-3">
-          {slots.map((model, index) => (
-            <div key={index} className="arena-slot min-w-0 rounded-xl border border-border-subtle bg-surface-2/35 p-3">
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <label htmlFor={`model-slot-${index}`} className="arena-slot-label text-xs font-semibold text-text-muted">
-                  Model {index + 1}
-                </label>
-                {slots.length > MIN_MODELS && !busy && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    icon="remove"
-                    onClick={() => removeSlot(index)}
-                    className="shrink-0"
-                    aria-label={`Remove model ${index + 1}`}
-                    title={`Remove model ${index + 1}`}
-                  />
-                )}
-              </div>
-              <div className="flex min-w-0 gap-2">
+      <Card padding="none" className="al-board arena-form min-w-0 lg:col-start-1 lg:row-start-2">
+        <div className="al-board-head">
+          <span className="material-symbols-outlined al-board-icon">science</span>
+          <div>
+            <h2>Set up the run</h2>
+          </div>
+          <span className="al-board-count">{slots.length} / {MAX_MODELS} models</span>
+        </div>
+
+        <section className="al-step">
+          <div className="al-step-head">
+            <span className="al-step-num">1</span>
+            <div>
+              <h3>Pick the models</h3>
+            </div>
+          </div>
+          <div className="al-slots">
+            {slots.map((model, index) => (
+              <div key={index} className={`al-slot ${model.trim() ? "is-filled" : ""}`}>
+                <div className="al-slot-top">
+                  <span className="al-slot-badge">{String(index + 1).padStart(2, "0")}</span>
+                  <span className="al-slot-state">{model.trim() ? "Ready" : "Not set"}</span>
+                  {slots.length > MIN_MODELS && !busy && (
+                    <button
+                      type="button"
+                      onClick={() => removeSlot(index)}
+                      className="al-slot-remove"
+                      aria-label={`Remove model ${index + 1}`}
+                      title={`Remove model ${index + 1}`}
+                    >
+                      <span className="material-symbols-outlined text-[15px]">close</span>
+                    </button>
+                  )}
+                </div>
                 <Input
                   id={`model-slot-${index}`}
                   value={model}
                   onChange={(e) => setSlot(index, e.target.value)}
-                  placeholder="e.g. cc/claude-sonnet-4.5 or choose a connected model"
+                  placeholder="provider/model or choose below"
                   className="min-w-0 flex-1 font-mono text-sm"
                   inputClassName="h-10"
                 />
-                <Button
-                  variant="secondary"
-                  icon="search"
-                  onClick={() => setShowPicker(index)}
-                  className="shrink-0 h-10 w-10 px-0"
-                  aria-label={`Choose model ${index + 1}`}
-                  title={`Choose model ${index + 1}`}
-                />
+                <div className="al-slot-foot">
+                  <button type="button" onClick={() => setShowPicker(index)} className="al-slot-pick">
+                    <span className="material-symbols-outlined text-[16px]">manage_search</span>
+                    <span>Browse models</span>
+                  </button>
+                </div>
               </div>
+            ))}
+            {slots.length < MAX_MODELS && (
+              <button type="button" onClick={addSlot} className="al-add-slot">
+                <span className="material-symbols-outlined text-[20px]">add</span>
+                <span>Add model slot</span>
+              </button>
+            )}
+          </div>
+        </section>
+
+        <section className="al-step">
+          <div className="al-step-head">
+            <span className="al-step-num">2</span>
+            <div>
+              <h3>Write the prompt</h3>
             </div>
-          ))}
-        </div>
-
-        {slots.length < MAX_MODELS && (
-          <button
-            onClick={addSlot}
-            className="self-start flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium text-primary hover:bg-primary/5 transition-colors"
-          >
-            <span className="material-symbols-outlined text-[16px]">add_circle</span>
-            Add model
-          </button>
-        )}
-
-        <div className="flex flex-col gap-2">
-          <div className="arena-prompt-head">
-            <label className="text-sm font-medium" htmlFor="arena-prompt">Shared prompt</label>
-            <span className="arena-prompt-count">{prompt.length} chars</span>
+            <span className="al-prompt-count">{prompt.length} chars</span>
           </div>
           <textarea
             id="arena-prompt"
-            className="arena-prompt w-full min-h-[120px] p-3 rounded-lg border border-border bg-surface-2 text-sm focus:outline-none focus:border-primary/50 transition-colors"
-            placeholder="Enter the same prompt that each model should answer."
+            className="al-prompt w-full min-h-[120px] p-3 rounded-lg border border-border bg-surface-2 text-sm focus:outline-none"
+            placeholder="Enter the prompt that each model should answer."
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
           />
-          <div className="arena-presets" aria-label="Prompt ideas">
+          <div className="arena-presets al-presets" aria-label="Prompt ideas">
             {PRESET_PROMPTS.map((item) => (
-              <button key={item} type="button" className="arena-preset" onClick={() => setPrompt(item)}>
-                {item}
+              <button key={item} type="button" className="arena-preset al-preset" onClick={() => setPrompt(item)}>
+                <span className="material-symbols-outlined text-[15px]">auto_awesome</span>
+                <span>{item}</span>
               </button>
             ))}
           </div>
-        </div>
+        </section>
 
-        <div className="arena-actions">
-          {done.length === 0 && !busy && (
-            <p className="arena-hint">
-              Pick at least two models, write a prompt, then run the comparison. Answers stream in side by side.
+        <section className="al-step al-step-last">
+          <div className="al-step-head">
+            <span className="al-step-num">3</span>
+            <div>
+              <h3>Run it</h3>
+            </div>
+          </div>
+          <div className="al-actions arena-actions">
+            <p className="al-hint">
+              {slots.filter((s) => s.trim()).length < 2
+                ? "Pick at least two models to compare."
+                : "Everything is set. Run the same prompt across every model."}
             </p>
-          )}
-          <Button
-            icon={busy ? "stop" : "play_arrow"}
-            onClick={busy ? stopBattle : runBattle}
-            disabled={busy ? false : !prompt.trim() || !slots.some((s) => s.trim())}
-            variant={busy ? "secondary" : "primary"}
-          >
-            {busy ? "Stop" : "Run comparison"}
-          </Button>
-        </div>
+            <Button
+              icon={busy ? "stop" : "play_arrow"}
+              onClick={busy ? stopBattle : runBattle}
+              disabled={busy ? false : !prompt.trim() || !slots.some((s) => s.trim())}
+              variant={busy ? "secondary" : "primary"}
+            >
+              {busy ? "Stop" : "Run comparison"}
+            </Button>
+          </div>
+        </section>
       </Card>
+
+      {!busy && done.length === 0 && (
+        <Card padding="none" className="al-preview lg:col-start-2 lg:row-start-2">
+          <div className="al-preview-head">
+            <span className="material-symbols-outlined">view_column</span>
+            <div>
+              <h3>Results</h3>
+            </div>
+          </div>
+          <div className="al-preview-grid">
+            {[1, 2, 3, 4].map((n) => (
+              <div key={n} className="al-preview-cell">
+                <span className="al-preview-num">0{n}</span>
+                <span className="material-symbols-outlined">forum</span>
+                <span>Waiting for model</span>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
 
       {prompt.trim() && slots.some((s) => s.trim()) && (
         <Card padding="sm" className="lg:col-span-2 flex flex-col gap-3">

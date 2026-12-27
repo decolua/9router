@@ -53,7 +53,7 @@ export default function SmartPolicyModal({
       badgeVariant: "success",
       icon: "auto_mode",
       recommended: true,
-      desc: "Preserves warm prompt cache across turns. Seamlessly switches models if the conversation topic shifts with high confidence (≥80%).",
+      desc: "Keeps the prompt cache across turns. Switches models when the topic changes with high confidence (≥80%).",
     },
     {
       id: "strict",

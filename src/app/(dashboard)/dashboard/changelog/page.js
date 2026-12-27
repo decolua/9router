@@ -95,7 +95,7 @@ export default function ChangelogPage() {
     <div className="cl2">
       <section className="cl2-hero">
         <div className="cl2-hero-main">
-          <span className="cl2-eyebrow">Release ledger</span>
+          <span className="cl2-eyebrow">Changelog</span>
           <h2 className="cl2-hero-title">{latest ? `v${versionTag(latest.key)}` : "No releases"}</h2>
           <p className="cl2-hero-sub">
             {latest

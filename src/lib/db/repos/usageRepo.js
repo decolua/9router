@@ -5,6 +5,7 @@ import { getMeta, setMeta } from "../helpers/metaStore.js";
 
 import { matchesAllowedModels as matchesModelPatterns, parseAllowedModels } from "./apiKeysRepo.js";
 import { dedupeLabels, humanizeCompatId } from "../../../shared/utils/providerDisplay.js";
+import { recordUsageMemory } from "./usageMemoryRepo.js";
 
 function maskApiKey(key) {
   if (!key || typeof key !== "string") return null;
@@ -336,6 +337,10 @@ export async function saveRequestUsage(entry) {
           stringifyJson(tokens), stringifyJson(entry.requestedModel ? { resolvedModel } : {}),
         ]
       );
+
+      // Every recorded provider/model becomes an automatic memory node on the
+      // outer usage orbit (persisted in SQLite, no operator toggle required).
+      recordUsageMemory({ provider: entry.provider, model: entry.model, timestamp: entry.timestamp });
 
       // Retention: usageHistory is one row per request and nothing pruned it,
       // so a long-running server's table grew unbounded, every full read
@@ -1268,11 +1273,14 @@ export async function getRecentLogs(limit = 200) {
       const tk = r.tokens ? parseJson(r.tokens, {}) : {};
       return {
         ts: formatLogDate(new Date(r.timestamp)),
+        timestamp: r.timestamp,
         model: r.model || "-",
         provider: labelForProvider(providerNameMap, r.provider) || "-",
         account: connMap[r.connectionId] || (r.connectionId ? r.connectionId.slice(0, 8) : "-"),
         sent: r.promptTokens ?? tk.prompt_tokens ?? "-",
         received: r.completionTokens ?? tk.completion_tokens ?? "-",
+        cache: tk.cached_tokens ?? tk.cache_read_input_tokens ?? 0,
+        cacheWrite: tk.cache_creation_input_tokens ?? 0,
         status: r.status || "-",
       };
     });

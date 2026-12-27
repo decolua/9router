@@ -484,7 +484,7 @@ export default function ProvidersPage() {
       <div className="flex flex-col gap-4 neo-panel rounded-[var(--r-card)] bg-surface p-4 shadow-[var(--elev-1)]">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between lg:items-stretch lg:flex-col">
           <h2 className="min-w-0 break-words text-lg sm:text-xl font-semibold leading-tight">
-            Custom Providers (OpenAI/<wbr />Anthropic/<wbr />MoonshotAI)
+            Custom Providers
           </h2>
           <div className="grid grid-cols-1 sm:flex sm:items-center gap-2 w-full sm:w-auto lg:grid lg:grid-cols-1 lg:w-full">
             <Button
@@ -520,7 +520,7 @@ export default function ProvidersPage() {
         anthropicCompatibleProviders.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 px-4 py-4 border border-dashed border-border rounded-xl text-text-muted text-sm text-center">
             <span className="material-symbols-outlined text-[22px]">extension_off</span>
-            <span className="max-w-md text-center">No custom providers, use buttons above to add OpenAI/Anthropic/MoonshotAI compatible endpoints</span>
+            <span>No custom providers</span>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-3">
@@ -569,12 +569,12 @@ export default function ProvidersPage() {
           )}
         </div>
       </div>
-      {/* OAuth Providers */}
+      {/* OAuth */}
       {oauthEntries.length > 0 && (
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-3 border-b-2 border-black pb-3 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="text-lg sm:text-xl font-semibold flex items-center gap-2 leading-tight">
-            OAuth Providers
+            OAuth
           </h2>
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
             <ModelAvailabilityBadge />
@@ -616,12 +616,12 @@ export default function ProvidersPage() {
       </div>
       )}
 
-      {/* Device Pairing Providers (below OAuth) */}
+      {/* Device Login (below OAuth) */}
       {deviceEntries.length > 0 && (
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-3 border-b-2 border-black pb-3 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="text-lg sm:text-xl font-semibold flex items-center gap-2 leading-tight">
-            Device Pairing Providers
+            Device Login
           </h2>
         </div>
         <div className="grid grid-cols-1 auto-rows-fr gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
@@ -639,12 +639,12 @@ export default function ProvidersPage() {
       </div>
       )}
 
-      {/* Unauthenticated Providers */}
+      {/* No Auth */}
       {unauthEntries.length > 0 && (
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-3 border-b-2 border-black pb-3 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="text-lg sm:text-xl font-semibold flex items-center gap-2 leading-tight">
-            Unauthenticated Providers
+            No Auth
           </h2>
         </div>
         <div className="grid grid-cols-1 auto-rows-fr gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
@@ -670,7 +670,7 @@ export default function ProvidersPage() {
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between">
           <h2 className="text-lg sm:text-xl font-semibold flex items-center gap-2 leading-tight">
-            Web Cookie Providers{" "}
+            Web Cookie
           </h2>
         </div>
         <div className="grid grid-cols-1 auto-rows-fr gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
@@ -693,7 +693,7 @@ export default function ProvidersPage() {
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-3 border-b-2 border-black pb-3 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="text-lg sm:text-xl font-semibold flex items-center gap-2 leading-tight">
-            API Key Providers{" "}
+            API Key
           </h2>
           <button
             onClick={() => handleBatchTest("apikey")}

@@ -190,6 +190,18 @@ export const PROVIDER_META = {
     "color": "#8B5CF6",
     "website": "https://kilo.ai"
   },
+  "gptme": {
+    "name": "GPT.me (Luna / Terra, keyless)",
+    "icon": "bolt",
+    "color": "#0FA37F",
+    "website": "https://gpt.me/chat"
+  },
+  "ovh": {
+    "name": "OVH Cloud (Kepler AI Keyless)",
+    "icon": "cloud",
+    "color": "#0052D4",
+    "website": "https://endpoints.kepler.ai.cloud.ovh.net"
+  },
   "antigravity": {
     "name": "Antigravity",
     "icon": "rocket_launch",
@@ -381,6 +393,24 @@ export const PROVIDER_META = {
     "icon": "terminal",
     "color": "#10B981",
     "website": "https://freebuff.com/code"
+  },
+  "chatgpt": {
+    "name": "ChatGPT (plan)",
+    "icon": "chat",
+    "color": "#10A37F",
+    "website": "https://chatgpt.com"
+  },
+  "google-ai-plan": {
+    "name": "Google AI Ultra",
+    "icon": "diamond",
+    "color": "#4285F4",
+    "website": "https://ai.dev/connect"
+  },
+  "adcode": {
+    "name": "ADCode Tagflow",
+    "icon": "auto_awesome",
+    "color": "#6366F1",
+    "website": "https://adcode.bluethenics.com"
   },
   "wameta": {
     "name": "Meta AI (WhatsApp)",
@@ -1131,6 +1161,18 @@ export const PROVIDER_META = {
     "icon": null,
     "color": "#7b6cf6",
     "website": "https://ccode.si"
+  },
+  "desearch": {
+    "name": "Desearch",
+    "icon": "search",
+    "color": "#1E4094",
+    "website": "https://desearch.ai"
+  },
+  "deepai-code": {
+    "name": "DeepAI Code",
+    "icon": "code",
+    "color": "#6C5CE7",
+    "website": "https://deepai.org/chat/ai-code"
   },
   "cg": {
     "name": "ChatGPT Web",

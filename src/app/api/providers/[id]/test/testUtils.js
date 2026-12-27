@@ -4,6 +4,7 @@ import { testProxyUrl } from "@/lib/network/proxyTest";
 import { isOpenAICompatibleProvider, isAnthropicCompatibleProvider, AI_PROVIDERS } from "@/shared/constants/providers";
 import { getDefaultModel } from "open-sse/config/providerModels.js";
 import { probeBedrockCredentials } from "open-sse/executors/bedrock.js";
+import { deepaiHeaders } from "open-sse/executors/default.js";
 import { probeDesearchApiKey } from "open-sse/services/desearch.js";
 import { probeGeminiWebCookie } from "open-sse/services/geminiWebCookie.js";
 import { resolveOllamaLocalHost, PROVIDERS } from "open-sse/config/providers.js";
@@ -780,6 +781,14 @@ export async function testApiKeyConnection(connection, effectiveProxy = null) {
         }, effectiveProxy);
         const valid = res.status !== 401 && res.status !== 403;
         return { valid, error: valid ? null : "Invalid API key" };
+      }
+      case "deepai-code":
+      case "deepai": {
+        const headers = { "Content-Type": "application/json", "Api-Key": connection.apiKey };
+        deepaiHeaders(headers);
+        const res = await fetchWithConnectionProxy("https://api.deepai.org/deepai_code/models", { headers }, effectiveProxy);
+        const valid = res.ok || res.status === 426;
+        return { valid, error: valid ? null : "Invalid DeepAI Code API key" };
       }
       case "tokenharbor":
       case "dahl":

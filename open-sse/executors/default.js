@@ -1,5 +1,6 @@
 import { BaseExecutor } from "./base.js";
-import { randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { PROVIDERS, PROVIDER_OAUTH } from "../config/providers.js";
 import { ANTHROPIC_API_VERSION, OPENAI_COMPAT_BASE, ANTHROPIC_COMPAT_BASE, selectAnthropicBeta, mergeAnthropicBeta } from "../providers/shared.js";
 import { resolveOpenAICompatibleApiType } from "../services/provider.js";
@@ -38,8 +39,28 @@ function applyAuth(headers, desc, credentials) {
   if (desc.anthropicVersion && !headers["anthropic-version"]) headers["anthropic-version"] = ANTHROPIC_API_VERSION;
 }
 
+// DeepAI Code: desktop lane/device headers. Raw machine UUID never leaves the host;
+// only its sha256 matches the desktop app's daily allowance key.
+const DEEPAI_INSTANCE = randomBytes(16).toString("hex");
+let deepaiMachine = null;
+function getDeepaiMachine() {
+  if (deepaiMachine) return deepaiMachine;
+  let raw = "9router-deepai-code";
+  try { raw = readFileSync("/etc/machine-id", "utf8").trim().toLowerCase() || raw; } catch {}
+  deepaiMachine = createHash("sha256").update(raw).digest("hex");
+  return deepaiMachine;
+}
+export function deepaiHeaders(h) {
+  h["User-Agent"] = "9router/1.0";
+  h["X-DeepAI-Code-Theos"] = "4";
+  h["X-DeepAI-Code-Instance"] = DEEPAI_INSTANCE;
+  h["X-DeepAI-Code-Machine"] = getDeepaiMachine();
+  h["X-Session-Affinity"] = randomUUID();
+}
+
 // Provider-specific header quirks kept as small hooks (not pure auth).
 const HEADER_HOOKS = {
+  deepaiHeaders,
   // CodeBuddy (CN + intl): the gateway runs a channel check per request and
   // rejects anything that does not carry the conversation/request identifiers
   // the official plugin sends. Without them upstream answers
@@ -97,7 +118,14 @@ export class DefaultExecutor extends BaseExecutor {
   }
 
   transformRequest(model, body, stream, credentials) {
-    const transformed = this.applyJsonSchemaFallback(this.applyNousAttribution(model, body, stream, credentials));
+    let transformed = this.applyJsonSchemaFallback(this.applyNousAttribution(model, body, stream, credentials));
+
+    // DeepAI Code rejects chat/completions whose first message is not system/developer.
+    if (this.provider === "deepai-code" && transformed && Array.isArray(transformed.messages)) {
+      if (!transformed.messages.length || !["system", "developer"].includes(transformed.messages[0].role)) {
+        transformed = { ...transformed, messages: [{ role: "system", content: "You are a helpful assistant." }, ...transformed.messages] };
+      }
+    }
 
     if (transformed && typeof transformed === "object") {
       // quirk: some openai-compatible providers reject Anthropic's client_metadata field

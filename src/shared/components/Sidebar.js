@@ -33,10 +33,9 @@ const workshopItems = [
   { href: "/dashboard/auto-harvester", label: "Provider Discovery", icon: "network_check" },
 ];
 
-// Security Log and Inbox Error live in the bell, not the menu - they are
+// Security Log and Inbox Error live in the bell, not in the menu - they are
 // conditions to review, not places you visit to work.
 const debugItems = [
-  { href: "/dashboard/request-debug", label: "Request Debug", icon: "bug_report" },
   { href: "/dashboard/logs", label: "Activity Logs", icon: "receipt" },
   { href: "/dashboard/translator", label: "Translator", icon: "swap_horiz" },
 ];
@@ -46,11 +45,6 @@ const systemItems = [
   { href: "/dashboard/experiments", label: "Experiments", icon: "biotech" },
 ];
 
-// Nothing is granted until /api/auth/status says so. The menu used to fall back
-// to a full-admin object while `permissions` was still null, which meant an API
-// key with only dashboard access saw every admin item for as long as the fetch
-// took -- seconds on a phone. Deny-by-default removes the flash: the menu is
-// empty until the real permissions arrive.
 const NO_PERMISSIONS = {
   manageApiKeys: false,
   manageModels: false,
@@ -83,7 +77,7 @@ function NavLink({ href, icon, label, active, onClick, sub = false }) {
       >
         {icon}
       </span>
-      <span className="text-[13.5px] leading-none min-w-0 truncate" title={label}>{label}</span>
+      <span className="sb-label text-[13px] leading-snug min-w-0" title={label}>{label}</span>
       {active && (
         <span className="sb-active-caret ml-auto" aria-hidden="true">&gt;</span>
       )}
@@ -277,7 +271,7 @@ export default function Sidebar({ onClose, side = "right" }) {
                     key={item.href}
                     href={item.href}
                     icon={item.icon}
-                    label={item.label}
+                    label={item.href === "/" ? "Command Center Overview" : item.label}
                     active={isActive(item.href)}
                     onClick={onClose}
                   />
@@ -301,7 +295,7 @@ export default function Sidebar({ onClose, side = "right" }) {
                     <NavLink
                       href="/dashboard/profile"
                       icon="manage_accounts"
-                      label="Instance Settings"
+                      label="Settings"
                       active={isActive("/dashboard/profile")}
                       onClick={onClose}
                     />

@@ -26,7 +26,6 @@ const STATIC_ROUTES = [
   ["/dashboard/usage", "Observe", "Usage & Analytics"],
   ["/dashboard/quota", "Observe", "Quota Tracker"],
   ["/dashboard/logs", "Observe", "Activity Logs"],
-  ["/dashboard/request-debug", "Observe", "Request Debug"],
   ["/dashboard/translator", "Observe", "Translator"],
   ["/dashboard/model-editor", "Build", "Model Studio"],
   ["/dashboard/skills", "Build", "Skill Studio"],
@@ -257,7 +256,6 @@ export function PageEndcap() {
         </p>
         <div className="neo-card-actions">
           <Link href="/dashboard/logs">Activity logs</Link>
-          <Link href="/dashboard/request-debug">Request debug</Link>
           <a href={GITHUB_CONFIG.repoUrl} target="_blank" rel="noopener noreferrer">
             GitHub
           </a>

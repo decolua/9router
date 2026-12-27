@@ -885,9 +885,6 @@ export default function ProxyPoolsPage() {
   return (
     <PageShell width="reading">
       <div className="flex flex-col gap-4 border-b border-border-subtle pb-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <p className="text-sm text-text-muted">Register outbound proxy endpoints and relay deployments, then assign them to the provider connections that need a specific exit address.</p>
-        </div>
 
         <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center sm:justify-end">
           <div className="relative" ref={relayMenuRef}>

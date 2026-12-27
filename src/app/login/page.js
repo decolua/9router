@@ -219,11 +219,6 @@ export default function LoginPage() {
         <main className="lgx-panel">
           <div className="lgx-card">
             {children}
-            <div className="lgx-trust">
-              <span><span className="material-symbols-outlined">lock</span> Local-first</span>
-              <span><span className="material-symbols-outlined">visibility_off</span> No telemetry</span>
-              <span><span className="material-symbols-outlined">vpn_key</span> Scoped keys</span>
-            </div>
           </div>
         </main>
 

@@ -37,15 +37,13 @@ export default function ModelRow({ model, fullModel, alias, copied, onCopy, test
               <button
                 onClick={onTest}
                 disabled={isTesting}
-                className={`rounded p-1 text-text-muted transition-opacity hover:bg-sidebar hover:text-primary inline-flex items-center justify-center ${isTesting ? "opacity-100" : "opacity-100 sm:opacity-0 sm:group-hover:opacity-100"}`}
+                className="model-test-btn"
               >
-                <span className="material-symbols-outlined text-sm leading-none" style={isTesting ? { animation: "spin 1s linear infinite" } : undefined}>
+                <span className="material-symbols-outlined text-[15px] leading-none" style={isTesting ? { animation: "spin 1s linear infinite" } : undefined}>
                   {isTesting ? "progress_activity" : "science"}
                 </span>
+                <span>{isTesting ? "Testing" : "Test"}</span>
               </button>
-              <span className="pointer-events-none absolute mt-1 top-5 left-1/2 -translate-x-1/2 text-[10px] text-text-muted whitespace-nowrap opacity-0 group-hover/btn:opacity-100 transition-opacity">
-                {isTesting ? "Testing..." : "Test"}
-              </span>
             </div>
           )}
           <button

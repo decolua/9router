@@ -7,7 +7,7 @@ export default function HowItWorks() {
         <div className="mb-16">
           <h2 className="text-3xl md:text-4xl font-bold mb-4">How 9Router Works</h2>
           <p className="text-white/60 max-w-xl text-lg">
-            Data flows seamlessly from your application through our intelligent routing layer to the best provider for the job.
+            Your app sends one request to 9Router. It picks an available provider and forwards the call.
           </p>
         </div>
         

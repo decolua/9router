@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { createPortal } from "react-dom";
 import { cn } from "@/shared/utils/cn";
@@ -12,38 +12,33 @@ const MARGIN = 8;
 const MIN_HEIGHT = 160;
 
 /**
- * Dropdown shell for a header icon: a panel positioned against its trigger, a
- * transparent full-viewport backdrop that closes it on click, and
- * Escape-to-close.
+ * Dropdown shell for a header icon: a panel anchored to its trigger, a
+ * document-level outside-click handler, and Escape-to-close.
  *
  * The panel is portalled to document.body and measured from the trigger's
  * viewport rectangle instead of being an `absolute` child of the button. The
  * header sits inside `flex h-screen overflow-hidden` (DashboardLayout), so an
  * in-flow dropdown that grew past the header box was clipped by that
- * container; measured viewport coordinates cannot be. `left` is clamped into
- * the viewport, `maxHeight` is whatever room is left below the header, and a
- * scroll or resize re-measures, so the panel follows its trigger instead of
- * drifting from it.
+ * container; measured viewport coordinates cannot be. The panel follows its
+ * trigger on scroll and resize.
  *
- * The backdrop is transparent and does not dim the page: a notification
- * panel is not a modal, and a scrim would claim a blocking focus it does not
- * have. It exists to catch the dismissing click and to stop that click from
- * reaching the page underneath - one listener doing the work of a backdrop
- * and a document-level outside-click handler.
+ * A transparent full-viewport backdrop would swallow the first click meant
+ * for another header button, so dismissal uses a capture-phase pointerdown
+ * outside the panel and trigger: clicking another control closes the panel
+ * and activates that control in the same click.
  */
 export default function BellMenu({ open, onClose, triggerRef, label, header, children }) {
   const [pos, setPos] = useState(null);
+  const panelRef = useRef(null);
 
   const place = useCallback(() => {
     const rect = triggerRef.current?.getBoundingClientRect();
     if (!rect) return;
     const width = Math.min(WIDTH, window.innerWidth - MARGIN * 2);
-    // Floating sheets are centered on the viewport now, not anchored to the
-    // trigger: they read as a sheet, not a tooltip.
-    const left = Math.max(MARGIN, (window.innerWidth - width) / 2);
-    const top = Math.max(MARGIN, window.innerHeight * 0.14);
-    // Whatever room the viewport has left below the header, with a floor so a
-    // landscape phone still shows a usable slice instead of one row.
+    // Anchor the inbox under its bell, right edge aligned with the trigger,
+    // clamped so it never leaves the viewport on narrow screens.
+    const left = Math.max(MARGIN, Math.min(rect.right - width, window.innerWidth - width - MARGIN));
+    const top = Math.min(window.innerHeight - MIN_HEIGHT - MARGIN, rect.bottom + 8);
     const maxHeight = Math.max(MIN_HEIGHT, window.innerHeight - top - MARGIN);
     setPos({ left, top, width, maxHeight });
   }, [triggerRef]);
@@ -60,7 +55,14 @@ export default function BellMenu({ open, onClose, triggerRef, label, header, chi
     // Capture phase: the page scrolls inside its own container, so a plain
     // window listener never sees it and the panel stayed behind.
     window.addEventListener("scroll", onChange, true);
-    // Capture again and stop propagation so Escape closes the menu first.
+    const onPointerDown = (e) => {
+      if (panelRef.current?.contains(e.target)) return;
+      if (triggerRef.current?.contains(e.target)) return;
+      onClose();
+    };
+    document.addEventListener("pointerdown", onPointerDown, true);
+    // Keyboard / programmatic activation fires click without pointerdown.
+    document.addEventListener("click", onPointerDown, true);
     const onKey = (e) => {
       if (e.key !== "Escape") return;
       e.stopPropagation();
@@ -70,29 +72,28 @@ export default function BellMenu({ open, onClose, triggerRef, label, header, chi
     return () => {
       window.removeEventListener("resize", onChange);
       window.removeEventListener("scroll", onChange, true);
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      document.removeEventListener("click", onPointerDown, true);
       window.removeEventListener("keydown", onKey, true);
     };
-  }, [open, onClose, place]);
+  }, [open, onClose, place, triggerRef]);
 
   if (!open || !pos || typeof document === "undefined") return null;
 
   return createPortal(
-    <>
-      <div className="fixed inset-0 z-40" onClick={onClose} aria-hidden="true" />
-      <div
-        role="dialog"
-        aria-label={label}
-        className={cn(
-          "fixed z-50 flex flex-col overflow-hidden slide-in-top",
-          // Sketchbook note: dark paper, top rule, hand-drawn corners.
-          "bell-panel"
-        )}
-        style={{ left: pos.left, top: pos.top, width: pos.width, maxHeight: pos.maxHeight }}
-      >
-        {header ? <div className="shrink-0">{header}</div> : null}
-        <div className="min-h-0 flex-1 overflow-y-auto custom-scrollbar">{children}</div>
-      </div>
-    </>,
+    <div
+      ref={panelRef}
+      role="dialog"
+      aria-label={label}
+      className={cn(
+        "fixed z-50 flex flex-col overflow-hidden slide-in-top",
+        "bell-panel"
+      )}
+      style={{ left: pos.left, top: pos.top, width: pos.width, maxHeight: pos.maxHeight }}
+    >
+      {header ? <div className="shrink-0">{header}</div> : null}
+      <div className="min-h-0 flex-1 overflow-y-auto custom-scrollbar">{children}</div>
+    </div>,
     document.body
   );
 }

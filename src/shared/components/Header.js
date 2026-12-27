@@ -65,7 +65,7 @@ export const getPageInfo = (pathname) => {
         title: providerInfo.name,
         description: "",
         breadcrumbs: [
-          { label: "Providers", href: "/dashboard/providers" },
+          { label: "Provider Connections", href: "/dashboard/providers" },
           {
             label: providerInfo.name,
             image: getProviderIconSrc(providerInfo.id),
@@ -78,7 +78,7 @@ export const getPageInfo = (pathname) => {
   if (pathname.includes("/media-providers"))
     return {
       title: "Media Providers",
-      description: "Image, video and audio providers wired into the same router",
+      description: "Image, video and audio providers",
       icon: "perm_media",
       breadcrumbs: [{ label: "Dashboard", href: "/dashboard" }, { label: "Media Providers" }],
     };
@@ -109,14 +109,14 @@ export const getPageInfo = (pathname) => {
     return {
       title: "Usage & Analytics",
       description:
-        "Monitor your API usage, token consumption, and request logs",
+        "Monitor your API usage, token consumption, and recent requests",
       icon: "query_stats",
       breadcrumbs: [],
     };
   if (pathname.includes("/auth-files"))
     return {
       title: "Auth Files",
-      description: "Map provider credentials stored in the local database",
+      description: "Provider credentials stored in the local database",
       icon: "key_vertical",
       breadcrumbs: [],
     };
@@ -136,21 +136,21 @@ export const getPageInfo = (pathname) => {
     };
   if (pathname.includes("/token-saver"))
     return {
-      title: "Token Saver",
+      title: "Request Optimizer",
       description: "Compress prompts and outputs to save tokens",
       icon: "compress",
       breadcrumbs: [],
     };
   if (pathname.includes("/cli-tools"))
     return {
-      title: "CLI Tools",
+      title: "CLI Integrations",
       description: "Configure CLI tools",
       icon: "code_blocks",
       breadcrumbs: [],
     };
   if (pathname.includes("/proxy-pools"))
     return {
-      title: "Proxy Pools",
+      title: "Network Pools",
       description: "Manage your proxy pool configurations",
       icon: "router",
       breadcrumbs: [],
@@ -158,7 +158,7 @@ export const getPageInfo = (pathname) => {
   if (pathname.includes("/skills"))
     return {
       title: "Skill Studio",
-      description: "Named instruction packs, imported from files or GitHub and bound to your models",
+      description: "Instruction files imported from GitHub or your computer and attached to models",
       icon: "psychology_alt",
       breadcrumbs: [],
     };
@@ -179,7 +179,7 @@ export const getPageInfo = (pathname) => {
   if (pathname.includes("/experiments"))
     return {
       title: "Experiment Features",
-      description: "Experimental and advanced security toggles",
+      description: "Optional switches and security settings",
       icon: "biotech",
       breadcrumbs: [],
     };
@@ -208,7 +208,7 @@ export const getPageInfo = (pathname) => {
   if (pathname.includes("/auto-harvester"))
     return {
       title: "Proxy Harvester",
-      description: "Collect and validate free proxy candidates",
+      description: "Find and test free proxies",
       icon: "dynamic_feed",
       breadcrumbs: [],
     };
@@ -222,7 +222,7 @@ export const getPageInfo = (pathname) => {
   if (pathname.includes("/pxpipe"))
     return {
       title: "PX Pipe",
-      description: "Prompt transformation pipeline",
+      description: "Request format changes",
       icon: "swap_calls",
       breadcrumbs: [],
     };
@@ -243,21 +243,14 @@ export const getPageInfo = (pathname) => {
   if (pathname.includes("/changelog"))
     return {
       title: "Changelog",
-      description: "Every release, complete and in order",
+      description: "Release history",
       icon: "history_edu",
-      breadcrumbs: [],
-    };
-  if (pathname.includes("/request-debug"))
-    return {
-      title: "Request Debug",
-      description: "Full request capture, system prompt, messages, headers and response",
-      icon: "bug_report",
       breadcrumbs: [],
     };
   if (pathname.includes("/logs") || pathname.includes("/console-log") || pathname.includes("/error-log"))
     return {
       title: "Error & Console Logs",
-      description: "Live system console stream and captured error records",
+      description: "Console messages and recorded errors",
       icon: "summarize",
       breadcrumbs: [],
     };
@@ -310,11 +303,10 @@ const NAV_GROUPS = [
   {
     label: "Instance",
     items: [
-      { href: "/dashboard/request-debug", label: "Request Debug", icon: "bug_report" },
       { href: "/dashboard/translator", label: "Translator", icon: "swap_horiz", flag: "translator" },
       { href: "/dashboard/proxy-pools", label: "Network Pools", icon: "router" },
       { href: "/dashboard/experiments", label: "Experiments", icon: "biotech" },
-      { href: "/dashboard/profile", label: "Instance Settings", icon: "manage_accounts" },
+      { href: "/dashboard/profile", label: "Settings", icon: "manage_accounts" },
     ],
   },
 ];
@@ -334,7 +326,6 @@ const APIKEY_PERMISSION = {
   "/dashboard/arena": "manageModels",
   "/dashboard/auto-harvester": "manageAdvanced",
   "/dashboard/logs": "manageAdvanced",
-  "/dashboard/request-debug": "manageAdvanced",
   "/dashboard/translator": "manageAdvanced",
   "/dashboard/proxy-pools": "manageAdvanced",
 };

@@ -192,6 +192,7 @@ import p192 from "./google-ai-plan.js";
 import p193 from "./adcode.js";
 import p194 from "./gptme.js";
 import p195 from "./ovh.js";
+import p196 from "./deepai-code.js";
 
 export default [
   p0,
@@ -387,4 +388,5 @@ export default [
   p193,
   p194,
   p195,
+  p196,
 ];

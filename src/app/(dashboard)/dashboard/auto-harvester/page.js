@@ -130,11 +130,6 @@ export default function AutoHarvesterPage() {
       <div className="grid grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-[minmax(16rem,0.78fr)_minmax(0,1.7fr)]">
         {/* Header Bar */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between lg:col-span-2">
-          <div className="min-w-0">
-            <p className="text-xs text-text-muted mt-0.5">
-              A background worker probes public proxy feeds, checks each candidate against live endpoints, and promotes only working routes into your provider pool.
-            </p>
-          </div>
 
           <div className="flex items-center gap-2">
             <Link href="/dashboard/proxy-pools">

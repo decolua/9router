@@ -14,8 +14,7 @@ const CONTENT = {
     tips: [
       ["link", "One endpoint", "Point any OpenAI compatible client at /v1 and it routes by model name."],
       ["key", "Scoped keys", "Issue a key per app so usage and limits stay separate."],
-      ["monitoring", "Watch traffic", "Usage and request debug show what each call actually did."],
-    ],
+      ["monitoring", "Watch traffic", "Usage and request debug show what each call actually did."]],
     actions: [["Endpoint", "/dashboard/endpoint"], ["Usage", "/dashboard/usage"], ["API keys", "/dashboard/endpoint"]],
   },
   "/dashboard/usage": {
@@ -24,9 +23,8 @@ const CONTENT = {
     tips: [
       ["date_range", "Pick a window", "Compare today against the last week before changing routing."],
       ["payments", "Cost follows pricing", "Fix a rate on the Pricing page if a provider bills differently."],
-      ["bolt", "Latency lives here", "A slow provider shows up as a long average before it shows up in errors."],
-    ],
-    actions: [["Providers", "/dashboard/providers"], ["Request debug", "/dashboard/request-debug"]],
+      ["bolt", "Latency lives here", "A slow provider shows up as a long average before it shows up in errors."]],
+    actions: [["Providers", "/dashboard/providers"],],
   },
   "/dashboard/providers": {
     icon: "hub",
@@ -34,8 +32,7 @@ const CONTENT = {
     tips: [
       ["cable", "OAuth or key", "OAuth providers reuse a browser login, API key providers take a token."],
       ["tune", "Custom nodes", "OpenAI compatible endpoints plug in through Add provider."],
-      ["science", "Test before routing", "A connection that fails its probe will fail real calls too."],
-    ],
+      ["science", "Test before routing", "A connection that fails its probe will fail real calls too."]],
     actions: [["Model Studio", "/dashboard/model-editor"], ["Combos", "/dashboard/combos"]],
   },
   "/dashboard/model-editor": {
@@ -44,8 +41,7 @@ const CONTENT = {
     tips: [
       ["badge", "Names are ids", "Renaming a used model updates keys that referenced it."],
       ["psychology_alt", "Skills attach here", "Bind an instruction pack and every call carries it."],
-      ["folder", "Groups filter", "Use folders to keep large model libraries readable."],
-    ],
+      ["folder", "Groups filter", "Use folders to keep large model libraries readable."]],
     actions: [["Skill Studio", "/dashboard/skills"], ["Combos", "/dashboard/combos"]],
   },
   "/dashboard/skills": {
@@ -54,9 +50,8 @@ const CONTENT = {
     tips: [
       ["upload_file", "Import once", "Markdown files and raw GitHub links keep their formatting."],
       ["link", "Provider wildcard", "provider/* covers new models without editing the skill again."],
-      ["receipt_long", "Counts as tokens", "Long skills cost context on every request, keep them tight."],
-    ],
-    actions: [["Model Studio", "/dashboard/model-editor"], ["Request debug", "/dashboard/request-debug"]],
+      ["receipt_long", "Counts as tokens", "Long skills cost context on every request, keep them tight."]],
+    actions: [["Model Studio", "/dashboard/model-editor"],],
   },
   "/dashboard/combos": {
     icon: "alt_route",
@@ -64,8 +59,7 @@ const CONTENT = {
     tips: [
       ["swap_horiz", "Fallback", "Tries in order, moves on when a model fails."],
       ["shuffle", "Round robin", "Spreads load evenly across the members."],
-      ["balance", "Fusion and smart", "Fusion merges parallel answers, smart scores each turn."],
-    ],
+      ["balance", "Fusion and smart", "Fusion merges parallel answers, smart scores each turn."]],
     actions: [["Model Studio", "/dashboard/model-editor"], ["Usage", "/dashboard/usage"]],
   },
   "/dashboard/endpoint": {
@@ -74,36 +68,23 @@ const CONTENT = {
     tips: [
       ["key", "Scope by model", "allowedModels accepts exact ids and provider/* wildcards."],
       ["speed", "Rate limits", "RPM and TPM stop a runaway client before it burns budget."],
-      ["timer", "Expiry", "Short lived keys are the safest option for shared tools."],
-    ],
-    actions: [["API key usage", "/dashboard/api-key-usage"], ["Request debug", "/dashboard/request-debug"]],
+      ["timer", "Expiry", "Short lived keys are the safest option for shared tools."]],
+    actions: [["API key usage", "/dashboard/api-key-usage"],],
   },
   "/dashboard/logs": {
     icon: "receipt_long",
     lead: "Console output and recorded errors from the router process, newest first.",
     tips: [
       ["filter_alt", "Filter first", "Search by provider or status before scrolling a long tail."],
-      ["bug_report", "Errors link back", "Each failed call also appears in Request debug with its payload."],
-    ],
-    actions: [["Request debug", "/dashboard/request-debug"], ["Console", "/dashboard/console-log"]],
-  },
-  "/dashboard/request-debug": {
-    icon: "bug_report",
-    lead: "A full capture of routed calls: system prompt, messages, headers and the response that came back.",
-    tips: [
-      ["content_copy", "Copy or download", "Export a request as markdown when filing a bug."],
-      ["visibility", "Secrets are redacted", "Keys and auth headers never appear in the capture."],
-      ["layers", "Inspect the skill", "The system prompt block shows what a skill added."],
-    ],
-    actions: [["Skills", "/dashboard/skills"], ["Logs", "/dashboard/logs"]],
+      ["bug_report", "Errors link back", "Each failed call also appears in Request debug with its payload."]],
+    actions: [ ["Console", "/dashboard/console-log"]],
   },
   "/dashboard/api-key-usage": {
     icon: "analytics",
     lead: "Per-key consumption: tokens, requests and cost against the limits set on the Endpoint page.",
     tips: [
       ["groups", "Group keys", "Folders group keys that belong to one product."],
-      ["restart_alt", "Reset windows", "Token windows roll on the interval chosen per key."],
-    ],
+      ["restart_alt", "Reset windows", "Token windows roll on the interval chosen per key."]],
     actions: [["Endpoint", "/dashboard/endpoint"], ["Usage", "/dashboard/usage"]],
   },
   "/dashboard/cli-tools": {
@@ -111,8 +92,7 @@ const CONTENT = {
     lead: "Copy ready made configuration for the CLI agents you use, already pointed at this instance.",
     tips: [
       ["key", "Keys stay local", "Configs reference an env var rather than embedding the secret."],
-      ["download", "Pick a tool", "Each card carries its own install snippet."],
-    ],
+      ["download", "Pick a tool", "Each card carries its own install snippet."]],
     actions: [["Endpoint", "/dashboard/endpoint"], ["Providers", "/dashboard/providers"]],
   },
   "/dashboard/quota": {
@@ -120,8 +100,7 @@ const CONTENT = {
     lead: "Provider side quota, read from the accounts you connected. Refreshes when the source allows it.",
     tips: [
       ["update", "Manual refresh", "Some providers only report quota when a call is made."],
-      ["warning", "Plan by window", "A 5h window and a weekly window behave very differently."],
-    ],
+      ["warning", "Plan by window", "A 5h window and a weekly window behave very differently."]],
     actions: [["Providers", "/dashboard/providers"]],
   },
   "/dashboard/profile": {
@@ -129,8 +108,7 @@ const CONTENT = {
     lead: "Instance level settings: password, appearance, pricing and backup.",
     tips: [
       ["lock", "Change the password", "The first login should replace the setup password."],
-      ["backup", "Export before upgrades", "A full export carries keys, groups and skills."],
-    ],
+      ["backup", "Export before upgrades", "A full export carries keys, groups and skills."]],
     actions: [["Pricing", "/dashboard/settings/pricing"], ["Changelog", "/dashboard/changelog"]],
   },
   "/dashboard/changelog": {
@@ -138,8 +116,7 @@ const CONTENT = {
     lead: "Every release of this instance. Older releases load on demand.",
     tips: [
       ["new_releases", "Newest first", "The version chip in the sidebar matches this list."],
-      ["github", "Upstream too", "Switch tabs to compare with the decolua releases."],
-    ],
+      ["github", "Upstream too", "Switch tabs to compare with the decolua releases."]],
     actions: [["Usage", "/dashboard/usage"]],
   },
   "/dashboard/arena": {
@@ -147,8 +124,7 @@ const CONTENT = {
     lead: "Send the same prompt to several models and read the answers side by side.",
     tips: [
       ["speed", "Same settings", "Temperature and max tokens are shared across the panel."],
-      ["payments", "Costs multiply", "Every column is a billed call."],
-    ],
+      ["payments", "Costs multiply", "Every column is a billed call."]],
     actions: [["Combos", "/dashboard/combos"]],
   },
   "/dashboard/basic-chat": {
@@ -156,8 +132,7 @@ const CONTENT = {
     lead: "A minimal chat client for testing a model or key without leaving the dashboard.",
     tips: [
       ["key", "Pick the model", "Whatever you choose is what clients can call."],
-      ["stream", "Streaming on", "Responses stream token by token like a normal client."],
-    ],
+      ["stream", "Streaming on", "Responses stream token by token like a normal client."]],
     actions: [["Endpoint", "/dashboard/endpoint"], ["Usage", "/dashboard/usage"]],
   },
   "/dashboard/translator": {
@@ -165,17 +140,15 @@ const CONTENT = {
     lead: "Rewrite payloads between API shapes so a client and a provider that speak differently can still talk.",
     tips: [
       ["rule", "One rule per transform", "Rules run in order, so put narrow matches first."],
-      ["science", "Test with a capture", "Request debug shows the payload before translation."],
-    ],
-    actions: [["Request debug", "/dashboard/request-debug"]],
+      ["science", "Test with a capture", "Request debug shows the payload before translation."]],
+    actions: [],
   },
   "/dashboard/plugins": {
     icon: "extension",
     lead: "Optional add ons that hook into request handling.",
     tips: [
       ["toggle_on", "Enable per plugin", "Disabled plugins stay installed but never run."],
-      ["description", "Read the scope", "Each plugin lists which stage it touches."],
-    ],
+      ["description", "Read the scope", "Each plugin lists which stage it touches."]],
     actions: [["Experiments", "/dashboard/experiments"]],
   },
   "/dashboard/experiments": {
@@ -183,8 +156,7 @@ const CONTENT = {
     lead: "Feature flags that are still settling. Safe to leave off unless a menu tells you otherwise.",
     tips: [
       ["flag", "Opt in per feature", "Flags apply to the whole instance, not one key."],
-      ["restart_alt", "Reload after change", "Some flags only apply to new requests."],
-    ],
+      ["restart_alt", "Reload after change", "Some flags only apply to new requests."]],
     actions: [["Plugins", "/dashboard/plugins"]],
   },
   "/dashboard/auto-harvester": {
@@ -192,8 +164,7 @@ const CONTENT = {
     lead: "Collect free proxy sources and keep only what passes a health check.",
     tips: [
       ["speed", "Test before use", "Untested pools are dead weight and slow retries."],
-      ["update", "Schedule it", "Refresh on a timer instead of clicking harvest."],
-    ],
+      ["update", "Schedule it", "Refresh on a timer instead of clicking harvest."]],
     actions: [["Proxy pools", "/dashboard/proxy-pools"]],
   },
   "/dashboard/console-log": {
@@ -201,26 +172,23 @@ const CONTENT = {
     lead: "Live server console with level filters, useful when a provider misbehaves.",
     tips: [
       ["filter_alt", "Filter by level", "Errors and warnings only is the fastest view."],
-      ["autorenew", "Follow the tail", "Auto scroll stays on until you scroll up."],
-    ],
-    actions: [["Error log", "/dashboard/error-log"], ["Request debug", "/dashboard/request-debug"]],
+      ["autorenew", "Follow the tail", "Auto scroll stays on until you scroll up."]],
+    actions: [["Error log", "/dashboard/error-log"],],
   },
   "/dashboard/error-log": {
     icon: "report",
     lead: "Recorded failures with the request that caused them, kept for quick comparison.",
     tips: [
       ["bug_report", "Pair with debug", "The same call is available with its full payload."],
-      ["delete_sweep", "Clear when done", "Old entries hide new ones once the list grows."],
-    ],
-    actions: [["Console", "/dashboard/console-log"], ["Request debug", "/dashboard/request-debug"]],
+      ["delete_sweep", "Clear when done", "Old entries hide new ones once the list grows."]],
+    actions: [["Console", "/dashboard/console-log"],],
   },
   "/dashboard/media-providers/web": {
     icon: "explore",
     lead: "Web search and fetch providers, routed the same way as chat models.",
     tips: [
       ["search", "Keys per provider", "Each search backend needs its own credential."],
-      ["public", "Fetch honours proxies", "Outbound proxy pools apply here too."],
-    ],
+      ["public", "Fetch honours proxies", "Outbound proxy pools apply here too."]],
     actions: [["Providers", "/dashboard/providers"], ["Proxy pools", "/dashboard/proxy-pools"]],
   },
   "/dashboard/token-saver": {
@@ -228,17 +196,15 @@ const CONTENT = {
     lead: "Trim prompt overhead before the request reaches a paid provider.",
     tips: [
       ["compress", "Rules run in order", "Narrow matches first so broad rules do not swallow them."],
-      ["science", "Check the diff", "Request debug shows the payload after trimming."],
-    ],
-    actions: [["Request debug", "/dashboard/request-debug"], ["Usage", "/dashboard/usage"]],
+      ["science", "Check the diff", "Request debug shows the payload after trimming."]],
+    actions: [ ["Usage", "/dashboard/usage"]],
   },
   "/dashboard/mitm": {
     icon: "security",
     lead: "Intercept traffic for clients that cannot be pointed at a custom base URL.",
     tips: [
       ["lock", "Certificate first", "Install the local CA before expecting traffic."],
-      ["swap_horiz", "Alias hostnames", "Aliases decide which upstream a host maps to."],
-    ],
+      ["swap_horiz", "Alias hostnames", "Aliases decide which upstream a host maps to."]],
     actions: [["Endpoint", "/dashboard/endpoint"], ["CLI tools", "/dashboard/cli-tools"]],
   },
   "/dashboard/pxpipe": {
@@ -246,17 +212,15 @@ const CONTENT = {
     lead: "Prompt transformation pipeline for requests that need reshaping before routing.",
     tips: [
       ["rule", "One stage each", "Keep stages small so a failure is easy to place."],
-      ["visibility", "Inspect a capture", "Request debug stores the pre and post payload."],
-    ],
-    actions: [["Request debug", "/dashboard/request-debug"]],
+      ["visibility", "Inspect a capture", "Request debug stores the pre and post payload."]],
+    actions: [],
   },
   "/dashboard/proxy-pools": {
     icon: "lan",
     lead: "Outbound proxies for provider calls that need a different egress.",
     tips: [
       ["check_circle", "Health first", "A failing pool returns errors for every provider using it."],
-      ["link", "Bind per provider", "A proxy only applies where it is selected."],
-    ],
+      ["link", "Bind per provider", "A proxy only applies where it is selected."]],
     actions: [["Providers", "/dashboard/providers"]],
   },
 };

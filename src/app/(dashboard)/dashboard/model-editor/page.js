@@ -174,36 +174,33 @@ export default function ModelStudioPage() {
       <div className="min-w-0">
         <header className="st-hero">
           <div className="st-hero-copy">
-            <p className="st-eyebrow">Model Studio</p>
-            <h1 data-reveal-title className="st-title">Your models, named your way</h1>
-            <p className="st-sub">
-              Give any connected model your own name, context size and behaviour. Each one becomes a callable model ID for clients, combos and API keys.
-            </p>
+            <h1 data-reveal-title className="st-title">Model Studio</h1>
+            <p className="st-sub">Give connected models your own names and context sizes.</p>
           </div>
           <div className="st-hero-side">
-            <span className="st-chip"><span className="material-symbols-outlined">sell</span>Prefixes and groups</span>
-            <span className="st-chip"><span className="material-symbols-outlined">policy</span>Anti-probe metadata</span>
           </div>
         </header>
-        <div className="me-flag mt-4 flex items-start justify-between gap-4 rounded-2xl border border-border-subtle bg-surface-2 px-4 py-3">
-          <div className="min-w-0">
-            <span className="flex items-center gap-1.5 text-xs font-semibold text-text-main">
-              <span className="material-symbols-outlined text-[16px] leading-none text-primary">
-                policy
-              </span>
-              Anti-probe metadata
-            </span>
-            <p className="text-[11px] text-text-muted mt-0.5">
+        <section className="me-probe-card mt-4" aria-label="Anti-probe metadata">
+          <div className="me-probe-head">
+            <span className="material-symbols-outlined me-probe-icon">policy</span>
+            <div className="me-probe-head-copy">
+              <h2>Check model metadata</h2>
+              <span className="me-probe-tag">Read only</span>
+            </div>
+            <span className="me-probe-state">{antiProbe ? "On" : "Off"}</span>
+          </div>
+          <div className="me-probe-body">
+            <p>
               Warns in the form when a model&apos;s name or <code className="font-mono">owned_by</code> claims a
               vendor the target model does not match, the shape BazaarLink&apos;s probe flags. Nothing is blocked
               or rewritten; the checks only report what a probe would read.
             </p>
+            <div className="me-probe-control">
+              <span>{antiProbe ? "Warnings visible in the form" : "Warnings hidden"}</span>
+              <Toggle checked={antiProbe} onChange={toggleAntiProbe} disabled={savingProbe} />
+            </div>
           </div>
-          <div className="flex shrink-0 flex-col items-center gap-1">
-            <Toggle checked={antiProbe} onChange={toggleAntiProbe} disabled={savingProbe} />
-            <span className="text-[10px] font-medium text-text-muted">{antiProbe ? "On" : "Off"}</span>
-          </div>
-        </div>
+        </section>
       </div>
       <ModelStudioContent antiProbe={antiProbe} />
     </div>
@@ -382,11 +379,12 @@ function ModelStudioContent({ antiProbe = true }) {
     setModelGroupMenu(null);
     try {
       const res = await fetch("/api/model-editor/bulk", {
-        method: "POST",
+        method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ names: [model.callName], patch: { group } }),
       });
-      if (!res.ok) throw new Error("Failed to update group");
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Failed to update group");
       await fetchData();
     } catch (err) {
       alert(err.message);
@@ -452,7 +450,7 @@ function ModelStudioContent({ antiProbe = true }) {
             schema
           </span>
           <div className="min-w-0">
-            <p className="text-sm font-bold text-text-main">Model library</p>
+            <p className="text-sm font-bold text-text-main">Model list</p>
             <p className="text-xs text-text-muted">{models.length} {models.length === 1 ? "model alias" : "model aliases"} exposed to clients</p>
           </div>
           {error && <span className="text-xs text-red-500 truncate">{error}</span>}
@@ -530,8 +528,7 @@ function ModelStudioContent({ antiProbe = true }) {
       <div className="me-panel order-3 min-w-0 neo-panel rounded-[var(--r-card)] bg-surface p-4 shadow-[var(--elev-1)] lg:col-start-1 lg:row-start-1 lg:row-span-3">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-2 border-b-2 border-border pb-3">
         <div>
-          <h2 className="text-base font-bold text-text-main">Your custom routes</h2>
-          <p className="mt-0.5 text-xs text-text-muted">Custom aliases, context sizes and routing rules currently exposed through the OpenAI compatible model API.</p>
+          <h2 className="text-base font-bold text-text-main">Your aliases</h2>
         </div>
         <div className="flex flex-wrap items-center gap-2">
 
@@ -616,9 +613,6 @@ function ModelStudioContent({ antiProbe = true }) {
           <span className="material-symbols-outlined text-[34px] text-text-muted/50">model_training</span>
           <div>
             <p className="text-sm font-medium text-text-main">No model aliases created yet</p>
-            <p className="text-xs text-text-muted mt-1 max-w-md">
-              Choose a connected upstream model, give it a memorable alias with its own context size and behavior, then call that alias from clients, combos and access keys.
-            </p>
           </div>
           <Button size="sm" icon="add_circle" onClick={openCreate}>
             Add your first model
@@ -629,9 +623,6 @@ function ModelStudioContent({ antiProbe = true }) {
           <span className="material-symbols-outlined text-[34px] text-text-muted/50">search_off</span>
           <div>
             <p className="text-sm font-medium text-text-main">No models match “{searchQuery.trim()}”</p>
-            <p className="text-xs text-text-muted mt-1 max-w-md">
-              Search matches the callable name, the target model, and the vendor name. {models.length} models exist.
-            </p>
           </div>
           <Button size="sm" variant="secondary" icon="close_small" onClick={() => setSearchQuery("")}>
             Clear search

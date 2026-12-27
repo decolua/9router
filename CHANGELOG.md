@@ -1,61 +1,81 @@
-# 2026-12-27 · 44 changes
+# 2026-12-27 · 69 changes
 
 ## Features
-
+- **DeepAI Code provider**: added DeepAI Code with its 35 models, Api-Key authentication, required desktop lane headers, key validation, and a matching logo.
+- **DeepAI Code model prefix**: registered the `dai/` prefix so requests such as `dai/deepseek-v4.1-flash` route to DeepAI Code instead of OpenAI.
 - **API key usage console**: a key-scoped summary of tokens, requests, spend today, and rate limits, plus a daily activity chart, token mix, provider split, sortable model traffic table, recent calls, and a collapsible catalog of callable models. Every panel reads only data for the selected key.
 - **Daily provider model sync**: scheduled discovery of new models for every web, OAuth, and API-key provider. The last successful list stays in place if a sync fails, and a manual sync button is available in Model Editor.
 - **Usage report for all keys**: every configured key is listed, including unused ones, with request, token, cost, and last-used figures.
 - **OAuth Reconnect**: refresh an existing OAuth connection in place without changing its name, priority, or settings, while clearing stale health state.
-- **Readable test output filters**: pytest and Go output now preserves failure sections verbatim and normalizes color and redraw characters so results stay clear.
 - **Range selection in Proxy Pools**: Shift+click selects a contiguous range of visible rows, and bulk actions apply to the full selection.
-- **Upstream v0.6.5 features**: brought in upstream-only providers, logos, tests, and helpers while keeping this fork's database, keys, chat, and UI intact.
+- **Upstream v0.6.5 parity**: brought in upstream-only providers, logos, tests, and helpers while keeping this fork’s database, keys, chat, and UI intact.
 - **Direct provider executors**: five providers now run on their own direct lanes, alongside new provider registries and OAuth modules.
 - **Claude and Codex thinking replay**: encrypted local storage and replay of reasoning traces, with automatic recovery when a connection hits a rate limit.
 - **Desearch search provider**: a new web search provider with key validation and live connection testing.
 - **Token Saver presets and REA allow**: custom prompt presets with example conversations, plus an REA allow toggle for translated requests.
 - **Unified usage queries**: one shared parser for period and key filters so usage figures stay consistent across pages.
-- **Provider Universe expansion**: three orbit rings with 23 providers, search, filters, orbit or roster views, a node inspector, and a memory toggle.
-- **Studio Brut UI remake**: a coordinated paper, ink, yellow, mint, sky, coral, and lilac palette, new fonts, a cream sidebar, and a distinct studio hero on every menu.
-- **Request ledger for Usage & Analytics**: seven numbered tabs, four white summary cards, and white framed panels in every tab.
-- **Experimental features modal**: opens in the same modal shell over the current page instead of navigating away.
 - **xRouter proxy and network features**: automatic scan, proxy harvest, dead proxy cleanup, V2Ray management, and network settings.
 - **Specialized provider executors**: added adcode, gptme, ovh, and venice with connection handling, account checks, and usage helpers.
-- **Complete provider logos**: 413 square 1:1 white rounded plates, including brand aliases, with missing logos generated.
-- **Host Statistics restyle**: a yellow accent header, colored memory and storage meters, and a clean stat grid on desktop and mobile.
+- **Experimental features modal**: opens in the same modal shell over the current page instead of navigating away.
+- **Readable test output filters**: pytest and Go output now preserves failure sections verbatim and normalizes color and redraw characters so results stay clear.
+- **Anti-probe metadata card**: the read-only vendor mismatch warning now sits in its own framed yellow-headed card with a clear toggle and status badge.
+- **Model Lab workbench**: side by side testing now opens with a numbered three-step setup, framed model slots, prompt ideas, and a comparison board preview.
 
 ## Fixes
-
+- **Model Lab results**: fixed model names wrapping one character per line, overlapping comparison badges, and cramped columns in the results table.
+- **API key usage cards**: the API-key session usage view now uses the same bordered cards, yellow section headers, and framed controls as the admin view, with no hard shadows or loose blocks.
+- **API key catalog order**: the callable models catalog now sits directly below the key summary cards, ahead of activity and traffic panels.
+- **Sign-in method picker**: the Password / API key switcher is a compact full-width segmented control aligned with the credential input bar.
+- **API key search framing**: the model filter inputs in the catalog and Traffic ledger now use a single bordered card instead of a nested input card inside a card.
+- **Recent Requests card**: compact request list with status dot, model, input/output totals, and relative time; updates every 3 seconds with no count, Live badge, or refresh button.
+- **Usage provider graph**: replaced concentric orbit rings with a linked graph around 9Router, curved links with a moving white dot only on active providers and their active models, a search field and connection count, and no legend, zoom, reset, motion toggle, or rotating yellow light.
+- **Usage controls**: removed the status, saved-model, and group filter buttons; saved models stay visible with lines pointing to 9Router.
+- **Hero descriptions**: added one short functional description to the yellow banner on every menu.
+- **Plain menu copy**: rewrote page titles, labels, and empty states across all menus in plain English, removing orbital and telemetry metaphors and decorative kickers, chips, hints, and filler captions.
+- **Floating dialog cards**: every floating form, menu palette, and confirmation dialog now has a solid framed card and a dimmed backdrop, so forms such as creating a custom skill stay readable.
+- **Empty state cards**: dashed placeholder panels now use the same solid bordered card frame as the rest of the dashboard.
+- **Menu control cards**: toolbar buttons, filter strips, date selectors, pagination, secondary actions, and floating form groups now carry a visible framed card instead of blending into the canvas.
+- **Group update fix**: moving a model between groups now uses the supported update method, so group changes save instead of failing.
+- **Merged log ordering**: console lines and error records now sort on a shared timeline instead of separating by timestamp format.
+- **API key usage layout**: KPI and chart panels stack cleanly on narrow screens without overflow or clipped text.
 - **Compact number inputs**: narrow numeric fields in Auto Harvester now fit their full values without clipping.
-- **Provider logos pinned square**: all provider logos use a 1:1 white rounded plate with no extra frame or distortion.
 - **Usage cards and active tab restored**: white panels are visible again in every tab, and the active yellow tab is no longer clipped when switching.
 - **Normalized icon and text sizes**: buttons, panels, and summary figures now use consistent sizes across all menus.
 - **Cleaner topbar**: the topbar search button is removed while the ⌘K shortcut stays active, and the GitHub icon button has no offset shadow.
-- **Simpler release headers**: removed the date and change-count line from release headers in the changelog modal.
-- **Full changelog history restored**: earlier release notes recovered so the complete history is readable.
-- **UI cleanup**: removed the duplicate breadcrumb, floating guide button, sidebar plate, duplicate close buttons, and unified the paper, ink, and coral palette.
+- **Centered loading states**: replaced the top-left skeleton slab with a centered paper spinner panel and centered the dynamic experiments fallback.
+- **Card frames restored**: scoped Host Statistics overrides so white framed cards return on every menu without losing the Stats styling.
+- **Single merged activity log**: error records and console output now share one searchable timeline instead of two separate tabs.
+- **Floating menu corner cleanup**: removed the stray thin yellow sliver from the edge of floating panels.
+- **Icon and text clearance**: leading icons in input fields now have dedicated padding so no placeholder or label is covered.
+- **Text fit guard**: large values, provider names, and sidebar labels are capped and wrapped so they stay inside their cards at every screen size.
+- **Anchored inbox**: the notifications panel now opens beside its bell icon instead of in the center of the screen, and closes automatically when any other control or empty area is clicked.
 - **Simpler provider cards**: removed long help text from 55 providers while keeping setup links.
 - **Meta AI sidecar discovery**: widened binary search, fixed executable permissions, cleared cache on uninstall, and exposed the resolved path in status.
 - **Clean production build**: reconciled missing exports and configuration so the build finishes without import errors.
-- **Centered loading states**: replaced the top-left skeleton slab with a centered paper spinner panel and centered the dynamic experiments fallback.
-- **Card frames restored**: scoped Host Statistics overrides so white framed cards return on every menu without losing the Stats styling.
 
 ## Improvements
-
+- **Studio Brut theme**: a coordinated paper, ink, yellow, mint, sky, coral, and lilac palette, Space Grotesk and Space Mono typography, a cream sidebar, yellow active pill, and a distinct studio hero on every menu.
 - **Flat cards with a soft baseline**: hard black drop shadows are gone from every menu and login, replaced by one faint grey line under each card.
-- **Separate host statistics cards**: System and Process now appear as two distinct framed cards with straight, fine grey dividers and no curved or joining lines.
-- **Honest provider orbit labels**: the provider universe toggle now says Show links, counts orbit links, and explains that links are drawn live from connected providers instead of being saved.
 - **Consistent menu introductions**: every menu, including all media provider pages, now opens with the same yellow title banner and short description.
 - **Tidy cards and labels**: uniform card frames, eight-pixel icon spacing, and wrapping long labels remove clipped text on desktop and mobile.
+- **Separate host statistics cards**: System and Process now appear as two distinct framed cards with yellow headers, colored memory and storage meters, and fine grey dividers.
 - **Smaller CSS payload**: removed three legacy stylesheets, narrowed the Tailwind scan, and dropped the Inter font download, cutting built CSS from 429 KB to 340 KB.
 - **Lighter initial JS**: the Experiments client is loaded only when the modal opens, lowering first-load bundle size on main dashboard routes.
 - **Compressed provider logos**: capped 443 logos at 96×96 palette PNGs, shrinking assets from 6.49 MB to 0.66 MB.
+- **Provider logos pinned square**: all provider logos use a 1:1 white rounded plate with no extra frame or distortion.
+- **Larger provider logo cards**: provider logos sit in roomier 1:1 rounded white cards with a black border and a smaller centered mark.
+- **Fresher provider artwork**: refreshed provider logos from current official brand sources while keeping every filename and square format.
+- **Complete provider logos**: 413 square 1:1 white rounded plates, including brand aliases, with missing logos generated.
 - **Lower polling overhead**: notification polling slowed from 4s to 8s and pauses while the tab is hidden.
-- **Visual parity check**: A/B computed styles across 8 routes × 120 elements showed zero diffs, no horizontal overflow, and about 143 MB RSS.
+- **Bulk edit restyle**: key and model bulk editors now use a dark ruled header, a single-column field sheet, square switches, and a fixed action bar.
+- **Framed model test buttons**: every model test control now sits in the same framed card style as the rest of the interface.
+- **Simpler release headers**: removed the date and change-count line from release headers in the changelog modal.
+- **Full changelog history restored**: earlier release notes recovered so the complete history is readable.
+- **UI cleanup**: removed the duplicate breadcrumb, floating guide button, sidebar plate, duplicate close buttons, and unified the paper, ink, and coral palette.
 
 ## Chores
-
 - **Version bump**: v27.12.2026; dashboard badge, version endpoint, and changelog modal all read from this release.
-
+- **Request Debug removal**: removed the Request Debug menu, capture endpoints, and background request recording.
 # 2026-12-25 · 18 changes
 
 ## Features

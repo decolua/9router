@@ -13,9 +13,8 @@ export default function PageHero() {
   return (
     <header className="st-hero">
       <div className="st-hero-copy">
-        <p className="st-eyebrow">{copy.eyebrow}</p>
         <h1 data-reveal-title className="st-title">{copy.title}</h1>
-        <p className="st-sub">{copy.subtitle}</p>
+        {copy.description ? <p className="st-sub">{copy.description}</p> : null}
       </div>
     </header>
   );

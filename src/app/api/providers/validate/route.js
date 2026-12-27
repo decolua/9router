@@ -9,6 +9,7 @@ import { openaiToCommandCodeRequest } from "open-sse/translator/request/openai-t
 import { buildCommandCodeHeaders } from "open-sse/shared/commandCodeHeaders.js";
 import { resolveQoderCredentials, resolveQoderModels } from "open-sse/services/qoderModels.js";
 import { probeBedrockCredentials } from "open-sse/executors/bedrock.js";
+import { deepaiHeaders } from "open-sse/executors/default.js";
 import { probeDesearchApiKey } from "open-sse/services/desearch.js";
 import { probeGeminiWebCookie } from "open-sse/services/geminiWebCookie.js";
 import {
@@ -111,6 +112,21 @@ export async function POST(request) {
     let isValid = false;
     let error = null;
     let warning = null;
+
+    // DeepAI Code uses `Api-Key` plus desktop lane/device headers, not Bearer.
+    if (provider === "deepai-code" || provider === "deepai") {
+      const headers = { "Content-Type": "application/json", "Api-Key": apiKey };
+      deepaiHeaders(headers);
+      const res = await fetch("https://api.deepai.org/deepai_code/models", {
+        headers,
+        signal: AbortSignal.timeout(8000),
+      });
+      isValid = res.ok || res.status === 426;
+      return NextResponse.json({
+        valid: isValid,
+        error: isValid ? null : "Invalid DeepAI Code API key",
+      });
+    }
 
     // Validate with each provider
     try {

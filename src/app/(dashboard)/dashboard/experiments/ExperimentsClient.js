@@ -195,62 +195,26 @@ export default function ExperimentsClient() {
       <div className="ex-root">
         <header className="st-hero">
           <div className="st-hero-copy">
-            <p className="st-eyebrow">Labs &amp; Experiments</p>
-            <h1 data-reveal-title className="st-title">Optional capabilities in active testing</h1>
-            <p className="st-sub">
-              Optional behaviors that are still being refined. Each switch changes one specific path in the proxy and leaves the rest of the routing pipeline untouched.
-            </p>
+            <h1 data-reveal-title className="st-title">Experiments</h1>
+            <p className="st-sub">Turn optional proxy features on or off.</p>
           </div>
           <div className="st-hero-side">
-            <span className="st-chip is-accent"><span className="material-symbols-outlined">science</span>{activeCount} active</span>
-            <span className="st-chip"><span className="material-symbols-outlined">toggle_on</span>3 features</span>
           </div>
         </header>
-
-        <section className="ex-overview">
-          <div className="ex-overview-head">
-            <span className="ex-overview-label">Feature status</span>
-            <span className="ex-overview-count">{activeCount} of 3 enabled</span>
-          </div>
-          <div className="ex-overview-grid">
-            <div className="ex-overview-cell">
-              <span className="material-symbols-outlined">shield_lock</span>
-              <div>
-                <strong>Hide Raw Errors</strong>
-                <span className={hideError ? "ex-status is-on" : "ex-status"}>{hideError ? "Enabled" : "Off"}</span>
-              </div>
-            </div>
-            <div className="ex-overview-cell">
-              <span className="material-symbols-outlined">auto_delete</span>
-              <div>
-                <strong>Auto Prune Dead Connections</strong>
-                <span className={autoPrune ? "ex-status is-on" : "ex-status"}>{autoPrune ? "Enabled" : "Off"}</span>
-              </div>
-            </div>
-            <div className="ex-overview-cell">
-              <span className="material-symbols-outlined">visibility</span>
-              <div>
-                <strong>Vision Bridge</strong>
-                <span className={vbActive ? "ex-status is-on" : "ex-status"}>{vbActive ? "Enabled" : "Off"}</span>
-              </div>
-            </div>
-          </div>
-        </section>
 
         <section className="ex-card">
           <div className="ex-head">
             <span className="material-symbols-outlined ex-icon">shield_lock</span>
             <div className="ex-head-copy">
-              <h2>Hide Raw Errors</h2>
-              <span className="ex-tag">Experimental</span>
+              <h2>Hide raw errors</h2>
             </div>
             <Toggle checked={hideError} disabled={disabled} onChange={handleToggleHideError} />
           </div>
           <div className="ex-body">
             <p className="ex-desc">
-              Masks upstream provider errors and stack traces before sending responses to API clients.
-              External clients receive the generic hidden-error body. Original diagnostics and stack traces
-              remain in <strong>Activity Logs</strong>.
+              Hides upstream errors and stack traces from API clients.
+              Clients get a short generic message instead. The full error text and stack traces
+              stay in <strong>Logs</strong>.
             </p>
             <div className="ex-box">
               <div className="ex-box-head">
@@ -297,16 +261,15 @@ export default function ExperimentsClient() {
           <div className="ex-head">
             <span className="material-symbols-outlined ex-icon">auto_delete</span>
             <div className="ex-head-copy">
-              <h2>Auto Prune Dead Connections</h2>
-              <span className="ex-tag">Experimental</span>
+              <h2>Remove dead connections</h2>
             </div>
             <Toggle checked={autoPrune} disabled={disabled} onChange={handleToggleAutoPrune} />
           </div>
           <div className="ex-body">
             <p className="ex-desc">
-              Deletes provider connections that are provably unusable: failed test status, 401/402/403,
-              or an error that says the token or quota is gone. Ambiguous failures such as timeouts,
-              rate limits, and network errors are always kept. When enabled it runs every 6 hours.
+              Deletes provider connections that clearly cannot work: failed test status, 401/402/403,
+              or an error saying the token or quota is gone. Timeouts, rate limits and network errors
+              are kept. Runs every 6 hours when enabled.
             </p>
             <button type="button" className="ex-btn" onClick={handleRunPrune} disabled={pruning || loading}>
               <span className="material-symbols-outlined">play_arrow</span>{pruning ? "Pruning…" : "Run now"}
@@ -318,33 +281,31 @@ export default function ExperimentsClient() {
           <div className="ex-head">
             <span className="material-symbols-outlined ex-icon">visibility</span>
             <div className="ex-head-copy">
-              <h2>Vision Bridge</h2>
-              <span className="ex-tag">Experimental</span>
+              <h2>Vision for text models</h2>
               {vbActive && <span className="ex-tag is-on">{vbPairs.filter((p) => p.primary && p.eyes).length} pair{vbPairs.filter((p) => p.primary && p.eyes).length === 1 ? "" : "s"}</span>}
             </div>
             <Toggle checked={vbEnabled} disabled={disabled} onChange={handleVbToggle} />
           </div>
           <div className="ex-body">
             <p className="ex-desc">
-              Gives a text-only model eyes. Pair a <strong>primary</strong> model that cannot see
-              images with a vision-capable <strong>eyes</strong> model. When a request to the primary
-              carries images, the eyes model describes each image and the descriptions are injected
-              into the conversation as plain text. The eyes call adds its own cost and latency.
+              Pair a <strong>primary</strong> model that cannot read images with a vision-capable <strong>eyes</strong> model.
+              When a request to the primary includes images, the eyes model describes them and the descriptions
+              are added to the conversation as text. The extra call adds its own cost and latency.
             </p>
             <div className="ex-box">
               <div className="ex-box-head">
-                <span>Pairings</span>
+                <span>Model pairs</span>
                 <button type="button" className="ex-btn" onClick={handleVbAddPair} disabled={disabled}>
                   <span className="material-symbols-outlined">add</span>Add pair
                 </button>
               </div>
               {vbPairs.length === 0 && (
-                <p className="ex-empty">No model pairings yet. Add a pair and choose both models.</p>
+                <p className="ex-empty">No pairs yet</p>
               )}
               {vbPairs.map((pair, index) => (
                 <div key={index} className="ex-pair">
                   <div className="ex-pair-field">
-                    <label>Primary, blind</label>
+                    <label>Text-only model</label>
                     <button
                       type="button"
                       className="ex-pick"
@@ -357,7 +318,7 @@ export default function ExperimentsClient() {
                   </div>
                   <span className="material-symbols-outlined ex-arrow">east</span>
                   <div className="ex-pair-field">
-                    <label>Eyes, vision</label>
+                    <label>Vision model</label>
                     <button
                       type="button"
                       className="ex-pick"
@@ -392,7 +353,7 @@ export default function ExperimentsClient() {
               setVbPicker(null);
             }}
             modelAliases={modelAliases}
-            title={vbPicker.field === "primary" ? "Choose primary model (blind)" : "Choose eyes model (vision)"}
+            title={vbPicker.field === "primary" ? "Choose text-only model" : "Choose vision model"}
           />
         )}
       </div>

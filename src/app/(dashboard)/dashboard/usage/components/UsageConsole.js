@@ -6,11 +6,6 @@ import ProviderGraph from "./ProviderGraph";
 import { FREE_PROVIDERS, AI_PROVIDERS } from "@/shared/constants/providers";
 
 const UsageChart = dynamic(() => import("./UsageChart"), { ssr: false });
-const ModelLeaderboardTab = dynamic(() => import("./ModelLeaderboardTab"), { ssr: false });
-const TokenSavingsTab = dynamic(() => import("./TokenSavingsTab"), { ssr: false });
-const InsightsTab = dynamic(() => import("./InsightsTab"), { ssr: false });
-const ErrorClassificationTab = dynamic(() => import("./ErrorClassificationTab"), { ssr: false });
-const RequestDetailsTab = dynamic(() => import("./RequestDetailsTab"), { ssr: false });
 const RequestLogger = dynamic(() => import("@/shared/components/RequestLogger"), { ssr: false });
 
 const PERIODS = [
@@ -20,16 +15,6 @@ const PERIODS = [
   { value: "30d", label: "30D" },
   { value: "60d", label: "60D" },
   { value: "all", label: "All" },
-];
-
-const VIEWS = [
-  { id: "signal", title: "Signal", hint: "Daily volume and the connected provider orbit." },
-  { id: "leaderboard", title: "Leaderboard", hint: "Models ranked by requests and spend." },
-  { id: "savings", title: "Savings", hint: "Prompt cache hits and avoided cost." },
-  { id: "insights", title: "Insights", hint: "Forecast, cache efficiency, error heatmap and latency." },
-  { id: "errors", title: "Errors", hint: "Failure classes across this period." },
-  { id: "details", title: "Details", hint: "Individual requests with payload inspection." },
-  { id: "logs", title: "Logs", hint: "Live request stream." },
 ];
 
 function compact(n) {
@@ -45,10 +30,50 @@ function usd(n) {
   return v < 0.01 && v > 0 ? `$${v.toFixed(4)}` : `$${v.toFixed(2)}`;
 }
 
-// Usage ledger: ink masthead, typographic stat columns, numbered rule tabs,
-// and flat ruled panels. Built from scratch, independent of the prior shells.
+// Savings sits below the provider map: one strip with the period's
+// avoided tokens, avoided cost and cache hit share.
+function SavingsStrip({ period }) {
+  const [data, setData] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    fetch(`/api/usage/token-savings?period=${period}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (alive) setData(d); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [period]);
+
+  const totals = data?.totals || {};
+  const savedTokens = Number(totals.savedTokens) || 0;
+  const savedCost = Number(totals.savedCost) || 0;
+  const hitRate = savedTokens > 0 && Number(totals.totalTokens) > 0
+    ? `${Math.round((savedTokens / Number(totals.totalTokens)) * 100)}%`
+    : "n/a";
+
+  return (
+    <section className="us-savings" aria-label="Savings">
+      <div className="us-savings-head">
+        <h3>Savings</h3>
+      </div>
+      <div className="us-savings-grid">
+        <div className="us-savings-cell">
+          <span>Saved tokens</span>
+          <strong>{compact(savedTokens)}</strong>
+        </div>
+        <div className="us-savings-cell">
+          <span>Est. saved</span>
+          <strong>{usd(savedCost)}</strong>
+        </div>
+        <div className="us-savings-cell">
+          <span>Cache share</span>
+          <strong>{hitRate}</strong>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function UsageConsole({ period, setPeriod }) {
-  const [view, setView] = useState("signal");
   const [stats, setStats] = useState(null);
   const [successRate, setSuccessRate] = useState("n/a");
   const [providers, setProviders] = useState([]);
@@ -103,15 +128,12 @@ export default function UsageConsole({ period, setPeriod }) {
     { label: "Spend", value: usd(stats?.totalCost), tone: "sky" },
     { label: "Success", value: successRate, tone: "lilac" },
   ];
-  const active = VIEWS.find((v) => v.id === view) || VIEWS[0];
-  const activeIndex = VIEWS.indexOf(active) + 1;
 
   return (
     <div className="ul-console">
       <div className="ul-mast">
         <div className="ul-mast-id">
-          <span className="ul-mast-kicker">Usage &amp; Analytics</span>
-          <strong>Request ledger</strong>
+          <strong>Overview</strong>
         </div>
         <div className="ul-period" role="group" aria-label="Reporting period">
           {PERIODS.map((p) => (
@@ -136,45 +158,16 @@ export default function UsageConsole({ period, setPeriod }) {
         ))}
       </div>
 
-      <nav className="ul-tabs" role="tablist" aria-label="Usage views">
-        {VIEWS.map((v, i) => (
-          <button
-            key={v.id}
-            type="button"
-            role="tab"
-            aria-selected={view === v.id}
-            className={`ul-tab ${view === v.id ? "is-on" : ""}`}
-            onClick={() => setView(v.id)}
-          >
-            <span className="ul-num">{String(i + 1).padStart(2, "0")}</span>
-            {v.title}
-          </button>
-        ))}
-      </nav>
-
-      <section className="ul-view" role="tabpanel" aria-label={active.title}>
-        <header className="ul-view-head">
-          <span className="ul-view-index">{String(activeIndex).padStart(2, "0")} / {active.title}</span>
-          <p>{active.hint}</p>
-        </header>
-
-        {view === "signal" && (
-          <div className="ul-signal">
-            <UsageChart period={period} updateKey={period} />
-            <ProviderGraph
-              providers={providers}
-              activeRequests={stats?.activeRequests || []}
-              lastProvider={stats?.recentRequests?.[0]?.provider || ""}
-            />
-          </div>
-        )}
-        {view === "leaderboard" && <ModelLeaderboardTab period={period} />}
-        {view === "savings" && <TokenSavingsTab period={period} />}
-        {view === "insights" && <InsightsTab />}
-        {view === "errors" && <ErrorClassificationTab period={period} />}
-        {view === "details" && <RequestDetailsTab />}
-        {view === "logs" && <RequestLogger />}
-      </section>
+      <div className="ul-signal">
+        <UsageChart period={period} updateKey={period} />
+        <ProviderGraph
+          providers={providers}
+          activeRequests={stats?.activeRequests || []}
+          lastProvider={stats?.recentRequests?.[0]?.provider || ""}
+        />
+        <SavingsStrip period={period} />
+        <RequestLogger />
+      </div>
     </div>
   );
 }

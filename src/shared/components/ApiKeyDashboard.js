@@ -346,7 +346,7 @@ export default function ApiKeyDashboard() {
           </div>
         </div>
         <div className="ak-hero-side">
-          <p className="ak-side-label">This key can open</p>
+          <p className="ak-side-label">Access</p>
           <div className="ak-chips">
             {enabledPerms.length ? (
               enabledPerms.map((p) => (
@@ -356,9 +356,6 @@ export default function ApiKeyDashboard() {
               <span className="ak-chip is-bad">No dashboard access</span>
             )}
           </div>
-          <p className="ak-side-note">
-            Signed in with a key, so this view only reports this key&apos;s own traffic and models.
-          </p>
         </div>
       </section>
 
@@ -385,21 +382,21 @@ export default function ApiKeyDashboard() {
           label="Tokens"
           value={fmtTokens(usedTokens)}
           limit={tokenLimit > 0 ? `/ ${fmtTokens(tokenLimit)}` : ""}
-          caption={tokenLimit > 0 ? `${fmtTokens(Math.max(0, tokenLimit - usedTokens))} left in this window` : "No token limit on this key"}
+          caption={tokenLimit > 0 ? `${fmtTokens(Math.max(0, tokenLimit - usedTokens))} left in this window` : "Unlimited"}
           percent={tokenLimit > 0 ? (usedTokens / tokenLimit) * 100 : null}
         />
         <Kpi
           label="Requests"
           value={fmtTokens(usedRequests)}
           limit={requestLimit > 0 ? `/ ${fmtTokens(requestLimit)}` : ""}
-          caption={requestLimit > 0 ? `${fmtTokens(Math.max(0, requestLimit - usedRequests))} requests left` : "No request cap, lifetime count"}
+          caption={requestLimit > 0 ? `${fmtTokens(Math.max(0, requestLimit - usedRequests))} requests left` : "Lifetime count"}
           percent={requestLimit > 0 ? (usedRequests / requestLimit) * 100 : null}
         />
         <Kpi
           label="Spend today"
           value={fmtUsd(dailyLimit > 0 ? spentToday : spentToday || Number(key.cost) || 0)}
           limit={dailyLimit > 0 ? `/ ${fmtUsd(dailyLimit)}` : ""}
-          caption={dailyLimit > 0 ? `${fmtUsd(Math.max(0, dailyLimit - spentToday))} of today's budget left` : `Lifetime spend ${fmtUsd(Number(key.cost) || 0)}`}
+          caption={dailyLimit > 0 ? `${fmtUsd(Math.max(0, dailyLimit - spentToday))} of today's budget left` : `Total ${fmtUsd(Number(key.cost) || 0)}`}
           percent={dailyLimit > 0 ? (spentToday / dailyLimit) * 100 : null}
         />
         <Kpi
@@ -416,197 +413,6 @@ export default function ApiKeyDashboard() {
         />
       </section>
 
-      {/* Activity chart + token mix */}
-      <section className="ak-grid-2">
-        <div className="ak-panel">
-          <div className="ak-panel-head">
-            <div>
-              <p className="ak-eyebrow">Activity</p>
-              <h2 className="ak-h2">{metric === "requests" ? "Requests per day" : "Tokens per day"}</h2>
-            </div>
-            <div className="ak-seg" role="tablist" aria-label="Chart metric">
-              {["requests", "tokens"].map((m) => (
-                <button key={m} type="button" role="tab" aria-selected={metric === m} className={metric === m ? "is-on" : ""} onClick={() => setMetric(m)}>
-                  {m === "requests" ? "Requests" : "Tokens"}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="ak-chart-meta">
-            <span className="ak-figure">{fmtNumber(chartTotal)} <small>{metric === "requests" ? "requests" : "tokens"}</small></span>
-            <span className="ak-chart-note">{periodRequests} requests, {fmtUsd(periodCost)} in this period</span>
-          </div>
-          {chart.length === 0 || chartMax === 0 ? (
-            <p className="ak-empty">No calls recorded in this period.</p>
-          ) : (
-            <>
-              <div className="ak-chart-bars" role="img" aria-label={`Daily ${metric}, peak ${fmtNumber(chartMax)}`}>
-                {chart.map((d, i) => {
-                  const val = Number(d?.[metric]) || 0;
-                  const h = val > 0 ? Math.max(4, (val / chartMax) * 100) : 0;
-                  return (
-                    <div
-                      key={`${d?.label}-${i}`}
-                      className={`ak-bar ${i === peakIndex ? "is-peak" : ""} ${val === 0 ? "is-zero" : ""}`}
-                      title={`${d?.label || `Day ${i + 1}`}: ${fmtNumber(val)} ${metric}`}
-                    >
-                      <span className="ak-bar-fill" style={{ height: `${h}%` }} />
-                    </div>
-                  );
-                })}
-              </div>
-              <div className="ak-axis">
-                <span>{chart[0]?.label}</span>
-                <span>{chart[Math.floor(chart.length / 2)]?.label}</span>
-                <span>{chart[chart.length - 1]?.label}</span>
-              </div>
-            </>
-          )}
-        </div>
-
-        <div className="ak-panel">
-          <div className="ak-panel-head">
-            <div>
-              <p className="ak-eyebrow">Composition</p>
-              <h2 className="ak-h2">Token mix and providers</h2>
-            </div>
-            <span className="ak-count">{fmtTokens(mixTotal)} total</span>
-          </div>
-          {mixTotal === 0 ? (
-            <p className="ak-empty">No token usage in this period.</p>
-          ) : (
-            <>
-              <div className="ak-mix-track" role="img" aria-label="Prompt, completion and cached token share">
-                <span className="ak-mix-seg is-prompt" style={{ width: `${pctOf(promptTokens, mixTotal)}%` }} />
-                <span className="ak-mix-seg is-completion" style={{ width: `${pctOf(completionTokens, mixTotal)}%` }} />
-                <span className="ak-mix-seg is-cached" style={{ width: `${pctOf(cachedTokens, mixTotal)}%` }} />
-              </div>
-              <ul className="ak-mix-legend">
-                <li><span className="ak-swatch is-prompt" />Prompt <strong>{fmtNumber(promptTokens)}</strong></li>
-                <li><span className="ak-swatch is-completion" />Completion <strong>{fmtNumber(completionTokens)}</strong></li>
-                <li><span className="ak-swatch is-cached" />Cached <strong>{fmtNumber(cachedTokens)}</strong></li>
-              </ul>
-              <p className="ak-side-label">By provider</p>
-              <ul className="ak-prov-rows">
-                {providerRows.slice(0, 5).map((p) => (
-                  <li key={p.name}>
-                    <span className="ak-prov-name" title={p.name}>{p.name}</span>
-                    <span className="ak-prov-bar"><span style={{ width: `${pctOf(p.requests, periodRequests)}%` }} /></span>
-                    <span className="ak-num">{fmtNumber(p.requests)}</span>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </div>
-      </section>
-
-      {/* Model traffic ledger */}
-      <section className="ak-panel">
-        <div className="ak-panel-head">
-          <div>
-            <p className="ak-eyebrow">Models used</p>
-            <h2 className="ak-h2">Traffic ledger</h2>
-          </div>
-          <div className="ak-tools-inline">
-            <label className="ak-search">
-              <span className="material-symbols-outlined" aria-hidden="true">search</span>
-              <input type="search" placeholder="Filter model" value={ledgerQuery} onChange={(e) => setLedgerQuery(e.target.value)} aria-label="Filter used models" />
-            </label>
-            <div className="ak-seg" role="tablist" aria-label="Sort ledger">
-              {[["requests", "Calls"], ["tokens", "Tokens"], ["cost", "Cost"]].map(([v, l]) => (
-                <button key={v} type="button" role="tab" aria-selected={sort === v} className={sort === v ? "is-on" : ""} onClick={() => setSort(v)}>
-                  {l}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-        {modelRows.length === 0 ? (
-          <p className="ak-empty">No model calls recorded for this key in the selected period.</p>
-        ) : (
-          <div className="ak-table-wrap">
-            <table className="ak-table">
-              <thead>
-                <tr>
-                  <th scope="col">#</th>
-                  <th scope="col">Model</th>
-                  <th scope="col" className="ak-num">Calls</th>
-                  <th scope="col" className="ak-num">Prompt</th>
-                  <th scope="col" className="ak-num">Output</th>
-                  <th scope="col" className="ak-num">Avg / call</th>
-                  <th scope="col" className="ak-num">Success</th>
-                  <th scope="col" className="ak-num">Cost</th>
-                  <th scope="col">Share</th>
-                  <th scope="col">Last used</th>
-                </tr>
-              </thead>
-              <tbody>
-                {ledgerRows.map((r, i) => {
-                  const share = pctOf(r.requests, periodRequests) || pctOf(r.requests, modelRows[0]?.requests);
-                  return (
-                    <tr key={r.id} className={i < 3 ? "is-top" : ""}>
-                      <td className="ak-rank">{String(i + 1).padStart(2, "0")}</td>
-                      <td className="ak-model-cell">
-                        <button type="button" className="ak-model-btn" title={`Copy ${r.model}`} onClick={() => copy(r.model, r.model)}>
-                          {copied === r.model ? "Copied" : r.model}
-                        </button>
-                        {r.provider ? <span className="ak-model-prov">{r.provider}</span> : null}
-                      </td>
-                      <td className="ak-num">{fmtNumber(r.requests)}</td>
-                      <td className="ak-num">{fmtNumber(r.prompt)}</td>
-                      <td className="ak-num">{fmtNumber(r.completion)}</td>
-                      <td className="ak-num">{fmtNumber(r.avg)}</td>
-                      <td className="ak-num">{r.successRate != null ? `${Number(r.successRate).toFixed(0)}%` : "n/a"}</td>
-                      <td className="ak-num">{fmtUsd(r.cost)}</td>
-                      <td className="ak-share-cell">
-                        <span className="ak-share"><span style={{ width: `${share}%` }} /></span>
-                        <span className="ak-share-num">{share.toFixed(0)}%</span>
-                      </td>
-                      <td className="ak-last">{r.lastUsed ? fmtDate(r.lastUsed) : "n/a"}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-        {ledgerRows.length > 0 && ledgerRows.length !== modelRows.length ? (
-          <p className="ak-footnote">Showing {ledgerRows.length} of {modelRows.length} used models.</p>
-        ) : null}
-      </section>
-
-      {/* Recent calls */}
-      <section className="ak-panel">
-        <div className="ak-panel-head">
-          <div>
-            <p className="ak-eyebrow">Recent calls</p>
-            <h2 className="ak-h2">Last requests from this key</h2>
-          </div>
-          <span className="ak-count">{history.length} recorded</span>
-        </div>
-        {history.length === 0 ? (
-          <p className="ak-empty">No requests recorded in this period.</p>
-        ) : (
-          <ul className="ak-recent">
-            {history.slice(0, 8).map((h, i) => {
-              const code = String(h.status || "");
-              const ok = !code || code === "200" || code === "ok" || (Number(code) >= 200 && Number(code) < 300);
-              const total = Number(h.tokens?.total_tokens) || 0;
-              return (
-                <li key={`${h.timestamp}-${i}`}>
-                  <span className={`ak-call-status ${ok ? "is-ok" : "is-bad"}`}>{ok ? "OK" : code || "ERR"}</span>
-                  <span className="ak-call-model" title={h.model}>{h.model || "unknown"}</span>
-                  <span className="ak-call-prov">{h.provider || ""}</span>
-                  <span className="ak-num">{fmtNumber(total)} tok</span>
-                  <span className="ak-call-time">{fmtTime(h.timestamp)}</span>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
-
       {/* Callable catalog */}
       <section className="ak-panel">
         <button
@@ -617,7 +423,7 @@ export default function ApiKeyDashboard() {
         >
           <span>
             <span className="ak-eyebrow">Catalog</span>
-            <span className="ak-h2">Models this key can call</span>
+            <span className="ak-h2">Catalog</span>
           </span>
           <span className="ak-count">
             {rows ? `${rows.length.toLocaleString()} model${rows.length === 1 ? "" : "s"}` : "Loading"}
@@ -691,6 +497,198 @@ export default function ApiKeyDashboard() {
               </>
             )}
           </>
+        )}
+      </section>
+
+
+      {/* Activity chart + token mix */}
+      <section className="ak-grid-2">
+        <div className="ak-panel">
+          <div className="ak-panel-head">
+            <div>
+              <p className="ak-eyebrow">Activity</p>
+              <h2 className="ak-h2">{metric === "requests" ? "Requests" : "Tokens"}</h2>
+            </div>
+            <div className="ak-seg" role="tablist" aria-label="Chart metric">
+              {["requests", "tokens"].map((m) => (
+                <button key={m} type="button" role="tab" aria-selected={metric === m} className={metric === m ? "is-on" : ""} onClick={() => setMetric(m)}>
+                  {m === "requests" ? "Requests" : "Tokens"}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="ak-chart-meta">
+            <span className="ak-figure">{fmtNumber(chartTotal)} <small>{metric === "requests" ? "requests" : "tokens"}</small></span>
+            <span className="ak-chart-note">{periodRequests} requests, {fmtUsd(periodCost)} in this period</span>
+          </div>
+          {chart.length === 0 || chartMax === 0 ? (
+            <p className="ak-empty">No calls recorded</p>
+          ) : (
+            <>
+              <div className="ak-chart-bars" role="img" aria-label={`Daily ${metric}, peak ${fmtNumber(chartMax)}`}>
+                {chart.map((d, i) => {
+                  const val = Number(d?.[metric]) || 0;
+                  const h = val > 0 ? Math.max(4, (val / chartMax) * 100) : 0;
+                  return (
+                    <div
+                      key={`${d?.label}-${i}`}
+                      className={`ak-bar ${i === peakIndex ? "is-peak" : ""} ${val === 0 ? "is-zero" : ""}`}
+                      title={`${d?.label || `Day ${i + 1}`}: ${fmtNumber(val)} ${metric}`}
+                    >
+                      <span className="ak-bar-fill" style={{ height: `${h}%` }} />
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="ak-axis">
+                <span>{chart[0]?.label}</span>
+                <span>{chart[Math.floor(chart.length / 2)]?.label}</span>
+                <span>{chart[chart.length - 1]?.label}</span>
+              </div>
+            </>
+          )}
+        </div>
+
+        <div className="ak-panel">
+          <div className="ak-panel-head">
+            <div>
+              <p className="ak-eyebrow">Composition</p>
+              <h2 className="ak-h2">Composition</h2>
+            </div>
+            <span className="ak-count">{fmtTokens(mixTotal)} total</span>
+          </div>
+          {mixTotal === 0 ? (
+            <p className="ak-empty">No token usage</p>
+          ) : (
+            <>
+              <div className="ak-mix-track" role="img" aria-label="Prompt, completion and cached token share">
+                <span className="ak-mix-seg is-prompt" style={{ width: `${pctOf(promptTokens, mixTotal)}%` }} />
+                <span className="ak-mix-seg is-completion" style={{ width: `${pctOf(completionTokens, mixTotal)}%` }} />
+                <span className="ak-mix-seg is-cached" style={{ width: `${pctOf(cachedTokens, mixTotal)}%` }} />
+              </div>
+              <ul className="ak-mix-legend">
+                <li><span className="ak-swatch is-prompt" />Prompt <strong>{fmtNumber(promptTokens)}</strong></li>
+                <li><span className="ak-swatch is-completion" />Completion <strong>{fmtNumber(completionTokens)}</strong></li>
+                <li><span className="ak-swatch is-cached" />Cached <strong>{fmtNumber(cachedTokens)}</strong></li>
+              </ul>
+              <p className="ak-side-label">By provider</p>
+              <ul className="ak-prov-rows">
+                {providerRows.slice(0, 5).map((p) => (
+                  <li key={p.name}>
+                    <span className="ak-prov-name" title={p.name}>{p.name}</span>
+                    <span className="ak-prov-bar"><span style={{ width: `${pctOf(p.requests, periodRequests)}%` }} /></span>
+                    <span className="ak-num">{fmtNumber(p.requests)}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+      </section>
+
+      {/* Model traffic ledger */}
+      <section className="ak-panel">
+        <div className="ak-panel-head">
+          <div>
+            <p className="ak-eyebrow">Models used</p>
+            <h2 className="ak-h2">Models used</h2>
+          </div>
+          <div className="ak-tools-inline">
+            <label className="ak-search">
+              <span className="material-symbols-outlined" aria-hidden="true">search</span>
+              <input type="search" placeholder="Filter model" value={ledgerQuery} onChange={(e) => setLedgerQuery(e.target.value)} aria-label="Filter used models" />
+            </label>
+            <div className="ak-seg" role="tablist" aria-label="Sort models">
+              {[["requests", "Calls"], ["tokens", "Tokens"], ["cost", "Cost"]].map(([v, l]) => (
+                <button key={v} type="button" role="tab" aria-selected={sort === v} className={sort === v ? "is-on" : ""} onClick={() => setSort(v)}>
+                  {l}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+        {modelRows.length === 0 ? (
+          <p className="ak-empty">No model calls recorded</p>
+        ) : (
+          <div className="ak-table-wrap">
+            <table className="ak-table">
+              <thead>
+                <tr>
+                  <th scope="col">#</th>
+                  <th scope="col">Model</th>
+                  <th scope="col" className="ak-num">Calls</th>
+                  <th scope="col" className="ak-num">Prompt</th>
+                  <th scope="col" className="ak-num">Output</th>
+                  <th scope="col" className="ak-num">Avg / call</th>
+                  <th scope="col" className="ak-num">Success</th>
+                  <th scope="col" className="ak-num">Cost</th>
+                  <th scope="col">Share</th>
+                  <th scope="col">Last used</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ledgerRows.map((r, i) => {
+                  const share = pctOf(r.requests, periodRequests) || pctOf(r.requests, modelRows[0]?.requests);
+                  return (
+                    <tr key={r.id} className={i < 3 ? "is-top" : ""}>
+                      <td className="ak-rank">{String(i + 1).padStart(2, "0")}</td>
+                      <td className="ak-model-cell">
+                        <button type="button" className="ak-model-btn" title={`Copy ${r.model}`} onClick={() => copy(r.model, r.model)}>
+                          {copied === r.model ? "Copied" : r.model}
+                        </button>
+                        {r.provider ? <span className="ak-model-prov">{r.provider}</span> : null}
+                      </td>
+                      <td className="ak-num">{fmtNumber(r.requests)}</td>
+                      <td className="ak-num">{fmtNumber(r.prompt)}</td>
+                      <td className="ak-num">{fmtNumber(r.completion)}</td>
+                      <td className="ak-num">{fmtNumber(r.avg)}</td>
+                      <td className="ak-num">{r.successRate != null ? `${Number(r.successRate).toFixed(0)}%` : "n/a"}</td>
+                      <td className="ak-num">{fmtUsd(r.cost)}</td>
+                      <td className="ak-share-cell">
+                        <span className="ak-share"><span style={{ width: `${share}%` }} /></span>
+                        <span className="ak-share-num">{share.toFixed(0)}%</span>
+                      </td>
+                      <td className="ak-last">{r.lastUsed ? fmtDate(r.lastUsed) : "n/a"}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {ledgerRows.length > 0 && ledgerRows.length !== modelRows.length ? (
+          <p className="ak-footnote">Showing {ledgerRows.length} of {modelRows.length} used models.</p>
+        ) : null}
+      </section>
+
+      {/* Recent calls */}
+      <section className="ak-panel">
+        <div className="ak-panel-head">
+          <div>
+            <p className="ak-eyebrow">Recent calls</p>
+            <h2 className="ak-h2">Recent calls</h2>
+          </div>
+          <span className="ak-count">{history.length} recorded</span>
+        </div>
+        {history.length === 0 ? (
+          <p className="ak-empty">No requests recorded</p>
+        ) : (
+          <ul className="ak-recent">
+            {history.slice(0, 8).map((h, i) => {
+              const code = String(h.status || "");
+              const ok = !code || code === "200" || code === "ok" || (Number(code) >= 200 && Number(code) < 300);
+              const total = Number(h.tokens?.total_tokens) || 0;
+              return (
+                <li key={`${h.timestamp}-${i}`}>
+                  <span className={`ak-call-status ${ok ? "is-ok" : "is-bad"}`}>{ok ? "OK" : code || "ERR"}</span>
+                  <span className="ak-call-model" title={h.model}>{h.model || "unknown"}</span>
+                  <span className="ak-call-prov">{h.provider || ""}</span>
+                  <span className="ak-num">{fmtNumber(total)} tok</span>
+                  <span className="ak-call-time">{fmtTime(h.timestamp)}</span>
+                </li>
+              );
+            })}
+          </ul>
         )}
       </section>
 
