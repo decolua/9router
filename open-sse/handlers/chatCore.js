@@ -13,6 +13,7 @@ import { createErrorResult, parseUpstreamError, formatProviderError } from "../u
 import { upstreamResponseHeaders } from "../utils/upstreamHeaders.js";
 import { HTTP_STATUS, TOKEN_SAVER_HEADER } from "../config/runtimeConfig.js";
 import { handleBypassRequest } from "../utils/bypassHandler.js";
+import { countOutputChars } from "../utils/outputChars.js";
 import { trackPendingRequest, appendRequestLog, saveRequestDetail } from "@/lib/usageDb.js";
 import { getExecutor } from "../executors/index.js";
 import { supportsGrokCliReasoningEffort } from "../config/grokCli.js";
@@ -576,6 +577,7 @@ export async function handleChatCore({ body, modelInfo, credentials, accountChan
       ...sharedCtx, providerResponse, sourceFormat, targetFormat: providerResponseFormat, userAgent,
       reqLogger, toolNameMap, customToolNames, streamController, streamDetailId, credentials,
       onStreamComplete, onTerminal: trackDone,
+      onOutput: (chunk) => pending?.addOutput?.(countOutputChars(chunk)),
     });
   } catch (error) {
     pending?.finish(true);
