@@ -3,6 +3,7 @@ import { getModelsByProviderId } from "open-sse/config/providerModels.js";
 // ─── Constants ───────────────────────────────────────────────────────────────
 export const QUOTA_CACHE_KEY = "quotaCacheData";
 export const REFRESH_INTERVAL_MS = 60000;
+const WEEKLY_WINDOW_SECONDS = 7 * 24 * 60 * 60;
 // Claude usage/quota endpoint rate-limits; poll it less often than other providers
 export const CLAUDE_REFRESH_INTERVAL_MS = 600000;
 export const DEPLETED_QUOTA_THRESHOLD = 5;
@@ -580,7 +581,7 @@ export function parseQuotaData(provider, data) {
             let displayName = quotaType;
             if (quotaType === "spark_session") displayName = "Spark (5h)";
             else if (quotaType === "spark_weekly") displayName = "Spark (Weekly)";
-            else if (quotaType === "session") displayName = "5h";
+            else if (quotaType === "session") displayName = quota.windowSeconds === WEEKLY_WINDOW_SECONDS ? "Weekly" : "5h";
             else if (quotaType === "weekly") displayName = "Weekly";
             else if (quotaType === "review_session") displayName = "Review (5h)";
             else if (quotaType === "review_weekly") displayName = "Review (Weekly)";
