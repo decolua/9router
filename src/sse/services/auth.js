@@ -426,13 +426,14 @@ function isLockReleasedByUsage(provider, usage, lockKey) {
  * @param {string} connectionId
  * @param {object} usage - result of getUsageForProvider
  * @param {number} readStartedAt - ms timestamp taken before the usage read
+ * @param {Function} [ifCurrent] - optional guard evaluated against the current row in the write transaction
  * @returns {Promise<boolean>} true when the account was unlocked
  */
-export async function releaseRateLimitFromUsage(connectionId, usage, readStartedAt) {
+export async function releaseRateLimitFromUsage(connectionId, usage, readStartedAt, ifCurrent) {
   if (!usage?.quotas || usage.message) return false;
   // Re-read: a fresh 429 may have landed while usage was in flight.
   const conn = await getProviderConnectionById(connectionId);
-  if (!conn || Number(conn.errorCode) !== RATE_LIMIT_STATUS) return false;
+  if (!conn || Number(conn.errorCode) !== RATE_LIMIT_STATUS || (ifCurrent && !ifCurrent(conn))) return false;
   if (new Date(conn.lastErrorAt).getTime() > readStartedAt) return false;
 
   const now = Date.now();
@@ -455,7 +456,11 @@ export async function releaseRateLimitFromUsage(connectionId, usage, readStarted
   if (released.length === activeLocks.length) {
     Object.assign(update, { testStatus: "active", lastError: null, errorCode: null, lastErrorAt: null, backoffLevel: 0 });
   }
-  await updateProviderConnection(conn.id, update);
+  const updated = ifCurrent
+    ? await updateProviderConnection(conn.id, update, (current) =>
+      current.lastErrorAt === conn.lastErrorAt && ifCurrent(current))
+    : await updateProviderConnection(conn.id, update);
+  if (ifCurrent && !updated) return false;
   log.info("AUTH", `${conn.provider} | usage shows quota available, released ${released.length || "stale"} 429 lock(s) for ${conn.id?.slice(0, 8)}`);
   return true;
 }

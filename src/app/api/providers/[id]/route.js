@@ -92,12 +92,18 @@ export async function PUT(request, { params }) {
       testStatus,
       lastError,
       lastErrorAt,
+      autoRecoverQuota,
       providerSpecificData
     } = body;
 
     const existing = await getProviderConnectionById(id);
     if (!existing) {
       return NextResponse.json({ error: "Connection not found" }, { status: 404 });
+    }
+
+    if (autoRecoverQuota !== undefined &&
+      (typeof autoRecoverQuota !== "boolean" || existing.provider !== "codex" || existing.authType !== "oauth")) {
+      return NextResponse.json({ error: "Quota recovery is only available for Codex OAuth connections" }, { status: 400 });
     }
 
     const proxyConfig = normalizeProxyConfig(body);
@@ -120,6 +126,7 @@ export async function PUT(request, { params }) {
     if (testStatus !== undefined) updateData.testStatus = testStatus;
     if (lastError !== undefined) updateData.lastError = lastError;
     if (lastErrorAt !== undefined) updateData.lastErrorAt = lastErrorAt;
+    if (autoRecoverQuota !== undefined) updateData.autoRecoverQuota = autoRecoverQuota;
 
     if (
       shouldMergeProviderSpecificData(

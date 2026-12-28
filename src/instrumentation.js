@@ -23,5 +23,8 @@ export async function register() {
     const { startModelCatalogSync, startProviderModelSync } = await import("@/lib/modelCatalog/sync.js");
     startModelCatalogSync();
     startProviderModelSync();
+
+    const { startCodexQuotaMonitor } = await import("@/sse/services/codexQuotaMonitor.js");
+    startCodexQuotaMonitor();
   }
 }
