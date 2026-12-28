@@ -3,9 +3,18 @@
 import { useParams, notFound, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useState, useEffect } from "react";
-import { Card, Badge, Button, AddCustomEmbeddingModal, NoAuthProxyCard, ProviderInfoCard } from "@/shared/components";
+import { Card, Badge, Button, AddCustomEmbeddingModal, AddCustomImageModal, NoAuthProxyCard, ProviderInfoCard } from "@/shared/components";
 import ProviderIcon from "@/shared/components/ProviderIcon";
-import { MEDIA_PROVIDER_KINDS, AI_PROVIDERS, OAUTH_PROVIDERS, isCustomEmbeddingProvider } from "@/shared/constants/providers";
+import {
+  MEDIA_PROVIDER_KINDS,
+  AI_PROVIDERS,
+  OAUTH_PROVIDERS,
+  isCustomEmbeddingProvider,
+  isCustomImageProvider,
+  isOpenAICompatibleProvider,
+  isAnthropicCompatibleProvider,
+} from "@/shared/constants/providers";
+import EditCompatibleNodeModal from "@/app/(dashboard)/dashboard/providers/[id]/EditCompatibleNodeModal";
 import ConnectionsCard from "@/app/(dashboard)/dashboard/providers/components/ConnectionsCard";
 import { WEB_LOGIN_PROVIDERS } from "@/app/(dashboard)/dashboard/providers/components/WebLoginButton";
 import ModelsCard from "@/app/(dashboard)/dashboard/providers/components/ModelsCard";
@@ -20,15 +29,38 @@ export default function MediaProviderDetailPage() {
   const { kind, id } = useParams();
   const router = useRouter();
   const kindConfig = MEDIA_PROVIDER_KINDS.find((k) => k.id === kind);
-  const isCustom = isCustomEmbeddingProvider(id) && kind === "embedding";
+  const isCustomEmbedding = isCustomEmbeddingProvider(id) && kind === "embedding";
+  const isCustomImage = isCustomImageProvider(id) && kind === "image";
+  const isCompatibleOpenAI = isOpenAICompatibleProvider(id) && kind === "tts";
+  const isCompatibleAnthropic = isAnthropicCompatibleProvider(id) && kind === "tts";
+  const isCompatibleTts = isCompatibleOpenAI || isCompatibleAnthropic;
+  const isCustom = isCustomEmbedding || isCustomImage || isCompatibleTts;
 
   const handleDeleteCustom = async () => {
-    if (!confirm("Delete this Custom Embedding node?")) return;
+    const label = isCompatibleTts
+      ? `${isCompatibleAnthropic ? "Anthropic" : "OpenAI"} Compatible node (shared with /providers)`
+      : isCustomImage
+        ? "Custom Text to Image"
+        : "Custom Embedding";
+    if (!confirm(`Delete this ${label}?`)) return;
     try {
       const res = await fetch(`/api/provider-nodes/${id}`, { method: "DELETE" });
       if (res.ok) router.push(`/dashboard/media-providers/${kind}`);
     } catch (error) {
-      console.log("Error deleting custom embedding node:", error);
+      console.log(`Error deleting ${label} node:`, error);
+    }
+  };
+
+  const handleSaveCompatibleNode = async (payload) => {
+    const res = await fetch(`/api/provider-nodes/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      setCustomNode(data.node);
+      setShowEditModal(false);
     }
   };
 
@@ -57,7 +89,21 @@ export default function MediaProviderDetailPage() {
 
   // For custom embedding nodes, build a synthetic provider object
   const provider = isCustom
-    ? (customNode ? { id, name: customNode.name || "Custom Embedding", color: "#6366F1", textIcon: "CE" } : null)
+    ? (customNode
+      ? isCompatibleTts
+        ? {
+            id,
+            name: customNode.name || (isCompatibleAnthropic ? "Anthropic Compatible" : "OpenAI Compatible"),
+            color: isCompatibleAnthropic ? "#D97757" : "#10A37F",
+            textIcon: isCompatibleAnthropic ? "AC" : "OC",
+          }
+        : {
+            id,
+            name: customNode.name || (isCustomImage ? "Custom Text to Image" : "Custom Embedding"),
+            color: "#6366F1",
+            textIcon: isCustomImage ? "CI" : "CE",
+          }
+      : null)
     : builtInProvider;
 
   if (!isCustom && !builtInProvider) return notFound();
@@ -66,7 +112,7 @@ export default function MediaProviderDetailPage() {
     return <div className="text-text-muted text-sm py-12 text-center">Loading...</div>;
   }
 
-  const kinds = isCustom ? ["embedding"] : (provider.serviceKinds ?? ["llm"]);
+  const kinds = isCustom ? [isCompatibleTts ? "tts" : isCustomImage ? "image" : "embedding"] : (provider.serviceKinds ?? ["llm"]);
   if (!isCustom && !kinds.includes(kind)) return notFound();
 
   return (
@@ -201,11 +247,11 @@ export default function MediaProviderDetailPage() {
       {kind === "embedding" && (
         <EmbeddingExampleCard providerId={id} customAlias={customNode?.prefix} />
       )}
-      {kind === "tts" && <TtsExampleCard providerId={id} />}
+      {kind === "tts" && <TtsExampleCard providerId={id} customAlias={customNode?.prefix} />}
       {kind === "stt" && !isCustom && <SttExampleCard providerId={id} />}
       {!isCustom && KIND_EXAMPLE_CONFIG[kind] && <GenericExampleCard providerId={id} kind={kind} />}
 
-      {isCustom && (
+      {isCustomEmbedding && (
         <AddCustomEmbeddingModal
           isOpen={showEditModal}
           node={customNode}
@@ -214,6 +260,28 @@ export default function MediaProviderDetailPage() {
             setCustomNode(updated);
             setShowEditModal(false);
           }}
+        />
+      )}
+
+      {isCustomImage && (
+        <AddCustomImageModal
+          isOpen={showEditModal}
+          node={customNode}
+          onClose={() => setShowEditModal(false)}
+          onSaved={(updated) => {
+            setCustomNode(updated);
+            setShowEditModal(false);
+          }}
+        />
+      )}
+
+      {isCompatibleTts && (
+        <EditCompatibleNodeModal
+          isOpen={showEditModal}
+          node={customNode}
+          isAnthropic={isCompatibleAnthropic}
+          onSave={handleSaveCompatibleNode}
+          onClose={() => setShowEditModal(false)}
         />
       )}
     </div>

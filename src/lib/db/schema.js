@@ -3,7 +3,7 @@
 // pre-change safety backup in migrate.js: when the stored version is lower,
 // one lightweight DB backup is taken before applying schema changes. Forgetting
 // to bump only skips that backup — it does NOT break the additive auto-sync.
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 export const PRAGMA_SQL = `
 PRAGMA journal_mode = WAL;
@@ -106,6 +106,27 @@ export const TABLES = {
       updatedAt: "TEXT NOT NULL",
     },
     indexes: ["CREATE INDEX IF NOT EXISTS idx_combo_name ON combos(name)"],
+  },
+  // Curated public model catalog (Agentopia Hub landing + GET /v1/models).
+  // Filled manually from /providers, /media-providers/* and /combos.
+  model_show: {
+    columns: {
+      id: "TEXT PRIMARY KEY",
+      modelId: "TEXT UNIQUE NOT NULL",
+      displayName: "TEXT",
+      sourceType: "TEXT NOT NULL",
+      category: "TEXT NOT NULL",
+      providerAlias: "TEXT",
+      description: "TEXT",
+      isActive: "INTEGER DEFAULT 1",
+      sortOrder: "INTEGER DEFAULT 0",
+      createdAt: "TEXT NOT NULL",
+      updatedAt: "TEXT NOT NULL",
+    },
+    indexes: [
+      "CREATE INDEX IF NOT EXISTS idx_model_show_active ON model_show(isActive, sortOrder)",
+      "CREATE INDEX IF NOT EXISTS idx_model_show_category ON model_show(category)",
+    ],
   },
   kv: {
     columns: {

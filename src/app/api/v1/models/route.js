@@ -825,12 +825,19 @@ export async function GET(request) {
   try {
     // Detect cross-instance recursive /models fetch (another 9router fetching our /models)
     const skipDynamicFetch = request?.headers?.get(INTERNAL_MODELS_FETCH_HEADER) === "1";
+    // OpenAI-compatible contract: /v1/models always serves the full active catalog
+    // filtered strictly by per-key accessRestricted/accessAllow. `model_show` is reserved
+    // purely for the public Landing Page (/api/public/model-show).
+    const rawList = await buildModelsList([LLM_KIND], { skipDynamicFetch });
     const data = await filterModelsListForKey(
       await getKeyAccessContext(request),
-      await buildModelsList([LLM_KIND], { skipDynamicFetch })
+      rawList
     );
     return Response.json({ object: "list", data }, {
-      headers: { "Access-Control-Allow-Origin": "*" },
+      headers: {
+        "Access-Control-Allow-Origin": "*",
+        "X-Models-Source": "catalog",
+      },
     });
   } catch (error) {
     console.log("Error fetching models:", error);

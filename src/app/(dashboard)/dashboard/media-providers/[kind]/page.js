@@ -3,7 +3,8 @@
 import { useParams, notFound, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Card, Badge, Button, Toggle, AddCustomEmbeddingModal } from "@/shared/components";
+import { Card, Badge, Button, Toggle, AddCustomEmbeddingModal, AddCustomImageModal } from "@/shared/components";
+import AddCompatibleModal from "@/app/(dashboard)/dashboard/providers/components/AddCompatibleModal";
 import ProviderIcon from "@/shared/components/ProviderIcon";
 import { MEDIA_PROVIDER_KINDS, AI_PROVIDERS, getProvidersByKind } from "@/shared/constants/providers";
 
@@ -141,6 +142,9 @@ export default function MediaProviderKindPage() {
   const [customNodes, setCustomNodes] = useState([]);
   const [combos, setCombos] = useState([]);
   const [showAddCustomEmbedding, setShowAddCustomEmbedding] = useState(false);
+  const [showAddCustomImage, setShowAddCustomImage] = useState(false);
+  const [showAddAnthropic, setShowAddAnthropic] = useState(false);
+  const [showAddOpenAI, setShowAddOpenAI] = useState(false);
 
   // webSearch/webFetch listing pages are merged into /web
   useEffect(() => {
@@ -151,6 +155,8 @@ export default function MediaProviderKindPage() {
 
   const kindConfig = MEDIA_PROVIDER_KINDS.find((k) => k.id === kind);
   const isEmbedding = kind === "embedding";
+  const isImage = kind === "image";
+  const isTts = kind === "tts";
   const supportsCombo = COMBO_KINDS.has(kind);
 
   useEffect(() => {
@@ -159,10 +165,20 @@ export default function MediaProviderKindPage() {
       .then((r) => r.json())
       .then((d) => setConnections(d.connections || []))
       .catch(() => {});
-    if (isEmbedding) {
+    if (isEmbedding || isImage || isTts) {
       fetch("/api/provider-nodes", { cache: "no-store" })
         .then((r) => r.json())
-        .then((d) => setCustomNodes((d.nodes || []).filter((n) => n.type === "custom-embedding")))
+        .then((d) => {
+          const nodes = d.nodes || [];
+          if (isTts) {
+            setCustomNodes(
+              nodes.filter((n) => n.type === "anthropic-compatible" || n.type === "openai-compatible")
+            );
+          } else {
+            const targetType = isEmbedding ? "custom-embedding" : "custom-image";
+            setCustomNodes(nodes.filter((n) => n.type === targetType));
+          }
+        })
         .catch(() => {});
     }
     if (supportsCombo) {
@@ -171,7 +187,7 @@ export default function MediaProviderKindPage() {
         .then((d) => setCombos(d.combos || []))
         .catch(() => {});
     }
-  }, [isEmbedding, supportsCombo, kindConfig]);
+  }, [isEmbedding, isImage, isTts, supportsCombo, kindConfig]);
 
   if (!kindConfig) return notFound();
 
@@ -179,12 +195,23 @@ export default function MediaProviderKindPage() {
   const kindCombos = combos.filter((c) => c.kind === kind);
 
   // Map custom nodes to MediaProviderCard shape
-  const customProviders = customNodes.map((n) => ({
-    id: n.id,
-    name: n.name || "Custom Embedding",
-    color: "#6366F1",
-    textIcon: "CE",
-  }));
+  const customProviders = customNodes.map((n) => {
+    if (isTts) {
+      const isAnthropic = n.type === "anthropic-compatible";
+      return {
+        id: n.id,
+        name: n.name || (isAnthropic ? "Anthropic Compatible" : "OpenAI Compatible"),
+        color: isAnthropic ? "#D97757" : "#10A37F",
+        textIcon: isAnthropic ? "AC" : "OC",
+      };
+    }
+    return {
+      id: n.id,
+      name: n.name || (isImage ? "Custom Text to Image" : "Custom Embedding"),
+      color: "#6366F1",
+      textIcon: isImage ? "CI" : "CE",
+    };
+  });
 
   const allProviders = [...providers, ...customProviders];
 
@@ -226,8 +253,8 @@ export default function MediaProviderKindPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      {(isEmbedding || supportsCombo) && (
-        <div className="flex items-center justify-end gap-2">
+      {(isEmbedding || isImage || isTts || supportsCombo) && (
+        <div className="flex flex-wrap items-center justify-end gap-2">
           {supportsCombo && (
             <Button size="sm" icon="add" onClick={handleCreateCombo}>Create Combo</Button>
           )}
@@ -235,6 +262,21 @@ export default function MediaProviderKindPage() {
             <Button size="sm" icon="add" onClick={() => setShowAddCustomEmbedding(true)}>
               Add Custom Embedding
             </Button>
+          )}
+          {isImage && (
+            <Button size="sm" icon="add" onClick={() => setShowAddCustomImage(true)}>
+              Add Custom Text to Image
+            </Button>
+          )}
+          {isTts && (
+            <>
+              <Button size="sm" variant="secondary" icon="add" onClick={() => setShowAddAnthropic(true)}>
+                Add Anthropic
+              </Button>
+              <Button size="sm" variant="secondary" icon="add" onClick={() => setShowAddOpenAI(true)}>
+                Add OpenAI
+              </Button>
+            </>
           )}
         </div>
       )}
@@ -280,6 +322,40 @@ export default function MediaProviderKindPage() {
             setShowAddCustomEmbedding(false);
           }}
         />
+      )}
+
+      {isImage && (
+        <AddCustomImageModal
+          isOpen={showAddCustomImage}
+          onClose={() => setShowAddCustomImage(false)}
+          onCreated={(node) => {
+            setCustomNodes((prev) => [...prev, node]);
+            setShowAddCustomImage(false);
+          }}
+        />
+      )}
+
+      {isTts && (
+        <>
+          <AddCompatibleModal
+            variant="anthropic"
+            isOpen={showAddAnthropic}
+            onClose={() => setShowAddAnthropic(false)}
+            onCreated={(node) => {
+              setCustomNodes((prev) => [...prev, node]);
+              setShowAddAnthropic(false);
+            }}
+          />
+          <AddCompatibleModal
+            variant="openai"
+            isOpen={showAddOpenAI}
+            onClose={() => setShowAddOpenAI(false)}
+            onCreated={(node) => {
+              setCustomNodes((prev) => [...prev, node]);
+              setShowAddOpenAI(false);
+            }}
+          />
+        </>
       )}
     </div>
   );

@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import PropTypes from "prop-types";
 import { Badge, Button, Input, Modal, Select } from "@/shared/components";
+import CustomHeadersInput, { serializeCustomHeaders } from "./CustomHeadersInput";
 
 const VARIANT_CONFIG = {
   openai: {
@@ -44,6 +45,7 @@ function AddCompatibleModal({ variant, isOpen, onClose, onCreated }) {
   });
 
   const [formData, setFormData] = useState(initialFormData);
+  const [customHeaders, setCustomHeaders] = useState([]);
   const [submitting, setSubmitting] = useState(false);
   const [checkKey, setCheckKey] = useState("");
   const [checkModelId, setCheckModelId] = useState("");
@@ -58,6 +60,7 @@ function AddCompatibleModal({ variant, isOpen, onClose, onCreated }) {
       setValidationResult(null);
       setCheckKey("");
       setCheckModelId("");
+      setCustomHeaders([]);
     }
   }, [config.hasApiType ? formData.apiType : isOpen]);
 
@@ -74,12 +77,14 @@ function AddCompatibleModal({ variant, isOpen, onClose, onCreated }) {
           ...(config.hasApiType ? { apiType: formData.apiType } : {}),
           baseUrl: formData.baseUrl,
           type: config.type,
+          customHeaders: serializeCustomHeaders(customHeaders),
         }),
       });
       const data = await res.json();
       if (res.ok) {
         onCreated(data.node);
         setFormData(initialFormData());
+        setCustomHeaders([]);
         setCheckKey("");
         setValidationResult(null);
       }
@@ -101,6 +106,7 @@ function AddCompatibleModal({ variant, isOpen, onClose, onCreated }) {
           apiKey: checkKey,
           type: config.type,
           modelId: checkModelId.trim() || undefined,
+          customHeaders: serializeCustomHeaders(customHeaders),
         }),
       });
       const data = await res.json();
@@ -165,6 +171,7 @@ function AddCompatibleModal({ variant, isOpen, onClose, onCreated }) {
           placeholder={config.defaultBaseUrl}
           hint={config.baseUrlHint}
         />
+        <CustomHeadersInput rows={customHeaders} onChange={setCustomHeaders} />
         <Input
           label="API Key (for Check)"
           type="password"

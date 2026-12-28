@@ -25,6 +25,8 @@ export function EmbeddingExampleCard({ providerId, customAlias }) {
   const embeddingModels = isCustom ? [] : getModelsByProviderId(providerId).filter((m) => getModelKind(m) === "embedding");
 
   const [selectedModel, setSelectedModel] = useState(embeddingModels[0]?.id ?? "");
+  // Custom nodes: models registered on the node (same source as the Models card)
+  const [customNodeModels, setCustomNodeModels] = useState([]);
   const selectedModelObj = embeddingModels.find((m) => m.id === selectedModel);
   // Models that declare extra params (e.g. NVIDIA's asymmetric embedding models
   // require `input_type`) — the row only shows for those.
@@ -52,10 +54,34 @@ export function EmbeddingExampleCard({ providerId, customAlias }) {
       .then((r) => r.json())
       .then((d) => { if (d.publicUrl) setTunnelEndpoint(d.publicUrl); })
       .catch(() => {});
-  }, []);
+    if (!isCustom) return;
+    const loadCustomModels = () => {
+      fetch("/api/models/custom", { cache: "no-store" })
+        .then((r) => r.json())
+        .then((d) => {
+          const models = (d.models || []).filter(
+            (m) => m.providerAlias === providerAlias && (m.kind || m.type) === "embedding"
+          );
+          setCustomNodeModels(models);
+          // Auto-select the first registered model unless the user picked manually
+          setSelectedModel((prev) => prev || models[0]?.id || "");
+        })
+        .catch(() => {});
+    };
+    loadCustomModels();
+    window.addEventListener("customModelChanged", loadCustomModels);
+    return () => window.removeEventListener("customModelChanged", loadCustomModels);
+  }, [providerAlias, isCustom]);
 
   const endpoint = useTunnel ? tunnelEndpoint : localEndpoint;
-  const modelFull = selectedModel ? `${providerAlias}/${selectedModel}` : "";
+  // Normalize: strip a pasted provider prefix so we never send "prefix/prefix/model"
+  const normalizedSelectedModel = (() => {
+    const prefix = `${providerAlias}/`;
+    let v = selectedModel.trim();
+    while (v.startsWith(prefix)) v = v.slice(prefix.length).trim();
+    return v;
+  })();
+  const modelFull = normalizedSelectedModel ? `${providerAlias}/${normalizedSelectedModel}` : "";
 
   // Build request body — include dimensions only if user provided a positive number
   const buildBody = () => {
@@ -118,12 +144,38 @@ export function EmbeddingExampleCard({ providerId, customAlias }) {
         {/* Model — text input for custom node, dropdown otherwise */}
         <Row label="Model">
           {isCustom ? (
-            <input
-              value={selectedModel}
-              onChange={(e) => setSelectedModel(e.target.value)}
-              placeholder="e.g. voyage-3, embed-english-v3.0, text-embedding-3-small"
-              className="w-full px-3 py-1.5 text-sm border border-border rounded-lg bg-background focus:outline-none focus:border-primary font-mono"
-            />
+            customNodeModels.length > 0 ? (
+              /* Registered models dropdown — same source as the Models card above */
+              <div className="flex w-full min-w-0 items-center gap-2">
+                <span className="px-2 py-1.5 text-xs font-mono text-text-muted border border-border rounded-lg bg-sidebar whitespace-nowrap">{providerAlias}/</span>
+                <select
+                  value={normalizedSelectedModel}
+                  onChange={(e) => setSelectedModel(e.target.value)}
+                  className="min-w-0 flex-1 px-3 py-1.5 text-sm border border-border rounded-lg bg-background focus:outline-none focus:border-primary font-mono"
+                >
+                  {!customNodeModels.some((m) => m.id === normalizedSelectedModel) && normalizedSelectedModel && (
+                    <option value={normalizedSelectedModel}>{normalizedSelectedModel}</option>
+                  )}
+                  {customNodeModels.map((m) => (
+                    <option key={m.id} value={m.id}>{m.name || m.id}</option>
+                  ))}
+                </select>
+              </div>
+            ) : (
+              /* No registered models yet — free text fallback with hint */
+              <div className="flex w-full flex-col gap-1">
+                <div className="flex w-full min-w-0 items-center gap-2">
+                  <span className="px-2 py-1.5 text-xs font-mono text-text-muted border border-border rounded-lg bg-sidebar whitespace-nowrap">{providerAlias}/</span>
+                  <input
+                    value={selectedModel}
+                    onChange={(e) => setSelectedModel(e.target.value)}
+                    placeholder="e.g. voyage-3, embed-english-v3.0, text-embedding-3-small"
+                    className="min-w-0 flex-1 px-3 py-1.5 text-sm border border-border rounded-lg bg-background focus:outline-none focus:border-primary font-mono"
+                  />
+                </div>
+                <p className="text-[10px] text-text-muted italic pl-1">No models registered yet — type the model ID without prefix (prefix is added automatically), or use “Add Model” above.</p>
+              </div>
+            )
           ) : (
             <select
               value={selectedModel}

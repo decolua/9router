@@ -1,12 +1,23 @@
 import { NextResponse } from "next/server";
 import { deleteProviderConnectionsByProvider, deleteProviderNode, getProviderConnections, getProviderNodeById, updateProviderConnection, updateProviderNode } from "@/models";
 
+function sanitizeCustomHeaders(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const cleaned = {};
+  for (const [k, v] of Object.entries(raw)) {
+    const key = String(k).trim();
+    if (!key) continue;
+    cleaned[key] = v == null ? "" : String(v);
+  }
+  return Object.keys(cleaned).length > 0 ? cleaned : undefined;
+}
+
 // PUT /api/provider-nodes/[id] - Update provider node
 export async function PUT(request, { params }) {
   try {
     const { id } = await params;
     const body = await request.json();
-    const { name, prefix, apiType, baseUrl } = body;
+    const { name, prefix, apiType, baseUrl, customHeaders } = body;
     const node = await getProviderNodeById(id);
 
     if (!node) {
@@ -48,6 +59,14 @@ export async function PUT(request, { params }) {
       }
     }
 
+    // Sanitize Base URL for Custom Text-to-Image (strip trailing slash and /images/generations)
+    if (node.type === "custom-image") {
+      sanitizedBaseUrl = sanitizedBaseUrl.replace(/\/$/, "");
+      if (sanitizedBaseUrl.endsWith("/images/generations")) {
+        sanitizedBaseUrl = sanitizedBaseUrl.slice(0, -"/images/generations".length);
+      }
+    }
+
     const updates = {
       name: name.trim(),
       prefix: prefix.trim(),
@@ -58,20 +77,34 @@ export async function PUT(request, { params }) {
       updates.apiType = apiType;
     }
 
+    const hasCustomHeadersField = Object.prototype.hasOwnProperty.call(body, "customHeaders");
+    const sanitizedHeaders = hasCustomHeadersField ? sanitizeCustomHeaders(customHeaders) : undefined;
+    if (hasCustomHeadersField) {
+      updates.customHeaders = sanitizedHeaders || null;
+    }
+
     const updated = await updateProviderNode(id, updates);
 
     const connections = await getProviderConnections({ provider: id });
-    await Promise.all(connections.map((connection) => (
-      updateProviderConnection(connection.id, {
-        providerSpecificData: {
-          ...(connection.providerSpecificData || {}),
-          prefix: prefix.trim(),
-          apiType: node.type === "openai-compatible" ? apiType : undefined,
-          baseUrl: sanitizedBaseUrl,
-          nodeName: updated.name,
+    await Promise.all(connections.map((connection) => {
+      const nextProviderSpecificData = {
+        ...(connection.providerSpecificData || {}),
+        prefix: prefix.trim(),
+        apiType: node.type === "openai-compatible" ? apiType : undefined,
+        baseUrl: sanitizedBaseUrl,
+        nodeName: updated.name,
+      };
+      if (hasCustomHeadersField) {
+        if (sanitizedHeaders) {
+          nextProviderSpecificData.customHeaders = sanitizedHeaders;
+        } else {
+          delete nextProviderSpecificData.customHeaders;
         }
-      })
-    )));
+      }
+      return updateProviderConnection(connection.id, {
+        providerSpecificData: nextProviderSpecificData,
+      });
+    }));
 
     return NextResponse.json({ node: updated });
   } catch (error) {

@@ -337,6 +337,21 @@ export class DefaultExecutor extends BaseExecutor {
       }
     }
 
+    // Merge user-configured custom headers for compatible provider nodes
+    if (
+      this.provider?.startsWith?.("openai-compatible-") ||
+      this.provider?.startsWith?.("anthropic-compatible-")
+    ) {
+      const customHeaders = credentials?.providerSpecificData?.customHeaders;
+      if (customHeaders && typeof customHeaders === "object" && !Array.isArray(customHeaders)) {
+        for (const [k, v] of Object.entries(customHeaders)) {
+          const headerKey = String(k).trim();
+          if (!headerKey) continue;
+          headers[headerKey] = v == null ? "" : String(v);
+        }
+      }
+    }
+
     // Claude Code sends application/json even for streaming; Anthropic picks SSE
     // from the body. Keep any provider-specific Accept set above.
     if (stream && !headers["Accept"]) headers["Accept"] = "text/event-stream";

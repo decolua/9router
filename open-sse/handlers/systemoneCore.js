@@ -3,6 +3,7 @@ import { HTTP_STATUS, FETCH_CONNECT_TIMEOUT_MS } from "../config/runtimeConfig.j
 import { PROVIDER_MEDIA } from "../providers/index.js";
 import { getModelMeta, getModelUpstreamId } from "../config/providerModels.js";
 import { generateSessionId } from "../executors/opencode-zen.js";
+import { buildCompatibleEndpointUrl, mergeCustomHeaders } from "../utils/compatibleHeaders.js";
 
 const OPENCODE_PROVIDERS = new Set(["opencode", "opencode-zen"]);
 
@@ -74,7 +75,10 @@ export async function handleSystemoneCore({
 }) {
   const { provider, model, upstreamModelId: customUpstreamModelId, payloadShape: customPayloadShape } = modelInfo;
   const cfg = PROVIDER_MEDIA[provider]?.systemoneConfig;
-  let targetUrl = buildSystemoneUrl(credentials?.providerSpecificData?.baseUrl, cfg);
+  const isCompatNode = typeof provider === "string" && provider.startsWith("openai-compatible-");
+  let targetUrl = cfg
+    ? buildSystemoneUrl(credentials?.providerSpecificData?.baseUrl, cfg)
+    : (isCompatNode ? buildCompatibleEndpointUrl(credentials?.providerSpecificData?.baseUrl, "/systemone") : null);
   if (!targetUrl) {
     return createErrorResult(
       HTTP_STATUS.BAD_REQUEST,
@@ -107,15 +111,35 @@ export async function handleSystemoneCore({
   const headers = {
     "Content-Type": "application/json",
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    ...(cfg.headers || {}),
+    ...(cfg?.headers || {}),
     // Zen lanes expect the official client session header; other providers don't need it.
     ...(OPENCODE_PROVIDERS.has(provider) ? { "x-opencode-session": generateSessionId() } : {}),
   };
+  mergeCustomHeaders(headers, provider, credentials);
   // Cloudflare validates the body model as a short selector (e.g. "clef", "clef-omni", "clairic"), not the full id.
   const customSelector = typeof customUpstreamModelId === "string" && customUpstreamModelId.trim()
     ? customUpstreamModelId.trim()
     : null;
   const requestBody = { ...body, model: customSelector || getModelUpstreamId(provider, model) || model };
+
+  // Cloudflare Clairic models require 'fields' schema. Map 'questions' to 'fields' if not already provided.
+  if (provider === "cloudflare-ai" && String(model).includes("clairic")) {
+    if (!requestBody.fields && requestBody.questions) {
+      const mappedFields = {};
+      for (const [key, q] of Object.entries(requestBody.questions)) {
+        if (q && typeof q === "object") {
+          const t = q.type;
+          mappedFields[key] = {
+            type: t === "noul" ? "boolean" : (t || "text"),
+            ...(q.instructions ? { description: q.instructions } : {}),
+          };
+        } else {
+          mappedFields[key] = { type: "text" };
+        }
+      }
+      requestBody.fields = mappedFields;
+    }
+  }
 
   log?.debug?.("SYSTEMONE", `${provider.toUpperCase()} | ${model}`);
 
@@ -157,7 +181,7 @@ export async function handleSystemoneCore({
 
   if (onRequestSuccess) await onRequestSuccess();
 
-  const usage = responseBody?.usage;
+  const usage = responseBody?.usage || responseBody?.result?.usage;
   return {
     success: true,
     usage: usage

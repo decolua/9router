@@ -87,6 +87,34 @@ export default function ModelSelectModal({
   const [providerNodes, setProviderNodes] = useState([]);
   const [customModels, setCustomModels] = useState([]);
   const [disabledModels, setDisabledModels] = useState({});
+  // Kilo Code proxies a dynamic free-model catalog via /api/providers/kilo/free-models
+  // (already used on /dashboard/providers/kilocode). Load it here so Add Model to Combo
+  // surfaces newly added free models without requiring manual custom-model registration.
+  const hasActiveKilocode = useMemo(
+    () => !kindFilter && filteredActiveProviders.some((p) => p?.provider === "kilocode"),
+    [filteredActiveProviders, kindFilter]
+  );
+  const [kiloFreeModels, setKiloFreeModels] = useState([]);
+
+  useEffect(() => {
+    if (!isOpen || !hasActiveKilocode) {
+      setKiloFreeModels([]);
+      return undefined;
+    }
+    let cancelled = false;
+    fetch("/api/providers/kilo/free-models")
+      .then((res) => (res.ok ? res.json() : { models: [] }))
+      .then((data) => {
+        if (!cancelled) {
+          setKiloFreeModels(Array.isArray(data.models) ? data.models : []);
+        }
+      })
+      .catch((error) => {
+        console.warn("Unable to load Kilo Code free models for selector:", error);
+        if (!cancelled) setKiloFreeModels([]);
+      });
+    return () => { cancelled = true; };
+  }, [isOpen, hasActiveKilocode]);
   const fetchCombos = async () => {
     try {
       const res = await fetch("/api/combos");
@@ -260,7 +288,23 @@ export default function ModelSelectModal({
             .filter((m) => !getModelKind(m) || getModelKind(m) === "llm")
             .map((m) => ({ id: m.id, name: m.name, value: `${alias}/${m.id}`, kind: getModelKind(m) }))
             .filter((m) => !seen.has(m.value));
-          combined = [...registeredLlms, ...aliasModels.filter((m) => !registeredLlms.some((registered) => registered.value === m.value)), ...hardcoded];
+          hardcoded.forEach((m) => seen.add(m.value));
+          const dynamicFreeModels = providerId === "kilocode"
+            ? kiloFreeModels
+                .filter((m) => m?.id)
+                .map((m) => ({
+                  id: m.id,
+                  name: m.name || m.id,
+                  value: `${alias}/${m.id}`,
+                  kind: "llm",
+                }))
+                .filter((m) => {
+                  if (seen.has(m.value)) return false;
+                  seen.add(m.value);
+                  return true;
+                })
+            : [];
+          combined = [...registeredLlms, ...aliasModels.filter((m) => !registeredLlms.some((registered) => registered.value === m.value)), ...hardcoded, ...dynamicFreeModels];
         }
 
         if (combined.length > 0) {
@@ -384,7 +428,7 @@ export default function ModelSelectModal({
     });
 
     return groups;
-  }, [filteredActiveProviders, modelAliases, allProviders, providerNodes, customModels, disabledModels, kindFilter, effectiveConnections, deactivatedProviderIds, liveModelsByProvider]);
+  }, [filteredActiveProviders, modelAliases, allProviders, providerNodes, customModels, disabledModels, kindFilter, effectiveConnections, deactivatedProviderIds, liveModelsByProvider, kiloFreeModels]);
 
   // Parse search query into structured query (regex, positive tokens, negative tokens)
   const parsedQuery = useMemo(() => parseSearchQuery(searchQuery), [searchQuery]);

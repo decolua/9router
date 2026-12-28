@@ -6,6 +6,7 @@ import "@/lib/network/initOutboundProxy"; // Auto-initialize outbound proxy env
 import "@/shared/services/bootstrap"; // Auto-run initializeApp (watchdog, auto-resume tunnel)
 import { initConsoleLogCapture } from "@/lib/consoleLogBuffer";
 import { RuntimeI18nProvider } from "@/i18n/RuntimeI18nProvider";
+import { BRAND } from "@/shared/constants/brand";
 
 // Hook console immediately at module load time (server-side only, runs once)
 initConsoleLogCapture();
@@ -16,10 +17,19 @@ const inter = Inter({
 });
 
 export const metadata = {
-  title: "9Router - AI Infrastructure Management",
-  description: "One endpoint for all your AI providers. Manage keys, monitor usage, and scale effortlessly.",
+  metadataBase: new URL(BRAND.url),
+  title: { default: `${BRAND.name} — ${BRAND.subtitle}`, template: `%s · ${BRAND.name}` },
+  description: BRAND.tagline,
+  applicationName: BRAND.name,
   icons: {
     icon: "/favicon.svg",
+  },
+  openGraph: {
+    title: `${BRAND.name} — ${BRAND.subtitle}`,
+    description: BRAND.tagline,
+    url: BRAND.url,
+    siteName: BRAND.name,
+    type: "website",
   },
 };
 
@@ -27,7 +37,7 @@ export const viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#0a0a0a",
+  themeColor: BRAND.themeColor,
 };
 
 export default function RootLayout({ children }) {

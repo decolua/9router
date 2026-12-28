@@ -1,9 +1,10 @@
 import pkg from "../../../package.json" with { type: "json" };
+import { BRAND } from "./brand";
 
-// App configuration
+// App configuration (identity comes from the brand SSOT)
 export const APP_CONFIG = {
-  name: "9Router Proxy",
-  description: "AI Infrastructure Management",
+  name: BRAND.name,
+  description: BRAND.subtitle,
   version: pkg.version,
 };
 

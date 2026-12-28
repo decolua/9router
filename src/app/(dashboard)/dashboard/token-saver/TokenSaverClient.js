@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { Card, Button, Input, Modal, Select, Toggle, ConfirmModal } from "@/shared/components";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import { getCurrentLocale, onLocaleChange, translate } from "@/i18n/runtime";
+import { BRAND } from "@/shared/constants/brand";
 import {
   WENYAN_LOCALES,
   CAVEMAN_LEVELS,
@@ -1199,7 +1200,7 @@ export default function TokenSaverClient() {
               </Button>
               <p className="text-xs text-text-muted">
                 Installs the npm package <code className="font-mono">pxpipe-proxy</code> into
-                the 9Router data directory. May take a few minutes.
+                the {BRAND.name} data directory. May take a few minutes.
               </p>
             </div>
           ) : (

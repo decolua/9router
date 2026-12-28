@@ -15,7 +15,7 @@ export default {
   },
   category: "webCookie",
   authType: "cookie",
-  authHint: "Paste your userToken from chat.deepseek.com localStorage (DevTools → Application → Local Storage)",
+  authHint: "Install the hub-sync browser extension, open chat.deepseek.com in that browser, click OK in hub-sync to copy your session token, then paste it here.",
   transport: {
     baseUrl: "https://chat.deepseek.com/api/v0/chat/completion",
     format: "openai",

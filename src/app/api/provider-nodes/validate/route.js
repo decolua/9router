@@ -51,11 +51,23 @@ const getChatErrorMessage = (status) => {
   return `Chat request failed (${status})`;
 };
 
+function sanitizeCustomHeaders(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const cleaned = {};
+  for (const [k, v] of Object.entries(raw)) {
+    const key = String(k).trim();
+    if (!key) continue;
+    cleaned[key] = v == null ? "" : String(v);
+  }
+  return Object.keys(cleaned).length > 0 ? cleaned : undefined;
+}
+
 // POST /api/provider-nodes/validate - Validate API key against base URL
 export async function POST(request) {
   try {
     const body = await request.json();
-    const { baseUrl, apiKey, type, modelId } = body;
+    const { baseUrl, apiKey, type, modelId, customHeaders } = body;
+    const extraHeaders = sanitizeCustomHeaders(customHeaders) || {};
 
     if (!baseUrl || !apiKey) {
       return NextResponse.json({ error: "Base URL and API key required" }, { status: 400 });
@@ -105,6 +117,39 @@ export async function POST(request) {
       });
     }
 
+    // Custom Text-to-Image Validation - test POST /images/generations directly
+    if (type === "custom-image") {
+      let normalizedBase = baseUrl.trim().replace(/\/$/, "");
+      if (normalizedBase.endsWith("/images/generations")) {
+        normalizedBase = normalizedBase.slice(0, -"/images/generations".length);
+      }
+      if (!modelId?.trim()) {
+        return NextResponse.json({ valid: false, error: "Model ID required for image generation validation" });
+      }
+      const imgRes = await fetchWithTimeout(`${normalizedBase}/images/generations`, {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${apiKey}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ model: modelId.trim(), prompt: "a tiny red dot on white background", n: 1, size: "1024x1024" })
+      }, 30000);
+      if (imgRes.ok) {
+        const data = await imgRes.json().catch(() => null);
+        const count = Array.isArray(data?.data) ? data.data.length : null;
+        return NextResponse.json({ valid: true, method: "images", count });
+      }
+      if (imgRes.status === 401 || imgRes.status === 403) {
+        return NextResponse.json({ valid: false, error: "API key unauthorized" });
+      }
+      const errBody = await imgRes.text().catch(() => "");
+      return NextResponse.json({
+        valid: false,
+        error: `Image generation request failed (${imgRes.status})${errBody ? `: ${errBody.slice(0, 200)}` : ""}`,
+        method: "images"
+      });
+    }
+
     // Anthropic Compatible Validation
     if (type === "anthropic-compatible") {
       let normalizedBase = baseUrl.trim().replace(/\/$/, "");
@@ -118,7 +163,8 @@ export async function POST(request) {
         headers: {
           "x-api-key": apiKey,
           "anthropic-version": "2023-06-01",
-          "Authorization": `Bearer ${apiKey}`
+          "Authorization": `Bearer ${apiKey}`,
+          ...extraHeaders,
         }
       });
 
@@ -137,7 +183,8 @@ export async function POST(request) {
             "Authorization": `Bearer ${apiKey}`,
             "Content-Type": "application/json",
             "x-api-key": apiKey,
-            "anthropic-version": "2023-06-01"
+            "anthropic-version": "2023-06-01",
+            ...extraHeaders,
           },
           body: JSON.stringify({
             model: modelId,
@@ -161,7 +208,7 @@ export async function POST(request) {
     // OpenAI Compatible Validation (Default)
     const modelsUrl = `${baseUrl.replace(/\/$/, "")}/models`;
     const res = await fetchWithTimeout(modelsUrl, {
-      headers: { "Authorization": `Bearer ${apiKey}` },
+      headers: { "Authorization": `Bearer ${apiKey}`, ...extraHeaders },
     });
 
     if (res.ok) return NextResponse.json({ valid: true });
@@ -177,7 +224,8 @@ export async function POST(request) {
         method: "POST",
         headers: {
           "Authorization": `Bearer ${apiKey}`,
-          "Content-Type": "application/json"
+          "Content-Type": "application/json",
+          ...extraHeaders,
         },
         body: JSON.stringify({
           model: modelId,
