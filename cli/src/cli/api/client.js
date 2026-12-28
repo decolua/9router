@@ -506,8 +506,17 @@ async function disableTunnel() {
 // EXPORTS
 // ============================================================================
 
+/**
+ * Get the live output rate across in-flight requests
+ * @returns {Promise<Object>} { success, data: { active, tokensPerSecond, waitingMs } }
+ */
+async function getLiveThroughput() {
+  return makeRequest("GET", "/api/usage/live");
+}
+
 module.exports = {
   configure,
+  getLiveThroughput,
   
   // Providers
   getProviders,

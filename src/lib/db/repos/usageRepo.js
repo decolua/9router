@@ -2,6 +2,7 @@ import { EventEmitter } from "events";
 import { getAdapter } from "../driver.js";
 import { parseJson, stringifyJson } from "../helpers/jsonCol.js";
 import { getMeta, setMeta } from "../helpers/metaStore.js";
+import { createThroughputMeter } from "../../throughputMeter.js";
 
 function maskApiKey(key) {
   if (!key || typeof key !== "string") return null;
@@ -27,6 +28,7 @@ if (!global._statsEmitter) {
   global._statsEmitter.setMaxListeners(50);
 }
 if (!global._pendingGroups) global._pendingGroups = new Map();
+if (!global._throughputMeter) global._throughputMeter = createThroughputMeter();
 if (!global._recentRing) global._recentRing = { items: [], initialized: false };
 if (!global._connectionMapCache) global._connectionMapCache = { map: {}, ts: 0 };
 if (!global._statsEmitTimers) global._statsEmitTimers = { pending: null, update: null };
@@ -34,6 +36,7 @@ if (!global._statsEmitTimers) global._statsEmitTimers = { pending: null, update:
 const pendingRequests = global._pendingRequests;
 const lastErrorProvider = global._lastErrorProvider;
 const pendingGroups = global._pendingGroups;
+const throughputMeter = global._throughputMeter;
 const recentRing = global._recentRing;
 const connCache = global._connectionMapCache;
 const statsEmitTimers = global._statsEmitTimers;
@@ -193,8 +196,10 @@ export function trackPendingRequest(model, provider, connectionId, started, erro
     scheduleStatsEvent("pending");
   };
 
+  const throughput = throughputMeter.start();
   const finish = (failed = false) => {
     if (!group.requests.delete(finish)) return;
+    throughput.finish();
     clearTimeout(timer);
     if (failed && provider) {
       lastErrorProvider.provider = provider.toLowerCase();
@@ -219,7 +224,13 @@ export function trackPendingRequest(model, provider, connectionId, started, erro
     touch() {
       if (group.requests.has(finish)) timer.refresh?.();
     },
+    addOutput: throughput.addOutput,
   };
+}
+
+/** Live output rate across all in-flight requests. */
+export function getLiveThroughput() {
+  return throughputMeter.snapshot();
 }
 
 export async function getActiveRequests() {

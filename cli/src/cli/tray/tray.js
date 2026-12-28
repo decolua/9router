@@ -1,9 +1,18 @@
 const { exec, execFileSync } = require("child_process");
 const fs = require("fs");
 const path = require("path");
+const { isThroughputEnabled, setThroughputEnabled, startThroughputPoll } = require("./throughput");
 
 let trayInstance = null;
 let isWinTray = false;
+let stopThroughputPoll = null;
+
+// Only the macOS menu bar can show text next to (or instead of) the icon.
+const SUPPORTS_TITLE = process.platform === "darwin";
+
+// The tray binary ignores an empty icon, but bytes that are not an image make
+// macOS drop the current one, leaving just the title.
+const NO_ICON = Buffer.from([0]).toString("base64");
 
 // How long to wait for systray2's Go child to write its stdout handshake
 // before treating the tray as failed.
@@ -73,12 +82,58 @@ function buildMenuItems(port, autostartEnabled) {
       tooltip: "Run on OS startup",
       enabled: true
     },
+    ...(SUPPORTS_TITLE ? [buildThroughputItem(isThroughputEnabled())] : []),
     { title: "Quit", tooltip: "Stop server and exit", enabled: true }
   ];
 }
 
+function buildThroughputItem(enabled) {
+  return {
+    title: enabled ? "✓ Show Token Speed" : "Show Token Speed",
+    tooltip: "Replace the icon with live tokens per second while a request is running",
+    enabled: true
+  };
+}
+
 // Menu item indexes
-const MENU_INDEX = { STATUS: 0, DASHBOARD: 1, AUTOSTART: 2, QUIT: 3 };
+const MENU_INDEX = SUPPORTS_TITLE
+  ? { STATUS: 0, DASHBOARD: 1, AUTOSTART: 2, THROUGHPUT: 3, QUIT: 4 }
+  : { STATUS: 0, DASHBOARD: 1, AUTOSTART: 2, QUIT: 3 };
+
+/**
+ * Show live throughput in place of the menu bar icon while requests are running.
+ */
+function startThroughputTitle(tray, port) {
+  const api = require("../api/client");
+  api.configure({ port });
+  const icon = getIconBase64();
+  stopThroughputPoll = startThroughputPoll({
+    fetchLive: api.getLiveThroughput,
+    onTitle: (title) => {
+      tray.sendAction({
+        type: "update-menu",
+        menu: { icon: title ? NO_ICON : icon, title, tooltip: `9Router - Port ${port}`, isTemplateIcon: false, items: [] }
+      });
+    }
+  });
+}
+
+function stopThroughputTitle() {
+  stopThroughputPoll?.();
+  stopThroughputPoll = null;
+}
+
+function toggleThroughput(tray, port) {
+  const enabled = !isThroughputEnabled();
+  try {
+    setThroughputEnabled(enabled);
+  } catch (e) {
+    return;
+  }
+  if (enabled) startThroughputTitle(tray, port);
+  else stopThroughputTitle();
+  tray.sendAction({ type: "update-item", item: buildThroughputItem(enabled), seq_id: MENU_INDEX.THROUGHPUT });
+}
 
 /**
  * Get current autostart state
@@ -273,6 +328,10 @@ function initUnixTray(options) {
     isWinTray = false;
 
     trayInstance.onClick((action) => {
+      if (action.seq_id === MENU_INDEX.THROUGHPUT) {
+        toggleThroughput(trayInstance, port);
+        return;
+      }
       handleClick(action.seq_id, options, (newEnabled) => {
         trayInstance.sendAction({
           type: "update-item",
@@ -310,6 +369,7 @@ function initUnixTray(options) {
           if (settled) return;
           settled = true;
           clearTimeout(timer);
+          if (SUPPORTS_TITLE && isThroughputEnabled()) startThroughputTitle(trayInstance, port);
           options.onReady?.();
         })
         .catch(reportFailure);
@@ -332,6 +392,7 @@ function initUnixTray(options) {
  * spawns a new tray, otherwise the new icon silently fails to register.
  */
 function killTray() {
+  stopThroughputTitle();
   const instance = trayInstance;
   const wasWin = isWinTray;
   trayInstance = null;
