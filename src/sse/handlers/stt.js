@@ -83,11 +83,12 @@ export async function handleStt(request) {
   // Credentialed — fallback loop
   const excludeConnectionIds = new Set();
   const isXai = provider === "xai";
+  const fileApiKeyOnly = isXai || provider === "inworld";
   let lastError = null;
   let lastStatus = null;
 
   while (true) {
-    let credentials = isXai
+    let credentials = fileApiKeyOnly
       ? await getProviderCredentials(provider, excludeConnectionIds, model, { authType: "apikey" })
       : await getProviderCredentials(provider, excludeConnectionIds, model);
 
@@ -112,6 +113,10 @@ export async function handleStt(request) {
         : undefined;
       const args = { provider, model, formData, credentials, sttConfig: AI_PROVIDERS[provider]?.sttConfig, transport: modelTransport, signal: request.signal, proxyOptions };
       if (isXai) args.proxyOptions = await resolveConnectionProxyConfig(credentials._connection?.providerSpecificData || credentials.providerSpecificData);
+      if (provider === "inworld") {
+        const connection = credentials._connection?.providerSpecificData || credentials.providerSpecificData;
+        args.proxyOptions = await resolveConnectionProxyConfig(connection);
+      }
       result = await handleSttCore(args);
       if (isCodex && result.status === 401 && credentials.refreshToken && !request.signal.aborted) {
         const previous = credentials.accessToken;
@@ -132,7 +137,7 @@ export async function handleStt(request) {
       return result.response || errorResponse(result.status, result.error);
     }
 
-    if (isXai && [400, 413, 415, 422, 504].includes(result.status)) {
+    if (fileApiKeyOnly && [400, 413, 415, 422, 504].includes(result.status)) {
       return result.response || errorResponse(result.status, result.error);
     }
 

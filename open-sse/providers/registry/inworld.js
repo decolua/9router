@@ -2,7 +2,7 @@ export default {
   id: "inworld",
   alias: "inworld",
   display: {
-    name: "Inworld TTS",
+    name: "Inworld",
     icon: "record_voice_over",
     color: "#FF6B6B",
     textIcon: "IW",
@@ -14,9 +14,20 @@ export default {
   },
   category: "apikey",
   authType: "apikey",
-  serviceKinds: [
-    "tts"
+  serviceKinds: ["tts", "stt"],
+  models: [
+    { id: "inworld-stt-1.5", name: "Inworld STT 1.5", kind: "stt", params: ["language", "response_format", "timestamp_granularities"] },
+    { id: "inworld-stt-1", name: "Inworld STT 1", kind: "stt", params: ["language", "response_format", "timestamp_granularities"] },
   ],
+  sttConfig: {
+    baseUrl: "https://api.inworld.ai/stt/v1/transcribe",
+    authType: "apikey",
+    authHeader: "basic",
+    format: "inworld-stt",
+    defaultModel: "inworld-stt-1.5",
+    maxRequestBytes: 16 * 1024 * 1024,
+    timeoutMs: 120000,
+  },
   ttsConfig: {
     baseUrl: "https://api.inworld.ai/tts/v1/voice",
     authType: "apikey",
