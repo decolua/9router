@@ -47,6 +47,16 @@ function getClaudeCompactModel({ headers, endpoint }, body) {
   return model.trim();
 }
 
+const MAX_CONSECUTIVE_UPSTREAM_TIMEOUTS = 2;
+
+function isUpstreamTimeoutFailure(status, errorText) {
+  if (status === HTTP_STATUS.GATEWAY_TIMEOUT) return true;
+  const lower = typeof errorText === "string"
+    ? errorText.toLowerCase()
+    : (errorText ? JSON.stringify(errorText).toLowerCase() : "");
+  return lower.includes("did not send response headers within") || lower.includes("fetch connect timeout");
+}
+
 /**
  * Handle chat completion request
  * Supports: OpenAI, Claude, Gemini, OpenAI Responses API formats
@@ -271,6 +281,7 @@ async function handleSingleModelChat(body, modelStr, context, requestedModel = n
 
   // Try with available accounts (fallback on errors)
   const excludeConnectionIds = new Set();
+  let consecutiveTimeoutFailures = 0;
   let lastError = null;
   let lastStatus = null;
   let lastHeaders = null;
@@ -355,13 +366,17 @@ async function handleSingleModelChat(body, modelStr, context, requestedModel = n
         });
       },
       onRequestSuccess: async () => {
+        consecutiveTimeoutFailures = 0;
         await clearAccountError(credentials.connectionId, credentials, model);
         // "Consecutive" strikes: a success clears the breaker for this pair.
         clearAntigravityStrikes(credentials.connectionId, model);
       }
     });
 
-    if (result.success) return result.response;
+    if (result.success) {
+      consecutiveTimeoutFailures = 0;
+      return result.response;
+    }
 
     // A request-scoped Claude failure (model-level 429, entitlement refusal,
     // transport error) belongs to this request. Rotating accounts or cooling
@@ -389,6 +404,19 @@ async function handleSingleModelChat(body, modelStr, context, requestedModel = n
       : (await markAccountUnavailable(credentials.connectionId, result.status, result.error, provider, model, resetsAtMs)).shouldFallback;
 
     if (shouldFallback) {
+      if (isUpstreamTimeoutFailure(result.status, result.error)) {
+        consecutiveTimeoutFailures += 1;
+        if (consecutiveTimeoutFailures >= MAX_CONSECUTIVE_UPSTREAM_TIMEOUTS) {
+          log.warn(
+            "FALLBACK",
+            `⚡ [${provider}/${model}] ${consecutiveTimeoutFailures} consecutive upstream timeouts — stopping account rotation for combo failover`
+          );
+          return result.response || errorResponse(result.status || HTTP_STATUS.BAD_GATEWAY, result.error || "Upstream timeout");
+        }
+      } else {
+        consecutiveTimeoutFailures = 0;
+      }
+
       log.warn("FALLBACK", `⇄ ACC:${credentials.connectionName} UNAVAILABLE (${result.status}) → NEXT ACCOUNT`);
       excludeConnectionIds.add(credentials.connectionId);
       lastError = result.error;

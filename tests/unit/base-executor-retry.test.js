@@ -145,3 +145,43 @@ describe("BaseExecutor.execute — computeRetryDelay hook veto", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("BaseExecutor.execute — connect/header timeout fail-fast", () => {
+  it("does not retry the same url on connect/header timeout", async () => {
+    const ex = makeExec({
+      baseUrl: "https://x/api",
+      timeoutMs: 15,
+      retry: { 502: { attempts: 3, delayMs: 0 } },
+    });
+    fetchMock.mockImplementationOnce((_url, { signal }) => new Promise((_resolve, reject) => {
+      signal.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), { once: true });
+    }));
+    let thrown = null;
+    try {
+      await ex.execute({ model: "m", body: {}, stream: false, credentials: creds });
+    } catch (e) {
+      thrown = e;
+    }
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(thrown?.status).toBe(502);
+    expect(thrown?.code).toBe("UPSTREAM_HEADER_TIMEOUT");
+    expect(thrown?.message).toBe("Upstream did not send response headers within 15 ms");
+  });
+
+  it("falls over immediately to the next baseUrl on connect/header timeout", async () => {
+    const ex = makeExec({
+      baseUrls: ["https://a/api", "https://b/api"],
+      timeoutMs: 15,
+      retry: { 502: { attempts: 3, delayMs: 0 } },
+    });
+    fetchMock
+      .mockImplementationOnce((_url, { signal }) => new Promise((_resolve, reject) => {
+        signal.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), { once: true });
+      }))
+      .mockResolvedValueOnce(res(200));
+    const out = await ex.execute({ model: "m", body: {}, stream: false, credentials: creds });
+    expect(out.response.status).toBe(200);
+    expect(out.url).toBe("https://b/api");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+});
