@@ -15,12 +15,16 @@ import { extractReasoningText, liftReasoningAliases } from "../../translator/con
 const isResponsesProvider = (p) => PROVIDERS[p]?.format === FORMATS.OPENAI_RESPONSES;
 import { saveRequestDetail, appendRequestLog } from "@/lib/usageDb.js";
 
-// Keep OpenCode Free reasoning alongside visible text, including vendor aliases.
+// Preserve and normalize reasoning on OpenCode Free, declared alias lanes, and
+// self-hosted vLLM/SGLang nodes. Other providers keep the legacy visible-content
+// behavior, but retain reasoning_content when it is the only useful output.
 export function normalizeChatReasoning(response, provider) {
   if (!Array.isArray(response?.choices)) return;
+  const isCompatNode = String(provider || "").startsWith("openai-compatible-");
+  const aliasLane = provider === "opencode" || isCompatNode || !!PROVIDERS[provider]?.quirks?.reasoningAliasFields;
   for (const choice of response.choices) {
     if (!choice?.message) continue;
-    if (provider === "opencode") {
+    if (aliasLane) {
       choice.message = liftReasoningAliases(choice.message);
     } else if (choice.message.reasoning_content && choice.message.content) {
       delete choice.message.reasoning_content;

@@ -102,6 +102,47 @@ describe("non-streaming SSE errors", () => {
     expect(saveRequestUsage).toHaveBeenCalledOnce();
   });
 
+  it("lifts vendor reasoning aliases for openai-compatible nodes on non-streaming JSON", async () => {
+    const ctx = context(JSON.stringify({
+      id: "chatcmpl-test",
+      object: "chat.completion",
+      created: 1,
+      model: "test-model",
+      choices: [{
+        index: 0,
+        message: { role: "assistant", content: "391", reasoning: "we need 17*23" },
+        finish_reason: "stop",
+      }],
+    }), FORMATS.OPENAI, "application/json");
+    ctx.provider = "openai-compatible-chat-blablador-test";
+    const result = await handleNonStreamingResponse(ctx);
+    const json = await result.response.json();
+    expect(json.choices[0].message.reasoning).toBe("we need 17*23");
+    expect(json.choices[0].message.reasoning_content).toBe("we need 17*23");
+  });
+
+  it("keeps aggregated reasoning_content for openai-compatible nodes on forced-SSE JSON", async () => {
+    const ctx = context(sse([
+      { id: "chatcmpl-test", choices: [{ delta: { reasoning: "we need 17*23" }, finish_reason: null }] },
+      { choices: [{ delta: { content: "391" }, finish_reason: "stop" }] },
+    ]), FORMATS.OPENAI);
+    ctx.provider = "openai-compatible-chat-blablador-test";
+    const result = await handleNonStreamingResponse(ctx);
+    const json = await result.response.json();
+    expect(json.choices[0].message.reasoning_content).toBe("we need 17*23");
+  });
+
+  it("keeps stripping reasoning_content on non-alias providers when content is present", async () => {
+    const ctx = context(sse([
+      { choices: [{ delta: { reasoning_content: "hidden" }, finish_reason: null }] },
+      { choices: [{ delta: { content: "visible" }, finish_reason: "stop" }] },
+    ]), FORMATS.OPENAI);
+    ctx.provider = "groq";
+    const json = await (await handleNonStreamingResponse(ctx)).response.json();
+    expect(json.choices[0].message.reasoning_content).toBeUndefined();
+    expect(json.choices[0].message.content).toBe("visible");
+  });
+
   it("retains the existing error for an unparseable SSE body", async () => {
     const ctx = context("data: [DONE]\n\n");
     const result = await handleNonStreamingResponse(ctx);

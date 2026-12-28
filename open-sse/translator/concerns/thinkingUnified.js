@@ -386,17 +386,20 @@ function applyFormat(fmt, body, cfg, caps, supportedLevels, display, model = "",
       body.thinking = budgetPassthrough && cfg.mode === "budget" && Number.isFinite(cfg.budget) && cfg.budget > 0
         ? { type: "enabled", budget_tokens: cfg.budget }
         : { type: "enabled" };
-      // DeepSeek's own API collapses low/medium→high and xhigh/max→max, so the wire
-      // stays on {high,max} for it. The declared levels win where they disagree:
-      // zen's free deepseek-v4.1-flash publishes low|high|max and its upstream takes
-      // the level verbatim, so collapsing "low" would make that level unreachable.
-      // Some backends (mimo v2.5-pro/v2.6 on opencode-go, probed live) 400 on "max"
-      // — clamp to high when the declared levels exclude it.
+      // DeepSeek's documented requested→actual effort mapping
+      // (api-docs.deepseek.com/guides/thinking_mode):
+      //   minimal/low → low, medium/high/xhigh → high, max/ultra → max
+      // The mapping is applied on the wire for every DeepSeek-format model (self-
+      // hosted vLLM/SGLang hosts and compat nodes included), so "medium" always
+      // reaches the model as high. A mapped low|max that the model's declared
+      // levels exclude clamps to high: DeepSeek's own API only declares
+      // none|high|max, and some backends (mimo v2.5-pro/v2.6 on opencode-go,
+      // probed live) 400 on "max".
       const level = toLevel(eff);
-      const want = level === "xhigh" || level === "max" ? "max"
-        : (level === "low" || level === "minimal") && supportedLevels?.includes("low") ? "low"
+      const mapped = level === "max" || level === "ultra" ? "max"
+        : level === "low" || level === "minimal" ? "low"
         : "high";
-      body.reasoning_effort = want === "max" && supportedLevels && !supportedLevels.includes("max") ? "high" : want;
+      body.reasoning_effort = mapped !== "high" && supportedLevels && !supportedLevels.includes(mapped) ? "high" : mapped;
       break;
     }
     case "kimi": {

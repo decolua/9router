@@ -48,7 +48,8 @@ describe("oc/deepseek-v4.1-flash-free reasoning levels", () => {
   it("collapses the levels the model does not serve", () => {
     expect(effortOnWire("minimal")).toBe("low");
     expect(effortOnWire("medium")).toBe("high");
-    expect(effortOnWire("xhigh")).toBe("max");
+    expect(effortOnWire("xhigh")).toBe("high");
+    expect(effortOnWire("ultra")).toBe("max");
   });
 
   it("keeps thinking disable working (no effort on the wire)", () => {
@@ -60,6 +61,19 @@ describe("oc/deepseek-v4.1-flash-free reasoning levels", () => {
 
   it("keeps the DeepSeek-API collapse for models whose declared set has no low", () => {
     expect(effortOnWire("low", { model: "deepseek-v4-pro", provider: "deepseek" })).toBe("high");
+  });
+
+  it("applies the documented DeepSeek effort mapping on a custom vLLM-style host", () => {
+    const provider = "openai-compatible-chat-blablador-test";
+    const model = "DeepSeek V4.1 Flash 1214 - fast reasoning & coding, 1M context";
+    expect(getThinkingLevels(provider, model)).toEqual(["none", "low", "medium", "high", "xhigh", "max"]);
+    expect(effortOnWire("minimal", { model, provider })).toBe("low");
+    expect(effortOnWire("low", { model, provider })).toBe("low");
+    expect(effortOnWire("medium", { model, provider })).toBe("high");
+    expect(effortOnWire("high", { model, provider })).toBe("high");
+    expect(effortOnWire("xhigh", { model, provider })).toBe("high");
+    expect(effortOnWire("max", { model, provider })).toBe("max");
+    expect(effortOnWire("ultra", { model, provider })).toBe("max");
   });
 
   it("keeps the max→high clamp for backends that reject max", () => {
