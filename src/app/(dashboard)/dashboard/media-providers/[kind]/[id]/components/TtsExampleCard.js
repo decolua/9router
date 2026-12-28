@@ -2,7 +2,12 @@
 
 import { useState, useEffect } from "react";
 import { Card, Modal } from "@/shared/components";
-import { AI_PROVIDERS, getProviderAlias } from "@/shared/constants/providers";
+import {
+  AI_PROVIDERS,
+  getProviderAlias,
+  isOpenAICompatibleProvider,
+  isAnthropicCompatibleProvider,
+} from "@/shared/constants/providers";
 import { getModelsByProviderId, getModelKind } from "@/shared/constants/models";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import { TTS_PROVIDER_CONFIG } from "@/shared/constants/ttsProviders";
@@ -50,13 +55,25 @@ function pcmToWavBlob(pcmArrayBuffer, sampleRate = 24000, numChannels = 1) {
   return new Blob([buffer], { type: "audio/wav" });
 }
 
-export function TtsExampleCard({ providerId }) {
-  const providerAlias = getProviderAlias(providerId);
-  const config = TTS_PROVIDER_CONFIG[providerId] || TTS_PROVIDER_CONFIG["edge-tts"];
-  const formatOptions = config.formatOptions || [
-    { value: "mp3", label: "MP3 (Binary)" },
-    { value: "json", label: "JSON (Base64)" },
-  ];
+export function TtsExampleCard({ providerId, customAlias }) {
+  const isCompatible =
+    isOpenAICompatibleProvider(providerId) || isAnthropicCompatibleProvider(providerId);
+  const isManualModelInput = providerId === "selfhosted-tts" || isCompatible;
+  const providerAlias = customAlias || getProviderAlias(providerId);
+  const config = isCompatible
+    ? TTS_PROVIDER_CONFIG["selfhosted-tts"]
+    : (TTS_PROVIDER_CONFIG[providerId] || TTS_PROVIDER_CONFIG["edge-tts"]);
+  const formatOptions = isCompatible
+    ? [
+        { value: "mp3", label: "MP3 (Binary)" },
+        { value: "pcm", label: "PCM (Raw)" },
+        { value: "wav", label: "WAV (Binary)" },
+        { value: "json", label: "JSON (Base64)" },
+      ]
+    : (config.formatOptions || [
+        { value: "mp3", label: "MP3 (Binary)" },
+        { value: "json", label: "JSON (Base64)" },
+      ]);
 
   // Voice state
   const [selectedVoice, setSelectedVoice]     = useState(config.defaultVoiceId || "");
@@ -77,6 +94,89 @@ export function TtsExampleCard({ providerId }) {
 
   // Live model list (providers with config.modelsEndpoint); null → static list below
   const [liveModels, setLiveModels] = useState(null);
+  const [compatModels, setCompatModels] = useState([]);
+  const [compatLoading, setCompatLoading] = useState(false);
+  const [compatStatus, setCompatStatus] = useState("");
+
+  const loadCompatibleModels = async () => {
+    if (!isCompatible) return;
+    setCompatLoading(true);
+    setCompatStatus("Loading models & voices...");
+    try {
+      const res = await fetch(
+        `/api/media-providers/tts/compatible-models?providerId=${encodeURIComponent(providerId)}`,
+        { cache: "no-store" }
+      );
+      const d = await res.json().catch(() => ({}));
+      if (res.ok && Array.isArray(d.models)) {
+        setCompatModels(d.models);
+        setCompatStatus(d.models.length ? `${d.models.length} TTS models loaded` : "No TTS models found");
+      } else {
+        setCompatStatus(d.error || `HTTP ${res.status}`);
+      }
+    } catch {
+      setCompatStatus("Failed to load models");
+    } finally {
+      setCompatLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (isCompatible) {
+      loadCompatibleModels();
+    }
+  }, [providerId, isCompatible]);
+
+  const activeCompatModel = isCompatible
+    ? compatModels.find((m) => m.id === selectedModel.trim()) || null
+    : null;
+  const compatVoices = activeCompatModel?.supportedVoices || [];
+  const isFishAudio = providerId === "fish-audio" || /fish-audio/i.test(selectedModel);
+
+  // Fish Audio public voice catalog (works for direct fish-audio + any compatible/openrouter fish-audio model)
+  const [fishLang, setFishLang] = useState("id");
+  const [fishSearch, setFishSearch] = useState("");
+  const [fishVoices, setFishVoices] = useState([]);
+  const [fishLoading, setFishLoading] = useState(false);
+  const [fishStatus, setFishStatus] = useState("");
+  const [fishLoadedKey, setFishLoadedKey] = useState("");
+
+  const loadFishAudioVoices = async (langOverride, searchOverride) => {
+    const lang = langOverride ?? fishLang;
+    const search = (searchOverride ?? fishSearch).trim();
+    setFishLoading(true);
+    setFishStatus("Loading Fish Audio voices...");
+    try {
+      const qs = new URLSearchParams({
+        language: lang,
+        sort_by: "score",
+        pageSize: "10",
+      });
+      if (search) qs.set("search", search);
+      const res = await fetch(`/api/media-providers/tts/fish-audio/voices?${qs.toString()}`, {
+        cache: "no-store",
+      });
+      const d = await res.json().catch(() => ({}));
+      if (res.ok && Array.isArray(d.voices)) {
+        setFishVoices(d.voices);
+        setFishLoadedKey(`${lang}:${search}`);
+        setFishStatus(d.voices.length ? `${d.voices.length} Fish Audio voices` : "No voices found");
+      } else {
+        setFishStatus(d.error || `HTTP ${res.status}`);
+      }
+    } catch {
+      setFishStatus("Failed to load Fish Audio voices");
+    } finally {
+      setFishLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (isFishAudio && !fishLoadedKey && !fishLoading) {
+      loadFishAudioVoices("id", "");
+    }
+  }, [isFishAudio]);
+
   useEffect(() => {
     if (!config.modelsEndpoint) return;
     let cancelled = false;
@@ -255,6 +355,10 @@ export function TtsExampleCard({ providerId }) {
   // For ElevenLabs/config-driven: prefer manual voiceId (if any), else fall back to selectedVoice
   const activeVoiceId = config.hasVoiceIdInput ? (voiceId || selectedVoice) : selectedVoice;
   const modelFull = (() => {
+    if (isCompatible) {
+      const model = selectedModel.trim();
+      return model ? `${providerAlias}/${model}` : "";
+    }
     if (providerId === "selfhosted-tts") {
       const model = selectedModel.trim();
       const voice = activeVoiceId.trim();
@@ -273,6 +377,7 @@ export function TtsExampleCard({ providerId }) {
 
   const ttsBody = (() => {
     const b = { model: modelFull, input };
+    if (isCompatible && activeVoiceId.trim()) b.voice = activeVoiceId.trim();
     if (config.hasLanguageHint && languageHint) b.language = languageHint;
     if (config.hasStyleInput && style.trim()) b.style = style.trim();
     if (responseFormat && responseFormat !== "json" && responseFormat !== "mp3") {
@@ -377,17 +482,46 @@ export function TtsExampleCard({ providerId }) {
           </Row>
 
           {/* Model selector — prefer PROVIDER_MODELS[kind=tts], else providerModels via modelKey */}
-          {providerId === "selfhosted-tts" && (
+          {isManualModelInput && (
             <Row label="Model">
-              <input
-                value={selectedModel}
-                onChange={(e) => setSelectedModel(e.target.value)}
-                placeholder="e.g. kokoro or Qwen3-TTS-12Hz-1.7B-CustomVoice-bf16"
-                className="w-full px-3 py-1.5 text-sm border border-border rounded-lg bg-background focus:outline-none focus:border-primary font-mono"
-              />
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center gap-2">
+                  <input
+                    list={isCompatible ? "compat-tts-models" : undefined}
+                    value={selectedModel}
+                    onChange={(e) => setSelectedModel(e.target.value)}
+                    placeholder={isCompatible ? "e.g. fish-audio/s2.1-pro-free:free, heygen/heygen-voice-1-turbo:free" : "e.g. kokoro or Qwen3-TTS-12Hz-1.7B-CustomVoice-bf16"}
+                    className="w-full min-w-0 flex-1 px-3 py-1.5 text-sm border border-border rounded-lg bg-background focus:outline-none focus:border-primary font-mono"
+                  />
+                  {isCompatible && (
+                    <button
+                      type="button"
+                      onClick={loadCompatibleModels}
+                      disabled={compatLoading}
+                      className="px-2.5 py-1.5 text-xs rounded-lg border border-border bg-sidebar hover:border-primary text-text-main shrink-0 transition-colors disabled:opacity-50"
+                    >
+                      {compatLoading ? "Loading..." : "Load Models"}
+                    </button>
+                  )}
+                </div>
+                {isCompatible && (
+                  <>
+                    <datalist id="compat-tts-models">
+                      {compatModels.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.name}{m.supportedVoices?.length ? ` (${m.supportedVoices.length} voices)` : ""}
+                        </option>
+                      ))}
+                    </datalist>
+                    {compatStatus && (
+                      <span className="text-[11px] text-text-muted">{compatStatus}</span>
+                    )}
+                  </>
+                )}
+              </div>
             </Row>
           )}
-          {providerId !== "selfhosted-tts" && config.hasModelSelector && (config.modelKey || getModelsByProviderId(providerId).some(m => getModelKind(m) === "tts")) && (
+          {!isManualModelInput && config.hasModelSelector && (config.modelKey || getModelsByProviderId(providerId).some(m => getModelKind(m) === "tts")) && (
             <Row label="Model">
               <select
                 value={selectedModel}
@@ -485,12 +619,19 @@ export function TtsExampleCard({ providerId }) {
               <div className="flex flex-col gap-1">
                 <div className="relative">
                   <input
+                    list={isCompatible && compatVoices.length ? "compat-tts-voices" : undefined}
                     value={voiceId}
                     onChange={(e) => {
                       setVoiceId(e.target.value);
                       setSelectedVoice(e.target.value);
                     }}
-                    placeholder={providerId === "selfhosted-tts" || providerId === "ollama-local" ? "e.g. Zoey, Easton, Freya, or default" : "e.g. CwhRBWXzGAHq8TQ4Fs17"}
+                    placeholder={
+                      isCompatible
+                        ? (compatVoices.length ? `pick from ${compatVoices.length} voices or enter ID` : "optional (leave blank or enter reference ID)")
+                        : isManualModelInput || providerId === "ollama-local"
+                          ? "e.g. alloy, nova, echo, or default"
+                          : "e.g. CwhRBWXzGAHq8TQ4Fs17"
+                    }
                     className="w-full px-3 py-1.5 pr-7 text-sm border border-border rounded-lg bg-background focus:outline-none focus:border-primary font-mono"
                   />
                   {voiceId && (
@@ -503,6 +644,114 @@ export function TtsExampleCard({ providerId }) {
                     </button>
                   )}
                 </div>
+                {isCompatible && compatVoices.length > 0 && (
+                  <>
+                    <datalist id="compat-tts-voices">
+                      {compatVoices.map((v) => (
+                        <option key={v} value={v} />
+                      ))}
+                    </datalist>
+                    <div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto pt-0.5">
+                      {compatVoices.slice(0, 30).map((v) => (
+                        <button
+                          key={v}
+                          type="button"
+                          onClick={() => { setVoiceId(v); setSelectedVoice(v); }}
+                          className={`px-2 py-0.5 text-[11px] font-mono rounded-full border transition-colors ${
+                            voiceId === v
+                              ? "border-primary bg-primary/10 text-primary"
+                              : "border-border text-text-muted hover:border-primary hover:text-text-main"
+                          }`}
+                        >
+                          {v}
+                        </button>
+                      ))}
+                      {compatVoices.length > 30 && (
+                        <span className="text-[11px] text-text-muted px-1 py-0.5">
+                          +{compatVoices.length - 30} more in dropdown
+                        </span>
+                      )}
+                    </div>
+                  </>
+                )}
+                {isFishAudio && (
+                  <div className="mt-1.5 flex flex-col gap-2 rounded-lg border border-border bg-sidebar/50 p-2.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <select
+                        value={fishLang}
+                        onChange={(e) => {
+                          const next = e.target.value;
+                          setFishLang(next);
+                          loadFishAudioVoices(next, fishSearch);
+                        }}
+                        className="px-2 py-1 text-xs border border-border rounded-md bg-background focus:outline-none focus:border-primary"
+                      >
+                        <option value="id">Indonesia (id)</option>
+                        <option value="en">English (en)</option>
+                        <option value="ja">Japanese (ja)</option>
+                        <option value="zh">Chinese (zh)</option>
+                        <option value="ko">Korean (ko)</option>
+                        <option value="all">All Languages</option>
+                      </select>
+                      <input
+                        value={fishSearch}
+                        onChange={(e) => setFishSearch(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            loadFishAudioVoices(fishLang, fishSearch);
+                          }
+                        }}
+                        placeholder="Search Fish Audio voice..."
+                        className="min-w-[140px] flex-1 px-2 py-1 text-xs border border-border rounded-md bg-background focus:outline-none focus:border-primary"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => loadFishAudioVoices(fishLang, fishSearch)}
+                        disabled={fishLoading}
+                        className="px-2.5 py-1 text-xs rounded-md border border-border bg-background hover:border-primary text-text-main shrink-0 disabled:opacity-50"
+                      >
+                        {fishLoading ? "Loading..." : "Load Voices"}
+                      </button>
+                    </div>
+                    {fishStatus && (
+                      <span className="text-[11px] text-text-muted">{fishStatus}</span>
+                    )}
+                    {fishVoices.length > 0 && (
+                      <div className="flex flex-col gap-1 max-h-44 overflow-y-auto">
+                        {fishVoices.map((v) => (
+                          <div
+                            key={v.id}
+                            className={`flex items-center gap-2 rounded-md border px-2 py-1 text-xs transition-colors ${
+                              voiceId === v.id
+                                ? "border-primary bg-primary/10"
+                                : "border-border bg-background hover:border-primary/60"
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => { setVoiceId(v.id); setSelectedVoice(v.id); }}
+                              className="min-w-0 flex-1 text-left"
+                            >
+                              <div className="font-medium truncate text-text-main">{v.name}</div>
+                              <div className="font-mono text-[10px] text-text-muted truncate">
+                                {v.id}{v.tags?.length ? ` · ${v.tags.slice(0, 3).join(", ")}` : ""}
+                              </div>
+                            </button>
+                            {v.sampleUrl && (
+                              <audio
+                                controls
+                                preload="none"
+                                src={v.sampleUrl}
+                                className="h-7 w-28 shrink-0"
+                              />
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             </Row>
           )}

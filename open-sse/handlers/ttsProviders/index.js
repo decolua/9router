@@ -10,6 +10,7 @@ import gemini, { fetchGeminiVoices } from "./gemini.js";
 import xiaomiMimo from "./xiaomi-mimo.js";
 import selfhostedTts from "./selfhostedTts.js";
 import ollamaLocal from "./ollamaLocal.js";
+import compatibleTts from "./compatibleTts.js";
 import { FORMAT_HANDLERS } from "./genericFormats.js";
 import { parseModelVoice } from "./_base.js";
 
@@ -29,6 +30,12 @@ const SPECIAL_ADAPTERS = {
 };
 
 export function getTtsAdapter(provider) {
+  if (
+    provider?.startsWith?.("openai-compatible-") ||
+    provider?.startsWith?.("anthropic-compatible-")
+  ) {
+    return compatibleTts;
+  }
   return SPECIAL_ADAPTERS[provider] || null;
 }
 

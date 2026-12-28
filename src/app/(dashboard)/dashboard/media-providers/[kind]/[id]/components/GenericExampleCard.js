@@ -50,13 +50,22 @@ export function GenericExampleCard({ providerId, kind }) {
       : field
   ));
 
-  // Get models for this kind (e.g., type="image")
-  const kindModels = getModelsByProviderId(providerId).filter((m) => getModelKind(m) === kind);
+  // Get built-in + custom models for this kind (e.g., type="image")
+  const [customModels, setCustomModels] = useState([]);
+  const builtInKindModels = getModelsByProviderId(providerId).filter((m) => getModelKind(m) === kind);
+  const myCustomModels = customModels
+    .filter(
+      (m) => (m.providerAlias === safeProviderAlias || m.providerAlias === providerAlias || m.providerAlias === providerId)
+        && getModelKind(m, "llm") === kind
+        && !builtInKindModels.some((b) => b.id === m.id)
+    )
+    .map((m) => ({ ...m, isCustom: true }));
+  const kindModels = [...builtInKindModels, ...myCustomModels];
   // Kinds that need a model identifier in the request (image/video/music/systemone)
   const KIND_NEEDS_MODEL = new Set(["image", "video", "music", "imageToText", "systemone"]);
   const needsModel = KIND_NEEDS_MODEL.has(kind);
   const allowManualModel = needsModel && kindModels.length === 0;
-  const [selectedModel, setSelectedModel] = useState(kindModels[0]?.id ?? "");
+  const [selectedModel, setSelectedModel] = useState(builtInKindModels[0]?.id ?? "");
   const selectedModelObj = kindModels.find((m) => m.id === selectedModel);
   const supportsEdit = !!selectedModelObj?.capabilities?.includes("edit");
   const supportsMask = !!selectedModelObj?.capabilities?.includes("mask");
@@ -94,6 +103,20 @@ export function GenericExampleCard({ providerId, kind }) {
     fetch("/api/tunnel/status")
       .then((r) => r.json())
       .then((d) => { if (d.publicUrl) setTunnelEndpoint(d.publicUrl); })
+      .catch(() => {});
+    fetch("/api/models/custom", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => {
+        const list = Array.isArray(d.models) ? d.models : [];
+        setCustomModels(list);
+        if (!builtInKindModels.length) {
+          const firstCustom = list.find(
+            (m) => (m.providerAlias === safeProviderAlias || m.providerAlias === providerAlias || m.providerAlias === providerId)
+              && getModelKind(m, "llm") === kind
+          );
+          if (firstCustom?.id) setSelectedModel((cur) => cur || firstCustom.id);
+        }
+      })
       .catch(() => {});
     // Load active connections of this provider for pinning
     fetch("/api/providers/client")
@@ -304,7 +327,9 @@ export function GenericExampleCard({ providerId, kind }) {
               className="w-full px-3 py-1.5 text-sm border border-border rounded-lg bg-background focus:outline-none focus:border-primary"
             >
               {kindModels.map((m) => (
-                <option key={m.id} value={m.id}>{m.name || m.id}</option>
+                <option key={m.id} value={m.id}>
+                  {m.name || m.id}{m.isCustom ? " (custom)" : ""}
+                </option>
               ))}
             </select>
           </Row>
@@ -486,7 +511,7 @@ export function GenericExampleCard({ providerId, kind }) {
 
         {/* Extra fields — for kinds without model concept (webSearch/webFetch), show all; otherwise filter by model.params */}
         {extraFields
-          .filter((f) => kindModels.length === 0 || (Array.isArray(selectedModelObj?.params) && selectedModelObj.params.includes(f.key)))
+          .filter((f) => kindModels.length === 0 || selectedModelObj?.isCustom || (Array.isArray(selectedModelObj?.params) && selectedModelObj.params.includes(f.key)))
           .map((f) => (
           <Row key={f.key} label={f.label}>
             {f.type === "select" ? (
