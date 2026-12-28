@@ -101,3 +101,6 @@ graphify-out/*
 start-dev-silent.cjs
 debug.log
 .scratch/
+
+# Packaged browser extension artifacts (released via GitHub Releases)
+extensions/ext-hub-sync-*.zip
