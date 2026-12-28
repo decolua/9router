@@ -99,6 +99,20 @@ describe("releaseRateLimitFromUsage", () => {
     expect(mocks.updateProviderConnection).toHaveBeenCalledWith("acc-1", { "modelLock_glm-5": null, ...CLEARED_STATUS });
   });
 
+  it("keeps the warning if the connection changes before the guarded write", async () => {
+    const codex = limited({ provider: "codex", autoRecoverQuota: true });
+    const usage = { limitReached: false, quotas: { session: { remaining: 90 } } };
+    mocks.getProviderConnectionById.mockResolvedValue(codex);
+    mocks.updateProviderConnection.mockImplementationOnce(async (_id, _patch, guard) => {
+      expect(guard({ ...codex, autoRecoverQuota: false })).toBe(false);
+      expect(guard({ ...codex, lastErrorAt: at(MIN) })).toBe(false);
+      return null;
+    });
+    expect(await releaseRateLimitFromUsage("acc-1", usage, READ_STARTED, (current) =>
+      current.autoRecoverQuota === true
+    )).toBe(false);
+  });
+
   it("uses limitReached for Codex", async () => {
     const codex = limited({ provider: "codex", "modelLock_gpt-5.5": at(MIN), "modelLock_glm-5": undefined });
     mocks.getProviderConnectionById.mockResolvedValue(codex);

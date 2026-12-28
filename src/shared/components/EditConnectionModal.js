@@ -8,6 +8,7 @@ import Button from "@/shared/components/Button";
 import Badge from "@/shared/components/Badge";
 import { isOpenAICompatibleProvider, isAnthropicCompatibleProvider, AI_PROVIDERS } from "@/shared/constants/providers";
 import Select from "@/shared/components/Select";
+import Toggle from "@/shared/components/Toggle";
 import AzureDeploymentPoolFields from "@/shared/components/AzureDeploymentPoolFields";
 import { getAzureDeploymentPool, parseAzureDeploymentNames } from "open-sse/providers/azureDeployment.js";
 
@@ -15,6 +16,7 @@ export default function EditConnectionModal({ isOpen, connection, proxyPools, on
   const [formData, setFormData] = useState({
     name: "",
     priority: 1,
+    autoRecoverQuota: false,
     apiKey: "",
   });
   const [azureData, setAzureData] = useState({
@@ -41,6 +43,7 @@ export default function EditConnectionModal({ isOpen, connection, proxyPools, on
       setFormData({
         name: connection.name || "",
         priority: connection.priority || 1,
+        autoRecoverQuota: connection.autoRecoverQuota === true,
         apiKey: "",
       });
       // Load Azure-specific data if present
@@ -79,6 +82,7 @@ export default function EditConnectionModal({ isOpen, connection, proxyPools, on
   }, [connection, isOpen]);
 
   const isOAuth = connection?.authType === "oauth";
+  const isCodexOAuth = isOAuth && connection.provider === "codex";
   const isAzure = connection?.provider === "azure";
   const isCloudflareAi = connection?.provider === "cloudflare-ai";
   const usesAwsCredentialForm = AI_PROVIDERS?.[connection?.provider]?.credentialForm === "aws";
@@ -150,6 +154,9 @@ export default function EditConnectionModal({ isOpen, connection, proxyPools, on
       const updates = {
         name: formData.name,
         priority: formData.priority,
+        ...(isCodexOAuth && formData.autoRecoverQuota !== (connection.autoRecoverQuota === true)
+          ? { autoRecoverQuota: formData.autoRecoverQuota }
+          : {}),
       };
       if (!isOAuth && formData.apiKey) {
         updates.apiKey = formData.apiKey;
@@ -239,6 +246,15 @@ export default function EditConnectionModal({ isOpen, connection, proxyPools, on
           value={formData.priority}
           onChange={(e) => setFormData({ ...formData, priority: Number.parseInt(e.target.value, 10) || 1 })}
         />
+
+        {isCodexOAuth && (
+          <Toggle
+            checked={formData.autoRecoverQuota}
+            onChange={(autoRecoverQuota) => setFormData({ ...formData, autoRecoverQuota })}
+            label="Automatically clear quota warnings"
+            description="Check available quota every 10 minutes using the existing session."
+          />
+        )}
 
         {!isOAuth && (
           <>
@@ -396,6 +412,7 @@ EditConnectionModal.propTypes = {
     authType: PropTypes.string,
     provider: PropTypes.string,
     providerSpecificData: PropTypes.object,
+    autoRecoverQuota: PropTypes.bool,
   }),
   proxyPools: PropTypes.arrayOf(PropTypes.shape({
     id: PropTypes.string,

@@ -1,3 +1,7 @@
+# Unreleased
+
+- **Codex** adds an opt-in connection setting to clear stale quota warnings after a live quota check confirms capacity. The check runs every ten minutes and sends no inference request.
+
 # v0.6.5 (2026-12-22)
 
 ## Features
