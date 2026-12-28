@@ -254,7 +254,41 @@ describe("GrokCliExecutor", () => {
     });
   });
 
+  it("keeps images and files as content blocks on their matching tool calls", () => {
+    const image = { type: "input_image", image_url: "data:image/png;base64,iVBORw==" };
+    const mixed = [{ type: "input_text", text: "preview" }, image, { type: "input_image", file_id: "img-2" }];
+    const file = [{ type: "input_file", filename: "note.txt", file_data: "SGk=" }];
+    const out = executor.transformRequest("grok-4.5", {
+      input: [
+        { type: "function_call", call_id: "view", name: "view", arguments: "{}" },
+        { type: "custom_tool_call", call_id: "read", name: "read", input: "note.txt" },
+        { type: "custom_tool_call_output", call_id: "read", output: file },
+        { type: "function_call_output", call_id: "view", output: mixed },
+      ],
+    }, true, { connectionId: "media-output" });
+
+    expect(out.input.slice(2)).toEqual([
+      { type: "function_call_output", call_id: "read", output: file },
+      { type: "function_call_output", call_id: "view", output: mixed },
+    ]);
+  });
+
+  it.each([
+    [{ type: "input_image", image_url: "https://example.com/image.png" }],
+    [{ type: "input_file", file_id: "file-1" }],
+    [{ type: "input_file", file_url: "https://example.com/doc.pdf" }],
+  ])("preserves a single media block: %j", (part) => {
+    const out = executor.transformRequest("grok-4.5", {
+      input: [
+        { type: "function_call", call_id: "media", name: "get_media", arguments: "{}" },
+        { type: "function_call_output", call_id: "media", output: [part] },
+      ],
+    }, true, { connectionId: "single-media" });
+    expect(out.input[1].output).toEqual([part]);
+  });
+
   it("stringifies structured outputs and removes orphaned output items", () => {
+    const records = [{ type: "input_image", file_id: "img-1" }, { count: 2 }];
     const out = executor.transformRequest("grok-4.5", {
       model: "grok-4.5",
       input: [
@@ -262,6 +296,8 @@ describe("GrokCliExecutor", () => {
         { type: "function_call_output", call_id: "call-array", output: [1, 2] },
         { type: "function_call", call_id: "call-null", name: "null_tool", arguments: "{}" },
         { type: "function_call_output", call_id: "call-null", output: null },
+        { type: "function_call", call_id: "records", name: "records", arguments: "{}" },
+        { type: "function_call_output", call_id: "records", output: records },
         { type: "custom_tool_call", call_id: "call-invalid", input: "missing name" },
         { type: "custom_tool_call_output", call_id: "call-invalid", output: "orphan" },
       ],
@@ -271,6 +307,7 @@ describe("GrokCliExecutor", () => {
     expect(outputs).toEqual([
       { type: "function_call_output", call_id: "call-array", output: "[1,2]" },
       { type: "function_call_output", call_id: "call-null", output: "null" },
+      { type: "function_call_output", call_id: "records", output: JSON.stringify(records) },
     ]);
     expect(out.input.some((item) => item.call_id === "call-invalid")).toBe(false);
   });
