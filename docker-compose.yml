@@ -21,6 +21,9 @@ services:
       HEADROOM_URL: http://headroom:8787
     depends_on:
       - headroom
+    networks:
+      - default
+      - shared-network
 
   headroom:
     image: ghcr.io/chopratejas/headroom:latest
@@ -28,3 +31,7 @@ services:
     restart: always
     ports:
       - "127.0.0.1:8787:8787"
+
+networks:
+  shared-network:
+    external: true
