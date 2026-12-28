@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../../open-sse/utils/proxyFetch.js", () => ({
@@ -7,6 +8,7 @@ vi.mock("../../open-sse/utils/proxyFetch.js", () => ({
 import { proxyAwareFetch } from "../../open-sse/utils/proxyFetch.js";
 import { getCodexUsage } from "../../open-sse/services/usage/codex.js";
 import { parseQuotaData } from "@/app/(dashboard)/dashboard/usage/components/ProviderLimits/utils.js";
+import { DEFAULT_LOCALE, LOCALES } from "@/i18n/config.js";
 import spanishLabels from "../../public/i18n/literals/es.json";
 
 const RESET_SECONDS = 1_798_900_000;
@@ -66,4 +68,15 @@ describe("Codex primary quota label", () => {
   it("uses the Spanish weekly label through the existing dashboard dictionary", () => {
     expect(spanishLabels.Weekly).toBe("Semanal");
   });
+
+  it.each(LOCALES.filter((locale) => locale !== DEFAULT_LOCALE))(
+    "provides a localized weekly label for %s",
+    (locale) => {
+      const dictionaryUrl = new URL(`../../public/i18n/literals/${locale}.json`, import.meta.url);
+      const { Weekly } = JSON.parse(readFileSync(dictionaryUrl, "utf8"));
+
+      expect(Weekly).toEqual(expect.stringMatching(/\S/));
+      expect(Weekly).not.toBe("Weekly");
+    },
+  );
 });
