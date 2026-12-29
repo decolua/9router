@@ -22,6 +22,9 @@ export default {
     authHeader: "bearer",
     format: "fish-audio",
     models: [
+      // https://docs.fish.audio/developer-guide/models-pricing/models/s3-pro
+      { id: "s3-pro-free", name: "S3 Pro Free" },
+      { id: "s3-pro", name: "S3 Pro" },
       { id: "s2.1-pro-free", name: "S2.1 Pro Free" },
       { id: "s2.1-pro", name: "S2.1 Pro" },
       { id: "s2-pro", name: "S2 Pro" },

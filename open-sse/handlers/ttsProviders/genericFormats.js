@@ -58,7 +58,7 @@ async function fishAudio({ baseUrl, apiKey, text, modelId, voiceId }) {
     headers: {
       "Content-Type": "application/json",
       "Authorization": `Bearer ${apiKey}`,
-      "model": modelId || "s2.1-pro-free",
+      "model": modelId || "s3-pro-free",
     },
     body: JSON.stringify({
       text,

@@ -34,9 +34,9 @@ describe("Fish Audio TTS provider", () => {
     expect(typeof FORMAT_HANDLERS["fish-audio"]).toBe("function");
   });
 
-  it("exposes the four documented models", () => {
+  it("lists both S3 tiers and retains the legacy model IDs", () => {
     const ids = (entry.ttsConfig.models || []).map((m) => m.id);
-    expect(ids).toEqual(["s2.1-pro-free", "s2.1-pro", "s2-pro", "s1"]);
+    expect(ids).toEqual(["s3-pro-free", "s3-pro", "s2.1-pro-free", "s2.1-pro", "s2-pro", "s1"]);
   });
 
   it("keeps registry ids and aliases unique", () => {
@@ -87,7 +87,7 @@ describe("Fish Audio TTS request shape", () => {
 
   it("defaults to the free model when none is given", async () => {
     await handler({ baseUrl: "u", apiKey: "k", text: "t", modelId: "", voiceId: "" });
-    expect(callArgs().init.headers.model).toBe("s2.1-pro-free");
+    expect(callArgs().init.headers.model).toBe("s3-pro-free");
   });
 
   it("returns base64 audio with its format", async () => {
@@ -122,6 +122,16 @@ describe("Fish Audio via the config-driven dispatcher (issue #5987)", () => {
     const [url, init] = fetchMock.mock.calls.at(-1);
     return { url, init, body: JSON.parse(init.body) };
   };
+
+  it.each(["s3-pro", "s3-pro-free"])("routes %s by header and keeps the voice separate", async (model) => {
+    await synthesizeViaConfig("fish-audio", "hello", model, { apiKey: "sk-test" });
+    expect(callArgs().init.headers.model).toBe(model);
+    expect(callArgs().body).not.toHaveProperty("reference_id");
+
+    await synthesizeViaConfig("fish-audio", "hello", model, { apiKey: "sk-test" }, { voice: "voice-abc" });
+    expect(callArgs().init.headers.model).toBe(model);
+    expect(callArgs().body.reference_id).toBe("voice-abc");
+  });
 
   it("does not send the bare model id as reference_id", async () => {
     // fish-audio models live in ttsConfig.models, not PROVIDER_MODELS, so the
