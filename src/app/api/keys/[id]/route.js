@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { RoutingError } from "@/shared/utils/accountRouting.js";
 import { deleteApiKey, getApiKeyById, updateApiKey } from "@/lib/localDb";
 import { validateKeyAccessInput } from "@/shared/utils/keyAccess.js";
 import { validateKeyLimitInput } from "@/shared/utils/keyLimits.js";
@@ -32,6 +33,7 @@ export async function PUT(request, { params }) {
     }
 
     const updateData = {};
+    if (body.routing !== undefined) updateData.routing = body.routing;
     if (isActive !== undefined) updateData.isActive = isActive;
     if (name !== undefined) {
       if (typeof name !== "string" || !name.trim()) {
@@ -66,6 +68,7 @@ export async function PUT(request, { params }) {
 
     return NextResponse.json({ key: updated });
   } catch (error) {
+    if (error instanceof RoutingError) return NextResponse.json({ error: error.message }, { status: 400 });
     console.log("Error updating key:", error);
     return NextResponse.json({ error: "Failed to update key" }, { status: 500 });
   }

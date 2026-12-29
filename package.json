@@ -7,6 +7,7 @@
     "node": ">=20.18.1"
   },
   "scripts": {
+    "setup:env": "node scripts/setup-env.mjs",
     "dev": "next dev --port 20127",
     "dev:webpack": "next dev --webpack --port 20127",
     "build": "next build --webpack",

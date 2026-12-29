@@ -110,6 +110,18 @@ describe("chat (/v1/chat/completions, /v1/messages, /v1/responses all use handle
     }
     expect((await chat("openai/model-a", "sk-open")).status).toBe(500); // provider error, not a 403
   });
+  it("enforces resolved providers on aliases and every combo member before credential lookup", async () => {
+    fx.keys["sk-routed"] = { ...fx.keys["sk-open"], routing: {
+      mode: "restricted", providers: [{ provider: "codex", mode: "provider" }],
+    } };
+    expect((await chat("openai/model-b", "sk-routed")).status).toBe(403);
+    expect((await chat("Main", "sk-routed")).ok).toBe(false);
+    expect(mocks.getProviderCredentials).not.toHaveBeenCalled();
+    expect((await chat("cx/gpt-5", "sk-routed")).status).toBe(200);
+    expect(mocks.getProviderCredentials).toHaveBeenCalledTimes(1);
+    fx.keys["sk-routed"].routing = { mode: "invalid" };
+    expect((await chat("cx/gpt-5", "sk-routed")).status).toBe(403);
+  });
   it("restricted-to-combo key: combo 200, direct member and unlisted model 403 before any credential lookup", async () => {
     expect((await chat("Main", "sk-combo")).status).toBe(200);
     vi.clearAllMocks();
@@ -167,7 +179,8 @@ const handlers = [
   }, "openai/whisper-1", "groq/whisper-large-v3"],
   ["video", (m, k) => handleVideoCreate(post("/v1/videos/generations", { model: m, prompt: "x" }, k), "generations"), "xai/grok-imagine-video", "xai/grok-imagine-video-pro"],
   ["search", (m, k) => handleSearch(post("/v1/search", { model: m, query: "x" }, k)), "tavily", "exa"],
-  ["fetch", (m, k) => handleFetch(post("/v1/web/fetch", { model: m, url: "https://example.com" }, k)), "tavily", "firecrawl"],
+  // Use a public literal so the access gate test does not depend on live DNS.
+  ["fetch", (m, k) => handleFetch(post("/v1/web/fetch", { model: m, url: "https://93.184.216.34" }, k)), "tavily", "firecrawl"],
   ["systemone", (m, k) => handleSystemone(post("/v1/systemone", { model: m, state: {}, questions: { q: "?" } }, k)), "openai/gpt-4o", "openai/gpt-4.1"],
   ["gemini-native-tts", (m, k) => geminiRoute.POST(
     new Request(`http://localhost/v1beta/models/${m}:generateContent`, {

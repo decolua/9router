@@ -15,6 +15,7 @@ import { isModelLockActive, buildClearModelLocksUpdate } from "open-sse/services
 import { getCodexUsage } from "open-sse/services/usage.js";
 import { refreshAndUpdateCredentials } from "@/app/api/usage/[connectionId]/route.js";
 import * as log from "../utils/logger.js";
+import { invalidateQuota } from "./routingQuota.js";
 
 // A genuinely limited account keeps failing requests, so cap the probes at one
 // usage read per connection every 3 min instead of adding one GET per request.
@@ -50,6 +51,7 @@ async function probeConnection(conn) {
     // answer other than an explicit "not limited" as a reason to keep the lock.
     if (usage?.limitReached !== false) return false;
 
+    invalidateQuota(connection.id);
     await updateProviderConnection(connection.id, {
       testStatus: "active",
       ...buildClearModelLocksUpdate(connection),
@@ -79,7 +81,8 @@ export async function recoverCodexRateLimitLocks(providerId, model) {
     }
 
     const locked = connections.filter((conn) =>
-      isModelLockActive(conn, model) && Number(conn.errorCode) === 429
+      isModelLockActive(conn, model) && Number(conn.errorCode) === 429 &&
+      !conn[`quotaLock_${model}`] && (!conn.sharing || conn.sharing.mode === "legacy")
     );
     if (locked.length === 0) return false;
 

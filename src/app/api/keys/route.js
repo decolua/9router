@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { getApiKeys, createApiKey } from "@/lib/localDb";
 import { getApiKeyPeriodUsage } from "@/lib/db/index.js";
 import { getConsistentMachineId } from "@/shared/utils/machineId";
+import { RoutingError } from "@/shared/utils/accountRouting.js";
+import { validateKeyAccessInput } from "@/shared/utils/keyAccess.js";
 import { keyLimitStatus, validateKeyLimitInput } from "@/shared/utils/keyLimits.js";
 
 export const dynamic = "force-dynamic";
@@ -35,6 +37,12 @@ export async function POST(request) {
     const limits = validateKeyLimitInput(body);
     if (!limits.ok) return NextResponse.json({ error: limits.error }, { status: 400 });
 
+    if (body.routing !== undefined) limits.value.routing = body.routing;
+    if (body.access !== undefined) {
+      const checked = validateKeyAccessInput(body.access);
+      if (!checked.ok) return NextResponse.json({ error: checked.error }, { status: 400 });
+      limits.value.access = checked.value;
+    }
     // Always get machineId from server
     const machineId = await getConsistentMachineId();
     const apiKey = await createApiKey(name, machineId, limits.value);
@@ -43,9 +51,11 @@ export async function POST(request) {
       key: apiKey.key,
       name: apiKey.name,
       id: apiKey.id,
+      routing: apiKey.routing,
       machineId: apiKey.machineId,
     }, { status: 201 });
   } catch (error) {
+    if (error instanceof RoutingError) return NextResponse.json({ error: error.message }, { status: 400 });
     console.log("Error creating key:", error);
     return NextResponse.json({ error: "Failed to create key" }, { status: 500 });
   }

@@ -54,6 +54,7 @@ describe("apiKeys access columns: upgrade from the previous schema", () => {
     expect(cols).toEqual(expect.arrayContaining(["accessRestricted", "accessAllow", "note"]));
 
     const keys = await db.getApiKeys();
+    expect(keys.every(k => k.routing.mode === "inherit")).toBe(true);
     expect(keys.map((k) => [k.id, k.name, k.isActive, k.access])).toEqual([
       ["k1", "Default Key", true, { restricted: false, allow: [] }],
       ["k2", "paused", false, { restricted: false, allow: [] }],
@@ -65,6 +66,27 @@ describe("apiKeys access columns: upgrade from the previous schema", () => {
     const { SCHEMA_VERSION } = await import("@/lib/db/schema.js");
     const backups = fs.readdirSync(path.join(tempDir, "db", "backups"));
     expect(backups.some((d) => d.startsWith(`schema-1-to-${SCHEMA_VERSION}`))).toBe(true);
+  });
+
+  it("saves assignments atomically and restores sharing, limits and routing after restart and export", async () => {
+    writeLegacyDb(tempDir);
+    const { db, adapter } = await boot();
+    const c = await db.createProviderConnection({ provider: "codex", email: "mock@example.test", authType: "oauth" });
+    await db.updateProviderConnection(c.id, { sharing: { mode: "private" } });
+    const routing = { mode: "restricted", providers: [{ provider: "codex", mode: "strict", primary: [c.id] }] };
+    const limit = { type: "tokens", value: 2000, reset: "daily" };
+    await db.updateApiKey("k1", { routing, limit });
+    await expect(db.updateApiKey("k1", { name: "wrong", routing: { mode: "restricted", providers: [
+      { provider: "openai", mode: "strict", primary: [c.id] },
+    ] } })).rejects.toThrow();
+    adapter.close?.();
+    const second = await boot();
+    expect(await second.db.getApiKeyById("k1")).toMatchObject({ name: "Default Key", routing, limit });
+    await second.db.importDb(await second.db.exportDb());
+    expect(await second.db.getApiKeyById("k1")).toMatchObject({ routing, limit });
+    expect((await second.db.getProviderConnectionById(c.id)).sharing.mode).toBe("private");
+    second.adapter.run("UPDATE apiKeys SET routing = ? WHERE id = ?", ["{", "k1"]);
+    expect((await second.db.getApiKeyById("k1")).routing.mode).toBe("invalid");
   });
 
   it("persists access through update, new keys default to unrestricted", async () => {

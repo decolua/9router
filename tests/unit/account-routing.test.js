@@ -1,0 +1,137 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { readRouting, validateRouting } from "@/shared/utils/accountRouting.js";
+import { invalidateQuota, quotaForModel, quotaSnapshot } from "@/sse/services/routingQuota.js";
+import { getProviderCredentials, markAccountUnavailable } from "@/sse/services/auth.js";
+
+const db = vi.hoisted(() => ({ accounts: [], usage: {}, keys: [] }));
+vi.mock("@/lib/localDb", () => ({
+  getProviderConnections: async ({ provider, isActive }) => db.accounts.filter(c => c.provider === provider && (!isActive || c.isActive)),
+  getProviderConnectionById: async id => db.accounts.find(c => c.id === id),
+  updateProviderConnection: async (id, changes) => Object.assign(db.accounts.find(c => c.id === id), changes),
+  getSettings: async () => ({ fallbackStrategy: "round-robin" }),
+}));
+vi.mock("@/lib/db/repos/apiKeysRepo.js", () => ({ getApiKeys: async () => db.keys }));
+vi.mock("@/lib/network/connectionProxy", () => ({ resolveConnectionProxyConfig: async () => ({}) }));
+vi.mock("@/app/api/usage/[connectionId]/route.js", () => ({ refreshAndUpdateCredentials: async connection => ({ connection }) }));
+vi.mock("open-sse/services/usage.js", () => ({ getCodexUsage: vi.fn(async id => db.usage[id]) }));
+
+const model = "gpt-5";
+const at = hours => new Date(Date.now() + hours * 3600000).toISOString();
+const usage = (remaining, hours) => ({ quotas: { weekly: { used: 100 - remaining, total: 100, resetAt: at(hours) } } });
+const smart = { provider: "codex", mode: "smart", primary: ["A"], pool: "shared" };
+const policy = rule => ({ mode: "restricted", providers: [rule] });
+const context = rule => ({ keyId: "bryan", routing: policy(rule), borrowed: new Set() });
+const select = (rule = smart, options = {}, exclude = new Set()) => getProviderCredentials("cx", exclude, model,
+  { preferredConnectionId: "B", keyAccess: context(rule), ...options });
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
+  db.accounts = [..."ABCDE"].map(id => ({ id, provider: "codex", accessToken: id, isActive: true, sharing: { mode: "shared" } }));
+  db.usage = { A: usage(0, 96), B: usage(80, 72), C: usage(90, 48), D: usage(50, 36), E: usage(50, 18) };
+  db.keys = [];
+});
+afterEach(() => {
+  for (const id of "ABCDE") invalidateQuota(id);
+  vi.useRealTimers();
+});
+
+describe("account routing through real credential selection", () => {
+  it("Bryan uses A despite reserve and preferred B, borrows C or E, and returns after reset", async () => {
+    db.usage.A = usage(1, 1);
+    expect((await select()).connectionId).toBe("A");
+    await markAccountUnavailable("A", 429, "usage limit", "codex", model, Date.parse(at(1)), true);
+    expect(await select({ ...smart, strategy: "quota" })).toMatchObject({ connectionId: "C", routing: { path: "fallback" } });
+    expect((await select()).connectionId).toBe("E");
+    vi.setSystemTime(Date.parse(at(1.1)));
+    db.usage.A = usage(75, 12);
+    expect((await select()).connectionId).toBe("A");
+  });
+
+  it("Kobas follows D, E before the external pool; a missing assignment does not authorize loans", async () => {
+    const rule = { ...smart, primary: ["D", "E"] };
+    expect((await select(rule)).connectionId).toBe("D");
+    db.usage.D = usage(0, 36);
+    invalidateQuota("D");
+    expect((await select(rule)).connectionId).toBe("E");
+    db.usage.E = usage(0, 18);
+    invalidateQuota("E");
+    expect((await select(rule)).connectionId).toBe("C");
+    db.accounts.pop();
+    expect(await select(rule)).toBeNull();
+  });
+
+  it("strict returns 429 with reliable recovery; transient 429 and unknown quota never authorize fallback", async () => {
+    const result = await select({ mode: "strict", provider: "codex", primary: ["A"] });
+    expect(result.denied.status).toBe(429);
+    expect(result.denied.headers.get("retry-after")).toBe(String(96 * 3600));
+    db.usage.A = null;
+    await markAccountUnavailable("A", 429, "slow down", "codex", model);
+    expect(await select(smart, {}, new Set(["A"]))).toBeNull();
+  });
+
+  it("intersects explicit pools, sharing permissions, locks, reserve and model availability", async () => {
+    const rule = { ...smart, pool: "selected", accounts: ["B", "D", "E"] };
+    db.accounts[4].sharing = { mode: "selected", keyIds: ["aby"] };
+    db.accounts[3].sharing.reserve = 50;
+    expect((await select(rule)).connectionId).toBe("B");
+    db.accounts[1].providerSpecificData = { enabledModels: ["other"] };
+    expect((await select(rule)).denied.status).toBe(429);
+    db.accounts[4].sharing.keyIds.push("bryan");
+    db.accounts[4][`modelLock_${model}`] = at(1);
+    expect((await select(rule)).denied.status).toBe(429);
+  });
+
+  it("excludes unverified, already borrowed and assigned accounts, caps attempts", async () => {
+    db.usage.B = null;
+    db.keys = [{ routing: policy({ ...smart, primary: ["C", "D"] }) }];
+    const keyAccess = context({ ...smart, pool: "unassigned" });
+    expect((await select(smart, { keyAccess })).connectionId).toBe("E");
+    expect((await select(smart, { keyAccess })).denied.status).toBe(429);
+    keyAccess.borrowed = new Set(["x", "y", "z", "w"]);
+    expect((await select(smart, { keyAccess })).denied.status).toBe(429);
+  });
+
+  it("protects private accounts even on inherited routes; enforces provider and key limits on retry", async () => {
+    db.accounts.forEach(c => { c.sharing = { mode: "private" }; });
+    expect(await getProviderCredentials("codex", null, model, { preferredConnectionId: "C" })).toBeNull();
+    expect((await getProviderCredentials("openai", null, model, { keyAccess: context(smart) })).denied.status).toBe(403);
+    const keyAccess = { ...context(smart), revalidate: async () => new Response(null, { status: 429 }) };
+    expect((await select(smart, { keyAccess }, new Set(["A"]))).denied.status).toBe(429);
+  });
+});
+
+describe("quota windows and freshness", () => {
+  it("uses the tightest applicable window, skips bad reset dates and waits for all blocking windows", () => {
+    const q = usage(90, 12);
+    q.quotas.session = { remainingPercentage: 3, resetAt: at(2) };
+    q.quotas.spark_session = { remainingPercentage: 0, resetAt: at(4) };
+    expect(quotaForModel(q, model, "weekly")).toEqual({ remaining: 3, reset: Date.parse(at(12)) });
+    expect(quotaForModel(q, "codex-spark").remaining).toBe(0);
+    q.quotas.session.remainingPercentage = 0;
+    q.quotas.weekly.used = 100;
+    expect(quotaForModel(q, model).recovery).toBe(Date.parse(at(12)));
+    expect(quotaForModel(usage(80, -1), model)).toBeNull();
+  });
+
+  it("coalesces concurrent probes, expires at reset before TTL, and invalidates in-flight measurements", async () => {
+    const read = vi.fn(async () => usage(90, 0.01));
+    const get = () => quotaSnapshot(db.accounts[0], 60, read);
+    await Promise.all([get(), get(), get()]);
+    expect(read).toHaveBeenCalledTimes(1);
+    vi.setSystemTime(Date.now() + 37000);
+    await get();
+    expect(read).toHaveBeenCalledTimes(2);
+    invalidateQuota("A");
+    const pending = get();
+    invalidateQuota("A");
+    expect(await pending).toBeNull();
+  });
+
+  it("fails closed on broken policies, duplicate primaries and wrong provider ownership", () => {
+    expect(readRouting(null).mode).toBe("inherit");
+    for (const raw of ["{", "null", "{}", JSON.stringify(policy({ ...smart, primary: [] }))]) expect(readRouting(raw).mode).toBe("invalid");
+    expect(() => validateRouting(policy({ ...smart, primary: ["A", "A"] }))).toThrow();
+    expect(() => validateRouting(policy(smart), () => false)).toThrow();
+  });
+});

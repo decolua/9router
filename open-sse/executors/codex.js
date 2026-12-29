@@ -605,9 +605,7 @@ export class CodexExecutor extends BaseExecutor {
           if (!resetsAtMs && typeof err.resets_in_seconds === "number" && err.resets_in_seconds > 0) {
             resetsAtMs = now + err.resets_in_seconds * 1000;
           }
-          if (resetsAtMs) {
-            return { status: 429, message: err.message || bodyText, resetsAtMs };
-          }
+          return { status: 429, message: err.message || bodyText, resetsAtMs, usageExhausted: true };
         }
       } catch { /* fall through to default */ }
     }

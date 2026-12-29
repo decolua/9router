@@ -66,7 +66,8 @@ export async function handleStt(request) {
   if (provider === "codex" && model !== "transcribe") return errorResponse(400, "Use model cx/transcribe for Codex STT");
 
   // Per-key access control: checked before any credential lookup.
-  const keyAccessDenied = await enforceKeyAccessResolved(await getKeyAccessContext(request), modelStr, provider, model);
+  const keyAccess = await getKeyAccessContext(request);
+  const keyAccessDenied = await enforceKeyAccessResolved(keyAccess, modelStr, provider, model);
   if (keyAccessDenied) return keyAccessDenied;
 
   log.info("ROUTING", `Provider: ${provider}, Model: ${model}`);
@@ -88,8 +89,9 @@ export async function handleStt(request) {
 
   while (true) {
     let credentials = isXai
-      ? await getProviderCredentials(provider, excludeConnectionIds, model, { authType: "apikey" })
-      : await getProviderCredentials(provider, excludeConnectionIds, model);
+      ? await getProviderCredentials(provider, excludeConnectionIds, model, { authType: "apikey", keyAccess })
+      : await getProviderCredentials(provider, excludeConnectionIds, model, { keyAccess });
+    if (credentials?.denied) return credentials.denied;
 
     if (!credentials || credentials.allRateLimited) {
       if (credentials?.allRateLimited) {
