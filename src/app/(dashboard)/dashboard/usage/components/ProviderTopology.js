@@ -295,8 +295,18 @@ function MeasurementGuard() {
   return null;
 }
 
+export function countVisibleActiveProviders(providers = [], activeSet = new Set()) {
+  const set = activeSet instanceof Set
+    ? activeSet
+    : new Set(Array.from(activeSet || [], (id) => String(id).toLowerCase()));
+  return (providers || []).reduce(
+    (n, p) => n + (p?.provider && set.has(p.provider.toLowerCase()) ? 1 : 0),
+    0
+  );
+}
+
 // Place N nodes evenly along an ellipse around the router center.
-function buildLayout(providers, activeSet, errorSet, reduceMotion = false) {
+export function buildLayout(providers, activeSet, errorSet, reduceMotion = false) {
   const nodeW = 180;
   const nodeH = 30;
   const routerW = 120;
@@ -319,11 +329,12 @@ function buildLayout(providers, activeSet, errorSet, reduceMotion = false) {
   const nodes = [];
   const edges = [];
 
+  const visibleActiveCount = countVisibleActiveProviders(providers, activeSet);
   nodes.push({
     id: "router",
     type: "router",
     position: { x: -routerW / 2, y: -routerH / 2 },
-    data: { activeCount: activeSet.size },
+    data: { activeCount: visibleActiveCount },
     draggable: false,
   });
 
