@@ -54,7 +54,7 @@ export async function handleEmbeddingsCore({
   // Models that declare extra request params (e.g. NVIDIA's asymmetric embedding
   // models need `input_type`) — resolved once here so the 401/403 retry below
   // reuses the same payload.
-  const inputType = resolveDeclaredInputType(provider, model, body);
+  let inputType;
   // buildUrl/buildHeaders/buildBody were called bare. An adapter that rejects a
   // misconfigured connection — selfhosted-embedding throws when no baseUrl is set
   // rather than silently falling back to api.openai.com — would have escaped this
@@ -62,6 +62,10 @@ export async function handleEmbeddingsCore({
   // configuration mistake is a 400 with the reason in it.
   let url, headers, requestBody;
   try {
+    // Some providers use a different vocabulary and no default retrieval prompt.
+    inputType = adapter.resolveInputType
+      ? adapter.resolveInputType(body.input_type)
+      : resolveDeclaredInputType(provider, model, body);
     url = adapter.buildUrl(model, credentials, ctx);
     headers = adapter.buildHeaders(credentials, ctx);
     requestBody = adapter.buildBody(model, {
