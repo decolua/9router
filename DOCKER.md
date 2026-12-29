@@ -185,3 +185,19 @@ GHCR publishing uses the workflow's `GITHUB_TOKEN` with package write permission
 The optional repository variables `ALPINE_MIRROR` and `NPM_REGISTRY` can override the default package mirrors used by the CI Docker build.
 
 Workflow: `.github/workflows/docker-publish.yml`
+
+## Development deployment over SSH
+
+- Comment exactly `/deploy` on an open, same-repository PR targeting `master`. Commenter needs `write`, `maintain`, or `admin`. Deployment uses the exact PR head, version `pr-<number>-<short-sha>`, and creates no Git tag.
+- Squash-merge a same-repository PR into `master` to deploy automatically. `feat/*` bumps minor; `fix/*`, `cleanup/*`, and `hotfix/*` bump patch. Start from the highest stable number in `package.json`, `vX.Y.Z` tags, and `development/vX.Y.Z` tags. For example, from `0.6.5`, `feat/*` gives `0.7.0`; `fix/*` gives `0.6.6`. Direct pushes and unsupported branch prefixes do not deploy. Protect `master` with squash-only merges.
+- Both paths deploy to the **same Development server**. `/deploy` replaces its running 9Router with PR code. Use Development-only credentials and data. The next eligible merge replaces that preview.
+- Images go to `ghcr.io/<owner>/9router-development`. The pipeline checks source freshness before rollout and deploys by digest, not by mutable image tag. Successful merge rollouts create `development/vX.Y.Z`; upstream `vX.Y.Z` releases and `latest` stay independent.
+
+### One-time setup
+
+1. Create the `Development` GitHub Environment before enabling the workflows. Restrict deployment to `master`; add review if required. Add variables `SSH_HOST` (DNS name or IPv4), `SSH_USER`, `REMOTE_APP_DIR` (absolute deployment directory), and optionally `SSH_PORT` (defaults to `22`). Add secrets `SSH_PRIVATE_KEY` (dedicated non-interactive deploy key) and `SSH_KNOWN_HOSTS` (server host key verified through a trusted channel; use `[host]:port` for a nonstandard port).
+2. Use a Linux Development host reachable from GitHub-hosted runners. Do not open SSH to the internet solely for this workflow; for a private host, switch the deploy job to a trusted, network-connected runner. The SSH account needs Docker/Compose access, plus `bash`, `flock`, `curl`, `jq`, and write access to the deployment directory. Docker access is privileged; use a dedicated account and host. If GHCR package is private, configure read-only GHCR login for that account on the server.
+3. Place the updated `docker-compose.yml` and a server-managed `.env` in `REMOTE_APP_DIR`. To adopt an existing deployment, keep its Compose directory/project and volume. Back up SQLite before turning on preview deployments. Workflow does not upload or overwrite `.env` or Compose files.
+4. After the workflows land on `master`, comment `/deploy` on a trusted test PR and check the `Development` job and `/api/health`. Then squash-merge an eligible PR and check that the new version is running and its `development/vX.Y.Z` tag points to the merge commit.
+
+After the first successful rollout, use `docker compose --env-file .env --env-file .9router-image.env -f docker-compose.yml` for manual Compose operations so they retain the deployed digest. On a failed rollout the script tries to restore the previous image without touching the volume. Image rollback does not undo database migrations. If the tag step alone fails after a successful rollout, check GitHub tag permissions and rerun that failed job before the next merge.

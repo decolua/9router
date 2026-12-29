@@ -1,0 +1,16 @@
+name: Deploy merged PR to Development
+
+on:
+  push:
+    branches: [master]
+
+permissions: {}
+
+jobs:
+  deploy:
+    permissions:
+      contents: write
+      pull-requests: read
+      packages: write
+      deployments: write
+    uses: ./.github/workflows/development-pipeline.yml
