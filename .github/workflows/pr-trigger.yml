@@ -9,6 +9,10 @@ permissions: {}
 jobs:
   deploy:
     if: github.event.issue.pull_request && github.event.comment.body == '/deploy'
+    concurrency:
+      group: development-release-pipeline
+      cancel-in-progress: false
+      queue: max
     permissions:
       contents: read
       pull-requests: read
