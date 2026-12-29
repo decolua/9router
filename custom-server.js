@@ -54,6 +54,9 @@ http.createServer = (...args) => {
   const rest = args.filter((a) => typeof a !== "function");
   if (!handler) return origCreate(...args);
   const wrapped = (req, res) => {
+    // A client with the build preview ID can bypass dashboard middleware via revalidation.
+    delete req.headers["x-prerender-revalidate"];
+    delete req.headers["x-prerender-revalidate-if-generated"];
     const socketIp = req.socket && req.socket.remoteAddress ? req.socket.remoteAddress : "";
     const xff = req.headers["x-forwarded-for"];
     const xRealIp = req.headers["x-real-ip"];
