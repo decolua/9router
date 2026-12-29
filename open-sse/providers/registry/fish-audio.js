@@ -15,7 +15,20 @@ export default {
   },
   category: "apikey",
   authType: "apikey",
-  serviceKinds: ["tts"],
+  serviceKinds: ["tts", "stt"],
+  models: [
+    { id: "transcribe-2-pro", name: "Fish Audio Transcribe 2 Pro", kind: "stt",
+      params: ["language", "response_format", "timestamp_granularities", "text_format", "verbatim", "keyterms"] },
+  ],
+  sttConfig: {
+    baseUrl: "https://api.fish.audio/v1/asr",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "fish-audio-stt",
+    defaultModel: "transcribe-2-pro",
+    timeoutMs: 120000,
+    maxKeyterms: 128,
+  },
   ttsConfig: {
     baseUrl: "https://api.fish.audio/v1/tts",
     authType: "apikey",

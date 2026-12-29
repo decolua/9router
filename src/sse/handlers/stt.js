@@ -63,6 +63,7 @@ export async function handleStt(request) {
   if (!modelInfo.provider) return errorResponse(HTTP_STATUS.BAD_REQUEST, "Invalid model format");
 
   const { provider, model } = modelInfo;
+  const isFishAudio = provider === "fish-audio";
   if (provider === "codex" && model !== "transcribe") return errorResponse(400, "Use model cx/transcribe for Codex STT");
 
   // Per-key access control: checked before any credential lookup.
@@ -89,7 +90,7 @@ export async function handleStt(request) {
   while (true) {
     let credentials = isXai
       ? await getProviderCredentials(provider, excludeConnectionIds, model, { authType: "apikey" })
-      : await getProviderCredentials(provider, excludeConnectionIds, model);
+      : await getProviderCredentials(provider, excludeConnectionIds, model, ...(isFishAudio ? [{ authType: "apikey" }] : []));
 
     if (!credentials || credentials.allRateLimited) {
       if (credentials?.allRateLimited) {
@@ -133,6 +134,10 @@ export async function handleStt(request) {
     }
 
     if (isXai && [400, 413, 415, 422, 504].includes(result.status)) {
+      return result.response || errorResponse(result.status, result.error);
+    }
+
+    if (isFishAudio && [400, 413, 415, 422, 504].includes(result.status)) {
       return result.response || errorResponse(result.status, result.error);
     }
 
