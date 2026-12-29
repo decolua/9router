@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSettings, updateSettings } from "@/lib/localDb";
 import { applyOutboundProxyEnv } from "@/lib/network/outboundProxy";
+import { normalizeDisabledProviders } from "@/shared/utils/providerAvailability";
 import { resetComboRotation } from "open-sse/services/combo.js";
 import bcrypt from "bcryptjs";
 
@@ -76,6 +77,16 @@ export async function PATCH(request) {
     if ((body.customPromptEnabled !== undefined && typeof body.customPromptEnabled !== "boolean") ||
         (body.customPrompt !== undefined && typeof body.customPrompt !== "string")) {
       return NextResponse.json({ error: "Invalid custom prompt settings" }, { status: 400 });
+    }
+    if (body.disabledProviders !== undefined) {
+      if (
+        !Array.isArray(body.disabledProviders) ||
+        body.disabledProviders.length > 500 ||
+        body.disabledProviders.some((id) => typeof id !== "string" || !id.trim() || id.length > 128)
+      ) {
+        return NextResponse.json({ error: "Invalid disabledProviders" }, { status: 400 });
+      }
+      body.disabledProviders = normalizeDisabledProviders(body.disabledProviders);
     }
 
     // Strip protected secrets before any internal handling sets them

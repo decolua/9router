@@ -28,6 +28,7 @@ import { useHeaderSearchStore } from "@/store/headerSearchStore";
 import { useHeaderFilterStore } from "@/store/headerFilterStore";
 import AddCompatibleModal from "./components/AddCompatibleModal";
 import { STATUS_FILTER_OPTIONS, matchesStatusFilter, sortProviderCards } from "./utils";
+import { isProviderDisabled, toggleDisabledProvider } from "@/shared/utils/providerAvailability";
 
 function getStatusDisplay(connected, error, errorCode) {
   const parts = [];
@@ -100,6 +101,7 @@ const APIKEY_INITIAL_VISIBLE = 20;
 
 export default function ProvidersPage() {
   const [connections, setConnections] = useState([]);
+  const [disabledProviders, setDisabledProviders] = useState([]);
   const [providerNodes, setProviderNodes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showAllApikey, setShowAllApikey] = useState(false);
@@ -141,8 +143,10 @@ export default function ProvidersPage() {
         ]);
         const connectionsData = await connectionsRes.json();
         const nodesData = await nodesRes.json();
-        if (connectionsRes.ok)
+        if (connectionsRes.ok) {
           setConnections(connectionsData.connections || []);
+          setDisabledProviders(connectionsData.disabledProviders || []);
+        }
         if (nodesRes.ok) setProviderNodes(nodesData.nodes || []);
       } catch (error) {
         console.log("Error fetching data:", error);
@@ -153,7 +157,7 @@ export default function ProvidersPage() {
     fetchData();
   }, []);
 
-  const getProviderStats = (providerId, authType) => {
+  const getProviderStats = (providerId, authType, isNoAuth = false) => {
     const authTypes = Array.isArray(authType) ? authType : [authType];
     const providerConnections = connections.filter(
       (c) => c.provider === providerId && authTypes.includes(c.authType),
@@ -185,8 +189,9 @@ export default function ProvidersPage() {
 
     const error = errorConns.length;
     const total = providerConnections.length;
-    const allDisabled =
-      total > 0 && providerConnections.every((c) => c.isActive === false);
+    const allDisabled = isNoAuth
+      ? isProviderDisabled(providerId, { disabledProviders })
+      : total > 0 && providerConnections.every((c) => c.isActive === false);
 
     const latestError = errorConns.sort(
       (a, b) => new Date(b.lastErrorAt || 0) - new Date(a.lastErrorAt || 0),
@@ -204,7 +209,17 @@ export default function ProvidersPage() {
 
   // Toggle all connections for a provider on/off. authType may be a single
   // string or an array (kiro counts oauth + api_key/apikey together).
-  const handleToggleProvider = async (providerId, authType, newActive) => {
+  const handleToggleProvider = async (providerId, authType, newActive, isNoAuth = false) => {
+    if (isNoAuth) {
+      const nextDisabled = toggleDisabledProvider(disabledProviders, providerId, newActive);
+      setDisabledProviders(nextDisabled);
+      await fetch("/api/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ disabledProviders: nextDisabled }),
+      });
+      return;
+    }
     const authTypes = Array.isArray(authType) ? authType : [authType];
     const matches = (c) =>
       c.provider === providerId && authTypes.includes(c.authType);
@@ -291,7 +306,7 @@ export default function ProvidersPage() {
         (!llmOnly || (info.serviceKinds ?? ["llm"]).includes("llm")))
       .map(([key, info]) => {
         const authTypes = getAuthTypes(info, key);
-        return { key, info, authTypes, cardType, stats: getProviderStats(key, authTypes) };
+        return { key, info, authTypes, cardType, stats: getProviderStats(key, authTypes, Boolean(info.noAuth)) };
       })
       .filter(({ info, stats }) => matchStatus(stats, info.noAuth));
 
@@ -380,7 +395,7 @@ export default function ProvidersPage() {
                 provider={info}
                 stats={stats}
                 authType={cardType}
-                onToggle={(active) => handleToggleProvider(key, authTypes, active)}
+                onToggle={(active) => handleToggleProvider(key, authTypes, active, Boolean(info.noAuth))}
               />
             ))}
           </div>
@@ -455,7 +470,7 @@ export default function ProvidersPage() {
                 provider={info}
                 stats={stats}
                 authType={authType}
-                onToggle={(active) => handleToggleProvider(key, authTypes, active)}
+                onToggle={(active) => handleToggleProvider(key, authTypes, active, Boolean(info.noAuth))}
               />
             );
           })}
@@ -610,7 +625,7 @@ function ProviderCard({ providerId, provider, stats, authType, onToggle }) {
         </div>
       </Card>
       </Link>
-      {stats.total > 0 && (
+      {(stats.total > 0 || isNoAuth) && (
         <div className="absolute right-3 top-1/2 z-10 -translate-y-1/2 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
           <Toggle
             size="sm"
@@ -650,6 +665,7 @@ function ApiKeyProviderCard({
   onToggle,
 }) {
   const { connected, error, errorCode, errorTime, allDisabled } = stats;
+  const isNoAuth = !!provider.noAuth;
   const isCompatible = providerId.startsWith(OPENAI_COMPATIBLE_PREFIX);
   const isAnthropicCompatible = providerId.startsWith(
     ANTHROPIC_COMPATIBLE_PREFIX,
@@ -715,6 +731,8 @@ function ApiKeyProviderCard({
                       Disabled
                     </span>
                   </Badge>
+                ) : isNoAuth ? (
+                  <Badge variant="success" size="sm" dot>Ready</Badge>
                 ) : (
                   <>
                     {getStatusDisplay(connected, error, errorCode)}
@@ -741,7 +759,7 @@ function ApiKeyProviderCard({
         </div>
       </Card>
       </Link>
-      {stats.total > 0 && (
+      {(stats.total > 0 || isNoAuth) && (
         <div className="absolute right-3 top-1/2 z-10 -translate-y-1/2 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
           <Toggle
             size="sm"

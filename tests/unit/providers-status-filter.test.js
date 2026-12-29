@@ -32,10 +32,15 @@ describe("providers status filter", () => {
     );
   });
 
-  it("treats noAuth providers as active even with no stored connection", () => {
+  it("treats noAuth providers as active even with no stored connection, and inactive when disabled", () => {
     expect(getConnectionStatus({ total: 0, allDisabled: false }, true)).toBe(
       "active",
     );
+    expect(getConnectionStatus({ total: 0, allDisabled: true }, true)).toBe(
+      "inactive",
+    );
+    expect(matchesStatusFilter("inactive", { total: 0, allDisabled: true }, true)).toBe(true);
+    expect(matchesStatusFilter("active", { total: 0, allDisabled: true }, true)).toBe(false);
   });
 
   it("matchesStatusFilter always passes for 'all'", () => {

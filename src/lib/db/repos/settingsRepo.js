@@ -1,5 +1,6 @@
 import { getAdapter } from "../driver.js";
 import { parseJson, stringifyJson } from "../helpers/jsonCol.js";
+import { normalizeDisabledProviders } from "@/shared/utils/providerAvailability.js";
 
 const DEFAULT_MITM_ROUTER_BASE = "http://localhost:20128";
 const DEFAULT_HEADROOM_URL = process.env.HEADROOM_URL || "http://localhost:8787";
@@ -69,6 +70,8 @@ const DEFAULT_SETTINGS = {
   pxpipeTimeoutMs: 15000,
   // Per-provider user header overrides applied at dispatch: { [providerId]: { headers: {..} } }
   providerOverrides: {},
+  // Canonical provider IDs disabled by operator (used for noAuth provider toggles)
+  disabledProviders: [],
 };
 
 async function readRaw() {
@@ -109,6 +112,7 @@ export function mergeWithDefaults(raw) {
   } else {
     merged.customPrompt = config.presets.find(p => p?.name === config.active)?.system ?? "";
   }
+  merged.disabledProviders = normalizeDisabledProviders(merged.disabledProviders);
   return merged;
 }
 

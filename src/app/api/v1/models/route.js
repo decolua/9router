@@ -7,9 +7,10 @@ import {
   isAnthropicCompatibleProvider,
   isOpenAICompatibleProvider,
 } from "@/shared/constants/providers";
-import { getProviderConnections, getCombos, getCustomModels, getModelAliases } from "@/lib/localDb";
+import { getProviderConnections, getCombos, getCustomModels, getModelAliases, getSettings } from "@/lib/localDb";
 import { readProviderCatalogs } from "@/lib/db/repos/connectionsRepo.js";
 import { activeCatalogProviders, catalogModelsByProvider, selectCatalogAccount, supportsLiveCatalog } from "@/shared/utils/selectableModels";
+import { isProviderDisabled as checkAvailabilityDisabled } from "@/shared/utils/providerAvailability";
 import { getDisabledModels } from "@/lib/disabledModelsDb";
 import { getKeyAccessContext, filterModelsListForKey } from "@/sse/services/keyAccess.js";
 import { resolveKiroModels } from "open-sse/services/kiroModels.js";
@@ -462,11 +463,19 @@ export async function buildModelsList(kindFilter, options = {}) {
   } catch (e) {
     console.log("Could not fetch disabled models");
   }
-  const isProviderDisabled = (alias) =>
-    Array.isArray(disabledByAlias[alias]) && disabledByAlias[alias].includes("*");
+  let disabledProviders = [];
+  try {
+    const settings = typeof getSettings === "function" ? await getSettings() : {};
+    disabledProviders = Array.isArray(settings?.disabledProviders) ? settings.disabledProviders : [];
+  } catch (e) {
+    console.log("Could not fetch settings for disabled providers");
+  }
+  const availability = { disabledProviders, disabledModels: disabledByAlias };
+  const isProviderDisabled = (idOrAlias) => checkAvailabilityDisabled(idOrAlias, availability);
   const isDisabled = (alias, modelId) =>
-    Array.isArray(disabledByAlias[alias]) &&
-    (disabledByAlias[alias].includes("*") || disabledByAlias[alias].includes(modelId));
+    isProviderDisabled(alias) ||
+    (Array.isArray(disabledByAlias[alias]) &&
+      (disabledByAlias[alias].includes("*") || disabledByAlias[alias].includes(modelId)));
 
   let savedModels = {};
   try {
@@ -491,9 +500,9 @@ export async function buildModelsList(kindFilter, options = {}) {
     }
   }
 
-  // Include no-auth free providers (e.g. opencode) so their models are exposed in /v1/models
+  // Include enabled no-auth free providers (e.g. opencode) so their models are exposed in /v1/models
   for (const [id, provider] of Object.entries(FREE_PROVIDERS || {})) {
-    if (provider?.noAuth && !activeConnectionByProvider.has(id)) {
+    if (provider?.noAuth && !activeConnectionByProvider.has(id) && !isProviderDisabled(id)) {
       activeConnectionByProvider.set(id, {
         id: "noauth",
         provider: id,
@@ -539,6 +548,7 @@ export async function buildModelsList(kindFilter, options = {}) {
     for (const [alias, providerModels] of Object.entries(PROVIDER_MODELS)) {
       const providerId = ALIAS_TO_PROVIDER_ID[alias] || alias;
       if (!providerMatchesKinds(providerId, kindFilter)) continue;
+      if (isProviderDisabled(providerId) || isProviderDisabled(alias)) continue;
       for (const model of providerModels) {
         if (!kindFilter.includes(modelKind(model))) continue;
         if (isDisabled(alias, model.id) || isDisabled(providerId, model.id)) continue;
@@ -556,7 +566,7 @@ export async function buildModelsList(kindFilter, options = {}) {
       // Custom models without active connection are LLM-only by current schema
       if (!kindFilter.includes(LLM_KIND)) continue;
       const providerAlias = customModel.providerAlias;
-      if (!providerAlias) continue;
+      if (!providerAlias || isProviderDisabled(providerAlias)) continue;
 
       const modelId = String(customModel.id).trim();
       if (!modelId) continue;
