@@ -5,6 +5,8 @@ import PropTypes from "prop-types";
 import Card from "./Card";
 import Select from "./Select";
 import Badge from "./Badge";
+import Toggle from "./Toggle";
+import { isProviderDisabled, toggleDisabledProvider } from "@/shared/utils/providerAvailability";
 
 const NONE_PROXY_POOL_VALUE = "__none__";
 const STRATEGIES = [
@@ -17,6 +19,7 @@ export default function NoAuthProxyCard({ providerId }) {
   const [proxyPools, setProxyPools] = useState([]);
   const [proxyPoolId, setProxyPoolId] = useState(NONE_PROXY_POOL_VALUE);
   const [rotateStrategy, setRotateStrategy] = useState("none");
+  const [disabledProviders, setDisabledProviders] = useState([]);
   const [saving, setSaving] = useState(false);
   const [savedFlash, setSavedFlash] = useState(false);
 
@@ -28,6 +31,7 @@ export default function NoAuthProxyCard({ providerId }) {
     ]).then(([poolData, settingsData]) => {
       if (cancelled) return;
       setProxyPools(poolData.proxyPools || []);
+      setDisabledProviders(Array.isArray(settingsData.disabledProviders) ? settingsData.disabledProviders : []);
       const override = (settingsData.providerStrategies || {})[providerId] || {};
       setProxyPoolId(override.proxyPoolId || NONE_PROXY_POOL_VALUE);
       setRotateStrategy(override.rotateStrategy || "none");
@@ -73,20 +77,64 @@ export default function NoAuthProxyCard({ providerId }) {
     save(proxyPoolId, newStrategy);
   };
 
+  const isDisabled = isProviderDisabled(providerId, { disabledProviders });
+
+  const handleToggleEnabled = useCallback(async (nextEnabled) => {
+    setSaving(true);
+    try {
+      const res = await fetch("/api/settings", { cache: "no-store" });
+      const data = res.ok ? await res.json() : {};
+      const current = Array.isArray(data.disabledProviders) ? data.disabledProviders : disabledProviders;
+      const nextDisabled = toggleDisabledProvider(current, providerId, nextEnabled);
+      const patchRes = await fetch("/api/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ disabledProviders: nextDisabled }),
+      });
+      if (patchRes.ok) {
+        setDisabledProviders(nextDisabled);
+        setSavedFlash(true);
+        setTimeout(() => setSavedFlash(false), 1500);
+      }
+    } catch (e) {
+      console.log("Toggle noAuth provider error:", e);
+    } finally {
+      setSaving(false);
+    }
+  }, [disabledProviders, providerId]);
+
   const canRotate = proxyPools.length >= 2;
   const isRotation = rotateStrategy !== "none";
 
   return (
     <Card>
       <div className="flex items-center gap-3 mb-4">
-        <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-green-500/10 text-green-500">
-          <span className="material-symbols-outlined text-[20px]">lock_open</span>
+        <div className={`inline-flex items-center justify-center w-10 h-10 rounded-full ${isDisabled ? "bg-black/5 dark:bg-white/5 text-text-muted" : "bg-green-500/10 text-green-500"}`}>
+          <span className="material-symbols-outlined text-[20px]">{isDisabled ? "pause_circle" : "lock_open"}</span>
         </div>
         <div className="flex-1">
-          <p className="text-sm font-medium">No authentication required</p>
-          <p className="text-xs text-text-muted">This provider is ready to use. Optionally route requests through a proxy pool to bypass IP-based limits.</p>
+          <div className="flex items-center gap-2">
+            <p className="text-sm font-medium">No authentication required</p>
+            {isDisabled ? (
+              <Badge variant="default" size="sm">Disabled</Badge>
+            ) : (
+              <Badge variant="success" size="sm" dot>Ready</Badge>
+            )}
+          </div>
+          <p className="text-xs text-text-muted">
+            {isDisabled
+              ? "This provider is currently disabled across model pickers, /v1/models, and direct runtime requests."
+              : "This provider is ready to use. Optionally route requests through a proxy pool to bypass IP-based limits."}
+          </p>
         </div>
         {savedFlash && <Badge variant="success" size="sm">Saved</Badge>}
+        <Toggle
+          size="sm"
+          checked={!isDisabled}
+          onChange={handleToggleEnabled}
+          disabled={saving}
+          title={isDisabled ? "Enable provider" : "Disable provider"}
+        />
       </div>
 
       <Select

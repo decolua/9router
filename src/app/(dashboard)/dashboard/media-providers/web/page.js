@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Card, Badge, Button, Toggle } from "@/shared/components";
 import ProviderIcon from "@/shared/components/ProviderIcon";
 import { AI_PROVIDERS, getProvidersByKind } from "@/shared/constants/providers";
+import { isProviderDisabled, toggleDisabledProvider } from "@/shared/utils/providerAvailability";
 
 function getEffectiveStatus(conn) {
   const isCooldown = Object.entries(conn).some(
@@ -14,22 +15,24 @@ function getEffectiveStatus(conn) {
   return conn.testStatus === "unavailable" && !isCooldown ? "active" : conn.testStatus;
 }
 
-function ProviderCard({ provider, kind, connections, onToggle }) {
+function ProviderCard({ provider, kind, connections, disabledProviders = [], onToggle }) {
   const providerInfo = AI_PROVIDERS[provider.id];
   const isNoAuth = !!providerInfo?.noAuth;
   const providerConns = connections.filter((c) => c.provider === provider.id);
   const connected = providerConns.filter((c) => { const s = getEffectiveStatus(c); return s === "active" || s === "success"; }).length;
   const error = providerConns.filter((c) => { const s = getEffectiveStatus(c); return s === "error" || s === "expired" || s === "unavailable"; }).length;
   const total = providerConns.length;
-  const allDisabled = total > 0 && providerConns.every((c) => c.isActive === false);
+  const allDisabled = isNoAuth
+    ? isProviderDisabled(provider.id, { disabledProviders })
+    : total > 0 && providerConns.every((c) => c.isActive === false);
 
-  const handleToggle = () => {
-    if (onToggle) onToggle(provider.id, allDisabled);
+  const handleToggle = (next) => {
+    if (onToggle) onToggle(provider.id, typeof next === "boolean" ? next : allDisabled, isNoAuth);
   };
 
   const renderStatus = () => {
-    if (isNoAuth) return <Badge variant="success" size="sm">Ready</Badge>;
     if (allDisabled) return <Badge variant="default" size="sm">Disabled</Badge>;
+    if (isNoAuth) return <Badge variant="success" size="sm">Ready</Badge>;
     if (total === 0) return <span className="text-xs text-text-muted">No connections</span>;
     return (
       <>
@@ -65,7 +68,7 @@ function ProviderCard({ provider, kind, connections, onToggle }) {
           </div>
         </Card>
       </Link>
-      {total > 0 && (
+      {(total > 0 || isNoAuth) && (
         <div className="absolute right-3 top-1/2 z-10 -translate-y-1/2 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
           <Toggle
             size="sm"
@@ -123,7 +126,7 @@ function ComboList({ combos }) {
   );
 }
 
-function Section({ title, icon, kind, providers, connections, combos, onCreateCombo, onToggleProvider }) {
+function Section({ title, icon, kind, providers, connections, disabledProviders, combos, onCreateCombo, onToggleProvider }) {
   return (
     <div>
       {/* Header — title left, Create Combo right */}
@@ -151,7 +154,7 @@ function Section({ title, icon, kind, providers, connections, combos, onCreateCo
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {providers.map((p) => (
-            <ProviderCard key={p.id} provider={p} kind={kind} connections={connections} onToggle={onToggleProvider} />
+            <ProviderCard key={p.id} provider={p} kind={kind} connections={connections} disabledProviders={disabledProviders} onToggle={onToggleProvider} />
           ))}
         </div>
       )}
@@ -162,6 +165,7 @@ function Section({ title, icon, kind, providers, connections, combos, onCreateCo
 export default function WebProvidersPage() {
   const router = useRouter();
   const [connections, setConnections] = useState([]);
+  const [disabledProviders, setDisabledProviders] = useState([]);
   const [combos, setCombos] = useState([]);
 
   const fetchAll = async () => {
@@ -170,7 +174,11 @@ export default function WebProvidersPage() {
         fetch("/api/providers", { cache: "no-store" }),
         fetch("/api/combos", { cache: "no-store" }),
       ]);
-      if (connsRes.ok) setConnections((await connsRes.json()).connections || []);
+      if (connsRes.ok) {
+        const connsData = await connsRes.json();
+        setConnections(connsData.connections || []);
+        setDisabledProviders(connsData.disabledProviders || []);
+      }
       if (combosRes.ok) setCombos((await combosRes.json()).combos || []);
     } catch { /* noop */ }
   };
@@ -183,7 +191,17 @@ export default function WebProvidersPage() {
   const searchCombos = combos.filter((c) => c.kind === "webSearch");
   const fetchCombos = combos.filter((c) => c.kind === "webFetch");
 
-  const handleToggleProvider = async (providerId, newActive) => {
+  const handleToggleProvider = async (providerId, newActive, isNoAuth = false) => {
+    if (isNoAuth || AI_PROVIDERS[providerId]?.noAuth) {
+      const nextDisabled = toggleDisabledProvider(disabledProviders, providerId, newActive);
+      setDisabledProviders(nextDisabled);
+      await fetch("/api/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ disabledProviders: nextDisabled }),
+      });
+      return;
+    }
     const providerConns = connections.filter((c) => c.provider === providerId);
     setConnections((prev) =>
       prev.map((c) => (c.provider === providerId ? { ...c, isActive: newActive } : c))
@@ -224,7 +242,7 @@ export default function WebProvidersPage() {
     <div className="flex flex-col gap-8">
       <Section
         title="Web Search" icon="search" kind="webSearch"
-        providers={searchProviders} connections={connections} combos={searchCombos}
+        providers={searchProviders} connections={connections} disabledProviders={disabledProviders} combos={searchCombos}
         onCreateCombo={() => handleCreateCombo("webSearch")}
         onToggleProvider={handleToggleProvider}
       />
@@ -234,7 +252,7 @@ export default function WebProvidersPage() {
 
       <Section
         title="Web Fetch" icon="travel_explore" kind="webFetch"
-        providers={fetchProviders} connections={connections} combos={fetchCombos}
+        providers={fetchProviders} connections={connections} disabledProviders={disabledProviders} combos={fetchCombos}
         onCreateCombo={() => handleCreateCombo("webFetch")}
         onToggleProvider={handleToggleProvider}
       />

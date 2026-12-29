@@ -12,6 +12,7 @@ import { handleVideoProxyCore, getVideoConfig, sanitizeSecrets } from "open-sse/
 import { errorResponse, unavailableResponse } from "open-sse/utils/error.js";
 import { HTTP_STATUS } from "open-sse/config/runtimeConfig.js";
 import { updateProviderCredentials, checkAndRefreshToken } from "../services/tokenRefresh.js";
+import { isProviderDisabled } from "@/shared/utils/providerAvailability.js";
 
 const NO_AUTH_VIDEO_PROVIDERS = new Set(["veoaifree-web"]);
 import * as log from "../utils/logger.js";
@@ -139,6 +140,11 @@ export async function handleVideoCreate(request, action) {
 
   // noAuth providers — executor-driven generation, no credential needed
   if (NO_AUTH_VIDEO_PROVIDERS.has(provider)) {
+    const settings = await getSettings();
+    if (isProviderDisabled(provider, { disabledProviders: settings?.disabledProviders })) {
+      log.warn("VIDEO", `Provider disabled: ${provider}`);
+      return errorResponse(HTTP_STATUS.BAD_REQUEST, `Provider is disabled: ${provider}`);
+    }
     const result = await handleVideoProxyCore({
       provider,
       action,

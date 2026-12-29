@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
+import * as db from "@/lib/db/index.js";
 import { getModelAliases, setModelAlias, getCustomModels } from "@/models";
 import { getDisabledModels } from "@/lib/disabledModelsDb";
 import { AI_MODELS } from "@/shared/constants/models";
 import { getProviderAlias, ALIAS_TO_ID } from "@/shared/constants/providers";
+import { isProviderDisabled } from "@/shared/utils/providerAvailability";
 import { getCapabilitiesForModel } from "open-sse/providers/capabilities.js";
 import { getThinkingLevels } from "open-sse/providers/thinkingLevels.js";
 
@@ -11,11 +13,21 @@ export async function GET() {
   try {
     const modelAliases = await getModelAliases();
     const disabled = await getDisabledModels();
+    let disabledProviders = [];
+    try {
+      const settings = typeof db.getSettings === "function" ? await db.getSettings() : {};
+      disabledProviders = Array.isArray(settings?.disabledProviders) ? settings.disabledProviders : [];
+    } catch { }
+    const availability = { disabledProviders, disabledModels: disabled };
 
     const models = AI_MODELS
       .filter((m) => {
+        if (isProviderDisabled(m.provider, availability)) return false;
         const alias = getProviderAlias(m.provider) || m.provider;
-        const list = disabled[alias] || disabled[m.provider] || [];
+        const list = [
+          ...(Array.isArray(disabled[alias]) ? disabled[alias] : []),
+          ...(Array.isArray(disabled[m.provider]) ? disabled[m.provider] : []),
+        ];
         return !list.includes(m.model);
       })
       .map((m) => {
@@ -55,6 +67,10 @@ export async function GET() {
     const seenRouted = new Set(models.map((m) => m.routedModel));
     const customModels = (await getCustomModels()).filter((m) => {
       if (!m?.id || (m.kind || m.type || "llm") !== "llm") return false;
+      const providerId = ALIAS_TO_ID[m.providerAlias] || m.providerAlias;
+      if (isProviderDisabled(providerId, availability) || isProviderDisabled(m.providerAlias, availability)) {
+        return false;
+      }
       if (seenRouted.has(`${m.providerAlias}/${m.id}`)) return false;
       return !seenFull.has(`${m.providerAlias}/${m.id}`);
     });
