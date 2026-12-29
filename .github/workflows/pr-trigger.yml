@@ -19,3 +19,6 @@ jobs:
       packages: write
       deployments: write
     uses: ./.github/workflows/development-pipeline.yml
+    secrets:
+      SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+      SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}

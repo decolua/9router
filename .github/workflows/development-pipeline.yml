@@ -2,6 +2,11 @@ name: Development build and SSH rollout
 
 on:
   workflow_call:
+    secrets:
+      SSH_PRIVATE_KEY:
+        required: false
+      SSH_KNOWN_HOSTS:
+        required: false
     outputs:
       sha:
         value: ${{ jobs.deploy.outputs.sha }}
@@ -185,10 +190,16 @@ jobs:
           IMAGE: ${{ needs.resolve.outputs.image }}:${{ needs.resolve.outputs.version }}@${{ needs.image.outputs.digest }}
           SOURCE_SHA: ${{ needs.resolve.outputs.sha }}
         run: |
+          for name in SSH_HOST SSH_USER REMOTE_APP_DIR SSH_PRIVATE_KEY SSH_KNOWN_HOSTS; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::$name is not configured for Development deployment."
+              exit 1
+            fi
+          done
           [[ "$SSH_HOST" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ && "$SSH_USER" =~ ^[a-z_][a-z0-9_-]*$ ]]
           [[ "$SSH_PORT" =~ ^[1-9][0-9]{0,4}$ ]]
           (( SSH_PORT <= 65535 ))
-          [[ "$REMOTE_APP_DIR" =~ ^(/[A-Za-z0-9_.-]+)+$ && "$SSH_PRIVATE_KEY" && "$SSH_KNOWN_HOSTS" ]]
+          [[ "$REMOTE_APP_DIR" =~ ^(/[A-Za-z0-9_.-]+)+$ ]]
           [[ "$IMAGE" =~ ^ghcr\.io/[a-z0-9-]+/9router-development:[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,127}@sha256:[0-9a-f]{64}$ && "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
           umask 077
           auth_dir="$(mktemp -d)"
