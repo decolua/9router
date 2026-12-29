@@ -179,14 +179,14 @@ jobs:
           REMOTE_APP_DIR: ${{ vars.REMOTE_APP_DIR }}
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
-          IMAGE: ${{ needs.resolve.outputs.image }}@${{ needs.image.outputs.digest }}
+          IMAGE: ${{ needs.resolve.outputs.image }}:${{ needs.resolve.outputs.version }}@${{ needs.image.outputs.digest }}
           SOURCE_SHA: ${{ needs.resolve.outputs.sha }}
         run: |
           [[ "$SSH_HOST" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ && "$SSH_USER" =~ ^[a-z_][a-z0-9_-]*$ ]]
           [[ "$SSH_PORT" =~ ^[1-9][0-9]{0,4}$ ]]
           (( SSH_PORT <= 65535 ))
           [[ "$REMOTE_APP_DIR" =~ ^(/[A-Za-z0-9_.-]+)+$ && "$SSH_PRIVATE_KEY" && "$SSH_KNOWN_HOSTS" ]]
-          [[ "$IMAGE" =~ ^ghcr\.io/[a-z0-9-]+/9router-development@sha256:[0-9a-f]{64}$ && "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$IMAGE" =~ ^ghcr\.io/[a-z0-9-]+/9router-development:[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,127}@sha256:[0-9a-f]{64}$ && "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
           umask 077
           auth_dir="$(mktemp -d)"
           trap 'rm -f "$auth_dir/key" "$auth_dir/known_hosts"; rmdir "$auth_dir"' EXIT

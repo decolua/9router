@@ -4,8 +4,11 @@ set -euo pipefail
 cd -- "$1"
 image=$2
 sha=$3
-[[ "$image" =~ ^ghcr\.io/[a-z0-9-]+/9router-development@sha256:[0-9a-f]{64}$ && "$sha" =~ ^[0-9a-f]{40}$ ]]
-[[ -f docker-compose.yml && -f .env ]]
+[[ "$image" =~ ^ghcr\.io/[a-z0-9-]+/9router-development:[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,127}@sha256:[0-9a-f]{64}$ && "$sha" =~ ^[0-9a-f]{40}$ ]]
+[[ -f docker-compose.yml && -f .env && ! -L .env ]] || {
+  echo 'Deployment directory needs docker-compose.yml and a regular .env file (not a symlink).' >&2
+  exit 1
+}
 exec 9>.9router-deploy.lock
 flock -w 30 9
 
@@ -31,7 +34,7 @@ if [[ -n "$previous_container" ]]; then
 fi
 
 umask 077
-state=$(mktemp .9router-image.env.XXXXXX)
+state=$(mktemp .env.9router.XXXXXX)
 changed=false
 cleanup() {
   local status=$?
@@ -50,11 +53,13 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 1' HUP INT TERM
 
-printf 'NINEROUTER_IMAGE=%s\n' "$image" > "$state"
+# Replace only rollout-managed entries; leave all other runtime settings alone.
+awk '!/^NINEROUTER_IMAGE=.* # managed by 9router CD[[:space:]]*$/' .env > "$state"
+printf 'NINEROUTER_IMAGE=%s # managed by 9router CD\n' "$image" >> "$state"
 compose up -d --no-recreate headroom
 changed=true
 compose up -d --no-deps --pull never 9router
 healthy
-mv -f -- "$state" .9router-image.env
+mv -f -- "$state" .env
 changed=false
 # ponytail: image rollback only; restore SQLite from an operator backup if a migration is incompatible.

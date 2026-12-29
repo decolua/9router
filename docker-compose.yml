@@ -1,6 +1,6 @@
 services:
   9router:
-    image: ${NINEROUTER_IMAGE:-decolua/9router:latest}
+    image: ${NINEROUTER_IMAGE:?Set NINEROUTER_IMAGE in .env or run the deployment workflow}
     container_name: 9router
     restart: always
     ports:
