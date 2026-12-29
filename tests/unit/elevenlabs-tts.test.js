@@ -51,6 +51,7 @@ describe("ElevenLabs TTS", () => {
     const { sent, url } = await synth({ model: "voice123" });
     expect(sent.model_id).toBe("eleven_flash_v2_5");
     expect(url.pathname).toBe("/v1/text-to-speech/voice123");
+    expect(sent).not.toHaveProperty("voice_settings");
   });
 
   it.each([
@@ -67,6 +68,46 @@ describe("ElevenLabs TTS", () => {
   it("maps language to language_code", async () => {
     const { sent } = await synth({ language: "ja" });
     expect(sent.language_code).toBe("ja");
+  });
+
+  it.each([
+    ["eleven_flash_v2/voice123", 0.7],
+    ["eleven_flash_v2_5", 1.2],
+    ["eleven_multilingual_v2/voice123", 1.1],
+    ["voice123", 0.9],
+  ])("maps OpenAI speed to voice settings for %s", async (model, speed) => {
+    const { sent } = await synth({ model, options: { voice: "voice123", speed } });
+    expect(sent.voice_settings).toEqual({ speed });
+    expect(sent).not.toHaveProperty("speed");
+  });
+
+  it("merges speed without changing the caller's voice settings", async () => {
+    const settings = Object.freeze({ stability: 0.3, use_speaker_boost: false });
+    const { sent } = await synth({ model: "voice123", options: { speed: 0.8, voice_settings: settings } });
+    expect(sent.voice_settings).toEqual({ ...settings, speed: 0.8 });
+  });
+
+  it("prefers native voice_settings.speed over top-level speed", async () => {
+    const { sent } = await synth({
+      model: "voice123", options: { speed: 2, voice_settings: { speed: 1.1 } },
+    });
+    expect(sent.voice_settings).toEqual({ speed: 1.1 });
+  });
+
+  it.each(["eleven_v3", "eleven_v4", "eleven_v4_turbo", "eleven_unknown"])(
+    "does not inject speed for %s", async (model) => {
+      const { sent } = await synth({ model, options: { voice: "voice123", speed: 1.1 } });
+      expect(sent).not.toHaveProperty("voice_settings");
+    }
+  );
+
+  it.each([0.69, 1.21, "1.1", true])("rejects invalid ElevenLabs speed %j before synthesis", async (speed) => {
+    const result = await handleTtsCore({
+      provider: "elevenlabs", model: "voice123", input: "Hi", credentials: { apiKey: "k" }, options: { speed },
+    });
+    expect(result.status).toBe(400);
+    expect(result.error).toContain("speed");
+    expect(global.fetch).not.toHaveBeenCalled();
   });
 
   it("passes only whitelisted ElevenLabs fields through", async () => {
