@@ -196,7 +196,7 @@ describe("handleImageGenerationCore", () => {
     expect(requestBody.image_size).toBe("9:16");
     expect(global.fetch).toHaveBeenNthCalledWith(
       2,
-      "https://api.nanobananaapi.ai/api/v1/nanobanana/record-info?taskId=task-123",
+      "https://api.bananaapi.io/api/v1/nanobanana/record-info?taskId=task-123",
       expect.objectContaining({
         headers: expect.objectContaining({
           Authorization: "Bearer test-key",

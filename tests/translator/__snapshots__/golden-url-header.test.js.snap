@@ -2321,8 +2321,8 @@ exports[`GOLDEN buildUrl (default executor providers) > muse-web → url (stream
 
 exports[`GOLDEN buildUrl (default executor providers) > nanobanana → url (stream + non-stream) 1`] = `
 {
-  "nonStream": "https://api.nanobananaapi.ai/v1/chat/completions",
-  "stream": "https://api.nanobananaapi.ai/v1/chat/completions",
+  "nonStream": "https://api.bananaapi.io/v1/chat/completions",
+  "stream": "https://api.bananaapi.io/v1/chat/completions",
 }
 `;
 

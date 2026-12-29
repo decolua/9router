@@ -878,8 +878,15 @@ async function testApiKeyConnection(connection, effectiveProxy = null) {
         return { valid: res.ok, error: res.ok ? null : "Invalid API key" };
       }
       case "nanobanana": {
-        const res = await fetchWithConnectionProxy("https://api.nanobananaapi.ai/v1/models", { headers: { Authorization: `Bearer ${connection.apiKey}` } }, effectiveProxy);
-        return { valid: res.ok, error: res.ok ? null : "Invalid API key" };
+        const res = await fetchWithConnectionProxy("https://api.bananaapi.io/api/v1/nanobanana/record-info?taskId=test", { headers: { Authorization: `Bearer ${connection.apiKey}` } }, effectiveProxy);
+        let data = null;
+        try {
+          data = await res.json();
+        } catch {
+          data = null;
+        }
+        const valid = res.ok && !!data && data.code !== 401 && data.code !== 403;
+        return { valid, error: valid ? null : "Invalid API key" };
       }
       case "fal-ai": {
         const res = await fetchWithConnectionProxy("https://api.fal.ai/v1/models?limit=1", { headers: { Authorization: `Key ${connection.apiKey}` } }, effectiveProxy);
