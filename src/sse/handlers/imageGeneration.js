@@ -99,6 +99,11 @@ async function handleSingleModelImage(body, modelStr, { wantsStream, binaryOutpu
     return errorResponse(result.status || HTTP_STATUS.BAD_GATEWAY, result.error || "Image generation failed");
   }
 
+  // Validate provider-specific options before selecting or penalizing an account.
+  const imageProvider = getImageAdapter(provider);
+  const invalid = imageProvider?.validateRequest?.(model, body);
+  if (invalid) return errorResponse(HTTP_STATUS.BAD_REQUEST, invalid);
+
   // Credentialed providers — fallback loop
   const excludeConnectionIds = new Set();
   let lastError = null;
@@ -117,6 +122,13 @@ async function handleSingleModelImage(body, modelStr, { wantsStream, binaryOutpu
         return errorResponse(HTTP_STATUS.BAD_REQUEST, `No credentials for provider: ${provider}`);
       }
       return errorResponse(lastStatus || HTTP_STATUS.SERVICE_UNAVAILABLE, lastError || "All accounts unavailable");
+    }
+
+    if (imageProvider?.requiresApiKey?.(model) && !credentials.apiKey) {
+      excludeConnectionIds.add(credentials.connectionId);
+      lastError ||= "This image model requires an API key";
+      lastStatus ||= HTTP_STATUS.FORBIDDEN;
+      continue;
     }
 
     const refreshedCredentials = await checkAndRefreshToken(provider, credentials);
