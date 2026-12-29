@@ -1,0 +1,202 @@
+name: Development build and SSH rollout
+
+on:
+  workflow_call:
+    outputs:
+      sha:
+        value: ${{ jobs.deploy.outputs.sha }}
+      version:
+        value: ${{ jobs.deploy.outputs.version }}
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      sha: ${{ steps.source.outputs.sha }}
+      pr: ${{ steps.source.outputs.pr }}
+      version: ${{ steps.source.outputs.version }}
+      image: ${{ steps.source.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-tags: true
+          persist-credentials: false
+      - id: source
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { execFileSync } = require('node:child_process');
+            const repo = context.repo;
+            const base = 'master';
+            const sameRepo = pr => pr.base.ref === base &&
+              pr.head.repo?.full_name === `${repo.owner}/${repo.repo}`;
+            const tip = async () => (await github.rest.git.getRef({ ...repo, ref: `heads/${base}` })).data.object.sha;
+            let pr, sha, version;
+            if (context.eventName === 'issue_comment') {
+              const { issue, comment } = context.payload;
+              if (!issue.pull_request || comment.body !== '/deploy') return;
+              ({ data: pr } = await github.rest.pulls.get({ ...repo, pull_number: issue.number }));
+              if (pr.state !== 'open' || !sameRepo(pr)) throw Error('Requires an open same-repository PR targeting master.');
+              const { data } = await github.rest.repos.getCollaboratorPermissionLevel({ ...repo, username: comment.user.login });
+              if (!['write', 'maintain', 'admin'].includes(data.permission)) throw Error('Commenter cannot deploy.');
+              sha = pr.head.sha;
+              version = `pr-${pr.number}-${sha.slice(0, 7)}`;
+            } else if (context.eventName === 'push' && context.ref === `refs/heads/${base}`) {
+              sha = context.sha;
+              if (sha !== await tip()) return core.notice('Skipping stale master push.');
+              const { data: commit } = await github.rest.repos.getCommit({ ...repo, ref: sha });
+              if (commit.parents.length !== 1 || commit.parents[0].sha !== context.payload.before) {
+                return core.notice('Skipping non-squash push.');
+              }
+              const prs = await github.paginate(github.rest.repos.listPullRequestsAssociatedWithCommit, { ...repo, commit_sha: sha });
+              pr = prs.find(candidate => candidate.merged_at && candidate.merge_commit_sha === sha && sameRepo(candidate));
+              if (!pr) return core.notice('Skipping push without an eligible merged PR.');
+              const tags = execFileSync('git', ['tag', '--list'], { encoding: 'utf8' }).trim().split('\n');
+              tags.push(`v${require('./package.json').version}`);
+              version = require('./scripts/development-version.cjs')(pr.head.ref, tags);
+              if (!version) return core.notice('Skipping unsupported source branch prefix.');
+            } else {
+              throw Error('Unsupported deployment event.');
+            }
+            if (!/^[0-9a-f]{40}$/.test(sha) || version.length > 128) throw Error('Invalid source metadata.');
+            core.setOutput('sha', sha);
+            core.setOutput('pr', String(pr.number));
+            core.setOutput('version', version);
+            core.setOutput('image', `ghcr.io/${repo.owner.toLowerCase()}/9router-development`);
+
+  image:
+    needs: resolve
+    if: needs.resolve.outputs.sha != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+    env:
+      SOURCE_SHA: ${{ needs.resolve.outputs.sha }}
+      VERSION: ${{ needs.resolve.outputs.version }}
+      IMAGE: ${{ needs.resolve.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+          persist-credentials: false
+      - name: Verify checked-out SHA
+        run: test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+      - name: Set build version without changing Git source
+        if: github.event_name == 'push'
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          for (const path of ['package.json', 'cli/package.json']) {
+            const pkg = JSON.parse(fs.readFileSync(path, 'utf8'));
+            pkg.version = process.env.VERSION;
+            fs.writeFileSync(path, JSON.stringify(pkg, null, 2) + '\n');
+          }
+          NODE
+      - uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ env.IMAGE }}:${{ env.VERSION }}
+          build-args: APP_VERSION=${{ env.VERSION }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ env.SOURCE_SHA }}
+      - name: Smoke-test image by digest
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+          docker run -d --name 9router-smoke -p 127.0.0.1:20128:20128 "$IMAGE@$DIGEST"
+          trap 'docker rm -f 9router-smoke >/dev/null' EXIT
+          curl -fsS --max-time 5 --retry 30 --retry-all-errors --retry-delay 2 http://127.0.0.1:20128/api/health || {
+            docker logs 9router-smoke
+            exit 1
+          }
+
+  deploy:
+    needs: [resolve, image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: Development
+    outputs:
+      sha: ${{ needs.resolve.outputs.sha }}
+      version: ${{ needs.resolve.outputs.version }}
+    permissions:
+      contents: read
+      pull-requests: read
+      deployments: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Recheck source after environment approval
+        uses: actions/github-script@v7
+        env:
+          SOURCE_SHA: ${{ needs.resolve.outputs.sha }}
+          PR_NUMBER: ${{ needs.resolve.outputs.pr }}
+        with:
+          script: |
+            const repo = context.repo;
+            const sha = process.env.SOURCE_SHA;
+            if (context.eventName === 'issue_comment') {
+              const { data: pr } = await github.rest.pulls.get({ ...repo, pull_number: Number(process.env.PR_NUMBER) });
+              if (pr.state !== 'open' || pr.head.sha !== sha || pr.base.ref !== 'master' ||
+                  pr.head.repo?.full_name !== `${repo.owner}/${repo.repo}`) throw Error('PR changed after build.');
+              const { data } = await github.rest.repos.getCollaboratorPermissionLevel({ ...repo, username: context.payload.comment.user.login });
+              if (!['write', 'maintain', 'admin'].includes(data.permission)) throw Error('Commenter can no longer deploy.');
+            } else {
+              const { data } = await github.rest.git.getRef({ ...repo, ref: 'heads/master' });
+              if (data.object.sha !== sha) throw Error('master advanced after build.');
+            }
+      - name: Roll out over SSH
+        env:
+          SSH_HOST: ${{ vars.SSH_HOST }}
+          SSH_PORT: ${{ vars.SSH_PORT || '22' }}
+          SSH_USER: ${{ vars.SSH_USER }}
+          REMOTE_APP_DIR: ${{ vars.REMOTE_APP_DIR }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          IMAGE: ${{ needs.resolve.outputs.image }}:${{ needs.resolve.outputs.version }}@${{ needs.image.outputs.digest }}
+          SOURCE_SHA: ${{ needs.resolve.outputs.sha }}
+        run: |
+          [[ "$SSH_HOST" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ && "$SSH_USER" =~ ^[a-z_][a-z0-9_-]*$ ]]
+          [[ "$SSH_PORT" =~ ^[1-9][0-9]{0,4}$ ]]
+          (( SSH_PORT <= 65535 ))
+          [[ "$REMOTE_APP_DIR" =~ ^(/[A-Za-z0-9_.-]+)+$ && "$SSH_PRIVATE_KEY" && "$SSH_KNOWN_HOSTS" ]]
+          [[ "$IMAGE" =~ ^ghcr\.io/[a-z0-9-]+/9router-development:[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,127}@sha256:[0-9a-f]{64}$ && "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          umask 077
+          auth_dir="$(mktemp -d)"
+          trap 'rm -f "$auth_dir/key" "$auth_dir/known_hosts"; rmdir "$auth_dir"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$auth_dir/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$auth_dir/known_hosts"
+          unset SSH_PRIVATE_KEY SSH_KNOWN_HOSTS
+          ssh -T -i "$auth_dir/key" -p "$SSH_PORT" -o BatchMode=yes -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$auth_dir/known_hosts" \
+            -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 \
+            "$SSH_USER@$SSH_HOST" "bash -s -- '$REMOTE_APP_DIR' '$IMAGE' '$SOURCE_SHA'" < scripts/ssh-rollout.sh
