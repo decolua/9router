@@ -167,7 +167,7 @@ async function canAccessPublicLlmApi(request) {
   return await hasValidApiKey(request);
 }
 
-async function canAccessLocalOnlyRoute(request) {
+export async function canAccessLocalOnlyRoute(request) {
   if (await hasValidCliToken(request)) return true;
   // Browser on host: loopback Host + Origin (blocks tunnel/CSRF) + auth (JWT or requireLogin=false)
   if (isLocalRequest(request) && await isAuthenticated(request)) return true;
@@ -195,9 +195,9 @@ async function isAuthenticated(request) {
   return false;
 }
 
-export async function requireDashboardApiAccess(request) {
+export async function requireDashboardApiAccess(request, headers) {
   if (await hasValidCliToken(request) || await isAuthenticated(request)) return null;
-  return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers });
 }
 
 function isPublicApi(pathname) {

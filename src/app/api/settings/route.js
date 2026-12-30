@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSettings, updateSettings } from "@/lib/localDb";
+import { requireDashboardApiAccess } from "@/dashboardGuard";
 import { applyOutboundProxyEnv } from "@/lib/network/outboundProxy";
 import { resetComboRotation } from "open-sse/services/combo.js";
 import bcrypt from "bcryptjs";
@@ -14,8 +15,10 @@ const SETTINGS_RESPONSE_HEADERS = {
 // Secrets must never be mass-assigned from request body (CWE-915)
 const PROTECTED_SETTING_KEYS = ["password", "mitmSudoEncrypted"];
 
-export async function GET() {
+export async function GET(request) {
   try {
+    const denied = await requireDashboardApiAccess(request, SETTINGS_RESPONSE_HEADERS);
+    if (denied) return denied;
     const settings = await getSettings();
     const { password, oidcClientSecret, ...safeSettings } = settings;
     safeSettings.oidcConfigured = !!(safeSettings.oidcIssuerUrl && safeSettings.oidcClientId && oidcClientSecret);
@@ -61,6 +64,8 @@ function validatePromptConfig(config) {
 
 export async function PATCH(request) {
   try {
+    const denied = await requireDashboardApiAccess(request, SETTINGS_RESPONSE_HEADERS);
+    if (denied) return denied;
     const body = await request.json();
     if (body.customPromptConfig !== undefined) {
       const error = validatePromptConfig(body.customPromptConfig);
