@@ -14,6 +14,7 @@ import * as log from "../utils/logger.js";
 import { updateProviderCredentials, checkAndRefreshToken } from "../services/tokenRefresh.js";
 import { handleComboChat, getComboModelsFromData } from "open-sse/services/combo.js";
 import { getKeyAccessContext, enforceKeyAccessProvider } from "../services/keyAccess.js";
+import * as usageDb from "@/lib/usageDb.js";
 
 /**
  * Handle web search request for the SSE/Next.js server.
@@ -114,6 +115,8 @@ async function handleSingleProviderSearch(body, providerInput, request, apiKey, 
     return errorResponse(HTTP_STATUS.BAD_REQUEST, `Provider ${providerId} does not support web search`);
   }
 
+  const searchModel = resolvedProvider.searchViaChat?.defaultModel || "search";
+
   if (providerInput !== providerId) {
     log.info("ROUTING", `${providerInput} → ${providerId}`);
   } else {
@@ -138,13 +141,26 @@ async function handleSingleProviderSearch(body, providerInput, request, apiKey, 
   // No-auth providers (e.g. searxng) bypass credential lookup
   if (resolvedProvider.noAuth) {
     log.info("AUTH", `\x1b[32m${providerId} no-auth mode\x1b[0m`);
-    const result = await handleSearchCore({
+    let pending = null;
+    try {
+      pending = usageDb.trackPendingRequest(searchModel, providerId, null, true, false, "webSearch");
+    } catch {
+      pending = null;
+    }
+    let result;
+    let attemptFailed = true;
+    try {
+      result = await handleSearchCore({
       body: coreBody,
       provider: resolvedProvider,
       providerConfig,
       credentials: null,
       log
     });
+      attemptFailed = !result?.success;
+    } finally {
+      pending?.finish?.(request?.signal?.aborted ? false : attemptFailed);
+    }
     if (result.success) return result.response;
     return result.response;
   }
@@ -201,7 +217,16 @@ async function handleSingleProviderSearch(body, providerInput, request, apiKey, 
 
     const refreshedCredentials = await checkAndRefreshToken(providerId, credentials);
 
-    const result = await handleSearchCore({
+    let pending = null;
+    try {
+      pending = usageDb.trackPendingRequest(searchModel, providerId, credentials.connectionId, true, false, "webSearch");
+    } catch {
+      pending = null;
+    }
+    let result;
+    let attemptFailed = true;
+    try {
+      result = await handleSearchCore({
       body: coreBody,
       provider: resolvedProvider,
       providerConfig,
@@ -219,6 +244,10 @@ async function handleSingleProviderSearch(body, providerInput, request, apiKey, 
         await clearAccountError(credentials.connectionId, credentials);
       }
     });
+      attemptFailed = !result?.success;
+    } finally {
+      pending?.finish?.(request?.signal?.aborted ? false : attemptFailed);
+    }
 
     if (result.success) return result.response;
 

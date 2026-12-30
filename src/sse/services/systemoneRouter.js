@@ -2,6 +2,7 @@ import { getModelInfo } from "../services/model.js";
 import { getProviderCredentials } from "../services/auth.js";
 import { checkAndRefreshToken } from "../services/tokenRefresh.js";
 import { handleSystemoneCore } from "open-sse/handlers/systemoneCore.js";
+import * as usageDb from "@/lib/usageDb.js";
 import {
   DEFAULT_SYSTEMONE_ROUTER_MODEL,
   DEFAULT_SYSTEMONE_TIMEOUT_MS,
@@ -32,6 +33,7 @@ export async function resolveSmartChoice({
   routerModel = DEFAULT_SYSTEMONE_ROUTER_MODEL,
   log,
   timeoutMs = DEFAULT_SYSTEMONE_TIMEOUT_MS,
+  signal,
 }) {
   if (!Array.isArray(models) || models.length <= 1) return null;
 
@@ -76,9 +78,20 @@ export async function resolveSmartChoice({
     };
 
     let timeoutId;
+    let timedOut = false;
     const timeoutPromise = new Promise((_, reject) => {
-      timeoutId = setTimeout(() => reject(new Error(`System One router timed out after ${timeoutMs}ms`)), timeoutMs);
+      timeoutId = setTimeout(() => {
+        timedOut = true;
+        reject(new Error(`System One router timed out after ${timeoutMs}ms`));
+      }, timeoutMs);
     });
+
+    let pending = null;
+    try {
+      pending = usageDb.trackPendingRequest?.(model, provider, credentials.connectionId ?? null, true, false, "systemone") ?? null;
+    } catch {
+      pending = null;
+    }
 
     const corePromise = handleSystemoneCore({
       body: systemoneBody,
@@ -93,6 +106,7 @@ export async function resolveSmartChoice({
       result = await Promise.race([corePromise, timeoutPromise]);
     } finally {
       clearTimeout(timeoutId);
+      pending?.finish?.(!result?.success && !timedOut && !signal?.aborted);
     }
 
     if (!result?.success || !result.response) {

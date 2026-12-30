@@ -2,13 +2,41 @@
 
 import { memo, useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { FREE_PROVIDERS, AI_PROVIDERS } from "@/shared/constants/providers";
+import { AI_PROVIDERS } from "@/shared/constants/providers";
+import { normalizeServiceKind } from "@/app/(dashboard)/dashboard/usage/components/serviceKindIcons";
 
-// Keep providers without serviceKinds (default LLM) or with "llm" in serviceKinds
-function isLLMProvider(id) {
+export const GRAPH_SERVICE_KINDS = new Set(["llm", "embedding", "systemone"]);
+
+// Keep providers without serviceKinds (default LLM) or matching GRAPH_SERVICE_KINDS
+export function isGraphProvider(id) {
   const p = AI_PROVIDERS[id];
   if (!p?.serviceKinds) return true;
-  return p.serviceKinds.includes("llm");
+  return p.serviceKinds.some((kind) => GRAPH_SERVICE_KINDS.has(kind));
+}
+
+export function buildGraphProviders({ connections = [], nodes = [] } = {}) {
+  const nodeNameMap = {};
+  for (const node of (nodes || [])) {
+    if (node?.id) nodeNameMap[node.id] = node.name;
+  }
+  const seen = new Set();
+  const unique = (connections || [])
+    .filter((c) => {
+      if (!c?.provider || c.isActive === false) return false;
+      if (!isGraphProvider(c.provider)) return false;
+      if (AI_PROVIDERS[c.provider]?.hidden) return false;
+      if (seen.has(c.provider)) return false;
+      seen.add(c.provider);
+      return true;
+    })
+    .map((c) => ({
+      ...c,
+      nodeName: nodeNameMap[c.provider] || null,
+    }));
+  const noAuthProviders = Object.values(AI_PROVIDERS)
+    .filter((p) => p.noAuth && !p.hidden && !seen.has(p.id) && isGraphProvider(p.id))
+    .map((p) => ({ provider: p.id, name: p.name }));
+  return [...unique, ...noAuthProviders];
 }
 import Badge from "./Badge";
 import Card from "./Card";
@@ -299,7 +327,110 @@ const ENDPOINT_COLUMNS = [
   { field: "lastUsed", label: "Last", align: "right" },
 ];
 
-const MIN_ACTIVITY_FLASH_MS = 120;
+export const MIN_ACTIVITY_FLASH_MS = 2500;
+
+export function normalizeActivityPayload(raw) {
+  if (!raw || (typeof raw !== "object")) return [];
+  const iterable = raw instanceof Set || Array.isArray(raw) ? raw : null;
+  if (!iterable) return [];
+
+  const deduped = new Map();
+  for (const entry of iterable) {
+    if (typeof entry === "string") {
+      const provider = entry.trim();
+      if (!provider) continue;
+      const key = `${provider.toLowerCase()}|llm|`;
+      if (!deduped.has(key)) {
+        deduped.set(key, { provider, model: "", serviceKind: "llm", count: 1 });
+      }
+      continue;
+    }
+    if (entry && typeof entry === "object" && typeof entry.provider === "string") {
+      const provider = entry.provider.trim();
+      if (!provider) continue;
+      const serviceKind = normalizeServiceKind(entry.serviceKind);
+      const model = typeof entry.model === "string" ? entry.model : "";
+      const count = Number.isFinite(entry.count) && entry.count > 0 ? Math.floor(entry.count) : 1;
+      const key = `${provider.toLowerCase()}|${serviceKind}|${model}`;
+      const prev = deduped.get(key);
+      if (prev) {
+        prev.count += count;
+      } else {
+        deduped.set(key, { provider, model, serviceKind, count });
+      }
+    }
+  }
+  return [...deduped.values()];
+}
+
+export function createActivityFlashController({
+  onChange,
+  flashMs = MIN_ACTIVITY_FLASH_MS,
+  nowFn = () => performance.now(),
+} = {}) {
+  const visibleUntil = new Map();
+  const entries = new Map();
+  let currentActiveKeys = new Set();
+  let timer = null;
+
+  const flush = (now) => {
+    clearTimeout(timer);
+    timer = null;
+    let next = Infinity;
+    for (const [key, entry] of entries) {
+      if (currentActiveKeys.has(key)) continue;
+      if (entry.visibleUntil <= now) {
+        entries.delete(key);
+        visibleUntil.delete(key);
+      } else {
+        next = Math.min(next, entry.visibleUntil);
+      }
+    }
+    onChange?.(
+      [...entries.values()].map(({ provider, model, serviceKind, count }) => ({
+        provider,
+        model,
+        serviceKind,
+        count,
+      }))
+    );
+    if (next < Infinity) {
+      timer = setTimeout(() => flush(nowFn()), Math.max(0, next - now));
+    }
+  };
+
+  const showActivity = (activeInput) => {
+    const normalized = normalizeActivityPayload(activeInput);
+    const now = nowFn();
+    const nextActiveKeys = new Set();
+    for (const item of normalized) {
+      const key = `${item.provider.toLowerCase()}|${item.serviceKind}|${item.model}`;
+      nextActiveKeys.add(key);
+      const prev = entries.get(key);
+      const until = Math.max(prev?.visibleUntil || 0, now + flashMs);
+      entries.set(key, {
+        provider: item.provider,
+        model: item.model,
+        serviceKind: item.serviceKind,
+        count: item.count,
+        visibleUntil: until,
+      });
+      visibleUntil.set(key, until);
+    }
+    currentActiveKeys = nextActiveKeys;
+    flush(now);
+  };
+
+  const clear = () => {
+    clearTimeout(timer);
+    timer = null;
+    currentActiveKeys = new Set();
+    entries.clear();
+    visibleUntil.clear();
+  };
+
+  return { showActivity, clear, visibleUntil };
+}
 
 const TABLE_OPTIONS = [
   { value: "model", label: "Usage by Model" },
@@ -326,7 +457,11 @@ export default function UsageStats({ period: periodProp, setPeriod: setPeriodPro
 
   const [periodStats, setPeriodStats] = useState(null);
   const [liveStats, setLiveStats] = useState(null);
-  const [activeProviders, setActiveProviders] = useState([]);
+  const [activeActivities, setActiveActivities] = useState([]);
+  const activeProviders = useMemo(
+    () => [...new Set(activeActivities.map((a) => a.provider))],
+    [activeActivities]
+  );
   // Keep period data stable so live pending/recent updates do not recompute tables and charts.
   const stats = periodStats;
   const [loading, setLoading] = useState(true);
@@ -340,34 +475,19 @@ export default function UsageStats({ period: periodProp, setPeriod: setPeriodPro
   const setPeriod = setPeriodProp ?? setPeriodLocal;
 
   // Fetch connected providers once, deduplicate by provider type
-  // Always include noAuth free providers (e.g. opencode) regardless of connections
+  // Always include non-hidden noAuth providers matching GRAPH_SERVICE_KINDS
   useEffect(() => {
     Promise.all([
       fetch("/api/providers").then((r) => r.ok ? r.json() : null),
       fetch("/api/provider-nodes").then((r) => r.ok ? r.json() : null),
     ])
       .then(([d, nodesData]) => {
-        // Build node name lookup for custom providers
-        const nodeNameMap = {};
-        for (const node of (nodesData?.nodes || [])) {
-          nodeNameMap[node.id] = node.name;
-        }
-        const seen = new Set();
-        const unique = (d?.connections || []).filter((c) => {
-          if (c.isActive === false) return false;
-          if (!isLLMProvider(c.provider)) return false;
-          if (AI_PROVIDERS[c.provider]?.hidden) return false;
-          if (seen.has(c.provider)) return false;
-          seen.add(c.provider);
-          return true;
-        }).map((c) => ({
-          ...c,
-          nodeName: nodeNameMap[c.provider] || null,
-        }));
-        const noAuthProviders = Object.values(FREE_PROVIDERS)
-          .filter((p) => p.noAuth && !p.hidden && !seen.has(p.id) && isLLMProvider(p.id))
-          .map((p) => ({ provider: p.id, name: p.name }));
-        setProviders([...unique, ...noAuthProviders]);
+        setProviders(
+          buildGraphProviders({
+            connections: d?.connections || [],
+            nodes: nodesData?.nodes || [],
+          })
+        );
       })
       .catch(() => {});
   }, []);
@@ -399,8 +519,7 @@ export default function UsageStats({ period: periodProp, setPeriod: setPeriodPro
   // Keep live activity independent of slower period requests.
   useEffect(() => {
     const es = new EventSource("/api/usage/stream");
-    const visibleUntil = new Map();
-    let timer;
+    const flash = createActivityFlashController({ onChange: setActiveActivities });
     let frameId = 0;
     let queued = null;
     let lastPendingKey = null;
@@ -433,28 +552,11 @@ export default function UsageStats({ period: periodProp, setPeriod: setPeriodPro
       setLiveStats((prev) => ({ ...(prev || {}), ...patch }));
     };
 
-    // Let a start and stop delivered in the same paint produce one short flash.
-    const showActivity = (active) => {
-      clearTimeout(timer);
-      const now = performance.now();
-      let next = Infinity;
-      for (const id of active) {
-        if (!visibleUntil.has(id)) visibleUntil.set(id, now + MIN_ACTIVITY_FLASH_MS);
-      }
-      for (const [id, until] of visibleUntil) {
-        if (active.has(id)) continue;
-        if (until <= now) visibleUntil.delete(id);
-        else next = Math.min(next, until);
-      }
-      setActiveProviders([...visibleUntil.keys()]);
-      if (next < Infinity) timer = setTimeout(() => showActivity(active), next - now);
-    };
-
     es.addEventListener("activity", (event) => {
       try {
-        const providers = JSON.parse(event.data);
-        if (Array.isArray(providers) && providers.every((id) => typeof id === "string")) {
-          showActivity(new Set(providers));
+        const payload = JSON.parse(event.data);
+        if (Array.isArray(payload)) {
+          flash.showActivity(payload);
         }
       } catch (err) {
         console.error("[SSE CLIENT] Invalid activity:", err);
@@ -471,21 +573,20 @@ export default function UsageStats({ period: periodProp, setPeriod: setPeriodPro
     };
 
     es.onerror = () => {
-      clearTimeout(timer);
+      flash.clear();
       if (frameId) {
         cancelAnimationFrame(frameId);
         frameId = 0;
       }
       queued = null;
-      visibleUntil.clear();
-      setActiveProviders([]);
+      setActiveActivities([]);
       lastPendingKey = "{}";
       lastErrorProvider = "";
       setLiveStats((prev) => ({ ...(prev || {}), pending: {}, errorProvider: "" }));
     };
 
     return () => {
-      clearTimeout(timer);
+      flash.clear();
       if (frameId) cancelAnimationFrame(frameId);
       es.close();
     };
@@ -625,6 +726,7 @@ export default function UsageStats({ period: periodProp, setPeriod: setPeriodPro
       <MemoProviderTopology
         providers={providers}
         activeProviders={activeProviders}
+        activeActivities={activeActivities}
         errorProvider={liveStats?.errorProvider ?? periodStats?.errorProvider ?? ""}
       />
       <RecentRequests requests={liveStats?.recentRequests ?? periodStats?.recentRequests ?? []} />

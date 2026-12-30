@@ -11,6 +11,7 @@ import { HTTP_STATUS } from "open-sse/config/runtimeConfig.js";
 import { AI_PROVIDERS } from "@/shared/constants/providers";
 import { handleComboChat } from "open-sse/services/combo.js";
 import * as log from "../utils/logger.js";
+import * as usageDb from "@/lib/usageDb.js";
 
 // Derived from providers.js: any TTS provider not noAuth requires stored credentials
 const CREDENTIALED_PROVIDERS = new Set(
@@ -59,7 +60,7 @@ export async function handleTts(request) {
     return handleComboChat({
       body,
       models: comboModels,
-      handleSingleModel: (b, m) => handleSingleModelTts(b, m, responseFormat, language, style),
+      handleSingleModel: (b, m) => handleSingleModelTts(b, m, responseFormat, language, style, request?.signal),
       log,
       comboName: modelStr,
       comboStrategy,
@@ -67,10 +68,10 @@ export async function handleTts(request) {
     });
   }
 
-  return handleSingleModelTts(body, modelStr, responseFormat, language, style);
+  return handleSingleModelTts(body, modelStr, responseFormat, language, style, request?.signal);
 }
 
-async function handleSingleModelTts(body, modelStr, responseFormat, language, style) {
+async function handleSingleModelTts(body, modelStr, responseFormat, language, style, signal) {
   const modelInfo = await getModelInfo(modelStr);
   if (!modelInfo.provider) return errorResponse(HTTP_STATUS.BAD_REQUEST, "Invalid model format");
 
@@ -79,7 +80,20 @@ async function handleSingleModelTts(body, modelStr, responseFormat, language, st
 
   // noAuth providers — no credential needed
   if (!CREDENTIALED_PROVIDERS.has(provider)) {
-    const result = await handleTtsCore({ provider, model, input: body.input, responseFormat, language, style });
+    let pending = null;
+    try {
+      pending = usageDb.trackPendingRequest(model, provider, null, true, false, "tts");
+    } catch {
+      pending = null;
+    }
+    let result;
+    let attemptFailed = true;
+    try {
+      result = await handleTtsCore({ provider, model, input: body.input, responseFormat, language, style });
+      attemptFailed = !result?.success;
+    } finally {
+      pending?.finish?.(signal?.aborted ? false : attemptFailed);
+    }
     if (result.success) return result.response;
     return errorResponse(result.status || HTTP_STATUS.BAD_GATEWAY, result.error || "TTS failed");
   }
@@ -102,9 +116,23 @@ async function handleSingleModelTts(body, modelStr, responseFormat, language, st
       }
       if (excludeConnectionIds.size === 0) {
         if (provider === "ollama-local") {
+          let pending = null;
+          try {
+            pending = usageDb.trackPendingRequest(model, provider, null, true, false, "tts");
+          } catch {
+            pending = null;
+          }
+          let attemptFailed = true;
+          try {
           const result = await handleTtsCore({ provider, model, input: body.input, credentials: null, responseFormat, language, style });
-          if (result.success) return result.response;
+          if (result.success) {
+            attemptFailed = false;
+            return result.response;
+          }
           return errorResponse(result.status || HTTP_STATUS.BAD_GATEWAY, result.error || "TTS failed");
+          } finally {
+            pending?.finish?.(signal?.aborted ? false : attemptFailed);
+          }
         }
         return errorResponse(HTTP_STATUS.BAD_REQUEST, `No credentials for provider: ${provider}`);
       }
@@ -113,7 +141,20 @@ async function handleSingleModelTts(body, modelStr, responseFormat, language, st
 
     log.info("AUTH", `\x1b[32mUsing ${provider} account: ${credentials.connectionName}\x1b[0m`);
 
-    const result = await handleTtsCore({ provider, model, input: body.input, credentials, responseFormat, language, style, options: body });
+    let pending = null;
+    try {
+      pending = usageDb.trackPendingRequest(model, provider, credentials.connectionId, true, false, "tts");
+    } catch {
+      pending = null;
+    }
+    let attemptFailed = true;
+    let result;
+    try {
+      result = await handleTtsCore({ provider, model, input: body.input, credentials, responseFormat, language, style, options: body });
+      attemptFailed = !result?.success;
+    } finally {
+      pending?.finish?.(signal?.aborted ? false : attemptFailed);
+    }
 
     if (result.success) {
       await clearAccountError(credentials.connectionId, credentials, model);

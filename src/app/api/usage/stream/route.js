@@ -1,4 +1,4 @@
-import { getUsageStats, statsEmitter, getActiveRequests, getActiveProviders } from "@/lib/db/index.js";
+import { getUsageStats, statsEmitter, getActiveRequests, getActiveActivities } from "@/lib/db/index.js";
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +36,7 @@ export async function GET(request) {
       state.sendActivity = () => {
         if (state.closed) return;
         try {
-          controller.enqueue(encoder.encode(`event: activity\ndata: ${JSON.stringify(getActiveProviders())}\n\n`));
+          controller.enqueue(encoder.encode(`event: activity\ndata: ${JSON.stringify(getActiveActivities())}\n\n`));
         } catch (error) {
           fail(error);
         }

@@ -173,3 +173,24 @@ export function resolveRetryEntry(entry) {
 export const SKIP_PATTERNS = [
   "Please write a 5-10 word title for the following conversation:"
 ];
+
+// Canonical service-kind and model-type identifiers for chat request activity classification
+export const CHAT_SERVICE_KINDS = {
+  LLM: "llm",
+  IMAGE: "image",
+  IMAGE_TO_TEXT: "imageToText",
+  TTS: "tts",
+  MUSIC: "music",
+};
+
+export const CHAT_MODEL_TYPES = {
+  IMAGE_TO_TEXT: "imageToText",
+  IMAGE_GEN: "imageGen",
+  IMAGE: "image",
+  TTS: "tts",
+  MUSIC: "music",
+  TTM: "ttm",
+};
+
+export const VISION_CAPABILITY = "vision";
+export const IMAGE_GEN_MODEL_PATTERN = /image|imagen|image-generation/i;

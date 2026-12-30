@@ -12,6 +12,7 @@ import { AI_PROVIDERS } from "@/shared/constants/providers";
 import * as log from "../utils/logger.js";
 import { checkAndRefreshToken } from "../services/tokenRefresh.js";
 import { resolveConnectionProxyConfig } from "@/lib/network/connectionProxy.js";
+import * as usageDb from "@/lib/usageDb.js";
 
 // Providers requiring credentials for STT
 const CREDENTIALED_PROVIDERS = new Set(
@@ -75,7 +76,20 @@ export async function handleStt(request) {
 
   // noAuth providers
   if (!CREDENTIALED_PROVIDERS.has(provider)) {
-    const result = await handleSttCore({ provider, model, formData, sttConfig: AI_PROVIDERS[provider]?.sttConfig, transport: modelTransport });
+    let pending = null;
+    try {
+      pending = usageDb.trackPendingRequest(model, provider, null, true, false, "stt");
+    } catch {
+      pending = null;
+    }
+    let result;
+    let attemptFailed = true;
+    try {
+      result = await handleSttCore({ provider, model, formData, sttConfig: AI_PROVIDERS[provider]?.sttConfig, transport: modelTransport });
+      attemptFailed = !result?.success;
+    } finally {
+      pending?.finish?.(request?.signal?.aborted ? false : attemptFailed);
+    }
     if (result.success) return result.response;
     return errorResponse(result.status || HTTP_STATUS.BAD_GATEWAY, result.error || "STT failed");
   }
@@ -104,6 +118,13 @@ export async function handleStt(request) {
     log.info("AUTH", `\x1b[32mUsing ${provider} account: ${credentials.connectionName}\x1b[0m`);
 
     let result;
+    let pending = null;
+    try {
+      pending = usageDb.trackPendingRequest(model, provider, credentials.connectionId, true, false, "stt");
+    } catch {
+      pending = null;
+    }
+    let attemptFailed = true;
     try {
       const isCodex = provider === "codex";
       if (isCodex) credentials = await checkAndRefreshToken(provider, credentials);
@@ -118,12 +139,15 @@ export async function handleStt(request) {
         credentials = await checkAndRefreshToken(provider, credentials, { force: true });
         if (credentials.accessToken !== previous) result = await handleSttCore({ ...args, credentials });
       }
+      attemptFailed = !result?.success;
       if (result.success) {
         if (isCodex) await clearAccountError(credentials.connectionId, credentials, model);
         return result.response;
       }
     } catch {
       return errorResponse(HTTP_STATUS.BAD_GATEWAY, "STT credential or transport failure");
+    } finally {
+      pending?.finish?.(request?.signal?.aborted ? false : attemptFailed);
     }
 
     if (request.signal.aborted) return errorResponse(504, "Transcription cancelled");
