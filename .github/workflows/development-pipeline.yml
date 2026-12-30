@@ -128,7 +128,8 @@ jobs:
           platforms: ${{ env.PLATFORM }}
           push: true
           cache-from: type=gha,scope=9router-development
-          cache-to: type=gha,mode=max,scope=9router-development
+          # issue_comment runs get a read-only cache token, so only trusted push runs save the cache.
+          cache-to: ${{ github.event_name == 'push' && 'type=gha,mode=max,scope=9router-development' || '' }}
           provenance: false
           sbom: false
           tags: ${{ env.IMAGE }}:${{ env.VERSION }}
