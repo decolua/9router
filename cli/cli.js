@@ -72,6 +72,7 @@ const {
   isPortInUse,
   waitForPortFree,
   waitForPidsExit,
+  getLauncherMode,
 } = require("./src/cli/utils/launcherProcess");
 const { ensureSqliteRuntime, buildEnvWithRuntime } = require("./hooks/sqliteRuntime");
 const { ensureTrayRuntime } = require("./hooks/trayRuntime");
@@ -108,9 +109,6 @@ if (args[0] === "connect" || args[0] === "show") {
 // so the server can resolve them via NODE_PATH. Best-effort — sql.js is required,
 // better-sqlite3 is optional. Logs to stderr only on failure.
 try { ensureSqliteRuntime({ silent: true }); } catch {}
-
-// Self-heal tray runtime (systray for macOS/Linux only). Windows skipped.
-try { ensureTrayRuntime({ silent: true }); } catch {}
 
 // Configuration constants
 const APP_NAME = pkg.name; // Use from package.json
@@ -166,7 +164,6 @@ for (let i = 0; i < args.length; i++) {
     skipUpdate = true;
   } else if (args[i] === "--tray" || args[i] === "-t") {
     trayMode = true;
-    process.env.TRAY_MODE = "1";
   } else if (args[i] === "--help" || args[i] === "-h") {
     console.log(`
 Usage: ${APP_NAME} [options]
@@ -197,10 +194,13 @@ Commands:
   }
 }
 
-// Auto-relaunch after update: detached process has no TTY → fallback to tray
-if (skipUpdate && !trayMode && !process.stdin.isTTY) {
-  trayMode = true;
-  process.env.TRAY_MODE = "1";
+const launcherMode = getLauncherMode({
+  tray: trayMode, skipUpdate, stdinTTY: process.stdin.isTTY,
+  platform: process.platform, env: process.env,
+});
+if (launcherMode === "tray") process.env.TRAY_MODE = "1";
+if (launcherMode !== "headless") {
+  try { ensureTrayRuntime({ silent: true }); } catch {}
 }
 
 // Always use Node.js runtime with absolute path
@@ -766,8 +766,15 @@ function startServer(updatePromise) {
     }
   };
 
+  // With no input device, selectMenu immediately returns the exit sentinel.
+  if (launcherMode === "headless") {
+    console.log(`Server: http://${displayHost}:${port}`);
+    attachServerEvents();
+    return;
+  }
+
   // Tray-only mode: no TUI, just tray icon
-  if (trayMode) {
+  if (launcherMode === "tray") {
     // Ignore SIGHUP so macOS terminal close doesn't kill the background tray process
     process.removeAllListeners("SIGHUP");
     process.on("SIGHUP", () => {});
@@ -807,8 +814,9 @@ function startServer(updatePromise) {
     initTrayIcon();
 
     try {
-      while (true) {
+      while (!isShuttingDown) {
         const choice = await showInterfaceMenu(latestVersion);
+        if (isShuttingDown) return;
 
         if (choice === "update") {
           isShuttingDown = true;

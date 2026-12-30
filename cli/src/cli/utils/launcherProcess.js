@@ -172,7 +172,17 @@ function waitForPidsExit(pids, { isAlive = isPidAlive, ...opts } = {}) {
   return pollUntil(() => pids.every((pid) => !isAlive(pid)), opts);
 }
 
+function getLauncherMode({ tray, skipUpdate, stdinTTY, platform, env }) {
+  if (tray) return "tray";
+  if (stdinTTY) return "interactive";
+  // Detached desktop updates can still use the tray. Linux services usually
+  // have neither a terminal nor a display.
+  const hasDisplay = platform !== "linux" || env.DISPLAY || env.WAYLAND_DISPLAY;
+  return skipUpdate && hasDisplay ? "tray" : "headless";
+}
+
 module.exports = {
+  getLauncherMode,
   getPidFilePath,
   writePidRecord,
   readPidRecord,
