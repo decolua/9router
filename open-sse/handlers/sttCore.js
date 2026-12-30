@@ -289,6 +289,92 @@ async function transcribeHuggingFace(cfg, file, model, token) {
   return jsonResponse({ text: data.text || "" });
 }
 
+// Alibaba DashScope Qwen-Audio ASR — multimodal-generation HTTP API. The audio
+// rides as a Base64 Data URI inside a JSON body (no multipart), and the result
+// text sits at the TOP level for qwen-audio-4-asr while 3.x models nest it
+// under output. OpenAI-style fields map over: `language` → language_hints,
+// `prompt` → an input_text context message (≤400 chars per the API contract).
+const QWEN_ASR_FORMATS = {
+  "audio/wav": "wav",
+  "audio/x-wav": "wav",
+  "audio/wave": "wav",
+  "audio/mpeg": "mp3",
+  "audio/mp3": "mp3",
+  "audio/opus": "opus",
+};
+
+async function transcribeQwenAsr(cfg, file, model, token, formData) {
+  const mime = String(file.type || "").split(";")[0].trim().toLowerCase();
+  const format = QWEN_ASR_FORMATS[mime];
+  if (!format) {
+    return createErrorResult(HTTP_STATUS.BAD_REQUEST, `Unsupported audio type '${mime || "unknown"}' for DashScope ASR — the endpoint accepts wav, mp3 or opus`);
+  }
+  const buf = Buffer.from(await file.arrayBuffer());
+  const dataUri = `data:audio/${format};base64,${buf.toString("base64")}`;
+
+  const messages = [];
+  const prompt = String(formData.get("prompt") ?? "").trim();
+  if (prompt) {
+    messages.push({ role: "user", content: [{ type: "input_text", text: prompt.slice(0, 400) }] });
+  }
+  messages.push({ role: "user", content: [{ type: "input_audio", input_audio: { data: dataUri } }] });
+
+  const parameters = { format };
+  const hints = (typeof formData.getAll === "function" ? formData.getAll("language") : [])
+    .map((v) => String(v).trim().toLowerCase()).filter(Boolean);
+  if (hints.length) parameters.language_hints = hints.slice(0, 4);
+
+  const res = await fetch(cfg.baseUrl, {
+    method: "POST",
+    headers: {
+      ...buildAuthHeaders(cfg, token),
+      "Content-Type": "application/json",
+      // Non-streaming: one JSON result per request (streaming uses the WebSocket API).
+      "X-DashScope-SSE": "disable",
+    },
+    body: JSON.stringify({ model, input: { messages }, parameters }),
+  });
+  if (!res.ok) return upstreamError(res);
+  const data = await res.json();
+  const text = data?.text ?? data?.output?.text ?? "";
+
+  const fmt = String(formData.get("response_format") ?? "").trim().toLowerCase();
+  if (fmt === "text") return textResponse(text);
+
+  if (fmt === "verbose_json") {
+    // sentence/sentences carry word-level timestamps in milliseconds; with
+    // diarization enabled, sentences[].speaker_id distinguishes speakers.
+    const sentences = Array.isArray(data?.sentences) && data.sentences.length
+      ? data.sentences
+      : data?.sentence ? [data.sentence] : [];
+    const segments = [];
+    for (const s of sentences) {
+      const sentenceSpeaker = s?.speaker_id;
+      for (const w of Array.isArray(s?.words) ? s.words : []) {
+        // Words carry their own speaker under diarization; fall back to the
+        // sentence-level speaker for providers that only mark sentences.
+        const speaker = w?.speaker_id !== null && w?.speaker_id !== undefined
+          ? w.speaker_id
+          : sentenceSpeaker;
+        const seg = {
+          id: segments.length,
+          text: w?.text ?? "",
+          start: (w?.begin_time ?? 0) / 1000,
+          end: (w?.end_time ?? 0) / 1000,
+        };
+        if (speaker !== null && speaker !== undefined) seg.speaker = speaker;
+        segments.push(seg);
+      }
+    }
+    return jsonResponse({
+      text,
+      ...(segments.length ? { segments } : {}),
+      ...(Number.isFinite(data?.usage?.duration) ? { duration: data.usage.duration } : {}),
+    });
+  }
+  return jsonResponse({ text });
+}
+
 // Default: OpenAI/Groq/Whisper-compatible multipart
 async function transcribeOpenAICompatible(cfg, file, model, token, formData) {
   const fd = new FormData();
@@ -392,6 +478,7 @@ export async function handleSttCore({ provider, model, formData, credentials, st
       case "huggingface-asr": return await transcribeHuggingFace(cfg, file, model, token);
       case "gemini-stt":      return await transcribeGemini(cfg, file, model, token, formData);
       case "elevenlabs-stt":  return await transcribeElevenLabs(cfg, file, model, token, formData);
+      case "qwen-asr":        return await transcribeQwenAsr(cfg, file, model, token, formData);
       default:                return await transcribeOpenAICompatible(cfg, file, model, token, formData);
     }
   } catch (err) {
