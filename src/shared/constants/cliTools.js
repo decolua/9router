@@ -299,6 +299,15 @@ export const CLI_TOOLS = {
     description: "Kilo Code AI Assistant",
     configType: "custom",
   },
+  "mistral-vibe": {
+    id: "mistral-vibe",
+    name: "Mistral Vibe",
+    image: "/providers/mistral.png",
+    color: "#FF7000",
+    description: "Mistral Vibe Code CLI (OpenAI-compatible provider)",
+    configType: "custom",
+    docsUrl: "https://docs.mistral.ai/vibe/code/cli/configuration",
+  },
   roo: {
     id: "roo",
     name: "Roo",

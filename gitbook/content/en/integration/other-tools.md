@@ -407,6 +407,51 @@ Error: Rate limit exceeded
 - Monitor usage in dashboard
 - Set request limits in code
 
+## Mistral Vibe Code CLI
+
+The Vibe Code CLI is an OpenAI-compatible client, so it can send its agent traffic through 9Router like Codex or Claude Code. Vibe keeps providers in `~/.vibe/config.toml` (`[[providers]]`, `[[models]]`, `active_model`) and loads `~/.vibe/.env` on startup.
+
+**From the dashboard:** open *CLI Tools → Mistral Vibe*, pick the endpoint, a 9Router API key, a model and the model's context window, then *Apply*. The card merges a `9router` provider and model into the existing `config.toml` and writes the key to `~/.vibe/.env` as `NINEROUTER_API_KEY` (never into the TOML). *Reset* removes only the 9Router entries.
+
+**From the terminal:**
+
+```bash
+npx 9router connect http://localhost:20128 --tools vibe --model cc/claude-sonnet-5-5
+# undo
+npx 9router connect --reset --tools vibe
+```
+
+**Manual configuration** — merge into `~/.vibe/config.toml`, keeping any other providers and models:
+
+```toml
+active_model = "cc/claude-sonnet-5-5"
+
+[[providers]]
+name = "9router"
+api_base = "http://localhost:20128/v1"
+api_key_env_var = "NINEROUTER_API_KEY"
+api_style = "openai"
+backend = "generic"
+
+[[models]]
+name = "cc/claude-sonnet-5-5"
+provider = "9router"
+alias = "cc/claude-sonnet-5-5"
+max_context_length = 200000
+```
+
+And `~/.vibe/.env`:
+
+```
+NINEROUTER_API_KEY=your-api-key-from-dashboard
+```
+
+Notes:
+- `max_context_length` is required for models Vibe does not know; set it to the real context window of the model you route to.
+- Vibe expects third-party servers to report token usage in streamed replies (`stream_options.include_usage`). 9Router forwards the usage its upstream provider reports, so make sure the routed model's provider returns usage on streams.
+- Signing in to Vibe with a Mistral account uses Mistral's own backend, not 9Router. Account-based Vibe usage and pay-as-you-go API usage are separate; this integration only routes API-key traffic through 9Router.
+- Configuration reference: [docs.mistral.ai/vibe/code/cli/configuration](https://docs.mistral.ai/vibe/code/cli/configuration).
+
 ## Next Steps
 
 - [Configure Cursor](cursor.md) for IDE integration

@@ -364,6 +364,133 @@ const kilo = {
   },
 };
 
+// ── Mistral Vibe Code CLI ──────────────────────────────────────────────────
+// ~/.vibe/config.toml documents [[providers]]/[[models]] arrays of tables plus
+// active_model; the key is read from the env var named by api_key_env_var, and
+// ~/.vibe/.env is loaded on startup. Mirrors src/lib/cliTools/mistralVibeConfig.js.
+const VIBE_PROVIDER = "9router";
+const VIBE_ENV_KEY = "NINEROUTER_API_KEY";
+const VIBE_DEFAULT_CTX = 128000;
+const vibeDir = () => path.join(home(), ".vibe");
+const vibeConfigPath = () => path.join(vibeDir(), "config.toml");
+const vibeEnvPath = () => path.join(vibeDir(), ".env");
+const VIBE_ENV_LINE = /^(\s*(?:export\s+)?)([A-Za-z_][A-Za-z0-9_]*)\s*=.*$/;
+
+async function readVibeConfig() {
+  const file = vibeConfigPath();
+  let text;
+  try { text = fs.readFileSync(file, "utf8"); } catch (err) { if (err.code === "ENOENT") return {}; throw err; }
+  try {
+    const { parseTOML } = await toml();
+    return parseTOML(text) || {};
+  } catch (err) {
+    throw new Error(`Cannot parse ${file}: ${err.message}`);
+  }
+}
+
+function readVibeEnvText() {
+  try { return fs.readFileSync(vibeEnvPath(), "utf8"); } catch (err) { if (err.code === "ENOENT") return null; throw err; }
+}
+
+function readVibeEnvKey(text) {
+  for (const raw of String(text || "").split(/\r?\n/)) {
+    const m = raw.match(VIBE_ENV_LINE);
+    if (m && m[2] === VIBE_ENV_KEY) return raw.slice(raw.indexOf("=") + 1).trim().replace(/^(["'])(.*)\1$/, "$2");
+  }
+  return null;
+}
+
+// Accept both [[providers]] and the [providers.name] sub-table spelling.
+const vibeTableList = (v) => {
+  if (Array.isArray(v)) return v.filter((x) => x && typeof x === "object");
+  if (v && typeof v === "object") {
+    // In the sub-table spelling the key is the provider name.
+    return Object.entries(v).filter(([, x]) => x && typeof x === "object").map(([k, x]) => ({ name: k, ...x }));
+  }
+  return [];
+};
+
+const mistralVibe = {
+  id: "mistral-vibe",
+  name: "Mistral Vibe CLI",
+  paths: () => [vibeConfigPath(), vibeEnvPath()],
+  route: "mistral-vibe-settings",
+  serverModel(data) {
+    return data?.activeModelProvider === VIBE_PROVIDER && isStr(data?.activeModel) ? data.activeModel : null;
+  },
+  async apply({ baseUrl, apiKey, model }) {
+    const { stringifyTOML } = await toml();
+    const cfg = await readVibeConfig();
+    const providers = vibeTableList(cfg.providers);
+    const pi = providers.findIndex((p) => p.name === VIBE_PROVIDER);
+    const provider = {
+      name: VIBE_PROVIDER,
+      api_base: v1(baseUrl),
+      api_key_env_var: VIBE_ENV_KEY,
+      api_style: "openai",
+      backend: "generic",
+    };
+    if (pi >= 0) providers[pi] = { ...providers[pi], ...provider }; else providers.push(provider);
+    cfg.providers = providers;
+    // alias = model id, so active_model reads back as the dashboard selection.
+    const models = vibeTableList(cfg.models);
+    const mi = models.findIndex((m) => m.provider === VIBE_PROVIDER && m.alias === model);
+    const entry = { name: model, provider: VIBE_PROVIDER, alias: model, max_context_length: VIBE_DEFAULT_CTX };
+    if (mi >= 0) models[mi] = { ...models[mi], ...entry }; else models.push(entry);
+    cfg.models = models;
+    cfg.active_model = model;
+
+    // Key → ~/.vibe/.env only (never the TOML). Upsert in place, keep every other
+    // line, and end the file with exactly one newline.
+    const envRaw = String(readVibeEnvText() ?? "").replace(/\r?\n$/, "");
+    const out = [];
+    let done = false;
+    for (const line of envRaw === "" ? [] : envRaw.split(/\r?\n/)) {
+      const m = line.match(VIBE_ENV_LINE);
+      if (m && m[2] === VIBE_ENV_KEY) { if (!done) out.push(`${VIBE_ENV_KEY}=${apiKey}`); done = true; }
+      else out.push(line);
+    }
+    if (!done) out.push(`${VIBE_ENV_KEY}=${apiKey}`);
+    const envText = `${out.join("\n")}\n`;
+    writeFile(vibeConfigPath(), stringifyTOML(cfg));
+    writeFile(vibeEnvPath(), envText);
+    return [vibeConfigPath(), vibeEnvPath()];
+  },
+  async show() {
+    const cfg = await readVibeConfig();
+    const p = vibeTableList(cfg.providers).find((x) => x.name === VIBE_PROVIDER);
+    if (!p) return {};
+    const ids = vibeTableList(cfg.models).filter((m) => m.provider === VIBE_PROVIDER).map((m) => m.alias).filter(isStr);
+    return {
+      baseUrl: p.api_base,
+      apiKey: readVibeEnvKey(readVibeEnvText()) ?? undefined,
+      models: ids.length ? { main: ids[0], ...(ids.length > 1 ? { available: ids.join(", ") } : {}) } : {},
+    };
+  },
+  async reset() {
+    const { stringifyTOML } = await toml();
+    const touched = [];
+    if (fs.existsSync(vibeConfigPath())) {
+      const cfg = await readVibeConfig();
+      const providers = vibeTableList(cfg.providers).filter((p) => p.name !== VIBE_PROVIDER);
+      const models = vibeTableList(cfg.models).filter((m) => m.provider !== VIBE_PROVIDER);
+      if (providers.length) cfg.providers = providers; else delete cfg.providers;
+      if (models.length) cfg.models = models; else delete cfg.models;
+      if (isStr(cfg.active_model) && !models.some((m) => m.alias === cfg.active_model)) delete cfg.active_model;
+      rewriteFile(vibeConfigPath(), stringifyTOML(cfg));
+      touched.push(vibeConfigPath());
+    }
+    const env = readVibeEnvText();
+    if (env !== null) {
+      // Keep the file (other vars may live here); drop only our line.
+      const kept = String(env).replace(/\r?\n$/, "").split(/\r?\n/).filter((line) => { const m = line.match(VIBE_ENV_LINE); return !(m && m[2] === VIBE_ENV_KEY); });
+      rewriteFile(vibeEnvPath(), kept.length ? `${kept.join("\n")}\n` : "");
+      touched.push(vibeEnvPath());
+    }
+    return touched;
+  },
+};
+
 // ── Cline CLI ───────────────────────────────────────────────────────────────
 const clineDir = () => path.join(home(), ".cline", "data");
 const clineState = () => path.join(clineDir(), "globalState.json");
@@ -535,11 +662,11 @@ const omp = {
   },
 };
 
-const TOOLS = [claude, codex, opencode, droid, crush, kilo, cline, pi, omp];
+const TOOLS = [claude, codex, opencode, droid, crush, kilo, mistralVibe, cline, pi, omp];
 const TOOL_IDS = TOOLS.map((t) => t.id);
 const TOOL_ALIASES = {
   "claude-code": "claude", "claudecode": "claude", "factory": "droid", "kilocode": "kilo",
-  "pi-coding-agent": "pi", "oh-my-pi": "omp",
+  "pi-coding-agent": "pi", "oh-my-pi": "omp", "vibe": "mistral-vibe", "mistral-vibe-cli": "mistral-vibe",
 };
 
 function resolveTools(list) {

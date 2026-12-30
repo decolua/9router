@@ -120,6 +120,55 @@ describe("connect tool writers", () => {
     expect(after).not.toMatch(/9router|model_providers|\[agents\]/);
   });
 
+  it("mistral-vibe merges into config.toml, keeps the key out of TOML and resets only 9router entries", async () => {
+    const dir = path.join(home, ".vibe");
+    const cfgFile = path.join(dir, "config.toml");
+    const envFile = path.join(dir, ".env");
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(cfgFile, [
+      'active_model = "ml4-openrouter"',
+      "[[providers]]",
+      'name = "openrouter"',
+      'api_base = "https://openrouter.ai/api/v1"',
+      "[[models]]",
+      'name = "mistralai/mistral-large-4-0"',
+      'provider = "openrouter"',
+      'alias = "ml4-openrouter"',
+      "",
+    ].join("\n"));
+    fs.writeFileSync(envFile, "OTHER=1\n");
+
+    await tool("mistral-vibe").apply(CTX);
+    const { parseTOML } = await import("confbox");
+    const cfg = parseTOML(fs.readFileSync(cfgFile, "utf8"));
+    expect(cfg.active_model).toBe(CTX.model);
+    expect(cfg.providers.map((p) => p.name)).toEqual(["openrouter", "9router"]);
+    expect(cfg.providers[1]).toMatchObject({
+      api_base: "http://gw.test:20128/v1", api_key_env_var: "NINEROUTER_API_KEY", api_style: "openai", backend: "generic",
+    });
+    expect(cfg.models.map((m) => m.alias)).toEqual(["ml4-openrouter", CTX.model]);
+    expect(cfg.models[1]).toMatchObject({ name: CTX.model, provider: "9router", max_context_length: 128000 });
+    // The key lives in .env only — never in config.toml.
+    expect(fs.readFileSync(cfgFile, "utf8")).not.toContain(CTX.apiKey);
+    expect(fs.readFileSync(envFile, "utf8")).toBe(`OTHER=1\nNINEROUTER_API_KEY=${CTX.apiKey}\n`);
+    expect(await tool("mistral-vibe").show()).toMatchObject({ baseUrl: "http://gw.test:20128/v1", apiKey: CTX.apiKey, models: { main: CTX.model } });
+
+    // Re-applying with another model upserts instead of duplicating.
+    await tool("mistral-vibe").apply({ ...CTX, model: "cc/claude-sonnet-5-5" });
+    const again = parseTOML(fs.readFileSync(cfgFile, "utf8"));
+    expect(again.providers.filter((p) => p.name === "9router")).toHaveLength(1);
+    expect(again.models.filter((m) => m.provider === "9router").map((m) => m.alias)).toEqual([CTX.model, "cc/claude-sonnet-5-5"]);
+    expect(again.active_model).toBe("cc/claude-sonnet-5-5");
+
+    await tool("mistral-vibe").reset();
+    const after = parseTOML(fs.readFileSync(cfgFile, "utf8"));
+    expect(after.providers.map((p) => p.name)).toEqual(["openrouter"]);
+    expect(after.models.map((m) => m.alias)).toEqual(["ml4-openrouter"]);
+    // active_model pointed at a removed alias, so it is dropped rather than left dangling.
+    expect(after.active_model).toBeUndefined();
+    expect(fs.readFileSync(envFile, "utf8")).toBe("OTHER=1\n");
+  });
+
   it("droid keeps user models and puts 9router first", async () => {
     const f = path.join(home, ".factory", "settings.json");
     fs.mkdirSync(path.dirname(f), { recursive: true });
@@ -143,6 +192,9 @@ describe("connect tool writers", () => {
     expect(tool("kilo").serverModel).toBeUndefined();
     expect(tool("pi").serverModel({ config: { providers: { "9router": { models: [{ id: "f" }] } } } })).toBe("f");
     expect(tool("pi").serverModel({ config: { providers: { other: { models: [{ id: "f" }] } } } })).toBeNull();
+    expect(await tool("mistral-vibe").serverModel({ activeModel: "a", activeModelProvider: "9router" })).toBe("a");
+    expect(await tool("mistral-vibe").serverModel({ activeModel: "a", activeModelProvider: "openrouter" })).toBeNull();
+    expect(await tool("mistral-vibe").serverModel({})).toBeNull();
   });
 
   it("pi keeps other providers and writes the 9router model list", async () => {
