@@ -9,7 +9,7 @@ import { AI_PROVIDERS } from "@/shared/constants/providers.js";
 export function routingColumn(db, policy) {
   if (policy === undefined) return null;
   validateRouting(policy,
-    (provider, id) => db.get("SELECT 1 FROM providerConnections WHERE id = ? AND provider = ?", [id, provider]),
+    (provider, id) => !AI_PROVIDERS[provider]?.noAuth && db.get("SELECT 1 FROM providerConnections WHERE id = ? AND provider = ?", [id, provider]),
     provider => Object.hasOwn(AI_PROVIDERS, provider) || db.get("SELECT 1 FROM providerConnections WHERE provider = ?", [provider]));
   return policy.mode === "inherit" ? null : JSON.stringify(policy);
 }

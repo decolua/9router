@@ -9,7 +9,7 @@ import { recoverCodexRateLimitLocks } from "./codexQuotaRecovery.js";
 import { recoverClaudeRateLimitLocks, isClaudeUsageAvailable } from "./claudeQuotaRecovery.js";
 import * as log from "../utils/logger.js";
 import { errorResponse } from "open-sse/utils/error.js";
-import { MAX_BORROWS, ROUTING_DEFAULTS, providerRule, supportsSmartFallback, validDefaults } from "@/shared/utils/accountRouting.js";
+import { MAX_BORROWS, ROUTING_DEFAULTS, providerRule, supportsQuotaRanking, validDefaults } from "@/shared/utils/accountRouting.js";
 import { routeAccounts } from "./accountRouting.js";
 import { invalidateQuota, measuredQuota, quotaSnapshot } from "./routingQuota.js";
 
@@ -153,7 +153,7 @@ async function selectProviderCredentials(provider, excludeConnectionIds = null, 
         if (data?.deploymentMode !== "pool" && azurePoolOwnsModel && data?.deployment !== model) return false;
       }
       const enabled = c.providerSpecificData?.enabledModels;
-      if (supportsSmartFallback(providerId) && Array.isArray(enabled) && enabled.length && requestedModel && !enabled.includes(requestedModel)) return false;
+      if ((supportsQuotaRanking(providerId) || rule?.mode === "smart") && Array.isArray(enabled) && enabled.length && requestedModel && !enabled.includes(requestedModel)) return false;
       // Antigravity: skip if live quota exhausted for this model
       if (isAntigravity && model && antigravityQuotaCache) {
         const connQuotas = antigravityQuotaCache.get(c.id);
@@ -174,7 +174,7 @@ async function selectProviderCredentials(provider, excludeConnectionIds = null, 
       // Release the rotation mutex before measuring shared accounts.
       if (resolveMutex) { resolveMutex(); resolveMutex = null; }
       route = await routeAccounts({ connections, available: availableConnections, rule, key, model,
-        provider: providerId, defaults: settings.accountRouting, assignedIds });
+        provider: providerId, defaults: settings.accountRouting, assignedIds, exhaustedIds: options.exhaustedConnectionIds });
       if (key?.signal?.aborted) return { denied: errorResponse(499, "Request cancelled") };
       const denied = await key?.revalidate?.();
       if (denied) return { denied };
@@ -346,7 +346,7 @@ async function selectProviderCredentials(provider, excludeConnectionIds = null, 
  * @param {string} errorText
  * @param {string|null} provider
  * @param {string|null} model - The specific model that triggered the error
- * @param {boolean} verifyRoutingQuota - Verify a Kiro quota rejection for an assigned route
+ * @param {boolean} verifyRoutingQuota - Track confirmed exhaustion for an assigned route
  * @returns {Promise<{ shouldFallback: boolean, cooldownMs: number, usageExhausted?: boolean }>}
  */
 export async function markAccountUnavailable(connectionId, status, errorText, provider = null, model = null, resetsAtMs = null, usageExhausted = false, verifyRoutingQuota = false) {
@@ -358,18 +358,18 @@ export async function markAccountUnavailable(connectionId, status, errorText, pr
   const rateLimited = Number(status) === 429;
   const codex429 = providerId === "codex" && rateLimited;
   const checkKiro = providerId === "kiro" && verifyRoutingQuota && (rateLimited || Number(status) === 402);
-  if (checkKiro || (rateLimited && supportsSmartFallback(providerId))) invalidateQuota(connectionId);
-  if (checkKiro && conn?.isActive) {
+  if (checkKiro || (rateLimited && supportsQuotaRanking(providerId))) invalidateQuota(connectionId);
+  if (checkKiro && conn?.isActive && !usageExhausted) {
     const { accountRouting } = await getSettings();
     const ttl = validDefaults(accountRouting) ? accountRouting.ttlSeconds : ROUTING_DEFAULTS.ttlSeconds;
     const quota = measuredQuota(await quotaSnapshot(conn, ttl), model, "limiting", providerId);
     usageExhausted = quota?.remaining === 0;
     if (usageExhausted) resetsAtMs = quota.recovery;
   }
-  const confirmedQuota = (codex429 && (usageExhausted || /\busage_limit_reached\b/.test(errorText))) || (checkKiro && usageExhausted);
-
   // GitHub premium-request exhaustion is account-wide until the next UTC month.
   const githubResetAtMs = githubMonthlyResetMs(status, errorText, provider);
+  const confirmedQuota = (codex429 && (usageExhausted || /\busage_limit_reached\b/.test(errorText))) ||
+    (verifyRoutingQuota && (usageExhausted || !!githubResetAtMs));
 
   // Provider-specific precise cooldown (e.g. codex usage_limit_reached resets_at) overrides backoff
   let shouldFallback, cooldownMs, newBackoffLevel;
@@ -393,7 +393,8 @@ export async function markAccountUnavailable(connectionId, status, errorText, pr
   const reason = typeof errorText === "string" ? errorText.slice(0, 200) : "Provider error";
   const lockUpdate = buildModelLockUpdate(githubResetAtMs ? null : model, cooldownMs);
   if (confirmedQuota) {
-    const recovery = Number.isFinite(resetsAtMs) && resetsAtMs > Date.now() ? resetsAtMs : null;
+    const reset = githubResetAtMs ?? resetsAtMs;
+    const recovery = Number.isFinite(reset) && reset > Date.now() ? reset : null;
     lockUpdate[`quotaLock_${model}`] = { until: recovery ?? Date.now() + cooldownMs, recovery };
   }
 

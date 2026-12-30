@@ -1,4 +1,4 @@
-import { supportsSmartFallback, validSharing } from "@/shared/utils/accountRouting.js";
+import { supportsQuotaRanking, validSharing } from "@/shared/utils/accountRouting.js";
 import { getApiKeys } from "@/lib/db/repos/apiKeysRepo.js";
 import { NextResponse } from "next/server";
 import {
@@ -115,7 +115,7 @@ export async function PUT(request, { params }) {
     const updateData = {};
     if (body.sharing !== undefined) {
       const sharing = body.sharing;
-      if (!supportsSmartFallback(existing.provider) || !validSharing(sharing)) {
+      if (!validSharing(sharing) || (!supportsQuotaRanking(existing.provider) && sharing.reserve !== undefined)) {
         return NextResponse.json({ error: "Invalid Codex sharing mode, key list or reserve." }, { status: 400 });
       }
       if (sharing.mode === "selected") {

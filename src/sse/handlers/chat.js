@@ -274,13 +274,16 @@ async function handleSingleModelChat(body, modelStr, context, requestedModel = n
 
   // Try with available accounts (fallback on errors)
   const excludeConnectionIds = new Set();
+  const exhaustedConnectionIds = new Set();
   let lastError = null;
   let lastStatus = null;
   let lastHeaders = null;
 
   while (true) {
     if (request?.signal?.aborted) return errorResponse(499, "Request cancelled");
-    const credentials = await getProviderCredentials(provider, excludeConnectionIds, model, { requestedModel: requestedModel || model, keyAccess });
+    const credentials = await getProviderCredentials(provider, excludeConnectionIds, model, {
+      requestedModel: requestedModel || model, keyAccess, exhaustedConnectionIds,
+    });
     if (credentials?.denied) return credentials.denied;
 
     // All accounts unavailable
@@ -398,6 +401,7 @@ async function handleSingleModelChat(body, modelStr, context, requestedModel = n
       if (credentials.routing?.path === "fallback" && !failure.usageExhausted) return result.response;
       log.warn("FALLBACK", `⇄ ACC:${credentials.connectionName} UNAVAILABLE (${result.status}) → NEXT ACCOUNT`);
       excludeConnectionIds.add(credentials.connectionId);
+      if (failure.usageExhausted) exhaustedConnectionIds.add(credentials.connectionId);
       lastError = result.error;
       lastStatus = result.status;
       lastHeaders = upstreamResponseHeaders(result.response?.headers);

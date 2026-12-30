@@ -4,7 +4,7 @@ import { invalidateQuota, kiroRoutingQuota, quotaForModel, quotaSnapshot } from 
 import { getProviderCredentials, markAccountUnavailable } from "@/sse/services/auth.js";
 import { BaseExecutor } from "open-sse/executors/base.js";
 import { CodexExecutor } from "open-sse/executors/codex.js";
-import { parseUpstreamError } from "open-sse/utils/error.js";
+import { errorResponse, parseUpstreamError } from "open-sse/utils/error.js";
 
 const db = vi.hoisted(() => ({ accounts: [], usage: {}, keys: [] }));
 vi.mock("@/lib/localDb", () => ({
@@ -184,7 +184,7 @@ describe("Kiro Smart Fallback", () => {
   it("validates supported rules and rejects Codex-only windows and unsupported providers", () => {
     expect(validateRouting(policy(kiro))).toEqual(policy(kiro));
     expect(() => validateRouting(policy({ ...kiro, resetWindow: "weekly" }))).toThrow(/reset window/i);
-    expect(() => validateRouting(policy({ ...kiro, provider: "openai" }))).toThrow(/fallback pool/i);
+    expect(() => validateRouting(policy({ ...kiro, provider: "openai", strategy: "quota" }))).toThrow(/strategy/i);
   });
 
   it("uses ordered primaries, excludes Kiro assignments, then ranks verified unassigned accounts", async () => {
@@ -226,5 +226,61 @@ describe("Kiro Smart Fallback", () => {
     usage.quotas.agentic_request_freetrial.used = 2;
     expect(kiroRoutingQuota(usage)).toEqual({ remaining: 0, recovery: Date.parse(at(2)) });
     expect(kiroRoutingQuota(kiroUsage(1, 5, null))).toEqual({ remaining: 80, reset: Infinity });
+  });
+});
+
+describe("manual Smart Fallback for providers without quota ranking", () => {
+  const rule = { provider: "openai", mode: "smart", primary: ["A", "B"], pool: "selected", accounts: ["E", "C", "D"] };
+  const selectManual = (keyAccess, excluded, exhaustedConnectionIds) =>
+    getProviderCredentials("openai", excluded, model, { keyAccess, exhaustedConnectionIds });
+
+  beforeEach(() => {
+    db.accounts.forEach(c => { c.provider = "openai"; });
+    db.accounts[4].sharing = { mode: "private" };
+  });
+
+  it("needs explicit exhaustion from every primary before selecting ordered, authorized backups", async () => {
+    expect(validateRouting(policy(rule))).toEqual(policy(rule));
+    const key = context(rule);
+    const excluded = new Set();
+    const exhausted = new Set();
+    const failQuota = async id => {
+      const upstream = Response.json({ error: { code: "insufficient_quota", message: "No quota left" } }, { status: 429 });
+      const failure = await parseUpstreamError(upstream, new BaseExecutor("openai"));
+      expect(await markAccountUnavailable(id, failure.statusCode, failure.message, "openai", model, null,
+        failure.usageExhausted, true)).toMatchObject({ usageExhausted: true });
+      excluded.add(id);
+      exhausted.add(id);
+    };
+    expect((await selectManual(key, excluded)).connectionId).toBe("A");
+    await failQuota("A");
+    expect((await selectManual(key, excluded)).connectionId).toBe("B");
+    vi.setSystemTime(Date.now() + 60_000); // A's temporary retry cooldown expires while B is running.
+    await failQuota("B");
+    expect(await selectManual(key, excluded, exhausted)).toMatchObject({ connectionId: "C", routing: { path: "fallback" } });
+    await failQuota("C");
+    expect((await selectManual(key, excluded, exhausted)).connectionId).toBe("D");
+    expect((await selectManual(key, excluded, exhausted)).denied.status).toBe(429);
+
+    vi.setSystemTime(Date.now() + 60_000);
+    expect((await selectManual(context(rule), new Set())).connectionId).toBe("A");
+  });
+
+  it("uses configured order instead of upstream priority for selected backups", async () => {
+    const selected = { ...rule, primary: ["A"], accounts: ["D", "C"] };
+    await markAccountUnavailable("A", 402, "confirmed quota", "openai", model, null, true, true);
+    expect((await selectManual(context(selected), new Set(["A"]))).connectionId).toBe("D");
+  });
+
+  it("does not treat throttling, synthesized permissions errors, outages, or request errors as quota exhaustion", async () => {
+    for (const response of [
+      Response.json({ error: { code: "rate_limit_exceeded", message: "Quota exhausted" } }, { status: 429 }),
+      Response.json({ error: { status: "RESOURCE_EXHAUSTED" } }, { status: 429 }),
+      errorResponse(403, "Forbidden"),
+      Response.json({ error: { code: "insufficient_quota" } }, { status: 503 }),
+    ]) expect(await parseUpstreamError(response)).not.toHaveProperty("usageExhausted");
+    const key = context({ ...rule, primary: ["A"] });
+    await markAccountUnavailable("A", 429, "Slow down", "openai", model, null, false, true);
+    expect(await selectManual(key, new Set(["A"]))).toBeNull();
   });
 });

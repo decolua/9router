@@ -12,7 +12,7 @@ export function smartResetWindows(provider) {
   return SMART_RESET_WINDOWS.get(provider) || [];
 }
 
-export function supportsSmartFallback(provider) {
+export function supportsQuotaRanking(provider) {
   return SMART_RESET_WINDOWS.has(provider);
 }
 
@@ -57,8 +57,8 @@ export function validateRouting(policy, ownsConnection, knownProvider) {
       requireValid(validIds(primary), `Choose distinct primary accounts for ${provider}.`);
     }
     if (mode === "smart") {
-      requireValid(supportsSmartFallback(provider) && POOLS.includes(pool), "Choose a fallback pool for a supported provider.");
-      requireValid(strategy === undefined || STRATEGIES.includes(strategy), "Invalid strategy.");
+      requireValid(POOLS.includes(pool), "Choose a fallback pool.");
+      requireValid(strategy === undefined || (supportsQuotaRanking(provider) && STRATEGIES.includes(strategy)), "Invalid strategy for this provider.");
       requireValid(resetWindow === undefined || smartResetWindows(provider).includes(resetWindow), "Invalid reset window for this provider.");
       requireValid(pool === "selected" ? validIds(accounts) && accounts.every(id => !primary.includes(id)) : accounts === undefined,
         "Select distinct fallback accounts outside the primary list.");

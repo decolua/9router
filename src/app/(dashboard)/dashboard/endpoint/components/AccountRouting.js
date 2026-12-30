@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { ROUTING_DEFAULTS, smartResetWindows, supportsSmartFallback } from "@/shared/utils/accountRouting.js";
+import { ROUTING_DEFAULTS, smartResetWindows, supportsQuotaRanking } from "@/shared/utils/accountRouting.js";
 
 const control = "min-w-0 w-full rounded-lg lg-inset px-3 py-2 text-sm text-text-main bg-transparent";
 const action = "text-sm font-medium text-primary hover:underline disabled:opacity-40";
@@ -106,13 +106,19 @@ function accountLabel({ name, email, active }) {
   return `${name}${email && email !== name ? ` · ${email}` : ""}${active === false ? " (inactive)" : ""}`;
 }
 
-function Selections({ label, placeholder, items, ids, onChange }) {
+function Selections({ label, placeholder, items, ids, onChange, ordered }) {
   const names = new Map(items.map(item => [item.id, accountLabel(item)]));
+  function move(index) {
+    const next = [...ids];
+    [next[index - 1], next[index]] = [next[index], next[index - 1]];
+    onChange(next);
+  }
   return <div className="space-y-2">
-    {ids.map(id => {
+    {ids.map((id, index) => {
       const name = names.get(id) || `Missing · ${id}`;
       return <div key={id} className="flex items-center justify-between gap-3">
-        <span className="break-all">{name}</span>
+        <span className="flex-1 break-all">{ordered && `${index + 1}. `}{name}</span>
+        {ordered && <button type="button" className={action} aria-label={`Move up ${name}`} disabled={!index} onClick={() => move(index)}>Move up</button>}
         <button type="button" className={action} aria-label={`Remove ${name}`} onClick={() => onChange(ids.filter(v => v !== id))}>Remove</button>
       </div>;
     })}
@@ -124,7 +130,8 @@ function Selections({ label, placeholder, items, ids, onChange }) {
 function Rule({ rule, catalog, update, remove }) {
   const { provider, mode, primary = [], accounts = [] } = rule;
   const choices = catalog.accounts.filter(c => c.provider === provider);
-  const smart = supportsSmartFallback(provider);
+  const noAuth = catalog.noAuthProviders?.includes(provider);
+  const hasQuota = supportsQuotaRanking(provider);
   const patch = fields => update({ ...rule, ...fields });
   function changeMode(next) {
     update({ provider, mode: next, ...(next !== "provider" && { primary }), ...(next === "smart" && { pool: "shared" }) });
@@ -136,8 +143,8 @@ function Rule({ rule, catalog, update, remove }) {
   }
   return <div className={panel}>
     <div className="flex justify-between gap-2"><strong>{provider}</strong><button type="button" className={action} onClick={remove}>Remove</button></div>
-    <Select label="Account selection" value={mode} options={smart ? modes : { provider: modes.provider, strict: modes.strict }} onChange={changeMode} />
-    {!smart && <p className="text-xs text-text-muted">Quota-based Smart Fallback isn’t supported for this provider.</p>}
+    <Select label="Account selection" value={mode} options={noAuth ? { provider: modes.provider } : modes} onChange={changeMode} />
+    {noAuth && <p className="text-xs text-text-muted">This provider doesn’t use account connections.</p>}
     {mode !== "provider" && <>
       {primary.map((id, i) => <div className="flex items-center gap-3" key={id}>
         <span className="flex-1 break-all">{i + 1}. {choices.find(c => c.id === id)?.name || `Missing · ${id}`}</span>
@@ -152,9 +159,10 @@ function Rule({ rule, catalog, update, remove }) {
       <Select label="When all primaries are out of quota" value={rule.pool} options={{ shared: "All shared accounts", selected: "Selected accounts only", unassigned: "Unassigned accounts only" }}
         onChange={pool => patch({ pool, accounts: pool === "selected" ? [] : undefined })} />
       {rule.pool === "selected" && <Selections label="Fallback accounts" placeholder="Add a fallback account…"
-        items={choices.filter(c => !primary.includes(c.id))} ids={accounts} onChange={accounts => patch({ accounts })} />}
-      <Strategy value={rule} patch={patch} defaults={catalog.defaults} provider={provider} />
-      <p className="text-xs text-text-muted">Only accounts enabled for sharing in Account Pool can be borrowed. Up to four attempts per request.</p>
+        items={choices.filter(c => !primary.includes(c.id))} ids={accounts} onChange={accounts => patch({ accounts })} ordered={!hasQuota} />}
+      {hasQuota ? <Strategy value={rule} patch={patch} defaults={catalog.defaults} provider={provider} />
+        : <p className="text-xs text-text-muted">Manual order · {rule.pool === "selected" ? "backup list order" : "provider account priority"}. Only explicit quota exhaustion triggers borrowing. Quota ranking and reserves are unavailable.</p>}
+      <p className="text-xs text-text-muted">Only accounts enabled for sharing in Account Pool can be borrowed. Up to four backup attempts per request.</p>
     </>}
   </div>;
 }
@@ -182,7 +190,7 @@ export function RoutingSummary({ value, catalog }) {
   if (value.mode === "invalid") return <span className="text-danger">Invalid routing · access blocked</span>;
   return value.providers.map(r => <span key={r.provider} className="text-xs text-text-muted break-all">
     {r.provider} · {modes[r.mode]} {r.primary?.map(id => catalog.accounts.find(c => c.id === id)?.name || id.slice(0, 8)).join(" → ")}
-    {r.mode === "smart" && ` · ${r.pool} · ${strategies[r.strategy || catalog.defaults.strategy]}`}
+    {r.mode === "smart" && ` · ${r.pool} · ${supportsQuotaRanking(r.provider) ? strategies[r.strategy || catalog.defaults.strategy] : "Manual order"}`}
   </span>);
 }
 
@@ -216,16 +224,17 @@ function Quota({ id }) {
 
 function Sharing({ account, keys, defaults, onSave }) {
   const [sharing, setSharing] = useState(account.sharing || { mode: "legacy" });
+  const hasQuota = supportsQuotaRanking(account.provider);
   return <div className={panel}>
     <strong className="break-all">{account.name}{!account.active && " (inactive)"}</strong>
-    {account.active && <Quota id={account.id} />}
+    {hasQuota && account.active && <Quota id={account.id} />}
     <div className={grid}>
       <Select label="Sharing" value={sharing.mode} options={{ legacy: "Standard routing · no lending", private: "Private · assigned keys only", shared: "All authorized keys", selected: "Selected keys only" }}
         onChange={mode => setSharing({ mode, reserve: sharing.reserve, keyIds: mode === "selected" ? [] : undefined })} />
-      <label className="text-xs text-text-muted">Reserve (%)
+      {hasQuota && <label className="text-xs text-text-muted">Reserve (%)
         <input className={control} type="number" min={0} max={100} placeholder={`Default · ${defaults.reserve}`} value={sharing.reserve ?? ""}
           onChange={e => setSharing({ ...sharing, reserve: e.target.value === "" ? undefined : Number(e.target.value) })} />
-      </label>
+      </label>}
     </div>
     {sharing.mode === "selected" && <Selections label="Authorized keys" placeholder="Add a key…"
       items={keys} ids={sharing.keyIds || []} onChange={keyIds => setSharing({ ...sharing, keyIds })} />}
@@ -237,13 +246,13 @@ export function AccountPool({ catalog, setCatalog, keys }) {
   const [draft, setDraft] = useState(null);
   const [selectedProvider, setSelectedProvider] = useState(null);
   const defaults = draft || catalog.defaults;
-  const providers = [...new Set(catalog.accounts.map(c => c.provider))].filter(supportsSmartFallback).sort();
+  const providers = [...new Set(catalog.accounts.map(c => c.provider))].filter(id => !catalog.noAuthProviders?.includes(id)).sort();
   const provider = providers.includes(selectedProvider) ? selectedProvider : providers[0];
   const accounts = catalog.accounts.filter(c => c.provider === provider);
   return <details className={panel}>
     <summary className="cursor-pointer font-medium">Account Pool</summary>
     {catalog.error && <p role="alert">{catalog.error}</p>}
-    <p className="text-xs text-text-muted">Defaults for Smart Fallback. Reserve protects primary owners and applies only to borrowers.</p>
+    <p className="text-xs text-text-muted">Quota-based defaults for Codex and Kiro. Reserve protects primary owners and applies only to borrowers.</p>
     <Strategy value={defaults} patch={fields => setDraft({ ...defaults, ...fields })} />
     <div className={grid}>
       {[["reserve", "Default reserve (%)", 0, 100], ["ttlSeconds", "Quota cache (seconds)", 1, 3600]].map(([id, label, min, max]) =>
@@ -255,7 +264,7 @@ export function AccountPool({ catalog, setCatalog, keys }) {
       await api("/api/settings", { accountRouting: defaults }, "PATCH");
       setCatalog(c => ({ ...c, defaults }));
     }}>Save defaults</Save>
-    {!providers.length && <p>Add a Codex or Kiro connection in Providers to configure sharing.</p>}
+    {!providers.length && <p>Add a connection in Providers to configure sharing.</p>}
     {providers.length > 0 && <Select label="Pool provider" value={provider} onChange={setSelectedProvider}
       options={Object.fromEntries(providers.map(id => [id, catalog.providerNames?.[id] || id]))} />}
     {accounts.map(account => <Sharing key={account.id} account={account} keys={keys} defaults={catalog.defaults}
