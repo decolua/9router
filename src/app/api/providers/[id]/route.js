@@ -143,6 +143,11 @@ export async function PUT(request, { params }) {
       if (isAwsCredential && incomingProviderSpecificData.sessionToken === null) {
         delete updateData.providerSpecificData.sessionToken;
       }
+      // The Base URL field sends null when cleared so the stored override is
+      // removed instead of being re-merged from existing.providerSpecificData.
+      if (incomingProviderSpecificData.baseUrl === null) {
+        delete updateData.providerSpecificData.baseUrl;
+      }
 
       if (proxyConfig.hasAnyProxyField) {
         updateData.providerSpecificData.connectionProxyEnabled = proxyConfig.connectionProxyEnabled;

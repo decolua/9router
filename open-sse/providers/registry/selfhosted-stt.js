@@ -30,8 +30,13 @@ export default {
   category: "apikey",
   auth: {
     apiKey: {
-      text: "Set providerSpecificData.baseUrl to the full transcriptions URL, e.g. http://host:8080/v1/audio/transcriptions. The API key is not checked by local servers; any value works.",
+      text: "Set Base URL to the full OpenAI-compatible transcriptions URL, e.g. https://openrouter.ai/api/v1/audio/transcriptions. The API key is only used as a bearer token upstream; local servers ignore it.",
     },
+  },
+  connectionBaseUrl: {
+    label: "Base URL",
+    placeholder: "http://host:8080/v1/audio/transcriptions",
+    hint: "Full OpenAI-compatible transcriptions endpoint (e.g. https://openrouter.ai/api/v1/audio/transcriptions). Leave blank to use the local default.",
   },
   models: [
     { id: "whisper-1", name: "Whisper (self-hosted)", params: ["language", "response_format", "temperature", "prompt"], kind: "stt" },

@@ -7,6 +7,7 @@ import Input from "@/shared/components/Input";
 import Button from "@/shared/components/Button";
 import Badge from "@/shared/components/Badge";
 import { isOpenAICompatibleProvider, isAnthropicCompatibleProvider, AI_PROVIDERS } from "@/shared/constants/providers";
+import { withConnectionBaseUrl } from "@/shared/utils/connectionBaseUrl";
 import Select from "@/shared/components/Select";
 import AzureDeploymentPoolFields from "@/shared/components/AzureDeploymentPoolFields";
 import { getAzureDeploymentPool, parseAzureDeploymentNames } from "open-sse/providers/azureDeployment.js";
@@ -30,6 +31,7 @@ export default function EditConnectionModal({ isOpen, connection, proxyPools, on
   const [awsData, setAwsData] = useState({ profile: "", region: "", accessKeyId: "", sessionToken: "" });
   const [clearAwsSessionToken, setClearAwsSessionToken] = useState(false);
   const [region, setRegion] = useState("");
+  const [baseUrl, setBaseUrl] = useState("");
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState(null);
   const [validating, setValidating] = useState(false);
@@ -73,6 +75,7 @@ export default function EditConnectionModal({ isOpen, connection, proxyPools, on
         const savedRegion = connection.providerSpecificData?.region || providerCfg.defaultRegion || providerCfg.regions[0]?.id || "";
         setRegion(savedRegion);
       }
+      setBaseUrl(connection.providerSpecificData?.baseUrl || "");
       setTestResult(null);
       setValidationResult(null);
     }
@@ -86,6 +89,8 @@ export default function EditConnectionModal({ isOpen, connection, proxyPools, on
     ? (isOpenAICompatibleProvider(connection.provider) || isAnthropicCompatibleProvider(connection.provider))
     : false;
   const providerRegions = connection ? (AI_PROVIDERS?.[connection.provider]?.regions || null) : null;
+  const connectionBaseUrl = connection ? (AI_PROVIDERS?.[connection.provider]?.connectionBaseUrl || null) : null;
+  const buildBaseUrlSpecificData = () => withConnectionBaseUrl(connection?.providerSpecificData, baseUrl, { clearMarker: true });
 
   // Build providerSpecificData for region-aware providers
   const buildRegionSpecificData = () => {
@@ -132,6 +137,7 @@ export default function EditConnectionModal({ isOpen, connection, proxyPools, on
           ...(isCloudflareAi ? { providerSpecificData: cloudflareData } : {}),
           ...(usesAwsCredentialForm ? { providerSpecificData: buildAwsSpecificData() } : {}),
           ...(providerRegions ? { providerSpecificData: buildRegionSpecificData() } : {}),
+          ...(connectionBaseUrl ? { providerSpecificData: buildBaseUrlSpecificData() } : {}),
         }),
       });
       const data = await res.json();
@@ -168,6 +174,7 @@ export default function EditConnectionModal({ isOpen, connection, proxyPools, on
                 ...(isCloudflareAi ? { providerSpecificData: cloudflareData } : {}),
                 ...(usesAwsCredentialForm ? { providerSpecificData: buildAwsSpecificData() } : {}),
                 ...(providerRegions ? { providerSpecificData: buildRegionSpecificData() } : {}),
+                ...(connectionBaseUrl ? { providerSpecificData: buildBaseUrlSpecificData() } : {}),
               }),
             });
             const data = await res.json();
@@ -208,6 +215,9 @@ export default function EditConnectionModal({ isOpen, connection, proxyPools, on
       // Persist updated region for region-aware providers
       if (providerRegions && region) {
         updates.providerSpecificData = buildRegionSpecificData();
+      }
+      if (connectionBaseUrl) {
+        updates.providerSpecificData = buildBaseUrlSpecificData();
       }
       
       await onSave(updates);
@@ -356,6 +366,16 @@ export default function EditConnectionModal({ isOpen, connection, proxyPools, on
             value={region}
             onChange={(e) => setRegion(e.target.value)}
             options={providerRegions.map((r) => ({ value: r.id, label: r.label }))}
+          />
+        )}
+
+        {connectionBaseUrl && (
+          <Input
+            label={connectionBaseUrl.label}
+            value={baseUrl}
+            onChange={(e) => setBaseUrl(e.target.value)}
+            placeholder={connectionBaseUrl.placeholder}
+            hint={connectionBaseUrl.hint}
           />
         )}
 
