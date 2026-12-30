@@ -67,6 +67,14 @@ http.createServer = (...args) => {
     delete req.headers["x-forwarded-for"];
     delete req.headers["x-9r-via-proxy"];
     delete req.headers["x-9r-peer-token"];
+    // Strip Next.js internal/preview headers so clients cannot bypass middleware (#6348).
+    delete req.headers["x-prerender-revalidate"];
+    delete req.headers["x-prerender-revalidate-if-generated"];
+    delete req.headers["x-middleware-subrequest"];
+    // CLI token is strictly for direct loopback callers, never remote/proxied requests (#6379).
+    if (!isLoopbackProxy || viaProxy) {
+      delete req.headers["x-9r-cli-token"];
+    }
     req.headers["x-9r-real-ip"] = ip;
     req.headers["x-9r-peer-token"] = PEER_TOKEN;
     if (viaProxy) req.headers["x-9r-via-proxy"] = "1";
