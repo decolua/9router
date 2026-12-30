@@ -10,7 +10,7 @@ import { buildKiroIdentityHeaders } from "../../shared/kiroIdentity.js";
 /**
  * Kiro (AWS CodeWhisperer) Usage
  */
-function parseKiroQuotaData(data) {
+export function parseKiroQuotaData(data) {
   const usageList = data.usageBreakdownList || [];
   const quotaInfo = {};
   const resetAt = parseResetTime(data.nextDateReset || data.resetDate);
@@ -40,6 +40,32 @@ function parseKiroQuotaData(data) {
         resetAt: parseResetTime(breakdown.freeTrialInfo.freeTrialExpiry || resetAt),
         unlimited: false,
       };
+    }
+
+    // Add active promotional / bonus credits if available
+    if (Array.isArray(breakdown.bonuses)) {
+      breakdown.bonuses.forEach((bonus, index) => {
+        if (!bonus || (bonus.status && String(bonus.status).toUpperCase() !== "ACTIVE")) {
+          return;
+        }
+        const bonusUsed = bonus.currentUsageWithPrecision ?? bonus.currentUsage ?? 0;
+        const bonusTotal = bonus.usageLimitWithPrecision ?? bonus.usageLimit ?? 0;
+        if (!(bonusTotal > 0)) {
+          return;
+        }
+        const label = (bonus.displayName || bonus.bonusCode || "").trim();
+        let key = label ? `${resourceType}_bonus_${label}` : `${resourceType}_bonus`;
+        if (Object.prototype.hasOwnProperty.call(quotaInfo, key)) {
+          key = `${key}_${index + 1}`;
+        }
+        quotaInfo[key] = {
+          used: bonusUsed,
+          total: bonusTotal,
+          remaining: Math.max(0, Math.round((bonusTotal - bonusUsed) * 1e4) / 1e4),
+          resetAt: parseResetTime(bonus.expiresAt || resetAt),
+          unlimited: false,
+        };
+      });
     }
   });
 
