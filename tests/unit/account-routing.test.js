@@ -2,6 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readRouting, validateRouting } from "@/shared/utils/accountRouting.js";
 import { invalidateQuota, quotaForModel, quotaSnapshot } from "@/sse/services/routingQuota.js";
 import { getProviderCredentials, markAccountUnavailable } from "@/sse/services/auth.js";
+import { BaseExecutor } from "open-sse/executors/base.js";
+import { CodexExecutor } from "open-sse/executors/codex.js";
+import { parseUpstreamError } from "open-sse/utils/error.js";
 
 const db = vi.hoisted(() => ({ accounts: [], usage: {}, keys: [] }));
 vi.mock("@/lib/localDb", () => ({
@@ -33,6 +36,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   for (const id of "ABCDE") invalidateQuota(id);
+  vi.restoreAllMocks();
   vi.useRealTimers();
 });
 
@@ -59,6 +63,34 @@ describe("account routing through real credential selection", () => {
     expect((await select(rule)).connectionId).toBe("C");
     db.accounts.pop();
     expect(await select(rule)).toBeNull();
+  });
+
+  it("uses startup stream quota errors to advance through both primaries before borrowing", async () => {
+    const rule = { ...smart, primary: ["D", "E"], pool: "unassigned" };
+    db.keys = [{ routing: policy({ ...smart, primary: ["C"] }) }];
+    const keyAccess = context(rule);
+    const excluded = new Set();
+    const codex = new CodexExecutor();
+    const upstream = vi.spyOn(BaseExecutor.prototype, "execute").mockImplementation(async () => ({
+      response: new Response('data: {"type":"error","error":{"type":"usage_limit_reached","message":"The usage limit has been reached"}}\n\n', {
+        headers: { "Content-Type": "text/event-stream" },
+      }),
+    }));
+
+    for (const id of rule.primary) {
+      const credentials = await select(rule, { keyAccess }, excluded);
+      expect(credentials).toMatchObject({ connectionId: id, routing: { path: "primary" } });
+      const { response } = await codex.execute({ body: { input: "hi" }, stream: true, credentials });
+      const failure = await parseUpstreamError(response, codex);
+      expect(failure.usageExhausted).toBe(true);
+      const lock = await markAccountUnavailable(id, failure.statusCode, failure.message, "codex", model,
+        failure.resetsAtMs, failure.usageExhausted);
+      expect(lock.shouldFallback).toBe(true);
+      excluded.add(id);
+    }
+
+    expect(await select(rule, { keyAccess }, excluded)).toMatchObject({ connectionId: "B", routing: { path: "fallback" } });
+    expect(upstream).toHaveBeenCalledTimes(2);
   });
 
   it("strict returns 429 with reliable recovery; transient 429 and unknown quota never authorize fallback", async () => {

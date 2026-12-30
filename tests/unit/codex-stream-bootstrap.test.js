@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BaseExecutor } from "../../open-sse/executors/base.js";
 import { CodexExecutor } from "../../open-sse/executors/codex.js";
+import { parseUpstreamError } from "../../open-sse/utils/error.js";
 
 function streamFromChunks(chunks) {
   const encoder = new TextEncoder();
@@ -47,6 +48,9 @@ const failedOverload = sseFrame("response.failed", {
   type: "response.failed",
   response: { error: { type: "service_unavailable_error", code: "server_is_overloaded", message: "Overloaded" } },
 });
+const quotaMessage = "The usage limit has been reached";
+const quotaError = { type: "usage_limit_reached", message: quotaMessage };
+const quotaExhausted = sseFrame("error", { type: "error", error: quotaError });
 
 const ARGS = { body: { input: "hi" }, stream: true, credentials: {} };
 const SINGLE_ACCOUNT_ARGS = { ...ARGS, credentials: { availableAccountCount: 1 } };
@@ -207,6 +211,49 @@ describe("Codex SSE bootstrap buffering", () => {
     const { response } = await executor.execute(ARGS);
 
     expect(response.status).toBe(503);
+    expect(await parseUpstreamError(response, executor)).not.toHaveProperty("usageExhausted");
+  });
+
+  it("turns a startup quota error into a 429 without retrying the exhausted account", async () => {
+    const executor = new CodexExecutor();
+    const base = mockUpstream(sseResponse(created, quotaExhausted));
+
+    const { response } = await executor.execute(SINGLE_ACCOUNT_ARGS);
+
+    expect(response.status).toBe(429);
+    expect(await parseUpstreamError(response, executor)).toMatchObject({
+      statusCode: 429, usageExhausted: true, message: quotaMessage, resetsAtMs: null,
+    });
+    expect(base).toHaveBeenCalledTimes(1);
+  });
+
+  it("preserves reset time from a nested quota failure even without a final frame delimiter", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
+    const reset = Date.now() + 60_000;
+    const executor = new CodexExecutor();
+    const failure = sseFrame("response.failed", { type: "response.failed", response: {
+      error: { code: quotaError.type, message: quotaMessage, resets_at: reset / 1000 },
+    } }).trimEnd();
+    mockUpstream(sseResponse(created, failure.slice(0, 60), failure.slice(60)));
+
+    const { response } = await executor.execute(ARGS);
+
+    expect(response.status).toBe(429);
+    expect(await parseUpstreamError(response, executor)).toMatchObject({
+      statusCode: 429, usageExhausted: true, resetsAtMs: reset,
+    });
+  });
+
+  it("does not replay a quota failure after the first output event", async () => {
+    const executor = new CodexExecutor();
+    const base = mockUpstream(sseResponse(created, outputAdded + quotaExhausted));
+
+    const { response } = await executor.execute(ARGS);
+
+    expect(response.status).toBe(200);
+    await expect(response.text()).resolves.toBe(created + outputAdded + quotaExhausted);
+    expect(base).toHaveBeenCalledTimes(1);
   });
 
   it("keeps a non-overload terminal failure in the stream after the handshake", async () => {
