@@ -192,10 +192,11 @@ jobs:
           REMOTE_APP_DIR: ${{ vars.REMOTE_APP_DIR }}
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          SSH_HOST_FINGERPRINT: ${{ vars.SSH_HOST_FINGERPRINT }}
           IMAGE: ${{ needs.resolve.outputs.image }}:${{ needs.resolve.outputs.version }}@${{ needs.image.outputs.digest }}
           SOURCE_SHA: ${{ needs.resolve.outputs.sha }}
         run: |
-          for name in SSH_HOST SSH_USER REMOTE_APP_DIR SSH_PRIVATE_KEY SSH_KNOWN_HOSTS; do
+          for name in SSH_HOST SSH_USER REMOTE_APP_DIR SSH_PRIVATE_KEY; do
             if [[ -z "${!name}" ]]; then
               echo "::error::$name is not configured for Development deployment."
               exit 1
@@ -212,15 +213,28 @@ jobs:
           host_entry="$SSH_HOST"
           [[ "$SSH_PORT" == 22 ]] || host_entry="[$SSH_HOST]:$SSH_PORT"
           printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > "$auth_dir/key"
-          # Accept a bare host public key line ("ssh-ed25519 AAAA... comment") by adding the host name.
-          printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' | awk -v host="$host_entry" '
-            NF == 0 { next }
-            $1 ~ /^(ssh-|ecdsa-|sk-)/ { print host, $1, $2; next }
-            { print }
-          ' > "$auth_dir/known_hosts"
+          if [[ -n "$SSH_KNOWN_HOSTS" ]]; then
+            # Accept a bare host public key line ("ssh-ed25519 AAAA... comment") by adding the host name.
+            printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' | awk -v host="$host_entry" '
+              NF == 0 { next }
+              $1 ~ /^(ssh-|ecdsa-|sk-)/ { print host, $1, $2; next }
+              { print }
+            ' > "$auth_dir/known_hosts"
+          else
+            # No pinned host key: read it from the server at deploy time.
+            ssh-keyscan -T 15 -p "$SSH_PORT" -t ed25519 "$SSH_HOST" 2>/dev/null > "$auth_dir/known_hosts" || true
+            if [[ -n "$SSH_HOST_FINGERPRINT" ]]; then
+              if ! ssh-keygen -lf "$auth_dir/known_hosts" | grep -qF " $SSH_HOST_FINGERPRINT "; then
+                echo "::error::Server host key does not match SSH_HOST_FINGERPRINT. Refusing to connect."
+                exit 1
+              fi
+            else
+              echo "::warning::SSH host key is not pinned. Set SSH_HOST_FINGERPRINT to protect against connecting to an impostor server."
+            fi
+          fi
           unset SSH_PRIVATE_KEY SSH_KNOWN_HOSTS
           if ! ssh-keygen -F "$host_entry" -f "$auth_dir/known_hosts" >/dev/null; then
-            echo "::error::SSH_KNOWN_HOSTS has no host key for $host_entry. Use the server's /etc/ssh/ssh_host_ed25519_key.pub, not the deploy key."
+            echo "::error::Could not get a host key for $host_entry. Check SSH_HOST, SSH_PORT, and that the server is reachable."
             exit 1
           fi
           ssh -T -i "$auth_dir/key" -p "$SSH_PORT" -o BatchMode=yes -o IdentitiesOnly=yes \
