@@ -15,6 +15,15 @@ import {
 import "@xyflow/react/dist/style.css";
 import { AI_PROVIDERS } from "@/shared/constants/providers";
 import { getProviderIconSrc, markProviderIconMissing } from "@/shared/utils/providerIcon";
+import {
+  MAX_EDGE_PILLS,
+  PILL_SCALE,
+  TRANSIT_DUR_SEC,
+  prepareEdgeFlowPills,
+} from "./serviceKindIcons";
+
+const MONO_FONT_FAMILY = "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
+const BADGE_SHADOW_FILTER = "drop-shadow(0 1px 5px rgba(0,0,0,0.28))";
 
 // Energy orbs + electric sparks along active edges
 const KAME_PARTICLE_COUNT = 3;
@@ -144,8 +153,117 @@ RouterNode.propTypes = {
   data: PropTypes.object.isRequired,
 };
 
-// Active: soft glass glow + flowing light. Idle/error: solid BaseEdge.
-function TopologyEdge({
+function FlowCompactBadgeBody({ pill, transform }) {
+  return (
+    <g transform={transform}>
+      <title>{pill.title}</title>
+      <rect
+        x={-pill.width / 2}
+        y={-pill.height / 2}
+        width={pill.width}
+        height={pill.height}
+        rx={pill.rx}
+        fill="var(--color-surface)"
+        stroke={pill.color}
+        strokeWidth={pill.strokeWidth}
+      />
+      <rect
+        x={-pill.width / 2 + pill.innerInset}
+        y={-pill.height / 2 + pill.innerInset}
+        width={pill.width - pill.innerInset * 2}
+        height={pill.height - pill.innerInset * 2}
+        rx={pill.innerRx}
+        fill={pill.color}
+        fillOpacity={pill.tintOpacity}
+      />
+      <g
+        transform={`translate(${pill.iconX}, -6) scale(${pill.iconScale})`}
+        fill="none"
+        stroke={pill.color}
+        color={pill.color}
+      >
+        {pill.iconElements.map((el, idx) => {
+          const Tag = el.tag;
+          return <Tag key={idx} {...el.attrs} />;
+        })}
+      </g>
+      {pill.label && (
+        <text
+          x={pill.textX}
+          y={0.5}
+          dominantBaseline="central"
+          fontSize={pill.fontSize}
+          fontWeight={pill.fontWeight}
+          fill="var(--color-text-main)"
+          style={{ fontFamily: MONO_FONT_FAMILY }}
+        >
+          {pill.label}
+        </text>
+      )}
+      {pill.countLabel && (
+        <>
+          <rect
+            x={pill.countX}
+            y={-pill.subBadgeHeight / 2}
+            width={pill.countWidth}
+            height={pill.subBadgeHeight}
+            rx={pill.subBadgeRx}
+            fill={pill.color}
+            fillOpacity={0.24}
+            stroke={pill.color}
+            strokeWidth={0.9}
+          />
+          <text
+            x={pill.countX + pill.countWidth / 2}
+            y={0.5}
+            textAnchor="middle"
+            dominantBaseline="central"
+            fontSize={pill.subBadgeFontSize}
+            fontWeight={700}
+            fill="var(--color-text-main)"
+            style={{ fontFamily: MONO_FONT_FAMILY }}
+          >
+            {pill.countLabel}
+          </text>
+        </>
+      )}
+      {pill.overflowLabel && (
+        <>
+          <rect
+            x={pill.overflowX}
+            y={-pill.subBadgeHeight / 2}
+            width={pill.overflowWidth}
+            height={pill.subBadgeHeight}
+            rx={pill.subBadgeRx}
+            fill="#e56a4a"
+            fillOpacity={0.92}
+          />
+          <text
+            x={pill.overflowX + pill.overflowWidth / 2}
+            y={0.5}
+            textAnchor="middle"
+            dominantBaseline="central"
+            fontSize={pill.subBadgeFontSize}
+            fontWeight={700}
+            fill="#ffffff"
+            style={{ fontFamily: MONO_FONT_FAMILY }}
+          >
+            {pill.overflowLabel}
+          </text>
+        </>
+      )}
+    </g>
+  );
+}
+
+FlowCompactBadgeBody.propTypes = {
+  pill: PropTypes.object.isRequired,
+  transform: PropTypes.string,
+};
+
+// Active: soft glass glow + flowing light + traveling service-kind icon & leaf model badge.
+// Idle/error: solid BaseEdge.
+export function TopologyEdge({
   id,
   sourceX,
   sourceY,
@@ -156,7 +274,7 @@ function TopologyEdge({
   style = {},
   data,
 }) {
-  const [edgePath] = getBezierPath({
+  const [edgePath, rawLabelX, rawLabelY] = getBezierPath({
     sourceX,
     sourceY,
     sourcePosition,
@@ -164,6 +282,8 @@ function TopologyEdge({
     targetY,
     targetPosition,
   });
+  const labelX = Number.isFinite(rawLabelX) ? rawLabelX : 0;
+  const labelY = Number.isFinite(rawLabelY) ? rawLabelY : 0;
   const active = !!data?.active;
   const reduceMotion = !!data?.reduceMotion;
   const stroke = style.stroke || "var(--color-border)";
@@ -172,6 +292,12 @@ function TopologyEdge({
   if (!active) {
     return <BaseEdge id={id} path={edgePath} style={{ ...style, stroke }} />;
   }
+
+  const rawActivities = Array.isArray(data?.activities) ? data.activities : [];
+  const { pills } = prepareEdgeFlowPills(
+    rawActivities,
+    reduceMotion ? 1 : MAX_EDGE_PILLS
+  );
 
   return (
     <g className="topology-edge-electric">
@@ -244,6 +370,31 @@ function TopologyEdge({
           ))}
         </>
       )}
+      {reduceMotion
+        ? pills[0] && (
+            <g
+              className="topology-flow-pill"
+              transform={`translate(${labelX}, ${labelY}) scale(${PILL_SCALE})`}
+              style={{ filter: BADGE_SHADOW_FILTER }}
+            >
+              <FlowCompactBadgeBody pill={pills[0]} />
+            </g>
+          )
+        : pills.map((pill) => (
+            <g
+              key={`${id}-pill-${pill.key}`}
+              className="topology-flow-pill"
+              style={{ filter: BADGE_SHADOW_FILTER }}
+            >
+              <animateMotion
+                dur={`${TRANSIT_DUR_SEC}s`}
+                repeatCount="indefinite"
+                path={edgePath}
+                begin={pill.begin}
+              />
+              <FlowCompactBadgeBody pill={pill} transform={`scale(${PILL_SCALE})`} />
+            </g>
+          ))}
     </g>
   );
 }
@@ -306,12 +457,25 @@ export function countVisibleActiveProviders(providers = [], activeSet = new Set(
 }
 
 // Place N nodes evenly along an ellipse around the router center.
-export function buildLayout(providers, activeSet, errorSet, reduceMotion = false) {
+export function buildLayout(providers, activeSet, errorSet, reduceMotion = false, activeActivities = []) {
   const nodeW = 180;
   const nodeH = 30;
   const routerW = 120;
   const routerH = 44;
   const nodeGap = 24;
+
+  const mergedActiveSet = new Set(
+    Array.from(activeSet || [], (id) => String(id).toLowerCase())
+  );
+  const activitiesByProvider = new Map();
+  for (const item of activeActivities || []) {
+    if (!item || typeof item !== "object" || typeof item.provider !== "string") continue;
+    const provKey = item.provider.trim().toLowerCase();
+    if (!provKey) continue;
+    mergedActiveSet.add(provKey);
+    if (!activitiesByProvider.has(provKey)) activitiesByProvider.set(provKey, []);
+    activitiesByProvider.get(provKey).push(item);
+  }
 
   const count = providers.length;
 
@@ -329,7 +493,7 @@ export function buildLayout(providers, activeSet, errorSet, reduceMotion = false
   const nodes = [];
   const edges = [];
 
-  const visibleActiveCount = countVisibleActiveProviders(providers, activeSet);
+  const visibleActiveCount = countVisibleActiveProviders(providers, mergedActiveSet);
   nodes.push({
     id: "router",
     type: "router",
@@ -345,9 +509,14 @@ export function buildLayout(providers, activeSet, errorSet, reduceMotion = false
   };
 
   providers.forEach((p, i) => {
+    const provKey = p.provider?.toLowerCase();
     const config = getProviderConfig(p.provider);
-    const active = activeSet.has(p.provider?.toLowerCase());
-    const error = !active && errorSet.has(p.provider?.toLowerCase());
+    const active = mergedActiveSet.has(provKey);
+    const error = !active && errorSet.has(provKey);
+    const providerFlows = (provKey && activitiesByProvider.get(provKey)) || [];
+    const edgeActivities = active && providerFlows.length === 0
+      ? [{ provider: provKey, model: "", serviceKind: "llm", count: 1 }]
+      : providerFlows;
     const nodeId = `provider-${p.provider}`;
     const data = {
       label: (config.name !== p.provider ? config.name : null) || p.nodeName || p.name || p.provider,
@@ -390,7 +559,7 @@ export function buildLayout(providers, activeSet, errorSet, reduceMotion = false
       target: nodeId,
       targetHandle,
       animated: false,
-      data: { active, reduceMotion },
+      data: { active, reduceMotion, activities: edgeActivities },
       style: edgeStyle(active, error),
     });
   });
@@ -398,13 +567,18 @@ export function buildLayout(providers, activeSet, errorSet, reduceMotion = false
   return { nodes, edges };
 }
 
-export default function ProviderTopology({ providers = [], activeProviders = [], errorProvider = "" }) {
+export default function ProviderTopology({
+  providers = [],
+  activeProviders = [],
+  activeActivities = [],
+  errorProvider = "",
+}) {
   const reduceMotion = usePrefersReducedMotion();
   const { nodes: layoutNodes, edges } = useMemo(() => {
     const activeSet = new Set(activeProviders.map((id) => id.toLowerCase()));
     const errorSet = new Set(errorProvider ? [errorProvider.toLowerCase()] : []);
-    return buildLayout(providers, activeSet, errorSet, reduceMotion);
-  }, [providers, activeProviders, errorProvider, reduceMotion]);
+    return buildLayout(providers, activeSet, errorSet, reduceMotion, activeActivities);
+  }, [providers, activeProviders, activeActivities, errorProvider, reduceMotion]);
 
   // Carry xyflow's own measurements across layout rebuilds. buildLayout returns
   // fresh node objects on every activity change; without `measured` on them,
@@ -522,5 +696,11 @@ ProviderTopology.propTypes = {
     name: PropTypes.string,
   })),
   activeProviders: PropTypes.arrayOf(PropTypes.string),
+  activeActivities: PropTypes.arrayOf(PropTypes.shape({
+    provider: PropTypes.string,
+    model: PropTypes.string,
+    serviceKind: PropTypes.string,
+    count: PropTypes.number,
+  })),
   errorProvider: PropTypes.string,
 };

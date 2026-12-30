@@ -160,26 +160,90 @@ function adjustPending(counts, key, delta) {
   else delete counts[key];
 }
 
+const CANONICAL_SERVICE_KINDS = new Set([
+  "llm",
+  "embedding",
+  "systemone",
+  "webFetch",
+  "webSearch",
+  "music",
+  "image",
+  "imageToText",
+  "tts",
+  "stt",
+  "video",
+]);
+
+export function normalizeServiceKind(kind) {
+  const clean = typeof kind === "string" ? kind.trim() : "";
+  if (clean === "ttm") return "music";
+  return CANONICAL_SERVICE_KINDS.has(clean) ? clean : "llm";
+}
+
 export function getActiveProviders() {
   const providers = new Set();
   for (const group of pendingGroups.values()) {
-    if (group.provider) providers.add(group.provider);
+    if (group.provider && group.requests.size > 0) providers.add(group.provider);
   }
   return [...providers];
 }
 
-export function trackPendingRequest(model, provider, connectionId, started, error = false) {
-  const key = JSON.stringify([connectionId, model, provider]);
+export function getActiveActivities() {
+  const aggregated = new Map();
+  for (const group of pendingGroups.values()) {
+    if (!group.provider || group.requests.size <= 0) continue;
+    const providerKey = String(group.provider).toLowerCase();
+    const model = typeof group.model === "string" ? group.model : "";
+    const serviceKind = normalizeServiceKind(group.serviceKind);
+    const aggKey = `${providerKey}\0${serviceKind}\0${model}`;
+    const existing = aggregated.get(aggKey);
+    if (existing) {
+      existing.count += group.requests.size;
+    } else {
+      aggregated.set(aggKey, {
+        provider: providerKey,
+        model,
+        serviceKind,
+        count: group.requests.size,
+      });
+    }
+  }
+  return [...aggregated.values()];
+}
+
+export function trackPendingRequest(model, provider, connectionId, started, error = false, serviceKind = undefined) {
+  const normalizedKind = normalizeServiceKind(serviceKind);
+  const key = JSON.stringify([connectionId, model, provider, normalizedKind]);
   let group = pendingGroups.get(key);
   if (!started) {
     // Legacy callers pair start/stop by account and model, not by handle.
+    if (!group && serviceKind === undefined) {
+      for (const candidate of pendingGroups.values()) {
+        if (
+          candidate.connectionId === connectionId &&
+          candidate.rawModel === model &&
+          candidate.provider === provider &&
+          candidate.requests.size > 0
+        ) {
+          group = candidate;
+          break;
+        }
+      }
+    }
     const finish = group?.requests.values().next().value;
     finish?.(error);
     return;
   }
 
   if (!group) {
-    group = { provider, requests: new Set() };
+    group = {
+      connectionId,
+      rawModel: model,
+      model: typeof model === "string" ? model : (model == null ? "" : String(model)),
+      provider,
+      serviceKind: normalizedKind,
+      requests: new Set(),
+    };
     pendingGroups.set(key, group);
   }
   const modelKey = provider ? `${model} (${provider})` : model;
@@ -206,14 +270,14 @@ export function trackPendingRequest(model, provider, connectionId, started, erro
     updateCounts(-1);
     if (!group.requests.size) {
       pendingGroups.delete(key);
-      statsEmitter.emit("activity");
     }
+    statsEmitter.emit("activity");
   };
   const timer = setTimeout(finish, PENDING_IDLE_TIMEOUT_MS);
   timer.unref?.();
   group.requests.add(finish);
   updateCounts(1);
-  if (group.requests.size === 1) statsEmitter.emit("activity");
+  statsEmitter.emit("activity");
   return {
     finish,
     touch() {

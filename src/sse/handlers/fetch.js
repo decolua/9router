@@ -15,6 +15,7 @@ import { updateProviderCredentials, checkAndRefreshToken } from "../services/tok
 import { handleComboChat, getComboModelsFromData } from "open-sse/services/combo.js";
 import { getKeyAccessContext, enforceKeyAccessProvider } from "../services/keyAccess.js";
 import { assertPublicUrlResolved } from "@/shared/utils/ssrfGuard.js";
+import * as usageDb from "@/lib/usageDb.js";
 
 /**
  * Handle web fetch (URL extraction) request for the SSE/Next.js server.
@@ -143,7 +144,16 @@ async function handleSingleProviderFetch(body, providerInput, request, apiKey, s
   // No-auth fetch path (kept for parity though no current fetch provider sets noAuth)
   if (resolvedProvider.noAuth) {
     log.info("AUTH", `\x1b[32m${providerId} no-auth mode\x1b[0m`);
-    const result = await handleFetchCore({
+    let pending = null;
+    try {
+      pending = usageDb.trackPendingRequest("fetch", providerId, null, true, false, "webFetch");
+    } catch {
+      pending = null;
+    }
+    let result;
+    let attemptFailed = true;
+    try {
+      result = await handleFetchCore({
       url: targetUrl,
       format,
       maxCharacters,
@@ -152,6 +162,10 @@ async function handleSingleProviderFetch(body, providerInput, request, apiKey, s
       credentials: null,
       log
     });
+      attemptFailed = !result?.success;
+    } finally {
+      pending?.finish?.(request?.signal?.aborted ? false : attemptFailed);
+    }
     if (result.success) {
       return new Response(JSON.stringify(result.data), {
         headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" }
@@ -192,7 +206,16 @@ async function handleSingleProviderFetch(body, providerInput, request, apiKey, s
 
     const refreshedCredentials = await checkAndRefreshToken(providerId, credentials);
 
-    const result = await handleFetchCore({
+    let pending = null;
+    try {
+      pending = usageDb.trackPendingRequest("fetch", providerId, credentials.connectionId, true, false, "webFetch");
+    } catch {
+      pending = null;
+    }
+    let result;
+    let attemptFailed = true;
+    try {
+      result = await handleFetchCore({
       url: targetUrl,
       format,
       maxCharacters,
@@ -209,6 +232,10 @@ async function handleSingleProviderFetch(body, providerInput, request, apiKey, s
         });
       }
     });
+      attemptFailed = !result?.success;
+    } finally {
+      pending?.finish?.(request?.signal?.aborted ? false : attemptFailed);
+    }
 
     if (result.success) {
       await clearAccountError(credentials.connectionId, credentials, fetchLockKey);

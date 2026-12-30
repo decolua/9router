@@ -11,7 +11,14 @@ import { getModelTargetFormat, getModelSupportedFormats, getModelStrip, getModel
 import { PROVIDERS } from "../config/providers.js";
 import { createErrorResult, parseUpstreamError, formatProviderError } from "../utils/error.js";
 import { upstreamResponseHeaders } from "../utils/upstreamHeaders.js";
-import { HTTP_STATUS, TOKEN_SAVER_HEADER } from "../config/runtimeConfig.js";
+import {
+  CHAT_MODEL_TYPES,
+  CHAT_SERVICE_KINDS,
+  HTTP_STATUS,
+  IMAGE_GEN_MODEL_PATTERN,
+  TOKEN_SAVER_HEADER,
+  VISION_CAPABILITY,
+} from "../config/runtimeConfig.js";
 import { handleBypassRequest } from "../utils/bypassHandler.js";
 import { trackPendingRequest, appendRequestLog, saveRequestDetail } from "@/lib/usageDb.js";
 import { getExecutor } from "../executors/index.js";
@@ -32,6 +39,7 @@ import { compressWithHeadroom, formatHeadroomLog, formatHeadroomSizeLog, isHeadr
 import { compressWithPxpipe } from "../rtk/pxpipe.js";
 import { getCapabilitiesForModel } from "../providers/capabilities.js";
 import { stripUnsupportedModalities } from "../translator/concerns/modality.js";
+import { detectRequiredCapabilities } from "../services/combo.js";
 import { prefetchRemoteImages } from "../translator/concerns/prefetch.js";
 import { defaultClaudeToolType, shouldDefaultClaudeToolType } from "../translator/concerns/toolCall.js";
 import { resolveSessionId } from "../utils/sessionManager.js";
@@ -44,6 +52,25 @@ import { captureClaudeThinking, prepareClaudeTurns } from "../services/claudeThi
 export function stripContinuityFields(body) {
   if (Array.isArray(body?.messages)) body.messages = body.messages.map(cleanChatMessage);
   return body;
+}
+
+export function resolveChatServiceKind({ body, modelType, model } = {}) {
+  if (modelType === CHAT_MODEL_TYPES.IMAGE_TO_TEXT) return CHAT_SERVICE_KINDS.IMAGE_TO_TEXT;
+  if (
+    modelType === CHAT_MODEL_TYPES.IMAGE_GEN ||
+    modelType === CHAT_MODEL_TYPES.IMAGE ||
+    IMAGE_GEN_MODEL_PATTERN.test(String(model || ""))
+  ) {
+    return CHAT_SERVICE_KINDS.IMAGE;
+  }
+  if (modelType === CHAT_MODEL_TYPES.TTS) return CHAT_SERVICE_KINDS.TTS;
+  if (modelType === CHAT_MODEL_TYPES.MUSIC || modelType === CHAT_MODEL_TYPES.TTM) {
+    return CHAT_SERVICE_KINDS.MUSIC;
+  }
+  if (detectRequiredCapabilities(body).has(VISION_CAPABILITY)) {
+    return CHAT_SERVICE_KINDS.IMAGE_TO_TEXT;
+  }
+  return CHAT_SERVICE_KINDS.LLM;
 }
 
 /**
@@ -139,7 +166,8 @@ export async function handleChatCore({ body, modelInfo, credentials, accountChan
 
   // Image generation models require non-streaming (Google v1internal:generateContent)
   const modelType = getModelType(alias, model);
-  const isImageGenModel = modelType === "imageGen" || /image|imagen|image-generation/i.test(model);
+  const chatServiceKind = resolveChatServiceKind({ body, modelType, model });
+  const isImageGenModel = chatServiceKind === CHAT_SERVICE_KINDS.IMAGE;
   if (isImageGenModel && (provider === "antigravity" || provider === "gemini-cli")) {
     stream = false;
   }
@@ -360,7 +388,7 @@ export async function handleChatCore({ body, modelInfo, credentials, accountChan
   if (targetFormat === FORMATS.CLAUDE) addDefaultThinking(translatedBody, provider, reasoning.policy);
 
   const executor = getExecutor(provider);
-  const pending = trackPendingRequest(model, provider, connectionId, true);
+  const pending = trackPendingRequest(model, provider, connectionId, true, false, chatServiceKind);
   const trackDone = () => pending?.finish();
   appendRequestLog({ model, provider, connectionId, status: "PENDING" }).catch(() => { });
 

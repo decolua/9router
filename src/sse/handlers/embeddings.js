@@ -13,7 +13,7 @@ import { errorResponse, unavailableResponse } from "open-sse/utils/error.js";
 import { HTTP_STATUS } from "open-sse/config/runtimeConfig.js";
 import * as log from "../utils/logger.js";
 import { updateProviderCredentials, checkAndRefreshToken } from "../services/tokenRefresh.js";
-import { saveRequestUsage, trackPendingRequest } from "@/lib/usageDb.js";
+import * as usageDb from "@/lib/usageDb.js";
 
 function exactEmbeddingUsage(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw) || raw.estimated === true) return null;
@@ -139,18 +139,23 @@ export async function handleEmbeddings(request) {
       }
     });
 
-    const pending = trackPendingRequest(model, provider, credentials.connectionId ?? null, true);
+    let pending = null;
+    try {
+      pending = usageDb.trackPendingRequest?.(model, provider, credentials.connectionId ?? null, true, false, "embedding") ?? null;
+    } catch {
+      pending = null;
+    }
     let result;
     try {
       result = await invokeCore();
     } finally {
-      pending?.finish(!result?.success && !request?.signal?.aborted);
+      pending?.finish?.(!result?.success && !request?.signal?.aborted);
     }
 
     if (result.success) {
       const usage = exactEmbeddingUsage(result.usage);
       if (usage) {
-        saveRequestUsage({
+        usageDb.saveRequestUsage({
           provider,
           model,
           connectionId: credentials.connectionId,

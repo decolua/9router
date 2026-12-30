@@ -3,6 +3,7 @@
 import { memo, useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { AI_PROVIDERS } from "@/shared/constants/providers";
+import { normalizeServiceKind } from "@/app/(dashboard)/dashboard/usage/components/serviceKindIcons";
 
 export const GRAPH_SERVICE_KINDS = new Set(["llm", "embedding", "systemone"]);
 
@@ -326,7 +327,41 @@ const ENDPOINT_COLUMNS = [
   { field: "lastUsed", label: "Last", align: "right" },
 ];
 
-export const MIN_ACTIVITY_FLASH_MS = 500;
+export const MIN_ACTIVITY_FLASH_MS = 2500;
+
+export function normalizeActivityPayload(raw) {
+  if (!raw || (typeof raw !== "object")) return [];
+  const iterable = raw instanceof Set || Array.isArray(raw) ? raw : null;
+  if (!iterable) return [];
+
+  const deduped = new Map();
+  for (const entry of iterable) {
+    if (typeof entry === "string") {
+      const provider = entry.trim();
+      if (!provider) continue;
+      const key = `${provider.toLowerCase()}|llm|`;
+      if (!deduped.has(key)) {
+        deduped.set(key, { provider, model: "", serviceKind: "llm", count: 1 });
+      }
+      continue;
+    }
+    if (entry && typeof entry === "object" && typeof entry.provider === "string") {
+      const provider = entry.provider.trim();
+      if (!provider) continue;
+      const serviceKind = normalizeServiceKind(entry.serviceKind);
+      const model = typeof entry.model === "string" ? entry.model : "";
+      const count = Number.isFinite(entry.count) && entry.count > 0 ? Math.floor(entry.count) : 1;
+      const key = `${provider.toLowerCase()}|${serviceKind}|${model}`;
+      const prev = deduped.get(key);
+      if (prev) {
+        prev.count += count;
+      } else {
+        deduped.set(key, { provider, model, serviceKind, count });
+      }
+    }
+  }
+  return [...deduped.values()];
+}
 
 export function createActivityFlashController({
   onChange,
@@ -334,31 +369,63 @@ export function createActivityFlashController({
   nowFn = () => performance.now(),
 } = {}) {
   const visibleUntil = new Map();
+  const entries = new Map();
+  let currentActiveKeys = new Set();
   let timer = null;
 
-  const showActivity = (activeInput) => {
+  const flush = (now) => {
     clearTimeout(timer);
     timer = null;
-    const active = activeInput instanceof Set ? activeInput : new Set(activeInput || []);
-    const now = nowFn();
     let next = Infinity;
-    for (const id of active) {
-      visibleUntil.set(id, Math.max(visibleUntil.get(id) || 0, now + flashMs));
+    for (const [key, entry] of entries) {
+      if (currentActiveKeys.has(key)) continue;
+      if (entry.visibleUntil <= now) {
+        entries.delete(key);
+        visibleUntil.delete(key);
+      } else {
+        next = Math.min(next, entry.visibleUntil);
+      }
     }
-    for (const [id, until] of visibleUntil) {
-      if (active.has(id)) continue;
-      if (until <= now) visibleUntil.delete(id);
-      else next = Math.min(next, until);
-    }
-    onChange?.([...visibleUntil.keys()]);
+    onChange?.(
+      [...entries.values()].map(({ provider, model, serviceKind, count }) => ({
+        provider,
+        model,
+        serviceKind,
+        count,
+      }))
+    );
     if (next < Infinity) {
-      timer = setTimeout(() => showActivity(active), Math.max(0, next - now));
+      timer = setTimeout(() => flush(nowFn()), Math.max(0, next - now));
     }
+  };
+
+  const showActivity = (activeInput) => {
+    const normalized = normalizeActivityPayload(activeInput);
+    const now = nowFn();
+    const nextActiveKeys = new Set();
+    for (const item of normalized) {
+      const key = `${item.provider.toLowerCase()}|${item.serviceKind}|${item.model}`;
+      nextActiveKeys.add(key);
+      const prev = entries.get(key);
+      const until = Math.max(prev?.visibleUntil || 0, now + flashMs);
+      entries.set(key, {
+        provider: item.provider,
+        model: item.model,
+        serviceKind: item.serviceKind,
+        count: item.count,
+        visibleUntil: until,
+      });
+      visibleUntil.set(key, until);
+    }
+    currentActiveKeys = nextActiveKeys;
+    flush(now);
   };
 
   const clear = () => {
     clearTimeout(timer);
     timer = null;
+    currentActiveKeys = new Set();
+    entries.clear();
     visibleUntil.clear();
   };
 
@@ -390,7 +457,11 @@ export default function UsageStats({ period: periodProp, setPeriod: setPeriodPro
 
   const [periodStats, setPeriodStats] = useState(null);
   const [liveStats, setLiveStats] = useState(null);
-  const [activeProviders, setActiveProviders] = useState([]);
+  const [activeActivities, setActiveActivities] = useState([]);
+  const activeProviders = useMemo(
+    () => [...new Set(activeActivities.map((a) => a.provider))],
+    [activeActivities]
+  );
   // Keep period data stable so live pending/recent updates do not recompute tables and charts.
   const stats = periodStats;
   const [loading, setLoading] = useState(true);
@@ -448,7 +519,7 @@ export default function UsageStats({ period: periodProp, setPeriod: setPeriodPro
   // Keep live activity independent of slower period requests.
   useEffect(() => {
     const es = new EventSource("/api/usage/stream");
-    const flash = createActivityFlashController({ onChange: setActiveProviders });
+    const flash = createActivityFlashController({ onChange: setActiveActivities });
     let frameId = 0;
     let queued = null;
     let lastPendingKey = null;
@@ -483,9 +554,9 @@ export default function UsageStats({ period: periodProp, setPeriod: setPeriodPro
 
     es.addEventListener("activity", (event) => {
       try {
-        const providers = JSON.parse(event.data);
-        if (Array.isArray(providers) && providers.every((id) => typeof id === "string")) {
-          flash.showActivity(new Set(providers));
+        const payload = JSON.parse(event.data);
+        if (Array.isArray(payload)) {
+          flash.showActivity(payload);
         }
       } catch (err) {
         console.error("[SSE CLIENT] Invalid activity:", err);
@@ -508,7 +579,7 @@ export default function UsageStats({ period: periodProp, setPeriod: setPeriodPro
         frameId = 0;
       }
       queued = null;
-      setActiveProviders([]);
+      setActiveActivities([]);
       lastPendingKey = "{}";
       lastErrorProvider = "";
       setLiveStats((prev) => ({ ...(prev || {}), pending: {}, errorProvider: "" }));
@@ -655,6 +726,7 @@ export default function UsageStats({ period: periodProp, setPeriod: setPeriodPro
       <MemoProviderTopology
         providers={providers}
         activeProviders={activeProviders}
+        activeActivities={activeActivities}
         errorProvider={liveStats?.errorProvider ?? periodStats?.errorProvider ?? ""}
       />
       <RecentRequests requests={liveStats?.recentRequests ?? periodStats?.recentRequests ?? []} />
