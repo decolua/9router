@@ -9,15 +9,15 @@ import { recoverCodexRateLimitLocks } from "./codexQuotaRecovery.js";
 import { recoverClaudeRateLimitLocks, isClaudeUsageAvailable } from "./claudeQuotaRecovery.js";
 import * as log from "../utils/logger.js";
 import { errorResponse } from "open-sse/utils/error.js";
-import { MAX_BORROWS, providerRule } from "@/shared/utils/accountRouting.js";
+import { MAX_BORROWS, ROUTING_DEFAULTS, providerRule, supportsSmartFallback, validDefaults } from "@/shared/utils/accountRouting.js";
 import { routeAccounts } from "./accountRouting.js";
-import { invalidateQuota } from "./routingQuota.js";
+import { invalidateQuota, measuredQuota, quotaSnapshot } from "./routingQuota.js";
 
-async function assignedIds() {
+async function assignedIds(provider) {
   const { getApiKeys } = await import("@/lib/db/repos/apiKeysRepo.js");
   const keys = await getApiKeys();
   if (keys.some(k => k.routing.mode === "invalid")) return null;
-  return new Set(keys.flatMap(k => providerRule(k.routing, "codex")?.primary || []));
+  return new Set(keys.flatMap(k => providerRule(k.routing, provider)?.primary || []));
 }
 
 // Providers whose usage endpoint can prove an upstream rate limit was reset early.
@@ -153,7 +153,7 @@ async function selectProviderCredentials(provider, excludeConnectionIds = null, 
         if (data?.deploymentMode !== "pool" && azurePoolOwnsModel && data?.deployment !== model) return false;
       }
       const enabled = c.providerSpecificData?.enabledModels;
-      if (providerId === "codex" && Array.isArray(enabled) && enabled.length && requestedModel && !enabled.includes(requestedModel)) return false;
+      if (supportsSmartFallback(providerId) && Array.isArray(enabled) && enabled.length && requestedModel && !enabled.includes(requestedModel)) return false;
       // Antigravity: skip if live quota exhausted for this model
       if (isAntigravity && model && antigravityQuotaCache) {
         const connQuotas = antigravityQuotaCache.get(c.id);
@@ -346,15 +346,27 @@ async function selectProviderCredentials(provider, excludeConnectionIds = null, 
  * @param {string} errorText
  * @param {string|null} provider
  * @param {string|null} model - The specific model that triggered the error
- * @returns {{ shouldFallback: boolean, cooldownMs: number }}
+ * @param {boolean} verifyRoutingQuota - Verify a Kiro quota rejection for an assigned route
+ * @returns {Promise<{ shouldFallback: boolean, cooldownMs: number, usageExhausted?: boolean }>}
  */
-export async function markAccountUnavailable(connectionId, status, errorText, provider = null, model = null, resetsAtMs = null, usageExhausted = false) {
+export async function markAccountUnavailable(connectionId, status, errorText, provider = null, model = null, resetsAtMs = null, usageExhausted = false, verifyRoutingQuota = false) {
   if (!connectionId || connectionId === "noauth") return { shouldFallback: false, cooldownMs: 0 };
   const connections = await getProviderConnections({ provider });
   const conn = connections.find(c => c.id === connectionId);
   const backoffLevel = conn?.backoffLevel || 0;
-  const codex429 = resolveProviderId(provider) === "codex" && Number(status) === 429;
-  if (codex429) invalidateQuota(connectionId);
+  const providerId = resolveProviderId(provider);
+  const rateLimited = Number(status) === 429;
+  const codex429 = providerId === "codex" && rateLimited;
+  const checkKiro = providerId === "kiro" && verifyRoutingQuota && (rateLimited || Number(status) === 402);
+  if (checkKiro || (rateLimited && supportsSmartFallback(providerId))) invalidateQuota(connectionId);
+  if (checkKiro && conn?.isActive) {
+    const { accountRouting } = await getSettings();
+    const ttl = validDefaults(accountRouting) ? accountRouting.ttlSeconds : ROUTING_DEFAULTS.ttlSeconds;
+    const quota = measuredQuota(await quotaSnapshot(conn, ttl), model, "limiting", providerId);
+    usageExhausted = quota?.remaining === 0;
+    if (usageExhausted) resetsAtMs = quota.recovery;
+  }
+  const confirmedQuota = (codex429 && (usageExhausted || /\busage_limit_reached\b/.test(errorText))) || (checkKiro && usageExhausted);
 
   // GitHub premium-request exhaustion is account-wide until the next UTC month.
   const githubResetAtMs = githubMonthlyResetMs(status, errorText, provider);
@@ -369,19 +381,18 @@ export async function markAccountUnavailable(connectionId, status, errorText, pr
     shouldFallback = true;
     // Antigravity quota API and Anthropic's unified 5h/7d windows provide an
     // exact reset. Do not truncate those to the generic 30-minute cap.
-    const providerId = resolveProviderId(provider);
     cooldownMs = providerId === "antigravity" || providerId === "claude"
       ? resetsAtMs - Date.now()
       : Math.min(resetsAtMs - Date.now(), MAX_RATE_LIMIT_COOLDOWN_MS);
     newBackoffLevel = 0;
   } else {
-    ({ shouldFallback, cooldownMs, newBackoffLevel } = checkFallbackError(status, errorText, backoffLevel, resolveProviderId(provider)));
+    ({ shouldFallback, cooldownMs, newBackoffLevel } = checkFallbackError(confirmedQuota ? 429 : status, errorText, backoffLevel, providerId));
   }
   if (!shouldFallback) return { shouldFallback: false, cooldownMs: 0 };
 
   const reason = typeof errorText === "string" ? errorText.slice(0, 200) : "Provider error";
   const lockUpdate = buildModelLockUpdate(githubResetAtMs ? null : model, cooldownMs);
-  if (codex429 && (usageExhausted || /\busage_limit_reached\b/.test(errorText))) {
+  if (confirmedQuota) {
     const recovery = Number.isFinite(resetsAtMs) && resetsAtMs > Date.now() ? resetsAtMs : null;
     lockUpdate[`quotaLock_${model}`] = { until: recovery ?? Date.now() + cooldownMs, recovery };
   }
@@ -403,7 +414,7 @@ export async function markAccountUnavailable(connectionId, status, errorText, pr
     console.error(`❌ ${provider} [${status}]: ${reason}`);
   }
 
-  return { shouldFallback: true, cooldownMs };
+  return { shouldFallback: true, cooldownMs, ...(confirmedQuota && { usageExhausted: true }) };
 }
 
 /**

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readRouting, validateRouting } from "@/shared/utils/accountRouting.js";
-import { invalidateQuota, quotaForModel, quotaSnapshot } from "@/sse/services/routingQuota.js";
+import { invalidateQuota, kiroRoutingQuota, quotaForModel, quotaSnapshot } from "@/sse/services/routingQuota.js";
 import { getProviderCredentials, markAccountUnavailable } from "@/sse/services/auth.js";
 import { BaseExecutor } from "open-sse/executors/base.js";
 import { CodexExecutor } from "open-sse/executors/codex.js";
@@ -16,7 +16,10 @@ vi.mock("@/lib/localDb", () => ({
 vi.mock("@/lib/db/repos/apiKeysRepo.js", () => ({ getApiKeys: async () => db.keys }));
 vi.mock("@/lib/network/connectionProxy", () => ({ resolveConnectionProxyConfig: async () => ({}) }));
 vi.mock("@/app/api/usage/[connectionId]/route.js", () => ({ refreshAndUpdateCredentials: async connection => ({ connection }) }));
-vi.mock("open-sse/services/usage.js", () => ({ getCodexUsage: vi.fn(async id => db.usage[id]) }));
+vi.mock("open-sse/services/usage.js", () => ({
+  getCodexUsage: vi.fn(async id => db.usage[id]),
+  getUsageForProvider: vi.fn(async connection => db.usage[connection.accessToken]),
+}));
 
 const model = "gpt-5";
 const at = hours => new Date(Date.now() + hours * 3600000).toISOString();
@@ -165,5 +168,63 @@ describe("quota windows and freshness", () => {
     for (const raw of ["{", "null", "{}", JSON.stringify(policy({ ...smart, primary: [] }))]) expect(readRouting(raw).mode).toBe("invalid");
     expect(() => validateRouting(policy({ ...smart, primary: ["A", "A"] }))).toThrow();
     expect(() => validateRouting(policy(smart), () => false)).toThrow();
+  });
+});
+
+describe("Kiro Smart Fallback", () => {
+  const kiro = { provider: "kiro", mode: "smart", primary: ["A", "B"], pool: "unassigned" };
+  const kiroUsage = (used, total, hours) => ({ quotas: { agentic_request: { used, total, resetAt: hours == null ? null : at(hours) } } });
+  const getKiro = (rule = kiro, keyAccess = context(rule), excluded = new Set()) => getProviderCredentials("kiro", excluded, model, { keyAccess });
+
+  beforeEach(() => {
+    db.accounts.forEach(c => Object.assign(c, { provider: "kiro", authType: "api_key" }));
+    db.usage = { A: kiroUsage(1, 5, 5), B: kiroUsage(1, 5, 4), C: kiroUsage(1, 10, 1), D: kiroUsage(5, 10, 2), E: kiroUsage(1, 10, 3) };
+  });
+
+  it("validates supported rules and rejects Codex-only windows and unsupported providers", () => {
+    expect(validateRouting(policy(kiro))).toEqual(policy(kiro));
+    expect(() => validateRouting(policy({ ...kiro, resetWindow: "weekly" }))).toThrow(/reset window/i);
+    expect(() => validateRouting(policy({ ...kiro, provider: "openai" }))).toThrow(/fallback pool/i);
+  });
+
+  it("uses ordered primaries, excludes Kiro assignments, then ranks verified unassigned accounts", async () => {
+    db.keys = [
+      { routing: policy({ ...kiro, primary: ["C"] }) },
+      { routing: policy({ ...smart, primary: ["D"] }) },
+    ];
+    expect((await getKiro()).connectionId).toBe("A");
+    db.usage.A = kiroUsage(6, 5, 5); // Metered usage can overshoot a limit.
+    invalidateQuota("A");
+    expect((await getKiro()).connectionId).toBe("B");
+    db.usage.B = kiroUsage(5, 5, 4);
+    invalidateQuota("B");
+    expect(await getKiro()).toMatchObject({ connectionId: "D", routing: { path: "fallback" } });
+    expect((await getKiro({ ...kiro, strategy: "quota" })).connectionId).toBe("E");
+    vi.setSystemTime(Date.parse(at(6)));
+    db.usage.A = kiroUsage(1, 5, 5);
+    expect((await getKiro()).connectionId).toBe("A");
+  });
+
+  it("refreshes quota evidence on a Kiro rejection and never borrows on temporary throttling alone", async () => {
+    const rule = { ...kiro, primary: ["A"] };
+    const keyAccess = context(rule);
+    const tried = new Set(["A"]);
+    expect((await getKiro(rule, keyAccess)).connectionId).toBe("A");
+    expect(await markAccountUnavailable("A", 429, "slow down", "kiro", model, null, false, true)).not.toHaveProperty("usageExhausted");
+    expect(await getKiro(rule, keyAccess, tried)).toBeNull();
+    db.usage.A = kiroUsage(5, 5, 5);
+    expect(await markAccountUnavailable("A", 429, "limit", "kiro", model, null, false, true)).toMatchObject({ usageExhausted: true });
+    expect(await getKiro(rule, keyAccess, tried)).toMatchObject({ connectionId: "C", routing: { path: "fallback" } });
+  });
+
+  it("does not borrow against malformed, stale, or ambiguous trial quota", () => {
+    expect(kiroRoutingQuota(kiroUsage(undefined, 5, 5))).toBeNull();
+    expect(kiroRoutingQuota(kiroUsage(1, 5, -1))).toBeNull();
+    const usage = kiroUsage(5, 5, 2);
+    usage.quotas.agentic_request_freetrial = { used: 1, total: 2, resetAt: at(1) };
+    expect(kiroRoutingQuota(usage)).toBeNull();
+    usage.quotas.agentic_request_freetrial.used = 2;
+    expect(kiroRoutingQuota(usage)).toEqual({ remaining: 0, recovery: Date.parse(at(2)) });
+    expect(kiroRoutingQuota(kiroUsage(1, 5, null))).toEqual({ remaining: 80, reset: Infinity });
   });
 });

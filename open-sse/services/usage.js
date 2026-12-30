@@ -54,7 +54,7 @@ const USAGE_HANDLERS = {
   antigravity: (c) => getAntigravityUsage(c.accessToken, c.providerSpecificData, c.proxyOptions),
   claude: (c) => getClaudeUsage(c.accessToken, c.proxyOptions, { force: c.force }),
   codex: (c) => getCodexUsage(c.accessToken, c.proxyOptions),
-  kiro: (c) => getKiroUsage(c.accessToken, c.providerSpecificData, c.proxyOptions),
+  kiro: (c) => getKiroUsage(c.accessToken || c.apiKey, c.providerSpecificData, c.proxyOptions, c.signal),
   qoder: (c) => getQoderUsageFor(c),
   "qoder-cn": (c) => getQoderUsageFor(c),
   iflow: (c) => getIflowUsage(c.accessToken),
@@ -120,6 +120,7 @@ export async function getUsageForProvider(connection, proxyOptions = null, optio
     providerSpecificData,
     providerDataWithProjectId,
     proxyOptions,
+    signal: options.signal,
     force: options.force === true,
   });
 }

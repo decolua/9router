@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ROUTING_DEFAULTS } from "@/shared/utils/accountRouting.js";
+import { useEffect, useId, useRef, useState } from "react";
+import { ROUTING_DEFAULTS, smartResetWindows, supportsSmartFallback } from "@/shared/utils/accountRouting.js";
 
 const control = "min-w-0 w-full rounded-lg lg-inset px-3 py-2 text-sm text-text-main bg-transparent";
 const action = "text-sm font-medium text-primary hover:underline disabled:opacity-40";
@@ -29,41 +29,102 @@ export function useRoutingCatalog() {
   return [catalog, setCatalog];
 }
 
-function Select({ label, options, value, onChange, placeholder }) {
+function Select({ label, options, value, onChange, placeholder, allowDefault }) {
+  const id = useId();
+  const trigger = useRef(null);
+  const search = useRef(null);
+  const list = useRef(null);
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const visible = [...(allowDefault ? [["", placeholder]] : []), ...Object.entries(options)]
+    .filter(([key, text]) => terms.every(term => `${text} ${key}`.toLowerCase().includes(term)));
+  const display = options[value] || placeholder || "Select an option…";
+
+  useEffect(() => { if (open) search.current?.focus(); }, [open]);
+
+  function close(restoreFocus = false) {
+    setOpen(false);
+    setQuery("");
+    if (restoreFocus) trigger.current?.focus();
+  }
+
+  function onKeyDown(event) {
+    if (event.key === "Escape" && open) {
+      event.preventDefault();
+      event.stopPropagation();
+      close(true);
+    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      if (!open) { setOpen(true); return; }
+      const items = [...(list.current?.querySelectorAll("button") || [])];
+      const index = items.indexOf(event.target);
+      const next = event.key === "ArrowDown" ? items[index + 1] : (index < 0 ? items.at(-1) : items[index - 1]);
+      (next || search.current)?.focus();
+    } else if (event.key === "Enter" && event.target === search.current) {
+      event.preventDefault();
+      list.current?.querySelector("button")?.click();
+    }
+  }
+
   return (
-    <label className="flex min-w-0 flex-col gap-1 text-xs text-text-muted">{label}
-      <select className={control} value={value || ""} onChange={e => onChange(e.target.value || undefined)}>
-        {placeholder && <option value="">{placeholder}</option>}
-        {Object.entries(options).map(([id, text]) => <option key={id} value={id}>{text}</option>)}
-      </select>
-    </label>
+    <div className="flex min-w-0 flex-col gap-1 text-xs text-text-muted" onKeyDown={onKeyDown}
+      onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) close(); }}>
+      <span id={`${id}-label`}>{label}</span>
+      <button ref={trigger} type="button" className={`${control} flex items-center justify-between gap-2 text-left`}
+        aria-labelledby={`${id}-label ${id}-value`} aria-expanded={open} aria-controls={open ? `${id}-options` : undefined}
+        onClick={() => open ? close() : setOpen(true)}>
+        <span id={`${id}-value`} className="truncate">{display}</span><span aria-hidden="true">▾</span>
+      </button>
+      {open && <div id={`${id}-options`} className="space-y-1 rounded-lg border border-border p-1.5">
+        <input ref={search} type="search" className={control} aria-label={`Search ${label.toLowerCase()}`} placeholder="Search options…"
+          value={query} onChange={e => setQuery(e.target.value)} />
+        <div ref={list} className="max-h-48 overflow-y-auto" role="group" aria-labelledby={`${id}-label`}>
+          {visible.map(([key, text]) => <button key={key} type="button" aria-pressed={key === (value ?? "")}
+            className="block w-full break-all rounded-md px-3 py-2 text-left text-sm text-text-main hover:bg-primary/10 focus:bg-primary/10 aria-pressed:font-semibold"
+            onClick={() => { close(true); onChange(key || undefined); }}>{text}</button>)}
+          {!visible.length && <p role="status" className="px-3 py-2">{terms.length ? "No matching options." : "No options available."}</p>}
+        </div>
+      </div>}
+    </div>
   );
 }
 
-function Strategy({ value, patch, defaults }) {
+function Strategy({ value, patch, defaults, provider }) {
+  const availableWindows = provider ? smartResetWindows(provider) : Object.keys(windows);
   return <div className={grid}>
-    <Select label="Fallback strategy" options={strategies} value={value.strategy} onChange={strategy => patch({ strategy })}
+    <Select label="Fallback strategy" options={strategies} value={value.strategy} onChange={strategy => patch({ strategy })} allowDefault={!!defaults}
       placeholder={defaults && `Default · ${strategies[defaults.strategy]}`} />
-    <Select label="Reset window" options={windows} value={value.resetWindow} onChange={resetWindow => patch({ resetWindow })}
+    {availableWindows.length > 1 ? <Select label={provider ? "Reset window" : "Codex reset window"} options={Object.fromEntries(availableWindows.map(id => [id, windows[id]]))}
+      value={value.resetWindow} onChange={resetWindow => patch({ resetWindow })} allowDefault={!!defaults}
       placeholder={defaults && `Default · ${windows[defaults.resetWindow]}`} />
+      : <p className="self-end py-2 text-xs text-text-muted">Nearest reset uses the provider’s reported usage reset.</p>}
   </div>;
 }
 
-function Checks({ items, ids, onChange }) {
-  const missing = ids.filter(id => !items.some(item => item.id === id));
-  const choices = [...items, ...missing.map(id => ({ id, name: `Missing · ${id}` }))];
-  return <div className="flex flex-wrap gap-3">
-    {choices.map(({ id, name }) => <label key={id} className="flex items-center gap-1.5 break-all">
-      <input type="checkbox" checked={ids.includes(id)} onChange={e => onChange(e.target.checked ? [...ids, id] : ids.filter(i => i !== id))} />
-      {name}
-    </label>)}
-    {!choices.length && <span className="text-text-muted">No accounts available.</span>}
+function accountLabel({ name, email, active }) {
+  return `${name}${email && email !== name ? ` · ${email}` : ""}${active === false ? " (inactive)" : ""}`;
+}
+
+function Selections({ label, placeholder, items, ids, onChange }) {
+  const names = new Map(items.map(item => [item.id, accountLabel(item)]));
+  return <div className="space-y-2">
+    {ids.map(id => {
+      const name = names.get(id) || `Missing · ${id}`;
+      return <div key={id} className="flex items-center justify-between gap-3">
+        <span className="break-all">{name}</span>
+        <button type="button" className={action} aria-label={`Remove ${name}`} onClick={() => onChange(ids.filter(v => v !== id))}>Remove</button>
+      </div>;
+    })}
+    <Select label={label} placeholder={placeholder} options={Object.fromEntries([...names].filter(([id]) => !ids.includes(id)))}
+      onChange={id => { if (id) onChange([...ids, id]); }} />
   </div>;
 }
 
 function Rule({ rule, catalog, update, remove }) {
   const { provider, mode, primary = [], accounts = [] } = rule;
   const choices = catalog.accounts.filter(c => c.provider === provider);
+  const smart = supportsSmartFallback(provider);
   const patch = fields => update({ ...rule, ...fields });
   function changeMode(next) {
     update({ provider, mode: next, ...(next !== "provider" && { primary }), ...(next === "smart" && { pool: "shared" }) });
@@ -75,7 +136,8 @@ function Rule({ rule, catalog, update, remove }) {
   }
   return <div className={panel}>
     <div className="flex justify-between gap-2"><strong>{provider}</strong><button type="button" className={action} onClick={remove}>Remove</button></div>
-    <Select label="Account selection" value={mode} options={provider === "codex" ? modes : { provider: modes.provider, strict: modes.strict }} onChange={changeMode} />
+    <Select label="Account selection" value={mode} options={smart ? modes : { provider: modes.provider, strict: modes.strict }} onChange={changeMode} />
+    {!smart && <p className="text-xs text-text-muted">Quota-based Smart Fallback isn’t supported for this provider.</p>}
     {mode !== "provider" && <>
       {primary.map((id, i) => <div className="flex items-center gap-3" key={id}>
         <span className="flex-1 break-all">{i + 1}. {choices.find(c => c.id === id)?.name || `Missing · ${id}`}</span>
@@ -83,14 +145,15 @@ function Rule({ rule, catalog, update, remove }) {
         <button type="button" className={action} onClick={() => patch({ primary: primary.filter(v => v !== id) })}>Remove</button>
       </div>)}
       <Select label="Primary accounts · first available wins" placeholder="Add an account…"
-        options={Object.fromEntries(choices.filter(c => !primary.includes(c.id)).map(c => [c.id, `${c.name}${c.active ? "" : " (inactive)"}`]))}
+        options={Object.fromEntries(choices.filter(c => !primary.includes(c.id)).map(c => [c.id, accountLabel(c)]))}
         onChange={id => id && patch({ primary: [...primary, id], accounts: rule.accounts?.filter(i => i !== id) })} />
     </>}
     {mode === "smart" && <>
       <Select label="When all primaries are out of quota" value={rule.pool} options={{ shared: "All shared accounts", selected: "Selected accounts only", unassigned: "Unassigned accounts only" }}
         onChange={pool => patch({ pool, accounts: pool === "selected" ? [] : undefined })} />
-      {rule.pool === "selected" && <Checks items={choices.filter(c => !primary.includes(c.id))} ids={accounts} onChange={accounts => patch({ accounts })} />}
-      <Strategy value={rule} patch={patch} defaults={catalog.defaults} />
+      {rule.pool === "selected" && <Selections label="Fallback accounts" placeholder="Add a fallback account…"
+        items={choices.filter(c => !primary.includes(c.id))} ids={accounts} onChange={accounts => patch({ accounts })} />}
+      <Strategy value={rule} patch={patch} defaults={catalog.defaults} provider={provider} />
       <p className="text-xs text-text-muted">Only accounts enabled for sharing in Account Pool can be borrowed. Up to four attempts per request.</p>
     </>}
   </div>;
@@ -108,7 +171,7 @@ export function RoutingEditor({ value, onChange, catalog }) {
       {rules.map(rule => <Rule key={rule.provider} rule={rule} catalog={catalog}
         update={next => setRules(rules.map(r => r === rule ? next : r))} remove={() => setRules(rules.filter(r => r !== rule))} />)}
       <Select label="Allowed providers" placeholder="Add a provider…" options={Object.fromEntries(catalog.providers
-        .filter(p => !rules.some(r => r.provider === p)).map(p => [p, p]))}
+        .filter(p => !rules.some(r => r.provider === p)).map(p => [p, catalog.providerNames?.[p] || p]))}
         onChange={provider => provider && setRules([...rules, { provider, mode: "provider" }])} />
     </>}
   </section>;
@@ -164,17 +227,21 @@ function Sharing({ account, keys, defaults, onSave }) {
           onChange={e => setSharing({ ...sharing, reserve: e.target.value === "" ? undefined : Number(e.target.value) })} />
       </label>
     </div>
-    {sharing.mode === "selected" && <Checks items={keys} ids={sharing.keyIds || []} onChange={keyIds => setSharing({ ...sharing, keyIds })} />}
+    {sharing.mode === "selected" && <Selections label="Authorized keys" placeholder="Add a key…"
+      items={keys} ids={sharing.keyIds || []} onChange={keyIds => setSharing({ ...sharing, keyIds })} />}
     <Save save={async () => { await api(`/api/providers/${account.id}`, { sharing }); onSave(sharing); }}>Save account</Save>
   </div>;
 }
 
 export function AccountPool({ catalog, setCatalog, keys }) {
   const [draft, setDraft] = useState(null);
+  const [selectedProvider, setSelectedProvider] = useState(null);
   const defaults = draft || catalog.defaults;
-  const codex = catalog.accounts.filter(c => c.provider === "codex");
+  const providers = [...new Set(catalog.accounts.map(c => c.provider))].filter(supportsSmartFallback).sort();
+  const provider = providers.includes(selectedProvider) ? selectedProvider : providers[0];
+  const accounts = catalog.accounts.filter(c => c.provider === provider);
   return <details className={panel}>
-    <summary className="cursor-pointer font-medium">Account Pool · Codex ({codex.length})</summary>
+    <summary className="cursor-pointer font-medium">Account Pool</summary>
     {catalog.error && <p role="alert">{catalog.error}</p>}
     <p className="text-xs text-text-muted">Defaults for Smart Fallback. Reserve protects primary owners and applies only to borrowers.</p>
     <Strategy value={defaults} patch={fields => setDraft({ ...defaults, ...fields })} />
@@ -188,8 +255,10 @@ export function AccountPool({ catalog, setCatalog, keys }) {
       await api("/api/settings", { accountRouting: defaults }, "PATCH");
       setCatalog(c => ({ ...c, defaults }));
     }}>Save defaults</Save>
-    {!codex.length && <p>Add a Codex connection in Providers to configure sharing.</p>}
-    {codex.map(account => <Sharing key={account.id} account={account} keys={keys} defaults={catalog.defaults}
+    {!providers.length && <p>Add a Codex or Kiro connection in Providers to configure sharing.</p>}
+    {providers.length > 0 && <Select label="Pool provider" value={provider} onChange={setSelectedProvider}
+      options={Object.fromEntries(providers.map(id => [id, catalog.providerNames?.[id] || id]))} />}
+    {accounts.map(account => <Sharing key={account.id} account={account} keys={keys} defaults={catalog.defaults}
       onSave={sharing => setCatalog(c => ({ ...c, accounts: c.accounts.map(a => a.id === account.id ? { ...a, sharing } : a) }))} />)}
   </details>;
 }

@@ -1,4 +1,4 @@
-import { getCodexUsage } from "open-sse/services/usage.js";
+import { getCodexUsage, getUsageForProvider } from "open-sse/services/usage.js";
 import { resolveConnectionProxyConfig } from "@/lib/network/connectionProxy";
 
 // Keep raw windows, not model-specific decisions or credentials. A later 429
@@ -10,15 +10,23 @@ export function invalidateQuota(id) {
 }
 
 async function fetchUsage(connection) {
-  const { refreshAndUpdateCredentials } = await import("@/app/api/usage/[connectionId]/route.js");
   const proxy = await resolveConnectionProxyConfig(connection.providerSpecificData || {});
+  const canRefresh = connection.authType !== "apikey" && connection.authType !== "api_key";
   const read = async force => {
-    const result = await refreshAndUpdateCredentials(connection, force, proxy);
-    if (!result.connection?.accessToken) return null;
-    return getCodexUsage(result.connection.accessToken, proxy, AbortSignal.timeout(8000));
+    let current = connection;
+    if (canRefresh) {
+      const { refreshAndUpdateCredentials } = await import("@/app/api/usage/[connectionId]/route.js");
+      current = (await refreshAndUpdateCredentials(connection, force, proxy)).connection;
+    }
+    if (!current) return null;
+    const signal = AbortSignal.timeout(8000);
+    if (current.provider === "codex") return current.accessToken ? getCodexUsage(current.accessToken, proxy, signal) : null;
+    if (current.provider === "kiro") return getUsageForProvider(current, proxy, { signal });
+    return null;
   };
   const usage = await read(false);
-  return usage?.message?.includes("(401)") ? read(true) : usage;
+  const message = usage?.message || "";
+  return canRefresh && /\(401\)|authentication expired|rejected the current token/i.test(message) ? read(true) : usage;
 }
 
 export async function quotaSnapshot(conn, ttlSeconds, load = fetchUsage) {
@@ -42,12 +50,30 @@ export async function quotaSnapshot(conn, ttlSeconds, load = fetchUsage) {
   return entry.pending;
 }
 
-export function measuredQuota(snapshot, model, window) {
-  const quota = quotaForModel(snapshot?.usage, model, window);
+export function measuredQuota(snapshot, model, window, provider = "codex") {
+  const quota = provider === "kiro" ? kiroRoutingQuota(snapshot?.usage) : quotaForModel(snapshot?.usage, model, window);
   if (quota?.remaining === 0) snapshot.empty?.add(model);
   if (quota?.remaining > 0) snapshot.empty?.delete(model);
   if (!quota && snapshot?.empty?.has(model)) return { unverified: true };
   return quota;
+}
+
+export function kiroRoutingQuota(usage, now = Date.now()) {
+  if (!usage || usage.message) return null;
+  const bucket = usage.quotas?.agentic_request ? "agentic_request" : "credit";
+  const base = usage.quotas?.[bucket];
+  const trial = usage.quotas?.[`${bucket}_freetrial`];
+  const valid = bucket => Number.isFinite(bucket?.total) && bucket.total > 0 && Number.isFinite(bucket.used) && bucket.used >= 0;
+  const baseReset = Date.parse(base?.resetAt);
+  if (!valid(base) || baseReset <= now) return null;
+  const reset = Number.isFinite(baseReset) ? baseReset : Infinity;
+  const remaining = Math.max(0, 100 * (base.total - base.used) / base.total);
+  if (remaining > 0) return { remaining, reset };
+  const trialEnd = Date.parse(trial?.resetAt);
+  // Trial credits can still serve requests when the base balance is empty.
+  // Do not grant a loan or declare the account exhausted on ambiguous trial data.
+  if (trial && !(trialEnd <= now) && (!valid(trial) || trial.used < trial.total)) return null;
+  return { remaining: 0, recovery: Number.isFinite(reset) ? reset : null };
 }
 
 export function quotaForModel(usage, model, window = "limiting", now = Date.now()) {

@@ -2,6 +2,10 @@
 
 Di **Dashboard → Endpoint → API Keys**, aktifkan **Require API Key** bila semua klien lokal juga harus memakai key. Koneksi baru mengikuti routing standar dan belum dapat dipinjam. Untuk isolasi, pilih **Private**. Kebijakan provider selalu berlaku bersama izin model/combo, masa berlaku, dan limit key.
 
+**Smart Fallback** tersedia untuk Codex dan Kiro. Pilih provider di **Account Pool** untuk mengatur sharing, reserve, dan memeriksa kuota. Kiro menggunakan waktu reset yang dilaporkan provider, bukan opsi jendela 5 jam/mingguan Codex. Jika kuota tidak dapat diverifikasi untuk koneksi Kiro tertentu, akun tersebut tidak dapat dipinjam. Provider lain tetap memiliki mode routing yang sudah tersedia.
+
+Buka dropdown untuk mencari provider berdasarkan nama atau ID, akun berdasarkan nama atau email, dan API key berdasarkan nama. Gunakan tombol panah untuk menavigasi hasil, Enter untuk memilih, dan Escape untuk menutup.
+
 ## Contoh lima akun
 
 1. Hubungkan A, B, C, D, E melalui Providers → Codex. Di **Account Pool · Codex** pilih *All authorized keys* atau *Selected keys only* untuk akun yang boleh dipinjam, lalu **Save account** untuk masing-masing akun. Gunakan **Check quota** untuk melihat jendela, waktu pemeriksaan, dan reset. Reserve global 20% dapat ditimpa per akun. Reserve adalah ambang seleksi berdasarkan data terakhir; request paralel bisa mengurangi sisa aktual lebih jauh.

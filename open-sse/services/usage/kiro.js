@@ -17,26 +17,26 @@ function parseKiroQuotaData(data) {
 
   usageList.forEach((breakdown) => {
     const resourceType = breakdown.resourceType?.toLowerCase() || "unknown";
-    const used = breakdown.currentUsageWithPrecision || 0;
-    const total = breakdown.usageLimitWithPrecision || 0;
+    const used = breakdown.currentUsageWithPrecision ?? breakdown.currentUsage;
+    const total = breakdown.usageLimitWithPrecision ?? breakdown.usageLimit ?? 0;
 
     quotaInfo[resourceType] = {
       used,
       total,
-      remaining: total - used,
+      remaining: Number.isFinite(used) ? total - used : null,
       resetAt,
       unlimited: false,
     };
 
     // Add free trial if available
     if (breakdown.freeTrialInfo) {
-      const freeUsed = breakdown.freeTrialInfo.currentUsageWithPrecision || 0;
-      const freeTotal = breakdown.freeTrialInfo.usageLimitWithPrecision || 0;
+      const freeUsed = breakdown.freeTrialInfo.currentUsageWithPrecision ?? breakdown.freeTrialInfo.currentUsage;
+      const freeTotal = breakdown.freeTrialInfo.usageLimitWithPrecision ?? breakdown.freeTrialInfo.usageLimit ?? 0;
 
       quotaInfo[`${resourceType}_freetrial`] = {
         used: freeUsed,
         total: freeTotal,
-        remaining: freeTotal - freeUsed,
+        remaining: Number.isFinite(freeUsed) ? freeTotal - freeUsed : null,
         resetAt: parseResetTime(breakdown.freeTrialInfo.freeTrialExpiry || resetAt),
         unlimited: false,
       };
@@ -49,7 +49,7 @@ function parseKiroQuotaData(data) {
   };
 }
 
-export async function getKiroUsage(accessToken, providerSpecificData, proxyOptions = null) {
+export async function getKiroUsage(accessToken, providerSpecificData, proxyOptions = null, signal) {
   const authMethod = providerSpecificData?.authMethod || "builder-id";
   // API-key Kiro connections authenticate the quota API the same way the chat
   // executor does: a bearer token plus a `tokentype: API_KEY` header so
@@ -84,6 +84,7 @@ export async function getKiroUsage(accessToken, providerSpecificData, proxyOptio
         `${U("kiro").cwHost}${U("kiro").limitsPath}?${getUsageParams.toString()}`,
         {
           method: "GET",
+          signal,
           headers: {
             "Authorization": `Bearer ${accessToken}`,
             "Accept": "application/json",
@@ -99,6 +100,7 @@ export async function getKiroUsage(accessToken, providerSpecificData, proxyOptio
       name: "codewhisperer-post",
       run: async () => proxyAwareFetch(U("kiro").cwHost, {
         method: "POST",
+        signal,
         headers: {
           "Authorization": `Bearer ${accessToken}`,
           "Content-Type": "application/x-amz-json-1.0",
@@ -125,6 +127,7 @@ export async function getKiroUsage(accessToken, providerSpecificData, proxyOptio
         });
         return proxyAwareFetch(`${U("kiro").qHost}${U("kiro").limitsPath}?${params}`, {
           method: "GET",
+          signal,
           headers: {
             "Authorization": `Bearer ${accessToken}`,
             "Accept": "application/json",
@@ -141,6 +144,7 @@ export async function getKiroUsage(accessToken, providerSpecificData, proxyOptio
   const errors = [];
 
   for (const attempt of attempts) {
+    signal?.throwIfAborted();
     try {
       const response = await attempt.run();
       if (!response.ok) {

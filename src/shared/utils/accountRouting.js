@@ -3,6 +3,18 @@ export const STRATEGIES = ["reset", "quota"];
 export const RESET_WINDOWS = ["limiting", "session", "weekly"];
 export const POOLS = ["shared", "selected", "unassigned"];
 export const MAX_BORROWS = 4;
+const SMART_RESET_WINDOWS = new Map([
+  ["codex", RESET_WINDOWS],
+  ["kiro", ["limiting"]],
+]);
+
+export function smartResetWindows(provider) {
+  return SMART_RESET_WINDOWS.get(provider) || [];
+}
+
+export function supportsSmartFallback(provider) {
+  return SMART_RESET_WINDOWS.has(provider);
+}
 
 export class RoutingError extends Error {}
 
@@ -45,9 +57,9 @@ export function validateRouting(policy, ownsConnection, knownProvider) {
       requireValid(validIds(primary), `Choose distinct primary accounts for ${provider}.`);
     }
     if (mode === "smart") {
-      requireValid(provider === "codex" && POOLS.includes(pool), "Choose a Codex fallback pool.");
+      requireValid(supportsSmartFallback(provider) && POOLS.includes(pool), "Choose a fallback pool for a supported provider.");
       requireValid(strategy === undefined || STRATEGIES.includes(strategy), "Invalid strategy.");
-      requireValid(resetWindow === undefined || RESET_WINDOWS.includes(resetWindow), "Invalid reset window.");
+      requireValid(resetWindow === undefined || smartResetWindows(provider).includes(resetWindow), "Invalid reset window for this provider.");
       requireValid(pool === "selected" ? validIds(accounts) && accounts.every(id => !primary.includes(id)) : accounts === undefined,
         "Select distinct fallback accounts outside the primary list.");
     } else {

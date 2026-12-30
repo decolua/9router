@@ -389,12 +389,13 @@ async function handleSingleModelChat(body, modelStr, context, requestedModel = n
 
     // Exhausted Antigravity model is blocked only in RAM cache until upstream resetAt.
     // Do not persist a modelLock_* for this path.
-    const shouldFallback = provider === "antigravity" && quotaResetMs
-      ? true
-      : (await markAccountUnavailable(credentials.connectionId, result.status, result.error, provider, model, resetsAtMs, result.usageExhausted)).shouldFallback;
+    const failure = provider === "antigravity" && quotaResetMs
+      ? { shouldFallback: true }
+      : await markAccountUnavailable(credentials.connectionId, result.status, result.error, provider, model,
+        resetsAtMs, result.usageExhausted, !!credentials.routing?.path);
 
-    if (shouldFallback) {
-      if (credentials.routing?.path === "fallback" && !result.usageExhausted) return result.response;
+    if (failure.shouldFallback) {
+      if (credentials.routing?.path === "fallback" && !failure.usageExhausted) return result.response;
       log.warn("FALLBACK", `⇄ ACC:${credentials.connectionName} UNAVAILABLE (${result.status}) → NEXT ACCOUNT`);
       excludeConnectionIds.add(credentials.connectionId);
       lastError = result.error;

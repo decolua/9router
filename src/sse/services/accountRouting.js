@@ -1,4 +1,4 @@
-import { MAX_BORROWS, ROUTING_DEFAULTS, validDefaults, validSharing } from "@/shared/utils/accountRouting.js";
+import { MAX_BORROWS, ROUTING_DEFAULTS, smartResetWindows, supportsSmartFallback, validDefaults, validSharing } from "@/shared/utils/accountRouting.js";
 import { measuredQuota, quotaSnapshot } from "./routingQuota.js";
 
 function canShare(conn, keyId) {
@@ -22,15 +22,16 @@ function rank(strategy) {
 export async function routeAccounts({ connections, available, rule, key, model, provider,
   defaults = ROUTING_DEFAULTS, assignedIds, snapshot = quotaSnapshot }) {
   const primary = rule?.primary;
-  const codex = provider === "codex";
+  const hasQuota = supportsSmartFallback(provider);
   const configured = validDefaults(defaults);
-  const window = rule?.resetWindow ?? defaults?.resetWindow;
+  const requestedWindow = rule?.resetWindow ?? defaults?.resetWindow;
+  const window = smartResetWindows(provider).includes(requestedWindow) ? requestedWindow : "limiting";
   const strategy = rule?.strategy ?? defaults?.strategy;
   const measure = async conn => {
     const lock = conn[`quotaLock_${model}`];
     if (lock?.until > Date.now()) return { remaining: 0, recovery: lock.recovery };
     const data = await snapshot(conn, configured ? defaults.ttlSeconds : ROUTING_DEFAULTS.ttlSeconds);
-    return measuredQuota(data, model, window);
+    return measuredQuota(data, model, window, provider);
   };
   const borrow = async conn => {
     if (!configured || !canShare(conn, key?.keyId)) return null;
@@ -42,13 +43,13 @@ export async function routeAccounts({ connections, available, rule, key, model, 
   if (!primary) {
     const allowed = await Promise.all(available.map(async c => {
       if (c.sharing === undefined || (validSharing(c.sharing) && c.sharing.mode === "legacy")) return c;
-      return codex && await borrow(c) ? c : null;
+      return hasQuota && await borrow(c) ? c : null;
     }));
     return { accounts: allowed.filter(Boolean) };
   }
 
   const owners = primary.map(id => connections.find(c => c.id === id));
-  const quotas = await Promise.all(owners.map(c => codex && c ? measure(c) : null));
+  const quotas = await Promise.all(owners.map(c => hasQuota && c ? measure(c) : null));
   const accounts = owners.filter((c, i) => c && available.includes(c) && !quotas[i]?.unverified && quotas[i]?.remaining !== 0 &&
     (!c[`quotaLock_${model}`] || quotas[i]?.remaining > 0));
   if (accounts.length || !quotas.every(q => q?.remaining === 0)) {
@@ -57,8 +58,8 @@ export async function routeAccounts({ connections, available, rule, key, model, 
 
   const recovery = Math.min(...quotas.map(q => q.recovery ?? Infinity));
   const exhausted = { accounts: [], exhausted: true, retryAt: Number.isFinite(recovery) ? recovery : null };
-  if (rule.mode !== "smart" || !configured || !key || key.signal?.aborted || key.borrowed.size >= MAX_BORROWS) return exhausted;
-  const assigned = rule.pool === "unassigned" ? await assignedIds() : null;
+  if (rule.mode !== "smart" || !hasQuota || !configured || !key || key.signal?.aborted || key.borrowed.size >= MAX_BORROWS) return exhausted;
+  const assigned = rule.pool === "unassigned" ? await assignedIds(provider) : null;
   const candidates = available.filter(c => !primary.includes(c.id) && !key.borrowed.has(c.id) &&
     (rule.pool !== "selected" || rule.accounts.includes(c.id)) &&
     (rule.pool !== "unassigned" || (assigned && !assigned.has(c.id))));
