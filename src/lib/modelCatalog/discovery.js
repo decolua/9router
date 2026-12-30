@@ -1,3 +1,4 @@
+import { aimlapiDirectFetch } from "open-sse/executors/aimlapi.js";
 import { REGISTRY_MODEL_ENDPOINTS } from "@/shared/utils/selectableModels";
 import { AI_PROVIDERS } from "@/shared/constants/providers";
 import { FILTERS } from "@/app/api/providers/suggested-models/filters.js";
@@ -68,6 +69,11 @@ const parseOpenAIStyleModels = (data) => {
   if (Array.isArray(data)) return data;
   return data?.data || data?.models || data?.results || [];
 };
+
+// AI/ML API lists every model type in one catalog; keep chat-completions only.
+const parseAimlapiModels = (data) => parseOpenAIStyleModels(data)
+  .filter((m) => m?.type === "openai/chat-completions")
+  .map((m) => ({ id: m.id, name: m.info?.name || m.id }));
 
 const parseGeminiCliModels = (data) => {
   if (Array.isArray(data?.models)) {
@@ -396,6 +402,16 @@ const PROVIDER_MODELS_CONFIG = {
   nanobanana: createOpenAIModelsConfig("https://api.nanobananaapi.ai/v1/models"),
   chutes: createOpenAIModelsConfig("https://llm.chutes.ai/v1/models"),
   nvidia: createOpenAIModelsConfig("https://integrate.api.nvidia.com/v1/models"),
+  aimlapi: {
+    customResolver: async (connection) => {
+      const res = await fetchCatalog(connection, "https://api.aimlapi.com/v1/models?include=all", {
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${connection.apiKey}` },
+        directFetch: aimlapiDirectFetch,
+      });
+      if (!res.ok) return { error: `Failed to fetch models: ${res.status}`, status: res.status };
+      return { models: parseAimlapiModels(await res.json()) };
+    },
+  },
   synthetic: createOpenAIModelsConfig("https://api.synthetic.new/openai/v1/models"),
   assemblyai: createOpenAIModelsConfig("https://api.assemblyai.com/v1/models"),
   "vercel-ai-gateway": createOpenAIModelsConfig("https://ai-gateway.vercel.sh/v1/models"),

@@ -45,7 +45,7 @@ export const LIVE_CATALOG_PROVIDERS = [
   ...REGISTRY_MODEL_ENDPOINTS,
   "cursor", "cline", "clinepass", "zed", "claude", "commandcode", "codebuddy-cn", "codebuddy-intl",
   "antigravity", "codex", "gemini-cli", "github", "grok-cli", "kiro", "kimchi", "qoder", "qoder-cn",
-  "agnes", "alicode", "alicode-intl", "alims-intl", "anthropic", "atria", "bai", "byteplus",
+  "agnes", "aimlapi", "alicode", "alicode-intl", "alims-intl", "anthropic", "atria", "bai", "byteplus",
   "cerebras", "chutes", "cohere", "dahl", "deepseek", "fireworks", "gemini", "groq", "hyperbolic",
   "minimax", "mistral", "muse", "nebius", "nous", "nvidia", "ollama", "ollama-local", "openai",
   "openrouter", "perplexity", "perplexity-agent", "siliconflow", "synthetic", "together",
