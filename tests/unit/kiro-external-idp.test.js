@@ -122,7 +122,7 @@ describe("Kiro external_idp (CLIProxyAPI) import and refresh", () => {
           ok: true,
           json: async () => ({
             subscriptionInfo: { subscriptionTitle: "Kiro Enterprise" },
-            usageBreakdownList: [],
+            usageBreakdownList: [{ resourceType: "CREDIT", currentUsage: 12, usageLimit: 50 }],
           }),
         };
       }),
@@ -135,6 +135,7 @@ describe("Kiro external_idp (CLIProxyAPI) import and refresh", () => {
     });
 
     expect(result.plan).toBe("Kiro Enterprise");
+    expect(result.quotas.credit).toMatchObject({ used: 12, total: 50, remaining: 38 });
     expect(calls).toHaveLength(1);
     expect(calls[0].init.headers.Authorization).toBe("Bearer microsoft-access-token");
     expect(calls[0].init.headers.TokenType).toBe("EXTERNAL_IDP");

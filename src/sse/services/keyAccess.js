@@ -31,6 +31,9 @@ import { isKeyExpired, keyLimitStatus, formatLimitAmount } from "@/shared/utils/
 import { getCombos } from "@/lib/db/repos/combosRepo.js";
 import { getModelInfo, getComboModels } from "./model.js";
 import { resolveProviderId } from "@/shared/constants/providers.js";
+import { providerRule } from "@/shared/utils/accountRouting.js";
+import { extractClientApiKey } from "./clientKey.js";
+export { extractClientApiKey };
 import {
   KEY_ACCESS_COMBO_OWNER,
   KEY_ACCESS_PROVIDER_AS_MODEL_KINDS,
@@ -42,29 +45,6 @@ import * as log from "../utils/logger.js";
 
 const lower = (s) => String(s).toLowerCase();
 const canonicalModel = (provider, model) => lower(`${provider}/${model}`);
-
-/**
- * The client key, read from the same places and in the same order as the
- * middleware (src/dashboardGuard.js) reads the key it authorizes a remote
- * /v1 call with: Bearer, x-api-key, x-goog-api-key, ?key=. Handlers' own
- * extractApiKey() only reads the first two, so using it here would let a
- * restricted key sent as x-goog-api-key look like "no key" (= unrestricted).
- */
-export function extractClientApiKey(request) {
-  const headers = request?.headers;
-  if (!headers?.get) return null;
-  const auth = headers.get("Authorization");
-  if (auth?.startsWith("Bearer ")) return auth.slice(7);
-  const xApiKey = headers.get("x-api-key");
-  if (xApiKey) return xApiKey;
-  const googKey = headers.get("x-goog-api-key");
-  if (googKey) return googKey;
-  try {
-    return new URL(request.url).searchParams.get("key") || null;
-  } catch {
-    return null;
-  }
-}
 
 // OpenAI-compatible error body that Anthropic SDKs also parse (`type: "error"`).
 function keyLimitResponse(status, type, code, message, retryAfterSec) {
@@ -106,11 +86,23 @@ export async function getKeyAccessContext(request) {
   if (!apiKey) return null;
   const record = await getApiKeyByKey(apiKey);
   if (!record) return null;
-  const denied = await checkKeyLimits(record);
+  const denied = record.isActive === false ? errorResponse(401, "Inactive API key") : await checkKeyLimits(record);
   const restricted = !!record.access?.restricted;
-  if (!restricted && !denied) return null;
+  if (!restricted && !denied && !record.routing && !record.limit) return null;
   return {
     keyId: record.id,
+    routing: record.routing,
+    borrowed: new Set(),
+    signal: request.signal,
+    // Reject a changed policy mid-request: the original alias/combo grant
+    // cannot safely be reused with the new allow list.
+    async revalidate() {
+      const current = await getApiKeyByKey(apiKey);
+      if (!current || current.isActive === false || current.id !== record.id) return errorResponse(401, "Invalid API key");
+      if (JSON.stringify(current.access) !== JSON.stringify(record.access) ||
+          JSON.stringify(current.routing) !== JSON.stringify(record.routing)) return errorResponse(403, "Key policy changed");
+      return checkKeyLimits(current);
+    },
     keyName: record.name || record.id,
     restricted,
     denied,
@@ -154,6 +146,12 @@ export function keyAccessDeniedResponse(ctx, requested) {
   return errorResponse(HTTP_STATUS.FORBIDDEN, keyAccessDeniedMessage(requested));
 }
 
+export function enforceProviderRouting(ctx, provider) {
+  if (ctx?.denied) return ctx.denied;
+  return ctx && providerRule(ctx.routing, resolveProviderId(provider)) === null
+    ? keyAccessDeniedResponse(ctx, provider) : null;
+}
+
 export async function isRestrictedKeyModelAllowed(ctx, requested) {
   if (typeof requested !== "string" || !requested) return false;
   const sets = await getAllowSets(ctx);
@@ -183,7 +181,8 @@ export async function enforceKeyAccess(ctx, requested) {
  */
 export async function enforceKeyAccessResolved(ctx, requested, provider, model) {
   if (!ctx) return null;
-  if (ctx.denied) return ctx.denied;
+  const denied = enforceProviderRouting(ctx, provider);
+  if (denied) return denied;
   if (!ctx.restricted) return null;
   const label = requested || (provider ? `${provider}/${model ?? ""}` : "");
   if (!provider || !model) return keyAccessDeniedResponse(ctx, label);
@@ -198,6 +197,8 @@ export async function enforceKeyAccessResolved(ctx, requested, provider, model) 
 export async function enforceKeyAccessProvider(ctx, requested, comboModels) {
   if (!ctx) return null;
   if (ctx.denied) return ctx.denied;
+  const denied = !comboModels && enforceProviderRouting(ctx, requested);
+  if (denied) return denied;
   if (!ctx.restricted) return null;
   if (typeof requested !== "string" || !requested) return keyAccessDeniedResponse(ctx, String(requested ?? ""));
   const sets = await getAllowSets(ctx);
@@ -226,17 +227,19 @@ export async function filterAdapterModels(ctx, augmented, original) {
 
 /** /v1/models: a restricted key sees only the combos and models it may call. */
 export async function filterModelsListForKey(ctx, list) {
-  if (!ctx?.restricted || !Array.isArray(list)) return list;
-  const sets = await getAllowSets(ctx);
+  if ((!ctx?.restricted && (!ctx?.routing || ctx.routing.mode === "inherit")) || !Array.isArray(list)) return list;
+  const sets = ctx.restricted ? await getAllowSets(ctx) : null;
   const out = [];
   for (const entry of list) {
     if (!entry?.id) continue;
     if (entry.owned_by === KEY_ACCESS_COMBO_OWNER) {
-      if (sets.combos.has(lower(entry.id))) out.push(entry);
+      if ((!sets || sets.combos.has(lower(entry.id))) && await comboHasProvider(ctx, entry.id, new Set())) out.push(entry);
       continue;
     }
     const info = await getModelInfo(entry.id);
     if (!info?.provider) continue;
+    if (providerRule(ctx.routing, resolveProviderId(info.provider)) === null) continue;
+    if (!sets) { out.push(entry); continue; }
     if (KEY_ACCESS_PROVIDER_AS_MODEL_KINDS.includes(entry.kind)) {
       if (sets.providers.has(lower(info.provider))) out.push(entry);
       continue;
@@ -244,4 +247,17 @@ export async function filterModelsListForKey(ctx, list) {
     if (sets.models.has(canonicalModel(info.provider, info.model))) out.push(entry);
   }
   return out;
+}
+
+async function comboHasProvider(ctx, name, seen) {
+  if (!ctx.routing || ctx.routing.mode === "inherit") return true;
+  if (seen.has(name)) return false;
+  seen.add(name);
+  const members = await getComboModels(name);
+  if (!members) {
+    const info = await getModelInfo(name);
+    return !!info?.provider && providerRule(ctx.routing, resolveProviderId(info.provider)) !== null;
+  }
+  for (const m of members) if (await comboHasProvider(ctx, m, seen)) return true;
+  return false;
 }

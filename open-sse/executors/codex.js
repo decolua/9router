@@ -22,6 +22,7 @@ import { captureReasoning, prepareReasoningInput, reasoningScope, rejectReasonin
 const REASONING_SCOPE = Symbol("codexReasoningScope");
 const ENCRYPTED_REASONING = "reasoning.encrypted_content";
 const INVALID_REASONING = "invalid_encrypted_content";
+const USAGE_LIMIT_REACHED = "usage_limit_reached";
 const MAX_DIAGNOSTIC_CHARS = 2000;
 
 function rejectedReasoning(error) {
@@ -246,7 +247,11 @@ function splitSseFrames(state, decoded) {
 function extractCodexBootstrapErrorBody(payload, eventType) {
   if (!payload || typeof payload !== "object") return null;
   if (eventType === "response.failed") return payload.response?.error || payload.error || null;
-  return payload.error || (payload.type === "error" ? payload : null);
+  return payload.error || (eventType === "error" || payload.type === "error" ? payload : null);
+}
+
+function isCodexUsageExhausted(error) {
+  return error?.type === USAGE_LIMIT_REACHED || error?.code === USAGE_LIMIT_REACHED;
 }
 
 // Returns the matched overload pattern, or null when the error is request-scoped.
@@ -266,7 +271,7 @@ function codexOverloadPattern(errorBody) {
 }
 
 // Classify a buffered frame: comment (no data yet), heartbeat (queue keepalive event),
-// handshake (no generated output), overload (rotate account), terminal (non-overload failure,
+// handshake (no generated output), quota or overload (rotate account), terminal (other failure,
 // forwarded in-stream), or output (commit the stream).
 function classifyCodexBootstrapFrame(frame) {
   const lines = frame.split("\n");
@@ -284,6 +289,7 @@ function classifyCodexBootstrapFrame(frame) {
   const errorBody = extractCodexBootstrapErrorBody(payload, eventType);
   if (errorBody || eventType === "error" || eventType === "response.failed") {
     if (rejectedReasoning(errorBody)) return { kind: INVALID_REASONING };
+    if (isCodexUsageExhausted(errorBody)) return { kind: USAGE_LIMIT_REACHED, error: errorBody };
     const matched = codexOverloadPattern(errorBody);
     if (matched) return { kind: "overload", matched, message: extractSseErrorMessage(frame, matched) };
     return { kind: "terminal" };
@@ -418,6 +424,11 @@ export class CodexExecutor extends BaseExecutor {
         result.response = errorResponse(HTTP_STATUS.GATEWAY_TIMEOUT, peek.timeoutError.message);
         return result;
       }
+      if (peek.quotaError) {
+        // Use the same structured error and reset parsing as a native Codex 429.
+        result.response = Response.json({ error: peek.quotaError }, { status: HTTP_STATUS.RATE_LIMITED });
+        return result;
+      }
       const rejected = result.response?.status === HTTP_STATUS.BAD_REQUEST && await rejectedHttpReasoning(result.response);
       if (peek.matched === INVALID_REASONING || rejected) {
         const input = result.transformedBody?.input || nextBody.input;
@@ -485,6 +496,7 @@ export class CodexExecutor extends BaseExecutor {
     const holdStartedAt = Date.now();
     let matched = null;
     let message = null;
+    let quotaError = null;
     let accountFallback = false;
     let startupOverload = false;
     try {
@@ -495,6 +507,10 @@ export class CodexExecutor extends BaseExecutor {
             const tail = bootstrapState.pending + decoder.decode();
             const classified = tail.trim() ? classifyCodexBootstrapFrame(tail) : null;
             if (classified?.kind === INVALID_REASONING) matched = INVALID_REASONING;
+            if (classified?.kind === USAGE_LIMIT_REACHED) {
+              matched = USAGE_LIMIT_REACHED;
+              quotaError = classified.error;
+            }
             if (classified?.kind === "overload") {
               matched = classified.matched;
               message = classified.message;
@@ -514,6 +530,12 @@ export class CodexExecutor extends BaseExecutor {
             const classified = classifyCodexBootstrapFrame(frame);
             if (classified.kind === INVALID_REASONING) {
               matched = INVALID_REASONING;
+              release = true;
+              break;
+            }
+            if (classified.kind === USAGE_LIMIT_REACHED) {
+              matched = USAGE_LIMIT_REACHED;
+              quotaError = classified.error;
               release = true;
               break;
             }
@@ -562,7 +584,7 @@ export class CodexExecutor extends BaseExecutor {
     if (matched) {
       try { await reader.cancel(); } catch { /* noop */ }
       try { reader.releaseLock(); } catch { /* noop */ }
-      return { matched, message: message || extractSseErrorMessage(text, matched), accountFallback, startupOverload, replacementBody: null };
+      return { matched, message: message || extractSseErrorMessage(text, matched), quotaError, accountFallback, startupOverload, replacementBody: null };
     }
 
     reader.releaseLock();
@@ -591,11 +613,11 @@ export class CodexExecutor extends BaseExecutor {
 
   // Parse Codex usage_limit_reached to extract precise resetsAtMs; fallback to default otherwise
   parseError(response, bodyText) {
-    if (response.status === 429 && bodyText) {
+    if (response.status === HTTP_STATUS.RATE_LIMITED && bodyText) {
       try {
         const json = JSON.parse(bodyText);
         const err = json?.error;
-        if (err?.type === "usage_limit_reached") {
+        if (isCodexUsageExhausted(err)) {
           const now = Date.now();
           let resetsAtMs = null;
           if (typeof err.resets_at === "number" && err.resets_at > 0) {
@@ -605,9 +627,7 @@ export class CodexExecutor extends BaseExecutor {
           if (!resetsAtMs && typeof err.resets_in_seconds === "number" && err.resets_in_seconds > 0) {
             resetsAtMs = now + err.resets_in_seconds * 1000;
           }
-          if (resetsAtMs) {
-            return { status: 429, message: err.message || bodyText, resetsAtMs };
-          }
+          return { status: HTTP_STATUS.RATE_LIMITED, message: err.message || bodyText, resetsAtMs, usageExhausted: true };
         }
       } catch { /* fall through to default */ }
     }

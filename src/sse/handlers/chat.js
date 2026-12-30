@@ -31,7 +31,7 @@ import * as log from "../utils/logger.js";
 import { updateProviderCredentials, checkAndRefreshToken } from "../services/tokenRefresh.js";
 import { getProjectIdForConnection } from "open-sse/services/projectId.js";
 import { stripModelContextMarker } from "open-sse/utils/modelMarkers.js";
-import { getKeyAccessContext, enforceKeyAccess, filterAdapterModels } from "../services/keyAccess.js";
+import { getKeyAccessContext, enforceKeyAccess, enforceProviderRouting, filterAdapterModels } from "../services/keyAccess.js";
 import { resolveSmartChoice } from "../services/systemoneRouter.js";
 import { detectClientTool } from "open-sse/utils/clientDetector.js";
 import { CLAUDE_COMPACT_HEADER, CLAUDE_COMPACT_TRIGGERS, isValidClaudeCompactModel } from "@/shared/constants/cliTools.js";
@@ -243,7 +243,7 @@ async function handleChatCombo(body, modelStr, comboModels, context) {
     sessionSticky: comboCfg.sessionSticky !== false,
     confidenceThreshold: typeof comboCfg.confidenceThreshold === "number" ? comboCfg.confidenceThreshold : 0.8,
     resolveSmartChoice: comboStrategy === "smart"
-      ? (b, m) => resolveSmartChoice({ body: b, models: m, routerModel: comboCfg.routerModel, log })
+      ? (b, m) => resolveSmartChoice({ body: b, models: m, routerModel: comboCfg.routerModel, log, keyAccess })
       : null,
   });
 }
@@ -263,6 +263,9 @@ async function handleSingleModelChat(body, modelStr, context, requestedModel = n
   }
 
   const { provider, model } = modelInfo;
+  const { keyAccess } = context;
+  const denied = enforceProviderRouting(keyAccess, provider);
+  if (denied) return denied;
 
   // Routing shown in the unified "▶" line (client model → provider/model)
 
@@ -271,12 +274,17 @@ async function handleSingleModelChat(body, modelStr, context, requestedModel = n
 
   // Try with available accounts (fallback on errors)
   const excludeConnectionIds = new Set();
+  const exhaustedConnectionIds = new Set();
   let lastError = null;
   let lastStatus = null;
   let lastHeaders = null;
 
   while (true) {
-    const credentials = await getProviderCredentials(provider, excludeConnectionIds, model, { requestedModel: requestedModel || model });
+    if (request?.signal?.aborted) return errorResponse(499, "Request cancelled");
+    const credentials = await getProviderCredentials(provider, excludeConnectionIds, model, {
+      requestedModel: requestedModel || model, keyAccess, exhaustedConnectionIds,
+    });
+    if (credentials?.denied) return credentials.denied;
 
     // All accounts unavailable
     if (!credentials || credentials.allRateLimited) {
@@ -318,7 +326,7 @@ async function handleSingleModelChat(body, modelStr, context, requestedModel = n
       accountChanged: excludeConnectionIds.size > 0,
       credentials: refreshedCredentials,
       log,
-      clientRawRequest,
+      clientRawRequest: credentials.routing ? { ...clientRawRequest, routing: credentials.routing } : clientRawRequest,
       connectionId: credentials.connectionId,
       userAgent,
       apiKey,
@@ -384,13 +392,16 @@ async function handleSingleModelChat(body, modelStr, context, requestedModel = n
 
     // Exhausted Antigravity model is blocked only in RAM cache until upstream resetAt.
     // Do not persist a modelLock_* for this path.
-    const shouldFallback = provider === "antigravity" && quotaResetMs
-      ? true
-      : (await markAccountUnavailable(credentials.connectionId, result.status, result.error, provider, model, resetsAtMs)).shouldFallback;
+    const failure = provider === "antigravity" && quotaResetMs
+      ? { shouldFallback: true }
+      : await markAccountUnavailable(credentials.connectionId, result.status, result.error, provider, model,
+        resetsAtMs, result.usageExhausted, !!credentials.routing?.path);
 
-    if (shouldFallback) {
+    if (failure.shouldFallback) {
+      if (credentials.routing?.path === "fallback" && !failure.usageExhausted) return result.response;
       log.warn("FALLBACK", `⇄ ACC:${credentials.connectionName} UNAVAILABLE (${result.status}) → NEXT ACCOUNT`);
       excludeConnectionIds.add(credentials.connectionId);
+      if (failure.usageExhausted) exhaustedConnectionIds.add(credentials.connectionId);
       lastError = result.error;
       lastStatus = result.status;
       lastHeaders = upstreamResponseHeaders(result.response?.headers);

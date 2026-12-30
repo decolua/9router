@@ -1,5 +1,6 @@
 import { AI_PROVIDERS } from "@/shared/constants/providers";
 import { listTtsVoices } from "@/lib/ttsVoices.js";
+import { getKeyAccessContext, enforceProviderRouting } from "@/sse/services/keyAccess.js";
 
 // Provider → internal voices API. Edge/local-device share the generic endpoint.
 const PROVIDER_API = {
@@ -31,6 +32,8 @@ export async function GET(request) {
       );
     }
 
+    const denied = enforceProviderRouting(await getKeyAccessContext(request), provider);
+    if (denied) return denied;
     let data;
     if (provider === "edge-tts" || provider === "local-device") {
       // The public route has API-key auth; a server self-fetch cannot use that

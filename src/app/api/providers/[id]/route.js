@@ -1,3 +1,5 @@
+import { supportsQuotaRanking, validSharing } from "@/shared/utils/accountRouting.js";
+import { getApiKeys } from "@/lib/db/repos/apiKeysRepo.js";
 import { NextResponse } from "next/server";
 import {
   getProviderConnectionById,
@@ -111,6 +113,19 @@ export async function PUT(request, { params }) {
     }
 
     const updateData = {};
+    if (body.sharing !== undefined) {
+      const sharing = body.sharing;
+      if (!validSharing(sharing) || (!supportsQuotaRanking(existing.provider) && sharing.reserve !== undefined)) {
+        return NextResponse.json({ error: "Invalid Codex sharing mode, key list or reserve." }, { status: 400 });
+      }
+      if (sharing.mode === "selected") {
+        const keys = new Set((await getApiKeys()).map(k => k.id));
+        if (!sharing.keyIds.every(id => keys.has(id))) {
+          return NextResponse.json({ error: "Unknown key in account permissions." }, { status: 400 });
+        }
+      }
+      updateData.sharing = sharing;
+    }
     if (name !== undefined) updateData.name = name;
     if (priority !== undefined) updateData.priority = priority;
     if (globalPriority !== undefined) updateData.globalPriority = globalPriority;

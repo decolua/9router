@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSettings, updateSettings } from "@/lib/localDb";
+import { validDefaults } from "@/shared/utils/accountRouting.js";
 import { applyOutboundProxyEnv } from "@/lib/network/outboundProxy";
 import { resetComboRotation } from "open-sse/services/combo.js";
 import bcrypt from "bcryptjs";
@@ -62,6 +63,9 @@ function validatePromptConfig(config) {
 export async function PATCH(request) {
   try {
     const body = await request.json();
+    if (body.accountRouting !== undefined && !validDefaults(body.accountRouting)) {
+      return Response.json({ error: "Invalid routing defaults. Reserve: 0–100%; cache: 1–3600 seconds." }, { status: 400 });
+    }
     if (body.customPromptConfig !== undefined) {
       const error = validatePromptConfig(body.customPromptConfig);
       if (error) return NextResponse.json({ error }, { status: 400 });

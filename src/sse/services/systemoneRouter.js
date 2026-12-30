@@ -1,5 +1,6 @@
 import { getModelInfo } from "../services/model.js";
 import { getProviderCredentials } from "../services/auth.js";
+import { enforceKeyAccessResolved } from "./keyAccess.js";
 import { checkAndRefreshToken } from "../services/tokenRefresh.js";
 import { handleSystemoneCore } from "open-sse/handlers/systemoneCore.js";
 import {
@@ -30,6 +31,7 @@ export async function resolveSmartChoice({
   body,
   models,
   routerModel = DEFAULT_SYSTEMONE_ROUTER_MODEL,
+  keyAccess,
   log,
   timeoutMs = DEFAULT_SYSTEMONE_TIMEOUT_MS,
 }) {
@@ -56,8 +58,9 @@ export async function resolveSmartChoice({
     }
 
     const { provider, model } = modelInfo;
-    const credentials = await getProviderCredentials(provider, new Set(), model);
-    if (!credentials || credentials.allRateLimited) {
+    if (keyAccess && await enforceKeyAccessResolved(keyAccess, targetModel, provider, model)) return null;
+    const credentials = await getProviderCredentials(provider, new Set(), model, { keyAccess });
+    if (!credentials || credentials.denied || credentials.allRateLimited) {
       log?.warn?.("COMBO", `smart-router: no credentials available for router provider "${provider}"`);
       return null;
     }

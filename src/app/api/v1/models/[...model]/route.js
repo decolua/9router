@@ -45,15 +45,16 @@ export async function GET(request, { params }) {
     const identifier = path.filter(Boolean).join("/");
     const kindFilter = path.length === 1 ? KIND_SLUG_MAP[identifier] : null;
     const keyAccess = await getKeyAccessContext(request);
+    if (keyAccess?.denied) return keyAccess.denied;
 
     if (kindFilter) {
-      const data = await filterModelsListForKey(keyAccess, await buildModelsList(kindFilter));
+      const data = await filterModelsListForKey(keyAccess, await buildModelsList(kindFilter, { keyAccess }));
       return json({ object: "list", data });
     }
 
     // Match the same LLM catalog exposed by GET /v1/models. A catch-all
     // parameter is required because provider-prefixed IDs contain a slash.
-    const models = await filterModelsListForKey(keyAccess, await buildModelsList([LLM_KIND]));
+    const models = await filterModelsListForKey(keyAccess, await buildModelsList([LLM_KIND], { keyAccess }));
     const matchedModel = models.find((candidate) => candidate.id === identifier);
 
     if (!matchedModel) {

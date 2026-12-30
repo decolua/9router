@@ -12,6 +12,7 @@ import { readProviderCatalogs } from "@/lib/db/repos/connectionsRepo.js";
 import { activeCatalogProviders, catalogModelsByProvider, selectCatalogAccount, supportsLiveCatalog } from "@/shared/utils/selectableModels";
 import { getDisabledModels } from "@/lib/disabledModelsDb";
 import { getKeyAccessContext, filterModelsListForKey } from "@/sse/services/keyAccess.js";
+import { providerRule, validSharing } from "@/shared/utils/accountRouting.js";
 import { resolveKiroModels } from "open-sse/services/kiroModels.js";
 import { resolveKimchiModels } from "open-sse/services/kimchiModels.js";
 import { resolveQoderModels, routableQoderModels } from "open-sse/services/qoderModels.js";
@@ -430,7 +431,15 @@ export async function buildModelsList(kindFilter, options = {}) {
   let connections = [];
   try {
     connections = await getProviderConnections();
-    connections = connections.filter(c => c.isActive !== false);
+    connections = connections.filter(c => {
+      if (c.isActive === false) return false;
+      const rule = providerRule(options.keyAccess?.routing, c.provider);
+      if (rule === null) return false;
+      if (rule?.primary) return rule.primary.includes(c.id);
+      if (c.sharing === undefined) return true;
+      return validSharing(c.sharing) && c.sharing.mode !== "private" &&
+        (c.sharing.mode !== "selected" || c.sharing.keyIds.includes(options.keyAccess?.keyId));
+    });
   } catch (e) {
     console.log("Could not fetch providers, returning all models");
   }
@@ -825,10 +834,9 @@ export async function GET(request) {
   try {
     // Detect cross-instance recursive /models fetch (another 9router fetching our /models)
     const skipDynamicFetch = request?.headers?.get(INTERNAL_MODELS_FETCH_HEADER) === "1";
-    const data = await filterModelsListForKey(
-      await getKeyAccessContext(request),
-      await buildModelsList([LLM_KIND], { skipDynamicFetch })
-    );
+    const keyAccess = await getKeyAccessContext(request);
+    if (keyAccess?.denied) return keyAccess.denied;
+    const data = await filterModelsListForKey(keyAccess, await buildModelsList([LLM_KIND], { skipDynamicFetch, keyAccess }));
     return Response.json({ object: "list", data }, {
       headers: { "Access-Control-Allow-Origin": "*" },
     });

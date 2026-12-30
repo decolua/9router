@@ -24,9 +24,13 @@ import { keyEditPatch } from "./components/keyAccessDraft";
 import styles from "./components/KeyEditor.module.css";
 import KeyLimitFields, { limitFormFromKey, limitFormError, limitPayloadFromForm } from "./components/KeyLimitFields";
 import { KeyLimitBadge, KeyLimitMeter } from "./components/KeyLimitStatus";
+import { AccountPool, RoutingEditor, RoutingSummary, useRoutingCatalog } from "./components/AccountRouting";
 import { API_KEY_NAME_MAX_LENGTH, API_KEY_NOTE_MAX_LENGTH } from "@/shared/constants/apiKeys.js";
 export default function APIPageClient({ machineId }) {
   const [keys, setKeys] = useState([]);
+  const [catalog, setCatalog] = useRoutingCatalog();
+  const [newRouting, setNewRouting] = useState({ mode: "inherit" });
+  const [editRouting, setEditRouting] = useState({ mode: "inherit" });
   const [loading, setLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
   const [newKeyName, setNewKeyName] = useState("");
@@ -636,6 +640,7 @@ export default function APIPageClient({ machineId }) {
     setShowAddModal(false);
     setNewKeyName("");
     setNewKeyLimits(limitFormFromKey(null));
+    setNewRouting({ mode: "inherit" });
     setCreateError("");
   };
 
@@ -649,7 +654,7 @@ export default function APIPageClient({ machineId }) {
       const res = await fetch("/api/keys", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: newKeyName.trim(), ...limitPayloadFromForm(newKeyLimits) }),
+        body: JSON.stringify({ name: newKeyName.trim(), routing: newRouting, ...limitPayloadFromForm(newKeyLimits) }),
       });
       const data = await res.json().catch(() => ({}));
 
@@ -708,6 +713,7 @@ export default function APIPageClient({ machineId }) {
 
   const handleEditKey = (key) => {
     setEditKey(key);
+    setEditRouting(key.routing || { mode: "inherit" });
     setEditName(key.name || "");
     setEditNote(key.note || "");
     setEditLimits(limitFormFromKey(key));
@@ -726,6 +732,7 @@ export default function APIPageClient({ machineId }) {
       access: editAccess,
       ...limitPayloadFromForm(editLimits),
     });
+    if (JSON.stringify(editRouting) !== JSON.stringify(editKey.routing)) patch.routing = editRouting;
     if (!Object.keys(patch).length) return setEditKey(null);
 
     setSavingKey(true);
@@ -1079,6 +1086,7 @@ export default function APIPageClient({ machineId }) {
           </div>
         )}
 
+        <AccountPool catalog={catalog} setCatalog={setCatalog} keys={keys} />
         {keys.length === 0 ? (
           <div className="text-center py-12">
             <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 text-primary mb-4">
@@ -1180,6 +1188,7 @@ export default function APIPageClient({ machineId }) {
                     Created {new Date(key.createdAt).toLocaleDateString()}
                   </span>
                   <KeyAccessSummary access={key.access} onEdit={() => handleEditKey(key)} />
+                  <RoutingSummary value={key.routing} catalog={catalog} />
                   <KeyLimitMeter status={key.limitStatus} />
                 </div>
               </div>
@@ -1211,8 +1220,9 @@ export default function APIPageClient({ machineId }) {
             placeholder="Production Key"
           />
           <KeyLimitFields idPrefix="new-key" value={newKeyLimits} onChange={(v) => { setNewKeyLimits(v); setCreateError(""); }} />
+          <RoutingEditor value={newRouting} onChange={setNewRouting} catalog={catalog} />
           <p className="text-xs text-text-muted">
-            New keys allow all models. To limit access, edit the key before sharing it.
+            To restrict individual models or combos, edit the key before sharing it.
           </p>
           {createError && <p role="alert" className="text-sm text-danger">{createError}</p>}
         </fieldset>
@@ -1246,6 +1256,7 @@ export default function APIPageClient({ machineId }) {
             required
           />
           <KeyLimitFields idPrefix="edit-key" value={editLimits} onChange={(v) => { setEditLimits(v); setEditError(""); }} />
+          <RoutingEditor value={editRouting} onChange={setEditRouting} catalog={catalog} />
           <KeyAccessControls
             access={editAccess}
             onChange={(access) => { setEditAccess(access); setEditError(""); }}

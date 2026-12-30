@@ -8,6 +8,17 @@ import { getAntigravityQuotaCache, getAntigravityModelQuota } from "./antigravit
 import { recoverCodexRateLimitLocks } from "./codexQuotaRecovery.js";
 import { recoverClaudeRateLimitLocks, isClaudeUsageAvailable } from "./claudeQuotaRecovery.js";
 import * as log from "../utils/logger.js";
+import { errorResponse } from "open-sse/utils/error.js";
+import { MAX_BORROWS, ROUTING_DEFAULTS, providerRule, supportsQuotaRanking, validDefaults } from "@/shared/utils/accountRouting.js";
+import { routeAccounts } from "./accountRouting.js";
+import { invalidateQuota, measuredQuota, quotaSnapshot } from "./routingQuota.js";
+
+async function assignedIds(provider) {
+  const { getApiKeys } = await import("@/lib/db/repos/apiKeysRepo.js");
+  const keys = await getApiKeys();
+  if (keys.some(k => k.routing.mode === "invalid")) return null;
+  return new Set(keys.flatMap(k => providerRule(k.routing, provider)?.primary || []));
+}
 
 // Providers whose usage endpoint can prove an upstream rate limit was reset early.
 const RATE_LIMIT_RECOVERY = {
@@ -37,8 +48,17 @@ function githubMonthlyResetMs(status, errorText, provider) {
  * @param {string} [options.authType] - Require connections of the given authentication type
  */
 export async function getProviderCredentials(provider, excludeConnectionIds = null, model = null, options = {}) {
-  const credentials = await selectProviderCredentials(provider, excludeConnectionIds, model, options);
   const providerId = resolveProviderId(provider);
+  const key = options.keyAccess;
+  const rule = providerRule(key?.routing, providerId);
+  if (rule === null || (rule?.primary && FREE_PROVIDERS[providerId]?.noAuth)) {
+    return { denied: errorResponse(403, "Provider not allowed for this API key") };
+  }
+  const denied = key?.denied || await key?.revalidate?.();
+  if (denied) return { denied };
+  if (key?.signal?.aborted) return { denied: errorResponse(499, "Request cancelled") };
+  const credentials = await selectProviderCredentials(provider, excludeConnectionIds, model, options);
+  if (credentials?.denied || (rule?.primary && providerId === "codex")) return credentials;
   const recoverRateLimitLocks = RATE_LIMIT_RECOVERY[providerId];
   if (!recoverRateLimitLocks) return credentials;
 
@@ -65,16 +85,17 @@ async function selectProviderCredentials(provider, excludeConnectionIds = null, 
   const preferredConnectionId = options?.preferredConnectionId || null;
   const requestedModel = options?.requestedModel || model;
   const requiredAuthType = options?.authType;
-  // Acquire mutex to prevent race conditions
+  const providerId = resolveProviderId(provider);
+  const key = options.keyAccess;
+  const rule = providerRule(key?.routing, providerId);
+  // Quota probes can involve OAuth/network I/O. Do not hold up unrelated
+  // providers while waiting; only the normal rotation needs serialization.
   const currentMutex = selectionMutex;
   let resolveMutex;
-  selectionMutex = new Promise(resolve => { resolveMutex = resolve; });
+  if (!rule?.primary) selectionMutex = new Promise(resolve => { resolveMutex = resolve; });
 
   try {
-    await currentMutex;
-
-    // Resolve alias to provider ID (e.g., "kc" -> "kilocode")
-    const providerId = resolveProviderId(provider);
+    if (resolveMutex) await currentMutex;
 
     // Inject a virtual connection for no-auth free providers (with optional proxy pool from settings)
     if (FREE_PROVIDERS[providerId]?.noAuth) {
@@ -123,7 +144,7 @@ async function selectProviderCredentials(provider, excludeConnectionIds = null, 
       getAzureDeploymentPool(conn.providerSpecificData).includes(model));
 
     // Filter out model-locked, excluded, and Antigravity quota-exhausted connections.
-    const availableConnections = connections.filter(c => {
+    let availableConnections = connections.filter(c => {
       if (excludeSet.has(c.id)) return false;
       if (isModelLockActive(c, model)) return false;
       if (isAzureDeployment) {
@@ -132,7 +153,7 @@ async function selectProviderCredentials(provider, excludeConnectionIds = null, 
         if (data?.deploymentMode !== "pool" && azurePoolOwnsModel && data?.deployment !== model) return false;
       }
       const enabled = c.providerSpecificData?.enabledModels;
-      if (providerId === "codex" && Array.isArray(enabled) && enabled.length && requestedModel && !enabled.includes(requestedModel)) return false;
+      if ((supportsQuotaRanking(providerId) || rule?.mode === "smart") && Array.isArray(enabled) && enabled.length && requestedModel && !enabled.includes(requestedModel)) return false;
       // Antigravity: skip if live quota exhausted for this model
       if (isAntigravity && model && antigravityQuotaCache) {
         const connQuotas = antigravityQuotaCache.get(c.id);
@@ -146,6 +167,24 @@ async function selectProviderCredentials(provider, excludeConnectionIds = null, 
       return true;
     });
 
+    const settings = await getSettings();
+    const managed = rule?.primary || connections.some(c => c.sharing !== undefined);
+    let route;
+    if (managed) {
+      // Release the rotation mutex before measuring shared accounts.
+      if (resolveMutex) { resolveMutex(); resolveMutex = null; }
+      route = await routeAccounts({ connections, available: availableConnections, rule, key, model,
+        provider: providerId, defaults: settings.accountRouting, assignedIds, exhaustedIds: options.exhaustedConnectionIds });
+      if (key?.signal?.aborted) return { denied: errorResponse(499, "Request cancelled") };
+      const denied = await key?.revalidate?.();
+      if (denied) return { denied };
+      if (route.exhausted) {
+        const seconds = Math.ceil((route.retryAt - Date.now()) / 1000);
+        return { denied: errorResponse(429, "Assigned account quota exhausted", seconds > 0 ? { "Retry-After": String(seconds) } : null) };
+      }
+      availableConnections = route.accounts;
+      if (!availableConnections.length) return null;
+    }
     log.debug("AUTH", `${provider} | available: ${availableConnections.length}/${connections.length}`);
     connections.forEach(c => {
       const excluded = excludeSet.has(c.id);
@@ -184,14 +223,15 @@ async function selectProviderCredentials(provider, excludeConnectionIds = null, 
       return null;
     }
 
-    const settings = await getSettings();
     // Per-provider strategy overrides global setting
     const providerOverride = (settings.providerStrategies || {})[providerId] || {};
     const strategy = providerOverride.fallbackStrategy || settings.fallbackStrategy || "fill-first";
 
     let connection;
     // Pin to preferred connection if specified and available
-    if (preferredConnectionId) {
+    if (route?.path) {
+      connection = availableConnections[0];
+    } else if (preferredConnectionId) {
       connection = availableConnections.find((c) => c.id === preferredConnectionId);
       if (connection) {
         log.info("AUTH", `${provider} | pinned to ${connection.id?.slice(0, 8)} (${connection.name || connection.email || "unnamed"})`);
@@ -243,6 +283,22 @@ async function selectProviderCredentials(provider, excludeConnectionIds = null, 
       connection = availableConnections[0];
     }
 
+    if (managed) {
+      // Refresh may have rotated OAuth tokens or the admin may have revoked sharing.
+      const current = await getProviderConnectionById(connection.id);
+      if (!current?.isActive || current.provider !== providerId || isModelLockActive(current, model) ||
+          JSON.stringify(current.sharing) !== JSON.stringify(connection.sharing) ||
+          JSON.stringify(current.providerSpecificData?.enabledModels) !== JSON.stringify(connection.providerSpecificData?.enabledModels)) return null;
+      connection = current;
+      if (route.path === "fallback") {
+        if (key.borrowed.size >= MAX_BORROWS || key.borrowed.has(connection.id)) return null;
+        key.borrowed.add(connection.id);
+      }
+      if (route.path) {
+        await updateProviderConnection(connection.id, { lastUsedAt: new Date().toISOString() });
+        log.info("ROUTING", `key=${key.keyId} provider=${providerId} account=${connection.id} path=${route.path} reason=${route.reason}`);
+      }
+    }
     const resolvedProxy = await resolveConnectionProxyConfig(connection.providerSpecificData || {});
 
     return {
@@ -267,6 +323,7 @@ async function selectProviderCredentials(provider, excludeConnectionIds = null, 
         strictProxy: resolvedProxy.strictProxy === true,
       },
       connectionId: connection.id,
+      routing: route?.path ? { keyId: key.keyId, path: route.path, reason: route.reason } : undefined,
       // Eligible accounts left for this request. Executors use it to tell whether an
       // in-stream overload can still fail over to another account.
       availableAccountCount: availableConnections.length,
@@ -289,16 +346,30 @@ async function selectProviderCredentials(provider, excludeConnectionIds = null, 
  * @param {string} errorText
  * @param {string|null} provider
  * @param {string|null} model - The specific model that triggered the error
- * @returns {{ shouldFallback: boolean, cooldownMs: number }}
+ * @param {boolean} verifyRoutingQuota - Track confirmed exhaustion for an assigned route
+ * @returns {Promise<{ shouldFallback: boolean, cooldownMs: number, usageExhausted?: boolean }>}
  */
-export async function markAccountUnavailable(connectionId, status, errorText, provider = null, model = null, resetsAtMs = null) {
+export async function markAccountUnavailable(connectionId, status, errorText, provider = null, model = null, resetsAtMs = null, usageExhausted = false, verifyRoutingQuota = false) {
   if (!connectionId || connectionId === "noauth") return { shouldFallback: false, cooldownMs: 0 };
   const connections = await getProviderConnections({ provider });
   const conn = connections.find(c => c.id === connectionId);
   const backoffLevel = conn?.backoffLevel || 0;
-
+  const providerId = resolveProviderId(provider);
+  const rateLimited = Number(status) === 429;
+  const codex429 = providerId === "codex" && rateLimited;
+  const checkKiro = providerId === "kiro" && verifyRoutingQuota && (rateLimited || Number(status) === 402);
+  if (checkKiro || (rateLimited && supportsQuotaRanking(providerId))) invalidateQuota(connectionId);
+  if (checkKiro && conn?.isActive && !usageExhausted) {
+    const { accountRouting } = await getSettings();
+    const ttl = validDefaults(accountRouting) ? accountRouting.ttlSeconds : ROUTING_DEFAULTS.ttlSeconds;
+    const quota = measuredQuota(await quotaSnapshot(conn, ttl), model, "limiting", providerId);
+    usageExhausted = quota?.remaining === 0;
+    if (usageExhausted) resetsAtMs = quota.recovery;
+  }
   // GitHub premium-request exhaustion is account-wide until the next UTC month.
   const githubResetAtMs = githubMonthlyResetMs(status, errorText, provider);
+  const confirmedQuota = (codex429 && (usageExhausted || /\busage_limit_reached\b/.test(errorText))) ||
+    (verifyRoutingQuota && (usageExhausted || !!githubResetAtMs));
 
   // Provider-specific precise cooldown (e.g. codex usage_limit_reached resets_at) overrides backoff
   let shouldFallback, cooldownMs, newBackoffLevel;
@@ -310,18 +381,22 @@ export async function markAccountUnavailable(connectionId, status, errorText, pr
     shouldFallback = true;
     // Antigravity quota API and Anthropic's unified 5h/7d windows provide an
     // exact reset. Do not truncate those to the generic 30-minute cap.
-    const providerId = resolveProviderId(provider);
     cooldownMs = providerId === "antigravity" || providerId === "claude"
       ? resetsAtMs - Date.now()
       : Math.min(resetsAtMs - Date.now(), MAX_RATE_LIMIT_COOLDOWN_MS);
     newBackoffLevel = 0;
   } else {
-    ({ shouldFallback, cooldownMs, newBackoffLevel } = checkFallbackError(status, errorText, backoffLevel, resolveProviderId(provider)));
+    ({ shouldFallback, cooldownMs, newBackoffLevel } = checkFallbackError(confirmedQuota ? 429 : status, errorText, backoffLevel, providerId));
   }
   if (!shouldFallback) return { shouldFallback: false, cooldownMs: 0 };
 
   const reason = typeof errorText === "string" ? errorText.slice(0, 200) : "Provider error";
   const lockUpdate = buildModelLockUpdate(githubResetAtMs ? null : model, cooldownMs);
+  if (confirmedQuota) {
+    const reset = githubResetAtMs ?? resetsAtMs;
+    const recovery = Number.isFinite(reset) && reset > Date.now() ? reset : null;
+    lockUpdate[`quotaLock_${model}`] = { until: recovery ?? Date.now() + cooldownMs, recovery };
+  }
 
   await updateProviderConnection(connectionId, {
     ...lockUpdate,
@@ -340,7 +415,7 @@ export async function markAccountUnavailable(connectionId, status, errorText, pr
     console.error(`❌ ${provider} [${status}]: ${reason}`);
   }
 
-  return { shouldFallback: true, cooldownMs };
+  return { shouldFallback: true, cooldownMs, ...(confirmedQuota && { usageExhausted: true }) };
 }
 
 /**
@@ -452,6 +527,10 @@ export async function releaseRateLimitFromUsage(connectionId, usage, readStarted
   const update = Object.fromEntries(lockKeys
     .filter((k) => released.includes(k) || !activeLocks.includes(k))
     .map((k) => [k, null]));
+  if (conn.provider === "codex") {
+    invalidateQuota(conn.id);
+    for (const k of Object.keys(update)) update[`quotaLock_${k.slice(MODEL_LOCK_PREFIX.length)}`] = null;
+  }
   if (released.length === activeLocks.length) {
     Object.assign(update, { testStatus: "active", lastError: null, errorCode: null, lastErrorAt: null, backoffLevel: 0 });
   }
@@ -460,24 +539,7 @@ export async function releaseRateLimitFromUsage(connectionId, usage, readStarted
   return true;
 }
 
-/**
- * Extract API key from request headers
- */
-export function extractApiKey(request) {
-  // Check Authorization header first
-  const authHeader = request.headers.get("Authorization");
-  if (authHeader?.startsWith("Bearer ")) {
-    return authHeader.slice(7);
-  }
-
-  // Check Anthropic x-api-key header
-  const xApiKey = request.headers.get("x-api-key");
-  if (xApiKey) {
-    return xApiKey;
-  }
-
-  return null;
-}
+export { extractClientApiKey as extractApiKey } from "./clientKey.js";
 
 /**
  * Validate API key (optional - for local use can skip)

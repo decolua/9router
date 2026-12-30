@@ -63,6 +63,9 @@ export async function parseUpstreamError(response, executor = null) {
   } catch {
     bodyText = "";
   }
+  let json;
+  try { json = JSON.parse(bodyText); } catch { /* plain-text upstream error */ }
+  const usageExhausted = isExplicitQuotaError(response.status, json);
 
   // Let executor-specific parser extract provider-specific fields (e.g. codex resetsAtMs)
   if (executor && typeof executor.parseError === "function") {
@@ -70,23 +73,32 @@ export async function parseUpstreamError(response, executor = null) {
       const parsed = executor.parseError(response, bodyText);
       if (parsed && typeof parsed === "object") {
         const msg = parsed.message || DEFAULT_ERROR_MESSAGES[response.status] || `Upstream error: ${response.status}`;
-        return { statusCode: parsed.status || response.status, message: msg, resetsAtMs: parsed.resetsAtMs };
+        return { statusCode: parsed.status || response.status, message: msg, resetsAtMs: parsed.resetsAtMs,
+          ...((parsed.usageExhausted || usageExhausted) && { usageExhausted: true }) };
       }
     } catch { /* fall through to default parsing */ }
   }
 
-  let message = "";
-  try {
-    const json = JSON.parse(bodyText);
-    message = json.error?.message || json.message || json.error || bodyText;
-  } catch {
-    message = bodyText;
-  }
+  const message = json?.error?.message || json?.message || json?.error || bodyText;
 
   const messageStr = typeof message === "string" ? message : JSON.stringify(message);
   const finalMessage = messageStr || DEFAULT_ERROR_MESSAGES[response.status] || `Upstream error: ${response.status}`;
 
-  return { statusCode: response.status, message: finalMessage };
+  return { statusCode: response.status, message: finalMessage, ...(usageExhausted && { usageExhausted: true }) };
+}
+
+const QUOTA_ERROR_CODES = new Set([
+  "insufficient_quota", "quota_exhausted", "usage_limit_reached", "billing_hard_limit_reached",
+]);
+
+function isExplicitQuotaError(status, json) {
+  if (![402, 403, 429].includes(status)) return false;
+  const error = json?.error ?? json;
+  if (status === 403 && error?.type === "permission_error") return false;
+  // Only structured account quota codes. Broad messages, RESOURCE_EXHAUSTED,
+  // and ordinary rate-limit fields can also indicate transient throttling.
+  return [error?.type, error?.code].some(code =>
+    typeof code === "string" && QUOTA_ERROR_CODES.has(code.toLowerCase()));
 }
 
 /**

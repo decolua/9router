@@ -3,6 +3,16 @@ import { getAdapter } from "../driver.js";
 import { keyAccessFromColumns, keyAccessToColumns } from "@/shared/utils/keyAccess.js";
 import { KEY_ACCESS_UNRESTRICTED } from "@/shared/constants/keyAccess.js";
 import { isKeyExpired, limitPeriodBounds } from "@/shared/utils/keyLimits.js";
+import { readRouting, validateRouting } from "@/shared/utils/accountRouting.js";
+import { AI_PROVIDERS } from "@/shared/constants/providers.js";
+
+export function routingColumn(db, policy) {
+  if (policy === undefined) return null;
+  validateRouting(policy,
+    (provider, id) => !AI_PROVIDERS[provider]?.noAuth && db.get("SELECT 1 FROM providerConnections WHERE id = ? AND provider = ?", [id, provider]),
+    provider => Object.hasOwn(AI_PROVIDERS, provider) || db.get("SELECT 1 FROM providerConnections WHERE provider = ?", [provider]));
+  return policy.mode === "inherit" ? null : JSON.stringify(policy);
+}
 
 function limitFromColumns(row) {
   if (!row.limitType || !(row.limitValue > 0)) return null;
@@ -13,7 +23,7 @@ function limitToColumns(limit) {
   return limit ? [limit.type, limit.value, limit.reset] : [null, null, null];
 }
 
-function rowToKey(row) {
+export function rowToKey(row) {
   if (!row) return null;
   return {
     id: row.id,
@@ -24,6 +34,7 @@ function rowToKey(row) {
     isActive: row.isActive === 1 || row.isActive === true,
     createdAt: row.createdAt,
     access: keyAccessFromColumns(row.accessRestricted, row.accessAllow),
+    routing: readRouting(row.routing),
     limit: limitFromColumns(row),
     expiresAt: row.expiresAt || null,
   };
@@ -62,16 +73,17 @@ export async function createApiKey(name, machineId, limits = {}) {
     machineId,
     isActive: true,
     createdAt: new Date().toISOString(),
-    access: { restricted: false, allow: [] },
+    access: limits.access || KEY_ACCESS_UNRESTRICTED,
+    routing: limits.routing === undefined ? { mode: "inherit" } : limits.routing,
     limit: limits.limit || null,
     expiresAt: limits.expiresAt || null,
   };
-  const cols = keyAccessToColumns(KEY_ACCESS_UNRESTRICTED);
-  db.run(
-    `INSERT INTO apiKeys(id, key, name, machineId, isActive, createdAt, accessRestricted, accessAllow, note, limitType, limitValue, limitReset, expiresAt) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  const cols = keyAccessToColumns(apiKey.access);
+  db.transaction(() => db.run(
+    `INSERT INTO apiKeys(id, key, name, machineId, isActive, createdAt, accessRestricted, accessAllow, note, limitType, limitValue, limitReset, expiresAt, routing) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [apiKey.id, apiKey.key, apiKey.name, apiKey.machineId, 1, apiKey.createdAt, cols.accessRestricted, cols.accessAllow, apiKey.note,
-      ...limitToColumns(apiKey.limit), apiKey.expiresAt]
-  );
+      ...limitToColumns(apiKey.limit), apiKey.expiresAt, routingColumn(db, apiKey.routing)]
+  ));
   return apiKey;
 }
 
@@ -84,9 +96,9 @@ export async function updateApiKey(id, data) {
     const merged = { ...rowToKey(row), ...data };
     const cols = keyAccessToColumns(merged.access);
     db.run(
-      `UPDATE apiKeys SET key = ?, name = ?, machineId = ?, isActive = ?, accessRestricted = ?, accessAllow = ?, note = ?, limitType = ?, limitValue = ?, limitReset = ?, expiresAt = ? WHERE id = ?`,
+      `UPDATE apiKeys SET key = ?, name = ?, machineId = ?, isActive = ?, accessRestricted = ?, accessAllow = ?, note = ?, limitType = ?, limitValue = ?, limitReset = ?, expiresAt = ?, routing = ? WHERE id = ?`,
       [merged.key, merged.name, merged.machineId, merged.isActive ? 1 : 0, cols.accessRestricted, cols.accessAllow, merged.note || null,
-        ...limitToColumns(merged.limit), merged.expiresAt || null, id]
+        ...limitToColumns(merged.limit), merged.expiresAt || null, data.routing === undefined ? row.routing : routingColumn(db, data.routing), id]
     );
     result = rowToKey(db.get(`SELECT * FROM apiKeys WHERE id = ?`, [id]));
   });
