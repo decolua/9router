@@ -2,6 +2,11 @@ name: Development build and SSH rollout
 
 on:
   workflow_call:
+    secrets:
+      SSH_PRIVATE_KEY:
+        required: false
+      SSH_KNOWN_HOSTS:
+        required: false
     outputs:
       sha:
         value: ${{ jobs.deploy.outputs.sha }}
@@ -88,6 +93,8 @@ jobs:
       SOURCE_SHA: ${{ needs.resolve.outputs.sha }}
       VERSION: ${{ needs.resolve.outputs.version }}
       IMAGE: ${{ needs.resolve.outputs.image }}
+      # Build only the server's architecture; set DEPLOY_PLATFORM=linux/arm64 for an ARM server.
+      PLATFORM: ${{ vars.DEPLOY_PLATFORM || 'linux/amd64' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -106,9 +113,8 @@ jobs:
             fs.writeFileSync(path, JSON.stringify(pkg, null, 2) + '\n');
           }
           NODE
-      - uses: docker/setup-qemu-action@v3
-        with:
-          platforms: arm64
+      - if: env.PLATFORM != 'linux/amd64'
+        uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
@@ -119,8 +125,13 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          platforms: linux/amd64,linux/arm64
+          platforms: ${{ env.PLATFORM }}
           push: true
+          cache-from: type=gha,scope=9router-development
+          # issue_comment runs get a read-only cache token, so only trusted push runs save the cache.
+          cache-to: ${{ github.event_name == 'push' && 'type=gha,mode=max,scope=9router-development' || '' }}
+          provenance: false
+          sbom: false
           tags: ${{ env.IMAGE }}:${{ env.VERSION }}
           build-args: APP_VERSION=${{ env.VERSION }}
           labels: |
@@ -131,7 +142,7 @@ jobs:
           DIGEST: ${{ steps.build.outputs.digest }}
         run: |
           [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
-          docker run -d --name 9router-smoke -p 127.0.0.1:20128:20128 "$IMAGE@$DIGEST"
+          docker run -d --platform "$PLATFORM" --name 9router-smoke -p 127.0.0.1:20128:20128 "$IMAGE@$DIGEST"
           trap 'docker rm -f 9router-smoke >/dev/null' EXIT
           curl -fsS --max-time 5 --retry 30 --retry-all-errors --retry-delay 2 http://127.0.0.1:20128/api/health || {
             docker logs 9router-smoke
@@ -182,20 +193,51 @@ jobs:
           REMOTE_APP_DIR: ${{ vars.REMOTE_APP_DIR }}
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          SSH_HOST_FINGERPRINT: ${{ vars.SSH_HOST_FINGERPRINT }}
           IMAGE: ${{ needs.resolve.outputs.image }}:${{ needs.resolve.outputs.version }}@${{ needs.image.outputs.digest }}
           SOURCE_SHA: ${{ needs.resolve.outputs.sha }}
         run: |
+          for name in SSH_HOST SSH_USER REMOTE_APP_DIR SSH_PRIVATE_KEY; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::$name is not configured for Development deployment."
+              exit 1
+            fi
+          done
           [[ "$SSH_HOST" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ && "$SSH_USER" =~ ^[a-z_][a-z0-9_-]*$ ]]
           [[ "$SSH_PORT" =~ ^[1-9][0-9]{0,4}$ ]]
           (( SSH_PORT <= 65535 ))
-          [[ "$REMOTE_APP_DIR" =~ ^(/[A-Za-z0-9_.-]+)+$ && "$SSH_PRIVATE_KEY" && "$SSH_KNOWN_HOSTS" ]]
+          [[ "$REMOTE_APP_DIR" =~ ^(/[A-Za-z0-9_.-]+)+$ ]]
           [[ "$IMAGE" =~ ^ghcr\.io/[a-z0-9-]+/9router-development:[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,127}@sha256:[0-9a-f]{64}$ && "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
           umask 077
           auth_dir="$(mktemp -d)"
           trap 'rm -f "$auth_dir/key" "$auth_dir/known_hosts"; rmdir "$auth_dir"' EXIT
-          printf '%s\n' "$SSH_PRIVATE_KEY" > "$auth_dir/key"
-          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$auth_dir/known_hosts"
+          host_entry="$SSH_HOST"
+          [[ "$SSH_PORT" == 22 ]] || host_entry="[$SSH_HOST]:$SSH_PORT"
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > "$auth_dir/key"
+          if [[ -n "$SSH_KNOWN_HOSTS" ]]; then
+            # Accept a bare host public key line ("ssh-ed25519 AAAA... comment") by adding the host name.
+            printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' | awk -v host="$host_entry" '
+              NF == 0 { next }
+              $1 ~ /^(ssh-|ecdsa-|sk-)/ { print host, $1, $2; next }
+              { print }
+            ' > "$auth_dir/known_hosts"
+          else
+            # No pinned host key: read it from the server at deploy time.
+            ssh-keyscan -T 15 -p "$SSH_PORT" -t ed25519 "$SSH_HOST" 2>/dev/null > "$auth_dir/known_hosts" || true
+            if [[ -n "$SSH_HOST_FINGERPRINT" ]]; then
+              if ! ssh-keygen -lf "$auth_dir/known_hosts" | grep -qF " $SSH_HOST_FINGERPRINT "; then
+                echo "::error::Server host key does not match SSH_HOST_FINGERPRINT. Refusing to connect."
+                exit 1
+              fi
+            else
+              echo "::warning::SSH host key is not pinned. Set SSH_HOST_FINGERPRINT to protect against connecting to an impostor server."
+            fi
+          fi
           unset SSH_PRIVATE_KEY SSH_KNOWN_HOSTS
+          if ! ssh-keygen -F "$host_entry" -f "$auth_dir/known_hosts" >/dev/null; then
+            echo "::error::Could not get a host key for $host_entry. Check SSH_HOST, SSH_PORT, and that the server is reachable."
+            exit 1
+          fi
           ssh -T -i "$auth_dir/key" -p "$SSH_PORT" -o BatchMode=yes -o IdentitiesOnly=yes \
             -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$auth_dir/known_hosts" \
             -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 \
