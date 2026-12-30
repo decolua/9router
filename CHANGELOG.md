@@ -1,22 +1,69 @@
+# v0.6.5 (2026-12-22)
+
+## Features
+- **Model catalog** refreshes every six hours for supported providers using one available account per provider. If a refresh fails, the last saved list stays available.
+- **Models** include Claude Opus and Sonnet 5.6, Gemini Helium, Gemini 4 Carbon and Neon, and GPT-6.3 Astra on OpenAI and GitHub Copilot. Updated pricing, model limits and reasoning levels across providers.
+- **Reasoning** now supports Persistent effort for GPT-6.3 Astra in Codex. Claude and Codex replay data is encrypted in SQLite, with recovery rules per provider and endpoint.
+- **Usage** adds `GET /api/usage/keys` for all configured keys, including unused ones. Filter this report and `GET /api/usage/stats` by `keyId`. (thanks @nurhikam, #6229)
+- **OpenRouter** shows available credits, effective budget and daily free-model requests in Usage. (thanks @rpeyron, #6230)
+- **Jina Search** adds web and news search through `jina-reader` on `/v1/search`, with domain, country and language filters. (thanks @nurafandito, #6199)
+- **Sign-in** adds PKCE and account eligibility checks for Antigravity. Google AI Ultra users on remote servers can paste a callback URL or authorization code. (thanks @mj10612, #6232)
+- **Dashboard** lists healthy connected providers first (thanks @mj10612, #6182) and colors console messages by log level (thanks @minhtan143, #6167). Gemini now appears as Gemini (AI Studio).
+
+## Fixes
+- **Codex** preserves tool namespaces across providers. Thanks @JessenReinhart (#4601) for the original approach, @huutrungle2001 (#4810) for adapting it and testing round trips, and @CaoHoangPhuc (#5378) for identifying the Responses Lite case.
+- **Gemini** restores missing tool signatures across turns.
+- **ChatGPT** skips unsupported tools to prevent HTTP 400 errors. (thanks @ActiveInsighter, #6164)
+- **OpenCode** preserves tool names, arguments, history and allowed choices and filters non-chat models from chat lists. (thanks @Naster17, #6154)
+- **Muse Ember 1.1** uses the Responses API on OpenCode Go and supports `max` effort. Claude request translation now respects each model’s output limit. (thanks @professional-ALFIE, #6189, #6208)
+- **Reasoning** preserves the upgraded effort level when the model ID already specifies a tier. (thanks @ChownYourLife, #6233)
+- **CodeBuddy** uses live model metadata and honors limits for model aliases. (thanks @xyonium, #6169)
+- **DeepSeek V4.1** recognizes vision model aliases and keeps tool calls paired with their results. (thanks @anojndr, #6160)
+- **Combos** check the capabilities of nested combos before switching models. (thanks @mrnim94, #6213)
+- **NVIDIA** prevents empty responses from Nemotron 3.5 Lightning. Updated DeepSeek V4 Pro pricing to reflect off-peak rates. (thanks @v01dgrace, #6179)
+- **Usage** records successful image requests once even when token counts are missing, and releases live statistics listeners on disconnect (thanks @ntdat812, #3526).
+- **Performance** reduces dashboard rendering work when transparency is disabled (thanks @keicodex, #6153). Model lookups now use a cache to avoid duplicate OpenCode catalog requests. (thanks @SomSamantray, #6216)
+- **Security** strips forwarded headers from Cloudflare relay requests, updates Node.js to 22.24.0 for development and Docker, and patches dependencies.
+- **Windows tests** close SQLite before removing temporary directories to prevent file lock errors. (thanks @jerviscui, #6207)
+
+# v0.6.3 (2026-12-15)
+
+## Features
+- **Token Saver**: replace the single custom prompt with named presets that each hold a system prompt and example user/assistant conversations, managed and validated from the dashboard; the active preset's examples are prepended before the original messages across Messages, Responses, Chat Completions, Gemini, Kiro and Command Code request shapes (skipped when a conversation starts with tool output), and legacy single-prompt settings stay compatible.
+- **Claude**: add a Compact Model option to the Claude Code CLI setup — compaction requests marked by Claude Code route to that model, the gateway validates it and enforces API key access for both the chat and compact targets, strips the private header before forwarding, and restores the previous Claude settings when the option is cleared.
+- **API keys**: simplify the endpoint key editor — one pause/resume switch per key, a model-scope summary in the key list that opens the editor, and model access, usage limits and expiry saved together in one dialog with only changed fields sent; the model picker opens as a nested dialog so the editor keeps its state. (thanks @miqonee, #6114)
+
+## Fixes
+- **Dashboard rendering**: drop the full-screen ambient layer — three viewport-sized `blur(72px)` blobs with `will-change: transform` plus a `soft-light` noise overlay kept the GPU process busy on every page (hundreds of percent, under 10 FPS while moving the mouse) even when idle and with reduced motion/transparency; the static stage gradients remain, the poster-light layer stops animating, and `prefers-reduced-transparency` flattens its blend pass. (thanks @jerviscui, #6095)
+- **Dashboard loading**: ship a subset Material Symbols icon font instead of the full 3.8 MB font, defer Google Analytics until the browser is idle, keep provider registry data out of lightweight config imports, import the dashboard layout directly, stop preloading Usage charts on every dashboard page, and skip runtime i18n DOM scanning on English while caching locale files.
+- **Usage performance**: simplify topology effects and particle count with reduced-motion support, batch live SSE updates so period tables/charts recompute only when their data changes, share one relative-time clock, and isolate the Quota auto-refresh countdown.
+- **Dashboard visuals**: replace the animated landing background with static gradients, remove the navigation backdrop blur, drop the scrim backdrop blur and use a fade for modals, and remove the full-viewport light-theme blend layer.
+- **Usage**: sync live topology connections with chat requests — track concurrent requests independently, publish activity separately from batched usage stats, clear a connection as soon as its stream reaches a terminal event without dropping long-running streams, and keep in-flight requests alive with a 15-minute idle timeout.
+- **Usage**: keep provider topology nodes and edges visible during live activity updates — persist the node dimensions React Flow reports and force a DOM re-measure for any node still unmeasured after 250 ms. (thanks @minhtan143, #6092)
+- **Usage**: sort grouped rows by their displayed totals (cost, tokens, requests, last used) instead of the first detail row, sort the grouping column by its displayed name, and sort the Costs view Input and Output headers by the allocated cost fields. (thanks @kalaso, #6103)
+- **Models**: when every active API key is restricted, model tests select a key whose allow list matches the requested model (including the chat context marker), and test errors show under compatible-provider model rows. (thanks @mj10612, #6109)
+- **Providers**: count OAuth connections on API Key provider cards for dual-auth providers such as OpenDesign Go and OpenCode Go/Zen so card stats, status filters and toggles match the detail page. (thanks @hafizhlf, #6112)
+- **Command Code**: send CLI version 1.96.1 in the `x-command-code-version` identity header so requests pass the upstream version gate. (thanks @shroomgaze, #6107)
+  
 # v0.6.2 (2026-12-13)
 
 ## Features
-- **Cursor**: route AgentService streams through the configured HTTP proxy, support IDE session import on macOS and refresh eligible sessions automatically. Add Grok 4.7, 4.6, 4.5, 4 and 3, plus Grok Composer 2.5 and 2.
-- **Codex**: add GPT 6.3 Astra (`gpt-6.3-astra`) and its extended-context variant (`gpt-6.3-astra[1m]`), and update the Codex client version to 0.177.1 for model access.
+- **Cursor**: route AgentService streams through the configured HTTP proxy, support IDE session import on macOS and refresh eligible sessions automatically. Add Grok 4.7, 4.6, 4.5, 4 and 3, plus Grok Composer 2.5 and 2. (thanks @mahdidarabi, #6076)
+- **Codex**: add GPT 6.3 Astra (`gpt-6.3-astra`) and its extended-context variant (`gpt-6.3-astra[1m]`), and update the Codex client version to 0.177.1 for model access. (thanks @raflyazf, #6065)
 - **ChatGPT**: add a preview provider (`cgt`) for ChatGPT plans, separate from Codex and ChatGPT Web, with browser sign-in and one automatic retry if authorization fails with `invalid_grant`.
 - **Google AI Plan**: show the shared monthly allowance in Usage, including remaining quota and reset times for supported models.
 - **OpenDesign Go**: add device-code sign-in alongside API keys and let users enter a Control Key and Workspace ID directly on the quota card.
-- **MiniMax (China)**: add `MiniMax-M3.1-Flash`.
+- **MiniMax (China)**: add `MiniMax-M3.1-Flash`. (thanks @SaladDay, #6052)
 
 ## Fixes
-- **Codex**: keep queued requests eligible for failover for up to four minutes so an overload after a long wait no longer produces an empty HTTP 200 response.
-- **Pricing**: add rates for GPT 6.3 Astra and correct zero-cost estimates for GPT 6.2 Astra and Sol, including the pricing tier above 272K input tokens.
+- **Codex**: keep queued requests eligible for failover for up to four minutes so an overload after a long wait no longer produces an empty HTTP 200 response. (thanks @raflyazf, #6064)
+- **Pricing**: add rates for GPT 6.3 Astra and correct zero-cost estimates for GPT 6.2 Astra and Sol, including the pricing tier above 272K input tokens. (thanks @raflyazf, #6065)
 - **Google AI Plan**: handle sign-in callbacks on the server, avoid repeated consent prompts and show authorization errors instead of a success page. An unsupported per-user quota check no longer marks a valid connection as failed.
 - **Antigravity**: request a Cloud Code project when an account has none and use the returned project ID to avoid first-use 403 errors.
-- **Kimi**: validate and route Moonshot Platform API keys through `api.moonshot.ai` instead of the Kimi Code endpoint, which rejected them with 401.
-- **Kiro**: translate OpenAI reasoning effort into a thinking budget for Claude models while preserving explicit Kiro settings and native GPT reasoning options.
-- **Ollama**: preserve accented text, CJK characters and emoji when a UTF-8 character spans two streaming chunks.
-- **Cursor**: report AgentService authentication errors instead of returning an empty reply.
+- **Kimi**: validate and route Moonshot Platform API keys through `api.moonshot.ai` instead of the Kimi Code endpoint, which rejected them with 401. (thanks @Marius-Ar, #6062)
+- **Kiro**: translate OpenAI reasoning effort into a thinking budget for Claude models while preserving explicit Kiro settings and native GPT reasoning options. (thanks @nvcc1701, #6078)
+- **Ollama**: preserve accented text, CJK characters and emoji when a UTF-8 character spans two streaming chunks. (thanks @CJstate, #6051)
+- **Cursor**: report AgentService authentication errors instead of returning an empty reply. (thanks @mahdidarabi, #6076)
 - **Dashboard**: remove the empty column from CLI tool cards, align sidebar spacing, simplify the total cost display and hide pagination on single-page quota lists.
 
 # v0.6.1 (2026-12-11)
@@ -24,78 +71,86 @@
 ## Features
 - **Google AI Plan**: add the `google-ai-plan` (`gaip`) OAuth provider that serves Gemini 4 and Flash-Lite from a Google AI Ultra allowance through Gemini Interactions — PKCE + OIDC sign-in with a per-sign-in DPoP key bound to the refresh token, Gemini-shaped routing with thought signatures replayed across turns, a billing fence that sends only the plan bearer, Google's 429/403 error matrix, and a dashboard Test that probes the plan quota.
 - **OpenCode Go / Zen**: add OpenCode Console sign-in (device code) as a second auth mode next to API keys; tokens refresh through the Console and the access token is used as the inference bearer.
-- **MiniMax**: discover models live from the OpenAI and Anthropic model endpoints (cached 10 minutes per connection, static list as fallback), publish them in `/v1/models` with MiniMax's own output limits, and add MiniMax-M4 (1M context, 262144 output) plus M3.1 Flash to the API-key catalogs.
+- **MiniMax**: discover models live from the OpenAI and Anthropic model endpoints (cached 10 minutes per connection, static list as fallback), publish them in `/v1/models` with MiniMax's own output limits, and add MiniMax-M4 (1M context, 262144 output) plus M3.1 Flash to the API-key catalogs. (thanks @mikkihugo, #6045, @octo-patch, #6038)
 - **API keys**: per-key usage limits in USD or tokens per period (daily/weekly/monthly) and optional expiry — `/v1` answers `401 key_expired` / `429 quota_exceeded` with `x-should-retry: false`; edit a key's name and note, and see a usage meter on each key row.
-- **TTS**: add Eleven v4 Turbo and Fish Audio Drama 3, and accept the voice from the request body.
+- **TTS**: add Eleven v4 Turbo and Fish Audio Drama 3, and accept the voice from the request body. (thanks @cristianob, #6049)
 - **Dashboard**: liquid-glass restyle across usage, endpoint, provider, combo, quota and CLI tool screens with polished mobile layouts; provider status filter moved into the header; clear button on inputs; new connections prefilled with the next free `<provider> <n>` name; toggle media provider connections from their cards.
 - **i18n**: translate the Combos and Token Saver pages (vi, zh-CN, id, th), including placeholders, titles and aria labels.
 
 ## Fixes
 - **Auth**: release a 429 lock as soon as a fresh usage read shows quota is back (reset or bought outside 9Router), and run Claude/Codex lock probes in the background while another account serves; 401/403 and soft failures keep the lock.
-- **Claude**: probe the live OAuth usage endpoint to clear locks reset in claude.ai or Claude Code (at most once per connection every 5 minutes), and clear model locks after the dashboard reset consumes a grant.
-- **Token Saver**: keep the Claude Code identity block first on single-block system prompts so OAuth-backed Anthropic nodes stop 429-locking Opus/Sonnet.
-- **Codex**: hold the Responses handshake through `response.metadata` so an in-stream overload fails over or returns a real 503 instead of an empty 200; strip regex lookahead/lookbehind from tool schema `pattern` that Codex rejects.
-- **Responses**: time out stalled upstream SSE while buffering a JSON reply and return a routable 504 so combos fall back (default 120s, `RESPONSES_JSON_IDLE_TIMEOUT_MS`).
-- **OpenRouter**: route TTS through `/api/v1/audio/speech` and return the binary audio with the upstream content type.
-- **OpenCode Go**: omit `stop` when forwarding requests to Muse Ember 1.1 Free so the upstream accepts clients that send stop sequences.
-- **Headroom**: resolve the pipx venv before probing so extras detection and install target the right Python, and handle paths with spaces.
+- **Claude**: probe the live OAuth usage endpoint to clear locks reset in claude.ai or Claude Code (at most once per connection every 5 minutes), and clear model locks after the dashboard reset consumes a grant. (thanks @chisewaguri, #6003)
+- **Token Saver**: keep the Claude Code identity block first on single-block system prompts so OAuth-backed Anthropic nodes stop 429-locking Opus/Sonnet. (thanks @helmipradita, #5775)
+- **Codex**: hold the Responses handshake through `response.metadata` so an in-stream overload fails over or returns a real 503 instead of an empty 200; strip regex lookahead/lookbehind from tool schema `pattern` that Codex rejects. (thanks @raflyazf, #6046, @mj10612, #6041)
+- **Responses**: time out stalled upstream SSE while buffering a JSON reply and return a routable 504 so combos fall back (default 120s, `RESPONSES_JSON_IDLE_TIMEOUT_MS`). (thanks @mj10612, #6050)
+- **OpenRouter**: route TTS through `/api/v1/audio/speech` and return the binary audio with the upstream content type. (thanks @cristianob, #6049)
+- **OpenCode Go**: omit `stop` when forwarding requests to Muse Ember 1.1 Free so the upstream accepts clients that send stop sequences. (thanks @cristianob, #6048)
+- **Headroom**: resolve the pipx venv before probing so extras detection and install target the right Python, and handle paths with spaces. (thanks @mohamadkheiry, #6024)
 - **Security**: bump node-forge, dompurify, ws, cross-spawn and minimatch to patched versions; `npm audit` is clean for root and CLI.
 
 # v0.5.131 (2026-12-09)
 
 ## Features
 - **Claude**: ride the Claude Code TLS wire to first-party Anthropic — replay the captured ClientHello and handshake through wreq-js and write request headers in Claude Code's order and casing, falling back to the native path while wreq-js loads or when a TLS-inspecting proxy makes the handshake fail; bump wreq-js to 3.3.0 and reinstall a runtime copy below the declared floor instead of importing it.
-- **xAI**: add Grok speech synthesis and file transcription.
-- **Search**: add the Desearch web search provider.
+- **xAI**: add Grok speech synthesis and file transcription. (thanks @mohamadkheiry, #6022)
+- **Search**: add the Desearch web search provider. (thanks @Chkhikvadze, #6020)
 
 ## Fixes
 - **Claude**: keep signed thinking across turns and signature format changes — recognise the CAIS/CAQS envelope, stop dropping signed-but-textless blocks Anthropic accepts, remember signatures issued through the gateway so a future format replays without a code change, keep signed thinking server-side for clients that only receive reasoning text, and resend once without restored blocks when Anthropic rejects them.
-- **OpenDesign Go**: lift the chat-lane reasoning alias so `delta.reasoning` reaches OpenAI-shaped clients as thinking, matching the Responses lane.
-- **Codex**: strip the unsupported `uniqueItems` tool schema keyword on dispatch; return image token usage in JSON, the final streaming done event and binary response headers.
-- **Muse Web**: seed `__Host-` cookies host-only so Chrome stops rejecting the whole `addCookies()` batch with "Invalid cookie fields".
-- **Mistral**: route Vibe-scoped keys through `metadata.call_source = "vibe_code"` so requests bill against `vibe_budget` instead of failing with HTTP 402 once `api_budget` is exhausted.
-- **Tailscale**: probe the daemon with `execFileSync` so pgrep no longer matches its own `/bin/sh` wrapper on dash systems, restoring Enable and the watchdog.
-- **TTS**: fall back to `ttsConfig.models` and forward the body voice for config-driven providers such as Fish Audio, and clear the unavailable account state after a successful speech request.
-- **STT**: use the Gemini Live `BidiGenerateContent` wire protocol for audio uploads — stream PCM as `realtimeInput.audio`, wait for the `setupComplete` ack, close with `audioStreamEnd`, and register `gemini-3.5-transcribe-live` with TEXT response modality.
-- **HuggingFace**: send fal's own JSON through the Inference Providers router for `fal-ai` paths while self-hosted endpoints keep the legacy `{ inputs }` payload and binary reply.
-- **Kiro**: send `TokenType` in catalog refresh for API-key and external-IdP credentials so the live catalog populates instead of falling back to the static one.
-- **Capabilities**: GLM-5.4 accepts image, video and document input; honor the capabilities a user declares for a custom model by reading the `customModels` kv scope server-side and applying only explicit booleans.
-- **Models**: show registered custom models in typed pickers by filtering the catalog and registrations by the requested kind before deduplicating.
-- **Fallback**: back off on provider quota wording the rules table missed — `rate_limit_exceeded`, tokens/requests per minute and "exceeded your current quota" now lock the model and skip the throttled member instead of retrying it for the whole quota window.
-- **Proxy**: cap keep-alive and replay stale sockets on the proxy dispatcher.
+- **OpenDesign Go**: lift the chat-lane reasoning alias so `delta.reasoning` reaches OpenAI-shaped clients as thinking, matching the Responses lane. (thanks @hafizhlf, #6033)
+- **Codex**: strip the unsupported `uniqueItems` tool schema keyword on dispatch; return image token usage in JSON, the final streaming done event and binary response headers. (thanks @mrnim94, #5834, @mohamadkheiry, #6023)
+- **Muse Web**: seed `__Host-` cookies host-only so Chrome stops rejecting the whole `addCookies()` batch with "Invalid cookie fields". (thanks @henriqueroldan, #6017)
+- **Mistral**: route Vibe-scoped keys through `metadata.call_source = "vibe_code"` so requests bill against `vibe_budget` instead of failing with HTTP 402 once `api_budget` is exhausted. (thanks @thienpvt, #6027)
+- **Tailscale**: probe the daemon with `execFileSync` so pgrep no longer matches its own `/bin/sh` wrapper on dash systems, restoring Enable and the watchdog. (thanks @keicodex, #5991)
+- **TTS**: fall back to `ttsConfig.models` and forward the body voice for config-driven providers such as Fish Audio, and clear the unavailable account state after a successful speech request. (thanks @keicodex, #5990, #5992)
+- **STT**: use the Gemini Live `BidiGenerateContent` wire protocol for audio uploads — stream PCM as `realtimeInput.audio`, wait for the `setupComplete` ack, close with `audioStreamEnd`, and register `gemini-3.5-transcribe-live` with TEXT response modality. (thanks @mohamadkheiry, #6026)
+- **HuggingFace**: send fal's own JSON through the Inference Providers router for `fal-ai` paths while self-hosted endpoints keep the legacy `{ inputs }` payload and binary reply. (thanks @juniorgaudencio00-code, #5998)
+- **Kiro**: send `TokenType` in catalog refresh for API-key and external-IdP credentials so the live catalog populates instead of falling back to the static one. (thanks @keicodex, #6008)
+- **Capabilities**: GLM-5.4 accepts image, video and document input; honor the capabilities a user declares for a custom model by reading the `customModels` kv scope server-side and applying only explicit booleans. (thanks @DeffaldoFarel, #5995, @pgedeon, #5984)
+- **Models**: show registered custom models in typed pickers by filtering the catalog and registrations by the requested kind before deduplicating. (thanks @mj10612, #6015)
+- **Fallback**: back off on provider quota wording the rules table missed — `rate_limit_exceeded`, tokens/requests per minute and "exceeded your current quota" now lock the model and skip the throttled member instead of retrying it for the whole quota window. (thanks @TINGyu123644, #5983)
+- **Proxy**: cap keep-alive and replay stale sockets on the proxy dispatcher. (thanks @mahdidarabi, #6029)
 
 # v0.5.128 (2026-12-05)
 
 ## Features
 - **RTK**: add pytest and `go test -json` filters that keep failures verbatim (whole FAILURES/ERRORS section, every line of a failed test, package and build errors) while dropping passing output; normalize ANSI/OSC, carriage-return redraws and trailing blanks upstream-style, and exempt Read/read_file/view results so a later Edit still matches the bytes on disk.
-- **Dashboard**: add Reconnect to an OAuth connection — rerun the provider login and write the new tokens onto the same row, keeping id, name, priority, settings and clearing stale errors and locks.
-- **OpenCode Go**: register `jev-1.14` as a System One model and route `/v1/systemone` through the Go lane.
+- **Dashboard**: add Reconnect to an OAuth connection — rerun the provider login and write the new tokens onto the same row, keeping id, name, priority, settings and clearing stale errors and locks. (thanks @pablowinck, #5942)
+- **OpenCode Go**: register `jev-1.14` as a System One model and route `/v1/systemone` through the Go lane. (thanks @mj10612, #5935)
 
 ## Fixes
 - **Claude**: keep one device and account uuid per connection — the uuid read from the OAuth profile, cached 12 hours — so a token refresh no longer looks like a new machine, and UA, entrypoint and billing stay identical.
-- **Claude**: add the Claude Code identity line for other clients, keep native tool names unsuffixed, and close empty tool calls with `"{}"`.
+- **Claude**: add the Claude Code identity line for other clients, keep native tool names unsuffixed, and close empty tool calls with `"{}"`. (thanks @tjeudaotu, #5940, @brennanmceachran, #5956)
 - **Claude**: drop what Anthropic 400s on — forced `tool_choice` with thinking, `top_k`, invalid `top_p` — falling back to `auto` where thinking cannot be disabled.
 - **Claude**: advertise 2.1.337 and its measured betas, keep `Accept: application/json` while streaming, and lock a unified 429 only for its real reset window.
-- **Pricing**: bill Claude at its published rates (Sonnet 5.5 cache reads, Fable 5.1, Opus 5/4.8/4.7, Mythos 5.x), bill 1-hour cache writes at 2x input, apply the long-context tier, and keep models.dev costs in the daily catalog sync.
-- **Command Code**: seed `zai-org/GLM-5.4` so `/api/models` and the Combo selector list it, and advertise the enforced 200K output cap instead of 384K on the generic fallback.
-- **NVIDIA NIM**: coerce string-typed numeric schema constraints so tools no longer return an empty completion, drop `thinking` for minimax, and add `minimax-m3.1-flash` with the OpenAI thinking format.
-- **Antigravity**: mirror native request identity (`trajectory_id`, step labels, Claude tool-result turns), bound upstream 429 re-sends and answer an identical refused body locally, preserve inline text attachments with their charset, restore persisted Gemini tool signatures, and strip Claude Code/Codex/ZCode identity lines that trigger fake 429s.
-- **Codex**: hold the Responses handshake so a startup overload can rotate accounts before the stream is committed, and probe the usage endpoint to clear locks reset outside 9Router.
-- **Kiro**: treat `auto` as vision-capable, resolve provider aliases in the capacity adapter, and catch network/parse errors in `refreshKiroToken` instead of returning an empty 500.
-- **Gemini**: walk schema nodes and property maps separately so a parameter named `required`, `items` or `properties` is no longer dropped, and keep only fields the proto defines.
-- **Stream**: exempt Ollama's native NDJSON streaming from the non-SSE guard, so `ollama.com/api/chat` streams again while HTML error pages stay blocked.
+- **Pricing**: bill Claude at its published rates (Sonnet 5.5 cache reads, Fable 5.1, Opus 5/4.8/4.7, Mythos 5.x), bill 1-hour cache writes at 2x input, apply the long-context tier, and keep models.dev costs in the daily catalog sync. (thanks @zierocode, #5919)
+- **Command Code**: seed `zai-org/GLM-5.4` so `/api/models` and the Combo selector list it, and advertise the enforced 200K output cap instead of 384K on the generic fallback. (thanks @keicodex, #5978, @aniruddhaadak80, #5881)
+- **NVIDIA NIM**: coerce string-typed numeric schema constraints so tools no longer return an empty completion, drop `thinking` for minimax, and add `minimax-m3.1-flash` with the OpenAI thinking format. (thanks @khoipm06, #5929, @lutfailham96, #5948)
+- **Antigravity**: mirror native request identity (`trajectory_id`, step labels, Claude tool-result turns), bound upstream 429 re-sends and answer an identical refused body locally, preserve inline text attachments with their charset, restore persisted Gemini tool signatures, and strip Claude Code/Codex/ZCode identity lines that trigger fake 429s. (thanks @hoangtuan2k5, #5918, @mj10612, #5894)
+- **Codex**: hold the Responses handshake so a startup overload can rotate accounts before the stream is committed, and probe the usage endpoint to clear locks reset outside 9Router. (thanks @chisewaguri, #5924)
+- **Kiro**: treat `auto` as vision-capable, resolve provider aliases in the capacity adapter, and catch network/parse errors in `refreshKiroToken` instead of returning an empty 500. (thanks @aniruddhaadak80, #5876, @ralzxz, #5954)
+- **Gemini**: walk schema nodes and property maps separately so a parameter named `required`, `items` or `properties` is no longer dropped, and keep only fields the proto defines. (thanks @mj10612, #5920)
+- **Stream**: exempt Ollama's native NDJSON streaming from the non-SSE guard, so `ollama.com/api/chat` streams again while HTML error pages stay blocked. (thanks @vfh-tech, #5938)
 - **TLS**: default to `X25519:P-256:P-384` so networks that reset the PQ-hybrid ClientHello still connect; `NINEROUTER_TLS_ECDH_CURVE` still wins.
-- **Azure**: add opt-in deployment pools — publish every active deployment in `/v1/models` and route a request to the connection that serves it.
-- **CodeBuddy**: emit exactly one `[DONE]` and normalize finish reasons without inventing success after an upstream error.
-- **MiniMax**: configure the response-header timeout for both Code regions and surface a connect timeout as a timeout, not a client abort.
-- **Models**: publish context and output limits for custom catalog gateways, recognize hyphenated GLM ids, and bump the catalog schema so the next sync repopulates them.
-- **Quota**: classify unreported Ollama Cloud limits as unknown, exclude them from bulk enable/disable, and keep undated accounts in order when sorting by reset time.
-- **Search**: let the deployment-configured SearXNG endpoint (loopback or private network) pass the SSRF guard while client-supplied URLs and redirects stay re-validated.
-- **Web Fetch**: move Firecrawl scraping to v2 and reject the unsupported plain-text format locally.
-- **Zed**: require the PKCS#1 v1.5 fallback to yield 16+ printable ASCII characters, so random bytes are no longer accepted as an access token.
-- **CLI**: default Claude Code Sonnet to `claude-sonnet-5-5` ahead of the 4.5 retirement.
-- **Dashboard**: persist the chosen language in the browser and fall back to the cookie, then English.
+- **Azure**: add opt-in deployment pools — publish every active deployment in `/v1/models` and route a request to the connection that serves it. (thanks @mj10612, #5901)
+- **CodeBuddy**: emit exactly one `[DONE]` and normalize finish reasons without inventing success after an upstream error. (thanks @mj10612, #5902)
+- **MiniMax**: configure the response-header timeout for both Code regions and surface a connect timeout as a timeout, not a client abort. (thanks @mj10612, #5889)
+- **Models**: publish context and output limits for custom catalog gateways, recognize hyphenated GLM ids, and bump the catalog schema so the next sync repopulates them. (thanks @mj10612, #5895)
+- **Quota**: classify unreported Ollama Cloud limits as unknown, exclude them from bulk enable/disable, and keep undated accounts in order when sorting by reset time. (thanks @mj10612, #5898)
+- **Search**: let the deployment-configured SearXNG endpoint (loopback or private network) pass the SSRF guard while client-supplied URLs and redirects stay re-validated. (thanks @hafizhlf, #5912)
+- **Web Fetch**: move Firecrawl scraping to v2 and reject the unsupported plain-text format locally. (thanks @mj10612, #5888)
+- **Zed**: require the PKCS#1 v1.5 fallback to yield 16+ printable ASCII characters, so random bytes are no longer accepted as an access token. (thanks @nitsuah, #5925)
+- **CLI**: default Claude Code Sonnet to `claude-sonnet-5-5` ahead of the 4.5 retirement. (thanks @EslamOsama00, #5874)
+- **Dashboard**: persist the chosen language in the browser and fall back to the cookie, then English. (thanks @mj10612, #5891)
 - **Build**: re-export `getCodexUsage` so the CLI build resolves the import used by Codex quota recovery.
+
+## Additional contributions
+- GitBook dependency update. (thanks @nitsuah, #5921)
+- Safer RTK filters. (thanks @tjeudaotu, #5941)
+- GLM-5.4 support. (thanks @professional-ALFIE, #5945)
+- ChatGPT Web image downloads. (thanks @muhamadgalihsaputra, #5964)
+- README corrections. (thanks @mir-ashiq, #5966)
+- Numbered-line detection in RTK. (thanks @aniruddhaadak80, #5973)
 
 # v0.5.123 (2026-11-22)
 

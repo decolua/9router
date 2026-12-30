@@ -1,6 +1,13 @@
 /* source() sets scan base to src/ for both webpack + Turbopack; auto-detection still skips binaries + gitignore */
 @import "tailwindcss" source("../../");
-@import "material-symbols/outlined.css" layer(base);
+
+@font-face {
+  font-family: "Material Symbols Outlined";
+  font-style: normal;
+  font-weight: 100 700;
+  font-display: block;
+  src: url("./fonts/material-symbols-outlined.woff2") format("woff2");
+}
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -849,14 +856,14 @@ button:disabled,
     radial-gradient(720px 560px at 18% 12%, rgba(255, 255, 255, 0.20), transparent 62%),
     radial-gradient(640px 480px at 84% 80%, rgba(255, 255, 255, 0.12), transparent 66%),
     radial-gradient(520px 400px at 52% 46%, rgba(255, 255, 255, 0.07), transparent 62%);
-  animation: lg-poster-light 20s ease-in-out infinite alternate;
+  /* Static room light. An animated variant lived here, but it repainted a
+     full-viewport pseudo-element forever; the gradient alone carries the look. */
 }
 :root:not(.dark) .lg-stage::before {
   background:
     radial-gradient(640px 480px at 84% 80%, rgba(125, 211, 252, 0.08), transparent 66%),
     radial-gradient(520px 400px at 52% 46%, rgba(255, 255, 255, 0.45), transparent 62%);
   opacity: 0.8;
-  mix-blend-mode: multiply;
 }
 .lg-stage::after {
   background: radial-gradient(140% 110% at 50% 50%, transparent 46%, rgba(0, 0, 0, 0.20) 100%);
@@ -864,81 +871,22 @@ button:disabled,
 :root:not(.dark) .lg-stage::after {
   background: radial-gradient(140% 110% at 50% 50%, transparent 50%, rgba(0, 0, 0, 0.08) 100%);
 }
-@keyframes lg-poster-light {
-  0%   { transform: translate3d(-1.5%, -1%, 0) scale(1.04); }
-  100% { transform: translate3d(2%, 1.5%, 0) scale(1.10); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .lg-stage::before { animation: none; }
-}
-.lg-ambient {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-  z-index: -1;
-}
-.lg-ambient::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.30;
-  mix-blend-mode: soft-light;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.35'/%3E%3C/svg%3E");
-  background-size: 160px 160px;
-}
-.lg-blob {
-  position: absolute;
-  border-radius: 9999px;
-  filter: blur(72px);
-  opacity: 0.65;
-  will-change: transform;
-}
-.lg-blob-1 {
-  width: 42rem; height: 42rem; top: -14rem; left: -10rem;
-  background: none;
-  animation: lg-drift-a 34s ease-in-out infinite alternate;
-}
-.lg-blob-2 {
-  width: 38rem; height: 38rem; top: -10rem; right: -12rem;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.45), transparent 65%);
-  animation: lg-drift-b 40s ease-in-out infinite alternate;
-}
-.lg-blob-3 {
-  width: 40rem; height: 40rem; top: 30%; left: 44%;
-  background: radial-gradient(circle, rgba(125, 211, 252, 0.16), transparent 65%);
-  animation: lg-drift-c 46s ease-in-out infinite alternate;
-}
-.dark .lg-blob-1 { background: radial-gradient(circle, rgba(255, 170, 84, 0.15), transparent 65%); }
-.dark .lg-blob-2 { background: radial-gradient(circle, rgba(255, 255, 255, 0.05), transparent 65%); }
-.dark .lg-blob-3 { background: radial-gradient(circle, rgba(45, 212, 191, 0.14), transparent 65%); opacity: 0.45; }
-
-@keyframes lg-drift-a {
-  from { transform: translate3d(0, 0, 0) scale(1); }
-  to { transform: translate3d(6vw, 4vh, 0) scale(1.08); }
-}
-@keyframes lg-drift-b {
-  from { transform: translate3d(0, 0, 0) scale(1.04); }
-  to { transform: translate3d(-5vw, 6vh, 0) scale(0.96); }
-}
-@keyframes lg-drift-c {
-  from { transform: translate3d(0, 0, 0) scale(0.98); }
-  to { transform: translate3d(4vw, -5vh, 0) scale(1.06); }
-}
+/* The ambient blob layer is gone: three viewport-sized `blur(72px)` layers
+   with `will-change: transform` plus a `soft-light` noise overlay forced the
+   GPU to stay busy on every dashboard page, even when idle and under
+   `prefers-reduced-motion`. The static gradients above carry the room light
+   without a permanently composited blur surface. */
 
 /* Materialize in / out */
 @keyframes lg-materialize {
-  from { opacity: 0; transform: scale(0.96); }
-  to { opacity: 1; transform: scale(1); }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 .lg-materialize { animation: lg-materialize 0.32s var(--lg-ease-spring) both; }
 
 /* Frosted page veil behind sheets and drawers */
 .lg-scrim {
-  background: color-mix(in srgb, #000 34%, transparent);
-  -webkit-backdrop-filter: blur(6px) saturate(120%);
-  backdrop-filter: blur(6px) saturate(120%);
+  background: color-mix(in srgb, #000 46%, transparent);
 }
 
 /* Selection + focus ring tuned for glass */
@@ -969,6 +917,20 @@ button:disabled,
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
+  /* Keep scrolling over opaque surfaces instead of compositing the stage. */
+  .lg-stage,
+  .dark .lg-stage,
+  .lg-scroll-region {
+    background-color: var(--color-bg);
+    background-image: none;
+  }
+  .lg-stage::before,
+  .lg-stage::after {
+    content: none;
+  }
+  .lg-scroll-region :is(.lg-glass, .lg-glass-strong, .lg-glass-clear, .lg-surface, .lg-elevated):not(:focus-visible) {
+    box-shadow: none;
+  }
 }
 @media (prefers-contrast: more) {
   .lg-glass,
@@ -981,7 +943,6 @@ button:disabled,
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .lg-blob { animation: none !important; }
   .lg-materialize { animation: none !important; }
   .lg-interactive { transition: none !important; }
 }
@@ -1049,7 +1010,6 @@ button:disabled,
 
 /* Mobile tuning: lighter blur keeps scrolling smooth */
 @media (max-width: 768px) {
-  .lg-blob { filter: blur(52px); opacity: 0.45; }
   .lg-glass { -webkit-backdrop-filter: blur(16px) saturate(160%); backdrop-filter: blur(16px) saturate(160%); }
   .lg-glass-strong:not(.lg-pane) { -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%); }
 }

@@ -303,7 +303,7 @@ describe("OpenCode Stable Session Reuse (429 follow-up)", () => {
     expect(chatNoTools.stream).toBe(true);
     // tool_choice "none" is answered with 403 FreeTierError upstream.
     expect(chatNoTools.tool_choice).toBeUndefined();
-    expect(chatNoTools.tools.map((t) => t.function?.name)).toEqual(["read", "shell"]);
+    expect(chatNoTools.tools.map((t) => t.function?.name)).toEqual(["edit", "glob", "grep", "read", "shell"]);
     expect(chatNoTools.messages[0].role).toBe("system");
 
     const chatWithTools = executor.transformRequest("nemotron-3-ultra-free", {
@@ -315,13 +315,15 @@ describe("OpenCode Stable Session Reuse (429 follow-up)", () => {
       tool_choice: "auto",
     });
     expect(chatWithTools.tool_choice).toBe("auto");
-    expect(chatWithTools.tools.map((t) => t.function?.name)).toEqual(["Bash", "Read", "read", "shell"]);
+    // `Read` cannot carry the core schema, so it travels under `read_client`
+    // while the exact core definitions are appended.
+    expect(chatWithTools.tools.map((t) => t.function?.name)).toEqual(["Bash", "read_client", "edit", "glob", "grep", "read", "shell"]);
 
     const chatClash = executor.transformRequest("nemotron-3-ultra-free", {
       messages: [{ role: "user", content: "hi" }],
       tools: [{ type: "function", function: { name: "read", description: "existing" } }],
     });
-    expect(chatClash.tools.map((t) => t.function?.name)).toEqual(["read_client", "read", "shell"]);
+    expect(chatClash.tools.map((t) => t.function?.name)).toEqual(["read_client", "edit", "glob", "grep", "read", "shell"]);
     expect(chatClash.tools[0].function.description).toBe("existing");
   });
 
@@ -341,8 +343,8 @@ describe("OpenCode Stable Session Reuse (429 follow-up)", () => {
 
     expect(transformed.stream).toBe(true);
     expect(transformed.reasoning?.effort).toBe("xhigh");
-    expect(transformed.tools.map((tool) => tool.name)).toEqual(["zcode_search", "read", "shell"]);
-    expect(transformed.instructions).toMatch(/Do not call the `read` or `shell` tools/);
+    expect(transformed.tools.map((tool) => tool.name)).toEqual(["zcode_search", "edit", "glob", "grep", "read", "shell"]);
+    expect(transformed.instructions).toMatch(/Do not call the `edit` or `glob` or `grep` or `read` or `shell` tools/);
   });
 
   it("declares forceStream on the opencode transport so chatCore serves SSE upstream", async () => {

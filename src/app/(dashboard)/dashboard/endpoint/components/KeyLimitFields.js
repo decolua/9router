@@ -4,6 +4,7 @@
 // Create and Edit API key modals. Form state is kept as strings; the helpers
 // below convert it to/from the API shape ({ limit, expiresAt }).
 import PropTypes from "prop-types";
+import styles from "./KeyEditor.module.css";
 import { Input, Select, SegmentedControl } from "@/shared/components";
 import {
   KEY_LIMIT_RESETS,
@@ -78,57 +79,32 @@ function summary(form) {
     const amount = formatLimitAmount(form.mode, Number(form.amount));
     const per = KEY_LIMIT_RESETS.find((r) => r.value === form.reset)?.per || "";
     parts.push(`Requests are blocked once this key uses ${amount} ${per}.`);
-  } else {
-    parts.push("No usage limit.");
   }
   const expires = expiryDate(form);
-  parts.push(expires ? `Stops working after ${fmtDate(expires)}.` : "Never expires.");
+  if (expires) parts.push(`Expires ${fmtDate(expires)}.`);
   return parts.join(" ");
 }
 
 export default function KeyLimitFields({ value, onChange, idPrefix }) {
   const set = (patch) => onChange({ ...value, ...patch });
   const hasLimit = value.mode !== NO_LIMIT;
+  const custom = value.expiry === "custom";
+  const description = summary(value);
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1.5">
-        <span className="text-sm font-medium text-text-main">Usage limit</span>
-        <SegmentedControl
-          size="sm"
-          ariaLabel="Usage limit type"
-          options={MODE_OPTIONS}
-          value={value.mode}
-          onChange={(mode) => set({ mode, amount: mode === value.mode ? value.amount : "" })}
-          className="self-start"
-        />
-      </div>
-
-      {hasLimit && (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Input
-            id={`${idPrefix}-limit-amount`}
-            label={value.mode === "usd" ? "Amount (USD)" : "Amount (tokens)"}
-            type="number"
-            inputMode={value.mode === "usd" ? "decimal" : "numeric"}
-            min="0"
-            step={value.mode === "usd" ? "0.01" : "1000"}
-            icon={value.mode === "usd" ? "attach_money" : "data_usage"}
-            placeholder={value.mode === "usd" ? "10.00" : "1000000"}
-            value={value.amount}
-            onChange={(e) => set({ amount: e.target.value })}
-          />
-          <Select
-            id={`${idPrefix}-limit-reset`}
-            label="Resets"
-            options={RESET_OPTIONS}
-            value={value.reset}
-            onChange={(e) => set({ reset: e.target.value })}
+    <div className="flex flex-col gap-3">
+      <div className={styles.fields}>
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <span className="text-sm font-medium text-text-main">Usage limit</span>
+          <SegmentedControl
+            size="sm"
+            ariaLabel="Usage limit type"
+            options={MODE_OPTIONS}
+            value={value.mode}
+            onChange={(mode) => set({ mode, amount: mode === value.mode ? value.amount : "" })}
+            className={styles.segments}
           />
         </div>
-      )}
-
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Select
           id={`${idPrefix}-expiry`}
           label="Expires"
@@ -136,19 +112,47 @@ export default function KeyLimitFields({ value, onChange, idPrefix }) {
           value={value.expiry}
           onChange={(e) => set({ expiry: e.target.value })}
         />
-        {value.expiry === "custom" && (
-          <Input
-            id={`${idPrefix}-expiry-date`}
-            label="Expiry date"
-            type="date"
-            min={toDateInput(new Date())}
-            value={value.customDate}
-            onChange={(e) => set({ customDate: e.target.value })}
-          />
-        )}
       </div>
 
-      <p className="text-xs text-text-muted">{summary(value)}</p>
+      {(hasLimit || custom) && (
+        <div className={hasLimit && custom ? styles.details : styles.fields}>
+          {hasLimit && (
+            <>
+              <Input
+                id={`${idPrefix}-limit-amount`}
+                label={value.mode === "usd" ? "Amount (USD)" : "Amount (tokens)"}
+                type="number"
+                inputMode={value.mode === "usd" ? "decimal" : "numeric"}
+                min="0"
+                step={value.mode === "usd" ? "any" : "1"}
+                placeholder={value.mode === "usd" ? "10.00" : "1000000"}
+                value={value.amount}
+                onChange={(e) => set({ amount: e.target.value })}
+              />
+              <Select
+                id={`${idPrefix}-limit-reset`}
+                label="Resets"
+                options={RESET_OPTIONS}
+                value={value.reset}
+                onChange={(e) => set({ reset: e.target.value })}
+              />
+            </>
+          )}
+          {custom && (
+            <Input
+              id={`${idPrefix}-expiry-date`}
+              label="Expiry date"
+              className={!hasLimit ? styles.dateOnly : undefined}
+              type="date"
+              min={toDateInput(new Date())}
+              value={value.customDate}
+              onChange={(e) => set({ customDate: e.target.value })}
+            />
+          )}
+        </div>
+      )}
+
+      {description && <p className="text-xs text-text-muted">{description}</p>}
     </div>
   );
 }

@@ -6,17 +6,40 @@ import { getPreferredLocale } from "./preference";
 let translationMap = {};
 let currentLocale = DEFAULT_LOCALE;
 let reloadCallbacks = [];
+const translationCache = new Map();
+const translationLoads = new Map();
+let observer = null;
 
-// Load translation map
+// Load translation map once per locale
 async function loadTranslations(locale) {
   if (locale === "en") {
     translationMap = {};
     return;
   }
-  
+  if (translationCache.has(locale)) {
+    translationMap = translationCache.get(locale);
+    return;
+  }
+
+  let pending = translationLoads.get(locale);
+  if (!pending) {
+    pending = fetch(`/i18n/literals/${locale}.json`)
+      .then((response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.json();
+      })
+      .then((data) => {
+        translationCache.set(locale, data);
+        return data;
+      })
+      .finally(() => {
+        translationLoads.delete(locale);
+      });
+    translationLoads.set(locale, pending);
+  }
+
   try {
-    const response = await fetch(`/i18n/literals/${locale}.json`);
-    translationMap = await response.json();
+    translationMap = await pending;
   } catch (err) {
     console.error("Failed to load translations:", err);
     translationMap = {};
@@ -177,40 +200,33 @@ function processElement(element) {
   }
 }
 
-// Initialize runtime i18n
-export async function initRuntimeI18n() {
-  if (typeof window === "undefined") return;
-  
-  currentLocale = getPreferredLocale();
-  await loadTranslations(currentLocale);
-  
-  // Process existing DOM
-  processElement(document.body);
-  
-  // Watch for new nodes AND in-place text rewrites. React reuses text nodes on
-  // re-render (only nodeValue changes → a characterData mutation with no
-  // childList event), so observing childList alone leaves later-updated labels
-  // untranslated.
-  const observer = new MutationObserver((mutations) => {
-    mutations.forEach((mutation) => {
-      if (mutation.type === "characterData") {
-        processTextNode(mutation.target);
-        return;
-      }
-      if (mutation.type === "attributes") {
-        processAttribute(mutation.target, mutation.attributeName);
-        return;
-      }
-      mutation.addedNodes.forEach((node) => {
-        if (node.nodeType === Node.ELEMENT_NODE) {
-          processElement(node);
-        } else if (node.nodeType === Node.TEXT_NODE) {
-          processTextNode(node);
+function startObserver() {
+  if (!observer) {
+    // Watch for new nodes AND in-place text rewrites. React reuses text nodes on
+    // re-render (only nodeValue changes → a characterData mutation with no
+    // childList event), so observing childList alone leaves later-updated labels
+    // untranslated.
+    observer = new MutationObserver((mutations) => {
+      mutations.forEach((mutation) => {
+        if (mutation.type === "characterData") {
+          processTextNode(mutation.target);
+          return;
         }
+        if (mutation.type === "attributes") {
+          processAttribute(mutation.target, mutation.attributeName);
+          return;
+        }
+        mutation.addedNodes.forEach((node) => {
+          if (node.nodeType === Node.ELEMENT_NODE) {
+            processElement(node);
+          } else if (node.nodeType === Node.TEXT_NODE) {
+            processTextNode(node);
+          }
+        });
       });
     });
-  });
-  
+  }
+
   observer.observe(document.body, {
     childList: true,
     subtree: true,
@@ -220,15 +236,33 @@ export async function initRuntimeI18n() {
   });
 }
 
+function stopObserver() {
+  if (observer) observer.disconnect();
+}
+
+// Initialize runtime i18n
+export async function initRuntimeI18n() {
+  if (typeof window === "undefined") return;
+
+  currentLocale = getPreferredLocale();
+  await loadTranslations(currentLocale);
+  if (currentLocale === "en") return;
+
+  processElement(document.body);
+  startObserver();
+}
+
 // Reload translations when locale changes
 export async function reloadTranslations() {
   currentLocale = getPreferredLocale();
   await loadTranslations(currentLocale);
-  
+
   // Notify all registered callbacks
   reloadCallbacks.forEach(callback => callback());
-  
+
   // Restore attributes to their source text, then translate from scratch
+  stopObserver();
   restoreAttributes();
   processElement(document.body);
+  if (currentLocale !== "en") startObserver();
 }

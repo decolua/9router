@@ -8,6 +8,8 @@ import {
   isOpenAICompatibleProvider,
 } from "@/shared/constants/providers";
 import { getProviderConnections, getCombos, getCustomModels, getModelAliases } from "@/lib/localDb";
+import { readProviderCatalogs } from "@/lib/db/repos/connectionsRepo.js";
+import { activeCatalogProviders, catalogModelsByProvider, selectCatalogAccount, supportsLiveCatalog } from "@/shared/utils/selectableModels";
 import { getDisabledModels } from "@/lib/disabledModelsDb";
 import { getKeyAccessContext, filterModelsListForKey } from "@/sse/services/keyAccess.js";
 import { resolveKiroModels } from "open-sse/services/kiroModels.js";
@@ -20,6 +22,8 @@ import { resolveCursorModels } from "open-sse/services/cursorModels.js";
 import { resolveZedModels } from "open-sse/shared/zedAuth.js";
 import { resolveCommandCodeModels } from "open-sse/services/commandcodeModels.js";
 import { resolveMiniMaxModels } from "open-sse/services/minimaxModels.js";
+import { resolveCodeBuddyModels } from "open-sse/services/codebuddyModels.js";
+import { installCodeBuddyMetadataSource } from "open-sse/providers/codebuddyMetadataOverride.js";
 import { updateProviderCredentials } from "@/sse/services/tokenRefresh";
 import { resolveConnectionProxyConfig } from "@/lib/network/connectionProxy";
 import { capabilitiesFromServiceKind, getCapabilitiesForModel, aggregateComboCapabilities } from "open-sse/providers/capabilities.js";
@@ -67,18 +71,35 @@ function comboSeatCapabilities(seat) {
   return getCapabilitiesForModel(ALIAS_TO_PROVIDER_ID[alias] || alias, model);
 }
 
-// Per-provider live model resolvers. Each receives a connection record and
-// returns { models: [{ id, name? }, ...] } | null on failure.
-// Adding a provider here makes /v1/models prefer the live catalog for it.
-const LIVE_MODEL_RESOLVERS = {
-  minimax: (conn) => resolveMiniMaxModels(conn),
-  opencode: async (conn) => {
+const OPENCODE_CACHE_TTL_MS = 5 * 60 * 1000;
+const OPENCODE_ERROR_TTL_MS = 30 * 1000;
+const OPENCODE_FETCH_TIMEOUT_MS = 4000;
+let opencodeModelsCache = { result: null, expiresAt: 0 };
+let opencodeModelsInflight = null;
+
+export function resetOpencodeModelsCache() {
+  opencodeModelsCache = { result: null, expiresAt: 0 };
+  opencodeModelsInflight = null;
+}
+
+async function fetchOpencodeLiveModels() {
+  const now = Date.now();
+  if (opencodeModelsCache.expiresAt > now) {
+    return opencodeModelsCache.result;
+  }
+  if (opencodeModelsInflight) return opencodeModelsInflight;
+
+  opencodeModelsInflight = (async () => {
     try {
       const res = await fetch("https://opencode.ai/zen/v1/models", {
         headers: { "x-opencode-client": "desktop" },
         cache: "no-store",
+        signal: AbortSignal.timeout(OPENCODE_FETCH_TIMEOUT_MS),
       });
-      if (!res.ok) return null;
+      if (!res.ok) {
+        opencodeModelsCache = { result: opencodeModelsCache.result, expiresAt: Date.now() + OPENCODE_ERROR_TTL_MS };
+        return opencodeModelsCache.result;
+      }
       const data = await res.json();
       const raw = Array.isArray(data?.models) ? data.models : Array.isArray(data?.data) ? data.data : [];
       const KNOWN_FREE = new Set(["big-pickle"]);
@@ -99,11 +120,42 @@ const LIVE_MODEL_RESOLVERS = {
           if (m.capabilities?.tools?.supported) caps.tools = true;
           return { id, name: m.name || id, capabilities: Object.keys(caps).length ? caps : undefined };
         });
-      return models.length ? { models } : null;
+      const result = models.length ? { models } : null;
+      opencodeModelsCache = { result, expiresAt: Date.now() + OPENCODE_CACHE_TTL_MS };
+      return result;
     } catch {
-      return null;
+      opencodeModelsCache = { result: opencodeModelsCache.result, expiresAt: Date.now() + OPENCODE_ERROR_TTL_MS };
+      return opencodeModelsCache.result;
+    } finally {
+      opencodeModelsInflight = null;
     }
-  },
+  })();
+
+  return opencodeModelsInflight;
+}
+
+// Per-provider live model resolvers. Each receives a connection record and
+// returns { models: [{ id, name? }, ...] } | null on failure.
+// Adding a provider here makes /v1/models prefer the live catalog for it.
+const codeBuddyLiveResolver = (providerId) => async (conn) => {
+  installCodeBuddyMetadataSource();
+  const result = await resolveCodeBuddyModels(conn, providerId, {
+    log: console,
+    onCredentialsRefreshed: async (refreshed) => {
+      await updateProviderCredentials(conn.id, {
+        ...refreshed,
+        existingProviderSpecificData: conn.providerSpecificData || {},
+      });
+    },
+  });
+  return result?.models?.length ? { models: result.models } : null;
+};
+
+const LIVE_MODEL_RESOLVERS = {
+  "codebuddy-cn": codeBuddyLiveResolver("codebuddy-cn"),
+  "codebuddy-intl": codeBuddyLiveResolver("codebuddy-intl"),
+  minimax: (conn) => resolveMiniMaxModels(conn),
+  opencode: () => fetchOpencodeLiveModels(),
   kiro: async (conn) => {
     const result = await resolveKiroModels({
       accessToken: conn.accessToken,
@@ -229,6 +281,9 @@ const MODEL_TYPE_TO_KIND = {
   stt: "stt",
   imageToText: "imageToText",
   video: "video",
+  // Decision models (e.g. oc/jev-1.13-free) only speak /v1/systemone. Listing
+  // them as LLMs makes clients pick them for chat, where the upstream rejects
+  // the protocol with 400 ModelProtocolUnsupported.
   systemone: "systemone",
 };
 
@@ -407,7 +462,27 @@ export async function buildModelsList(kindFilter, options = {}) {
   } catch (e) {
     console.log("Could not fetch disabled models");
   }
-  const isDisabled = (alias, modelId) => Array.isArray(disabledByAlias[alias]) && disabledByAlias[alias].includes(modelId);
+  const isProviderDisabled = (alias) =>
+    Array.isArray(disabledByAlias[alias]) && disabledByAlias[alias].includes("*");
+  const isDisabled = (alias, modelId) =>
+    Array.isArray(disabledByAlias[alias]) &&
+    (disabledByAlias[alias].includes("*") || disabledByAlias[alias].includes(modelId));
+
+  let savedModels = {};
+  try {
+    const catalogs = await readProviderCatalogs(activeCatalogProviders(connections));
+    for (const entry of catalogs.values()) {
+      if (entry.routable?.length) {
+        const visible = new Set(entry.models.map((m) => m.id));
+        for (const id of entry.routable) {
+          if (!visible.has(id)) entry.models.push({ id });
+        }
+      }
+    }
+    savedModels = catalogModelsByProvider(catalogs);
+  } catch (error) {
+    console.warn("[models] Failed to load saved catalogs", error.name);
+  }
 
   const activeConnectionByProvider = new Map();
   for (const conn of connections) {
@@ -502,6 +577,11 @@ export async function buildModelsList(kindFilter, options = {}) {
         || getProviderAlias(providerId)
         || staticAlias
       ).trim();
+      // Skip providers disabled via the "*" wildcard sentinel before running
+      // any live catalog fetch (including noAuth providers such as opencode).
+      if (isProviderDisabled(outputAlias) || isProviderDisabled(staticAlias) || isProviderDisabled(providerId)) {
+        continue;
+      }
       const providerModels = PROVIDER_MODELS[staticAlias] || [];
       let enabledModels = conn?.providerSpecificData?.enabledModels;
       if (providerId === "azure") {
@@ -520,7 +600,7 @@ export async function buildModelsList(kindFilter, options = {}) {
         providerModels.map((m) => [m.id, modelKind(m)])
       );
       let liveModelKindById = new Map();
-      let liveCapabilitiesById = new Map();
+      let liveById = new Map();
 
       let rawModelIds = hasExplicitEnabledModels
         ? Array.from(
@@ -533,28 +613,36 @@ export async function buildModelsList(kindFilter, options = {}) {
         : providerModels.map((model) => model.id);
 
       if (isCompatibleProvider && rawModelIds.length === 0 && !skipDynamicFetch) {
-        rawModelIds = await fetchCompatibleModelIds(conn);
+        const account = selectCatalogAccount(connections.filter((c) =>
+          c.provider === providerId && c.apiKey && c.providerSpecificData?.baseUrl
+        ));
+        rawModelIds = await fetchCompatibleModelIds(account);
       }
 
       // Config-driven live catalog override (e.g. Kiro returns dynamic
       // -thinking/-agentic variants per account). On failure, fall back to
       // whatever rawModelIds already holds.
-      const liveResolver = LIVE_MODEL_RESOLVERS[providerId];
-      if (liveResolver && !hasExplicitEnabledModels) {
+      // The scheduler owns initial discovery and retries for active accounts.
+      const scheduled = globalThis.__routerModelSync && supportsLiveCatalog(conn);
+      const liveResolver = scheduled ? null : LIVE_MODEL_RESOLVERS[providerId];
+      const saved = savedModels[providerId];
+      if ((saved?.length || liveResolver) && !hasExplicitEnabledModels) {
         try {
-          const live = await liveResolver(conn);
+          const live = saved?.length ? { models: saved } : await liveResolver(conn);
           if (live?.models?.length) {
             rawModelIds = live.models.map((m) => m.id);
             liveModelKindById = new Map(
               live.models
                 .filter((m) => m?.id)
-                .map((m) => [m.id, modelKind(m)])
+                .map((m) => {
+                  // Live catalogs often omit `type`. Keep a known non-LLM
+                  // static classification (e.g. oc/jev-1.13-free is
+                  // systemone-only) instead of treating every live id as chat.
+                  const staticKind = staticModelKindById.get(m.id);
+                  return [m.id, staticKind && staticKind !== LLM_KIND ? staticKind : modelKind(m)];
+                })
             );
-            liveCapabilitiesById = new Map(
-              live.models
-                .filter((m) => m?.id && m.capabilities)
-                .map((m) => [m.id, m.capabilities])
-            );
+            liveById = new Map(live.models.map((m) => [m.id, m]));
           }
         } catch (err) {
           console.log(`Live model fetch failed for ${providerId}: ${err?.message || err}`);
@@ -638,10 +726,23 @@ export async function buildModelsList(kindFilter, options = {}) {
         // { id, name } — no per-model capability data. Fall back to the same
         // pattern-matched capabilities the dashboard uses (useModelCaps.js) so
         // dynamically-discovered LLM models still surface vision/reasoning/search/tools.
-        const liveCaps = liveCapabilitiesById.get(modelId);
+        const liveModel = liveById.get(modelId);
+        const liveCaps = Array.isArray(liveModel?.capabilities) ? null : liveModel?.capabilities;
         const serviceCaps = capabilitiesFromServiceKind(customKind || liveKind);
-        const caps = liveCaps || serviceCaps || (kind === LLM_KIND ? getCapabilitiesForModel(providerId, modelId, catalogProvider) : null);
-        if (caps) model.capabilities = caps;
+        let staticCaps = null;
+        if (!liveCaps && !serviceCaps && kind === LLM_KIND) {
+          staticCaps = getCapabilitiesForModel(providerId, modelId, catalogProvider);
+        }
+        const caps = liveCaps || serviceCaps || staticCaps;
+        if (caps) {
+          model.capabilities = liveModel && kind === LLM_KIND ? {
+            ...caps,
+            ...(Number.isFinite(liveModel.contextLength) && { contextWindow: liveModel.contextLength }),
+            ...(Number.isFinite(liveModel.maxOutputTokens) && { maxOutput: liveModel.maxOutputTokens }),
+            ...(typeof liveModel.isVL === "boolean" && { vision: liveModel.isVL }),
+            ...(typeof liveModel.isReasoning === "boolean" && { reasoning: liveModel.isReasoning }),
+          } : caps;
+        }
         // Token limits under the snake_case names the OpenAI/OpenRouter
         // convention uses. `capabilities.contextWindow` is camelCase and nested,
         // so clients matching context_length find nothing, fall back to guessing
@@ -650,22 +751,22 @@ export async function buildModelsList(kindFilter, options = {}) {
         // Emitted at top level because not every client recurses into nested
         // objects; the camelCase `capabilities` block stays for compatibility.
         if (kind === LLM_KIND || allowAsLlm) {
-          let contextWindow = caps?.contextWindow;
-          let maxOutput = caps?.maxOutput;
+          let contextWindow = model.capabilities?.contextWindow;
+          let maxOutput = model.capabilities?.maxOutput;
           // Live-catalog and service-kind capabilities are usually partial
           // (often just { tools: true }), so fill the gaps from the static
           // table rather than emitting null and leaving clients to guess.
-          if (!Number.isFinite(contextWindow) || !Number.isFinite(maxOutput)) {
-            const fallback = getCapabilitiesForModel(providerId, modelId, catalogProvider);
-            if (!Number.isFinite(contextWindow)) contextWindow = fallback.contextWindow;
-            if (!Number.isFinite(maxOutput)) maxOutput = fallback.maxOutput;
+          if ((!Number.isFinite(contextWindow) || !Number.isFinite(maxOutput)) && !staticCaps) {
+            staticCaps = getCapabilitiesForModel(providerId, modelId, catalogProvider);
+            if (!Number.isFinite(contextWindow)) contextWindow = staticCaps.contextWindow;
+            if (!Number.isFinite(maxOutput)) maxOutput = staticCaps.maxOutput;
           }
           if (Number.isFinite(contextWindow)) model.context_length = contextWindow;
           if (Number.isFinite(maxOutput)) model.max_completion_tokens = maxOutput;
           // Selectable reasoning levels (the set the dashboard picker shows) so clients
           // can build their effort selector from the gateway instead of keeping a
           // per-model table. Omitted when the model has no reasoning.
-          const thinkingLevels = getThinkingLevels(providerId, modelId);
+          const thinkingLevels = getThinkingLevels(providerId, modelId, staticCaps);
           if (Array.isArray(thinkingLevels) && thinkingLevels.length > 0) model.thinking_levels = thinkingLevels;
         }
         models.push(model);

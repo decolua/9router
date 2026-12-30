@@ -1,25 +1,12 @@
-// Signed Claude thinking blocks kept server-side for clients that cannot replay them.
-// Non-Claude-format clients (OpenAI, Responses, Gemini...) only receive reasoning text,
-// so the signed blocks Anthropic needs on the next tool turn are lost. Store them keyed
-// by the tool_use ids of the turn and restore them before the request goes back to Claude.
-// Bound to provider + model + connection: a signature replayed on another one is a 400.
-// Memory only, TTL + size bounded; never persisted or logged.
+import {
+  claudeSignedValue as signedValue, isClaudeThinkingBlock, digest, historySeed, isSignature, issuerMatches,
+  issuerChanges, MAX_THINKING_ITEMS, MAX_FRAME_CHARS, observeThinking,
+} from "./thoughtSignatureStore.js";
+import { readThinking, writeThinking } from "../../src/lib/db/repos/thinkingRepo.js";
+import { CLAUDE_BLOCK, CLAUDE_DELTA, CLAUDE_EVENT, CLAUDE_STOP, CLAUDE_SIGNATURE_FIELDS, ROLE } from "../translator/schema/index.js";
 
-import { createHash } from "node:crypto";
-
-const TTL_MS = 1000 * 60 * 60;
-const MAX_ENTRIES = 1000;
-const MAX_ENTRY_CHARS = 2 * 1024 * 1024;
-const MAX_TOTAL_CHARS = 64 * 1024 * 1024;
-
-// Hashes of signatures Anthropic issued through this gateway (every client, Claude Code included):
-// a signature seen here is genuine whatever its format, so a format change never drops it.
-const SEEN_TTL_MS = 1000 * 60 * 60 * 12;
-const MAX_SEEN = 50_000;
-
-const entries = new Map(); // toolUseId -> { binding, segments, size, expiresAt }
-const seenSignatures = new Map(); // provider + model + sha256(signature) -> expiresAt
-let totalChars = 0;
+const TURN = "claude-turn";
+const SIGNATURE = CLAUDE_SIGNATURE_FIELDS.get(CLAUDE_BLOCK.THINKING);
 
 // Anthropic echoes the dated snapshot while the request may carry the alias, a "(level)"
 // thinking suffix or a "[1m]" context suffix; all name the same model.
@@ -29,154 +16,152 @@ function normalizeModel(model) {
   return leaf.replace(/\s*(\([^()]*\)|\[[^\[\]]*\])\s*$/, "").replace(/-\d{8}$/, "");
 }
 
-function bindingKey({ provider, model, connectionId }) {
+function bindingKey(binding) {
+  if (!binding) return null;
+  const { provider, model, connectionId, sessionKey } = binding;
   const m = normalizeModel(model);
-  if (!provider || !m || !connectionId) return null;
-  return `${provider}\u0000${m}\u0000${connectionId}`;
+  if (!provider || !m || !connectionId || !sessionKey) return null;
+  return binding.owner || digest([provider, m, connectionId, sessionKey]);
 }
 
-function blockSize(block) {
-  return block.type === "thinking"
-    ? (block.thinking?.length || 0) + block.signature.length
-    : block.data.length;
-}
-
-function deleteKey(key) {
-  const entry = entries.get(key);
-  if (!entry) return;
-  entries.delete(key);
-  totalChars -= entry.size;
-}
-
-function prune(now) {
-  for (const [key, entry] of entries) {
-    if (entry.expiresAt <= now) deleteKey(key);
-  }
-  while (entries.size > MAX_ENTRIES || totalChars > MAX_TOTAL_CHARS) {
-    const oldest = entries.keys().next().value;
-    if (oldest === undefined) break;
-    deleteKey(oldest);
-  }
-}
-
-// Exact replay shape; null when the block cannot be replayed.
 function replayableBlock(block) {
-  if (block?.type === "thinking" && typeof block.signature === "string" && block.signature) {
-    return { type: "thinking", thinking: typeof block.thinking === "string" ? block.thinking : "", signature: block.signature };
+  const key = CLAUDE_SIGNATURE_FIELDS.get(block?.type);
+  if (!key || !isSignature(block[key])) return null;
+  if (block.type === CLAUDE_BLOCK.THINKING) {
+    return { type: block.type, thinking: typeof block.thinking === "string" ? block.thinking : "", [key]: block[key] };
   }
-  if (block?.type === "redacted_thinking" && typeof block.data === "string" && block.data) {
-    return { type: "redacted_thinking", data: block.data };
-  }
-  return null;
+  return { type: block.type, [key]: block[key] };
 }
 
-// One segment per tool_use holding the signed blocks that preceded it. All-or-nothing:
-// a turn with an unreplayable block or thinking after the last tool_use is not stored.
-function collectSegments(content) {
-  const segments = [];
-  let pending = [];
-  let size = 0;
-  for (const block of content) {
-    if (block?.type === "thinking" || block?.type === "redacted_thinking") {
-      const replayable = replayableBlock(block);
-      if (!replayable) return null;
-      pending.push(replayable);
-      size += blockSize(replayable);
-    } else if (block?.type === "tool_use" && typeof block.id === "string" && block.id) {
-      segments.push({ toolUseId: block.id, blocks: pending });
-      pending = [];
+// Store the positions of all signed blocks or none, including redactions and empty text.
+function collectBlocks(content, textOnly) {
+  const blocks = [];
+  let skipped = 0;
+  for (const [index, part] of content.entries()) {
+    if (!isClaudeThinkingBlock(part)) continue;
+    if (textOnly) {
+      if (part.type === CLAUDE_BLOCK.THINKING && typeof part.thinking === "string" && part.thinking.trim()) {
+        blocks.push({ index: index - skipped, block: { type: part.type, thinking: part.thinking } });
+      } else skipped++;
+      continue;
     }
+    const block = replayableBlock(part);
+    if (!block) return null;
+    blocks.push({ index, block });
   }
-  if (!segments.length || pending.length || size === 0 || size > MAX_ENTRY_CHARS) return null;
-  return { segments, size };
+  if (!blocks.length || blocks.at(-1).index === content.length - skipped - 1 || JSON.stringify(blocks).length > MAX_FRAME_CHARS) return null;
+  return blocks;
 }
 
-/**
- * Remember the signed thinking of one assistant turn under each of its tool_use ids.
- * `content` is the ordered Claude content array (other block types are ignored).
- */
-export function storeClaudeThinking({ content, provider, model, connectionId }) {
-  const key = bindingKey({ provider, model, connectionId });
-  if (!key || !Array.isArray(content)) return false;
-  const collected = collectSegments(content);
-  if (!collected) return false;
-
-  const now = Date.now();
-  for (const { toolUseId } of collected.segments) {
-    deleteKey(toolUseId);
-    entries.set(toolUseId, { key, segments: collected.segments, size: collected.size, expiresAt: now + TTL_MS });
-    totalChars += collected.size;
-  }
-  prune(now);
-  return true;
+function toolIds(content) {
+  return content.filter(b => b?.type === CLAUDE_BLOCK.TOOL_USE).map(b => b.id);
 }
 
-/**
- * Fresh copies of the segments stored for the first known tool_use id, or null when
- * nothing is stored or the binding (provider + model + connection) differs.
- */
-export function restoreClaudeThinking({ toolUseIds, provider, model, connectionId }) {
-  const key = bindingKey({ provider, model, connectionId });
-  if (!key || !Array.isArray(toolUseIds) || !toolUseIds.length) return null;
-  prune(Date.now());
-  for (const id of toolUseIds) {
-    const entry = entries.get(id);
-    if (!entry) continue;
-    if (entry.key !== key) return null;
-    return entry.segments.map((s) => ({ toolUseId: s.toolUseId, blocks: s.blocks.map((b) => ({ ...b })) }));
-  }
-  return null;
+// Bind a turn to the complete ordered set of tool IDs, without duplicating parallel tool data.
+function turnId(binding, ids) {
+  const owner = bindingKey(binding);
+  if (!owner || !Array.isArray(ids) || new Set(ids).size !== ids.length || !ids.every(id => typeof id === "string" && id)) return null;
+  if (binding.owner) return binding.prefix ? [owner, binding.prefix, ids] : null;
+  return ids.length ? [owner, ids] : null;
 }
 
-/** Drop stored turns that hold any of these tool_use ids (after Anthropic rejected them). */
-export function forgetClaudeThinking(toolUseIds) {
-  if (!Array.isArray(toolUseIds)) return;
-  const doomed = new Set();
-  for (const id of toolUseIds) {
-    const entry = entries.get(id);
-    if (entry) for (const s of entry.segments) doomed.add(s.toolUseId);
-  }
-  for (const id of doomed) deleteKey(id);
+// Ignore transient cache breakpoints, but bind the exact visible content, tools and results.
+function advance(prefix, role, content) {
+  const parts = typeof content === "string" ? [{ type: CLAUDE_BLOCK.TEXT, text: content }] : content;
+  if (!prefix || !Array.isArray(parts) || parts.some(block => !block || typeof block !== "object")) return null;
+  const visible = parts.filter(b => !isClaudeThinkingBlock(b))
+    .map(({ cache_control, ...block }) => {
+      if (block.type === CLAUDE_BLOCK.TOOL_USE) return [block.type, block.id, block.name, block.input];
+      return block.type === CLAUDE_BLOCK.TEXT ? [block.type, block.text] : block;
+    });
+  return digest([prefix, role, visible]);
 }
 
-function seenKey(provider, model, signature) {
-  const m = normalizeModel(model);
-  if (!provider || !m || typeof signature !== "string" || !signature) return null;
-  return `${provider}\u0000${m}\u0000${createHash("sha256").update(signature).digest("hex")}`;
+export function storeClaudeThinking({ content, ...binding }, storeBlocks = true) {
+  const owner = bindingKey(binding);
+  if (!owner || !Array.isArray(content) || content.length > MAX_THINKING_ITEMS) return false;
+  const textOnly = binding.policy?.textOnly;
+  const changes = textOnly ? [] : issuerChanges(content.map(signedValue), { owner });
+  if (!changes) return false;
+  const blocks = storeBlocks && collectBlocks(content, textOnly);
+  if (binding.owner) binding.prefix = advance(binding.prefix, ROLE.ASSISTANT, content);
+  const ids = toolIds(content);
+  const id = turnId(binding, ids);
+  if (blocks && id) {
+    changes.push({ kind: TURN, id, value: { blocks, tools: content.flatMap((block, i) => block?.type === CLAUDE_BLOCK.TOOL_USE ? [i] : []) } });
+  } else if (id && readThinking(TURN, id)) changes.push({ kind: TURN, id, value: null });
+  return writeThinking(changes) && !!blocks && !!id;
 }
 
-/** Remember every thinking signature in an Anthropic response `content` array. */
-export function rememberClaudeSignatures({ content, provider, model }) {
-  if (!Array.isArray(content)) return;
-  const now = Date.now();
-  for (const block of content) {
-    if (block?.type !== "thinking") continue;
-    const key = seenKey(provider, model, block.signature);
-    if (!key) continue;
-    seenSignatures.delete(key);
-    seenSignatures.set(key, now + SEEN_TTL_MS);
-  }
-  for (const [key, expiresAt] of seenSignatures) {
-    if (expiresAt > now && seenSignatures.size <= MAX_SEEN) break;
-    seenSignatures.delete(key);
-  }
+export function restoreClaudeThinking({ toolUseIds, ...binding }) {
+  const saved = readThinking(TURN, turnId(binding, toolUseIds));
+  if (!saved?.blocks || !saved.tools) return null;
+  return toolUseIds.map((toolUseId, i) => ({ toolUseId, blocks: saved.blocks
+    .filter(({ index }) => index > (saved.tools[i - 1] ?? -1) && index < saved.tools[i]).map(entry => entry.block) }));
 }
 
-/** True when this gateway saw Anthropic issue `signature` for the same provider + model. */
-export function isKnownClaudeSignature({ signature, provider, model }) {
-  const key = seenKey(provider, model, signature);
-  const expiresAt = key ? seenSignatures.get(key) : undefined;
-  return expiresAt !== undefined && expiresAt > Date.now();
+export function claudeSignatureMatch(signature, binding) {
+  if (!isSignature(signature)) return null;
+  return binding?.allowHistory === false ? false : issuerMatches(signature, { owner: bindingKey(binding) });
 }
 
-function storedOwner(block) {
-  const replayable = replayableBlock(block);
-  if (!replayable) return null;
-  const same = (b) => b.type === replayable.type && (b.type === "thinking" ? b.signature === replayable.signature : b.data === replayable.data);
-  for (const [toolUseId, entry] of entries) {
-    if (entry.segments.some((s) => s.blocks.some(same))) return toolUseId;
-  }
-  return null;
+export function prepareClaudeTurns(body, binding) {
+  if (!binding?.capture || !Array.isArray(body.messages)) return;
+  let prefix = historySeed(binding, body);
+  binding.restored = new Map();
+  const textOnly = binding.policy.textOnly;
+  const active = binding.replay && body.thinking?.type !== "disabled" && (!textOnly || body.tools?.length);
+  body.messages = body.messages.map((msg, messageIndex) => {
+    prefix = advance(prefix, msg.role, msg.content);
+    if (!active || !prefix || msg.role !== ROLE.ASSISTANT) return msg;
+    const parts = typeof msg.content === "string" ? [{ type: CLAUDE_BLOCK.TEXT, text: msg.content }] : msg.content;
+    const ids = toolIds(parts);
+    const id = turnId({ ...binding, prefix }, ids);
+    const saved = readThinking(TURN, id);
+    if (!saved?.blocks?.length) return msg;
+    if (textOnly && parts.some(b => isClaudeThinkingBlock(b) && b.thinking?.trim?.())) return msg;
+    const content = parts.filter(b => !isClaudeThinkingBlock(b));
+    const supplied = parts.filter(b => signedValue(b));
+    if (supplied.some(b => !saved.blocks.some(entry => signedValue(entry.block) === signedValue(b)))) return msg;
+    for (const { index, block } of saved.blocks) {
+      if (index > content.length || (!textOnly && !issuerMatches(signedValue(block), binding))) return msg;
+      content.splice(index, 0, block);
+    }
+    if (supplied.length === saved.blocks.length && saved.blocks.every(({ index, block }) => signedValue(parts[index]) === signedValue(block))) return msg;
+    binding.restored.set(messageIndex, { id, blocks: saved.blocks.map(entry => entry.block) });
+    return { ...msg, content };
+  });
+  binding.prefix = prefix;
+}
+
+export function captureClaudeThinking(response, binding, storeBlocks = true) {
+  const blocks = [];
+  let stop;
+  return observeThinking(response, (ev, json, type) => {
+    if (ev.error || ev.done) return false;
+    if (type === CLAUDE_EVENT.CONTENT_BLOCK_START || type === CLAUDE_EVENT.CONTENT_BLOCK_DELTA) {
+      if (!Number.isSafeInteger(ev.index) || ev.index < 0 || ev.index >= MAX_THINKING_ITEMS) return false;
+      if (type === CLAUDE_EVENT.CONTENT_BLOCK_START) blocks[ev.index] = { ...ev.content_block };
+      else {
+        const block = blocks[ev.index], delta = ev.delta;
+        if (!block || !delta) return false;
+        if (delta.type === CLAUDE_DELTA.THINKING) block.thinking = (block.thinking || "") + delta.thinking;
+        if (delta.type === CLAUDE_DELTA.SIGNATURE) block[SIGNATURE] = (block[SIGNATURE] || "") + delta[SIGNATURE];
+        if (delta.type === CLAUDE_DELTA.TEXT) block.text = (block.text || "") + delta.text;
+        if (delta.type === CLAUDE_DELTA.INPUT_JSON) block.partial = (block.partial || "") + delta.partial_json;
+      }
+    }
+    if (type === CLAUDE_EVENT.MESSAGE_DELTA) stop = ev.delta?.stop_reason;
+    if (!json && type !== CLAUDE_EVENT.MESSAGE_STOP) return;
+    const reason = ev.stop_reason || stop;
+    if (reason && reason !== CLAUDE_STOP.END_TURN && reason !== CLAUDE_STOP.TOOL_USE && reason !== CLAUDE_STOP.STOP_SEQUENCE) return false;
+    for (const block of blocks) {
+      if (!block) return false;
+      if (block.partial) { block.input = JSON.parse(block.partial); delete block.partial; }
+    }
+    storeClaudeThinking({ ...binding, content: json ? ev.content : blocks }, storeBlocks);
+    return false;
+  });
 }
 
 const THINKING_REJECTED_RE = [
@@ -184,38 +169,26 @@ const THINKING_REJECTED_RE = [
   /thinking[`'"]?\s+or\s+[`'"]?redacted_thinking[`'"]?\s+blocks\s+in\s+the\s+latest\s+assistant\s+message\s+cannot\s+be\s+modified/i,
 ];
 
-/**
- * Safety net: when Anthropic rejects a thinking block this store restored, forget it and
- * return a copy of `body` without the restored blocks (resend once). Null when the error is
- * not a thinking rejection or no restored block is present (the error is not ours to fix).
- */
-export async function buildThinkingRecoveryBody(response, body) {
-  if (!Array.isArray(body?.messages) || entries.size === 0) return null;
+// Retry only after an explicit rejection of a block from this exact turn.
+export async function buildThinkingRecoveryBody(response, body, binding) {
+  if (!binding || !bindingKey(binding) || !Array.isArray(body?.messages)) return null;
   const errorText = await response.clone().text();
-  if (!THINKING_REJECTED_RE.some((re) => re.test(errorText))) return null;
-
-  const owners = [];
-  const messages = body.messages.map((msg) => {
-    if (msg?.role !== "assistant" || !Array.isArray(msg.content)) return msg;
-    const content = msg.content.filter((block) => {
-      if (block?.type !== "thinking" && block?.type !== "redacted_thinking") return true;
-      const owner = storedOwner(block);
-      if (owner) owners.push(owner);
-      return !owner;
-    });
-    return content.length === msg.content.length ? msg : { ...msg, content };
+  if (!THINKING_REJECTED_RE.some(re => re.test(errorText))) return null;
+  const rejectedIndex = /messages\.(\d+)\.content/.exec(errorText)?.[1];
+  const changes = [];
+  const messages = body.messages.map((msg, messageIndex) => {
+    if (rejectedIndex != null && Number(rejectedIndex) !== messageIndex) return msg;
+    if (msg?.role !== ROLE.ASSISTANT || !Array.isArray(msg.content)) return msg;
+    const restored = binding.restored?.get(messageIndex);
+    const id = binding.owner ? restored?.id : turnId(binding, toolIds(msg.content));
+    const stored = restored?.blocks || readThinking(TURN, id)?.blocks?.map(entry => entry.block);
+    if (!stored) return msg;
+    const content = msg.content.filter(block => !signedValue(block) || !stored.some(b => signedValue(b) === signedValue(block)));
+    if (content.length === msg.content.length) return msg;
+    changes.push({ kind: TURN, id, value: null });
+    return { ...msg, content };
   });
-  if (!owners.length) return null;
-  forgetClaudeThinking(owners);
+  if (!changes.length) return null;
+  writeThinking(changes);
   return { ...body, messages };
-}
-
-export function clearClaudeThinkingStore() {
-  entries.clear();
-  seenSignatures.clear();
-  totalChars = 0;
-}
-
-export function getClaudeThinkingStoreSize() {
-  return entries.size;
 }

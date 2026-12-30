@@ -1,6 +1,6 @@
 // Codex OAuth image generation: native Images API for GPT Image, Responses SSE for edits.
 import { randomUUID } from "node:crypto";
-import { nowSec } from "./_base.js";
+import { nowSec, readImageUsage } from "./_base.js";
 import { PROVIDERS } from "../../config/providers.js";
 import { PROVIDER_MEDIA } from "../../providers/index.js";
 import { CODEX_CLI_VERSION } from "../../config/appConstants.js";
@@ -155,24 +155,6 @@ function extractStreamError(data) {
   return null;
 }
 
-function readImageUsage(raw) {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-  const input = raw.input_tokens ?? raw.prompt_tokens;
-  const output = raw.output_tokens ?? raw.completion_tokens;
-  if (!Number.isSafeInteger(input) || input < 0 || !Number.isSafeInteger(output) || output < 0) return null;
-
-  const usage = {
-    prompt_tokens: input,
-    completion_tokens: output,
-    total_tokens: Number.isSafeInteger(raw.total_tokens) ? raw.total_tokens : input + output,
-  };
-  const cached = raw.input_tokens_details?.cached_tokens ?? raw.prompt_tokens_details?.cached_tokens;
-  const reasoning = raw.output_tokens_details?.reasoning_tokens ?? raw.completion_tokens_details?.reasoning_tokens;
-  if (Number.isSafeInteger(cached) && cached >= 0) usage.cached_tokens = cached;
-  if (Number.isSafeInteger(reasoning) && reasoning >= 0) usage.reasoning_tokens = reasoning;
-  return { reported: raw, tokens: usage };
-}
-
 function imageResult(created, data, usage) {
   return { created, data, ...(usage ? { usage: usage.reported } : {}) };
 }
@@ -298,7 +280,7 @@ async function parseStream(response, log, callbacks = {}) {
 }
 
 // SSE Response that pipes codex progress + partial + done events to client
-function buildSseResponse(providerResponse, log, onSuccess, onUsage) {
+function buildSseResponse(providerResponse, log, onSuccess) {
   const stream = new ReadableStream({
     async start(controller) {
       const enc = new TextEncoder();
@@ -313,8 +295,7 @@ function buildSseResponse(providerResponse, log, onSuccess, onUsage) {
         if (!b64) {
           send("error", { message: upstreamError || "Codex completed without an image. No upstream image result was provided." });
         } else {
-          if (usage && onUsage) await onUsage(usage.tokens);
-          if (onSuccess) await onSuccess();
+          await onSuccess?.(usage?.tokens);
           send("done", imageResult(nowSec(), [{ b64_json: b64 }], usage));
         }
       } catch (err) {
@@ -404,7 +385,7 @@ export default {
     return { ...requestBody, model: CODEX_IMAGES_FALLBACK_MAIN_MODEL };
   },
   // Custom: codex parses SSE → either pipe to client or collect b64
-  async parseResponse(response, { log, streamToClient, onRequestSuccess, onUsage, requestBody }) {
+  async parseResponse(response, { log, streamToClient, onRequestSuccess, requestBody }) {
     if (requestBody?.prompt && !requestBody?.input) {
       let payload;
       try {
@@ -424,22 +405,19 @@ export default {
       const usage = readImageUsage(payload.usage);
       const result = imageResult(payload.created || nowSec(), data, usage);
       if (streamToClient) {
-        if (usage && onUsage) await onUsage(usage.tokens);
-        if (onRequestSuccess) await onRequestSuccess();
+        await onRequestSuccess?.(usage?.tokens);
         return { sseResponse: nativeImageSseResponse(result) };
       }
-      if (usage && onUsage) await onUsage(usage.tokens);
       return result;
     }
 
     if (streamToClient) {
-      return { sseResponse: buildSseResponse(response, log, onRequestSuccess, onUsage) };
+      return { sseResponse: buildSseResponse(response, log, onRequestSuccess) };
     }
     const { imageB64: b64, usage, error: upstreamError } = await parseStream(response, log);
     if (!b64) {
       throw new Error(upstreamError || "Codex completed without an image. No upstream image result was provided.");
     }
-    if (usage && onUsage) await onUsage(usage.tokens);
     return imageResult(nowSec(), [{ b64_json: b64 }], usage);
   },
   binaryResponseHeaders({ usage }) {

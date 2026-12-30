@@ -20,6 +20,12 @@ export default {
   },
   models: [
     { id: "auto:free", name: "Auto Free (Zero Cost)" },
+    { id: "deepseek-v4.1-flash-1214", name: "DeepSeek V4.1 Flash 1214", contextLength: 1048576 },
+    { id: "qwen4-35b-a3b", name: "Qwen4 35B A3B", contextLength: 1048576 },
+    { id: "qwen4-max", name: "Qwen4 Max", contextLength: 1000000 },
+    { id: "kimi-k3.1-pro", name: "Kimi K3.1 Pro", contextLength: 1048576 },
+    { id: "gpt-6.3-astra", name: "GPT-6.3 Astra", contextLength: 1050000 },
+    { id: "minimax-m3.1-flash", name: "MiniMax M3.1 Flash", contextLength: 1000000 },
     { id: "claude-opus-4.7", name: "Claude Opus 4.7", contextLength: 1000000 },
     { id: "claude-sonnet-4.6", name: "Claude Sonnet 4.6", contextLength: 1000000 },
     { id: "claude-haiku-4.5", name: "Claude Haiku 4.5", contextLength: 200000 },

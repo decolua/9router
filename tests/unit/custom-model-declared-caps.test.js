@@ -28,6 +28,7 @@ const NODE = "openai-compatible-chat-00000000-0000-0000-0000-000000000000";
 const OTHER_NODE = "openai-compatible-chat-11111111-1111-1111-1111-111111111111";
 const PREFIX = "my-endpoint";
 const MODEL = "qwen4-35b-a3b-ud-q4_k_xl";
+const LOCAL_MODEL = "local-model-x";
 
 // What "Add custom model" saves: every checkbox, ticked or not.
 const saved = (providerAlias, id, caps) => ({ providerAlias, id, type: "llm", name: id, caps });
@@ -85,6 +86,32 @@ describe("declared caps of a custom model", () => {
       expect(getCapabilitiesForModel(provider, MODEL).vision).toBe(false);
     }
     expect(getCapabilitiesForModel(NODE, "my-local-model").vision).toBe(false);
+  });
+
+  it("finds declarations for built-in providers saved under a short alias", async () => {
+    // The dashboard saves the alias the user picked (cbcn/cbai), while request
+    // routing and the models endpoint look capabilities up by provider id.
+    await declare([
+      saved("cbcn", LOCAL_MODEL, { vision: true, reasoning: true }),
+      saved("cbai", LOCAL_MODEL, { vision: true }),
+    ]);
+    for (const provider of ["cbcn", "codebuddy-cn"]) {
+      expect(getCapabilitiesForModel(provider, LOCAL_MODEL)).toMatchObject({
+        vision: true,
+        reasoning: true,
+      });
+    }
+    for (const provider of ["cbai", "codebuddy-intl"]) {
+      expect(getCapabilitiesForModel(provider, LOCAL_MODEL).vision).toBe(true);
+    }
+  });
+
+  it("applies declared caps to a model that also has a provider capability entry", async () => {
+    // hunyuan-chat is in PROVIDER_CAPABILITIES["codebuddy-cn"] with vision:false;
+    // the ticked vision box must still turn it on for the custom model row.
+    await declare([saved("cbcn", "hunyuan-chat", { vision: true })]);
+    expect(getCapabilitiesForModel("codebuddy-cn", "hunyuan-chat").vision).toBe(true);
+    expect(getCapabilitiesForModel("cbcn", "hunyuan-chat").vision).toBe(true);
   });
 
   it("ignores keys that are not booleans the result already carries", async () => {
@@ -154,6 +181,12 @@ describe("what the declared caps change on the request path", () => {
     expect(augmentModelsWithCapacityAdapter(target, ["vision"], settings)).toEqual(["oc/gpt-4o", ...target]);
     await declare([saved(NODE, MODEL, { vision: true })]);
     expect(augmentModelsWithCapacityAdapter(target, ["vision"], settings)).toBe(target);
+  });
+
+  it("keeps a vision request on a custom model declared through a provider alias", async () => {
+    await declare([saved("cbcn", MODEL, { vision: true })]);
+    const aliasTarget = [`cbcn/${MODEL}`];
+    expect(augmentModelsWithCapacityAdapter(aliasTarget, ["vision"], settings)).toBe(aliasTarget);
   });
 
   it("lets the image through to the endpoint instead of stripping it", async () => {

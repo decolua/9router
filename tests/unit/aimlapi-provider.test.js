@@ -127,7 +127,7 @@ describe("AI/ML API key check", () => {
 
 describe("AI/ML API model list", () => {
   it("keeps only openai/chat-completions models from the live catalog", async () => {
-    const { GET } = await import("../../src/app/api/providers/[id]/models/route.js");
+    const { discoverConnectionModels } = await import("../../src/lib/modelCatalog/discovery.js");
     const seen = [];
     vi.stubGlobal("fetch", vi.fn(async (url, init) => {
       seen.push({ url: String(url), auth: init?.headers?.Authorization, directFetch: init?.directFetch });
@@ -137,8 +137,9 @@ describe("AI/ML API model list", () => {
         { id: "openai/gpt-6.2-sol", type: "openai/responses/submit", info: { name: "GPT-6.2 Sol" } },
       ] });
     }));
-    const res = await GET(new Request("http://localhost/api/providers/c1/models"), { params: Promise.resolve({ id: "c1" }) });
-    const body = await res.json();
+    const body = await discoverConnectionModels({
+      id: "c1", provider: "aimlapi", authType: "apikey", apiKey: KEY, providerSpecificData: {},
+    });
     expect(seen.map((s) => new URL(s.url).hostname)).toEqual(["api.aimlapi.com"]);
     expect(seen[0].url).toBe("https://api.aimlapi.com/v1/models?include=all");
     expect(seen[0].auth).toBe(`Bearer ${KEY}`);

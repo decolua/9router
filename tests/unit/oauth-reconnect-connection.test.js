@@ -47,7 +47,11 @@ beforeAll(async () => {
   ({ POST } = await import("../../src/app/api/oauth/[provider]/[action]/route.js"));
 });
 
-afterAll(() => {
+afterAll(async () => {
+  if (db) {
+    const { getAdapter } = await import("@/lib/db/driver.js");
+    (await getAdapter()).close();
+  }
   if (tempDir) fs.rmSync(tempDir, { recursive: true, force: true });
   if (originalDataDir === undefined) delete process.env.DATA_DIR;
   else process.env.DATA_DIR = originalDataDir;
@@ -131,5 +135,66 @@ describe("OAuth reconnect keeps the existing connection", () => {
     const res = await post("claude", "exchange", exchangeBody);
     expect(res.status).toBe(200);
     expect(await db.getProviderConnections({ provider: "claude" })).toHaveLength(before + 1);
+  });
+
+  it("rejects a Google AI Ultra code without a registered attempt", async () => {
+    const res = await post("google-ai-plan", "exchange", exchangeBody);
+    expect(res.status).toBe(400);
+  });
+
+  it("shares the Google AI Ultra exchange between manual and loopback callbacks", async () => {
+    const { startGoogleAiPlanProxy, registerGoogleAiPlanSession, clearGoogleAiPlanSession, stopGoogleAiPlanProxy } =
+      await import("@/lib/oauth/utils/server");
+    const { exchangeTokens } = await import("@/lib/oauth/providers");
+    const old = await seedExpired("google-ai-plan", "Ultra", 3);
+    const state = "google-ai-plan-test-state";
+    const proxy = await startGoogleAiPlanProxy();
+    try {
+      expect(proxy.success).toBe(true);
+      expect(registerGoogleAiPlanSession({
+        state, codeVerifier: "registered-verifier", redirectUri: proxy.callbackUrl, reconnectConnectionId: old.id,
+      })).toBe(true);
+      exchangeTokens.mockClear();
+      let releaseExchange;
+      const exchangeGate = new Promise((resolve) => { releaseExchange = resolve; });
+      exchangeTokens.mockImplementationOnce(async () => {
+        await exchangeGate;
+        return { accessToken: "new-access", refreshToken: "new-refresh", expiresIn: 3600 };
+      });
+      const loopbackRequest = fetch(`${proxy.callbackUrl}?code=c&state=${state}`);
+      await vi.waitFor(() => expect(exchangeTokens).toHaveBeenCalledTimes(1));
+      const manualRequest = post("google-ai-plan", "exchange", { code: "c", state, redirectUri: "untrusted", codeVerifier: "untrusted" });
+      releaseExchange();
+      const [manual, loopback] = await Promise.all([manualRequest, loopbackRequest]);
+      expect(manual.status).toBe(200);
+      expect(manual.body.connection.id).toBe(old.id);
+      expect(await loopback.text()).toContain("You can close this window");
+      expect(exchangeTokens).toHaveBeenCalledTimes(1);
+      expect(exchangeTokens).toHaveBeenCalledWith("google-ai-plan", "c", proxy.callbackUrl, "registered-verifier", state);
+      expect(await db.getProviderConnectionById(old.id)).toMatchObject({ accessToken: "new-access", name: "Ultra", priority: 3 });
+      expect(await db.getProviderConnections({ provider: "google-ai-plan" })).toHaveLength(1);
+    } finally {
+      clearGoogleAiPlanSession(state);
+      stopGoogleAiPlanProxy();
+    }
+  });
+
+  it("completes a Google AI Ultra attempt from a pasted code with no loopback request", async () => {
+    const { startGoogleAiPlanProxy, registerGoogleAiPlanSession, clearGoogleAiPlanSession, stopGoogleAiPlanProxy } =
+      await import("@/lib/oauth/utils/server");
+    const { exchangeTokens } = await import("@/lib/oauth/providers");
+    const state = "remote-google-ai-plan-test";
+    const proxy = await startGoogleAiPlanProxy();
+    try {
+      expect(registerGoogleAiPlanSession({ state, codeVerifier: "remote-verifier", redirectUri: proxy.callbackUrl })).toBe(true);
+      exchangeTokens.mockClear();
+      const manual = await post("google-ai-plan", "exchange", { code: "remote-code", state });
+      expect(manual.status).toBe(200);
+      expect(exchangeTokens).toHaveBeenCalledExactlyOnceWith("google-ai-plan", "remote-code", proxy.callbackUrl, "remote-verifier", state);
+      expect(await db.getProviderConnectionById(manual.body.connection.id)).toMatchObject({ provider: "google-ai-plan", accessToken: "new-access" });
+    } finally {
+      clearGoogleAiPlanSession(state);
+      stopGoogleAiPlanProxy();
+    }
   });
 });

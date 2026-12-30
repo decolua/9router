@@ -18,8 +18,10 @@ export const CATALOG_RAW_FILE = path.join(DATA_DIR, "model-catalog-raw.json");
 export const CATALOG_VERSION = 3;
 
 const EMPTY = { models: {}, providers: {}, prices: {} };
+const STAT_TTL_MS = 5000;
 let cache = EMPTY;
 let cachedMtime = -1;
+let lastCheckedAt = 0;
 
 // "zai-org/GLM-4.6V:free" -> "glm-4.6v"
 function baseId(model) {
@@ -29,6 +31,11 @@ function baseId(model) {
 }
 
 function load() {
+  const now = Date.now();
+  if (lastCheckedAt > 0 && now - lastCheckedAt < STAT_TTL_MS) {
+    return cache;
+  }
+  lastCheckedAt = now;
   let mtime;
   try {
     mtime = fs.statSync(CATALOG_FILE).mtimeMs;
@@ -78,6 +85,7 @@ export function getCatalogPricing(provider, model) {
 // Force a re-read on the next lookup (called right after a sync writes the file).
 export function invalidateCatalog() {
   cachedMtime = -1;
+  lastCheckedAt = 0;
 }
 
 // Hand the reader to capabilities.js. That module is bundled into the browser

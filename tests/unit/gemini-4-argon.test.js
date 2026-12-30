@@ -125,6 +125,17 @@ describe("Gemini 4 Antigravity catalog and thinking levels (#5785)", () => {
     });
   });
 
+  it.each([
+    ["gemini-4-neon-xhigh", { reasoning: { effort: "xhigh" } }, "gemini-4-neon-xhigh(xhigh)"],
+    ["gemini-4-neon-xhigh", { reasoning: { effort: "max" } }, "gemini-4-neon-xhigh(xhigh)"],
+    ["gemini-4-hydrogen-xhigh", { reasoning_effort: "xhigh" }, "gemini-4-hydrogen-xhigh(xhigh)"],
+    ["claude-opus-5-5-max", { output_config: { effort: "max" } }, "claude-opus-5-5-max(max)"],
+    ["claude-sonnet-5-5-max", { output_config: { effort: "max" } }, "claude-sonnet-5-5-max(max)"],
+    ["gemini-4-neon-xhigh", { reasoning_effort: "low" }, "gemini-4-neon-xhigh(low)"],
+  ])("preserves explicit tiered model %s when client body also sends effort", (modelId, clientBody, expectedUpstream) => {
+    expect(getModelUpstreamId("ag", modelId, clientBody)).toBe(expectedUpstream);
+  });
+
   it("clamps reasoning_effort none to low for Gemini 4 Neon and Hydrogen", () => {
     for (const model of ["gemini-4-neon", "gemini-4-hydrogen"]) {
       const body = {
