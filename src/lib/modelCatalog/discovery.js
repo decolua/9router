@@ -517,12 +517,19 @@ const PROVIDER_MODELS_CONFIG = {
         const result = await resolveKiroModels(credentials, {
           forceRefresh: true,
           log: console,
+          fetchImpl: (url, init) => fetchCatalog(connection, url, init),
+          proxyOptions: await catalogProxy(connection),
+          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
           onCredentialsRefreshed: async (refreshed) => {
             if (refreshed?.accessToken) {
               await updateProviderCredentials(connection.id, {
                 accessToken: refreshed.accessToken,
                 refreshToken: refreshed.refreshToken || connection.refreshToken,
                 expiresIn: refreshed.expiresIn,
+                existingProviderSpecificData: connection.providerSpecificData || {},
+                ...(refreshed.providerSpecificData
+                  ? { providerSpecificData: refreshed.providerSpecificData }
+                  : {}),
               });
               connection.accessToken = refreshed.accessToken;
               if (refreshed.refreshToken) connection.refreshToken = refreshed.refreshToken;

@@ -23,6 +23,7 @@ import { v4 as uuidv4 } from "uuid";
 import { createHash } from "crypto";
 import { refreshKiroToken } from "./tokenRefresh.js";
 import { buildKiroIdentityHeaders } from "../shared/kiroIdentity.js";
+import { KIRO_RUNTIME_REGIONS, resolveDefaultProfileArn } from "../config/kiroConstants.js";
 
 const DEFAULT_REGION = "us-east-1";
 const FETCH_TIMEOUT_MS = 30_000;
@@ -44,13 +45,21 @@ function stripSyntheticSuffixes(id) {
 }
 
 /**
- * Extract region from a profileArn like
- *   arn:aws:codewhisperer:us-east-1:123456789012:profile/ABC
+ * Resolve the ListAvailableModels region strictly from KIRO_RUNTIME_REGIONS
+ * (never interpolate an unvalidated profileArn segment into a hostname that
+ * receives the bearer token). Priority: stored profileArn region -> configured
+ * account region -> effective profileArn region -> default region.
  */
-function regionFromProfileArn(profileArn) {
-  if (!profileArn || typeof profileArn !== "string") return DEFAULT_REGION;
-  const parts = profileArn.split(":");
-  if (parts.length >= 4 && parts[3]) return parts[3];
+function resolveKiroCatalogRegion(storedProfileArn, fallbackRegion, effectiveProfileArn) {
+  const candidates = [
+    typeof storedProfileArn === "string" ? storedProfileArn.split(":")[3] : "",
+    typeof fallbackRegion === "string" ? fallbackRegion : "",
+    typeof effectiveProfileArn === "string" ? effectiveProfileArn.split(":")[3] : "",
+  ];
+  for (const raw of candidates) {
+    const candidate = (raw || "").trim();
+    if (KIRO_RUNTIME_REGIONS.has(candidate)) return candidate;
+  }
   return DEFAULT_REGION;
 }
 
@@ -134,21 +143,32 @@ function formatDisplayName(modelName, modelId, rateMultiplier) {
  * Fetch the raw model catalog from Kiro. Returns the array under `.models`
  * from the API response, or throws on network/HTTP error.
  */
-async function fetchKiroCatalogRaw(credentials, signal) {
-  const profileArn = credentials?.providerSpecificData?.profileArn || "";
-  const region = regionFromProfileArn(profileArn);
+async function fetchKiroCatalogRaw(credentials, signal, fetchImpl = fetch) {
+  const psd = credentials?.providerSpecificData || {};
+  const storedProfileArn = typeof psd.profileArn === "string" ? psd.profileArn.trim() : "";
   // Mirror the TokenType decision used by the executor, CreateResponse and
   // usage call sites: API-key credentials are account-bound with a null
   // profileArn by design, so the request must identify as API_KEY (and omit
   // profileArn, like KiroService.validateApiKey) — without it upstream reads
   // the call as an OAuth request and answers 400 "Invalid profileArn" (#6000).
   // External-IdP tokens likewise need EXTERNAL_IDP to bind to their profile.
-  const authMethod = credentials?.providerSpecificData?.authMethod;
+  const authMethod = psd.authMethod;
   const isApiKey = authMethod === "api_key";
   const isExternalIdp = authMethod === "external_idp";
+  // Match the chat translators (openai-to-kiro / claude-to-kiro): non-account-bound
+  // OAuth flows (builder-id / social / unspecified) fall back to the shared default
+  // profileArn. Account-bound auth (api_key / idc / external_idp) must only send its
+  // own profileArn (omitted for api_key).
+  const accountBoundAuth = isApiKey || authMethod === "idc" || isExternalIdp;
+  const effectiveProfileArn = isApiKey
+    ? ""
+    : accountBoundAuth
+      ? storedProfileArn
+      : (storedProfileArn || resolveDefaultProfileArn(authMethod));
+  const region = resolveKiroCatalogRegion(storedProfileArn, psd.region, effectiveProfileArn);
   const params = new URLSearchParams();
   params.set("origin", "AI_EDITOR");
-  if (profileArn && !isApiKey) params.set("profileArn", profileArn);
+  if (effectiveProfileArn) params.set("profileArn", effectiveProfileArn);
   const url = `https://q.${region}.amazonaws.com/ListAvailableModels?${params.toString()}`;
 
   const headers = {
@@ -163,20 +183,26 @@ async function fetchKiroCatalogRaw(credentials, signal) {
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort("timeout"), FETCH_TIMEOUT_MS);
+  const onOuterAbort = () => controller.abort(signal.reason);
   // Forward outer cancellation if any.
   if (signal && typeof signal.addEventListener === "function") {
-    signal.addEventListener("abort", () => controller.abort(signal.reason));
+    if (signal.aborted) controller.abort(signal.reason);
+    else signal.addEventListener("abort", onOuterAbort, { once: true });
   }
 
   let response;
   try {
-    response = await fetch(url, {
+    response = await fetchImpl(url, {
       method: "GET",
       headers,
+      redirect: "error",
       signal: controller.signal
     });
   } finally {
     clearTimeout(timer);
+    if (signal && typeof signal.removeEventListener === "function") {
+      signal.removeEventListener("abort", onOuterAbort);
+    }
   }
 
   if (!response.ok) {
@@ -240,30 +266,40 @@ export async function resolveKiroModels(credentials, options = {}) {
     }
   }
 
+  const fetchImpl = options.fetchImpl || fetch;
   let raw;
   try {
-    raw = await fetchKiroCatalogRaw(credentials, options.signal);
+    raw = await fetchKiroCatalogRaw(credentials, options.signal, fetchImpl);
   } catch (err) {
     if (err && err.status === 401 && credentials.refreshToken) {
       options.log?.info?.("KIRO_MODELS", "Got 401 from Kiro; refreshing token");
       const refreshed = await refreshKiroToken(
         credentials.refreshToken,
         credentials.providerSpecificData,
-        options.log
+        options.log,
+        options.proxyOptions || null
       );
       if (refreshed?.accessToken) {
-        const next = { ...credentials, ...refreshed };
+        const next = {
+          ...credentials,
+          ...refreshed,
+          providerSpecificData: {
+            ...(credentials.providerSpecificData || {}),
+            ...(refreshed.providerSpecificData || {}),
+          },
+        };
         if (typeof options.onCredentialsRefreshed === "function") {
           try { await options.onCredentialsRefreshed(refreshed); } catch (e) {
             options.log?.warn?.("KIRO_MODELS", `onCredentialsRefreshed failed: ${e?.message || e}`);
           }
         }
         try {
-          raw = await fetchKiroCatalogRaw(next, options.signal);
+          raw = await fetchKiroCatalogRaw(next, options.signal, fetchImpl);
           // Update the in-memory credential reference too so retry logic uses
-          // the fresh token consistently.
+          // the fresh token and merged profileArn consistently.
           credentials.accessToken = next.accessToken;
           if (next.refreshToken) credentials.refreshToken = next.refreshToken;
+          credentials.providerSpecificData = next.providerSpecificData;
         } catch (err2) {
           options.log?.warn?.("KIRO_MODELS", `Retry after refresh failed: ${err2?.message || err2}`);
           return null;
