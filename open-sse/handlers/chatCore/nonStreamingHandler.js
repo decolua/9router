@@ -197,6 +197,9 @@ export function translateNonStreamingResponse(responseBody, targetFormat, source
 
   // Ollama
   if (targetFormat === FORMATS.OLLAMA) {
+    // A compatible gateway (or the SSE parser) may already return a
+    // Chat Completion. Reading it as native Ollama would discard its choices.
+    if (Array.isArray(responseBody.choices) && responseBody.choices[0]?.message) return responseBody;
     return ollamaBodyToOpenAI(responseBody);
   }
 
