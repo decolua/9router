@@ -178,6 +178,15 @@ export const CLI_TOOLS = {
     description: "OpenAI Codex CLI",
     configType: "custom",
   },
+  "antigravity-desktop": {
+    id: "antigravity-desktop",
+    name: "Antigravity (Custom Models)",
+    image: "/providers/antigravity.png",
+    color: "#4285F4",
+    description: "Add 9Router models and combos alongside Google models in Antigravity Desktop.",
+    configType: "custom",
+    maxModels: 32,
+  },
   copilot: {
     id: "copilot",
     name: "GitHub Copilot",

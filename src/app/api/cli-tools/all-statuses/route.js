@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { requireDashboardApiAccess } from "@/dashboardGuard";
 import { GET as claudeGet } from "../claude-settings/route";
 import { GET as codexGet } from "../codex-settings/route";
+import { GET as antigravityDesktopGet } from "../antigravity-desktop-settings/route";
 import { GET as opencodeGet } from "../opencode-settings/route";
 import { GET as droidGet } from "../droid-settings/route";
 import { GET as openclawGet } from "../openclaw-settings/route";
@@ -26,6 +27,7 @@ const STATUS_GETTERS = {
   claude: claudeGet,
   codex: codexGet,
   opencode: opencodeGet,
+  "antigravity-desktop": antigravityDesktopGet,
   droid: droidGet,
   openclaw: openclawGet,
   hermes: hermesGet,
