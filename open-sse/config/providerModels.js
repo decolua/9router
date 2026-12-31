@@ -34,6 +34,16 @@ function findModel(models, modelId, aliasOrId) {
     : modelId;
   const found = models.find(m => m.id === modelId || m.id === baseModelId);
   if (found) return found;
+  // Registry ids that already carry their provider's vendor prefix (e.g. NVIDIA
+  // NIM "nvidia/nemotron-...") are published by /v1/models under the provider
+  // alias, so parseModel hands us the bare id ("nemotron-..."). Resolve that
+  // back to the self-prefixed entry so upstream routing and metadata lookups
+  // still see the real registry model.
+  if (typeof baseModelId === "string" && baseModelId && aliasOrId) {
+    const selfPrefixedId = `${aliasOrId}/${baseModelId}`;
+    const selfPrefixed = models.find(m => m.id === selfPrefixedId);
+    if (selfPrefixed) return selfPrefixed;
+  }
   if (!DOT_VERSION_PROVIDERS.has(aliasOrId)) return undefined;
   const normalized = normalizeModelId(baseModelId);
   if (normalized === baseModelId) return undefined;
@@ -154,6 +164,13 @@ export function getModelUpstreamId(aliasOrId, modelId, clientBody = null) {
   }
   if (aliasOrId === "cx" && typeof baseId === "string" && baseId.endsWith(CODEX_REVIEW_SUFFIX)) {
     return baseId.slice(0, -CODEX_REVIEW_SUFFIX.length) + suffix;
+  }
+  // NVIDIA NIM publishes its own models under the "nvidia/" namespace, and
+  // /v1/models + the Add Model modal strip the provider alias before saving or
+  // routing. For ids not in the registry yet ("new-model" from "nvidia/new-model")
+  // restore that namespace, but leave vendor-prefixed ids ("meta/llama-...") alone.
+  if (aliasOrId === "nvidia" && typeof baseId === "string" && baseId && !baseId.includes("/")) {
+    return `nvidia/${baseId}${suffix}`;
   }
   return baseId + suffix;
 }
