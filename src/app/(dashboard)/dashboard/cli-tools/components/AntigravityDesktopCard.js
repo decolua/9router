@@ -122,7 +122,7 @@ export default function AntigravityDesktopCard({ tool, apiKeys, activeProviders 
       {status?.installed && !status.problem && <p className="text-xs leading-relaxed text-text-muted">Apply adds a reversible startup block to <strong>{status.profile}</strong>. Google requests pass through local 9Router to Google. Only selected custom models use your 9Router key. No system certificate or DNS changes.</p>}
       {notice && <p role={notice.error ? "alert" : "status"} className={`text-sm ${notice.error ? "text-red-600 dark:text-red-400" : "text-green-700 dark:text-green-400"}`}>{notice.text}</p>}
       {(status?.installed || status?.canRestore) && <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
-        {status.canRestore && <Button variant="secondary" icon="undo" disabled={!!busy} loading={busy === "DELETE"} onClick={restore}>Restore</Button>}
+        {status.canRestore && <Button variant="secondary" icon="restore" disabled={!!busy} loading={busy === "DELETE"} onClick={restore}>Restore</Button>}
         {status.installed && <Button icon="check" disabled={!!busy || !!blocked || !models.length || overLimit || (!selectedKey && !!(status.requiresKey || picker.value || status.configuredKey))} loading={busy === "POST"} onClick={save}>Apply</Button>}
       </div>}
       {picking && <ModelSelectModal isOpen onClose={() => setPicking(false)} title="Add models and combos" activeProviders={activeProviders} modelAliases={aliases} addedModelValues={models} closeOnSelect={false} onSelect={model => add([model])} onDeselect={model => remove([model])} onSelectBatch={add} onDeselectBatch={remove} />}
