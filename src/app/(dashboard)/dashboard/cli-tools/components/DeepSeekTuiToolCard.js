@@ -163,9 +163,9 @@ export default function DeepSeekTuiToolCard({
 
   const getManualConfigs = () => {
     const tomlContent = `[providers.openai]
-base_url = "${getEffectiveBaseUrl()}"
-api_key = "${manualKey}"
-model = "${selectedModel || "provider/model-id"}"
+base_url = ${JSON.stringify(getEffectiveBaseUrl())}
+api_key = ${JSON.stringify(manualKey)}
+model = ${JSON.stringify(selectedModel || "provider/model-id")}
 `;
 
     return [
