@@ -58,6 +58,7 @@ export default {
     { id: "text-embedding-3-large", name: "Text Embedding 3 Large", kind: "embedding" },
     { id: "text-embedding-3-small", name: "Text Embedding 3 Small", kind: "embedding" },
     { id: "text-embedding-ada-002", name: "Text Embedding Ada 002", kind: "embedding" },
+    { id: "gpt-realtime-2.1-mini", name: "GPT Realtime 2.1 Mini", kind: "tts" },
     { id: "tts-1", name: "TTS-1", kind: "tts" },
     { id: "tts-1-hd", name: "TTS-1 HD", kind: "tts" },
     { id: "gpt-4o-mini-tts", name: "GPT-4o Mini TTS", kind: "tts" },
@@ -77,7 +78,7 @@ export default {
     authType: "apikey",
     authHeader: "bearer",
     format: "openai",
-    defaultModel: "gpt-4o-mini-tts",
+    defaultModel: "gpt-realtime-2.1-mini",
   },
   sttConfig: {
     baseUrl: "https://api.openai.com/v1/audio/transcriptions",

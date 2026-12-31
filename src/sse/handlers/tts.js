@@ -2,6 +2,8 @@ import {
   extractApiKey, isValidApiKey,
   getProviderCredentials, markAccountUnavailable, clearAccountError,
 } from "../services/auth.js";
+import { recordLiveUsage } from "../services/liveUsage.js";
+import { REALTIME_SPEECH } from "open-sse/config/openaiRealtimeSpeech.js";
 import { getSettings } from "@/lib/localDb";
 import { getModelInfo, getComboModels } from "../services/model.js";
 import { getKeyAccessContext, enforceKeyAccess } from "../services/keyAccess.js";
@@ -119,6 +121,12 @@ async function handleSingleModelTts(body, modelStr, responseFormat, language, st
     });
 
     if (result.success) {
+      if (provider === "openai" && result.liveUsage) {
+        await recordLiveUsage({
+          provider, model: REALTIME_SPEECH.model, apiKey: extractApiKey(request),
+          connectionId: credentials.connectionId, endpoint: "/v1/audio/speech",
+        }, result.liveUsage);
+      }
       await clearAccountError(credentials.connectionId, credentials, model);
       return result.response;
     }
