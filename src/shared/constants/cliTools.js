@@ -427,6 +427,18 @@ amp --model "{{model}}"
 }`,
     },
   },
+  "deepseek-harness": {
+    id: "deepseek-harness",
+    name: "DeepSeek Harness",
+    image: "/providers/deepseek.png",
+    color: "#4D6BFE",
+    description: "Use 9Router models and combos in DeepSeek Harness Web and Headless.",
+    configType: "custom",
+    defaultCommand: "dsh",
+    docsUrl: "https://github.com/deepseek-ai/deepseek-harness",
+    installCommand: "npm install -g @deepseek-ai/dsh",
+    nodeRequirement: "Node.js 24.22.3–24.x or 26.13.1 and later",
+  },
   "deepseek-tui": {
     id: "deepseek-tui",
     name: "DeepSeek TUI",
