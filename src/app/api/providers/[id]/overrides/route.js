@@ -23,9 +23,9 @@ const BLOCKED_HEADERS = new Set([
 
 /**
  * Validate + normalize an override payload. Returns { override } or { error }.
- * An override with no headers is normalized to null (= delete).
+ * An override with no headers and forwardClientHeaders !== true is normalized to null (= delete).
  */
-function normalizeOverride({ headers }) {
+function normalizeOverride({ headers, forwardClientHeaders }) {
   const out = {};
 
   if (headers !== undefined && headers !== null) {
@@ -55,6 +55,13 @@ function normalizeOverride({ headers }) {
     if (Object.keys(clean).length) out.headers = clean;
   }
 
+  if (forwardClientHeaders !== undefined && forwardClientHeaders !== null) {
+    if (typeof forwardClientHeaders !== "boolean") {
+      return { error: "forwardClientHeaders must be a boolean" };
+    }
+    if (forwardClientHeaders) out.forwardClientHeaders = true;
+  }
+
   return { override: Object.keys(out).length ? out : null };
 }
 
@@ -76,6 +83,7 @@ export async function GET(request, { params }) {
     // truth, so the UI pre-fills exactly what this provider sends upstream.
     return NextResponse.json({
       headers: override.headers || {},
+      forwardClientHeaders: override.forwardClientHeaders === true,
       builtinHeaders: PROVIDERS[canonical]?.headers || {},
     });
   } catch (error) {
@@ -85,7 +93,7 @@ export async function GET(request, { params }) {
 }
 
 /**
- * PUT /api/providers/[id]/overrides — body: { headers: {name: value} }
+ * PUT /api/providers/[id]/overrides — body: { headers?: {name: value}, forwardClientHeaders?: boolean }
  * Empty payload clears the override.
  */
 export async function PUT(request, { params }) {
@@ -102,7 +110,10 @@ export async function PUT(request, { params }) {
     if (override) next[canonical] = override;
     else delete next[canonical];
     await updateSettings({ providerOverrides: next });
-    return NextResponse.json({ headers: override?.headers || {} });
+    return NextResponse.json({
+      headers: override?.headers || {},
+      forwardClientHeaders: override?.forwardClientHeaders === true,
+    });
   } catch (error) {
     console.log("Error saving provider overrides:", error);
     return NextResponse.json({ error: "Failed to save overrides" }, { status: 500 });
