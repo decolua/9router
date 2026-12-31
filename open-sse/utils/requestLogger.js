@@ -4,6 +4,8 @@ import {
 } from "../translator/schema/index.js";
 
 export function redactReasoning(key, value) {
+  // Both the request and stop_details can carry a reusable continuation.
+  if (key === "resumption" && typeof value?.token === "string") return { ...value, token: "[redacted]" };
   if (PRIVATE_REASONING_FIELDS.has(key)) return "[redacted]";
   if (key && (CLAUDE_SIGNATURE_FIELDS.get(this?.type) === key || DETAIL_SIGNATURE_FIELDS.get(this?.type) === key)) return "[redacted]";
   if (typeof value === "string" && (key === "id" || key === "tool_call_id" || key === "call_id") && value.includes(CHAT_SIGNATURE.idDelimiter)) return "[redacted]";

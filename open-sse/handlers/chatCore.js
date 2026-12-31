@@ -12,6 +12,7 @@ import { PROVIDERS } from "../config/providers.js";
 import { createErrorResult, parseUpstreamError, formatProviderError } from "../utils/error.js";
 import { upstreamResponseHeaders } from "../utils/upstreamHeaders.js";
 import { HTTP_STATUS, TOKEN_SAVER_HEADER } from "../config/runtimeConfig.js";
+import { CLAUDE_RESUMPTION } from "../config/claudeResumption.js";
 import { handleBypassRequest } from "../utils/bypassHandler.js";
 import { trackPendingRequest, appendRequestLog, saveRequestDetail } from "@/lib/usageDb.js";
 import { getExecutor } from "../executors/index.js";
@@ -120,8 +121,12 @@ export async function handleChatCore({ body, modelInfo, credentials, accountChan
 
   const upstreamModel = getModelUpstreamId(alias, model, body);
 
-  // Per-request opt-out: client can bypass all token savers via header
-  const tokenSaverEnabled = clientRawRequest?.headers?.[TOKEN_SAVER_HEADER]?.toLowerCase() !== "off";
+  // The token binds the original parameters and completed blocks. Use the same
+  // native path on both calls, including the first one without a token.
+  const resumable = provider === "anthropic" && sourceFormat === FORMATS.CLAUDE && targetFormat === FORMATS.CLAUDE
+    && body.resumption?.type === CLAUDE_RESUMPTION.ENABLED
+    && String(clientRawRequest?.headers?.["anthropic-beta"] || "").split(",").some(flag => flag.trim() === CLAUDE_RESUMPTION.BETA);
+  const tokenSaverEnabled = !resumable && clientRawRequest?.headers?.[TOKEN_SAVER_HEADER]?.toLowerCase() !== "off";
 
   // Cursor's translator rewrites tool_result into user text, so RTK must run on
   // the source body before translation. Every other pair translates the tool
@@ -135,7 +140,7 @@ export async function handleChatCore({ body, modelInfo, credentials, accountChan
 
   const clientRequestedStreaming = body.stream === true || sourceFormat === FORMATS.ANTIGRAVITY || sourceFormat === FORMATS.GEMINI || sourceFormat === FORMATS.GEMINI_CLI;
   const providerRequiresStreaming = PROVIDERS[provider]?.forceStream === true;
-  let stream = providerRequiresStreaming ? true : (body.stream !== false);
+  let stream = providerRequiresStreaming || (resumable ? clientRequestedStreaming : body.stream !== false);
 
   // Image generation models require non-streaming (Google v1internal:generateContent)
   const modelType = getModelType(alias, model);
@@ -167,7 +172,7 @@ export async function handleChatCore({ body, modelInfo, credentials, accountChan
   // Native passthrough: CLI tool and provider are the same ecosystem
   // Skip all translation/normalization — only model and Bearer are swapped
   const clientTool = detectClientTool(clientRawRequest?.headers || {}, body);
-  const passthrough = isNativePassthrough(clientTool, provider);
+  const passthrough = resumable || isNativePassthrough(clientTool, provider);
 
   // Expose raw client headers to translators/executors for session-id resolution
   if (credentials) credentials.rawHeaders = clientRawRequest?.headers || {};
@@ -208,7 +213,7 @@ export async function handleChatCore({ body, modelInfo, credentials, accountChan
       }
     }
     // Normalize newer Cowork/CC beta shapes (adaptive thinking, mid-conversation system) the API rejects
-    if (clientTool === "claude") normalizeClaudePassthrough(translatedBody, translatedBody.model, provider, claudeBinding);
+    if (clientTool === "claude" && !resumable) normalizeClaudePassthrough(translatedBody, translatedBody.model, provider, claudeBinding);
   } else {
     try {
       translatedBody = translateRequest(sourceFormat, targetFormat, upstreamModel, body, stream, credentials, provider, reqLogger, stripList, connectionId, clientTool, claudeBinding);
@@ -331,7 +336,7 @@ export async function handleChatCore({ body, modelInfo, credentials, accountChan
 
   // PXPIPE: image bulky context (Claude-format bodies only), last saver before dispatch
   let pxpipeSummary = null;
-  if (pxpipeEnabled) {
+  if (pxpipeEnabled && !resumable) {
     const pxpipeResult = await compressWithPxpipe(translatedBody, {
       enabled: true, format: finalFormat, model: upstreamModel,
       minChars: pxpipeMinChars, timeoutMs: pxpipeTimeoutMs, transform: pxpipeTransform,
@@ -346,7 +351,7 @@ export async function handleChatCore({ body, modelInfo, credentials, accountChan
 
   // Pin cache breakpoints to the final body — every saver above can reshape
   // system/tools/messages, and a stale anchor costs a full prefix rewrite.
-  if (passthrough && clientTool === "claude") anchorClaudeCache(translatedBody);
+  if (passthrough && clientTool === "claude" && !resumable) anchorClaudeCache(translatedBody);
 
   // Restore after prompt and tool transforms so changed history cannot match an old turn.
   if (!reasoning.codex && reasoning.policy.adapter === "responses" && Array.isArray(translatedBody.input)) {
