@@ -322,7 +322,10 @@ async function runOllama({
     return { success: false, status: r.timeout ? 504 : 502, error: r.error };
   }
   const upstreamMs = Date.now() - upstreamStart;
-  const { json, text: responseText } = await readJsonOrText(r.res);
+  // Ollama sometimes serves the JSON envelope with the fetched page's MIME type.
+  const responseText = await r.res.text();
+  let json;
+  try { json = JSON.parse(responseText); } catch { /* Invalid envelopes fall through to the checks below. */ }
   if (!r.res.ok) {
     const error = json?.error
       || json?.message
@@ -330,7 +333,7 @@ async function runOllama({
       || `Ollama error: ${r.res.status}`;
     return { success: false, status: r.res.status, error };
   }
-  if (!json || typeof json.content !== "string") {
+  if (!json || typeof json.content !== "string" || !json.content.trim()) {
     return { success: false, status: 502, error: "Ollama returned an empty or invalid web fetch response" };
   }
 

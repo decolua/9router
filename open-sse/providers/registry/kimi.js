@@ -65,6 +65,7 @@ export default {
     { id: "k3", name: "Kimi K3 (Code)" },
     { id: "k3.1-pro", name: "Kimi K3.1 Pro (Code)" },
     { id: "k3.1-pro-highspeed", name: "Kimi K3.1 Pro Highspeed (Code)" },
+    { id: "k3.2-flash", name: "Kimi K3.2 Flash (Code)" },
     // Kimi Code subscription stable ids (map to K2.7 Code backend)
     { id: "kimi-for-coding", name: "Kimi for Coding" },
     { id: "kimi-for-coding-highspeed", name: "Kimi for Coding Highspeed" },

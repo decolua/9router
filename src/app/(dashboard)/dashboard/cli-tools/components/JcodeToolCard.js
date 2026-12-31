@@ -5,7 +5,7 @@ import { Card, Button, ModelSelectModal, ManualConfigModal } from "@/shared/comp
 import Image from "next/image";
 import BaseUrlSelect from "./BaseUrlSelect";
 import { rememberEndpoint } from "./cliEndpointPresets";
-import ApiKeySelect from "./ApiKeySelect";
+import ApiKeySelect, { useCliApiKey } from "./ApiKeySelect";
 import { matchKnownEndpoint } from "./cliEndpointMatch";
 
 export default function JcodeToolCard({
@@ -28,7 +28,7 @@ export default function JcodeToolCard({
   const [applying, setApplying] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const [message, setMessage] = useState(null);
-  const [selectedApiKey, setSelectedApiKey] = useState("");
+  const { picker, keyToUse, manualKey, resetKey } = useCliApiKey(apiKeys, jcodeStatus?.configuredKey, cloudEnabled);
   const [selectedModel, setSelectedModel] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [modelAliases, setModelAliases] = useState({});
@@ -47,12 +47,6 @@ export default function JcodeToolCard({
   };
 
   const configStatus = getConfigStatus();
-
-  useEffect(() => {
-    if (apiKeys?.length > 0 && !selectedApiKey) {
-      setSelectedApiKey(apiKeys[0].key);
-    }
-  }, [apiKeys, selectedApiKey]);
 
   useEffect(() => {
     if (initialStatus) setJcodeStatus(initialStatus);
@@ -79,18 +73,9 @@ export default function JcodeToolCard({
     if (jcodeStatus?.installed && !hasInitializedModel.current) {
       hasInitializedModel.current = true;
       const provider = jcodeStatus.config?.providers?.["9router"];
-      if (provider) {
-        if (provider.default_model) {
-          setSelectedModel(provider.default_model);
-        }
-        // Try to match API key from env file
-        const envApiKey = jcodeStatus.envApiKey;
-        if (envApiKey && apiKeys?.some(k => k.key === envApiKey)) {
-          setSelectedApiKey(envApiKey);
-        }
-      }
+      if (provider?.default_model) setSelectedModel(provider.default_model);
     }
-  }, [jcodeStatus, apiKeys]);
+  }, [jcodeStatus]);
 
   const checkJcodeStatus = async () => {
     setCheckingJcode(true);
@@ -128,10 +113,6 @@ export default function JcodeToolCard({
     setApplying(true);
     setMessage(null);
     try {
-      const keyToUse = selectedApiKey?.trim()
-        || (apiKeys?.length > 0 ? apiKeys[0].key : null)
-        || (!cloudEnabled ? "sk_9router" : null);
-
       const res = await fetch("/api/cli-tools/jcode-settings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -164,9 +145,9 @@ export default function JcodeToolCard({
       const res = await fetch("/api/cli-tools/jcode-settings", { method: "DELETE" });
       const data = await res.json();
       if (res.ok) {
+        resetKey();
         setMessage({ type: "success", text: "Settings reset successfully!" });
         setSelectedModel("");
-        setSelectedApiKey("");
         checkJcodeStatus();
       } else {
         setMessage({ type: "error", text: data.error || "Failed to reset settings" });
@@ -184,10 +165,6 @@ export default function JcodeToolCard({
   };
 
   const getManualConfigs = () => {
-    const keyToUse = (selectedApiKey && selectedApiKey.trim())
-      ? selectedApiKey
-      : (!cloudEnabled ? "sk_9router" : "<API_KEY_FROM_DASHBOARD>");
-
     const configToml = `[providers.9router]
 type = "openai-compatible"
 base_url = "${getEffectiveBaseUrl()}"
@@ -200,7 +177,7 @@ requires_api_key = true
 [[providers.9router.models]]
 id = "${selectedModel || "cc/claude-opus-4-7"}"`;
 
-    const envContent = `JCODE_9ROUTER_API_KEY="${keyToUse}"`;
+    const envContent = `JCODE_9ROUTER_API_KEY="${manualKey}"`;
 
     return [
       {
@@ -319,7 +296,7 @@ id = "${selectedModel || "cc/claude-opus-4-7"}"`;
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-center sm:gap-2">
                   <span className="text-xs font-medium text-text-muted sm:text-right">API Key</span>
                   <span className="material-symbols-outlined hidden text-text-muted sm:inline" style={{ fontSize: "14px" }}>arrow_forward</span>
-                  <ApiKeySelect value={selectedApiKey} onChange={setSelectedApiKey} apiKeys={apiKeys} cloudEnabled={cloudEnabled} />
+                  <ApiKeySelect {...picker} />
                 </div>
 
                 {/* Default Model */}

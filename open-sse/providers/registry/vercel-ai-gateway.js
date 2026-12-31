@@ -21,6 +21,13 @@ export default {
   transport: {
     baseUrl: "https://ai-gateway.vercel.sh/v1/chat/completions",
     thinkingFormat: "openai",
+    quirks: {
+      // AI Gateway streams chat-lane thinking under the OpenRouter-style alias
+      // `delta.reasoning` (+ `reasoning_details[]`), not `reasoning_content`.
+      // stream.js lifts it for OpenAI-shaped clients; additive and a no-op when
+      // the upstream already sends reasoning_content.
+      reasoningAliasFields: true,
+    },
     retry: {
       "429": 2,
     },

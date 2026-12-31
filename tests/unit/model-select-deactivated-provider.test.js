@@ -60,7 +60,7 @@ describe("ModelSelectModal source verification for deactivated providers", () =>
     expect(src).toMatch(/!deactivatedProviderIds\.has\(id\)/);
   });
 
-  it("fetches /api/providers on modal open", () => {
-    expect(src).toContain('fetch("/api/providers")');
+  it("requests fresh provider models on modal open", () => {
+    expect(src).toContain('fetch("/api/providers?include=models", { cache: "no-store" })');
   });
 });

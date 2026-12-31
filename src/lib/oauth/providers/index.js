@@ -23,7 +23,6 @@ import kimi from "./kimi.js";
 import kilocode from "./kilocode.js";
 import cline from "./cline.js";
 import clinepass from "./clinepass.js";
-import gitlab from "./gitlab.js";
 import codebuddyCn from "./codebuddy-cn.js";
 import codebuddyIntl from "./codebuddy-intl.js";
 import kimchi from "./kimchi.js";
@@ -58,7 +57,6 @@ const PROVIDERS = {
   kilocode,
   cline,
   clinepass,
-  gitlab,
   "codebuddy-cn": codebuddyCn,
   "codebuddy-intl": codebuddyIntl,
   kimchi,
@@ -86,11 +84,12 @@ export { extractCodexAccountInfo, fetchKiroProfileArn };
 export function getProvider(name) {
   // Legacy kimi-coding → kimi (dual-auth merge)
   const key = name === "kimi-coding" ? "kimi" : name;
-  const provider = PROVIDERS[key];
-  if (!provider) {
-    throw new Error(`Unknown provider: ${name}`);
+  if (!Object.hasOwn(PROVIDERS, key)) {
+    const error = new Error(`Unknown provider: ${name}`);
+    error.code = "UNKNOWN_PROVIDER";
+    throw error;
   }
-  return provider;
+  return PROVIDERS[key];
 }
 
 /**
@@ -102,7 +101,7 @@ export function getProviderNames() {
 
 /**
  * Generate auth data for a provider
- * @param {object} [meta] - Provider-specific metadata (e.g. gitlab clientId/baseUrl)
+ * @param {object} [meta] - Provider-specific metadata
  */
 export async function generateAuthData(providerName, redirectUri, meta) {
   const provider = getProvider(providerName);
@@ -146,7 +145,7 @@ export async function generateAuthData(providerName, redirectUri, meta) {
 
 /**
  * Exchange code for tokens
- * @param {object} [meta] - Provider-specific metadata (e.g. gitlab clientId/baseUrl)
+ * @param {object} [meta] - Provider-specific metadata
  */
 export async function exchangeTokens(providerName, code, redirectUri, codeVerifier, state, meta) {
   const provider = getProvider(providerName);
