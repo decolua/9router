@@ -1,6 +1,6 @@
 // Public API barrel — all DB functions
 import { getAdapter } from "./driver.js";
-import { retainLegacyOidcIssuer } from "./repos/settingsRepo.js";
+import { retainLegacyOidcIssuer, withoutPasswordInputs } from "./repos/settingsRepo.js";
 import { stringifyJson, parseJson } from "./helpers/jsonCol.js";
 import { keyAccessFromColumns, keyAccessToColumns, validateKeyAccessInput } from "@/shared/utils/keyAccess.js";
 import { KEY_ACCESS_UNRESTRICTED } from "@/shared/constants/keyAccess.js";
@@ -115,7 +115,7 @@ export async function importDb(payload) {
 
     // Settings
     if (payload.settings) {
-      db.run(`INSERT INTO settings(id, data) VALUES(1, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data`, [stringifyJson(payload.settings)]);
+      db.run(`INSERT INTO settings(id, data) VALUES(1, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data`, [stringifyJson(withoutPasswordInputs(payload.settings))]);
     }
 
     for (const c of payload.providerConnections || []) {

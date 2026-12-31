@@ -77,10 +77,18 @@ const DEFAULT_SETTINGS = {
   providerOverrides: {},
 };
 
+export function withoutPasswordInputs(settings) {
+  if (!settings || (!Object.hasOwn(settings, "currentPassword") && !Object.hasOwn(settings, "newPassword"))) {
+    return settings;
+  }
+  const { currentPassword, newPassword, ...rest } = settings;
+  return rest;
+}
+
 async function readRaw() {
   const db = await getAdapter();
   const row = db.get(`SELECT data FROM settings WHERE id = 1`);
-  return row ? parseJson(row.data, {}) : {};
+  return row ? withoutPasswordInputs(parseJson(row.data, {})) : {};
 }
 
 export function isOidcConfigured(settings) {
@@ -195,6 +203,7 @@ export async function updateSettings(updates, validateUpdate) {
       else next.customPromptConfig = legacyPromptConfig(updates.customPrompt);
     }
     if (next.customPromptConfig) delete next.customPrompt;
+    next = withoutPasswordInputs(next);
     db.run(
       `INSERT INTO settings(id, data) VALUES(1, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data`,
       [stringifyJson(next)],
