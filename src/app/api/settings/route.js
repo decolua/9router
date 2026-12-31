@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { getSettings, updateSettings } from "@/lib/localDb";
-import { assertPasswordUnchanged, PasswordChangedError, withoutPasswordInputs } from "@/lib/db/repos/settingsRepo.js";
+import { approvedHeadroomUrl, assertPasswordUnchanged, configuredHeadroomUrl, PasswordChangedError, withoutPasswordInputs } from "@/lib/db/repos/settingsRepo.js";
 import { getDashboardAuthSession, isPasswordSession, setDashboardAuthCookie } from "@/lib/auth/dashboardSession";
-import { requireDashboardApiAccess } from "@/dashboardGuard";
+import { isLocalDashboardRequest, requireDashboardApiAccess } from "@/dashboardGuard";
 import { OidcConfigError, prepareOidcUpdate } from "@/lib/auth/oidc";
 import { applyOutboundProxyEnv } from "@/lib/network/outboundProxy";
 import { resetComboRotation } from "open-sse/services/combo.js";
@@ -21,6 +21,7 @@ const PROTECTED_SETTING_KEYS = ["password", "mitmSudoEncrypted"];
 function publicSettings(settings) {
   const { password, oidcClientSecret, ...safeSettings } = withoutPasswordInputs(settings);
   safeSettings.oidcConfigured = !!(safeSettings.oidcIssuerUrl && safeSettings.oidcClientId && oidcClientSecret);
+  safeSettings.headroomUrl = configuredHeadroomUrl(safeSettings.headroomUrl);
   return safeSettings;
 }
 
@@ -81,6 +82,16 @@ export async function PATCH(request) {
     if ((currentPassword != null && typeof currentPassword !== "string") ||
         (newPassword != null && typeof newPassword !== "string")) {
       return NextResponse.json({ error: "Invalid password fields" }, { status: 400, headers: SETTINGS_RESPONSE_HEADERS });
+    }
+    if (Object.hasOwn(body, "headroomUrl")) {
+      const url = configuredHeadroomUrl(body.headroomUrl);
+      if (!url) {
+        return NextResponse.json({ error: "Use an HTTP(S) Headroom URL without credentials, query or fragment." }, { status: 400, headers: SETTINGS_RESPONSE_HEADERS });
+      }
+      if (!await approvedHeadroomUrl(url) && !isLocalDashboardRequest(request)) {
+        return NextResponse.json({ error: "Approve this URL on the 9Router host or set HEADROOM_URL on the server." }, { status: 403, headers: SETTINGS_RESPONSE_HEADERS });
+      }
+      body.headroomUrl = url;
     }
     if (body.customPromptConfig !== undefined) {
       const error = validatePromptConfig(body.customPromptConfig);

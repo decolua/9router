@@ -10,7 +10,48 @@ const LEGACY_OIDC_ISSUER = "legacyOidcIssuer";
 const PENDING_DNS = "pending:";
 
 const DEFAULT_MITM_ROUTER_BASE = "http://localhost:20128";
-const DEFAULT_HEADROOM_URL = process.env.HEADROOM_URL || "http://localhost:8787";
+const LOCAL_HEADROOM_URL = "http://localhost:8787";
+const APPROVED_HEADROOM_URL = "approvedHeadroomUrl";
+const LOCAL_HEADROOM_DEFAULTS = new Set([LOCAL_HEADROOM_URL, "http://127.0.0.1:8787", "http://[::1]:8787"]);
+
+export function normalizeHeadroomUrl(value) {
+  if (typeof value !== "string") return null;
+  const raw = value.trim();
+  if (!/^https?:\/\/[^/]/i.test(raw) || /[\s\\?#@]/.test(raw) || !URL.canParse(raw)) return null;
+  const url = new URL(raw);
+  if (url.port === "0" || /%(?:2f|5c|00|0a|0d)/i.test(url.pathname)) return null;
+  return url.href.replace(/\/+$/, "");
+}
+
+export const DEFAULT_HEADROOM_URL = normalizeHeadroomUrl(process.env.HEADROOM_URL || LOCAL_HEADROOM_URL);
+
+export function configuredHeadroomUrl(value) {
+  return value == null || value === "" ? DEFAULT_HEADROOM_URL : normalizeHeadroomUrl(value);
+}
+
+export async function approvedHeadroomUrl(value) {
+  const url = configuredHeadroomUrl(value);
+  if (!url || url === DEFAULT_HEADROOM_URL || LOCAL_HEADROOM_DEFAULTS.has(url)) return url;
+  try {
+    return await getMeta(APPROVED_HEADROOM_URL) === url ? url : null;
+  } catch {
+    console.error("Failed to read Headroom approval");
+    return null;
+  }
+}
+
+export async function approveCurrentHeadroomUrl(value) {
+  const url = normalizeHeadroomUrl(value);
+  if (!url) return false;
+  const db = await getAdapter();
+  const approved = db.transaction(() => {
+    if (configuredHeadroomUrl(readRaw(db).headroomUrl) !== url) return false;
+    setMetaSync(db, APPROVED_HEADROOM_URL, url);
+    return true;
+  });
+  if (approved) db.flushSync?.();
+  return approved;
+}
 
 const DEFAULT_SETTINGS = {
   cloudEnabled: false,

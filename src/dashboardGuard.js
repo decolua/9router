@@ -101,6 +101,7 @@ const LOCAL_ONLY_PATHS = [
   "/api/oauth/minimax-code-global/lease",
   "/api/auth/reset-password",
   "/api/headroom/start",
+  "/api/headroom/restart",
   "/api/headroom/stop",
   "/api/headroom/proxy",
 ];
@@ -148,6 +149,18 @@ export function isLocalRequest(request) {
     } catch { return false; }
   }
   return true;
+}
+
+export function isLocalDashboardRequest(request) {
+  if (!isLocalRequest(request)) return false;
+  const host = request.headers.get("host");
+  if (!isLoopbackHostname(host)) return false;
+  const origin = request.headers.get("origin");
+  if (!origin) return request.method === "GET";
+  const site = request.headers.get("sec-fetch-site");
+  if (site && site !== "same-origin") return false;
+  const url = new URL(origin);
+  return ["http:", "https:"].includes(url.protocol) && url.host === host.toLowerCase();
 }
 
 function isPublicLlmApi(pathname) {
