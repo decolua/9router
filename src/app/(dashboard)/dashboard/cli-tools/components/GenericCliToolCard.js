@@ -5,7 +5,7 @@ import { Card, Button, ModelSelectModal, ManualConfigModal } from "@/shared/comp
 import Image from "next/image";
 import BaseUrlSelect from "./BaseUrlSelect";
 import { rememberEndpoint } from "./cliEndpointPresets";
-import ApiKeySelect from "./ApiKeySelect";
+import ApiKeySelect, { useCliApiKey } from "./ApiKeySelect";
 import { matchKnownEndpoint } from "./cliEndpointMatch";
 import { buildModelGroups, collectModelValues } from "@/shared/utils/selectableModels";
 import {
@@ -45,7 +45,17 @@ export default function GenericCliToolCard({
   const [restoring, setRestoring] = useState(false);
   const [message, setMessage] = useState(null);
   const [showInstallGuide, setShowInstallGuide] = useState(false);
-  const [selectedApiKey, setSelectedApiKey] = useState(() => apiKeys?.[0]?.key || "");
+  const config = status?.config;
+  const provider = config?.providers?.["9router"];
+  const configuredKey = {
+    omp: status?.configuredKey,
+    pi: provider?.apiKey,
+    crush: provider?.api_key,
+    forge: config?.openai?.api_key,
+    codewhale: config?.openai?.api_key,
+    smelt: config?.apiKey,
+  }[tool.id];
+  const { picker, keyToUse, manualKey, resetKey } = useCliApiKey(apiKeys, configuredKey, cloudEnabled);
   const [selectedModel, setSelectedModel] = useState(() => {
     const cfg = initialStatus?.config;
     return cfg?.model || cfg?.openai?.model || cfg?.providers?.["9router"]?.models?.[0]?.id || "";
@@ -144,6 +154,7 @@ export default function GenericCliToolCard({
   };
 
   const getCurrentBaseUrl = () => {
+    if (status?.baseUrl) return status.baseUrl;
     if (!status?.config) return "";
     const cfg = status.config;
     if (typeof cfg.baseUrl === "string") return cfg.baseUrl;
@@ -170,10 +181,6 @@ export default function GenericCliToolCard({
     setApplying(true);
     setMessage(null);
     try {
-      const keyToUse = (selectedApiKey && selectedApiKey.trim())
-        ? selectedApiKey
-        : (!cloudEnabled ? "sk_9router" : selectedApiKey);
-
       const payload = {
         baseUrl: getEffectiveBaseUrl(),
         apiKey: keyToUse,
@@ -214,6 +221,7 @@ export default function GenericCliToolCard({
       const res = await fetch(endpointUrl, { method: "DELETE" });
       const data = await res.json();
       if (res.ok) {
+        resetKey();
         setMessage({ type: "success", text: data.message || "Settings removed successfully." });
         await checkStatus();
       } else {
@@ -380,7 +388,7 @@ export default function GenericCliToolCard({
 
   const getManualConfigContent = () => {
     const effectiveUrl = getEffectiveBaseUrl();
-    const key = selectedApiKey || "sk_9router";
+    const key = manualKey;
     const mod = selectedModel || "provider/model-id";
 
     switch (tool.id) {
@@ -600,7 +608,7 @@ export default function GenericCliToolCard({
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-center sm:gap-2">
                   <span className="text-xs font-medium text-text-muted sm:text-right">API Key</span>
                   <span className="material-symbols-outlined hidden text-text-muted sm:inline" style={{ fontSize: "14px" }}>arrow_forward</span>
-                  <ApiKeySelect value={selectedApiKey} onChange={setSelectedApiKey} apiKeys={apiKeys} cloudEnabled={cloudEnabled} />
+                  <ApiKeySelect {...picker} />
                 </div>
 
                 {/* Models selector cho Pi (multi-models) */}
