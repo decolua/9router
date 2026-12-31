@@ -23,12 +23,14 @@ const FormData = FormDataImpl;
 function buildAuthHeaders(cfg, token) {
   if (!token) return {};
   switch (cfg.authHeader) {
-    case "bearer":     return { "Authorization": `Bearer ${token}` };
-    case "token":      return { "Authorization": `Token ${token}` };
-    case "x-api-key":  return { "x-api-key": token };
-    case "xi-api-key": return { "xi-api-key": token };
-    case "key":        return { "Authorization": `Key ${token}` };
-    default:           return { "Authorization": `Bearer ${token}` };
+    case "bearer":        return { "Authorization": `Bearer ${token}` };
+    // Raw key, no prefix (e.g. AssemblyAI: "authorization: <key>")
+    case "authorization": return { "Authorization": token };
+    case "token":         return { "Authorization": `Token ${token}` };
+    case "x-api-key":     return { "x-api-key": token };
+    case "xi-api-key":    return { "xi-api-key": token };
+    case "key":           return { "Authorization": `Key ${token}` };
+    default:              return { "Authorization": `Bearer ${token}` };
   }
 }
 

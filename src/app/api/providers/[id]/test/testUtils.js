@@ -874,7 +874,9 @@ async function testApiKeyConnection(connection, effectiveProxy = null) {
         return { valid: res.ok, error: res.ok ? null : "Invalid API key" };
       }
       case "assemblyai": {
-        const res = await fetchWithConnectionProxy("https://api.assemblyai.com/v1/account", { headers: { Authorization: `Bearer ${connection.apiKey}` } }, effectiveProxy);
+        // AssemblyAI authenticates with the raw key (no Bearer prefix); GET /v2/transcript
+        // lists transcripts for a valid key and 401s otherwise.
+        const res = await fetchWithConnectionProxy("https://api.assemblyai.com/v2/transcript", { headers: { Authorization: `${connection.apiKey}` } }, effectiveProxy);
         return { valid: res.ok, error: res.ok ? null : "Invalid API key" };
       }
       case "nanobanana": {
