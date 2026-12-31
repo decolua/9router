@@ -15,19 +15,6 @@ async function hyperbolic({ baseUrl, apiKey, text }) {
   return { base64: data.audio, format: "mp3" };
 }
 
-// Deepgram: model via query, Token auth, returns binary
-async function deepgram({ baseUrl, apiKey, text, modelId }) {
-  const url = new URL(baseUrl);
-  url.searchParams.set("model", modelId || "aura-asteria-en");
-  const res = await fetch(url.toString(), {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "Authorization": `Token ${apiKey}` },
-    body: JSON.stringify({ text }),
-  });
-  if (!res.ok) await throwUpstreamError(res);
-  return responseToBase64(res, "mp3");
-}
-
 // Nvidia NIM: POST { input: { text }, voice, model } → binary
 async function nvidia({ baseUrl, apiKey, text, modelId, voiceId }) {
   const res = await fetch(baseUrl, {
@@ -175,7 +162,6 @@ async function openaiCompat({ baseUrl, apiKey, text, modelId, voiceId }) {
 // format → handler dispatcher
 export const FORMAT_HANDLERS = {
   hyperbolic,
-  deepgram,
   "nvidia-tts": nvidia,
   "huggingface-tts": huggingface,
   inworld,

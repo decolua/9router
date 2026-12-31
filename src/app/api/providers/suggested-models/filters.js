@@ -1,3 +1,5 @@
+import openCode from "open-sse/providers/registry/opencode.js";
+import { getCapabilitiesForModel, PROVIDER_CAPABILITIES } from "open-sse/providers/capabilities.js";
 import { normalizeNousFreeModels } from "open-sse/services/nous.js";
 
 // Free OpenCode models that don't use the "-free" id suffix
@@ -5,6 +7,21 @@ const KNOWN_FREE_OPENCODE_MODELS = ["big-pickle"];
 
 // Upstream returns "Model is unavailable" for this id (2026-09-02) — re-enable when fixed
 const DEAD_FREE_OPENCODE_MODELS = new Set(["deepseek-v4-flash-free"]);
+
+function isOpenCodeFreeId(id) {
+  return typeof id === "string" && (id.endsWith("-free") || KNOWN_FREE_OPENCODE_MODELS.includes(id)) && !DEAD_FREE_OPENCODE_MODELS.has(id);
+}
+
+// Verified provider limits take precedence over live and saved catalog values.
+export function openCodeFreeLimits(id, model) {
+  const verified = PROVIDER_CAPABILITIES[openCode.id]?.[id];
+  const contextWindow = verified?.contextWindow ?? model?.contextLength ?? model?.capabilities?.contextWindow ?? model?.limit?.context;
+  const maxOutput = verified?.maxOutput ?? model?.maxOutputTokens ?? model?.capabilities?.maxOutput ?? model?.limit?.output;
+  return {
+    ...(Number.isSafeInteger(contextWindow) && contextWindow > 0 && { contextWindow }),
+    ...(Number.isSafeInteger(maxOutput) && maxOutput > 0 && { maxOutput }),
+  };
+}
 
 export const FILTERS = {
   "openrouter-free": (models) =>
@@ -20,7 +37,7 @@ export const FILTERS = {
 
   "opencode-free": (models) =>
     models
-      .filter((m) => (m.id?.endsWith("-free") || KNOWN_FREE_OPENCODE_MODELS.includes(m.id)) && !DEAD_FREE_OPENCODE_MODELS.has(m.id))
+      .filter((m) => isOpenCodeFreeId(m?.id))
       .map((m) => ({ id: m.id, name: m.id })),
 
   // Go subscription catalogue — every /models id is selectable; the endpoint lane
@@ -58,3 +75,58 @@ export const FILTERS = {
 
   "nous-free": normalizeNousFreeModels,
 };
+
+const OPENCODE_CACHE_TTL_MS = 5 * 60 * 1000;
+const OPENCODE_ERROR_TTL_MS = 30 * 1000;
+const OPENCODE_FETCH_TIMEOUT_MS = 4000;
+let opencodeModelsCache = { result: null, expiresAt: 0 };
+let opencodeModelsInflight = null;
+
+export function resetOpencodeModelsCache() {
+  opencodeModelsCache = { result: null, expiresAt: 0 };
+  opencodeModelsInflight = null;
+}
+
+export async function fetchOpencodeLiveModels() {
+  const now = Date.now();
+  if (opencodeModelsCache.expiresAt > now) {
+    return opencodeModelsCache.result;
+  }
+  if (opencodeModelsInflight) return opencodeModelsInflight;
+
+  opencodeModelsInflight = (async () => {
+    try {
+      const res = await fetch(openCode.modelsFetcher.url, {
+        headers: openCode.transport.headers,
+        cache: "no-store",
+        signal: AbortSignal.timeout(OPENCODE_FETCH_TIMEOUT_MS),
+      });
+      if (!res.ok) {
+        opencodeModelsCache = { result: opencodeModelsCache.result, expiresAt: Date.now() + OPENCODE_ERROR_TTL_MS };
+        return opencodeModelsCache.result;
+      }
+      const data = await res.json();
+      const raw = Array.isArray(data?.models) ? data.models : Array.isArray(data?.data) ? data.data : [];
+      const models = raw
+        .filter((m) => isOpenCodeFreeId(m?.id || m?.name))
+        .map((m) => {
+          const id = m.id || m.name;
+          const caps = { ...getCapabilitiesForModel(openCode.id, id), ...openCodeFreeLimits(id, m) };
+          if (m.capabilities?.reasoning?.supported) caps.reasoning = true;
+          if (m.capabilities?.tools?.supported) caps.tools = true;
+          return { id, name: typeof m.name === "string" ? m.name : id, capabilities: caps };
+        });
+      const result = models.length ? { models } : null;
+      opencodeModelsCache = { result, expiresAt: Date.now() + OPENCODE_CACHE_TTL_MS };
+      return result;
+    } catch (error) {
+      console.warn("[models] OpenCode catalog unavailable", error?.name);
+      opencodeModelsCache = { result: opencodeModelsCache.result, expiresAt: Date.now() + OPENCODE_ERROR_TTL_MS };
+      return opencodeModelsCache.result;
+    } finally {
+      opencodeModelsInflight = null;
+    }
+  })();
+
+  return opencodeModelsInflight;
+}

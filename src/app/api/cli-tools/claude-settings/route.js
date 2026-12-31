@@ -184,9 +184,14 @@ export async function POST(request) {
         : `${env.ANTHROPIC_BASE_URL}/v1`;
     }
 
-    // Keep an existing token (real key or earlier config); only add when absent — Reset clears it.
-    if (currentSettings.env?.ANTHROPIC_AUTH_TOKEN) {
+    const token = env.ANTHROPIC_AUTH_TOKEN;
+    if (token != null && typeof token !== "string") {
+      return NextResponse.json({ error: "Invalid API key" }, { status: 400 });
+    }
+    if (!token?.trim() || (token.trim() === "sk_9router" && currentSettings.env?.ANTHROPIC_AUTH_TOKEN)) {
       delete env.ANTHROPIC_AUTH_TOKEN;
+    } else {
+      env.ANTHROPIC_AUTH_TOKEN = token.trim();
     }
 
     // Merge new env with existing settings

@@ -825,25 +825,6 @@ exports[`GOLDEN buildHeaders (default executor providers) > gemini-web → heade
 }
 `;
 
-exports[`GOLDEN buildHeaders (default executor providers) > gitlab → headers (apiKey / oauth) 1`] = `
-{
-  "apiKey": {
-    "Accept": "text/event-stream",
-    "Authorization": "Bearer <TOK>",
-    "Content-Type": "application/json",
-  },
-  "nonStream": {
-    "Authorization": "Bearer <TOK>",
-    "Content-Type": "application/json",
-  },
-  "oauth": {
-    "Accept": "text/event-stream",
-    "Authorization": "Bearer <TOK>",
-    "Content-Type": "application/json",
-  },
-}
-`;
-
 exports[`GOLDEN buildHeaders (default executor providers) > glm → headers (apiKey / oauth) 1`] = `
 {
   "apiKey": {
@@ -2169,13 +2150,6 @@ exports[`GOLDEN buildUrl (default executor providers) > gemini-web → url (stre
 {
   "nonStream": "https://gemini.google.com/app",
   "stream": "https://gemini.google.com/app",
-}
-`;
-
-exports[`GOLDEN buildUrl (default executor providers) > gitlab → url (stream + non-stream) 1`] = `
-{
-  "nonStream": "https://gitlab.com/api/v4/chat/completions",
-  "stream": "https://gitlab.com/api/v4/chat/completions",
 }
 `;
 

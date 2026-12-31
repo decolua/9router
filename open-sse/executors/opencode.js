@@ -18,7 +18,7 @@ import {
 
 // OpenCode v2 UA shape: opencode/<channel>/<version>/<client>. Upstream rejects
 // the v1 "opencode/1.18.x" form with 403 FreeTierError since 2026-10-14.
-const OPENCODE_UA = "opencode/latest/2.0.26/cli";
+const OPENCODE_UA = "opencode/latest/2.7.0/cli";
 const OPENCODE_CLIENT = "cli";
 const MAX_SESSION_LENGTH = 256;
 const MAX_TOOL_NAME_LEN = 128;
@@ -47,11 +47,10 @@ async function classifyRejection(response) {
   if (status !== 429 && status !== 403) return null;
   if (status === 403) return "session";
   try {
-    // The body is the response stream; clone it so a non-retryable 429 is still
-    // delivered intact to the caller.
-    return OPENCODE_OVERLOAD_RE.test(await response.clone().text()) ? "overload" : "session";
+    // Preserve the body so a non-retryable quota response reaches the caller intact.
+    return OPENCODE_OVERLOAD_RE.test(await response.clone().text()) ? "overload" : "quota";
   } catch {
-    return "session";
+    return "quota";
   }
 }
 
@@ -68,12 +67,22 @@ function hasValidOpencodeVersion(ua) {
   const m = String(ua || "").match(/^opencode\/[a-z0-9-]+\/(\d+)\.\d+\.\d+\/[a-z0-9-]+$/i);
   return !!m && parseInt(m[1], 10) >= 2;
 }
-// Models served by /inference/v1/responses; every other model stays on /chat/completions.
+// OpenCode 2.7.0 catalog routes these free models to Responses or Messages; others use chat completions.
 const RESPONSES_MODELS = new Set([
+  "crouton-alpha-free",
+  "muse-ember-1.1-free",
   "muse-spark-1.2-contributor-free",
   "muse-spark-1.3-contributor-free",
+  "tinsel-alpha-free",
 ]);
-const MESSAGES_MODELS = new Set(["union-alpha"]);
+const MESSAGES_MODELS = new Set([
+  "union-alpha",
+  "minimax-m2.1-free",
+  "minimax-m2.5-free",
+  "minimax-m3-free",
+  "qwen3.6-plus-free",
+  "qwen4-max-free",
+]);
 
 let lastTimestamp = 0;
 let counter = 0;
@@ -266,7 +275,8 @@ function baseModelId(model) {
 
 function isResponsesModel(model) {
   const base = baseModelId(model);
-  return RESPONSES_MODELS.has(base) || isMuseSparkModel(base);
+  const id = base.slice(base.lastIndexOf("/") + 1);
+  return RESPONSES_MODELS.has(base) || isMuseSparkModel(base) || /^muse[-_]?ember(?:$|[-_:.\s])/i.test(id);
 }
 
 function isMessagesModel(model) {
@@ -506,13 +516,12 @@ export class OpenCodeExecutor extends BaseExecutor {
     }
   }
 
-  // Free tier moved from /zen/v1 to /inference/v1 (OpenCode v2); /zen/v1 now
-  // answers every free request with 403 FreeTierError.
+  // OpenCode v2 free tier uses the per-API inference paths; /zen/v1 no longer serves free requests.
   buildUrl(model) {
     const base = this.config.baseUrl;
-    if (isResponsesModel(model)) return `${base}/inference/v1/responses`;
-    if (isMessagesModel(model)) return `${base}/inference/v1/messages`;
-    return `${base}/inference/v1/chat/completions`;
+    if (isResponsesModel(model)) return `${base}/inference/openai/v1/responses`;
+    if (isMessagesModel(model)) return `${base}/inference/anthropic/v1/messages`;
+    return `${base}/inference/openai/v1/chat/completions`;
   }
 
   buildHeaders(credentials, stream = true, url = "") {
@@ -527,9 +536,13 @@ export class OpenCodeExecutor extends BaseExecutor {
 
     // Mirrors the v2 CLI. Upstream needs x-opencode-session-id next to
     // x-opencode-session, and rejects any x-opencode-request (v1 only) with 403.
+    const isMessages = url.endsWith("/messages");
+    const apiKey = credentials?.apiKey || "public";
     const headers = {
       "Content-Type": "application/json",
-      "Authorization": "Bearer public",
+      ...(isMessages
+        ? { "x-api-key": apiKey }
+        : { "Authorization": `Bearer ${apiKey}` }),
       "User-Agent": isOpencodeDownstream ? downstreamUa : OPENCODE_UA,
       "x-opencode-client": lower["x-opencode-client"] || OPENCODE_CLIENT,
       "x-opencode-session": session,
@@ -539,7 +552,7 @@ export class OpenCodeExecutor extends BaseExecutor {
       "x-opencode-project": lower["x-opencode-project"] || "global",
       "Accept": stream ? "text/event-stream" : "*/*",
     };
-    if (url.endsWith("/messages")) headers["anthropic-version"] = ANTHROPIC_API_VERSION;
+    if (isMessages) headers["anthropic-version"] = ANTHROPIC_API_VERSION;
     return headers;
   }
 }

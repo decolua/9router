@@ -9,11 +9,24 @@ import { PROVIDERS } from "../../config/providers.js";
 import { buildRequestDetail, extractRequestConfig, saveUsageStats, formatDoneLine } from "./requestDetail.js";
 import { ROLE, RESPONSES_ITEM } from "../../translator/schema/index.js";
 import { responsesToolCalls } from "../../translator/index.js";
-import { extractReasoningText } from "../../translator/concerns/reasoning.js";
+import { extractReasoningText, liftReasoningAliases } from "../../translator/concerns/reasoning.js";
 
 // Responses-API providers (e.g. codex) may emit SSE without content-type + use Responses output shape
 const isResponsesProvider = (p) => PROVIDERS[p]?.format === FORMATS.OPENAI_RESPONSES;
 import { saveRequestDetail, appendRequestLog } from "@/lib/usageDb.js";
+
+// Keep OpenCode Free reasoning alongside visible text, including vendor aliases.
+export function normalizeChatReasoning(response, provider) {
+  if (!Array.isArray(response?.choices)) return;
+  for (const choice of response.choices) {
+    if (!choice?.message) continue;
+    if (provider === "opencode") {
+      choice.message = liftReasoningAliases(choice.message);
+    } else if (choice.message.reasoning_content && choice.message.content) {
+      delete choice.message.reasoning_content;
+    }
+  }
+}
 
 function textFromResponsesMessageItem(item) {
   if (!item?.content || !Array.isArray(item.content)) return "";
@@ -332,17 +345,7 @@ async function readForcedSSE({ providerResponse, sourceFormat, targetFormat, pro
     // a 90%-cached request from a cheap one without this.
     if (usage && Object.keys(usage).length > 0) parsed.usage = usage;
 
-    // Strip reasoning_content only when content is non-empty.
-    // When content is empty (e.g. thinking models that used all tokens for reasoning),
-    // reasoning_content is the only useful output and must be preserved.
-    // Previously this was unconditional, which broke Qwen3.5, Claude extended thinking, etc.
-    if (parsed?.choices) {
-      for (const choice of parsed.choices) {
-        if (choice?.message?.reasoning_content && choice.message.content) {
-          delete choice.message.reasoning_content;
-        }
-      }
-    }
+    normalizeChatReasoning(parsed, provider);
 
     // A Responses-format client (e.g. Codex) forced this provider to stream,
     // but wants JSON back. parseSSEToOpenAIResponse yields a Chat Completions

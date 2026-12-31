@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
 import { updateSettings } from "@/lib/localDb";
+import { canAccessLocalOnlyRoute } from "@/dashboardGuard";
 
 // Reset dashboard password to default by clearing the stored hash.
-// Local-only (enforced by dashboardGuard). Never returns the default literal.
-export async function POST() {
+export async function POST(request) {
   try {
+    if (!(await canAccessLocalOnlyRoute(request))) {
+      return NextResponse.json({ error: "Local only: CLI token required" }, { status: 403 });
+    }
     await updateSettings({ password: null });
     return NextResponse.json({ success: true });
   } catch (error) {
