@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // "Usage not available".
 const mocks = vi.hoisted(() => ({ getConnection: vi.fn(), getUsage: vi.fn() }));
 vi.mock("open-sse/index.js", () => ({}));
-vi.mock("../../src/lib/localDb.js", () => ({ getProviderConnectionById: mocks.getConnection, updateProviderConnection: vi.fn() }));
+vi.mock("../../src/lib/localDb.js", () => ({ getProviderConnectionById: mocks.getConnection, updateProviderConnection: vi.fn(async () => {}) }));
 vi.mock("open-sse/services/usage.js", () => ({ getUsageForProvider: mocks.getUsage }));
 vi.mock("@/lib/network/connectionProxy", () => ({ resolveConnectionProxyConfig: async () => ({}) }));
 vi.mock("@/lib/auth/dashboardPrivacy", () => ({ sanitizeDashboardResponse: async (value) => value }));
