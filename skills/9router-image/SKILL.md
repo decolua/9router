@@ -76,6 +76,7 @@ Common fields above work everywhere. These add/override:
 |---|---|---|
 | `openai`, `minimax`, `openrouter`, `recraft` | `quality`, `style`, `response_format` | Standard OpenAI shape |
 | `gemini` (nano-banana) | — | Only `prompt`; ignores `size`/`n` |
+| `antigravity` (`ag/gemini-3.1-flash-image`, `ag/gemini-nano-banana-3`) | `aspect_ratio`, `negative_prompt`, `image`, `images[]` | `size` → aspect ratio; up to 10 reference images; a model that is not an image model returns `400` |
 | `codex` (gpt-5.4-image) | `image`, `images[]`, `image_detail`, `output_format`, `background` | SSE stream; **ChatGPT Plus/Pro required** |
 | `huggingface` | — | Only `prompt`; returns single image |
 | `nanobanana` | `image`, `images[]` (edit mode) | `size` → aspect ratio; async polling |

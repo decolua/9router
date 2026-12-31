@@ -2,6 +2,11 @@
 // envelope (project, model, requestType, sessionId) and auth headers.
 import { nowSec, sizeToAspectRatio } from "./_base.js";
 import { getExecutor } from "../../executors/index.js";
+import { isImageModel } from "../../executors/antigravity.js";
+import { isNanoBananaModel } from "../../providers/capabilities.js";
+import { HTTP_STATUS } from "../../config/runtimeConfig.js";
+
+const DEFAULT_IMAGE_MODEL = "gemini-3.1-flash-image";
 
 // Antigravity accepts up to 10 reference images per request
 const MAX_REFERENCE_IMAGES = 10;
@@ -37,6 +42,16 @@ function collectImageInputs(body) {
     .slice(0, MAX_REFERENCE_IMAGES);
 }
 
+// Never swap in another model: the caller and the usage history would both name a model
+// that did not run. A 400 is request-scoped, so the account is not cooled down for it.
+function resolveImageModel(model) {
+  if (!model) return DEFAULT_IMAGE_MODEL;
+  if (isImageModel(model) || isNanoBananaModel(model)) return model;
+  const err = new Error(`'${model}' is not an Antigravity image model. Use an image model such as ${DEFAULT_IMAGE_MODEL}, or call /v1/chat/completions.`);
+  err.status = HTTP_STATUS.BAD_REQUEST;
+  throw err;
+}
+
 export default {
   // Delegate to executor instead of building URL/headers/body manually
   useExecutor: true,
@@ -50,9 +65,7 @@ export default {
     const executor = getExecutor("antigravity");
     if (!executor) throw new Error("Antigravity executor not found");
 
-    // Ensure we use an image model for image generation
-    const isImageModel = (m) => /image|imagen|image-generation/i.test(m || "");
-    let targetModel = isImageModel(model) ? model : "gemini-3.1-flash-image";
+    let targetModel = resolveImageModel(model);
 
     // Aspect ratio: explicit body.aspect_ratio wins, then body.size
     let ratio = null;
@@ -82,6 +95,7 @@ export default {
     parts.push({ text: prompt });
 
     const chatBody = {
+      requestType: "image_gen",
       contents: [{ role: "user", parts }],
     };
 

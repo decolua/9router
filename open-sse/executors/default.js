@@ -243,6 +243,8 @@ export class DefaultExecutor extends BaseExecutor {
       const normalized = baseUrl.replace(/\/$/, "");
       return `${normalized}/messages`;
     }
+    // Never route a removed provider's saved credentials to the default upstream.
+    if (!Object.hasOwn(PROVIDERS, this.provider)) throw new Error("Unsupported provider");
     // gemini-format: build :streamGenerateContent / :generateContent path
     if (this.config.format === "gemini") {
       return `${this.config.baseUrl}/${model}:${stream ? "streamGenerateContent?alt=sse" : "generateContent"}`;

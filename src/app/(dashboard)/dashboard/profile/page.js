@@ -348,7 +348,7 @@ export default function ProfilePage() {
     const loginLabel = oidcForm.oidcLoginLabel.trim();
     const secret = oidcClientSecret.trim();
 
-    if (authMode !== "password" && (!issuerUrl || !clientId || !secret) && !settings.oidcConfigured) {
+    if (authMode !== "password" && (!issuerUrl || !clientId || (!secret && !settings.oidcConfigured))) {
       setOidcStatus({ type: "error", message: "Issuer URL, client ID, and client secret are required to enable OIDC." });
       return;
     }
@@ -390,7 +390,7 @@ export default function ProfilePage() {
         setOidcStatus({
           type: "success",
           message:
-            authMode === "oidc"
+            authMode === "oidc" || authMode === "sso"
               ? "OIDC login enabled"
               : authMode === "both"
                 ? "Password and OIDC login enabled"
@@ -422,35 +422,14 @@ export default function ProfilePage() {
     setOidcTestStatus({ type: "", message: "" });
 
     try {
-      const saveRes = await fetch("/api/settings", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          authMode: oidcForm.authMode || settings.authMode || "password",
-          oidcIssuerUrl: issuerUrl,
-          oidcClientId: clientId,
-          oidcScopes: scopes || "openid profile email",
-          oidcLoginLabel: oidcForm.oidcLoginLabel.trim() || "Sign in with OIDC",
-          ...(secret ? { oidcClientSecret: secret } : {}),
-        }),
-      });
-
-      const saved = await saveRes.json().catch(() => ({}));
-      if (!saveRes.ok) {
-        setOidcTestStatus({
-          type: "error",
-          message: saved.error || "Failed to save OIDC settings before testing",
-        });
-        return;
-      }
-
       const res = await fetch("/api/auth/oidc/test", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          issuerUrl: saved.oidcIssuerUrl || issuerUrl,
-          clientId: saved.oidcClientId || clientId,
-          scopes: saved.oidcScopes || scopes || "openid profile email",
+          issuerUrl,
+          clientId,
+          scopes: scopes || "openid profile email",
+          ...(secret ? { clientSecret: secret } : {}),
         }),
       });
 
@@ -1365,7 +1344,7 @@ export default function ProfilePage() {
                         onChange={(e) => setOidcClientSecret(e.target.value)}
                         disabled={loading || oidcLoading}
                       />
-                      <p className="text-xs sm:text-sm text-text-muted">This value is write-only after saving.</p>
+                      <p className="text-xs sm:text-sm text-text-muted">Re-enter the secret only if you change the issuer URL or client ID.</p>
                     </div>
 
                     <div className="flex flex-col gap-2">
@@ -1392,13 +1371,14 @@ export default function ProfilePage() {
                   <div className="rounded-lg border border-border bg-bg p-3 text-xs sm:text-sm text-text-muted">
                     <p className="font-medium text-text-main mb-1">Redirect URI</p>
                     <code className="block break-all font-mono">{oidcRedirectUri}</code>
+                    <p className="mt-2">Testing does not save changes. Existing private HTTPS issuers are kept on upgrade. For new private addresses, ask your server administrator to set OIDC_TRUSTED_ORIGINS.</p>
                   </div>
 
                   <div className="flex flex-col sm:flex-row gap-2 pt-2 border-t border-border/50">
-                    <Button type="button" variant="primary" loading={oidcLoading} onClick={() => saveOidcSettings()} className="w-full sm:w-auto">
+                    <Button type="button" variant="primary" loading={oidcLoading} disabled={oidcTestLoading} onClick={() => saveOidcSettings()} className="w-full sm:w-auto">
                       Save OIDC settings
                     </Button>
-                    <Button type="button" variant="outline" loading={oidcTestLoading} onClick={testOidcConnection} className="w-full sm:w-auto">
+                    <Button type="button" variant="outline" loading={oidcTestLoading} disabled={oidcLoading} onClick={testOidcConnection} className="w-full sm:w-auto">
                       Test connection
                     </Button>
                   </div>

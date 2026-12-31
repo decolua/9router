@@ -5,9 +5,10 @@ import github from "./github.js";
 import openaiCompatNode from "./openaiCompatNode.js";
 import selfhostedEmbedding from "./selfhostedEmbedding.js";
 import ollamaLocal from "./ollamaLocal.js";
+import voyage from "./voyage.js";
 
 const OPENAI_COMPAT_PROVIDERS = [
-  "openai", "openrouter", "mistral", "voyage-ai", "fireworks",
+  "openai", "openrouter", "mistral", "fireworks",
   "together", "nebius", "nvidia", "jina-ai",
   "vercel-ai-gateway",
 ];
@@ -24,6 +25,7 @@ const ADAPTERS = {
   // OpenAI. selfhostedEmbedding refuses instead.
   "selfhosted-embedding": selfhostedEmbedding,
   "ollama-local": ollamaLocal,
+  "voyage-ai": voyage,
 };
 
 export function getEmbeddingAdapter(provider) {

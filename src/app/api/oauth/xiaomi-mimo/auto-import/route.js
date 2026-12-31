@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireLocalAutoImport } from "@/dashboardGuard";
 import { readFile, access, constants } from "fs/promises";
 import { homedir } from "os";
 import { join } from "path";
@@ -49,7 +50,10 @@ function getCandidatePaths() {
 /**
  * GET /api/oauth/xiaomi-mimo/auto-import
  */
-export async function GET() {
+export async function GET(request) {
+  const denied = await requireLocalAutoImport(request);
+  if (denied) return denied;
+
   try {
     const candidates = getCandidatePaths();
 
@@ -129,7 +133,7 @@ export async function GET() {
       mimoPassToken,
       mimoUserId,
       mimoCUserId,
-    });
+    }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.log("Xiaomi MiMo auto-import error:", error);
     return NextResponse.json(

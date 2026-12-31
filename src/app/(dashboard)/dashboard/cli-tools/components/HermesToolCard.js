@@ -5,7 +5,7 @@ import { Card, Button, ModelSelectModal, ManualConfigModal } from "@/shared/comp
 import Image from "next/image";
 import BaseUrlSelect from "./BaseUrlSelect";
 import { rememberEndpoint, readPresets } from "./cliEndpointPresets";
-import ApiKeySelect from "./ApiKeySelect";
+import ApiKeySelect, { useCliApiKey } from "./ApiKeySelect";
 import { matchKnownEndpoint } from "./cliEndpointMatch";
 import { CLI_TOOLS } from "@/shared/constants/cliTools";
 
@@ -32,7 +32,7 @@ export default function HermesToolCard({
   const [applying, setApplying] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const [message, setMessage] = useState(null);
-  const [selectedApiKey, setSelectedApiKey] = useState("");
+  const { picker, keyToUse, manualKey, resetKey } = useCliApiKey(apiKeys, hermesStatus?.configuredKey, cloudEnabled);
   const [selectedModel, setSelectedModel] = useState("");
   const [roleModels, setRoleModels] = useState({});
   const [modalTarget, setModalTarget] = useState("default");
@@ -50,7 +50,8 @@ export default function HermesToolCard({
   const [sttModel, setSttModel] = useState("");
   const hasInitializedModel = useRef(false);
 
-  const currentBaseUrl = hermesStatus?.settings?.model?.base_url || "";
+  const currentBaseUrl = hermesStatus?.settings?.model?.base_url
+    || (hermesStatus?.has9RouterStt && hermesStatus.settings?.stt?.base_url) || "";
 
   const getConfigStatus = () => {
     if (!hermesStatus?.installed) return null;
@@ -79,12 +80,6 @@ export default function HermesToolCard({
     other: "Other endpoint",
     not_configured: "Not configured",
   };
-
-  useEffect(() => {
-    if (apiKeys?.length > 0 && !selectedApiKey) {
-      setSelectedApiKey(apiKeys[0].key);
-    }
-  }, [apiKeys, selectedApiKey]);
 
   useEffect(() => {
     if (initialStatus) setHermesStatus(initialStatus);
@@ -137,7 +132,9 @@ export default function HermesToolCard({
 
   const selectProfile = (name) => {
     if (name === activeProfile) return;
+    resetKey();
     setActiveProfile(name);
+    setHermesStatus(null);
     hasInitializedModel.current = false;
     setMessage(null);
     setCustomBaseUrl("");
@@ -168,7 +165,11 @@ export default function HermesToolCard({
         if (res.status === 404) {
           // Profile disappeared (e.g. deleted in another tab) — fall back to default.
           fetchProfiles();
+          resetKey();
+          hasInitializedModel.current = false;
+          setCustomBaseUrl("");
           setActiveProfile("default");
+          if (profile !== "default") await checkStatus("default");
         }
       }
     } catch (error) {
@@ -192,11 +193,6 @@ export default function HermesToolCard({
     return url.endsWith("/v1") ? url : `${url}/v1`;
   };
 
-  const getKeyToUse = () =>
-    selectedApiKey?.trim()
-      || (apiKeys?.length > 0 ? apiKeys[0].key : null)
-      || (!cloudEnabled ? "sk_9router" : null);
-
   const profileLabel = (name) => (name === "default" ? "default profile" : `profile "${name}"`);
 
   const handleApply = async () => {
@@ -209,7 +205,7 @@ export default function HermesToolCard({
         body: JSON.stringify({
           profile: activeProfile,
           baseUrl: getEffectiveBaseUrl(),
-          apiKey: getKeyToUse(),
+          apiKey: keyToUse,
           selections: [
             { role: "default", model: selectedModel },
             ...Object.entries(roleModels)
@@ -243,6 +239,10 @@ export default function HermesToolCard({
   // hold a foreign provider URL (openrouter, ...) — propagating that to every profile would
   // be a mistake, hence the known-endpoint guard.
   const handleApplyAll = async () => {
+    if (!keyToUse) {
+      setMessage({ type: "error", text: "Select a key to apply to all profiles." });
+      return;
+    }
     const endpoint = getEffectiveBaseUrl();
     const isKnown =
       matchKnownEndpoint(endpoint, { tunnelPublicUrl, tailscaleUrl })
@@ -264,7 +264,7 @@ export default function HermesToolCard({
         body: JSON.stringify({
           applyToAll: true,
           baseUrl: endpoint,
-          apiKey: getKeyToUse(),
+          apiKey: keyToUse,
           model: selectedModel,
         }),
       });
@@ -304,6 +304,7 @@ export default function HermesToolCard({
       });
       const data = await res.json();
       if (res.ok) {
+        resetKey();
         setMessage({ type: "success", text: `Settings reset for ${profileLabel(activeProfile)}!` });
         setSelectedModel("");
         setRoleModels({});
@@ -338,10 +339,6 @@ export default function HermesToolCard({
   };
 
   const getManualConfigs = () => {
-    const keyToUse = (selectedApiKey && selectedApiKey.trim())
-      ? selectedApiKey
-      : (!cloudEnabled ? "sk_9router" : "<API_KEY_FROM_DASHBOARD>");
-
     const base = getEffectiveBaseUrl();
     const homeDir = activeProfile === "default" ? "~/.hermes" : `~/.hermes/profiles/${activeProfile}`;
     const runHint = profiles.find((p) => p.name === activeProfile)?.command || "hermes";
@@ -358,7 +355,7 @@ export default function HermesToolCard({
     if (audioEnabled && sttModel.trim()) {
       yamlContent += `stt:\n  enabled: true\n  provider: "openai"\n  openai:\n    model: "${sttModel.trim()}"\n    base_url: "${base}"\n    api_key: \${OPENAI_API_KEY}\n`;
     }
-    const envContent = `OPENAI_API_KEY=${keyToUse}\n`;
+    const envContent = `OPENAI_API_KEY=${manualKey}\n`;
 
     return [
       { filename: `${homeDir}/config.yaml`, content: yamlContent },
@@ -430,6 +427,7 @@ export default function HermesToolCard({
                       return (
                         <button
                           key={p.name}
+                          disabled={applying || applyingAll || restoring}
                           onClick={() => selectProfile(p.name)}
                           title={p.isDefault ? `Default profile — ${STATUS_LABEL[status]}` : `${p.command} — ${STATUS_LABEL[status]}`}
                           className={`flex items-center gap-1.5 h-9 rounded-full px-3 border text-xs transition-colors ${
@@ -497,7 +495,7 @@ export default function HermesToolCard({
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-center sm:gap-2">
                   <span className="text-xs font-medium text-text-muted sm:text-right">API Key</span>
                   <span className="material-symbols-outlined hidden text-text-muted sm:inline" style={{ fontSize: "14px" }}>arrow_forward</span>
-                  <ApiKeySelect value={selectedApiKey} onChange={setSelectedApiKey} apiKeys={apiKeys} cloudEnabled={cloudEnabled} />
+                  <ApiKeySelect {...picker} />
                 </div>
 
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr_auto] sm:items-center sm:gap-2">
