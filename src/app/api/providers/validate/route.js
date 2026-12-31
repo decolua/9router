@@ -1,3 +1,4 @@
+import soniox from "open-sse/providers/registry/soniox.js";
 import { NextResponse } from "next/server";
 import { ACCEPT_ENCODING } from "open-sse/utils/zstdCompat.js";
 import { getProviderNodeById } from "@/models";
@@ -491,6 +492,13 @@ export async function POST(request) {
           break;
         }
 
+        case "soniox": {
+          const res = await fetch(soniox.transport.validateUrl, {
+            headers: { Authorization: "Bearer " + apiKey }, redirect: "error",
+          });
+          isValid = res.ok;
+          break;
+        }
         case "deepgram": {
           const res = await fetch("https://api.deepgram.com/v1/projects", {
             headers: { "Authorization": `Token ${apiKey}` },
