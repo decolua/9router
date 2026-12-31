@@ -15,37 +15,45 @@ const PROVIDER_NAME = "9router";
 const getDeepSeekDir = () => path.join(os.homedir(), ".deepseek");
 const getDeepSeekConfigPath = () => path.join(getDeepSeekDir(), "config.toml");
 
-// Simple TOML parser for key = "value" and [section] patterns
+const RESERVED_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+const isSingleLine = (value) => typeof value === "string" && !/[\p{Cc}\u2028\u2029]/u.test(value);
+const isBaseUrl = (value) => isSingleLine(value) && /^https?:\/\/[^\s"\\]+$/i.test(value) && URL.canParse(value);
+
+// Keep section names as flat keys and never traverse inherited properties.
 const parseToml = (content) => {
-    const result = {};
+    const result = Object.create(null);
     let currentSection = result;
 
-    const lines = content.split(/\r?\n/);
-    for (const line of lines) {
+    for (const line of content.split(/\r?\n/)) {
         const trimmed = line.trim();
-        // Skip empty lines and comments
         if (!trimmed || trimmed.startsWith("#")) continue;
 
-        // Section header: [section] or [section.subsection]
-        const sectionMatch = trimmed.match(/^\[([^\]]+)\]$/);
-        if (sectionMatch) {
-            const sectionName = sectionMatch[1];
-            if (!result[sectionName]) result[sectionName] = {};
-            currentSection = result[sectionName];
+        if (trimmed.startsWith("[")) {
+            const name = trimmed.match(/^\[([\w.-]+)\]\s*(?:#.*)?$/)?.[1];
+            currentSection = null;
+            if (!name || name.split(".").some((key) => RESERVED_KEYS.has(key))) continue;
+            if (typeof result[name] !== "object") result[name] = Object.create(null);
+            currentSection = result[name];
             continue;
         }
 
-        // Key = "value" or key = value
-        const keyValueMatch = trimmed.match(/^(\w+)\s*=\s*"([^"]*)"$/);
-        if (keyValueMatch) {
-            currentSection[keyValueMatch[1]] = keyValueMatch[2];
+        if (!currentSection) continue;
+        const match = trimmed.match(/^([\w-]+)\s*=\s*(.+)$/);
+        if (!match || RESERVED_KEYS.has(match[1])) continue;
+        const [, key, value] = match;
+        if (!value.startsWith('"')) {
+            currentSection[key] = value;
             continue;
         }
 
-        // Key = value (unquoted)
-        const unquotedMatch = trimmed.match(/^(\w+)\s*=\s*(.+)$/);
-        if (unquotedMatch) {
-            currentSection[unquotedMatch[1]] = unquotedMatch[2].trim();
+        const quoted = value.match(/^"(?:[^"\\]|\\.)*"(?=\s*(?:#.*)?$)/)?.[0];
+        if (!quoted) continue;
+        try {
+            currentSection[key] = JSON.parse(quoted);
+        } catch (error) {
+            if (!(error instanceof SyntaxError)) throw error;
+            // Ignore unsupported strings without discarding the rest of the file.
+            continue;
         }
     }
 
@@ -58,9 +66,9 @@ const build9RouterConfig = (baseUrl, apiKey, model) => {
     return `provider = "openai"
 
 [providers.openai]
-base_url = "${normalizedBaseUrl}"
-api_key = "${apiKey}"
-model = "${model}"
+base_url = ${JSON.stringify(normalizedBaseUrl)}
+api_key = ${JSON.stringify(apiKey)}
+model = ${JSON.stringify(model)}
 `;
 };
 
@@ -125,16 +133,22 @@ export async function GET() {
 
 export async function POST(request) {
     try {
-        const { baseUrl, apiKey, model } = await request.json();
-        if (!baseUrl || !model) {
-            return NextResponse.json({ error: "baseUrl and model are required" }, { status: 400 });
+        const { baseUrl, apiKey, model } = (await request.json()) ?? {};
+        if (!isBaseUrl(baseUrl) || !isSingleLine(model) || !model.trim()) {
+            return NextResponse.json({ error: "A valid HTTP(S) baseUrl and model are required" }, { status: 400 });
+        }
+        if (apiKey != null && !isSingleLine(apiKey)) {
+            return NextResponse.json({ error: "Invalid API key" }, { status: 400 });
         }
 
-        const dir = getDeepSeekDir();
-        await fs.mkdir(dir, { recursive: true });
+        const resolvedKey = await resolveCliApiKey(apiKey);
+        if (!isSingleLine(resolvedKey)) {
+            return NextResponse.json({ error: "Invalid configured API key" }, { status: 400 });
+        }
 
-        const newConfig = build9RouterConfig(baseUrl, await resolveCliApiKey(apiKey), model);
-        await fs.writeFile(getDeepSeekConfigPath(), newConfig);
+        const newConfig = build9RouterConfig(baseUrl, resolvedKey, model);
+        await fs.mkdir(getDeepSeekDir(), { recursive: true });
+        await fs.writeFile(getDeepSeekConfigPath(), newConfig, { mode: 0o600 });
 
         return NextResponse.json({
             success: true,
@@ -142,7 +156,10 @@ export async function POST(request) {
             configPath: getDeepSeekConfigPath(),
         });
     } catch (error) {
-        console.log("Error updating deepseek-tui settings:", error);
+        if (error instanceof SyntaxError) {
+            return NextResponse.json({ error: "Invalid settings" }, { status: 400 });
+        }
+        console.error("Error updating deepseek-tui settings:", error.code);
         return NextResponse.json({ error: "Failed to update deepseek-tui settings" }, { status: 500 });
     }
 }
@@ -156,7 +173,7 @@ export async function DELETE() {
             return NextResponse.json({ success: true, message: "No config file to reset" });
         }
 
-        await fs.writeFile(configPath, DEFAULT_CONFIG);
+        await fs.writeFile(configPath, DEFAULT_CONFIG, { mode: 0o600 });
         return NextResponse.json({ success: true, message: `${PROVIDER_NAME} config reset to DeepSeek defaults` });
     } catch (error) {
         console.log("Error resetting deepseek-tui settings:", error);

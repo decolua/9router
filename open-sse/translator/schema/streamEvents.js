@@ -5,11 +5,14 @@ export const CLAUDE_EVENT = {
   CONTENT_BLOCK_START: "content_block_start",
   CONTENT_BLOCK_DELTA: "content_block_delta",
   MESSAGE_DELTA: "message_delta",
+  MESSAGE_STOP: "message_stop",
 };
 
 // Anthropic content_block_delta delta types.
 export const CLAUDE_DELTA = {
   TEXT: "text_delta",
+  THINKING: "thinking_delta",
+  SIGNATURE: "signature_delta",
   INPUT_JSON: "input_json_delta",
 };
 

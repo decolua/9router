@@ -207,16 +207,16 @@ describe("OpenCode Free User-Agent Validation", () => {
   it("defaults User-Agent to the v2 CLI form for non-opencode downstream clients", () => {
     const executor = getExecutor("opencode");
     const headersNoUa = executor.buildHeaders({});
-    expect(headersNoUa["User-Agent"]).toBe("opencode/latest/2.0.26/cli");
+    expect(headersNoUa["User-Agent"]).toBe("opencode/latest/2.7.0/cli");
 
     const headersClaude = executor.buildHeaders({ rawHeaders: { "user-agent": "Claude-Code/1.0" } });
-    expect(headersClaude["User-Agent"]).toBe("opencode/latest/2.0.26/cli");
+    expect(headersClaude["User-Agent"]).toBe("opencode/latest/2.7.0/cli");
   });
 
   it("replaces v1-style opencode User-Agents, which upstream now rejects with 403", () => {
     const executor = getExecutor("opencode");
     for (const ua of ["opencode", "opencode/1.15.0", "opencode/1.18.31 ai-sdk/provider-utils/4.0.40 runtime/bun/1.3.14"]) {
-      expect(executor.buildHeaders({ rawHeaders: { "user-agent": ua } })["User-Agent"]).toBe("opencode/latest/2.0.26/cli");
+      expect(executor.buildHeaders({ rawHeaders: { "user-agent": ua } })["User-Agent"]).toBe("opencode/latest/2.7.0/cli");
     }
   });
 
@@ -303,7 +303,7 @@ describe("OpenCode Stable Session Reuse (429 follow-up)", () => {
     expect(chatNoTools.stream).toBe(true);
     // tool_choice "none" is answered with 403 FreeTierError upstream.
     expect(chatNoTools.tool_choice).toBeUndefined();
-    expect(chatNoTools.tools.map((t) => t.function?.name)).toEqual(["read", "shell"]);
+    expect(chatNoTools.tools.map((t) => t.function?.name)).toEqual(["edit", "glob", "grep", "read", "shell"]);
     expect(chatNoTools.messages[0].role).toBe("system");
 
     const chatWithTools = executor.transformRequest("nemotron-3-ultra-free", {
@@ -315,13 +315,15 @@ describe("OpenCode Stable Session Reuse (429 follow-up)", () => {
       tool_choice: "auto",
     });
     expect(chatWithTools.tool_choice).toBe("auto");
-    expect(chatWithTools.tools.map((t) => t.function?.name)).toEqual(["Bash", "Read", "read", "shell"]);
+    // `Read` cannot carry the core schema, so it travels under `read_client`
+    // while the exact core definitions are appended.
+    expect(chatWithTools.tools.map((t) => t.function?.name)).toEqual(["Bash", "read_client", "edit", "glob", "grep", "read", "shell"]);
 
     const chatClash = executor.transformRequest("nemotron-3-ultra-free", {
       messages: [{ role: "user", content: "hi" }],
       tools: [{ type: "function", function: { name: "read", description: "existing" } }],
     });
-    expect(chatClash.tools.map((t) => t.function?.name)).toEqual(["read_client", "read", "shell"]);
+    expect(chatClash.tools.map((t) => t.function?.name)).toEqual(["read_client", "edit", "glob", "grep", "read", "shell"]);
     expect(chatClash.tools[0].function.description).toBe("existing");
   });
 
@@ -341,8 +343,8 @@ describe("OpenCode Stable Session Reuse (429 follow-up)", () => {
 
     expect(transformed.stream).toBe(true);
     expect(transformed.reasoning?.effort).toBe("xhigh");
-    expect(transformed.tools.map((tool) => tool.name)).toEqual(["zcode_search", "read", "shell"]);
-    expect(transformed.instructions).toMatch(/Do not call the `read` or `shell` tools/);
+    expect(transformed.tools.map((tool) => tool.name)).toEqual(["zcode_search", "edit", "glob", "grep", "read", "shell"]);
+    expect(transformed.instructions).toMatch(/Do not call the `edit` or `glob` or `grep` or `read` or `shell` tools/);
   });
 
   it("declares forceStream on the opencode transport so chatCore serves SSE upstream", async () => {

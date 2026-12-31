@@ -1,5 +1,6 @@
 // Public API barrel — all DB functions
 import { getAdapter } from "./driver.js";
+import { retainLegacyOidcIssuer, rotateRestoredPasswordSessions, withoutPasswordInputs } from "./repos/settingsRepo.js";
 import { stringifyJson, parseJson } from "./helpers/jsonCol.js";
 import { keyAccessFromColumns, keyAccessToColumns, validateKeyAccessInput } from "@/shared/utils/keyAccess.js";
 import { KEY_ACCESS_UNRESTRICTED } from "@/shared/constants/keyAccess.js";
@@ -60,7 +61,7 @@ export {
 // Usage
 export {
   statsEmitter, trackPendingRequest, getActiveRequests, getActiveProviders,
-  saveRequestUsage, getUsageHistory, getUsageStats, getChartData,
+  saveRequestUsage, getUsageHistory, getUsageStats, getKeyUsage, getChartData,
   appendRequestLog, getRecentLogs,
 } from "./repos/usageRepo.js";
 
@@ -101,7 +102,9 @@ export async function importDb(payload) {
   }
   const db = await getAdapter();
 
-  db.transaction(() => {
+  const passwordChanged = db.transaction(() => {
+    const changed = rotateRestoredPasswordSessions(db, payload.settings);
+    retainLegacyOidcIssuer(db, payload.settings?.oidcIssuerUrl);
     // Wipe all tables (keep _meta)
     db.run(`DELETE FROM settings`);
     db.run(`DELETE FROM providerConnections`);
@@ -109,11 +112,11 @@ export async function importDb(payload) {
     db.run(`DELETE FROM proxyPools`);
     db.run(`DELETE FROM apiKeys`);
     db.run(`DELETE FROM combos`);
-    db.run(`DELETE FROM kv WHERE scope IN ('modelAliases', 'customModels', 'mitmAlias', 'pricing')`);
+    db.run(`DELETE FROM kv WHERE scope IN ('modelAliases', 'customModels', 'mitmAlias', 'pricing', 'providerModels')`);
 
     // Settings
     if (payload.settings) {
-      db.run(`INSERT INTO settings(id, data) VALUES(1, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data`, [stringifyJson(payload.settings)]);
+      db.run(`INSERT INTO settings(id, data) VALUES(1, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data`, [stringifyJson(withoutPasswordInputs(payload.settings))]);
     }
 
     for (const c of payload.providerConnections || []) {
@@ -171,7 +174,9 @@ export async function importDb(payload) {
     for (const [provider, models] of Object.entries(payload.pricing || {})) {
       db.run(`INSERT OR REPLACE INTO kv(scope, key, value) VALUES('pricing', ?, ?)`, [provider, stringifyJson(models || {})]);
     }
+    return changed;
   });
+  if (passwordChanged) db.flushSync?.();
 
   return await exportDb();
 }

@@ -23,5 +23,7 @@ export default {
   },
   models: [
     { id: "MiniMax-M2.7", name: "MiniMax M2.7", contextLength: 196608 },
+    { id: "MiniMax-M3.1-Flash", name: "MiniMax M3.1 Flash", contextLength: 1048576 },
+    { id: "GLM-5.3", name: "GLM 5.3", contextLength: 1048576 },
   ],
 };

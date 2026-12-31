@@ -14,6 +14,7 @@ export default {
   },
   category: "apikey",
   transport: {
+    thinkingReplay: { protocol: "anthropic" },
     baseUrl: "https://api.anthropic.com/v1/messages",
     format: "claude",
     headers: {

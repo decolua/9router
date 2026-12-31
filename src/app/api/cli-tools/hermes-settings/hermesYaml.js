@@ -21,14 +21,16 @@ export const DELEGATION_BLOCK_RE = /^delegation:[ \t]*\r?\n((?:[ \t]+.*\r?\n?|[ 
 export const AUX_BLOCK_RE = /^auxiliary:[ \t]*\r?\n((?:(?:[ \t]+.*\r?\n?)|(?:[ \t]*\r?\n))*)/m;
 export const auxRoleRe = (role) => new RegExp(`^  ${role}:[ \\t]*\\r?\\n(?:(?:[ \\t]{4,}.*\\r?\\n?)|(?:[ \\t]*\\r?\\n))*`, "m");
 
+export const API_KEY_REF = "${OPENAI_API_KEY}";
+
 export const buildModelBlock = (model, baseUrl) =>
-  `model:\n  default: "${model}"\n  provider: "custom"\n  base_url: "${baseUrl}"\n  api_key: \${OPENAI_API_KEY}\n`;
+  `model:\n  default: "${model}"\n  provider: "custom"\n  base_url: "${baseUrl}"\n  api_key: ${API_KEY_REF}\n`;
 
 export const buildDelegationBlock = (model, baseUrl) =>
-  `delegation:\n  model: "${model}"\n  provider: "custom"\n  base_url: "${baseUrl}"\n  api_key: \${OPENAI_API_KEY}\n`;
+  `delegation:\n  model: "${model}"\n  provider: "custom"\n  base_url: "${baseUrl}"\n  api_key: ${API_KEY_REF}\n`;
 
 export const buildAuxRoleBlock = (role, model, baseUrl) =>
-  `  ${role}:\n    provider: "custom"\n    model: "${model}"\n    base_url: "${baseUrl}"\n    api_key: \${OPENAI_API_KEY}\n`;
+  `  ${role}:\n    provider: "custom"\n    model: "${model}"\n    base_url: "${baseUrl}"\n    api_key: ${API_KEY_REF}\n`;
 
 const parseKeyValues = (body) => {
   const get = (key) => {
@@ -115,9 +117,9 @@ export const removeModelBlock = (yaml) => {
 
 // .env helpers — upsert/remove single KEY=VALUE line
 export const upsertEnvVar = (envText, key, value) => {
-  const re = new RegExp(`^${key}=.*$`, "m");
+  const re = new RegExp(`^[ \t]*(?:export[ \t]+)?${key}[ \t]*=.*$`, "gm");
   const line = `${key}=${value}`;
-  if (re.test(envText)) return envText.replace(re, line);
+  if (re.test(envText)) return envText.replace(re, () => line);
   return envText.length > 0 && !envText.endsWith("\n") ? `${envText}\n${line}\n` : `${envText}${line}\n`;
 };
 
@@ -156,7 +158,6 @@ export const isCustomBlock = (cfg) => cfg?.provider === "custom";
 export const STT_BLOCK_RE = /^stt:[ \t]*\r?\n((?:[ \t]+.*\r?\n?|[ \t]*\r?\n)*)/m;
 const sttSubRe = (name) =>
   new RegExp(`^  ${name}:[ \\t]*\\r?\\n((?:(?:[ \\t]{4,}.*\\r?\\n?)|(?:[ \\t]*\\r?\\n))*)`, "m");
-const STT_API_KEY_REF = "${OPENAI_API_KEY}";
 const stripYamlQuotes = (value) => value.replace(/^[ \t]*["']|["'][ \t]*$/g, "").trim();
 
 // Current stt wiring back to fields (best-effort, simple key:value). Returns null when
@@ -194,10 +195,10 @@ export const parseSttBlock = (yaml) => {
 // none), while ours always points at the OPENAI_API_KEY line we upsert in .env. base_url
 // may be a tunnel URL, so no localhost test here (same reasoning as isCustomBlock).
 export const is9RouterStt = (cfg) =>
-  cfg?.provider === "openai" && !!cfg?.base_url && cfg?.api_key === STT_API_KEY_REF;
+  cfg?.provider === "openai" && !!cfg?.base_url && cfg?.api_key === API_KEY_REF;
 
 export const buildSttBlock = (model, baseUrl) =>
-  `stt:\n  enabled: true\n  provider: "openai"\n  openai:\n    model: "${model}"\n    base_url: "${baseUrl}"\n    api_key: ${STT_API_KEY_REF}\n`;
+  `stt:\n  enabled: true\n  provider: "openai"\n  openai:\n    model: "${model}"\n    base_url: "${baseUrl}"\n    api_key: ${API_KEY_REF}\n`;
 
 // Replace-or-append one `  key: value` direct child of the stt block body.
 const upsertSttDirect = (body, key, value) => {
@@ -237,7 +238,7 @@ export const upsertStt9Router = (yaml, model, baseUrl) => {
   body = upsertSttDirect(body, "provider", `"openai"`);
   body = upsertSttOpenai(body, "model", `"${model}"`);
   body = upsertSttOpenai(body, "base_url", `"${baseUrl}"`);
-  body = upsertSttOpenai(body, "api_key", STT_API_KEY_REF);
+  body = upsertSttOpenai(body, "api_key", API_KEY_REF);
   return yaml.replace(STT_BLOCK_RE, `stt:\n${body}`);
 };
 

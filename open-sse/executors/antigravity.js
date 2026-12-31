@@ -7,10 +7,8 @@ import { HTTP_STATUS, STREAM_FIRST_CHUNK_TIMEOUT_MS } from "../config/runtimeCon
 import { resolveSessionId, toNumericSessionId } from "../utils/sessionManager.js";
 import { proxyAwareFetch } from "../utils/proxyFetch.js";
 import { cleanJSONSchemaForAntigravity, normalizeGeminiContents } from "../translator/formats/gemini.js";
-import { DEFAULT_THINKING_AG_SIGNATURE, DEFAULT_THINKING_GEMINI_CLI_SIGNATURE } from "../config/defaultThinkingSignature.js";
-import { getGeminiThoughtSignature, getGeminiThoughtSignatureSync } from "../services/thoughtSignatureStore.js";
 import { GEMINI_LONG_DECODE_MAX_OUTPUT, supportsGeminiLongDecode, wantsGeminiLongDecode, withGeminiLongDecode } from "../utils/geminiLongDecode.js";
-import { isGemini4Model } from "../providers/capabilities.js";
+import { isGemini4Model, isNanoBananaModel } from "../providers/capabilities.js";
 import { errorResponse } from "../utils/error.js";
 import {
   buildAntigravityRefusalReplayResponse,
@@ -155,9 +153,28 @@ const IMAGE_MODEL_PATTERNS = [
 ];
 
 // Detect if a model is an image generation model
-function isImageModel(model) {
+export function isImageModel(model) {
   if (!model) return false;
   return IMAGE_MODEL_PATTERNS.some(p => p.test(model));
+}
+
+// Nano Banana also answers on the chat path, so its name alone does not make a request an
+// image one: the images endpoint marks its body. Native envelopes (body.request) already
+// carry their own generationConfig and pass through unchanged.
+function isImageRequest(model, body) {
+  return isImageModel(model) || (body?.requestType === "image_gen" && !body.request);
+}
+
+function buildImageGenerationConfig(model, imageConfig) {
+  // Nano Banana rejects maxOutputTokens (400) and does not take sampling parameters.
+  if (isNanoBananaModel(model)) return { imageConfig };
+  return stripGemini4SamplingParams({
+    temperature: 1.0,
+    topP: 0.95,
+    topK: 40,
+    maxOutputTokens: 8192,
+    imageConfig,
+  }, model);
 }
 
 // Parse aspect ratio / resolution from model name suffixes
@@ -298,31 +315,13 @@ export class AntigravityExecutor extends BaseExecutor {
   }
 
   async execute(args) {
-    const contents = args.body?.request?.contents;
-    if (Array.isArray(contents) && !isImageModel(args.model)) {
-      const sessionId = args.credentials?._clientSessionId || args.body.request.sessionId;
-      const model = args.body.model || args.model;
-      const lookups = new Map();
-      const restored = await Promise.all(contents.map(async (content) => ({
-        ...content,
-        parts: await Promise.all((content.parts || []).map(async (part) => {
-          const id = part.functionCall?.id;
-          const signature = part.thoughtSignature;
-          if (!id || (signature && signature !== DEFAULT_THINKING_AG_SIGNATURE && signature !== DEFAULT_THINKING_GEMINI_CLI_SIGNATURE)) return part;
-          if (!lookups.has(id)) lookups.set(id, getGeminiThoughtSignature(id, sessionId, model));
-          const saved = await lookups.get(id);
-          return saved ? { ...part, thoughtSignature: saved } : part;
-        })),
-      })));
-      args = { ...args, body: { ...args.body, request: { ...args.body.request, contents: restored } } };
-    }
     let result = await super.execute(args);
     // A bare 429 RESOURCE_EXHAUSTED (no quota detail) means the upstream refused the
     // request content. Remember that exact envelope so an identical re-send is answered
     // locally, then retry once with the system text moved into the first user turn, so a
     // new fingerprint costs one extra round trip instead of failing every request.
     // Image requests never send systemInstruction, so there is nothing to move for them.
-    if (result?.response?.status === HTTP_STATUS.RATE_LIMITED && !isImageModel(args.model)) {
+    if (result?.response?.status === HTTP_STATUS.RATE_LIMITED && !isImageRequest(args.model, args.body)) {
       const rejected = isAntigravityPromptRejection(
         result.response.status,
         await readBodyOnce(result.response),
@@ -503,7 +502,7 @@ export class AntigravityExecutor extends BaseExecutor {
     if (stream !== true) delete body.stream_options;
 
     // ─── Image generation: completely different request structure ───
-    if (isImageModel(model)) {
+    if (isImageRequest(model, body)) {
       const imageConfig = parseImageConfig(model);
       // Strip model name suffixes for the actual API model name
       const cleanModel = model.replace(/-(\d+)x(\d+)$/, "");
@@ -533,13 +532,7 @@ export class AntigravityExecutor extends BaseExecutor {
       const identity = buildIdeIdentity({ body, request: { contents, sessionId }, credentials, model: cleanModel, requestType: "image_gen" });
       const request = {
         contents,
-        generationConfig: stripGemini4SamplingParams({
-          temperature: 1.0,
-          topP: 0.95,
-          topK: 40,
-          maxOutputTokens: 8192,
-          imageConfig,
-        }, cleanModel),
+        generationConfig: buildImageGenerationConfig(cleanModel, imageConfig),
         sessionId,
         labels: identity.labels,
         // No tools, no systemInstruction, no safetySettings for image gen
@@ -566,38 +559,9 @@ export class AntigravityExecutor extends BaseExecutor {
       if (c.parts?.some(p => p.functionResponse)) {
         role = "user";
       }
-      // Strip thought-only parts, keep thoughtSignature on functionCall parts (Gemini 3+ requires it)
-      const parts = c.parts?.filter(p => {
-        if (p.thought && !p.functionCall) return false;
-        if (p.thoughtSignature && !p.functionCall && !p.text) return false;
-        return true;
-      });
-      // Gemini 3+ rejects functionCall parts without thoughtSignature. Clients (Claude Code, IDE)
-      // don't persist thoughtSignature in their history, so backfill from cache or default signature.
-      // In parallel function calls, only the first call needs a signature; siblings stay unsigned.
-      let firstFunctionCallSeen = false;
-      const modifiedParts = parts?.map(p => {
-        if (!p.functionCall) return p;
-        const callId = p.functionCall.id;
-        const cachedSig = callId ? getGeminiThoughtSignatureSync(callId, sessionId, body.model || model) : null;
-        const callSig = p.thoughtSignature || cachedSig || (!firstFunctionCallSeen ? DEFAULT_THINKING_AG_SIGNATURE : undefined);
-        firstFunctionCallSeen = true;
-        if (callSig) {
-          return { ...p, thoughtSignature: callSig };
-        }
-        if (p.thoughtSignature && !cachedSig) {
-          // Unsigned sibling call
-          const { thoughtSignature: _, ...rest } = p;
-          return rest;
-        }
-        return p;
-      });
-
-      return {
-        ...c,
-        role,
-        parts: modifiedParts || parts || [],
-      };
+      // Keep signed parts in their original position; unsigned thought text is not replayable.
+      const parts = c.parts?.filter(p => !p.thought || p.functionCall || p.thoughtSignature || p.thought_signature);
+      return { ...c, role, parts: parts || [] };
     });
     const contents = normalizeGeminiContents(rawContents, model);
     // Claude on Vertex enforces Anthropic's tool protocol: a tool_result must follow its

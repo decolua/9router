@@ -20,6 +20,9 @@ export default {
   },
   models: [
     { id: "accounts/fireworks/models/deepseek-v3p1", name: "DeepSeek V3.1" },
+    { id: "accounts/fireworks/models/deepseek-v4p1-flash-1214", name: "DeepSeek V4.1 Flash 1214" },
+    { id: "accounts/fireworks/models/kimi-k3p1-pro", name: "Kimi K3.1 Pro" },
+    { id: "accounts/fireworks/models/minimax-m3p1-flash", name: "MiniMax M3.1 Flash" },
     { id: "accounts/fireworks/models/llama-v3p3-70b-instruct", name: "Llama 3.3 70B" },
     { id: "accounts/fireworks/models/qwen3-235b-a22b", name: "Qwen3 235B" },
     { id: "nomic-ai/nomic-embed-text-v1.5", name: "Nomic Embed Text v1.5", kind: "embedding" },

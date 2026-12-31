@@ -1,7 +1,8 @@
 "use server";
 
 import { NextResponse } from "next/server";
-import { resolveCliApiKey } from "../resolveApiKey.js";
+import { describeCliKey, resolveCliApiKey, sameCliEndpoint } from "../resolveApiKey.js";
+import { parseYAML, stringifyYAML } from "confbox";
 import fs from "fs/promises";
 import path from "path";
 import os from "os";
@@ -37,31 +38,56 @@ const checkOmpInstalled = async () => {
 };
 
 const readModelsYml = async () => {
+  let text;
   try {
-    return await fs.readFile(getOmpModelsYmlPath(), "utf-8");
-  } catch {
-    return "";
+    text = await fs.readFile(getOmpModelsYmlPath(), "utf-8");
+  } catch (error) {
+    if (error.code === "ENOENT") return {};
+    throw error;
   }
+  // Earlier Apply versions left duplicate fields under the 9router provider.
+  const config = parseYAML(text, { json: true }) ?? {};
+  if (typeof config !== "object" || Array.isArray(config) ||
+      (config.providers != null && (typeof config.providers !== "object" || Array.isArray(config.providers)))) {
+    throw new Error("Invalid models.yml");
+  }
+  return config;
 };
 
-const has9RouterInYml = (content) => {
-  if (!content) return false;
-  return content.includes("9router:") || content.includes("localhost:20128");
-};
+// Only update an existing credential store. A failed insert must not erase its old key.
+async function updateStoredKey(apiKey, baseUrl) {
+  const dbPath = getOmpDbPath();
+  try {
+    await fs.access(dbPath);
+  } catch (error) {
+    if (error.code === "ENOENT") return;
+    throw error;
+  }
 
-// Build standard 9Router provider block for models.yml
-const buildOmpProviderYaml = (baseUrl, apiKey) => {
-  const normalizedBaseUrl = baseUrl.endsWith("/v1") ? baseUrl : `${baseUrl}/v1`;
-  const key = apiKey || "";
-  return `  ${PROVIDER_ID}:
-    baseUrl: ${normalizedBaseUrl}
-    apiKey: ${key}
-    api: openai-completions
-    authHeader: true
-    disableStrictTools: true
-    discovery:
-      type: proxy`;
-};
+  const sqlite = !process.versions.bun && process.getBuiltinModule?.("node:sqlite");
+  let db;
+  if (process.versions.bun) {
+    const { Database } = await import("bun:sqlite");
+    db = new Database(dbPath, { create: false });
+  } else if (sqlite) {
+    db = new sqlite.DatabaseSync(dbPath);
+  } else {
+    const { default: Database } = await import("better-sqlite3");
+    db = new Database(dbPath, { fileMustExist: true });
+  }
+  try {
+    if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'auth_credentials'").get()) return;
+    const now = Math.floor(Date.now() / 1000);
+    db.exec("BEGIN IMMEDIATE");
+    db.prepare("DELETE FROM auth_credentials WHERE provider = ?").run(PROVIDER_ID);
+    db.prepare(
+      "INSERT INTO auth_credentials (provider, credential_type, data, disabled_cause, identity_key, created_at, updated_at) VALUES (?, ?, ?, NULL, NULL, ?, ?)"
+    ).run(PROVIDER_ID, "api_key", JSON.stringify({ apiKey, baseUrl }), now, now);
+    db.exec("COMMIT");
+  } finally {
+    db.close();
+  }
+}
 
 export async function GET() {
   try {
@@ -74,16 +100,18 @@ export async function GET() {
       });
     }
 
-    const ymlContent = await readModelsYml();
-    const has9Router = has9RouterInYml(ymlContent);
+    const config = await readModelsYml();
+    const provider = config.providers?.[PROVIDER_ID];
 
     return NextResponse.json({
       installed: true,
-      has9Router,
+      has9Router: !!provider,
+      baseUrl: provider?.baseUrl,
+      configuredKey: await describeCliKey(provider?.apiKey),
       configPath: getOmpModelsYmlPath(),
     });
-  } catch (err) {
-    return NextResponse.json({ error: { message: err.message } }, { status: 500 });
+  } catch {
+    return NextResponse.json({ error: { message: "Failed to read Oh My Pi settings" } }, { status: 500 });
   }
 }
 
@@ -97,57 +125,36 @@ export async function POST(request) {
 
   try {
     const { baseUrl, apiKey } = rawBody || {};
-    if (!baseUrl) {
+    if (typeof baseUrl !== "string" || !baseUrl.trim()) {
       return NextResponse.json({ error: { message: "baseUrl is required" } }, { status: 400 });
     }
 
-    const resolvedKey = await resolveCliApiKey(apiKey);
-
-    await fs.mkdir(getOmpDir(), { recursive: true });
-
-    let ymlContent = await readModelsYml();
-    const providerBlock = buildOmpProviderYaml(baseUrl, resolvedKey);
-
-    // Remove existing 9router provider if present
-    const regex = new RegExp(`\\s*${PROVIDER_ID}:[\\s\\S]*?(?=\\n\\s*\\w+:|$)`, "g");
-    ymlContent = ymlContent.replace(regex, "");
-
-    if (!ymlContent.trim()) {
-      ymlContent = `providers:\n${providerBlock}\n`;
-    } else if (ymlContent.includes("providers:")) {
-      ymlContent = ymlContent.replace(/providers:/, `providers:\n${providerBlock}`);
-    } else {
-      ymlContent = `${ymlContent.trim()}\n\nproviders:\n${providerBlock}\n`;
+    if (apiKey != null && typeof apiKey !== "string") {
+      return NextResponse.json({ error: { message: "Invalid API key" } }, { status: 400 });
     }
+    const config = await readModelsYml();
+    config.providers ??= {};
+    const current = config.providers[PROVIDER_ID];
+    const keepKey = !apiKey?.trim() && typeof current?.apiKey === "string" && !!current.apiKey.trim();
+    if (keepKey && !sameCliEndpoint(current.baseUrl, baseUrl)) {
+      return NextResponse.json({ error: { message: "Select an API key for the new endpoint." } }, { status: 400 });
+    }
+    const resolvedKey = await resolveCliApiKey(keepKey ? current.apiKey : apiKey);
+    config.providers[PROVIDER_ID] = {
+      baseUrl: baseUrl.endsWith("/v1") ? baseUrl : `${baseUrl}/v1`,
+      apiKey: resolvedKey,
+      api: "openai-completions",
+      authHeader: true,
+      disableStrictTools: true,
+      discovery: { type: "proxy" },
+    };
+    await fs.mkdir(getOmpDir(), { recursive: true });
+    await fs.writeFile(getOmpModelsYmlPath(), stringifyYAML(config), "utf-8");
 
-    await fs.writeFile(getOmpModelsYmlPath(), ymlContent, "utf-8");
-
-    // Best-effort update to agent.db if better-sqlite3 or node:sqlite is present
     try {
-      let Database;
-      try {
-        const mod = await import("better-sqlite3");
-        Database = mod.default || mod;
-      } catch {
-        // fallback ignored
-      }
-      if (Database) {
-        const dbPath = getOmpDbPath();
-        const db = new Database(dbPath);
-        db.prepare("DELETE FROM auth_credentials WHERE provider = ?").run(PROVIDER_ID);
-        db.prepare(
-          "INSERT INTO auth_credentials (provider, credential_type, data, disabled_cause, identity_key, created_at, updated_at) VALUES (?, ?, ?, NULL, NULL, ?, ?)"
-        ).run(
-          PROVIDER_ID,
-          "api_key",
-          JSON.stringify({ apiKey: resolvedKey, baseUrl }),
-          Math.floor(Date.now() / 1000),
-          Math.floor(Date.now() / 1000)
-        );
-        db.close();
-      }
+      await updateStoredKey(resolvedKey, baseUrl);
     } catch {
-      // Non-critical: models.yml is primary
+      return NextResponse.json({ error: { message: "models.yml was saved, but the Oh My Pi credential store could not be updated." } }, { status: 500 });
     }
 
     return NextResponse.json({
@@ -155,28 +162,29 @@ export async function POST(request) {
       message: "Oh My Pi settings applied! Run 'omp' and all 9Router models appear under 9router in /model.",
       configPath: getOmpModelsYmlPath(),
     });
-  } catch (err) {
-    return NextResponse.json({ error: { message: err.message } }, { status: 500 });
+  } catch {
+    return NextResponse.json({ error: { message: "Failed to update Oh My Pi settings" } }, { status: 500 });
   }
 }
 
 export async function DELETE() {
   try {
-    let ymlContent = await readModelsYml();
-    const regex = new RegExp(`\\s*${PROVIDER_ID}:[\\s\\S]*?(?=\\n\\s*\\w+:|$)`, "g");
-    ymlContent = ymlContent.replace(regex, "");
-
-    if (ymlContent.trim() === "providers:") {
-      await fs.rm(getOmpModelsYmlPath(), { force: true });
-    } else {
-      await fs.writeFile(getOmpModelsYmlPath(), ymlContent, "utf-8");
+    const config = await readModelsYml();
+    if (config.providers?.[PROVIDER_ID]) {
+      delete config.providers[PROVIDER_ID];
+      if (!Object.keys(config.providers).length) delete config.providers;
+      if (Object.keys(config).length) {
+        await fs.writeFile(getOmpModelsYmlPath(), stringifyYAML(config), "utf-8");
+      } else {
+        await fs.rm(getOmpModelsYmlPath(), { force: true });
+      }
     }
 
     return NextResponse.json({
       success: true,
       message: "9Router removed from Oh My Pi",
     });
-  } catch (err) {
-    return NextResponse.json({ error: { message: err.message } }, { status: 500 });
+  } catch {
+    return NextResponse.json({ error: { message: "Failed to reset Oh My Pi settings" } }, { status: 500 });
   }
 }

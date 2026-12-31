@@ -1,6 +1,35 @@
 import { getAdapter } from "../driver.js";
 import { parseJson, stringifyJson } from "./jsonCol.js";
 
+export function makeExpiringKeys(scope) {
+  const store = makeKv(scope);
+  return {
+    get: store.get,
+    async addOnce(key, expiresAt, { consumeKey = null, durable = false } = {}) {
+      const db = await getAdapter();
+      const added = db.transaction(() => {
+        const now = Date.now();
+        if (!Number.isSafeInteger(expiresAt) || expiresAt <= now) return false;
+
+        // Take the write lock before checking the prerequisite and claiming the new key.
+        db.run(`DELETE FROM kv WHERE scope = ? AND CAST(value AS INTEGER) <= ?`, [scope, now]);
+        if (consumeKey !== null && !db.get(`SELECT 1 FROM kv WHERE scope = ? AND key = ?`, [scope, consumeKey])) {
+          return false;
+        }
+        const inserted = db.run(
+          `INSERT INTO kv(scope, key, value) VALUES(?, ?, ?) ON CONFLICT(scope, key) DO NOTHING`,
+          [scope, key, String(expiresAt)]
+        );
+        if (inserted.changes !== 1) return false;
+        if (consumeKey !== null) db.run(`DELETE FROM kv WHERE scope = ? AND key = ?`, [scope, consumeKey]);
+        return true;
+      });
+      if (durable) db.flushSync?.();
+      return added;
+    },
+  };
+}
+
 export function makeKv(scope) {
   return {
     async get(key, fallback = null) {

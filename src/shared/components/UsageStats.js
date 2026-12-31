@@ -15,6 +15,7 @@ import Card from "./Card";
 import { Skeleton } from "./Loading";
 import OverviewCardsBase from "@/app/(dashboard)/dashboard/usage/components/OverviewCards";
 import UsageTableBase, { fmt, fmtTime } from "@/app/(dashboard)/dashboard/usage/components/UsageTable";
+import { loadUsagePeriod } from "@/shared/utils/usagePeriod";
 import { buildUsageGroups } from "@/shared/utils/usageGrouping";
 import dynamic from "next/dynamic";
 const TOPOLOGY_SKELETON_NODES = [
@@ -382,18 +383,10 @@ export default function UsageStats({ period: periodProp, setPeriod: setPeriodPro
       setFetching(true);
     }
 
-    fetch(`/api/usage/stats?period=${period}`)
-      .then((r) => r.ok ? r.json() : null)
-      .then((data) => {
-        if (data) {
-          setPeriodStats(data);
-        }
-      })
-      .catch(() => {})
-      .finally(() => {
-        setLoading(false);
-        setFetching(false);
-      });
+    return loadUsagePeriod(period, setPeriodStats, () => {
+      setLoading(false);
+      setFetching(false);
+    });
   }, [period]);
 
   // Keep live activity independent of slower period requests.

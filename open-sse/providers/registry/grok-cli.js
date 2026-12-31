@@ -41,6 +41,7 @@ export default {
     defaultMode: "high",
   },
   transport: {
+    thinkingReplay: { protocol: "grok" },
     baseUrl: `${GROK_CLI_BASE_URL}/responses`,
     format: "openai-responses",
     forceStream: true,

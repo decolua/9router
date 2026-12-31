@@ -365,15 +365,6 @@
     "clientId": "Iv1.b507a08c87ecfe98",
     "tokenUrl": "https://github.com/login/oauth/access_token"
   },
-  "gitlab": {
-    "baseUrl": "https://gitlab.com/api/v4/chat/completions",
-    "auth": {
-      "combined": true,
-      "header": "Authorization",
-      "scheme": "bearer"
-    },
-    "format": "openai"
-  },
   "glm-cn": {
     "baseUrl": "https://open.bigmodel.cn/api/coding/paas/v4/chat/completions",
     "headers": {},

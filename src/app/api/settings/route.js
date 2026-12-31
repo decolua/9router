@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
 import { getSettings, updateSettings } from "@/lib/localDb";
+import { approvedHeadroomUrl, assertPasswordUnchanged, configuredHeadroomUrl, PasswordChangedError, withoutPasswordInputs } from "@/lib/db/repos/settingsRepo.js";
+import { getDashboardAuthSession, isPasswordSession, setDashboardAuthCookie } from "@/lib/auth/dashboardSession";
+import { isLocalDashboardRequest, requireDashboardApiAccess } from "@/dashboardGuard";
+import { OidcConfigError, prepareOidcUpdate } from "@/lib/auth/oidc";
 import { applyOutboundProxyEnv } from "@/lib/network/outboundProxy";
 import { resetComboRotation } from "open-sse/services/combo.js";
 import bcrypt from "bcryptjs";
@@ -14,24 +18,31 @@ const SETTINGS_RESPONSE_HEADERS = {
 // Secrets must never be mass-assigned from request body (CWE-915)
 const PROTECTED_SETTING_KEYS = ["password", "mitmSudoEncrypted"];
 
-export async function GET() {
+function publicSettings(settings) {
+  const { password, oidcClientSecret, ...safeSettings } = withoutPasswordInputs(settings);
+  safeSettings.oidcConfigured = !!(safeSettings.oidcIssuerUrl && safeSettings.oidcClientId && oidcClientSecret);
+  safeSettings.headroomUrl = configuredHeadroomUrl(safeSettings.headroomUrl);
+  return safeSettings;
+}
+
+export async function GET(request) {
   try {
+    const denied = await requireDashboardApiAccess(request, SETTINGS_RESPONSE_HEADERS);
+    if (denied) return denied;
     const settings = await getSettings();
-    const { password, oidcClientSecret, ...safeSettings } = settings;
-    safeSettings.oidcConfigured = !!(safeSettings.oidcIssuerUrl && safeSettings.oidcClientId && oidcClientSecret);
-    
+
     const enableRequestLogs = process.env.ENABLE_REQUEST_LOGS === "true";
     const enableTranslator = process.env.ENABLE_TRANSLATOR === "true";
     
     return NextResponse.json({ 
-      ...safeSettings, 
+      ...publicSettings(settings),
       enableRequestLogs,
       enableTranslator,
-      hasPassword: !!password
+      hasPassword: !!settings.password
     }, { headers: SETTINGS_RESPONSE_HEADERS });
-  } catch (error) {
-    console.log("Error getting settings:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch {
+    console.error("Error getting settings");
+    return NextResponse.json({ error: "Error getting settings" }, { status: 500, headers: SETTINGS_RESPONSE_HEADERS });
   }
 }
 
@@ -61,7 +72,27 @@ function validatePromptConfig(config) {
 
 export async function PATCH(request) {
   try {
-    const body = await request.json();
+    const denied = await requireDashboardApiAccess(request, SETTINGS_RESPONSE_HEADERS);
+    if (denied) return denied;
+    const input = await request.json().catch(() => null);
+    if (!input || typeof input !== "object" || Array.isArray(input)) {
+      return NextResponse.json({ error: "Invalid settings" }, { status: 400, headers: SETTINGS_RESPONSE_HEADERS });
+    }
+    const { currentPassword, newPassword, ...body } = input;
+    if ((currentPassword != null && typeof currentPassword !== "string") ||
+        (newPassword != null && typeof newPassword !== "string")) {
+      return NextResponse.json({ error: "Invalid password fields" }, { status: 400, headers: SETTINGS_RESPONSE_HEADERS });
+    }
+    if (Object.hasOwn(body, "headroomUrl")) {
+      const url = configuredHeadroomUrl(body.headroomUrl);
+      if (!url) {
+        return NextResponse.json({ error: "Use an HTTP(S) Headroom URL without credentials, query or fragment." }, { status: 400, headers: SETTINGS_RESPONSE_HEADERS });
+      }
+      if (!await approvedHeadroomUrl(url) && !isLocalDashboardRequest(request)) {
+        return NextResponse.json({ error: "Approve this URL on the 9Router host or set HEADROOM_URL on the server." }, { status: 403, headers: SETTINGS_RESPONSE_HEADERS });
+      }
+      body.headroomUrl = url;
+    }
     if (body.customPromptConfig !== undefined) {
       const error = validatePromptConfig(body.customPromptConfig);
       if (error) return NextResponse.json({ error }, { status: 400 });
@@ -81,41 +112,39 @@ export async function PATCH(request) {
     // Strip protected secrets before any internal handling sets them
     for (const key of PROTECTED_SETTING_KEYS) delete body[key];
 
-    // If updating password, hash it
-    if (body.newPassword) {
+    let currentHash;
+    let renewSession = false;
+    if (newPassword) {
       const settings = await getSettings();
-      const currentHash = settings.password;
+      currentHash = settings.password ?? null;
+      renewSession = isPasswordSession(await getDashboardAuthSession(request.cookies?.get("auth_token")?.value));
 
       // Verify current password if it exists
       if (currentHash) {
-        if (!body.currentPassword) {
+        if (!currentPassword) {
           return NextResponse.json({ error: "Current password required" }, { status: 400 });
         }
-        const isValid = await bcrypt.compare(body.currentPassword, currentHash);
+        const isValid = await bcrypt.compare(currentPassword, currentHash);
         if (!isValid) {
           return NextResponse.json({ error: "Invalid current password" }, { status: 401 });
         }
       } else {
         // First time setting password, no current password needed
         // Allow empty currentPassword or default "123456"
-        if (body.currentPassword && body.currentPassword !== "123456") {
+        if (currentPassword && currentPassword !== "123456") {
            return NextResponse.json({ error: "Invalid current password" }, { status: 401 });
         }
       }
 
       const salt = await bcrypt.genSalt(10);
-      body.password = await bcrypt.hash(body.newPassword, salt);
-      delete body.newPassword;
-      delete body.currentPassword;
+      body.password = await bcrypt.hash(newPassword, salt);
     }
 
-    if (Object.prototype.hasOwnProperty.call(body, "oidcClientSecret")) {
-      if (!body.oidcClientSecret || !String(body.oidcClientSecret).trim()) {
-        delete body.oidcClientSecret;
-      }
-    }
-
-    const settings = await updateSettings(body);
+    const validateOidc = await prepareOidcUpdate(body);
+    const settings = await updateSettings(body, (current, next) => {
+      if (newPassword) assertPasswordUnchanged(current, currentHash);
+      validateOidc?.(current, next);
+    });
 
     // Apply outbound proxy settings immediately (no restart required)
     if (
@@ -147,11 +176,17 @@ export async function PATCH(request) {
         .catch((error) => console.warn("[AutoPing] settings update failed:", error.message));
     }
 
-    const { password, oidcClientSecret, ...safeSettings } = settings;
-    safeSettings.oidcConfigured = !!(safeSettings.oidcIssuerUrl && safeSettings.oidcClientId && oidcClientSecret);
-    return NextResponse.json(safeSettings, { headers: SETTINGS_RESPONSE_HEADERS });
+    const response = NextResponse.json(publicSettings(settings), { headers: SETTINGS_RESPONSE_HEADERS });
+    if (renewSession) await setDashboardAuthCookie(response.cookies, request, {}, body.password);
+    return response;
   } catch (error) {
-    console.log("Error updating settings:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error instanceof PasswordChangedError) {
+      return NextResponse.json({ error: error.message }, { status: 409, headers: SETTINGS_RESPONSE_HEADERS });
+    }
+    if (error instanceof OidcConfigError) {
+      return NextResponse.json({ error: error.message }, { status: 400, headers: SETTINGS_RESPONSE_HEADERS });
+    }
+    console.error("Error updating settings");
+    return NextResponse.json({ error: "Error updating settings" }, { status: 500, headers: SETTINGS_RESPONSE_HEADERS });
   }
 }
