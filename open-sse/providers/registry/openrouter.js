@@ -1,3 +1,8 @@
+const OPENROUTER_HEADERS = {
+  "HTTP-Referer": "https://endpoint-proxy.local",
+  "X-Title": "Endpoint Proxy",
+};
+
 export default {
   id: "openrouter",
   priority: 10,
@@ -21,11 +26,25 @@ export default {
     thinkingReplay: { preserveDetails: true },
     baseUrl: "https://openrouter.ai/api/v1/chat/completions",
     thinkingFormat: "openai",
-    headers: {
-      "HTTP-Referer": "https://endpoint-proxy.local",
-      "X-Title": "Endpoint Proxy",
-    },
+    headers: { ...OPENROUTER_HEADERS },
   },
+  // Responses (stateless: store:true or previous_response_id gets a 400) and Messages,
+  // for every model; adaptive thinking with output_config.effort works on every model.
+  transports: [
+    {
+      format: "openai-responses",
+      baseUrl: "https://openrouter.ai/api/v1/responses",
+      headers: { ...OPENROUTER_HEADERS },
+      thinkingFormat: "openai-responses",
+    },
+    {
+      format: "claude",
+      baseUrl: "https://openrouter.ai/api/v1/messages",
+      headers: { ...OPENROUTER_HEADERS },
+      auth: { combined: true, header: "Authorization", scheme: "bearer", anthropicVersion: true },
+      thinkingFormat: "claude-adaptive",
+    },
+  ],
   models: [
     { id: "openai/text-embedding-3-large", name: "OpenAI Text Embedding 3 Large", kind: "embedding" },
     { id: "openai/text-embedding-3-small", name: "OpenAI Text Embedding 3 Small", kind: "embedding" },

@@ -21,6 +21,21 @@ export default {
     baseUrl: "https://ark.cn-beijing.volces.com/api/coding/v3/chat/completions",
     headers: {},
   },
+  // Coding Plan Responses and Messages:
+  // https://ark.volcengine.com/region:cn-beijing/docs/coding-plan-personal-ai-codex
+  transports: [
+    {
+      format: "openai-responses",
+      baseUrl: "https://ark.cn-beijing.volces.com/api/coding/v3/responses",
+      thinkingFormat: "openai-responses",
+    },
+    {
+      format: "claude",
+      baseUrl: "https://ark.cn-beijing.volces.com/api/coding/v1/messages",
+      auth: { combined: true, header: "Authorization", scheme: "bearer", anthropicVersion: true },
+      thinkingFormat: "claude-budget",
+    },
+  ],
   models: [
     { id: "Doubao-Seed-2.0-Code", name: "Doubao-Seed-2.0-Code" },
     { id: "doubao-seed-2.1-pro", name: "Doubao Seed 2.1 Pro" },

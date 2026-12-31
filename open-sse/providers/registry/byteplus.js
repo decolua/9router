@@ -22,6 +22,21 @@ export default {
     baseUrl: "https://ark.ap-southeast.bytepluses.com/api/coding/v3/chat/completions",
     headers: {},
   },
+  // Coding Plan Responses and Messages:
+  // https://docs.byteplus.com/docs/en/modelark/coding-plan-personal-ai-codex
+  transports: [
+    {
+      format: "openai-responses",
+      baseUrl: "https://ark.ap-southeast.bytepluses.com/api/coding/v3/responses",
+      thinkingFormat: "openai-responses",
+    },
+    {
+      format: "claude",
+      baseUrl: "https://ark.ap-southeast.bytepluses.com/api/coding/v1/messages",
+      auth: { combined: true, header: "Authorization", scheme: "bearer", anthropicVersion: true },
+      thinkingFormat: "claude-budget",
+    },
+  ],
   models: [
     { id: "seed-2-0-pro-260328", name: "Seed 2.0 Pro" },
     { id: "seed-2-0-code-preview-260328", name: "Seed 2.0 Code Preview" },

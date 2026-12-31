@@ -18,6 +18,20 @@ export default {
     baseUrl: "https://bazaarlink.ai/api/v1/chat/completions",
     validateUrl: "https://bazaarlink.ai/api/v1/models",
   },
+  // Responses (stateless: store:true or previous_response_id gets a 400) and Messages,
+  // for every model, on the documented host: https://bazaarlink.ai/docs/api-reference
+  transports: [
+    {
+      format: "openai-responses",
+      baseUrl: "https://api.bazaarlink.ai/v1/responses",
+      thinkingFormat: "openai-responses",
+    },
+    {
+      format: "claude",
+      baseUrl: "https://api.bazaarlink.ai/v1/messages",
+      auth: { combined: true, header: "Authorization", scheme: "bearer", anthropicVersion: true },
+    },
+  ],
   models: [
     { id: "auto:free", name: "Auto Free (Zero Cost)" },
     { id: "deepseek-v4.1-flash-1214", name: "DeepSeek V4.1 Flash 1214", contextLength: 1048576 },

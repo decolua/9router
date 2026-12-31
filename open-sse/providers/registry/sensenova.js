@@ -26,6 +26,15 @@ export default {
       reasoningAliasFields: true,
     },
   },
+  // Messages (Responses covers only a few models): https://platform.sensenova.cn/docs
+  transports: [
+    {
+      format: "claude",
+      baseUrl: "https://token.sensenova.cn/v1/messages",
+      auth: { combined: true, header: "Authorization", scheme: "bearer", anthropicVersion: true },
+      thinkingFormat: "claude-budget",
+    },
+  ],
   models: [
     { id: "sensenova-6.8-flash", name: "SenseNova 6.8 Flash" },
     { id: "sensenova-6.8-flash-lite", name: "SenseNova 6.8 Flash Lite" },

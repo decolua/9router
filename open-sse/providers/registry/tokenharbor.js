@@ -32,6 +32,21 @@ export default {
       429: 2,
     },
   },
+  // Responses and Messages for every model; its guides run Codex and Claude Code on
+  // deepseek-v4.1-flash.
+  transports: [
+    {
+      format: "openai-responses",
+      baseUrl: "https://tokenharbor.ai/v1/responses",
+      thinkingFormat: "openai-responses",
+    },
+    {
+      format: "claude",
+      baseUrl: "https://tokenharbor.ai/v1/messages",
+      auth: { combined: true, header: "x-api-key", scheme: "raw", anthropicVersion: true },
+      thinkingFormat: "claude-adaptive",
+    },
+  ],
   // Curated seed; the live catalogue is fetched via modelsFetcher and any other
   // id is accepted via passthroughModels. Their catalogue rotates (the :free set
   // in particular), so this stays deliberately small and is only the offline

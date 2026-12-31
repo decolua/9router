@@ -29,6 +29,15 @@ export default {
       url: "https://api.synthetic.new/v2/quotas",
     },
   },
+  // Messages for every model: https://dev.synthetic.new/docs/anthropic/messages
+  transports: [
+    {
+      format: "claude",
+      baseUrl: "https://api.synthetic.new/anthropic/v1/messages",
+      auth: { combined: true, header: "Authorization", scheme: "bearer", anthropicVersion: true },
+      thinkingFormat: "claude-budget",
+    },
+  ],
   models: [
     { id: "hf:zai-org/GLM-5.3", name: "GLM 5.3" },
     { id: "hf:Amazon-FMR/Ergo", name: "Amazon Ergo" },

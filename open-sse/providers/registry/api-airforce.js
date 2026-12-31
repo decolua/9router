@@ -1,3 +1,8 @@
+const AIRFORCE_HEADERS = {
+  "HTTP-Referer": "https://endpoint-proxy.local",
+  "X-Title": "Endpoint Proxy",
+};
+
 export default {
   id: "api-airforce",
   alias: "af",
@@ -25,12 +30,25 @@ export default {
   transport: {
     baseUrl: "https://api.airforce/v1/chat/completions",
     validateUrl: "https://api.airforce/v1/models",
-    headers: {
-      "HTTP-Referer": "https://endpoint-proxy.local",
-      "X-Title": "Endpoint Proxy",
-    },
+    headers: { ...AIRFORCE_HEADERS },
     forceStream: true,
   },
+  // Responses and Messages for every model: https://api.airforce/llms.txt
+  transports: [
+    {
+      format: "openai-responses",
+      baseUrl: "https://api.airforce/v1/responses",
+      headers: { ...AIRFORCE_HEADERS },
+      thinkingFormat: "openai-responses",
+    },
+    {
+      format: "claude",
+      baseUrl: "https://api.airforce/v1/messages",
+      headers: { ...AIRFORCE_HEADERS },
+      auth: { combined: true, header: "Authorization", scheme: "bearer", anthropicVersion: true },
+      thinkingFormat: "claude-budget",
+    },
+  ],
   models: [
     { id: "gpt-oss-120b", name: "GPT-OSS 120B (Free)", contextLength: 131072 },
     { id: "gpt-oss-20b", name: "GPT-OSS 20B (Free)", contextLength: 131072 },

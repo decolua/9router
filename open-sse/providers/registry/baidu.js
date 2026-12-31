@@ -21,6 +21,15 @@ export default {
     baseUrl: "https://qianfan.baidubce.com/v2/chat/completions",
     validateUrl: "https://qianfan.baidubce.com/v2/models",
   },
+  // Messages for every Chat model: https://cloud.baidu.com/doc/qianfan-docs/s/6mh3e6gjp
+  transports: [
+    {
+      format: "claude",
+      baseUrl: "https://qianfan.baidubce.com/anthropic/v1/messages",
+      auth: { combined: true, header: "Authorization", scheme: "bearer", anthropicVersion: true },
+      thinkingFormat: "claude-budget",
+    },
+  ],
   models: [
     { id: "deepseek-v4-pro", name: "DeepSeek V4 Pro", contextLength: 1048576 },
     { id: "deepseek-v4-flash", name: "DeepSeek V4 Flash", contextLength: 1048576 },

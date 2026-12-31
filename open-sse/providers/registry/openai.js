@@ -27,6 +27,14 @@ export default {
     baseUrl: "https://api.openai.com/v1/chat/completions",
     forceStream: true,
   },
+  // Responses: https://developers.openai.com/api/docs/guides/migrate-to-responses
+  transports: [
+    {
+      format: "openai-responses",
+      baseUrl: "https://api.openai.com/v1/responses",
+      thinkingFormat: "openai-responses",
+    },
+  ],
   models: [
     { id: "gpt-5.5", name: "GPT-5.5" },
     { id: "gpt-6.3-astra", name: "GPT-6.3 Astra" },

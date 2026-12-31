@@ -18,6 +18,21 @@ export default {
     baseUrl: "https://api.fireworks.ai/inference/v1/chat/completions",
     validateUrl: "https://api.fireworks.ai/inference/v1/models",
   },
+  // Responses and Messages: https://docs.fireworks.ai/guides/response-api,
+  // https://docs.fireworks.ai/tools-sdks/anthropic-compatibility
+  transports: [
+    {
+      format: "openai-responses",
+      baseUrl: "https://api.fireworks.ai/inference/v1/responses",
+      thinkingFormat: "openai-responses",
+    },
+    {
+      format: "claude",
+      baseUrl: "https://api.fireworks.ai/inference/v1/messages",
+      auth: { combined: true, header: "Authorization", scheme: "bearer", anthropicVersion: true },
+      thinkingFormat: "claude-budget",
+    },
+  ],
   models: [
     { id: "accounts/fireworks/models/deepseek-v3p1", name: "DeepSeek V3.1" },
     { id: "accounts/fireworks/models/deepseek-v4p1-flash-1214", name: "DeepSeek V4.1 Flash 1214" },
