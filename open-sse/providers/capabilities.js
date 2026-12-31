@@ -43,6 +43,7 @@ import { matchPattern } from "./pricing.js";
 import { looksLikeVisionModel } from "./visionPatterns.js";
 import {
   CODEBUDDY_STATIC_CAPABILITIES,
+  CODEBUDDY_INTL_STATIC_CAPABILITIES,
   normalizeCodeBuddyProvider,
 } from "./codebuddyCatalog.js";
 
@@ -570,11 +571,11 @@ export const PROVIDER_CAPABILITIES = {
     "gpt-5.6-terra-thinking-agentic": KIRO_GPT_5_6_CAPABILITIES,
     "gpt-5.6-luna-thinking-agentic": KIRO_GPT_5_6_CAPABILITIES,
   },
-  // CodeBuddy (CN/intl) — generated from the gateway's product-config payload
+  // CodeBuddy (CN/intl) — generated from each region's product-config payload
   // (maxInputTokens/maxOutputTokens, supportsImages/supportsReasoning,
-  // reasoning.canDisableThinking/supportedEfforts). Both domains mirror the
-  // same model lineup. The live reader in open-sse/services/codebuddyModels.js
-  // overlays fresher values at runtime; this table is the fallback.
+  // reasoning.canDisableThinking/supportedEfforts). CN and intl publish separate
+  // lineups; the live reader in open-sse/services/codebuddyModels.js overlays
+  // fresher values at runtime, and these tables are each region's fallback.
   "codebuddy-cn": {
     ...CODEBUDDY_STATIC_CAPABILITIES,
     // Legacy ids the gateway still accepts but no longer publishes.
@@ -585,10 +586,7 @@ export const PROVIDER_CAPABILITIES = {
     "hy3-preview":        { vision: true, reasoning: true, thinkingFormat: "openai", thinkingCanDisable: false, contextWindow: 192000, maxOutput: 64000 },
   },
   "codebuddy-intl": {
-    ...CODEBUDDY_STATIC_CAPABILITIES,
-    "glm-5.1":            { vision: true, reasoning: true, thinkingFormat: "openai", thinkingCanDisable: false, contextWindow: 200000, maxOutput: 48000 },
-    "minimax-m3":         { vision: true, reasoning: true, thinkingFormat: "openai", thinkingCanDisable: false, contextWindow: 512000, maxOutput: 524288 },
-    "hy3-preview":        { vision: true, reasoning: true, thinkingFormat: "openai", thinkingCanDisable: false, contextWindow: 192000, maxOutput: 64000 },
+    ...CODEBUDDY_INTL_STATIC_CAPABILITIES,
   },
   // Poolside Laguna — OpenAI-compatible, all reasoning-capable (32K max output).
   "poolside": {

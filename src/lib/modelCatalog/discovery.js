@@ -203,6 +203,7 @@ function buildCodeBuddyModelsResolver(providerId) {
           fetchImpl: (url, init) => fetchCatalog(connection, url, init),
           forceRefresh: true,
           log: console,
+          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
           onCredentialsRefreshed: async (refreshed) => {
             await updateProviderCredentials(connection.id, {
               ...refreshed,

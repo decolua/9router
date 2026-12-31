@@ -1,23 +1,27 @@
-import fs from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({ connection: null }));
-vi.mock("@/lib/localDb", () => ({
-  getProviderConnections: async () => [db.connection],
-  getCombos: async () => [],
-  getCustomModels: async () => [],
-  getModelAliases: async () => ({}),
+
+vi.mock("@/lib/db/repos/connectionsRepo.js", () => ({
+  getProviderConnections: async (filter = {}) => {
+    const conn = db.connection;
+    if (!conn || conn.isActive === false) return [];
+    if (filter.provider && conn.provider !== filter.provider) return [];
+    return [conn];
+  },
+  listCatalogProviders: async () => [],
+  readProviderCatalogs: async () => new Map(),
+  saveProviderCatalog: async () => true,
 }));
-vi.mock("@/lib/disabledModelsDb", () => ({ getDisabledModels: async () => ({}) }));
 vi.mock("@/models", () => ({
   getProviderConnectionById: async (id) => (id === db.connection?.id ? db.connection : null),
 }));
 
 const { GET } = await import("../../src/app/api/providers/[id]/models/route.js");
 const { clearCodeBuddyModelCache } = await import("../../open-sse/services/codebuddyModels.js");
-const { setProviderCapsSource } = await import("../../open-sse/providers/capabilities.js");
-const { setProviderThinkingLevelsSource } = await import("../../open-sse/providers/thinkingLevels.js");
-const { LIVE_CATALOG_PROVIDERS } = await import("../../src/shared/utils/selectableModels.js");
+const { getCapabilitiesForModel, setProviderCapsSource } = await import("../../open-sse/providers/capabilities.js");
+const { getThinkingLevels, setProviderThinkingLevelsSource } = await import("../../open-sse/providers/thinkingLevels.js");
+const { LIVE_CATALOG_PROVIDERS, supportsLiveCatalog } = await import("../../src/shared/utils/selectableModels.js");
 
 const liveModels = [{
   id: "minimax-m4",
@@ -33,6 +37,8 @@ const liveModels = [{
 
 beforeEach(() => {
   clearCodeBuddyModelCache();
+  setProviderCapsSource(null);
+  setProviderThinkingLevelsSource(null);
   db.connection = {
     id: "cb-conn-1",
     provider: "codebuddy-cn",
@@ -55,27 +61,32 @@ afterEach(() => {
 });
 
 describe("CodeBuddy dashboard live catalog", () => {
-  it("serves the live catalog through the provider-models route with caps and levels", async () => {
+  it("serves the live catalog through the provider-models route and installs live caps and levels", async () => {
     const res = await GET(new Request("http://localhost/api/providers/cb-conn-1/models"), {
       params: Promise.resolve({ id: "cb-conn-1" }),
     });
     expect(res.status).toBe(200);
     const data = await res.json();
+    expect(data.warning).toBeUndefined();
     const model = data.models.find((entry) => entry.id === "minimax-m4");
-    expect(model).toMatchObject({
-      id: "minimax-m4",
-      name: "MiniMax-M4",
-      contextLength: 1200000,
-      isVL: true,
-      isReasoning: true,
-      thinking_levels: ["low", "high"],
+    expect(model).toMatchObject({ id: "minimax-m4", name: "MiniMax-M4" });
+    // Live product-config metadata feeds the capability/thinking-level hooks.
+    expect(getCapabilitiesForModel("codebuddy-cn", "minimax-m4")).toMatchObject({
+      vision: true,
+      reasoning: true,
+      contextWindow: 1200000,
+      maxOutput: 222000,
+      thinkingCanDisable: false,
     });
+    expect(getThinkingLevels("codebuddy-cn", "minimax-m4")).toEqual(["low", "high"]);
   });
 
   it("returns an empty list with a warning on upstream failure so callers keep static rows", async () => {
+    // Use codebuddy-intl so sync pool retry state from the previous case is independent.
+    db.connection = { ...db.connection, id: "cb-intl-conn", provider: "codebuddy-intl" };
     vi.stubGlobal("fetch", vi.fn(async () => new Response("boom", { status: 503 })));
-    const res = await GET(new Request("http://localhost/api/providers/cb-conn-1/models"), {
-      params: Promise.resolve({ id: "cb-conn-1" }),
+    const res = await GET(new Request("http://localhost/api/providers/cb-intl-conn/models"), {
+      params: Promise.resolve({ id: "cb-intl-conn" }),
     });
     expect(res.status).toBe(200);
     const data = await res.json();
@@ -83,13 +94,9 @@ describe("CodeBuddy dashboard live catalog", () => {
     expect(data.warning).toMatch(/CodeBuddy returned no models/i);
   });
 
-  it("registers both CodeBuddy providers in the shared and provider-page live catalog lists", () => {
+  it("registers both CodeBuddy providers in the shared and provider-page live catalog checks", () => {
     expect(LIVE_CATALOG_PROVIDERS).toEqual(expect.arrayContaining(["codebuddy-cn", "codebuddy-intl"]));
-    const pageSource = fs.readFileSync(
-      new URL("../../src/app/(dashboard)/dashboard/providers/[id]/page.js", import.meta.url),
-      "utf-8"
-    );
-    expect(pageSource).toContain('"codebuddy-cn"');
-    expect(pageSource).toContain('"codebuddy-intl"');
+    expect(supportsLiveCatalog({ provider: "codebuddy-cn", isActive: true })).toBe(true);
+    expect(supportsLiveCatalog({ provider: "codebuddy-intl", isActive: true })).toBe(true);
   });
 });

@@ -3,6 +3,16 @@ import { describe, expect, it } from "vitest";
 import { getCapabilitiesForModel } from "../../open-sse/providers/capabilities.js";
 import { getThinkingLevels } from "../../open-sse/providers/thinkingLevels.js";
 import { getProviderModels } from "../../open-sse/config/providerModels.js";
+import { getStaticCodeBuddyCaps } from "../../open-sse/providers/codebuddyCatalog.js";
+
+const INTL_CHAT_IDS = [
+  "default-model", "fast-model", "balanced-model", "primary-model",
+  "deepseek-v4.1-flash", "deepseek-v4.1-flash-sg", "glm-5.3-flash", "gpt-6-astra",
+  "hy4-preview", "hy3", "gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna", "gpt-5.5",
+  "gpt-5.4", "glm-5.3", "glm-5.2", "minimax-m3.1-flash", "kimi-k3.1-pro",
+  "kimi-k3.1-pro-highspeed", "kimi-k3", "grok-4.7", "gemini-3.8-flash",
+  "gpt-6-sol", "gpt-6-luna", "gpt-6.1-sol",
+];
 
 // Snapshot of copilot.tencent.com/v3/config (2026-12-16). The static table is
 // the fallback when the live product-config refresh has not run or is down; it
@@ -46,14 +56,51 @@ describe("CodeBuddy static model capability snapshot", () => {
     expect(getThinkingLevels("codebuddy-cn", "hy4-preview")).toEqual(["high"]);
   });
 
-  it("shares the same catalog with codebuddy-intl", () => {
-    expect(getCapabilitiesForModel("codebuddy-intl", "minimax-m4")).toMatchObject({
+  it("uses the separate intl static snapshot and caps instead of CN tables", () => {
+    expect(getStaticCodeBuddyCaps("codebuddy-intl", "minimax-m4")).toBeNull();
+    expect(getStaticCodeBuddyCaps("codebuddy-intl", "hy4std")).toBeNull();
+
+    // hy4-preview on intl is a real model (1M), not CN's hy4-preview-x alias target (960k).
+    expect(getCapabilitiesForModel("codebuddy-intl", "hy4-preview")).toMatchObject({
       vision: true,
+      contextWindow: 1000000,
+      maxOutput: 64000,
+      thinkingCanDisable: false,
+    });
+    expect(getThinkingLevels("codebuddy-intl", "hy4-preview")).toEqual(["high"]);
+
+    expect(getCapabilitiesForModel("codebuddy-intl", "glm-5.3-flash")).toMatchObject({
+      maxOutput: 32000,
+      thinkingCanDisable: true,
+    });
+    expect(getThinkingLevels("codebuddy-intl", "glm-5.3-flash")).toEqual(["low", "high", "max"]);
+    expect(getCapabilitiesForModel("codebuddy-cn", "glm-5.3-flash")).toMatchObject({
+      maxOutput: 131072,
+      thinkingCanDisable: false,
+    });
+
+    expect(getCapabilitiesForModel("codebuddy-intl", "glm-5.3")).toMatchObject({
+      maxOutput: 48000,
+      thinkingCanDisable: true,
+    });
+    expect(getCapabilitiesForModel("codebuddy-intl", "gpt-6-astra")).toMatchObject({
       contextWindow: 1000000,
       maxOutput: 128000,
       thinkingFormat: "openai",
+      thinkingCanDisable: true,
     });
-    expect(getThinkingLevels("codebuddy-intl", "minimax-m4")).toEqual(["low", "medium", "high", "xhigh", "max"]);
+    expect(getThinkingLevels("codebuddy-intl", "gpt-6-astra")).toEqual([
+      "low", "medium", "high", "xhigh", "max",
+    ]);
+    expect(getCapabilitiesForModel("codebuddy-intl", "default-model")).toMatchObject({
+      vision: true,
+      reasoning: false,
+      contextWindow: 176000,
+      maxOutput: 24000,
+    });
+    expect(getThinkingLevels("codebuddy-intl", "default-model")).toBeNull();
+    // CN pattern fallback that used to ride the cross-provider intl rule stays put.
+    expect(getThinkingLevels("codebuddy-cn", "deepseek-v4-flash")).toEqual(["low", "high", "xhigh"]);
   });
 
   it("normalizes short provider aliases before capability and level lookups", () => {
@@ -66,8 +113,11 @@ describe("CodeBuddy static model capability snapshot", () => {
       thinkingCanDisable: false,
     };
     expect(getCapabilitiesForModel("cbcn", "minimax-m4")).toMatchObject(caps);
-    expect(getCapabilitiesForModel("cbai", "minimax-m4")).toMatchObject(caps);
-    expect(getThinkingLevels("cbai", "minimax-m4")).toEqual(["low", "medium", "high", "xhigh", "max"]);
+    expect(getCapabilitiesForModel("cbai", "gpt-6-astra")).toMatchObject({
+      ...caps,
+      thinkingCanDisable: true,
+    });
+    expect(getThinkingLevels("cbai", "gpt-6-astra")).toEqual(["low", "medium", "high", "xhigh", "max"]);
     expect(getThinkingLevels("codebuddy-intl", "glm-5.2")).toEqual(["high", "xhigh"]);
   });
 
@@ -85,8 +135,8 @@ describe("CodeBuddy static model capability snapshot", () => {
       expect(ids).not.toContain(id);
     }
     const intlIds = getProviderModels("cbai").map((model) => model.id);
-    expect(intlIds).toContain("minimax-m3");
-    for (const id of ["glm-5.0", "glm-4.7", "hy4-preview-x"]) {
+    expect(intlIds).toEqual(INTL_CHAT_IDS);
+    for (const id of ["minimax-m3", "minimax-m4", "glm-5.1", "glm-5.4", "hy4std", "glm-5.0-turbo", "hy-image-3.5", "kling-video-v3", "default"]) {
       expect(intlIds).not.toContain(id);
     }
     for (const id of ["hunyuan-image-alpha", "kling-video-v3", "minimax-video-h3", "default"]) {
