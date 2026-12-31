@@ -9,6 +9,7 @@ import { GOOGLE_AI_PLAN_USER_AGENT } from "open-sse/providers/registry/google-ai
 import { probeBedrockCredentials } from "open-sse/executors/bedrock.js";
 import { resolveOllamaLocalHost, PROVIDERS } from "open-sse/config/providers.js";
 import { createKimiApiKeyProbe, isKimiApiKeyAccepted } from "open-sse/services/kimi.js";
+import { createEdgeOneChatProbe, isEdgeOneGatewayHost, isEdgeOneProbeAccepted } from "open-sse/services/edgeone.js";
 import { proxyAwareFetch } from "open-sse/utils/proxyFetch.js";
 import { buildKiroIdentityHeaders } from "open-sse/shared/kiroIdentity.js";
 import { CODEX_CLI_VERSION } from "open-sse/config/appConstants.js";
@@ -577,7 +578,16 @@ async function testApiKeyConnection(connection, effectiveProxy = null) {
       const res = await fetchWithConnectionProxy(`${modelsBase.replace(/\/$/, "")}/models`, {
         headers: { "Authorization": `Bearer ${connection.apiKey}` },
       }, effectiveProxy);
-      return { valid: res.ok, error: res.ok ? null : "Invalid API key or base URL" };
+      if (res.ok) return { valid: true, error: null };
+      // EdgeOne AI Gateway has no /models route (404) — probe a one-token chat
+      // completion instead, scoped to the EdgeOne host, before failing the key.
+      if (res.status === 404 && isEdgeOneGatewayHost(modelsBase)) {
+        const probe = createEdgeOneChatProbe(modelsBase, connection.apiKey);
+        const probeRes = await fetchWithConnectionProxy(probe.url, { ...probe.options, signal: AbortSignal.timeout(8000) }, effectiveProxy);
+        const valid = isEdgeOneProbeAccepted(probeRes.status);
+        return { valid, error: valid ? null : "Invalid API key or base URL" };
+      }
+      return { valid: false, error: "Invalid API key or base URL" };
     } catch (err) {
       return { valid: false, error: err.message };
     }

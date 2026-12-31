@@ -16,6 +16,7 @@ import {
 } from "open-sse/services/nous.js";
 import { normalizeProviderId } from "@/lib/providerNormalization";
 import { createKimiApiKeyProbe, isKimiApiKeyAccepted } from "open-sse/services/kimi.js";
+import { createEdgeOneChatProbe, isEdgeOneGatewayHost, isEdgeOneProbeAccepted } from "open-sse/services/edgeone.js";
 
 // Probe a webSearch/webFetch provider using its searchConfig/fetchConfig.
 // Returns true if API key is accepted (status !== 401 && !== 403).
@@ -122,6 +123,14 @@ export async function POST(request) {
           headers: { "Authorization": `Bearer ${apiKey}` },
         });
         isValid = res.ok;
+        // EdgeOne AI Gateway serves chat but answers 404 on /models, which is
+        // not an auth failure — fall back to a one-token chat probe scoped to
+        // that host so valid keys are not rejected as "Invalid API key".
+        if (!isValid && res.status === 404 && isEdgeOneGatewayHost(node.baseUrl)) {
+          const probe = createEdgeOneChatProbe(node.baseUrl, apiKey);
+          const probeRes = await fetch(probe.url, { ...probe.options, signal: AbortSignal.timeout(8000) });
+          isValid = isEdgeOneProbeAccepted(probeRes.status);
+        }
         return NextResponse.json({
           valid: isValid,
           error: isValid ? null : "Invalid API key",
