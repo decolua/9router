@@ -129,7 +129,8 @@ export default {
       encoding: "form",
       scope: "openid profile email offline_access",
     },
-    maxRefreshAgeMs: 691200000,
+    // Refresh proactively at 4 days so tokens rotate well before OpenAI's ~7-day session revocation cutoff.
+    maxRefreshAgeMs: 345600000,
     trackRefreshAt: true,
   },
   features: {
