@@ -65,6 +65,10 @@ export const ERROR_RULES = [
   // NVIDIA NIM returns 400 with "degraded" when specific model cluster is unhealthy.
   // Lock only the degraded model (modelScoped: true) without locking the API key.
   { provider: "nvidia", text: "degraded", cooldownMs: 15 * 60 * 1000, modelScoped: true },
+  // Claude subscription: Anthropic answers HTTP 400 invalid_request_error when a
+  // request is billed to an exhausted extra-usage balance. It is a quota, not a
+  // malformed request, so back the account off instead of failing every retry.
+  { provider: "claude", text: "out of extra usage", backoff: true },
   { text: "no credentials",           cooldownMs: COOLDOWN.long },
   { text: "request not allowed",      cooldownMs: COOLDOWN.short },
   { text: "improperly formed request", cooldownMs: COOLDOWN.long },
