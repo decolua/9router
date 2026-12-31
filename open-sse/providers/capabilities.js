@@ -760,6 +760,7 @@ export const PATTERN_CAPABILITIES = [
 
   // ── Gemini (all 2.0+ multimodal + google_search grounding, 1M ctx) ─
   { pattern: "*gemini*image*",  caps: { vision: true, imageOutput: true, contextWindow: 1048576 } },
+  { pattern: "*gemini*nano-banana*", caps: { vision: true, imageOutput: true, search: true, contextWindow: 1048576 } },
   // Gemini 4 Hydrogen: text/image/video/audio/PDF in, 1M unified window, 64K per request
   // (models/gemini-4-hydrogen: inputTokenLimit 1048576, outputTokenLimit 65536). Levels in thinkingLevels.js.
   // longDecode: a max_tokens above 64K runs CONTINUATION hops up to 1M (utils/geminiLongDecode.js).
@@ -1274,4 +1275,9 @@ export function getCapabilitiesForModel(provider, model, catalogProvider = provi
 // Gemini 4 (Hydrogen/Carbon/Argon) drops sampling params and requires functionResponse-last merged user turns.
 export function isGemini4Model(model) {
   return /(?:^|\/)gemini-(?:4|helium)(?:$|[-.(])/i.test(String(model || ""));
+}
+
+// Nano Banana ids carry no "image" in the name (gemini-nano-banana-3).
+export function isNanoBananaModel(model) {
+  return /nano-banana/i.test(String(model || ""));
 }
