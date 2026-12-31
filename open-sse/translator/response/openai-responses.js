@@ -177,21 +177,42 @@ export function openaiToOpenAIResponsesResponse(chunk, state) {
 }
 
 // Helper functions
+
+// Every output item needs its own output_index. Chat choice indexes and tool_call
+// indexes are separate namespaces that both start at 0, so reusing them gave
+// reasoning, text and the first tool call the same index (#2611). Allocated when the
+// item is added, then looked up by its source index. Lazy because stream.js can hand
+// us a state it built itself rather than one from initState().
+function nextOutputIndex(state) {
+  state.nextOutputIndex ??= 0;
+  return state.nextOutputIndex++;
+}
+
+function messageOutputIndex(state, idx) {
+  state.msgOutputIndexes ??= {};
+  return (state.msgOutputIndexes[idx] ??= nextOutputIndex(state));
+}
+
+function toolOutputIndex(state, idx) {
+  state.funcOutputIndexes ??= {};
+  return (state.funcOutputIndexes[idx] ??= nextOutputIndex(state));
+}
+
 function startReasoning(state, emit, idx) {
   if (!state.reasoningId) {
     state.reasoningId = `rs_${state.responseId}_${idx}`;
-    state.reasoningIndex = idx;
+    state.reasoningIndex = nextOutputIndex(state);
     
     emit("response.output_item.added", {
       type: "response.output_item.added",
-      output_index: idx,
+      output_index: state.reasoningIndex,
       item: { id: state.reasoningId, type: RESPONSES_ITEM.REASONING, summary: [] }
     });
 
     emit("response.reasoning_summary_part.added", {
       type: "response.reasoning_summary_part.added",
       item_id: state.reasoningId,
-      output_index: idx,
+      output_index: state.reasoningIndex,
       summary_index: 0,
       part: { type: RESPONSES_ITEM.SUMMARY_TEXT, text: "" }
     });
@@ -254,7 +275,7 @@ function emitTextContent(state, emit, idx, content) {
     
     emit("response.output_item.added", {
       type: "response.output_item.added",
-      output_index: idx,
+      output_index: messageOutputIndex(state, idx),
       item: { id: msgId, type: RESPONSES_ITEM.MESSAGE, content: [], role: ROLE.ASSISTANT }
     });
   }
@@ -265,7 +286,7 @@ function emitTextContent(state, emit, idx, content) {
     emit("response.content_part.added", {
       type: "response.content_part.added",
       item_id: `msg_${state.responseId}_${idx}`,
-      output_index: idx,
+      output_index: messageOutputIndex(state, idx),
       content_index: 0,
       part: { type: RESPONSES_ITEM.OUTPUT_TEXT, annotations: [], logprobs: [], text: "" }
     });
@@ -274,7 +295,7 @@ function emitTextContent(state, emit, idx, content) {
   emit("response.output_text.delta", {
     type: "response.output_text.delta",
     item_id: `msg_${state.responseId}_${idx}`,
-    output_index: idx,
+    output_index: messageOutputIndex(state, idx),
     content_index: 0,
     delta: content,
     logprobs: []
@@ -293,7 +314,7 @@ function closeMessage(state, emit, idx) {
     emit("response.output_text.done", {
       type: "response.output_text.done",
       item_id: msgId,
-      output_index: parseInt(idx),
+      output_index: messageOutputIndex(state, idx),
       content_index: 0,
       text: fullText,
       logprobs: []
@@ -302,7 +323,7 @@ function closeMessage(state, emit, idx) {
     emit("response.content_part.done", {
       type: "response.content_part.done",
       item_id: msgId,
-      output_index: parseInt(idx),
+      output_index: messageOutputIndex(state, idx),
       content_index: 0,
       part: { type: RESPONSES_ITEM.OUTPUT_TEXT, annotations: [], logprobs: [], text: fullText }
     });
@@ -316,11 +337,11 @@ function closeMessage(state, emit, idx) {
 
     emit("response.output_item.done", {
       type: "response.output_item.done",
-      output_index: parseInt(idx),
+      output_index: messageOutputIndex(state, idx),
       item
     });
 
-    recordCompletedOutputItem(state, parseInt(idx), item);
+    recordCompletedOutputItem(state, messageOutputIndex(state, idx), item);
   }
 }
 
@@ -367,12 +388,12 @@ function startToolCall(state, emit, idx) {
   const item = responsesToolCall(callId, name, "", state.customToolNames, state.toolNameMap);
   state.funcItemAdded[idx] = item.type;
   emit("response.output_item.added", {
-    type: "response.output_item.added", output_index: Number(idx), item,
+    type: "response.output_item.added", output_index: toolOutputIndex(state, idx), item,
   });
   if (state.funcArgsBuf[idx] && item.type === RESPONSES_ITEM.FUNCTION_CALL) {
     emit("response.function_call_arguments.delta", {
       type: "response.function_call_arguments.delta", item_id: item.id,
-      output_index: Number(idx), delta: state.funcArgsBuf[idx],
+      output_index: toolOutputIndex(state, idx), delta: state.funcArgsBuf[idx],
     });
   }
 }
@@ -402,7 +423,7 @@ function emitToolCall(state, emit, tc) {
       emit("response.function_call_arguments.delta", {
         type: "response.function_call_arguments.delta",
         item_id: `fc_${refCallId}`,
-        output_index: tcIdx,
+        output_index: toolOutputIndex(state, tcIdx),
         delta: tc.function.arguments
       });
     }
@@ -425,31 +446,31 @@ function closeToolCall(state, emit, idx) {
       emit("response.custom_tool_call_input.delta", {
         type: "response.custom_tool_call_input.delta",
         item_id: `ctc_${callId}`,
-        output_index: parseInt(idx),
+        output_index: toolOutputIndex(state, idx),
         delta: input
       });
       emit("response.custom_tool_call_input.done", {
         type: "response.custom_tool_call_input.done",
         item_id: `ctc_${callId}`,
-        output_index: parseInt(idx),
+        output_index: toolOutputIndex(state, idx),
         input
       });
     } else {
       emit("response.function_call_arguments.done", {
         type: "response.function_call_arguments.done",
         item_id: `fc_${callId}`,
-        output_index: parseInt(idx),
+        output_index: toolOutputIndex(state, idx),
         arguments: args
       });
     }
 
     emit("response.output_item.done", {
       type: "response.output_item.done",
-      output_index: parseInt(idx),
+      output_index: toolOutputIndex(state, idx),
       item
     });
 
-    recordCompletedOutputItem(state, parseInt(idx), item);
+    recordCompletedOutputItem(state, toolOutputIndex(state, idx), item);
 
     state.funcItemDone[idx] = true;
     state.funcArgsDone[idx] = true;
