@@ -46,6 +46,12 @@ function startBackgroundTokenRefreshFromCustomServer() {
     });
 }
 
+// Packaged builds share a preview ID, so client revalidation headers must never reach Next.js.
+function stripRevalidationHeaders(headers) {
+  delete headers["x-prerender-revalidate"];
+  delete headers["x-prerender-revalidate-if-generated"];
+}
+
 // Wrap Next standalone HTTP server: derive client IP from the TCP socket
 // (unspoofable) and strip client-supplied forwarding headers so downstream
 // rate-limiting keys on the real peer address instead of attacker-controlled XFF.
@@ -54,6 +60,7 @@ http.createServer = (...args) => {
   const rest = args.filter((a) => typeof a !== "function");
   if (!handler) return origCreate(...args);
   const wrapped = (req, res) => {
+    stripRevalidationHeaders(req.headers);
     const socketIp = req.socket && req.socket.remoteAddress ? req.socket.remoteAddress : "";
     const xff = req.headers["x-forwarded-for"];
     const xRealIp = req.headers["x-real-ip"];
@@ -80,6 +87,7 @@ http.createServer = (...args) => {
   // JBR 25 sends h2c upgrades that the HTTP/1.1 server would otherwise close.
   server.emit = function (event, ...eventArgs) {
     const [req, socket, head] = eventArgs;
+    if (event === "upgrade") stripRevalidationHeaders(req.headers);
     if (event !== "upgrade" || String(req.headers.upgrade || "").toLowerCase() !== "h2c") {
       return origEmit.call(this, event, ...eventArgs);
     }
