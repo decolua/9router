@@ -188,4 +188,71 @@ describe("Codex namespace responses", () => {
       expect(done).toHaveBeenCalledTimes(1);
     }
   });
+
+  it("replaces earlier definitions when additional_tools redefines a namespaced tool", () => {
+    const body = {
+      model: "vertex/gemini-4-hydrogen",
+      tools: [{ type: "web_search" }],
+      input: [
+        {
+          type: "additional_tools",
+          tools: [
+            {
+              type: "namespace",
+              name: "collaboration",
+              description: "Multi-agent tools",
+              tools: [
+                { type: "function", name: "spawn_agent", description: "old desc", parameters: { type: "object", properties: { a: { type: "string" } } } },
+                { type: "function", name: "wait_agent", description: "wait desc", parameters: { type: "object" } },
+              ],
+            },
+          ],
+        },
+        { role: "user", content: "hi" },
+        {
+          type: "additional_tools",
+          tools: [
+            {
+              type: "namespace",
+              name: "collaboration",
+              description: "Multi-agent tools v2",
+              tools: [
+                { type: "function", name: "spawn_agent", description: "new desc", parameters: { type: "object", properties: { b: { type: "number" } } } },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    const out = translate(body);
+    const spawnTools = out.tools.filter(t => t.function?.name?.startsWith("ns_spawn_agent_"));
+    expect(spawnTools).toHaveLength(1);
+    expect(spawnTools[0].function.description).toContain("new desc");
+    expect(spawnTools[0].function.description).not.toContain("old desc");
+    expect(spawnTools[0].function.parameters.properties).toHaveProperty("b");
+    expect(out.tools.filter(t => t.function?.name?.startsWith("ns_wait_agent_"))).toHaveLength(1);
+    expect(out.tools).toHaveLength(2);
+  });
+
+  it("replaces earlier top-level function definitions when redefined in additional_tools", () => {
+    const body = {
+      model: "vertex/gemini-4-hydrogen",
+      tools: [
+        { type: "function", name: "exec_command", description: "v1", parameters: { type: "object" } },
+      ],
+      input: [
+        { role: "user", content: "hi" },
+        {
+          type: "additional_tools",
+          tools: [
+            { type: "function", name: "exec_command", description: "v2", parameters: { type: "object", properties: { cmd: { type: "string" } } } },
+          ],
+        },
+      ],
+    };
+    const out = translate(body);
+    expect(out.tools).toHaveLength(1);
+    expect(out.tools[0].function.name).toBe("exec_command");
+    expect(out.tools[0].function.description).toBe("v2");
+  });
 });

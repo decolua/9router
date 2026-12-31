@@ -51,9 +51,19 @@ function prepareTools(tools, choice) {
   }
 
   const flattenedTools = [];
+  const pushLatestWins = (def) => {
+    const toolName = def?.function?.name || def?.name;
+    if (!validName(toolName)) {
+      flattenedTools.push(def);
+      return;
+    }
+    const idx = flattenedTools.findIndex(t => (t?.function?.name || t?.name) === toolName);
+    if (idx >= 0) flattenedTools[idx] = def;
+    else flattenedTools.push(def);
+  };
   for (const group of tools) {
     if (group?.type !== RESPONSES_TOOL.NAMESPACE) {
-      flattenedTools.push(group);
+      pushLatestWins(group);
       continue;
     }
     if (!validName(group.name) || !Array.isArray(group.tools)) continue;
@@ -62,11 +72,10 @@ function prepareTools(tools, choice) {
       const name = flattenName(group.name, tool.name);
       const previous = namespaces.get(name);
       if (previous && previous.type !== tool.type) return null;
-      if (previous) continue;
       namespaces.set(name, { namespace: group.name, name: tool.name, type: tool.type });
       remember(`${group.name}.${tool.name}`, name);
       remember(tool.name, group.name === DEFAULT_NAMESPACE ? name : null);
-      flattenedTools.push({
+      pushLatestWins({
         type: tool.type, name, parameters: tool.parameters, strict: tool.strict, format: tool.format,
         description: [`Namespace: ${group.name}.`, group.description, tool.description].filter(Boolean).join("\n\n"),
       });
