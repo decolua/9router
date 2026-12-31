@@ -1,5 +1,7 @@
 import { getProviderConnections, updateProviderConnection } from "@/lib/localDb.js";
 import { getExecutor } from "open-sse/index.js";
+import { requireDashboardApiAccess } from "@/dashboardGuard";
+import { redactProviderStream } from "../debugData.js";
 
 async function persistRefreshedCredentials(connection, newCredentials) {
   const updateData = {};
@@ -33,6 +35,9 @@ async function persistRefreshedCredentials(connection, newCredentials) {
 }
 
 export async function POST(request) {
+  const denied = await requireDashboardApiAccess(request);
+  if (denied) return denied;
+
   try {
     const { provider, model, body } = await request.json();
 
@@ -66,7 +71,7 @@ export async function POST(request) {
 
     // Auto-refresh token on 401/403 and retry (same as chatCore.js)
     if (response.status === 401 || response.status === 403) {
-      const newCredentials = await executor.refreshCredentials(credentials, console);
+      const newCredentials = await executor.refreshCredentials(credentials);
       if (newCredentials?.accessToken || newCredentials?.copilotToken) {
         Object.assign(credentials, newCredentials);
         await persistRefreshedCredentials(connection, newCredentials);
@@ -75,20 +80,18 @@ export async function POST(request) {
     }
 
     if (!response.ok) {
-      const errorText = await response.text();
-      console.error(`[Translator] Provider error ${response.status}:`, errorText.slice(0, 500));
-      return Response.json({ success: false, error: `Provider error: ${response.status}`, details: errorText }, { status: response.status });
+      await response.body?.cancel();
+      return Response.json({ success: false, error: `Provider error: ${response.status}` }, { status: response.status });
     }
 
-    return new Response(response.body, {
+    return new Response(redactProviderStream(response.body, credentials), {
       headers: {
         "Content-Type": "text/event-stream",
-        "Cache-Control": "no-cache",
+        "Cache-Control": "no-store",
         "Connection": "keep-alive"
       }
     });
-  } catch (error) {
-    console.error("[Translator] Send error:", error);
-    return Response.json({ success: false, error: error.message }, { status: 500 });
+  } catch {
+    return Response.json({ success: false, error: "Could not send request" }, { status: 500 });
   }
 }
