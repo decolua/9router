@@ -222,6 +222,7 @@ export default function TokenSaverClient() {
     python: null,
     loading: true,
   });
+  const canManageExtras = headroomStatus.local === true && !headroomStatus.loading;
   const [showHeadroomInstallModal, setShowHeadroomInstallModal] =
     useState(false);
   const [headroomActionLoading, setHeadroomActionLoading] = useState(false);
@@ -544,7 +545,7 @@ export default function TokenSaverClient() {
     if (extra === "ml") setKompress(value);
     const key = extra === "code" ? "headroomCodeAware" : "headroomKompress";
     await patchSetting({ [key]: value });
-    if (!headroomStatus.running) return;
+    if (!headroomStatus.running || !headroomStatus.local) return;
     setRestartingProxy(true);
     try {
       const res = await fetch("/api/headroom/restart", { method: "POST" });
@@ -556,7 +557,7 @@ export default function TokenSaverClient() {
     } finally {
       setRestartingProxy(false);
     }
-  }, [headroomStatus.running, refreshHeadroomStatus]);
+  }, [headroomStatus.running, headroomStatus.local, refreshHeadroomStatus]);
 
   const handleCavemanLevel = (level) => {
     setCavemanLevel(level);
@@ -809,17 +810,23 @@ export default function TokenSaverClient() {
                         onChange={() => toggleExtraActive(extra, !active)}
                       />
                       <span className="font-medium">[{extra}]</span>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveExtra(extra)}
-                        disabled={removingExtra === extra}
-                        className="ml-1 text-error underline hover:opacity-80 disabled:opacity-50"
-                        title={`${translate("Uninstall")} [${extra}]`}
-                      >
-                        {removingExtra === extra ? "Uninstalling…" : "Uninstall"}
-                      </button>
+                      {canManageExtras && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveExtra(extra)}
+                          disabled={removingExtra === extra}
+                          className="ml-1 text-error underline hover:opacity-80 disabled:opacity-50"
+                          title={`${translate("Uninstall")} [${extra}]`}
+                        >
+                          {removingExtra === extra ? "Uninstalling…" : "Uninstall"}
+                        </button>
+                      )}
                     </div>
                   );
+                }
+
+                if (!canManageExtras) {
+                  return <span key={extra} className="text-xs text-text-muted" title={extraTitle}>[{extra}] not installed</span>;
                 }
 
                 return (
@@ -843,7 +850,7 @@ export default function TokenSaverClient() {
                   </label>
                 );
               })}
-              {pendingExtras.length > 0 && (
+              {canManageExtras && pendingExtras.length > 0 && (
                 <button
                   onClick={handleInstallExtras}
                   disabled={extrasActionLoading}
@@ -861,14 +868,16 @@ export default function TokenSaverClient() {
             {restartingProxy && (
               <p className="text-xs text-text-muted mt-1">Restarting proxy…</p>
             )}
-            {(extrasActionLoading || removingExtra) && installLog && (
+            {canManageExtras && (extrasActionLoading || removingExtra) && installLog && (
               <pre className="mt-2 max-h-32 overflow-auto rounded bg-surface-2 p-2 text-[10px] leading-tight text-text-muted whitespace-pre-wrap">
                 {installLog}
               </pre>
             )}
             <p className="text-xs text-text-muted mt-1">
-              Installing adds the package; use <code>on</code>/<code>off</code>{" "}
-              to activate it (restarts the proxy). Default install is{" "}
+              {headroomStatus.local
+                ? "Use the toggle to activate an installed extra (restarts the proxy)."
+                : "Install or remove extras and view logs on the 9Router host. Changes to extra toggles take effect after Headroom restarts."}{" "}
+              Default install is{" "}
               <code>[proxy]</code> only (SmartCrusher for JSON). Adding{" "}
               <code>[code]</code> enables AST compression
               (Python/JS/TS/Go/Rust/Java/C/C++/Perl). Adding <code>[ml]</code>{" "}
@@ -1325,7 +1334,7 @@ export default function TokenSaverClient() {
         }}
       />
       <ConfirmModal
-        isOpen={!!extrasConfirm}
+        isOpen={canManageExtras && !!extrasConfirm}
         onClose={() => setExtrasConfirm(null)}
         onConfirm={() => {
           const fn = extrasConfirm?.onConfirm;

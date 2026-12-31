@@ -222,6 +222,24 @@ export async function requireDashboardApiAccess(request, headers) {
   return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers });
 }
 
+export function isHeadroomInstallLog(request) {
+  const url = request.nextUrl ?? new URL(request.url);
+  return url.searchParams.get("log") === "1";
+}
+
+export async function requireHeadroomExtrasAccess(request) {
+  const headers = { "Cache-Control": "no-store" };
+  const readOnly = request.method === "GET" || request.method === "HEAD";
+  if (readOnly && !isHeadroomInstallLog(request)) return requireDashboardApiAccess(request, headers);
+
+  const site = request.headers.get("sec-fetch-site");
+  if ((!site || site === "same-origin") && isLocalDashboardRequest(request)) {
+    return requireDashboardApiAccess(request, headers);
+  }
+  if (!site && !request.headers.get("origin") && isLocalRequest(request) && await hasValidCliToken(request)) return null;
+  return NextResponse.json({ error: "Manage Headroom packages on the 9Router host." }, { status: 403, headers });
+}
+
 export async function requireLocalAutoImport(request) {
   if (!request || !isLocalRequest(request)) {
     return NextResponse.json(
@@ -250,6 +268,10 @@ export const __test__ = {
 
 export async function proxy(request) {
   const { pathname } = request.nextUrl;
+
+  if (pathname === "/api/headroom/extras") {
+    return (await requireHeadroomExtrasAccess(request)) ?? NextResponse.next();
+  }
 
   if (LOCAL_AUTO_IMPORT_PATHS.has(pathname)) {
     return (await requireLocalAutoImport(request)) ?? NextResponse.next();
