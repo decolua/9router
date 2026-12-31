@@ -1,4 +1,5 @@
 import REGISTRY from "../providers/registry/index.js";
+import { getModelMeta } from "../config/providerModels.js";
 
 // Alias→id derived from registry single-source: id→id, alias→id, aliases[]→id.
 // Media-only providers without a registry transport entry keep explicit aliases here.
@@ -26,6 +27,25 @@ const BUILTIN_MODEL_ALIASES = {
  */
 export function resolveProviderAlias(aliasOrId) {
   return ALIAS_TO_PROVIDER_ID[aliasOrId] || aliasOrId;
+}
+
+// The "provider/model" routing form collides with upstream ids that carry the
+// same first segment: NVIDIA NIM ids are namespaced "nvidia/…", fal-ai ids
+// "fal-ai/…", poolside ids "poolside/…". parseModel splits off the first
+// segment as a gateway alias, so the bare remainder reaches upstream and 404s
+// (NVIDIA NIM: bare "nemotron-…" → 404). When the full requested string is
+// itself a registry catalog id of the resolved provider, it IS the upstream id
+// and must be kept verbatim.
+export function keepFullCatalogModelId(provider, modelStr, strippedModel) {
+  if (provider && typeof modelStr === "string" && modelStr.includes("/")) {
+    const resolved = resolveProviderAlias(provider);
+    // catalog keys are the registry alias (entry.alias || entry.id) — try both
+    if (getModelMeta(provider, modelStr)
+        || (resolved !== provider && getModelMeta(resolved, modelStr))) {
+      return modelStr;
+    }
+  }
+  return strippedModel;
 }
 
 /**
@@ -69,9 +89,10 @@ export function resolveModelAliasFromMap(alias, aliases) {
   if (typeof resolved === "string" && resolved.includes("/")) {
     const firstSlash = resolved.indexOf("/");
     const providerOrAlias = resolved.slice(0, firstSlash);
+    const provider = resolveProviderAlias(providerOrAlias);
     return {
-      provider: resolveProviderAlias(providerOrAlias),
-      model: resolved.slice(firstSlash + 1),
+      provider,
+      model: keepFullCatalogModelId(provider, resolved, resolved.slice(firstSlash + 1)),
     };
   }
 
@@ -97,7 +118,7 @@ export async function getModelInfoCore(modelStr, aliasesOrGetter) {
   if (!parsed.isAlias) {
     return {
       provider: parsed.provider,
-      model: parsed.model,
+      model: keepFullCatalogModelId(parsed.provider, modelStr, parsed.model),
     };
   }
 
