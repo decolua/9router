@@ -11,6 +11,8 @@ import {
   parseQuotaData,
   filterQuotasByVisibility,
   getHiddenQuotaRows,
+  filterConnectionsByVisibility,
+  getHiddenConnections,
   getQuotaVisibilityKey,
   getConnectionLabel,
   getConnectionQuotaRemaining,
@@ -242,8 +244,10 @@ export default function ProviderLimits() {
   const [accountFilter, setAccountFilter] = useState("all");
   const [quotaSortMode, setQuotaSortMode] = useState("default");
   const [quotaVisibility, setQuotaVisibility] = useState({});
+  const [connectionVisibility, setConnectionVisibility] = useState({});
   const [expiringFirst, setExpiringFirst] = useState(false);
   const [providerMenuOpen, setProviderMenuOpen] = useState(false);
+  const [hiddenConnectionsMenuOpen, setHiddenConnectionsMenuOpen] = useState(false);
   const [bulkToggling, setBulkToggling] = useState(false);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(CONNECTIONS_PAGE_SIZE);
@@ -648,8 +652,9 @@ export default function ProviderLimits() {
           codex: s?.codexAutoPing || {},
         });
         setQuotaVisibility(s?.quotaVisibility || {});
+        setConnectionVisibility(s?.connectionVisibility || {});
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   const handleSaveAutoPing = useCallback(async (connectionId, provider, { reactive, schedule }) => {
@@ -696,6 +701,21 @@ export default function ProviderLimits() {
     } catch (error) {
       console.error("Error updating quota visibility:", error);
       setQuotaVisibility(previousVisibility);
+    }
+  }, []);
+
+  const updateConnectionVisibility = useCallback(async (nextVisibility, previousVisibility) => {
+    setConnectionVisibility(nextVisibility);
+    try {
+      const response = await fetch("/api/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ connectionVisibility: nextVisibility }),
+      });
+      if (!response.ok) throw new Error("Failed to update connection visibility");
+    } catch (error) {
+      console.error("Error updating connection visibility:", error);
+      setConnectionVisibility(previousVisibility);
     }
   }, []);
 
@@ -757,6 +777,36 @@ export default function ProviderLimits() {
     updateQuotaVisibility(next, previous);
   }, [quotaVisibility, updateQuotaVisibility]);
 
+  const handleHideConnection = useCallback((provider, connectionId) => {
+    const previous = connectionVisibility;
+    const providerVisibility = previous[provider] || {};
+    const hidden = new Set(providerVisibility.hidden || []);
+    hidden.add(connectionId);
+    const next = {
+      ...previous,
+      [provider]: {
+        ...providerVisibility,
+        hidden: [...hidden],
+      },
+    };
+    updateConnectionVisibility(next, previous);
+  }, [connectionVisibility, updateConnectionVisibility]);
+
+  const handleShowConnection = useCallback((provider, connectionId) => {
+    const previous = connectionVisibility;
+    const providerVisibility = previous[provider] || {};
+    const hidden = new Set(providerVisibility.hidden || []);
+    hidden.delete(connectionId);
+    const next = {
+      ...previous,
+      [provider]: {
+        ...providerVisibility,
+        hidden: [...hidden],
+      },
+    };
+    updateConnectionVisibility(next, previous);
+  }, [connectionVisibility, updateConnectionVisibility]);
+
   // Auto-refresh interval
   useEffect(() => {
     if (!hasHydratedAutoRefresh || !autoRefresh) {
@@ -800,13 +850,13 @@ export default function ProviderLimits() {
   const sortedConnections = useMemo(
     () =>
       sortVisibleConnections(
-        connections,
+        filterConnectionsByVisibility(connections, connectionVisibility),
         quotaData,
         expiringFirst,
         providerFilter,
         quotaSortMode,
       ),
-    [connections, quotaData, expiringFirst, providerFilter, quotaSortMode],
+    [connections, connectionVisibility, quotaData, expiringFirst, providerFilter, quotaSortMode],
   );
 
   const bulkSetActive = useCallback(
@@ -843,6 +893,8 @@ export default function ProviderLimits() {
 
   const selectedProviderLabel =
     providerFilter === "all" ? "All providers" : providerLabel(providerFilter);
+  const hiddenConnections = getHiddenConnections(connections, connectionVisibility);
+  const hiddenCount = hiddenConnections.length;
   const hasEligibleConnections = totals.eligibleConnections > 0;
   const hasVisibleConnections = sortedConnections.length > 0;
   const emptyState = getConnectionsEmptyMessage(
@@ -896,6 +948,85 @@ export default function ProviderLimits() {
       {/* Header Controls */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-end">
         <div className="flex flex-wrap items-center gap-1.5">
+          {hiddenCount > 0 && (
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setHiddenConnectionsMenuOpen(true)}
+                className="flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs lg-inset transition-colors disabled:opacity-50"
+                aria-label="Hidden connections"
+              >
+                <span className="material-symbols-outlined text-[16px]">
+                  visibility_off
+                </span>
+                <span className="ml-1 text-[11px] font-medium">
+                  {hiddenCount} hidden
+                </span>
+              </button>
+              {hiddenConnectionsMenuOpen && hiddenCount > 0 && (
+                <>
+                  <button
+                    type="button"
+                    className="fixed inset-0 z-30 bg-transparent"
+                    aria-label="Close hidden connections"
+                    onClick={() => setHiddenConnectionsMenuOpen(false)}
+                  />
+                  <div className="absolute left-0 z-40 mt-2 w-64 overflow-hidden rounded-[16px] lg-menu lg-materialize p-1.5 sm:w-72">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setHiddenConnectionsMenuOpen(false);
+                        setProviderMenuOpen(true);
+                      }}
+                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-text-primary hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-[22px]">
+                        arrow_back
+                      </span>
+                      <span className="font-medium">Back</span>
+                    </button>
+                    <div className="my-1 h-px bg-black/10 dark:bg-white/10" />
+                    <div className="max-h-72 overflow-y-auto pr-1">
+                      {(() => {
+                        const byProvider = new Map();
+                        for (const conn of hiddenConnections) {
+                          const p = conn.provider || "";
+                          if (!byProvider.has(p)) byProvider.set(p, []);
+                          byProvider.get(p).push(conn);
+                        }
+                        return Array.from(byProvider.entries()).map(([provider, conns]) => (
+                          <div key={provider} className="mb-2">
+                            <p className="px-3 py-1 text-[11px] font-semibold text-text-muted uppercase tracking-wider">
+                              {providerLabel(provider)}
+                            </p>
+                            {conns.map((conn) => (
+                              <button
+                                key={conn.id}
+                                type="button"
+                                onClick={() => handleShowConnection(provider, conn.id)}
+                                className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-text-primary hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+                              >
+                                <span className="material-symbols-outlined text-[22px]">
+                                  visibility
+                                </span>
+                                <span className="font-medium truncate">
+                                  {getConnectionLabel(conn) || conn.provider}
+                                </span>
+                                <span className="material-symbols-outlined ml-auto text-[20px] text-green-500">
+                                  check
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                        ));
+                      })()}
+                    </div>
+                  </div>
+                </>
+              )}
+
+            </div>
+          )}
           <div className="relative">
             <button
               type="button"
@@ -1083,7 +1214,7 @@ export default function ProviderLimits() {
             <span
               className={`material-symbols-outlined ${
                 autoRefresh ? "text-primary" : "text-text-muted"
-              }`}
+                }`}
               style={{ fontSize: "16px" }}
             >
               {autoRefresh ? "toggle_on" : "toggle_off"}
@@ -1193,7 +1324,7 @@ export default function ProviderLimits() {
                                   : conn.testStatus === "error" || conn.testStatus === "expired" || conn.testStatus === "unavailable"
                                     ? "bg-red-500/10 text-red-600 dark:text-red-400"
                                     : "bg-surface-2 text-text-muted"
-                            }`}
+                              }`}
                           >
                             {isInactive ? "disabled" : conn.testStatus || "unknown"}
                           </span>
@@ -1242,7 +1373,7 @@ export default function ProviderLimits() {
                               resetCreditCount > 0
                                 ? "border-primary/30 bg-primary/5 text-primary hover:bg-primary/10"
                                 : "lg-inset text-text-muted"
-                            }`}
+                              }`}
                           >
                             <span className={`material-symbols-outlined text-[15px] ${isResettingLimit ? "animate-spin" : ""}`}>
                               {isResettingLimit ? "progress_activity" : "restart_alt"}
@@ -1307,6 +1438,19 @@ export default function ProviderLimits() {
                           className={`material-symbols-outlined text-[18px] text-text-muted ${isLoading ? "animate-spin" : ""}`}
                         >
                           refresh
+                        </span>
+                      </button>
+                    </Tooltip>
+                    <Tooltip text="Hide connection">
+                      <button
+                        type="button"
+                        onClick={() => handleHideConnection(conn.provider, conn.id)}
+                        disabled={rowBusy}
+                        aria-label="Hide connection"
+                        className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-black/5 dark:hover:bg-white/5 transition-colors disabled:opacity-50"
+                      >
+                        <span className="material-symbols-outlined text-[18px] text-text-muted">
+                          visibility_off
                         </span>
                       </button>
                     </Tooltip>
@@ -1438,7 +1582,7 @@ export default function ProviderLimits() {
       </div>
 
       {pagination.totalPages > 1 && (
-      <div className="rounded-xl border border-border bg-surface-2 px-3 py-2">
+        <div className="rounded-xl border border-border bg-surface-2 px-3 py-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs text-text-muted">{connectionsPageSummary}</span>
             <div className="flex flex-wrap items-center gap-2">
