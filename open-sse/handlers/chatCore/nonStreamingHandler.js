@@ -305,7 +305,7 @@ async function readNonStreamingResponse({ providerResponse, provider, model, sou
   }
 
   if (!isClaudeMessageResponse && !isResponsesResponse) {
-    normalizeChatReasoning(translatedResponse, provider);
+    normalizeChatReasoning(translatedResponse, provider, clientRawRequest);
   }
 
   reqLogger.logConvertedResponse(translatedResponse);

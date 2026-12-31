@@ -10,22 +10,23 @@ import { buildRequestDetail, extractRequestConfig, saveUsageStats, formatDoneLin
 import { ROLE, RESPONSES_ITEM } from "../../translator/schema/index.js";
 import { responsesToolCalls } from "../../translator/index.js";
 import { extractReasoningText, liftReasoningAliases } from "../../translator/concerns/reasoning.js";
+import { applyReasoningVisibility } from "../../utils/reasoningVisibility.js";
 
 // Responses-API providers (e.g. codex) may emit SSE without content-type + use Responses output shape
 const isResponsesProvider = (p) => PROVIDERS[p]?.format === FORMATS.OPENAI_RESPONSES;
 import { saveRequestDetail, appendRequestLog } from "@/lib/usageDb.js";
 
 // Keep OpenCode Free reasoning alongside visible text, including vendor aliases.
-export function normalizeChatReasoning(response, provider) {
+// Other providers keep reasoning_content by default (#6260); opt out per request
+// with `x-9router-reasoning: off` or via STRIP_REASONING_CONTENT.
+export function normalizeChatReasoning(response, provider, clientRawRequest) {
   if (!Array.isArray(response?.choices)) return;
-  for (const choice of response.choices) {
-    if (!choice?.message) continue;
-    if (provider === "opencode") {
-      choice.message = liftReasoningAliases(choice.message);
-    } else if (choice.message.reasoning_content && choice.message.content) {
-      delete choice.message.reasoning_content;
+  if (provider === "opencode") {
+    for (const choice of response.choices) {
+      if (choice?.message) choice.message = liftReasoningAliases(choice.message);
     }
   }
+  applyReasoningVisibility(response, clientRawRequest);
 }
 
 function textFromResponsesMessageItem(item) {
@@ -345,7 +346,9 @@ async function readForcedSSE({ providerResponse, sourceFormat, targetFormat, pro
     // a 90%-cached request from a cheap one without this.
     if (usage && Object.keys(usage).length > 0) parsed.usage = usage;
 
-    normalizeChatReasoning(parsed, provider);
+    if (sourceFormat !== FORMATS.CLAUDE && sourceFormat !== FORMATS.OPENAI_RESPONSES) {
+      normalizeChatReasoning(parsed, provider, clientRawRequest);
+    }
 
     // A Responses-format client (e.g. Codex) forced this provider to stream,
     // but wants JSON back. parseSSEToOpenAIResponse yields a Chat Completions
