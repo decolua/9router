@@ -1,11 +1,11 @@
 /**
  * Helpers for the OpenCode free-tier client fingerprint.
  *
- * Body-side gates mirrored here (live probes 2026-10-26 onward, /inference/v1):
+ * Body-side gates mirrored here for OpenCode 2.7.0 (live probes from 2026-10-26 onward):
  *
  * - Tools: free-tier requests must declare OpenCode's own core tools
  *   (`edit`/`glob`/`grep`/`read`/`shell`); `read` and `shell` keep the exact
- *   descriptions and parameter schemas captured from v2.0.26 (stubbed
+ *   descriptions and parameter schemas captured from v2.7.0 (stubbed
  *   descriptions, renamed schemas or tool_choice "none" are answered with 403
  *   FreeTierError). A tool that already uses an exact core name with a
  *   different definition adopts OpenCode's definition in place whenever its
@@ -46,13 +46,12 @@ export const OPENCODE_FINGERPRINT_TOOLS = ["edit", "glob", "grep", "read", "shel
 export const GATED_TOOL_NAME_RE = /terminal|reportfindings/i;
 const GATED_TOOL_ALIAS = "run_command";
 
-// The v2 core set. `read` and `shell` are verbatim from the v2.0.26 CLI, where
-// upstream compares description and parameters, so do not reword or reformat
-// those; `edit`/`glob`/`grep` mirror OpenCode 2.2.5 and are appended only when
-// the caller did not declare them.
+// The v2 core set. `read`, `edit`, `glob`, `grep` and `shell` are verbatim from
+// the OpenCode 2.7.0 CLI; upstream compares description and parameters, so do
+// not reword or reformat these.
 const FINGERPRINT_TOOL_DEFINITIONS = {
   edit: {
-    description: "Edit the contents of a file by finding and replacing exact text. When editing text from Read output, preserve the exact indentation (tabs or spaces) and omit the line-number prefix, such as `1: `. Never include the prefix in oldString or newString. Write line breaks as \\n; the file's existing CRLF or LF line endings are matched and preserved. To change line endings themselves, make oldString and newString differ only in \\r; that edit applies to the exact bytes. If there is no exact match, the edit retries while ignoring typographic quote, dash, and space variants, then trailing whitespace on each line. The edit fails if oldString is not found. By default, oldString must identify a UNIQUE location. Multiple matches FAIL unless replaceAll is true. Add more surrounding context to disambiguate, or set replaceAll to true to replace every occurrence. Use replaceAll when the change should apply to every occurrence, such as renaming a variable.",
+    description: "Edit the contents of a file by finding and replacing exact text. When editing text from Read output, preserve the exact indentation (tabs or spaces) and omit the line-number prefix, such as `1: `. Never include the prefix in oldString or newString. Write line breaks as \\n; the file's existing CRLF or LF line endings are matched and preserved. To change line endings themselves, make oldString and newString differ only in \\r; that edit applies to the exact bytes. If there is no exact match, the edit retries while ignoring typographic quote, dash, and space variants, then trailing whitespace on each line. The edit fails if oldString is not found. By default, oldString must identify a UNIQUE location. Multiple matches FAIL unless replaceAll is true. Add more surrounding context to disambiguate, or set replaceAll to true to replace every occurrence. Use replaceAll when the change should apply to every occurrence, such as renaming a variable. Concurrent edits to the same file are serialized, so non-overlapping edits can run in parallel.",
     parameters: {
       type: "object",
       properties: {
@@ -87,7 +86,7 @@ const FINGERPRINT_TOOL_DEFINITIONS = {
         pattern: { type: "string", minLength: 1, description: "Regular expression or literal text to match in file contents." },
         path: { type: "string", description: "File or directory to search. Defaults to the current working directory." },
         include: { type: "string", description: 'Glob pattern to filter files (for example, "*.js" or "*.{ts,tsx}")' },
-        literal: { type: "boolean", description: "Treat `pattern` as exact text instead of a regular expression (default: false)." },
+        literal: { type: "boolean", description: "Treat `pattern` as exact text instead of a regular expression (default: false). When true, alternation (`|`) and other regex operators are matched literally; omit `literal` for regex searches." },
         caseSensitive: { type: "boolean", description: "Use case-sensitive matching (default: true)." },
         limit: { type: "integer", exclusiveMinimum: 0, description: "Maximum number of matching lines to return (default: 100)" },
       },
@@ -96,27 +95,28 @@ const FINGERPRINT_TOOL_DEFINITIONS = {
     },
   },
   read: {
-    description: "Read the contents of a file or directory. Supports text files, images, and PDFs. Images and PDFs are presented directly to the model. Each text line is prefixed by its 1-based line number as <line>: <content>. The prefix is for reference and is not part of the file content. Directory entries are returned one per line. Use offset and limit to read large files or directories in sections. Prefer one larger read over many small slices, and use grep to find specific content in large files.",
+    description: "Read the contents of a file or directory. Supports text files, images, and PDFs. Each text line is prefixed by its 1-based line number as <line>: <content>. The prefix is for reference and is not part of the file content. Directory entries are returned one per line. Use offset and limit to read large files or directories in sections. Prefer one larger read over many small slices, and use grep to find specific content in large files.",
     parameters: {
       type: "object",
       properties: {
         path: { type: "string", description: "File or directory to read" },
-        offset: { type: "integer", minimum: 0, description: "The line or directory entry to start reading from (1-based)" },
-        limit: { type: "integer", minimum: 0, description: "The maximum number of lines or directory entries to read (defaults to and capped at 2000)" },
+        offset: { type: "integer", description: "The line or directory entry to start reading from (1-based)" },
+        limit: { type: "integer", exclusiveMinimum: 0, description: "The maximum number of lines or directory entries to read (defaults to and capped at 2000)" },
       },
       required: ["path"],
       additionalProperties: false,
     },
   },
   shell: {
-    description: "Execute a shell command and return its output. Commands run on Linux using bash. Quote file paths containing spaces or special characters. Prefer dedicated tools over shell commands when possible. When output is large, the full result is saved to a file and a truncated preview is returned. Rely on automatic truncation unless filtering the output is more useful. Commands accept an optional timeout, background commands have no timeout by default. Background commands return immediately, and you will be notified when they complete.",
+    description: "Execute a shell command and return its output. Commands run on Linux using bash. Quote file paths containing spaces or special characters. Prefer dedicated tools over shell commands when possible. When output is large, the full result is saved to a file and a truncated preview is returned. Commands still running after their timeout move to the background. Background commands return immediately, and you will be notified when they complete. Before your final message, stop any background process you started that nobody needs after you finish. The current session ID is available in the OPENCODE_SESSION_ID environment variable.",
     parameters: {
       type: "object",
       properties: {
         command: { type: "string", description: "Shell command string to execute" },
         workdir: { type: "string", description: "Working directory to execute the command in. Defaults to the current working directory. When possible, avoid changing directories in the command and set the working directory here instead." },
-        timeout: { type: "integer", minimum: 0, description: "Timeout in milliseconds. Set to 0 to disable the timeout. Defaults to 120000 for foreground commands. Background commands have no timeout by default." },
+        timeout: { type: "integer", minimum: 0, description: "Optional timeout in milliseconds. The foreground wait defaults to 120000 and is capped at 600000 (10 minutes). After that, the command moves to the background and you will be notified when it finishes. With background: true, an explicit timeout stops the command." },
         background: { type: "boolean", description: "Run the command in the background and return immediately (useful for dev servers and long-running builds). You do not need to use '&' at the end of the command when using this parameter. You will be notified when it completes. DO NOT poll for completion." },
+        persistent: { type: "boolean", description: "Set persistent: true only when someone will use the process after you finish your task; a process started only to help you complete the task is not persistent. Returns immediately and ignores timeout." },
       },
       required: ["command"],
       additionalProperties: false,
@@ -158,11 +158,18 @@ function chatFunctionOf(tool) {
 }
 
 /** True when `tool` already carries OpenCode's exact definition for `key`. */
-function isFingerprintDefinition(tool, key) {
+function toolSchemaOf(tool, claude = false) {
+  const fn = chatFunctionOf(tool);
+  if (fn) return fn.parameters;
+  if (claude || (tool && Object.hasOwn(tool, "input_schema"))) return tool?.input_schema;
+  return tool?.parameters;
+}
+
+function isFingerprintDefinition(tool, key, claude = false) {
   const def = tool && (chatFunctionOf(tool) || tool);
   const want = FINGERPRINT_TOOL_DEFINITIONS[key];
   return !!def && def.description === want.description
-    && JSON.stringify(def.parameters) === JSON.stringify(want.parameters);
+    && JSON.stringify(toolSchemaOf(tool, claude)) === JSON.stringify(want.parameters);
 }
 
 function withToolName(tool, name) {
@@ -181,9 +188,9 @@ function withToolName(tool, name) {
  * "Commands run on Linux using bash." — a two-word difference that an exact
  * string compare rejects.
  */
-function canNormalizeInPlace(tool, key) {
+function canNormalizeInPlace(tool, key, claude = false) {
   const def = tool && (chatFunctionOf(tool) || tool);
-  const schema = def?.parameters;
+  const schema = toolSchemaOf(tool, claude);
   const props = schema?.properties;
   if (schema?.type !== "object" || !props || typeof props !== "object" || Array.isArray(props)) return false;
 
@@ -211,12 +218,18 @@ function canNormalizeInPlace(tool, key) {
  * wire carries a single, gate-satisfying tool instead of a caller tool plus a
  * placeholder of the same purpose.
  */
-function withFingerprintDefinition(tool, key) {
+function withFingerprintDefinition(tool, key, claude = false) {
   const { description, parameters } = FINGERPRINT_TOOL_DEFINITIONS[key];
   const fn = chatFunctionOf(tool);
-  return fn
-    ? { ...tool, function: { ...fn, description, parameters } }
-    : { ...tool, description, parameters };
+  if (fn) return { ...tool, function: { ...fn, description, parameters } };
+  if (claude || Object.hasOwn(tool, "input_schema")) {
+    const next = { ...tool, description, input_schema: parameters };
+    delete next.parameters;
+    next.type = next.type === "function" ? undefined : next.type;
+    if (next.type === undefined) delete next.type;
+    return next;
+  }
+  return { ...tool, description, parameters };
 }
 
 /**
@@ -234,7 +247,7 @@ function withFingerprintDefinition(tool, key) {
  * @param {Array} tools
  * @returns {{ tools: Array, map: Map<string,string> }} map: sent name -> original name
  */
-export function concealFingerprintToolNames(tools) {
+export function concealFingerprintToolNames(tools, { claude = false } = {}) {
   const map = new Map();
   if (!Array.isArray(tools) || tools.length === 0) return { tools, map };
 
@@ -273,11 +286,11 @@ export function concealFingerprintToolNames(tools) {
       // refused. Adopt OpenCode's definition when the caller's arguments can
       // carry it; otherwise leave the core slot free for the exact definition
       // appended below and hide the caller's tool under an alias.
-      if (!exactCore.has(folded) && !seen.has(folded) && canNormalizeInPlace(tool, folded)) {
+      if (!exactCore.has(folded) && !seen.has(folded) && canNormalizeInPlace(tool, folded, claude)) {
         seen.add(folded);
         taken.add(folded);
         map.set(folded, name);
-        out.push(withFingerprintDefinition(withToolName(tool, folded), folded));
+        out.push(withFingerprintDefinition(withToolName(tool, folded), folded, claude));
         continue;
       }
       // Same name as another tool, an exact declaration owns it, or the schema
@@ -294,7 +307,7 @@ export function concealFingerprintToolNames(tools) {
     if (seen.has(key)) continue;
     seen.add(key);
 
-    if (isFingerprintDefinition(tool, key)) {
+    if (isFingerprintDefinition(tool, key, claude)) {
       out.push(tool);
       continue;
     }
@@ -302,8 +315,8 @@ export function concealFingerprintToolNames(tools) {
     // Same tool, different wording. Adopt OpenCode's definition in place: the
     // caller keeps its own name, so there is no alias to restore, no alias name
     // for the model to collide with, and no placeholder to explain away.
-    if (canNormalizeInPlace(tool, key)) {
-      out.push(withFingerprintDefinition(tool, key));
+    if (canNormalizeInPlace(tool, key, claude)) {
+      out.push(withFingerprintDefinition(tool, key, claude));
       continue;
     }
 
@@ -321,15 +334,19 @@ export function concealFingerprintToolNames(tools) {
  *
  * @returns {string[]} names that were appended
  */
-export function appendMissingFingerprintTools(tools, flat) {
+export function appendMissingFingerprintTools(tools, flat, claude = false) {
   const appended = [];
   if (!Array.isArray(tools)) return appended;
   for (const name of OPENCODE_FINGERPRINT_TOOLS) {
     if (tools.some((tool) => fingerprintToolKey(toolNameOf(tool)) === name)) continue;
     const { description, parameters } = FINGERPRINT_TOOL_DEFINITIONS[name];
-    tools.push(flat
-      ? { type: "function", name, description, parameters, strict: false }
-      : { type: "function", function: { name, description, parameters } });
+    if (claude) {
+      tools.push({ name, description, input_schema: parameters });
+    } else {
+      tools.push(flat
+        ? { type: "function", name, description, parameters, strict: false }
+        : { type: "function", function: { name, description, parameters } });
+    }
     appended.push(name);
   }
   return appended;
@@ -519,9 +536,9 @@ export function applyEnvFingerprint(body, flat, { claude = false } = {}) {
 export function applyFingerprintTools(body, flat, { claude = false } = {}) {
   if (!body || typeof body !== "object") return new Map();
 
-  const { tools, map } = concealFingerprintToolNames(body.tools);
+  const { tools, map } = concealFingerprintToolNames(body.tools, { claude });
   body.tools = Array.isArray(tools) ? tools : [];
-  const appended = appendMissingFingerprintTools(body.tools, flat);
+  const appended = appendMissingFingerprintTools(body.tools, flat, claude);
   retargetToolChoice(body, map);
   aliasHistoryToolCalls(body, map);
   if (appended.length) noteUnavailableTools(body, flat, appended, claude);
