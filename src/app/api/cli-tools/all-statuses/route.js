@@ -17,7 +17,6 @@ import { GET as deepseekHarnessGet } from "../deepseek-harness-settings/route";
 import { GET as deepseekTuiGet } from "../deepseek-tui-settings/route";
 import { GET as jcodeGet } from "../jcode-settings/route";
 import { GET as grokBuildGet } from "../grok-build-settings/route";
-import { GET as devinGet } from "../devin-settings/route";
 import { GET as piGet } from "../pi-settings/route";
 import { GET as ompGet } from "../omp-settings/route";
 import { GET as crushGet } from "../crush-settings/route";
@@ -41,7 +40,6 @@ const STATUS_GETTERS = {
   "deepseek-tui": deepseekTuiGet,
   jcode: jcodeGet,
   "grok-build": grokBuildGet,
-  devin: devinGet,
   pi: piGet,
   omp: ompGet,
   crush: crushGet,

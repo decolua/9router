@@ -264,11 +264,6 @@ const CODEX_GPT_56_SOL_CAPS  = { vision: true, reasoning: true, search: true, th
 const CODEX_GPT_56_DEFAULT_CAPS = { vision: true, reasoning: true, search: true, thinkingFormat: "openai", contextWindow: 272000, maxOutput: 128000 };
 const CODEX_EXTENDED_CAPS = { ...CODEX_GPT_56_DEFAULT_CAPS, contextWindow: 872000 };
 
-// Devin CLI's registry declares a 200k context window for these GPT variants.
-// Keep the GPT feature/output fields because provider overrides short-circuit
-// the generic pattern rather than merging with it.
-const DEVIN_CLI_GPT_CAPS = { vision: true, reasoning: true, search: true, thinkingFormat: "openai", contextWindow: 200000, maxOutput: 128000 };
-
 const FULL_EFFORT = ["low", "medium", "high", "xhigh", "max"];
 const SPARSE_EFFORT = ["low", "high", "max"];
 const QWEN_EFFORT = ["none", "low", "high", "xhigh"];
@@ -575,15 +570,6 @@ export const PROVIDER_CAPABILITIES = {
     "gpt-5.6-terra-thinking-agentic": KIRO_GPT_5_6_CAPABILITIES,
     "gpt-5.6-luna-thinking-agentic": KIRO_GPT_5_6_CAPABILITIES,
   },
-  "devin-cli": {
-    "gpt-5.4-high": DEVIN_CLI_GPT_CAPS,
-    "gpt-5.4-medium": DEVIN_CLI_GPT_CAPS,
-    "gpt-5.4-low": DEVIN_CLI_GPT_CAPS,
-    "gpt-5.5-xhigh": DEVIN_CLI_GPT_CAPS,
-    "gpt-5.5-high": DEVIN_CLI_GPT_CAPS,
-    "gpt-5.5-medium": DEVIN_CLI_GPT_CAPS,
-    "gpt-5.5-low": DEVIN_CLI_GPT_CAPS,
-  },
   // CodeBuddy (CN/intl) — generated from the gateway's product-config payload
   // (maxInputTokens/maxOutputTokens, supportsImages/supportsReasoning,
   // reasoning.canDisableThinking/supportedEfforts). Both domains mirror the
@@ -718,8 +704,6 @@ PROVIDER_CAPABILITIES.bzl = PROVIDER_CAPABILITIES.bazaarlink;
 PROVIDER_CAPABILITIES.samba = PROVIDER_CAPABILITIES.sambanova;
 PROVIDER_CAPABILITIES.ag = PROVIDER_CAPABILITIES.antigravity;
 PROVIDER_CAPABILITIES.cx = PROVIDER_CAPABILITIES.codex;
-PROVIDER_CAPABILITIES.dv = PROVIDER_CAPABILITIES["devin-cli"];
-PROVIDER_CAPABILITIES.devin = PROVIDER_CAPABILITIES["devin-cli"];
 // The global mcode site serves the same catalog — share the capability table.
 PROVIDER_CAPABILITIES["minimax-cn"] = PROVIDER_CAPABILITIES.minimax;
 PROVIDER_CAPABILITIES["minimax-code-global"] = PROVIDER_CAPABILITIES["minimax-code"];
