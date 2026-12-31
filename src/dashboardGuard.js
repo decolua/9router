@@ -74,6 +74,12 @@ const PROTECTED_API_PATHS = [
   "/api/tunnel",
 ];
 
+// Desktop imports follow the dashboard login setting but always require a local peer.
+const LOCAL_AUTO_IMPORT_PATHS = new Set([
+  "/api/oauth/commandcode/auto-import",
+  "/api/oauth/xiaomi-mimo/auto-import",
+]);
+
 // Routes that spawn child processes or read host secrets — restrict to localhost.
 const LOCAL_ONLY_PATHS = [
   "/api/cli-tools/cowork-settings",
@@ -201,6 +207,16 @@ export async function requireDashboardApiAccess(request, headers) {
   return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers });
 }
 
+export async function requireLocalAutoImport(request) {
+  if (!request || !isLocalRequest(request)) {
+    return NextResponse.json(
+      { found: false, error: "Auto-import is only available on the machine running 9Router." },
+      { status: 403, headers: { "Cache-Control": "no-store" } }
+    );
+  }
+  return requireDashboardApiAccess(request, { "Cache-Control": "no-store" });
+}
+
 function isPublicApi(pathname) {
   if (isPublicLlmApi(pathname)) return true;
   return PUBLIC_API_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
@@ -219,6 +235,10 @@ export const __test__ = {
 
 export async function proxy(request) {
   const { pathname } = request.nextUrl;
+
+  if (LOCAL_AUTO_IMPORT_PATHS.has(pathname)) {
+    return (await requireLocalAutoImport(request)) ?? NextResponse.next();
+  }
 
   // Local-only gate for spawn-capable / host-secret routes.
   if (LOCAL_ONLY_PATHS.some((p) => pathname.startsWith(p))) {
