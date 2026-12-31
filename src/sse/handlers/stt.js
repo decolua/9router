@@ -6,6 +6,7 @@ import { getSettings, getCustomModels } from "@/lib/localDb";
 import { getModelInfo } from "../services/model.js";
 import { getKeyAccessContext, enforceKeyAccessResolved } from "../services/keyAccess.js";
 import { handleSttCore } from "open-sse/handlers/sttCore.js";
+import { recordLiveUsage } from "../services/liveUsage.js";
 import { errorResponse, unavailableResponse } from "open-sse/utils/error.js";
 import { HTTP_STATUS } from "open-sse/config/runtimeConfig.js";
 import { AI_PROVIDERS } from "@/shared/constants/providers";
@@ -119,6 +120,12 @@ export async function handleStt(request) {
         if (credentials.accessToken !== previous) result = await handleSttCore({ ...args, credentials });
       }
       if (result.success) {
+        if (provider === "gemini" && result.liveUsage) {
+          await recordLiveUsage({
+            provider, model, apiKey: extractApiKey(request), connectionId: credentials.connectionId,
+            endpoint: "/v1/audio/transcriptions",
+          }, result.liveUsage);
+        }
         if (isCodex) await clearAccountError(credentials.connectionId, credentials, model);
         return result.response;
       }

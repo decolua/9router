@@ -117,6 +117,7 @@ export async function transcribeGeminiLive({ cfg, file, model, token, formData, 
 
   return await new Promise((resolve, reject) => {
     let text = "";
+    let usage;
     const chunks = [];        // raw inputTranscription deltas, shaped by sttCore
     let settled = false;
     let timer = null;
@@ -141,7 +142,7 @@ export async function transcribeGeminiLive({ cfg, file, model, token, formData, 
       if (settled) return;
       settled = true;
       shutdown();
-      resolve({ text, chunks });
+      resolve({ text, chunks, usage });
     };
     const fail = (err) => {
       if (settled) return;
@@ -209,6 +210,8 @@ export async function transcribeGeminiLive({ cfg, file, model, token, formData, 
             return;
           }
 
+          // These are snapshots of the same turn, not independent charges.
+          if (setupComplete && frame.usageMetadata) usage = frame.usageMetadata;
           const sc = frame.serverContent;
           if (!setupComplete || !sc) return;
 

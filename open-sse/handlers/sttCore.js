@@ -381,10 +381,11 @@ export async function handleSttCore({ provider, model, formData, credentials, st
         const fmt = typeof formData?.get === "function"
           ? String(formData.get("response_format") ?? "").trim().toLowerCase()
           : "";
-        if (fmt === "verbose_json") {
-          return jsonResponse({ text: live.text, segments: live.chunks.map((segText, id) => ({ id, text: segText })) });
-        }
-        return jsonResponse({ text: live.text });
+        const output = jsonResponse(fmt === "verbose_json"
+          ? { text: live.text, segments: live.chunks.map((segText, id) => ({ id, text: segText })) }
+          : { text: live.text });
+        if (live.usage) output.liveUsage = live.usage;
+        return output;
       }
       case "deepgram":        return await transcribeDeepgram(cfg, file, model, token, formData);
       case "assemblyai":      return await transcribeAssemblyAI(cfg, file, model, token);
