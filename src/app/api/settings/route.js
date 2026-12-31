@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSettings, updateSettings } from "@/lib/localDb";
 import { requireDashboardApiAccess } from "@/dashboardGuard";
+import { OidcConfigError, prepareOidcUpdate } from "@/lib/auth/oidc";
 import { applyOutboundProxyEnv } from "@/lib/network/outboundProxy";
 import { resetComboRotation } from "open-sse/services/combo.js";
 import bcrypt from "bcryptjs";
@@ -114,13 +115,8 @@ export async function PATCH(request) {
       delete body.currentPassword;
     }
 
-    if (Object.prototype.hasOwnProperty.call(body, "oidcClientSecret")) {
-      if (!body.oidcClientSecret || !String(body.oidcClientSecret).trim()) {
-        delete body.oidcClientSecret;
-      }
-    }
-
-    const settings = await updateSettings(body);
+    const validateUpdate = await prepareOidcUpdate(body);
+    const settings = await updateSettings(body, validateUpdate);
 
     // Apply outbound proxy settings immediately (no restart required)
     if (
@@ -156,6 +152,9 @@ export async function PATCH(request) {
     safeSettings.oidcConfigured = !!(safeSettings.oidcIssuerUrl && safeSettings.oidcClientId && oidcClientSecret);
     return NextResponse.json(safeSettings, { headers: SETTINGS_RESPONSE_HEADERS });
   } catch (error) {
+    if (error instanceof OidcConfigError) {
+      return NextResponse.json({ error: error.message }, { status: 400, headers: SETTINGS_RESPONSE_HEADERS });
+    }
     console.log("Error updating settings:", error);
     return NextResponse.json({ error: error.message }, { status: 500 });
   }

@@ -46,7 +46,7 @@ export async function GET(request) {
     cookieStore.set("oidc_code_verifier", verifier, baseOptions);
 
     return NextResponse.redirect(authUrl);
-  } catch (error) {
-    return NextResponse.redirect(new URL(`/login?error=${encodeURIComponent(error.message || "oidc_start_failed")}`, getPublicOrigin(request)));
+  } catch {
+    return NextResponse.redirect(new URL("/login?error=oidc_start_failed", getPublicOrigin(request)));
   }
 }

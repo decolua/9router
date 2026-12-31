@@ -1,5 +1,11 @@
 import { getAdapter } from "../driver.js";
 import { parseJson, stringifyJson } from "../helpers/jsonCol.js";
+import { getMetaSync } from "../helpers/metaStore.js";
+import { isInternalOnlyHost } from "@/shared/utils/ssrfGuard.js";
+
+export const OIDC_MODES = ["oidc", "sso", "both"];
+const LEGACY_OIDC_ISSUER = "legacyOidcIssuer";
+const PENDING_DNS = "pending:";
 
 const DEFAULT_MITM_ROUTER_BASE = "http://localhost:20128";
 const DEFAULT_HEADROOM_URL = process.env.HEADROOM_URL || "http://localhost:8787";
@@ -77,6 +83,52 @@ async function readRaw() {
   return row ? parseJson(row.data, {}) : {};
 }
 
+export function isOidcConfigured(settings) {
+  return [settings?.oidcIssuerUrl, settings?.oidcClientId, settings?.oidcClientSecret]
+    .every(value => typeof value === "string" && value.trim());
+}
+
+function httpsIssuer(value) {
+  const raw = typeof value === "string" ? value.trim() : "";
+  if (!/^https:\/\/[^/]/i.test(raw) || /[\s\\?#]/.test(raw) || !URL.canParse(raw)) return "";
+  const url = new URL(raw);
+  return url.username || url.password ? "" : url.href.replace(/\/+$/, "");
+}
+
+// Record a single upgrade decision, including an empty decision for new installs.
+export async function preserveLegacyOidcIssuer(db) {
+  if (getMetaSync(db, LEGACY_OIDC_ISSUER) !== null) return;
+  const settings = parseJson(db.get(`SELECT data FROM settings WHERE id = 1`)?.data, {});
+  const active = OIDC_MODES.includes(settings?.authMode) && (settings.ssoType || "oidc") === "oidc";
+  const issuer = active && isOidcConfigured(settings) ? httpsIssuer(settings.oidcIssuerUrl) : "";
+  const internal = issuer && await isInternalOnlyHost(new URL(issuer).hostname);
+  const value = internal === null ? PENDING_DNS + issuer : internal ? issuer : "";
+  db.run(`INSERT INTO _meta(key, value) VALUES(?, ?) ON CONFLICT(key) DO NOTHING`,
+    [LEGACY_OIDC_ISSUER, value]);
+}
+
+export async function isLegacyOidcIssuer(issuer) {
+  const candidate = httpsIssuer(issuer.href);
+  if (!candidate) return false;
+  const db = await getAdapter();
+  const stored = getMetaSync(db, LEGACY_OIDC_ISSUER);
+  if (stored !== PENDING_DNS + candidate) return stored === candidate;
+
+  const internal = await isInternalOnlyHost(issuer.hostname);
+  if (internal === null) return false;
+  // A concurrent issuer change must win over a late DNS response.
+  db.run(`UPDATE _meta SET value = ? WHERE key = ? AND value = ?`,
+    [internal ? candidate : "", LEGACY_OIDC_ISSUER, stored]);
+  return getMetaSync(db, LEGACY_OIDC_ISSUER) === candidate;
+}
+
+// A replacement or restore may retire the exception, never grant a new one.
+export function retainLegacyOidcIssuer(db, issuerUrl) {
+  const issuer = httpsIssuer(issuerUrl);
+  db.run(`UPDATE _meta SET value = '' WHERE key = ? AND value NOT IN ('', ?, ?)`,
+    [LEGACY_OIDC_ISSUER, issuer, PENDING_DNS + issuer]);
+}
+
 // Merge raw settings with defaults; backward-compat for missing keys
 export function mergeWithDefaults(raw) {
   const merged = { ...DEFAULT_SETTINGS, ...(raw || {}) };
@@ -126,13 +178,15 @@ export async function getSettings() {
 }
 
 // Atomic read-merge-write inside transaction (prevents losing concurrent updates)
-export async function updateSettings(updates) {
+export async function updateSettings(updates, validateUpdate) {
   const db = await getAdapter();
   let next;
   db.transaction(function () {
     const row = db.get(`SELECT data FROM settings WHERE id = 1`);
     const current = row ? parseJson(row.data, {}) : {};
     next = { ...current, ...updates };
+    validateUpdate?.(current, next);
+    if (current.oidcIssuerUrl !== next.oidcIssuerUrl) retainLegacyOidcIssuer(db, next.oidcIssuerUrl);
     // Legacy clients edit only the active preset's system text, never its pairs.
     if (typeof updates.customPrompt === "string" && !updates.customPromptConfig) {
       const config = current.customPromptConfig;
