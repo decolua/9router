@@ -23,6 +23,11 @@ export default {
     },
   },
   models: [
+    // Claude Opus 5.6 / Sonnet 5.6 — released 21 Dec 2026 with adaptive
+    // thinking on by default (medium effort). Pricing matches the 5.5
+    // generation ($4/$20 Opus, $2/$10 Sonnet per Mtok).
+    { id: "claude-opus-5-6", name: "Claude Opus 5.6" },
+    { id: "claude-sonnet-5-6", name: "Claude Sonnet 5.6" },
     { id: "claude-sonnet-4-20250514", name: "Claude Sonnet 4" },
     { id: "claude-opus-4-20250514", name: "Claude Opus 4" },
     { id: "claude-3-5-sonnet-20241022", name: "Claude 3.5 Sonnet" },
