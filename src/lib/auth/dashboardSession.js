@@ -9,20 +9,34 @@ import { makeExpiringKeys } from "../db/helpers/kvStore.js";
 import { getPasswordSessionVersion } from "../db/repos/settingsRepo.js";
 
 const DEFAULT_PASSWORD = "123456";
+const EXAMPLE_INITIAL_PASSWORD = "change-me";
+const EXAMPLE_JWT_SECRET = "change-me-to-a-long-random-secret";
+const JWT_SECRET_BYTES = 32;
 const SESSION_MAX_AGE_SEC = 24 * 60 * 60;
 const SESSION_ALGORITHM = "HS256";
 const revokedSessions = makeExpiringKeys("dashboardRevokedSessions");
 
+function configuredValue(value, example) {
+  const trimmed = value?.trim();
+  return trimmed && trimmed !== example ? value : null;
+}
+
 function loadJwtSecret() {
-  if (process.env.JWT_SECRET) return process.env.JWT_SECRET;
+  const configured = configuredValue(process.env.JWT_SECRET, EXAMPLE_JWT_SECRET);
+  if (configured) return configured;
+
   const file = path.join(DATA_DIR, "jwt-secret");
-  try {
-    return fs.readFileSync(file, "utf8").trim();
-  } catch {}
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-  const generated = crypto.randomBytes(32).toString("hex");
-  fs.writeFileSync(file, generated, { mode: 0o600 });
-  return generated;
+  if (!fs.existsSync(file)) {
+    fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
+    try {
+      fs.writeFileSync(file, crypto.randomBytes(JWT_SECRET_BYTES).toString("hex"), { flag: "wx", mode: 0o600 });
+    } catch (error) {
+      if (error.code !== "EEXIST") throw error;
+    }
+  }
+  const stored = configuredValue(fs.readFileSync(file, "utf8").trim(), EXAMPLE_JWT_SECRET);
+  if (!stored) throw new Error("Invalid local dashboard signing key");
+  return stored;
 }
 
 const SECRET = new TextEncoder().encode(loadJwtSecret());
@@ -97,12 +111,17 @@ export async function clearDashboardAuthCookie(cookieStore) {
   cookieStore.delete("auth_token");
 }
 
+export async function checkDashboardPassword(password, storedHash) {
+  if (typeof password !== "string" || !password) return { isValid: false, isDefault: false };
+  if (storedHash) return { isValid: await bcrypt.compare(password, storedHash), isDefault: false };
+  const initialPassword = configuredValue(process.env.INITIAL_PASSWORD, EXAMPLE_INITIAL_PASSWORD);
+  return { isValid: password === (initialPassword ?? DEFAULT_PASSWORD), isDefault: !initialPassword };
+}
+
 // Verify the current dashboard password (re-auth for sensitive actions).
 export async function verifyDashboardPassword(password) {
   if (typeof password !== "string" || !password) return false;
   const settings = await getSettings();
-  const storedHash = settings?.password;
-  if (storedHash) return bcrypt.compare(password, storedHash);
-  const initialPassword = process.env.INITIAL_PASSWORD || DEFAULT_PASSWORD;
-  return password === initialPassword;
+  const { isValid } = await checkDashboardPassword(password, settings?.password);
+  return isValid;
 }
