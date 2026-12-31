@@ -129,7 +129,9 @@ export async function pingModelByKind(model, kind, baseUrl = `http://127.0.0.1:$
     const res = await fetch(`${baseUrl}/api/v1/audio/transcriptions`, {
       method: "POST",
       headers: Object.fromEntries(Object.entries(headers).filter(([key]) => key.toLowerCase() !== "content-type")),
-      body: form,
+      // Serialize this small silent probe before crossing between the
+      // runtime's FormData and the server's patched fetch implementation.
+      body: await new Response(form).blob(),
       signal: AbortSignal.timeout(15000),
     });
     const latencyMs = Date.now() - start;
@@ -142,8 +144,12 @@ export async function pingModelByKind(model, kind, baseUrl = `http://127.0.0.1:$
       return { ok: false, latencyMs, error: `HTTP ${res.status}${detail ? `: ${String(detail).slice(0, 240)}` : ""}`, status: res.status };
     }
 
+    // This probe sends silence. A self-hosted OpenAI-compatible endpoint can
+    // return exactly { text: "" }. Do not accept error envelopes or a missing field.
+    const silentTranscript = String(model).startsWith("selfhosted-stt/")
+      && parsed?.text === "" && Object.keys(parsed).length === 1;
     const text = typeof parsed?.text === "string" ? parsed.text : "";
-    if (!text.trim()) {
+    if (!silentTranscript && !text.trim()) {
       return { ok: false, latencyMs, status: res.status, error: "Provider returned no transcription text for this model" };
     }
     return { ok: true, latencyMs, error: null, status: res.status };
