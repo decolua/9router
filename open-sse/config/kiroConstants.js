@@ -292,6 +292,14 @@ export function buildKiroAdditionalModelRequestFields(body, effortPath = "output
   const effort = effortPath === "reasoning"
     ? extractKiroGptEffortLevel(body)
     : extractKiroEffortLevel(body, model);
+  // Kiro accepts only adaptive thinking on Sonnet 5.5, even for explicit budgets.
+  if (effortPath === "output_config" && normalizeKiroUpstreamModelId(model) === "claude-sonnet-5.5") {
+    if (!effort && !resolveKiroThinkingBudget(body, undefined, model)) return undefined;
+    return {
+      thinking: { type: "adaptive" },
+      ...(effort ? { output_config: { effort } } : {}),
+    };
+  }
   if (!effort) return undefined;
   if (effortPath === "reasoning") {
     // Mirrors Kiro CLI/KAS buildEffortRequestFields("reasoning") for GPT.
