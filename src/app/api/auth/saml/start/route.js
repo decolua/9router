@@ -1,14 +1,18 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { getSettings } from "@/lib/localDb";
-import { buildSamlAuthorizeUrl, getSamlBaseUrl, isSamlConfigured } from "@/lib/auth/saml.js";
+import {
+  buildSamlAuthorizeUrl,
+  getSamlBaseUrl,
+  getSamlRuntimeConfig,
+  SAML_LOGIN_TTL_SEC,
+} from "@/lib/auth/saml.js";
 import { shouldUseSecureCookie } from "@/lib/auth/dashboardSession";
 
 export async function GET(request) {
-  const settings = await getSettings();
+  const { enabled, settings } = await getSamlRuntimeConfig();
   const origin = getSamlBaseUrl(request, settings);
   try {
-    if (!isSamlConfigured(settings)) {
+    if (!enabled) {
       return NextResponse.redirect(new URL("/login?error=saml_not_configured", origin));
     }
 
@@ -20,7 +24,7 @@ export async function GET(request) {
       secure: shouldUseSecureCookie(request),
       sameSite: "lax",
       path: "/",
-      maxAge: 10 * 60,
+      maxAge: SAML_LOGIN_TTL_SEC,
     });
 
     return NextResponse.redirect(authorizeUrl);

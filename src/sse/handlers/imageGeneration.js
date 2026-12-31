@@ -79,6 +79,8 @@ async function handleSingleModelImage(body, modelStr, { wantsStream, binaryOutpu
   if (!modelInfo.provider) return errorResponse(HTTP_STATUS.BAD_REQUEST, "Invalid model format");
 
   const { provider, model } = modelInfo;
+  const adapter = getImageAdapter(provider);
+  if (adapter?.retiredMessage) return errorResponse(HTTP_STATUS.GONE, adapter.retiredMessage);
 
   function recordUsage(tokens = {}, connectionId) {
     return saveRequestUsage({
@@ -123,7 +125,6 @@ async function handleSingleModelImage(body, modelStr, { wantsStream, binaryOutpu
 
     // Skip accounts the adapter knows cannot generate images (e.g. ChatGPT Free on codex)
     // without locking them: they stay usable for chat.
-    const adapter = getImageAdapter(provider);
     if (adapter?.canUseCredentials && !adapter.canUseCredentials(refreshedCredentials)) {
       log.info("IMAGE", `[${provider}/${model}] skip connection ${credentials.connectionId.slice(0, 8)}: plan not entitled to image generation`);
       excludeConnectionIds.add(credentials.connectionId);

@@ -183,10 +183,9 @@ describe("OpenCodeExecutor session invalidation", () => {
     expect(b).toBe(a);
   });
 
-  it.each([
-    ["429 FreeUsageLimitError", 429, FREE_USAGE],
-    ["403 FreeTierError", 403, '{"type":"error","error":{"type":"FreeTierError"}}'],
-  ])("drops the session after %s so the next request re-mints", async (_label, status, body) => {
+  it("drops the session after a 403 FreeTierError so the next request re-mints", async () => {
+    const status = 403;
+    const body = '{"type":"error","error":{"type":"FreeTierError"}}';
     baseExecuteMock
       .mockResolvedValueOnce(upstream(status, body))
       .mockResolvedValueOnce(upstream(200, "data: ok\n\n"));
@@ -215,9 +214,23 @@ describe("OpenCodeExecutor session invalidation", () => {
     expect(new Set(sessions).size).toBe(1);
   });
 
-  it("drops a translated per-conversation session too", async () => {
+  it("keeps the session on a 429 FreeUsageLimitError quota response", async () => {
     baseExecuteMock
       .mockResolvedValueOnce(upstream(429, FREE_USAGE))
+      .mockResolvedValueOnce(upstream(200, "data: ok\n\n"));
+    const executor = new OpenCodeExecutor("opencode", {});
+
+    const first = await run(executor, undefined, creds);
+    expect(first.response.status).toBe(429);
+    await run(executor, undefined, creds);
+
+    const [a, b] = baseExecuteMock.mock.calls.map(sessionOf);
+    expect(b).toBe(a);
+  });
+
+  it("drops a translated per-conversation session too", async () => {
+    baseExecuteMock
+      .mockResolvedValueOnce(upstream(403, '{"type":"error","error":{"type":"FreeTierError"}}'))
       .mockResolvedValueOnce(upstream(200, "data: ok\n\n"));
     const executor = new OpenCodeExecutor("opencode", {});
     const convo = { ...creds, rawHeaders: { ...creds.rawHeaders, "x-session-id": `conv-${n}` } };

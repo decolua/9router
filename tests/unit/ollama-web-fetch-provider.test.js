@@ -31,14 +31,14 @@ describe("Ollama Cloud web fetch provider", () => {
     expect(getProvidersByKind("webFetch").map((provider) => provider.id)).toContain("ollama");
   });
 
-  it("calls Ollama with bearer auth and normalizes the response", async () => {
+  it.each(["application/json", "text/html; charset=utf-8"])("normalizes Ollama JSON served as %s", async (contentType) => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({
       title: "Example Domain",
       content: "Hello from Ollama",
       links: ["https://www.iana.org/domains/example"],
     }), {
       status: 200,
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": contentType },
     })));
 
     const result = await handleFetchCore({
@@ -90,8 +90,8 @@ describe("Ollama Cloud web fetch provider", () => {
     });
   });
 
-  it("treats an empty successful response as an upstream error", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(null, {
+  it.each([null, "<html>error</html>", JSON.stringify({ content: "  " })])("rejects an invalid successful response %j", async (payload) => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(payload, {
       status: 200,
       headers: { "Content-Type": "application/json" },
     })));

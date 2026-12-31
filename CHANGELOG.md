@@ -1,3 +1,33 @@
+# v0.6.13 (2026-12-31)
+
+## Features
+- **CLI Tools** adds setup and restore for Mistral Vibe, Aider, Goose, Cursor Agent CLI and Zed. DeepSeek Harness now supports 9Router models and combos in both Web and Headless modes.
+- **Antigravity Desktop** lets you add 9Router models and combos alongside Google models on macOS and Linux, then restore the previous setup.
+- **Upstage** adds direct API key access to Solar Mini 4.5 and Solar Pro 4 for chat. (thanks @mohamadkheiry)
+- **Voyage AI** adds Voyage 4, 4 Large and 4 Lite embeddings. Choose `query` or `document` as the input type and request 256, 512, 1024 or 2048 dimensions on supported models. (thanks @mohamadkheiry)
+- **Deepgram** adds batch speech synthesis with Flux and Aura voices. Flux supports speed, expressivity and volume normalization, with separate speed ranges for English and other languages. (thanks @mohamadkheiry)
+- **Persian** improves translations and right-to-left layout starting on the sign-in screen. The Persian README now covers per-key usage reports. (thanks @mohamadkheiry)
+
+## Fixes
+- **Security**: general improvements across the dashboard and gateway. (thanks AiChatBot and @AhooraZen)
+- **OIDC** lets you test a connection without saving changes.
+- **Headroom** shows proxy status and configuration errors in Token Saver. Manage optional packages and view installation logs on the 9Router host.
+- **CLI Tools** applies the selected API key and restores saved model and key selections when you reopen a tool. Codex subagents inherit the main model unless you choose a different one. DeepSeek TUI reads quoted settings more reliably.
+- **OpenCode Free** follows OpenCode 2.7.0 routing and model limits, sends Muse Ember to the Responses API and keeps reasoning alongside the answer in JSON replies.
+- **Reasoning** maps effort settings to the ChatGPT Responses API (thanks @miqonee) and preserves reasoning in Vercel AI Gateway chat streams (thanks @hafizhlf, #6341).
+- **Ollama** preserves OpenAI-compatible JSON and streaming replies (thanks @mohamadkheiry, #6366). Ollama Cloud web fetch now reads the result regardless of the fetched page’s content type (thanks @mikkihugo, #6332).
+- **Kimi Code** recognizes K3.2 Flash (thanks @kalaso). **Qwen4-35B-A3B** accepts image input on Alibaba and QwenCloud (thanks @mohamadkheiry).
+- **NVIDIA** restores the `nvidia/` prefix when routing models that require it. (thanks Md. Morshed Milton)
+- **Model pickers** hide providers with all connections disabled and respect disabled models even when a custom entry uses the same ID. (thanks @mohamadkheiry)
+- **Images** use the requested Antigravity model and report an error for unsupported models instead of silently switching to another one. (thanks @nurhikam)
+- **Video** no longer retries a creation request after a connection failure, avoiding duplicate jobs and charges. Status checks can still retry. (thanks @samuelxiong630)
+- **Speech-to-text tests** send a valid audio sample and accept an empty transcript for silence on self-hosted servers. (thanks Zhifu Gao)
+- **Usage** ignores late results from the previous date range after you switch periods. Quota cards stay readable in narrower windows. (thanks @mohamadkheiry)
+
+## Removed
+- **GitLab Duo** and **Devin CLI** integrations have been removed.
+- **Stability AI** retired its image API. 9Router now prompts you to select another image provider instead of sending requests to the retired endpoints. (thanks @mohamadkheiry)
+
 # v0.6.5 (2026-12-22)
 
 ## Features

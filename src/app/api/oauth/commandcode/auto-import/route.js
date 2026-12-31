@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireLocalAutoImport } from "@/dashboardGuard";
 import { readFile, access, constants } from "fs/promises";
 import { homedir } from "os";
 import { join } from "path";
@@ -21,7 +22,10 @@ function getCandidatePaths() {
  * GET /api/oauth/commandcode/auto-import
  * Auto-detect Command Code CLI credentials from ~/.commandcode/auth.json
  */
-export async function GET() {
+export async function GET(request) {
+  const denied = await requireLocalAutoImport(request);
+  if (denied) return denied;
+
   try {
     const candidates = getCandidatePaths();
 
@@ -70,7 +74,7 @@ export async function GET() {
       keyName: auth.keyName || null,
       authenticatedAt: auth.authenticatedAt || null,
       source: authPath,
-    });
+    }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Command Code auto-import error:", error);
     return NextResponse.json(

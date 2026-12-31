@@ -215,6 +215,9 @@ export async function handleVideoProxyCore({
         headers: plan.headers,
         body: plan.body,
         signal: fetchSignal,
+        // proxyFetch replays a request whose socket died before the headers. For a creation
+        // that would be a second billable job.
+        noReplay: !requestId,
       }),
     };
   };

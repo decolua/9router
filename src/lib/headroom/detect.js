@@ -47,8 +47,6 @@ const MIN_VERSION = [3, 10];
 const HEADROOM_HEALTH_TIMEOUT_MS = 1500;
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]", "0.0.0.0"]);
 
-export const DEFAULT_HEADROOM_URL = process.env.HEADROOM_URL || "http://localhost:8787";
-
 // Detect whether the headroom CLI is installed and where its binary lives.
 export function findHeadroomBinary() {
   try {
@@ -131,11 +129,15 @@ export function findPython310() {
 }
 
 // Probe whether a Headroom proxy is reachable at the given URL by hitting /health.
-export async function probeProxyRunning(url) {
+export async function probeProxyRunning(url, fetchImpl = fetch) {
   if (!url) return false;
   const base = String(url).replace(/\/$/, "");
   try {
-    const res = await fetch(`${base}/health`, { signal: AbortSignal.timeout(HEADROOM_HEALTH_TIMEOUT_MS) });
+    const res = await fetchImpl(`${base}/health`, {
+      redirect: "error",
+      signal: AbortSignal.timeout(HEADROOM_HEALTH_TIMEOUT_MS),
+    });
+    await res.body?.cancel();
     return res.ok;
   } catch {
     return false;
@@ -152,11 +154,11 @@ export function isLoopbackHeadroomUrl(url) {
 }
 
 // Aggregate status for the dashboard: installed, running, python interpreter.
-export async function getHeadroomStatus(url) {
+export async function getHeadroomStatus(url, fetchImpl = fetch) {
   const path = findHeadroomBinary();
   const python = findPython310();
   const installed = Boolean(path);
-  const running = await probeProxyRunning(url);
+  const running = await probeProxyRunning(url, fetchImpl);
   const localUrl = isLoopbackHeadroomUrl(url);
   const extrasStatus = installed ? getInstalledHeadroomExtras(python) : { installed: false, version: null, extras: { code: false, ml: false } };
   return {

@@ -1,12 +1,14 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const originalDataDir = process.env.DATA_DIR;
 const SESSION_TOKEN = "FwoGZX-saved-session-token";
 
 let tempDir;
+let authToken;
 let listConnections;
 let createConnection;
 let getConnection;
@@ -14,9 +16,9 @@ let updateConnection;
 let getStoredConnection;
 
 function request(method, url, body) {
-  return new Request(url, {
+  return new NextRequest(url, {
     method,
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", cookie: `auth_token=${authToken}` },
     body: JSON.stringify(body),
   });
 }
@@ -42,16 +44,8 @@ describe("Bedrock connection API secrets", () => {
     process.env.DATA_DIR = tempDir;
     delete global._dbAdapter;
     vi.resetModules();
-    vi.doMock("next/server", () => ({
-      NextResponse: {
-        json(body, init = {}) {
-          return new Response(JSON.stringify(body), {
-            status: init.status || 200,
-            headers: { "Content-Type": "application/json" },
-          });
-        },
-      },
-    }));
+    const { createDashboardAuthToken } = await import("@/lib/auth/dashboardSession");
+    authToken = await createDashboardAuthToken();
 
     ({ GET: listConnections, POST: createConnection } = await import("@/app/api/providers/route.js"));
     ({ GET: getConnection, PUT: updateConnection } = await import("@/app/api/providers/[id]/route.js"));
@@ -59,7 +53,6 @@ describe("Bedrock connection API secrets", () => {
   });
 
   afterEach(() => {
-    vi.doUnmock("next/server");
     vi.resetModules();
     global._dbAdapter?.instance?.close?.();
     delete global._dbAdapter;
@@ -76,9 +69,9 @@ describe("Bedrock connection API secrets", () => {
       const stored = await getStoredConnection(id);
       expect(stored.providerSpecificData.sessionToken).toBe(SESSION_TOKEN);
 
-      const listed = await listConnections();
+      const listed = await listConnections(request("GET", "https://9router.local/api/providers"));
       const detail = await getConnection(
-        new Request(`https://9router.local/api/providers/${id}`),
+        request("GET", `https://9router.local/api/providers/${id}`),
         { params: Promise.resolve({ id }) },
       );
       const updated = await updateConnection(
@@ -86,13 +79,10 @@ describe("Bedrock connection API secrets", () => {
         { params: Promise.resolve({ id }) },
       );
 
-      for (const responseBody of [
-        created.body,
-        await listed.json(),
-        await detail.json(),
-        await updated.json(),
-      ]) {
-        expect(JSON.stringify(responseBody)).not.toContain(SESSION_TOKEN);
+      expect(JSON.stringify(created.body)).not.toContain(SESSION_TOKEN);
+      for (const response of [listed, detail, updated]) {
+        expect(response.status).toBe(200);
+        expect(JSON.stringify(await response.json())).not.toContain(SESSION_TOKEN);
       }
     },
   );

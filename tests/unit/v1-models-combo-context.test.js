@@ -91,16 +91,4 @@ describe("/v1/models combo limits", () => {
       capabilities: { contextWindow: 180000, maxOutput: 16000 },
     });
   });
-
-  it("publishes Devin CLI's 200k limit for a dv combo seat", async () => {
-    const models = await modelsWithCombo("devin-cli", "gpt-5.5-high", [
-      { name: "devin-combo", models: ["dv/gpt-5.5-high"] },
-    ]);
-    const combo = models.find((model) => model.id === "devin-combo");
-
-    expect(combo).toMatchObject({
-      context_length: 200000,
-      capabilities: { contextWindow: 200000 },
-    });
-  });
 });

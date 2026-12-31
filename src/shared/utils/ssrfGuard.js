@@ -165,6 +165,24 @@ export function assertPublicUrl(rawUrl) {
   if (isBlockedHost(host)) throw new Error("Blocked URL: internal host");
 }
 
+async function resolveHost(host) {
+  try {
+    return await dns.promises.lookup(host, { all: true, verbatim: true });
+  } catch {
+    // Unknown is neither proof of a private host nor a reason to skip socket checks.
+    return [];
+  }
+}
+
+// An unknown DNS result must not become a permanent allow or deny during an upgrade.
+export async function isInternalOnlyHost(hostname) {
+  const host = normalizeHost(hostname).replace(/^\[|\]$/g, "");
+  if (ipv4ToInt(host) !== null || host.includes(":")) return isBlockedHost(host);
+  const addresses = await resolveHost(host);
+  if (!addresses.length) return null;
+  return addresses.every(({ address }) => isBlockedHost(address));
+}
+
 // Async: assertPublicUrl plus DNS resolution of non-literal hostnames, so a
 // domain that merely *resolves* to a private/loopback/metadata address (wildcard-DNS
 // services like nip.io/sslip.io, or an attacker-controlled domain with an A record
@@ -179,14 +197,7 @@ export async function assertPublicUrlResolved(rawUrl) {
   const bracketless = host.replace(/^\[|\]$/g, "");
   if (ipv4ToInt(bracketless) !== null || bracketless.includes(":")) return;
 
-  let addresses;
-  try {
-    addresses = await dns.promises.lookup(host, { all: true, verbatim: true });
-  } catch {
-    // Resolution failure isn't an SSRF signal by itself — let the subsequent
-    // fetch() fail with its own (clearer) network error.
-    return;
-  }
+  const addresses = await resolveHost(host);
   for (const { address, family } of addresses) {
     if (family === 4 ? isBlockedIpv4(address) : isBlockedIpv6Groups(parseIPv6ToGroups(address) || [])) {
       throw new Error("Blocked URL: hostname resolves to an internal host");
