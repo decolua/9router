@@ -1,8 +1,13 @@
 import { NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
+import { requireDashboardApiAccess } from "@/dashboardGuard";
+import { DEBUG_FILES, redactDebugFile } from "../debugData.js";
 
 export async function GET(request) {
+  const denied = await requireDashboardApiAccess(request);
+  if (denied) return denied;
+
   try {
     const { searchParams } = new URL(request.url);
     const file = searchParams.get("file");
@@ -11,19 +16,7 @@ export async function GET(request) {
       return NextResponse.json({ success: false, error: "File parameter required" }, { status: 400 });
     }
 
-    // Security: only allow specific filenames
-    const allowedFiles = [
-      "1_req_client.json",
-      "2_req_source.json",
-      "3_req_openai.json",
-      "4_req_target.json",
-      "5_res_provider.txt",
-      "6_res_openai.txt",
-      "7_res_client.txt",
-      "7_res_client.json",
-    ];
-
-    if (!allowedFiles.includes(file)) {
+    if (!DEBUG_FILES.has(file)) {
       return NextResponse.json({ success: false, error: "Invalid file name" }, { status: 400 });
     }
 
@@ -35,11 +28,12 @@ export async function GET(request) {
       return NextResponse.json({ success: false, error: "File not found" }, { status: 404 });
     }
 
-    const content = fs.readFileSync(filePath, "utf-8");
-
-    return NextResponse.json({ success: true, content });
+    const content = redactDebugFile(file, fs.readFileSync(filePath, "utf-8"));
+    return NextResponse.json({ success: true, content }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
-    console.error("Error loading file:", error);
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    if (error instanceof SyntaxError) {
+      return NextResponse.json({ success: false, error: "Invalid debug data" }, { status: 422 });
+    }
+    return NextResponse.json({ success: false, error: "Could not load debug file" }, { status: 500 });
   }
 }

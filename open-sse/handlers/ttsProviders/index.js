@@ -1,5 +1,6 @@
 // TTS provider registry
 import googleTts from "./googleTts.js";
+import deepgram from "./deepgram.js";
 import edgeTts, { fetchEdgeTtsVoices } from "./edgeTts.js";
 import localDevice, { fetchLocalDeviceVoices } from "./localDevice.js";
 import elevenlabs, { fetchElevenLabsVoices, fetchElevenLabsModels } from "./elevenlabs.js";
@@ -16,6 +17,7 @@ import { parseModelVoice } from "./_base.js";
 // Special providers with custom synthesize() logic
 const SPECIAL_ADAPTERS = {
   "google-tts": googleTts,
+  deepgram,
   "edge-tts": edgeTts,
   "local-device": localDevice,
   elevenlabs,

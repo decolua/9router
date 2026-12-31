@@ -8,7 +8,7 @@ import { resolveSessionId, toNumericSessionId } from "../utils/sessionManager.js
 import { proxyAwareFetch } from "../utils/proxyFetch.js";
 import { cleanJSONSchemaForAntigravity, normalizeGeminiContents } from "../translator/formats/gemini.js";
 import { GEMINI_LONG_DECODE_MAX_OUTPUT, supportsGeminiLongDecode, wantsGeminiLongDecode, withGeminiLongDecode } from "../utils/geminiLongDecode.js";
-import { isGemini4Model } from "../providers/capabilities.js";
+import { isGemini4Model, isNanoBananaModel } from "../providers/capabilities.js";
 import { errorResponse } from "../utils/error.js";
 import {
   buildAntigravityRefusalReplayResponse,
@@ -153,9 +153,28 @@ const IMAGE_MODEL_PATTERNS = [
 ];
 
 // Detect if a model is an image generation model
-function isImageModel(model) {
+export function isImageModel(model) {
   if (!model) return false;
   return IMAGE_MODEL_PATTERNS.some(p => p.test(model));
+}
+
+// Nano Banana also answers on the chat path, so its name alone does not make a request an
+// image one: the images endpoint marks its body. Native envelopes (body.request) already
+// carry their own generationConfig and pass through unchanged.
+function isImageRequest(model, body) {
+  return isImageModel(model) || (body?.requestType === "image_gen" && !body.request);
+}
+
+function buildImageGenerationConfig(model, imageConfig) {
+  // Nano Banana rejects maxOutputTokens (400) and does not take sampling parameters.
+  if (isNanoBananaModel(model)) return { imageConfig };
+  return stripGemini4SamplingParams({
+    temperature: 1.0,
+    topP: 0.95,
+    topK: 40,
+    maxOutputTokens: 8192,
+    imageConfig,
+  }, model);
 }
 
 // Parse aspect ratio / resolution from model name suffixes
@@ -302,7 +321,7 @@ export class AntigravityExecutor extends BaseExecutor {
     // locally, then retry once with the system text moved into the first user turn, so a
     // new fingerprint costs one extra round trip instead of failing every request.
     // Image requests never send systemInstruction, so there is nothing to move for them.
-    if (result?.response?.status === HTTP_STATUS.RATE_LIMITED && !isImageModel(args.model)) {
+    if (result?.response?.status === HTTP_STATUS.RATE_LIMITED && !isImageRequest(args.model, args.body)) {
       const rejected = isAntigravityPromptRejection(
         result.response.status,
         await readBodyOnce(result.response),
@@ -483,7 +502,7 @@ export class AntigravityExecutor extends BaseExecutor {
     if (stream !== true) delete body.stream_options;
 
     // ─── Image generation: completely different request structure ───
-    if (isImageModel(model)) {
+    if (isImageRequest(model, body)) {
       const imageConfig = parseImageConfig(model);
       // Strip model name suffixes for the actual API model name
       const cleanModel = model.replace(/-(\d+)x(\d+)$/, "");
@@ -513,13 +532,7 @@ export class AntigravityExecutor extends BaseExecutor {
       const identity = buildIdeIdentity({ body, request: { contents, sessionId }, credentials, model: cleanModel, requestType: "image_gen" });
       const request = {
         contents,
-        generationConfig: stripGemini4SamplingParams({
-          temperature: 1.0,
-          topP: 0.95,
-          topK: 40,
-          maxOutputTokens: 8192,
-          imageConfig,
-        }, cleanModel),
+        generationConfig: buildImageGenerationConfig(cleanModel, imageConfig),
         sessionId,
         labels: identity.labels,
         // No tools, no systemInstruction, no safetySettings for image gen

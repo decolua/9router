@@ -1,52 +1,17 @@
 import { NextResponse } from "next/server";
+import { fetch as directFetch } from "undici";
+import { canAccessLocalOnlyRoute } from "@/dashboardGuard";
 import { getSettings } from "@/lib/localDb";
-import { DEFAULT_HEADROOM_URL } from "@/lib/headroom/detect";
+import { approvedHeadroomUrl } from "@/lib/db/repos/settingsRepo.js";
 
 export const dynamic = "force-dynamic";
 
-const HOP_BY_HOP_HEADERS = new Set([
-  "connection",
-  "keep-alive",
-  "proxy-authenticate",
-  "proxy-authorization",
-  "te",
-  "trailer",
-  "transfer-encoding",
-  "upgrade",
-]);
-
 const DASHBOARD_PREFIX = "/api/headroom/proxy";
-const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
+const DASHBOARD_PATHS = new Set(["dashboard", "health", "stats", "stats-history", "transformations/feed"]);
+const RESPONSE_HEADERS = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer" };
 
-async function getTargetBase() {
-  const settings = await getSettings();
-  const url = settings.headroomUrl || DEFAULT_HEADROOM_URL;
-  const target = new URL(url);
-  if (!["http:", "https:"].includes(target.protocol)) {
-    throw new Error("Headroom URL must use http or https");
-  }
-  return target;
-}
-
-function buildTargetUrl(base, path, search) {
-  const target = new URL(base);
-  target.pathname = `/${path.join("/")}`;
-  target.search = search;
-  return target;
-}
-
-function forwardedHeaders(request, target) {
-  const headers = new Headers(request.headers);
-  for (const header of headers.keys()) {
-    if (HOP_BY_HOP_HEADERS.has(header.toLowerCase())) headers.delete(header);
-  }
-  headers.delete("host");
-  // Never leak viewer credentials to a non-loopback Headroom host
-  if (!LOOPBACK_HOSTS.has(target.hostname.replace(/^\[|\]$/g, "").toLowerCase())) {
-    headers.delete("cookie");
-    headers.delete("authorization");
-  }
-  return headers;
+function failure(error, status) {
+  return NextResponse.json({ error }, { status, headers: RESPONSE_HEADERS });
 }
 
 function rewriteDashboardHtml(html) {
@@ -58,47 +23,29 @@ function rewriteDashboardHtml(html) {
 
 async function proxy(request, { params }) {
   try {
-    const base = await getTargetBase();
-    const { search } = new URL(request.url);
-    const path = (await params).path || [];
-    const target = buildTargetUrl(base, path, search);
-    const method = request.method;
-    const hasBody = !["GET", "HEAD"].includes(method);
-
-    const response = await fetch(target, {
-      method,
-      headers: forwardedHeaders(request, target),
-      body: hasBody ? request.body : undefined,
-      duplex: hasBody ? "half" : undefined,
-      redirect: "manual",
+    if (!await canAccessLocalOnlyRoute(request)) return failure("Local only", 403);
+    const path = (await params).path?.join("/");
+    if (!DASHBOARD_PATHS.has(path)) return failure("Unknown Headroom dashboard path", 404);
+    const settings = await getSettings();
+    const base = await approvedHeadroomUrl(settings.headroomUrl);
+    if (!base) return failure("Headroom URL requires approval", 403);
+    const target = new URL(`${base}/${path}`);
+    target.search = new URL(request.url).search;
+    const response = await directFetch(target, {
+      method: request.method,
+      redirect: "error",
+      signal: request.signal,
     });
-
-    const headers = new Headers(response.headers);
-    for (const header of headers.keys()) {
-      if (HOP_BY_HOP_HEADERS.has(header.toLowerCase())) headers.delete(header);
-    }
-
-    if (path.join("/") === "dashboard") {
-      const contentType = response.headers.get("content-type") || "";
-      if (contentType.includes("text/html")) {
-        headers.delete("content-length");
-        return new NextResponse(rewriteDashboardHtml(await response.text()), {
-          status: response.status,
-          headers,
-        });
-      }
-    }
-
-    return new NextResponse(response.body, { status: response.status, headers });
-  } catch (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    const type = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+    const dashboard = path === "dashboard" && type === "text/html" && response.ok;
+    const headers = new Headers(RESPONSE_HEADERS);
+    headers.set("Content-Type", dashboard ? "text/html; charset=utf-8" : type === "text/event-stream" ? type : "application/json");
+    const body = dashboard && response.body ? rewriteDashboardHtml(await response.text()) : response.body;
+    return new NextResponse(body, { status: response.status, headers });
+  } catch {
+    return failure("Unable to reach Headroom", 502);
   }
 }
 
 export const GET = proxy;
-export const POST = proxy;
-export const PUT = proxy;
-export const PATCH = proxy;
-export const DELETE = proxy;
 export const HEAD = proxy;
-export const OPTIONS = proxy;

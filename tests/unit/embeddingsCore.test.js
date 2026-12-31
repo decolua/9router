@@ -777,6 +777,19 @@ describe("handleEmbeddingsCore — input_type", () => {
 
   const sentBody = () => JSON.parse(vi.mocked(fetch).mock.calls[0][1].body);
 
+  it("resolves a stripped official NVIDIA id to the registry upstream id", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(makeProviderResponse(VALID_EMBEDDING_RESPONSE));
+
+    await handleEmbeddingsCore(nvidiaOptions({
+      body: { model: "nvidia/nemotron-3.5-embed-8b", input: "Hello world" },
+      modelInfo: { provider: "nvidia", model: "nemotron-3.5-embed-8b" },
+    }));
+
+    expect(vi.mocked(fetch).mock.calls[0][0]).toBe("https://integrate.api.nvidia.com/v1/embeddings");
+    expect(sentBody().model).toBe("nvidia/nemotron-3.5-embed-8b");
+    expect(sentBody().input_type).toBe("query");
+  });
+
   it("injects the default input_type when the client omits it", async () => {
     vi.mocked(fetch).mockResolvedValueOnce(makeProviderResponse(VALID_EMBEDDING_RESPONSE));
 

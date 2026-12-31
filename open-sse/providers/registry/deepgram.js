@@ -27,7 +27,18 @@ export default {
     { id: "nova-2", name: "Nova 2", params: ["language"], kind: "stt" },
     { id: "whisper-large", name: "Whisper Large", params: ["language"], kind: "stt" },
     { id: "nova", name: "Nova", kind: "stt" },
+    // Representative voices. The dashboard fetches the complete voice catalog.
+    { id: "flux-sienna-en", name: "Flux Sienna (English)", kind: "tts" },
+    { id: "flux-camille-fr", name: "Flux Camille (French)", kind: "tts" },
   ],
-  serviceKinds: ["stt"],
+  serviceKinds: ["stt", "tts"],
+  ttsConfig: {
+    baseUrl: "https://api.deepgram.com/v2/speak",
+    auraUrl: "https://api.deepgram.com/v1/speak",
+    authType: "apikey",
+    authHeader: "token",
+    format: "deepgram",
+    maxCharacters: 2000,
+  },
   sttConfig: { baseUrl: "https://api.deepgram.com/v1/listen", authType: "apikey", authHeader: "token", format: "deepgram" },
 };
