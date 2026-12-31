@@ -5,7 +5,7 @@
  *  - default.js buildHeaders(): static provider defaults + model-gated anthropic-beta
  *  - default.js buildHeaders(): anthropic-compatible non-Anthropic host stripping
  *  - default.js buildHeaders(): anthropic-compatible official host keeps headers
- *  - proxyFetch.js: api.anthropic.com routes through anthropicFetch path
+ *  - proxyFetch.js: Messages transport, header forwarding and cancellation
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
@@ -261,98 +261,57 @@ describe("DefaultExecutor.buildHeaders() — anthropic-compatible stripping", ()
   });
 });
 
-// ─── proxyFetch anthropicFetch routing ────────────────────────────────────────
+describe("proxyAwareFetch — Anthropic transport", () => {
+  const url = "https://api.anthropic.com/v1/messages";
+  let originalFetch, proxyAwareFetch, send, gotScraping;
 
-describe("proxyAwareFetch — api.anthropic.com routing", () => {
+  beforeEach(async () => {
+    originalFetch = globalThis.fetch;
+    vi.resetModules();
+    vi.stubEnv("NO_PROXY", "*");
+    // proxyFetch imports undici.fetch directly and replaces globalThis.fetch.
+    // Mock at the transport boundary so the suite never contacts a provider.
+    send = vi.fn();
+    gotScraping = vi.fn();
+    vi.doMock("undici", () => ({ fetch: send, Agent: class {} }));
+    vi.doMock("got-scraping", () => ({ gotScraping }));
+    ({ proxyAwareFetch } = await import("open-sse/utils/proxyFetch.js"));
+  });
+
   afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  it("routes api.anthropic.com to gotScraping (non-streaming) and returns ok response", async () => {
-    // Mock got-scraping before module load
-    vi.doMock("got-scraping", () => {
-      const mockGotScraping = vi.fn().mockResolvedValue({
-        statusCode: 200,
-        statusMessage: "OK",
-        headers: { "content-type": "application/json" },
-        rawBody: Buffer.from(JSON.stringify({ id: "msg_test" })),
-      });
-      mockGotScraping.stream = vi.fn();
-      return { gotScraping: mockGotScraping };
-    });
-
-    vi.resetModules();
-    const { proxyAwareFetch } = await import("open-sse/utils/proxyFetch.js");
-    const { gotScraping } = await import("got-scraping");
-
-    const res = await proxyAwareFetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      // No Accept: text/event-stream → non-streaming path
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ model: "claude-3-5-sonnet-20241022", messages: [] }),
-    });
-
-    expect(gotScraping).toHaveBeenCalledOnce();
-    expect(res.ok).toBe(true);
-    expect(res.status).toBe(200);
-    const data = await res.json();
-    expect(data.id).toBe("msg_test");
-  });
-
-  it("falls back gracefully when got-scraping throws on non-streaming path", async () => {
-    vi.doMock("got-scraping", () => {
-      const fn = vi.fn().mockRejectedValue(new Error("TLS error"));
-      fn.stream = vi.fn();
-      return { gotScraping: fn };
-    });
-
-    const originalFetch = globalThis.fetch;
-    globalThis.fetch = vi.fn().mockResolvedValue({
-      ok: true,
-      status: 200,
-      statusText: "OK",
-      headers: new Headers(),
-      body: null,
-      text: async () => "{}",
-      json: async () => ({}),
-    });
-
-    vi.resetModules();
-    const { proxyAwareFetch } = await import("open-sse/utils/proxyFetch.js");
-
-    const res = await proxyAwareFetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: "{}",
-    });
-
-    expect(res.ok).toBe(true);
     globalThis.fetch = originalFetch;
+    vi.doUnmock("undici");
+    vi.doUnmock("got-scraping");
+    vi.unstubAllEnvs();
+    vi.resetModules();
   });
 
-  it("does NOT route non-Anthropic hosts through gotScraping", async () => {
-    const gotScrapingMock = vi.fn();
-    vi.doMock("got-scraping", () => ({ gotScraping: gotScrapingMock }));
+  it("sends a Messages request once and preserves the beta header and body", async () => {
+    send.mockResolvedValueOnce(Response.json({ id: "msg_test" }));
+    const headers = { "Content-Type": "application/json", "Anthropic-Beta": "context-management-2025-06-27" };
+    const body = JSON.stringify({ model: "claude-sonnet-4-5", messages: [{ role: "user", content: "Hi" }] });
+    const res = await proxyAwareFetch(url, { method: "POST", headers, body });
+    expect(send).toHaveBeenCalledOnce();
+    expect(send).toHaveBeenCalledWith(url, expect.objectContaining({ method: "POST", headers, body }));
+    expect(gotScraping).not.toHaveBeenCalled();
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ id: "msg_test" });
+  });
 
-    globalThis.fetch = vi.fn().mockResolvedValue({
-      ok: true,
-      status: 200,
-      statusText: "OK",
-      headers: new Headers(),
-      body: null,
-      text: async () => "{}",
-      json: async () => ({}),
-    });
+  it("propagates a non-retryable transport error without replaying the POST", async () => {
+    const error = new Error("Request cancelled");
+    error.name = "AbortError";
+    send.mockRejectedValueOnce(error);
+    await expect(proxyAwareFetch(url, { method: "POST", body: "{}" })).rejects.toBe(error);
+    expect(send).toHaveBeenCalledOnce();
+    expect(gotScraping).not.toHaveBeenCalled();
+  });
 
-    vi.resetModules();
-    const { proxyAwareFetch } = await import("open-sse/utils/proxyFetch.js");
-
-    await proxyAwareFetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: "{}",
-    });
-
-    expect(gotScrapingMock).not.toHaveBeenCalled();
+  it("keeps other hosts on the standard transport", async () => {
+    const other = "https://example.test/v1/chat/completions";
+    send.mockResolvedValueOnce(Response.json({ ok: true }));
+    await proxyAwareFetch(other, { method: "POST", body: "{}" });
+    expect(send).toHaveBeenCalledWith(other, expect.objectContaining({ method: "POST" }));
+    expect(gotScraping).not.toHaveBeenCalled();
   });
 });
