@@ -168,6 +168,11 @@ export default function ToolDetailClient({ toolId, machineId }) {
         return <JcodeToolCard {...commonProps} activeProviders={getActiveProviders()} hasActiveProviders={hasActiveProviders} cloudEnabled={cloudEnabled} />;
       case "grok-build":
         return <GrokBuildToolCard {...commonProps} activeProviders={getActiveProviders()} hasActiveProviders={hasActiveProviders} cloudEnabled={cloudEnabled} />;
+      case "mistral-vibe":
+      case "aider":
+      case "goose":
+      case "cursor-cli":
+      case "zed":
       case "deepseek-harness":
       case "pi":
       case "omp":

@@ -25,8 +25,8 @@ import {
   piInputHasImage,
 } from "@/shared/utils/piModels";
 
-function readSelectedModels(config, isHarness) {
-  if (!isHarness) return readPiModels(config);
+function readSelectedModels(config, managed) {
+  if (!managed) return readPiModels(config);
   const models = config?.models || [];
   return {
     ids: models.map(model => model.id),
@@ -54,12 +54,12 @@ export default function GenericCliToolCard({
   const [restoring, setRestoring] = useState(false);
   const [message, setMessage] = useState(null);
   const [showInstallGuide, setShowInstallGuide] = useState(false);
-  const isHarness = tool.id === "deepseek-harness";
-  const multiModel = tool.id === "pi" || isHarness;
+  const managed = tool.managedSettings || tool.id === "deepseek-harness";
+  const cursorCli = tool.id === "cursor-cli";
+  const multiModel = tool.id === "pi" || (managed && !cursorCli);
   const config = status?.config;
   const provider = config?.providers?.["9router"];
-  const configuredKey = {
-    "deepseek-harness": status?.configuredKey,
+  const configuredKey = managed ? status?.configuredKey : {
     omp: status?.configuredKey,
     pi: provider?.apiKey,
     crush: provider?.api_key,
@@ -67,13 +67,13 @@ export default function GenericCliToolCard({
     codewhale: config?.openai?.api_key,
     smelt: config?.apiKey,
   }[tool.id];
-  const availableKeys = isHarness ? apiKeys.filter(key => key.isActive !== false && !key.limitStatus?.expired && !key.limitStatus?.blocked) : apiKeys;
+  const availableKeys = managed ? apiKeys.filter(key => key.isActive !== false && !key.limitStatus?.expired && !key.limitStatus?.blocked) : apiKeys;
   const { picker, keyToUse, manualKey, resetKey } = useCliApiKey(availableKeys, configuredKey, cloudEnabled);
   const [selectedModel, setSelectedModel] = useState(() => {
     const cfg = initialStatus?.config;
     return cfg?.model || cfg?.openai?.model || cfg?.providers?.["9router"]?.models?.[0]?.id || "";
   });
-  const initialPi = readSelectedModels(initialStatus?.config, isHarness);
+  const initialPi = readSelectedModels(initialStatus?.config, managed);
   const [selectedModels, setSelectedModels] = useState(() => initialPi?.ids || []);
   const [modelCaps, setModelCaps] = useState(() => initialPi?.caps || {});
   const [modelInfo, setModelInfo] = useState({});
@@ -85,7 +85,7 @@ export default function GenericCliToolCard({
   const defaultModel = selectedModels.includes(selectedModel) ? selectedModel : selectedModels[0];
   const busy = applying || restoring || checking || addingAll;
 
-  const endpointUrl = `/api/cli-tools/${tool.id}-settings`;
+  const endpointUrl = tool.managedSettings ? `/api/cli-tools/managed/${tool.id}` : `/api/cli-tools/${tool.id}-settings`;
 
   useEffect(() => {
     let active = true;
@@ -97,8 +97,8 @@ export default function GenericCliToolCard({
             setStatus(data);
             const cfg = data?.config;
             if (multiModel) {
-              if (isHarness) setSelectedModel(cfg?.model || "");
-              const pi = readSelectedModels(cfg, isHarness);
+              if (managed) setSelectedModel(cfg?.model || "");
+              const pi = readSelectedModels(cfg, managed);
               if (pi) {
                 setSelectedModels(pi.ids);
                 setModelCaps(pi.caps);
@@ -116,7 +116,7 @@ export default function GenericCliToolCard({
     return () => {
       active = false;
     };
-  }, [isExpanded, initialStatus, endpointUrl, multiModel, isHarness]);
+  }, [isExpanded, initialStatus, endpointUrl, multiModel, managed]);
 
   // Model capability metadata from the picker's own endpoint, keyed by the routed
   // model value this card stores. Adding a model then starts from the catalog's
@@ -136,22 +136,22 @@ export default function GenericCliToolCard({
         setModelInfo(info);
       })
       .catch(error => {
-        if (active && isHarness) console.warn("Using local Harness model capabilities:", error.name);
+        if (active && managed) console.warn("Using local model capabilities:", error.name);
       });
     return () => {
       active = false;
     };
-  }, [multiModel, isHarness, isExpanded]);
+  }, [multiModel, managed, isExpanded]);
 
   useEffect(() => {
-    if (!isHarness || !modalOpen) return;
+    if (!managed || !modalOpen) return;
     const controller = new AbortController();
     fetch("/api/models/alias", { cache: "no-store", signal: controller.signal })
       .then(res => res.ok ? res.json() : Promise.reject(new Error("Could not load model aliases.")))
       .then(data => setAliases(data.aliases || {}))
       .catch(error => { if (!controller.signal.aborted) setMessage({ type: "error", text: error.message }); });
     return () => controller.abort();
-  }, [isHarness, modalOpen]);
+  }, [managed, modalOpen]);
 
   const checkStatus = async () => {
     setChecking(true);
@@ -161,12 +161,12 @@ export default function GenericCliToolCard({
       setStatus(data);
       const cfg = data?.config;
       if (multiModel) {
-        if (isHarness) {
+        if (managed) {
           setSelectedModel(cfg?.model || "");
           setCustomBaseUrl(data.baseUrl || "");
           resetKey();
         }
-        const pi = readSelectedModels(cfg, isHarness);
+        const pi = readSelectedModels(cfg, managed);
         if (pi) {
           setSelectedModels(pi.ids);
           setModelCaps(pi.caps);
@@ -217,13 +217,17 @@ export default function GenericCliToolCard({
     try {
       const payload = {
         baseUrl: getEffectiveBaseUrl(),
-        apiKey: keyToUse,
+        ...(tool.nativeKey ? {} : { apiKey: keyToUse }),
       };
 
-      if (isHarness) {
+      if (managed) {
         payload.revision = status.revision;
-        payload.defaultModel = defaultModel;
-        payload.models = selectedModels.map(id => ({ id, caps: modelInfo[id] || modelCaps[id] }));
+        if (!cursorCli) {
+          payload.defaultModel = defaultModel;
+          payload.models = selectedModels.map(id => ({ id, caps: modelInfo[id] || modelCaps[id] }));
+        } else {
+          delete payload.baseUrl;
+        }
       } else if (tool.id === "pi") {
         payload.models = (selectedModels.length > 0 ? selectedModels : ["provider/model-id"]).map((id) =>
           buildPiModelEntry(id, modelCaps[id])
@@ -239,7 +243,7 @@ export default function GenericCliToolCard({
       });
       const data = await res.json();
       if (res.ok) {
-        rememberEndpoint(getEffectiveBaseUrl(), isHarness ? { tunnelPublicUrl, tailscaleUrl } : undefined);
+        if (!cursorCli) rememberEndpoint(getEffectiveBaseUrl(), managed ? { tunnelPublicUrl, tailscaleUrl } : undefined);
         setMessage({ type: "success", text: data.message || "Settings applied successfully!" });
         await checkStatus();
       } else {
@@ -258,7 +262,7 @@ export default function GenericCliToolCard({
     try {
       const res = await fetch(endpointUrl, {
         method: "DELETE",
-        ...(isHarness && { headers: { "Content-Type": "application/json" }, body: JSON.stringify({ revision: status.revision }) }),
+        ...(managed && { headers: { "Content-Type": "application/json" }, body: JSON.stringify({ revision: status.revision }) }),
       });
       const data = await res.json();
       if (res.ok) {
@@ -275,8 +279,14 @@ export default function GenericCliToolCard({
     }
   };
 
-  const addHarnessModels = (items) => {
-    setSelectedModels(prev => [...new Set([...prev, ...items.map(item => item.value)])]);
+  const addManagedModels = (items) => {
+    if (tool.singleModel) {
+      setSelectedModels([items[0].value]);
+      setSelectedModel(items[0].value);
+      setModalOpen(false);
+    } else {
+      setSelectedModels(prev => [...new Set([...prev, ...items.map(item => item.value)])]);
+    }
     setModelCaps(prev => {
       const next = { ...prev };
       for (const item of items) if (item.caps) next[item.value] = item.caps;
@@ -284,14 +294,14 @@ export default function GenericCliToolCard({
     });
   };
 
-  const removeHarnessModels = (items) => {
+  const removeManagedModels = (items) => {
     const removed = new Set(items.map(item => item.value));
     setSelectedModels(prev => prev.filter(id => !removed.has(id)));
     setSelectedModel(prev => removed.has(prev) ? "" : prev);
   };
 
   const handleSelectModel = (model) => {
-    if (isHarness) return addHarnessModels([model]);
+    if (managed) return addManagedModels([model]);
     if (tool.id === "pi") {
       if (!selectedModels.includes(model.value)) {
         setSelectedModels((prev) => [...prev, model.value]);
@@ -352,7 +362,7 @@ export default function GenericCliToolCard({
         if (!model?.value) continue;
         if (!model.caps && !modelInfo[model.value]) continue;
         const info = { ...model.caps, ...modelInfo[model.value] };
-        caps[model.value] = isHarness ? info : capsFromModelInfo(info);
+        caps[model.value] = managed ? info : capsFromModelInfo(info);
       }
     }
 
@@ -371,7 +381,7 @@ export default function GenericCliToolCard({
       setSelectedModels((prev) => Array.from(new Set([...prev, ...allModels])));
       setModelCaps((prev) => {
         const next = { ...prev };
-        allModels.forEach((id) => { next[id] ||= caps[id] || (isHarness ? modelInfo[id] : capsFromModelInfo(modelInfo[id])); });
+        allModels.forEach((id) => { next[id] ||= caps[id] || (managed ? modelInfo[id] : capsFromModelInfo(modelInfo[id])); });
         return next;
       });
     } catch (error) {
@@ -557,7 +567,7 @@ export default function GenericCliToolCard({
               <h3 className="font-medium text-sm">{tool.name}</h3>
               {configStatus === "configured" && (
                 <span className="px-1.5 py-0.5 text-[10px] font-medium bg-green-500/10 text-green-600 dark:text-green-400 rounded-full">
-                  {isHarness ? "Configured" : "Connected"}
+                  {managed ? "Configured" : "Connected"}
                 </span>
               )}
               {configStatus === "not_configured" && (
@@ -588,21 +598,21 @@ export default function GenericCliToolCard({
             </div>
           )}
 
-          {isHarness && (!status || status.error || !status.installed) && (
+          {managed && (!status || status.error || !status.installed) && (
             <div className="flex flex-col items-start gap-2 text-sm">
               {!status ? <p role="status">Checking installation…</p> : status.error ? (
                 <p role="alert" className="text-red-500">{status.error.message || status.error}</p>
               ) : (
                 <>
-                  <p>DeepSeek Harness was not detected. Install it with {tool.nodeRequirement}, or run <code>dsh web</code> once if it is already installed.</p>
-                  <code className="max-w-full break-all rounded-lg bg-surface-2 px-3 py-2 text-xs">{getInstallCommand()}</code>
+                  <p>{tool.name} was not detected. {tool.nodeRequirement ? <>Install it with {tool.nodeRequirement}, or run <code>dsh web</code> once if it is already installed.</> : "Install it on this computer, then refresh."}</p>
+                  {tool.installCommand && <code className="max-w-full break-all rounded-lg bg-surface-2 px-3 py-2 text-xs">{getInstallCommand()}</code>}
                   <a className="text-xs text-primary hover:underline" href={tool.docsUrl} target="_blank" rel="noopener noreferrer">Installation guide</a>
                 </>
               )}
               {status && <Button variant="secondary" size="sm" icon="refresh" onClick={checkStatus} disabled={busy}>Refresh</Button>}
             </div>
           )}
-          {!isHarness && !checking && status && !status.installed && (
+          {!managed && !checking && status && !status.installed && (
             <div className="flex flex-col gap-4">
               <div className="flex flex-col gap-3 p-4 bg-yellow-500/10 border border-yellow-500/30 rounded-lg">
                 <div className="flex items-start gap-3">
@@ -650,6 +660,14 @@ export default function GenericCliToolCard({
           {!checking && status?.installed && (
             <>
               <div className="flex flex-col gap-2">
+                {cursorCli ? (
+                  <div className="flex min-w-0 flex-col gap-2 text-sm">
+                    <p>{tool.setupNote}</p>
+                    <p>Apply enables HTTP/1.1 in the CLI settings. With your Cursor key already set, run this in a terminal:</p>
+                    <code className="select-all break-all rounded-lg bg-surface-2 px-3 py-2 text-xs">{status.command}</code>
+                    <a className="self-start text-xs text-primary hover:underline" href="https://cursor.com/dashboard/api" target="_blank" rel="noopener noreferrer">Manage Cursor API keys</a>
+                  </div>
+                ) : <>
                 {/* Endpoint (selector) */}
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-center sm:gap-2">
                   <span className="text-xs font-medium text-text-muted sm:text-right">Select Endpoint</span>
@@ -677,22 +695,21 @@ export default function GenericCliToolCard({
                   </div>
                 ) : null}
 
-                {/* API Key */}
-                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-center sm:gap-2">
+                {!tool.nativeKey && <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-center sm:gap-2">
                   <span className="text-xs font-medium text-text-muted sm:text-right">API Key</span>
                   <span className="material-symbols-outlined hidden text-text-muted sm:inline" style={{ fontSize: "14px" }}>arrow_forward</span>
                   <ApiKeySelect {...picker} />
-                </div>
+                </div>}
 
                 {multiModel && (
                   <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-center sm:gap-2">
                     <span className="text-xs font-medium text-text-muted sm:text-right">Models</span>
                     <span className="material-symbols-outlined hidden text-text-muted sm:inline" style={{ fontSize: "14px" }}>arrow_forward</span>
                     <div className="min-w-0 flex-1 flex flex-col gap-2">
-                      <div className={`flex flex-wrap items-center gap-1.5 min-h-9 px-3 py-1.5 lg-inset rounded-[18px] ${isHarness ? "max-h-64 overflow-y-auto" : ""}`}>
+                      <div className={`flex flex-wrap items-center gap-1.5 min-h-9 px-3 py-1.5 lg-inset rounded-[18px] ${managed ? "max-h-64 overflow-y-auto" : ""}`}>
                         {selectedModels.length === 0 ? (
-                          <span className="text-xs text-text-muted italic">{isHarness ? "Add a model or combo to get started." : "No models selected. Add models to use in Pi."}</span>
-                        ) : isHarness ? (
+                          <span className="text-xs text-text-muted italic">{managed ? "Add a model or combo to get started." : "No models selected. Add models to use in Pi."}</span>
+                        ) : managed ? (
                           selectedModels.map(id => (
                             <span key={id} className="inline-flex max-w-full items-center rounded-xl bg-surface px-1 text-xs">
                               <button type="button" disabled={busy} aria-pressed={id === defaultModel} title={`Set ${id} as default`}
@@ -702,7 +719,7 @@ export default function GenericCliToolCard({
                                 <span className="truncate">{id}</span>
                               </button>
                               <button type="button" aria-label={`Remove ${id}`} disabled={busy} className="flex size-6 shrink-0 items-center justify-center rounded-full hover:text-red-500"
-                                onClick={() => removeHarnessModels([{ value: id }])}>
+                                onClick={() => removeManagedModels([{ value: id }])}>
                                 <span className="material-symbols-outlined text-[14px]" aria-hidden="true">close</span>
                               </button>
                             </span>
@@ -787,35 +804,35 @@ export default function GenericCliToolCard({
                           })
                         )}
                       </div>
-                      {isHarness && defaultModel && <p className="break-all text-xs text-text-muted">Default: <strong>{defaultModel}</strong>. Select a model to change the default for new sessions.</p>}
+                      {managed && !tool.singleModel && defaultModel && <p className="break-all text-xs text-text-muted">Default: <strong>{defaultModel}</strong>. Select a model to change the default for new sessions.</p>}
                       <div className="flex flex-wrap items-center gap-2">
                         <Button
                           type="button"
                           size="sm"
                           variant="secondary"
                           onClick={() => setModalOpen(true)}
-                          disabled={isHarness ? busy : !activeProviders?.length}
+                          disabled={managed ? busy : !activeProviders?.length}
                         >
                           <span className="material-symbols-outlined text-[14px] mr-1">add</span>
-                          Add Model
+                          {tool.singleModel && defaultModel ? "Change Model" : "Add Model"}
                         </Button>
-                        <Button
+                        {!tool.singleModel && <Button
                           type="button"
                           size="sm"
                           variant="ghost"
                           onClick={handleAddAllActiveModels}
-                          disabled={isHarness ? busy : addingAll}
+                          disabled={managed ? busy : addingAll}
                           className="text-xs text-primary hover:text-primary-hover"
                         >
                           {addingAll ? "Adding..." : "+ Add All Active Models"}
-                        </Button>
-                        {selectedModels.length > 0 && (
+                        </Button>}
+                        {!tool.singleModel && selectedModels.length > 0 && (
                           <button
                             type="button"
-                            disabled={isHarness && busy}
+                            disabled={managed && busy}
                             onClick={() => {
                               setSelectedModels([]);
-                              if (isHarness) { setSelectedModel(""); setModelCaps({}); }
+                              if (managed) { setSelectedModel(""); setModelCaps({}); }
                             }}
                             className="text-xs text-text-muted hover:text-red-500 ml-auto"
                           >
@@ -863,13 +880,14 @@ export default function GenericCliToolCard({
                     </button>
                   </div>
                 )}
+                </>}
               </div>
 
-              {isHarness && (
+              {managed && !cursorCli && (
                 <div className="space-y-1 text-xs leading-relaxed text-text-muted">
                   {status.canRestore && !status.has9Router && <p role="alert" className="text-amber-700 dark:text-amber-300">Incomplete setup. Apply again to repair both profiles or restore the previous settings.</p>}
-                  {!picker.value && !picker.storedLabel && <p>Select an API key to apply these settings.</p>}
-                  <p>Web and Headless share a key in the Harness home .env file. Restart Harness after applying. Restore removes only 9Router settings.</p>
+                  {!tool.nativeKey && !picker.value && !picker.storedLabel && <p>Select an API key to apply these settings.</p>}
+                  <p>{tool.setupNote || "Web and Headless share a key in the Harness home .env file. Restart Harness after applying. Restore removes only 9Router settings."}</p>
                 </div>
               )}
               {/* Messages */}
@@ -893,24 +911,24 @@ export default function GenericCliToolCard({
                     variant="primary"
                     size="sm"
                     onClick={handleApply}
-                    disabled={isHarness ? busy || !defaultModel || (!picker.value && !picker.storedLabel) : applying || checking}
+                    disabled={managed ? busy || (!cursorCli && !defaultModel) || (!tool.nativeKey && !picker.value && !picker.storedLabel) : applying || checking}
                   >
-                    {applying ? "Applying..." : isHarness ? "Apply" : "Apply Settings"}
+                    {applying ? "Applying..." : managed ? "Apply" : "Apply Settings"}
                   </Button>
-                  {(isHarness ? status?.canRestore : status?.has9Router) && (
+                  {(managed ? status?.canRestore : status?.has9Router) && (
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={handleRestore}
-                      disabled={isHarness ? busy : restoring || checking}
-                      icon={isHarness ? "restore" : undefined}
+                      disabled={managed ? busy : restoring || checking}
+                      icon={managed ? "restore" : undefined}
                       className="text-red-500 hover:text-red-600 hover:border-red-500/50"
                     >
-                      {restoring ? "Removing..." : isHarness ? "Restore" : "Remove from Tool"}
+                      {restoring ? "Removing..." : managed ? "Restore" : "Remove from Tool"}
                     </Button>
                   )}
                 </div>
-                {isHarness ? <Button variant="ghost" size="sm" icon="refresh" onClick={checkStatus} disabled={busy}>Refresh</Button> : <Button
+                {managed ? <Button variant="ghost" size="sm" icon="refresh" onClick={checkStatus} disabled={busy}>Refresh</Button> : <Button
                   variant="outline"
                   size="sm"
                   onClick={() => setShowManualConfigModal(true)}
@@ -928,9 +946,10 @@ export default function GenericCliToolCard({
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
         onSelect={handleSelectModel}
-        {...(isHarness && {
+        {...(tool.singleModel && { title: "Select a model or combo", selectedModel: defaultModel, modelAliases: aliases })}
+        {...(managed && !tool.singleModel && {
           title: "Add models and combos", closeOnSelect: false, addedModelValues: selectedModels, modelAliases: aliases,
-          onDeselect: item => removeHarnessModels([item]), onSelectBatch: addHarnessModels, onDeselectBatch: removeHarnessModels,
+          onDeselect: item => removeManagedModels([item]), onSelectBatch: addManagedModels, onDeselectBatch: removeManagedModels,
         })}
         activeProviders={activeProviders}
       />

@@ -12,6 +12,7 @@ import { GET as hermesGet } from "../hermes-settings/route";
 import { GET as coworkGet } from "../cowork-settings/route";
 import { GET as clineGet } from "../cline-settings/route";
 import { GET as kiloGet } from "../kilo-settings/route";
+import { managedOverview, MANAGED_IDS } from "@/lib/managedCliSettings.js";
 import { GET as deepseekHarnessGet } from "../deepseek-harness-settings/route";
 import { GET as deepseekTuiGet } from "../deepseek-tui-settings/route";
 import { GET as jcodeGet } from "../jcode-settings/route";
@@ -25,6 +26,7 @@ import { GET as smeltGet } from "../smelt-settings/route";
 import { GET as codewhaleGet } from "../codewhale-settings/route";
 
 const STATUS_GETTERS = {
+  ...Object.fromEntries(MANAGED_IDS.map(id => [id, () => managedOverview(id)])),
   claude: claudeGet,
   codex: codexGet,
   opencode: opencodeGet,

@@ -1,7 +1,7 @@
-import fs from "node:fs/promises";
+import { inspect, snapshotCliFile, writeCliFiles, CliFileConflict as HarnessConflict } from "./cliSettingsFiles.js";
 import os from "node:os";
 import path from "node:path";
-import { createHash, randomBytes } from "node:crypto";
+import { createHash } from "node:crypto";
 import { parseEnv } from "node:util";
 import { parseYAML, stringifyYAML } from "confbox";
 
@@ -18,15 +18,7 @@ const hash = text => createHash("sha256").update(text).digest("hex");
 const home = () => path.resolve(process.env.DSH_HOME || path.join(os.homedir(), ".dsh"));
 const conflict = "Harness settings changed. Refresh before trying again.";
 
-export class HarnessConflict extends Error {}
-
-async function inspect(file) {
-  try { return await fs.lstat(file); }
-  catch (error) {
-    if (error.code === "ENOENT") return null;
-    throw error;
-  }
-}
+export { HarnessConflict };
 
 export async function harnessInstalled() {
   if (await inspect(path.join(home(), "profiles"))) return true;
@@ -36,34 +28,6 @@ export async function harnessInstalled() {
     for (const name of names) if (await inspect(path.join(dir, name))) return true;
   }
   return false;
-}
-
-function checkOwner(stat) {
-  if (process.platform !== "win32" && (stat.uid !== process.getuid() || (stat.mode & 0o022))) {
-    throw new HarnessConflict("Harness settings must be owned by you and not writable by others.");
-  }
-}
-
-async function snapshot(file) {
-  const relative = path.relative(home(), path.dirname(file));
-  let dir = home();
-  for (const segment of ["", ...relative.split(path.sep).filter(Boolean)]) {
-    dir = path.join(dir, segment);
-    const stat = await inspect(dir);
-    if (!stat) break;
-    if (!stat.isDirectory()) throw new HarnessConflict("Use a regular Harness directory, not a link.");
-    checkOwner(stat);
-  }
-  const stat = await inspect(file);
-  if (!stat) return { file, text: null, mode: 0o600 };
-  if (!stat.isFile() || stat.nlink !== 1 || stat.size > MAX_BYTES) {
-    throw new HarnessConflict("Harness settings must be regular, unlinked files under 16 MiB.");
-  }
-  checkOwner(stat);
-  const bytes = await fs.readFile(file);
-  const text = bytes.toString("utf8");
-  if (text.includes("\0") || !Buffer.from(text).equals(bytes)) throw new HarnessConflict("Harness settings must be UTF-8 text.");
-  return { file, text, mode: stat.mode & 0o777 };
 }
 
 // Only replace our exact block; retain every byte outside it, including comments and line endings.
@@ -122,7 +86,7 @@ function checkConflicts(text, shared = false) {
 
 export async function readHarness() {
   const files = [".env", ...PROFILES.map(name => path.join("profiles", name, PATCH)), PATCH];
-  const snapshots = await Promise.all(files.map(file => snapshot(path.join(home(), file))));
+  const snapshots = await Promise.all(files.map(file => snapshotCliFile(home(), path.join(home(), file))));
   const revision = hash(JSON.stringify(snapshots));
   const shared = snapshots.pop();
   const [env, ...profiles] = snapshots.map(splitBlock);
@@ -183,33 +147,6 @@ function plan(state, selection) {
   return [{ ...env, next, nextMode: 0o600 }, ...profiles];
 }
 
-async function replace(before, text, mode) {
-  const { file } = before;
-  if (text !== null) await fs.mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
-  const verify = async () => {
-    const current = await snapshot(file);
-    if (current.text !== before.text || (process.platform !== "win32" && current.mode !== before.mode)) throw new HarnessConflict(conflict);
-  };
-  if (text === null) {
-    await verify();
-    return fs.unlink(file);
-  }
-  const temp = `${file}.9router-${randomBytes(10).toString("hex")}`;
-  const handle = await fs.open(temp, "wx", 0o600);
-  try {
-    try {
-      await handle.writeFile(text);
-      await handle.chmod(mode);
-      await handle.sync();
-    } finally { await handle.close(); }
-    await verify();
-    await fs.rename(temp, file);
-  } catch (error) {
-    await fs.rm(temp, { force: true });
-    throw error;
-  }
-}
-
 // Serialize profile changes, and roll back only files that still match our write.
 let pending = Promise.resolve();
 export function updateHarness(revision, select) {
@@ -218,27 +155,7 @@ export function updateHarness(revision, select) {
     if (revision !== state.revision) throw new HarnessConflict(conflict);
     const selection = select ? await select(state) : null;
     const changes = plan(state, selection);
-    const written = [];
-    try {
-      for (const change of changes) {
-        const mode = change.nextMode ?? change.mode;
-        if (change.text === change.next && mode === change.mode) continue;
-        await replace(change, change.next, mode);
-        const writtenMode = change.next === null ? 0o600 : mode;
-        written.push({ ...change, writtenMode });
-      }
-    } catch (error) {
-      let failed = false;
-      for (const item of written.reverse()) {
-        try { await replace({ file: item.file, text: item.next, mode: item.writtenMode }, item.text, item.mode); }
-        catch (rollbackError) {
-          failed = true;
-          console.error("Harness rollback failed:", rollbackError.code || rollbackError.name);
-        }
-      }
-      if (failed) throw new HarnessConflict("Rollback incomplete. Check both Harness profiles and .env before retrying.");
-      throw error;
-    }
+    await writeCliFiles(changes);
   });
   pending = work.catch(() => undefined);
   return work;

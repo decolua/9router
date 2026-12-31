@@ -86,6 +86,7 @@ const LOCAL_ONLY_PATHS = [
   "/api/cli-tools/antigravity-mitm",
   "/api/cli-tools/antigravity-desktop-settings",
   "/api/cli-tools/deepseek-harness-settings",
+  "/api/cli-tools/managed/",
   "/api/mcp/",
   "/api/tunnel/tailscale-install",
   "/api/tunnel/tailscale-enable",
