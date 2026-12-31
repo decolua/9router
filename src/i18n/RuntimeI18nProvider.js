@@ -2,8 +2,16 @@
 
 import { useEffect, useReducer, useRef } from "react";
 import { usePathname } from "next/navigation";
-import { initRuntimeI18n, onLocaleChange, reloadTranslations } from "./runtime";
+import { getCurrentLocale, initRuntimeI18n, onLocaleChange, reloadTranslations } from "./runtime";
 import { getPreferredLocale } from "./preference";
+import "./persian.css";
+
+function syncDocumentLocale(locale) {
+  const root = document.documentElement;
+  if (locale === "fa") root.dir = "rtl";
+  else if (root.lang === "fa") root.removeAttribute("dir");
+  root.lang = locale;
+}
 
 export function RuntimeI18nProvider({ children }) {
   const pathname = usePathname();
@@ -17,8 +25,9 @@ export function RuntimeI18nProvider({ children }) {
     initRuntimeI18n().then(() => {
       if (active) rerender();
     }).catch(() => {});
-    document.documentElement.lang = getPreferredLocale();
+    syncDocumentLocale(getPreferredLocale());
     const unsubscribe = onLocaleChange(() => {
+      syncDocumentLocale(getCurrentLocale());
       if (active) rerender();
     });
     return () => {

@@ -150,15 +150,15 @@ export default function CodexToolCard({ tool, isExpanded, onToggle, baseUrl, api
       setCustomBaseUrl(baseUrl);
       setSelectedApiKey(apiKey);
 
-      const modelMatch = config.match(/^model\s*=\s*"([^"]+)"/m);
-      if (modelMatch) setSelectedModel(modelMatch[1]);
-
-      // Parse subagent settings
-      const subagentModelMatch = config.match(/^default_subagent_model\s*=\s*"([^"]+)"/m);
-      if (subagentModelMatch) setSubagentModel(subagentModelMatch[1]);
+      const model = config.match(/^\s*model\s*=\s*(["'])(.*?)\1/m)?.[2]?.trim() || "";
+      const subagent = config.match(/^\s*default_subagent_model\s*=\s*(["'])(.*?)\1/m)?.[2]?.trim() || "";
+      setSelectedModel(model);
+      setSubagentModel(subagent === model ? "" : subagent);
     }
   }, [codexStatus?.config]);
 
+  const mainModel = selectedModel.trim();
+  const subagentOverride = subagentModel.trim() === mainModel ? "" : subagentModel.trim();
   const currentBaseUrl = getCurrentCodexProviderSettings(codexStatus?.config).baseUrl;
 
   const getConfigStatus = () => {
@@ -205,8 +205,8 @@ export default function CodexToolCard({ tool, isExpanded, onToggle, baseUrl, api
         body: JSON.stringify({
           baseUrl: getEffectiveBaseUrl(),
           apiKey: keyToUse,
-          model: selectedModel,
-          subagentModel: subagentModel || selectedModel
+          model: mainModel,
+          subagentModel: subagentOverride,
         }),
       });
       const data = await res.json();
@@ -214,6 +214,7 @@ export default function CodexToolCard({ tool, isExpanded, onToggle, baseUrl, api
         // Remember the endpoint so it stays selectable next time
         rememberEndpoint(getEffectiveBaseUrl(), { tunnelPublicUrl, tailscaleUrl });
         setMessage({ type: "success", text: "Settings applied successfully!" });
+        setSubagentModel(subagentOverride);
         checkCodexStatus();
       } else {
         setMessage({ type: "error", text: data.error || "Failed to apply settings" });
@@ -248,10 +249,6 @@ export default function CodexToolCard({ tool, isExpanded, onToggle, baseUrl, api
 
   const handleModelSelect = (model) => {
     setSelectedModel(model.value);
-    // Auto-set subagent model if not set
-    if (!subagentModel) {
-      setSubagentModel(model.value);
-    }
     setModalOpen(false);
   };
 
@@ -260,10 +257,8 @@ export default function CodexToolCard({ tool, isExpanded, onToggle, baseUrl, api
       ? selectedApiKey
       : (!cloudEnabled ? "sk_9router" : "<API_KEY_FROM_DASHBOARD>");
 
-    const effectiveSubagentModel = subagentModel || selectedModel;
-
-    const configContent = `# 9Router Configuration for Codex CLI
-model = "${selectedModel}"
+    let configContent = `# 9Router Configuration for Codex CLI
+model = "${mainModel}"
 model_provider = "9router"
 
 [model_providers.9router]
@@ -273,10 +268,13 @@ wire_api = "responses"
 
 [model_providers.9router.http_headers]
 Authorization = "Bearer ${keyToUse}"
-
-[agents]
-default_subagent_model = "${effectiveSubagentModel}"
 `;
+    if (subagentOverride) {
+      configContent += `
+[agents]
+default_subagent_model = ${JSON.stringify(subagentOverride)}
+`;
+    }
 
     return [
       {
@@ -376,19 +374,6 @@ default_subagent_model = "${effectiveSubagentModel}"
                   />
                 </div>
 
-                {/* Current configured */}
-                {codexStatus?.config && (() => {
-                  return currentBaseUrl ? (
-                    <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-center sm:gap-2">
-                      <span className="text-xs font-medium text-text-muted sm:text-right">Current</span>
-                      <span className="material-symbols-outlined hidden text-text-muted sm:inline" style={{ fontSize: "14px" }}>arrow_forward</span>
-                      <span className="flex h-9 min-w-0 items-center truncate rounded-full px-3 text-xs text-text-muted lg-inset">
-                        {currentBaseUrl}
-                      </span>
-                    </div>
-                  ) : null;
-                })()}
-
                 {/* API Key */}
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-center sm:gap-2">
                   <span className="text-xs font-medium text-text-muted sm:text-right">API Key</span>
@@ -396,47 +381,48 @@ default_subagent_model = "${effectiveSubagentModel}"
                   <ApiKeySelect value={selectedApiKey} onChange={setSelectedApiKey} apiKeys={apiKeys} cloudEnabled={cloudEnabled} />
                 </div>
 
-                {/* Model */}
-                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr_auto] sm:items-center sm:gap-2">
-                  <span className="text-xs font-medium text-text-muted sm:text-right">Model</span>
-                  <span className="material-symbols-outlined hidden text-text-muted sm:inline" style={{ fontSize: "14px" }}>arrow_forward</span>
-                  <div className="relative w-full min-w-0">
-                    <input type="text" value={selectedModel} onChange={(e) => setSelectedModel(e.target.value)} placeholder="provider/model-id" className="h-9 w-full min-w-0 rounded-full pl-3 pr-8 text-xs text-text-main lg-inset focus:outline-none focus:ring-2 focus:ring-brand-500/25" />
-                    {selectedModel && <button onClick={() => setSelectedModel("")} className="absolute right-2 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-red-500/10 hover:text-red-500" title="Clear"><span className="material-symbols-outlined" style={{ fontSize: "14px" }}>close</span></button>}
-                  </div>
-                  <button onClick={() => setModalOpen(true)} disabled={!activeProviders?.length} className={`h-9 w-full whitespace-nowrap rounded-full px-3 text-xs transition-colors sm:w-auto sm:shrink-0 ${activeProviders?.length ? "lg-inset text-text-main hover:border-brand-500 cursor-pointer" : "opacity-50 cursor-not-allowed border-border"}`}>Select Model</button>
-                </div>
-
-                {/* Subagent Model */}
-                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-center sm:gap-2">
-                  <span className="text-xs font-medium text-text-muted sm:text-right">Subagent Model</span>
-                  <span className="material-symbols-outlined hidden text-text-muted sm:inline" style={{ fontSize: "14px" }}>arrow_forward</span>
-                  <div className="relative w-full min-w-0">
-                    <input
-                      type="text"
-                      value={subagentModel}
-                      onChange={(e) => setSubagentModel(e.target.value)}
-                      placeholder={selectedModel || "provider/model-id (defaults to main model)"}
-                      className="h-9 w-full min-w-0 rounded-full pl-3 pr-8 text-xs text-text-main lg-inset focus:outline-none focus:ring-2 focus:ring-brand-500/25"
-                    />
-                    {subagentModel && (
+                {[
+                  { label: "Model", value: selectedModel, onChange: setSelectedModel, open: setModalOpen, placeholder: "provider/model-id" },
+                  { label: "Subagent Model", value: subagentModel, onChange: setSubagentModel, open: setSubagentModalOpen, placeholder: "Use main model" },
+                ].map(({ label, value, onChange, open, placeholder }) => (
+                  <div key={label} className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-center sm:gap-2">
+                    <span className="text-xs font-medium text-text-muted sm:text-right">{label}</span>
+                    <span className="material-symbols-outlined hidden text-text-muted sm:inline" style={{ fontSize: "14px" }}>arrow_forward</span>
+                    <div className="flex min-w-0 items-center gap-2">
+                      <div className="relative min-w-0 flex-1">
+                        <input
+                          type="text"
+                          aria-label={label}
+                          value={value}
+                          onChange={(e) => onChange(e.target.value)}
+                          placeholder={placeholder}
+                          className="h-9 w-full min-w-0 rounded-full pl-3 pr-8 text-xs text-text-main lg-inset focus:outline-none focus:ring-2 focus:ring-brand-500/25"
+                        />
+                        {value && (
+                          <button
+                            onClick={() => onChange("")}
+                            className="absolute right-2 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-red-500/10 hover:text-red-500"
+                            title={`Clear ${label}`}
+                          >
+                            <span className="material-symbols-outlined" style={{ fontSize: "14px" }}>close</span>
+                          </button>
+                        )}
+                      </div>
                       <button
-                        onClick={() => setSubagentModel("")}
-                        className="absolute right-2 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-red-500/10 hover:text-red-500"
-                        title="Clear (will use main model)"
+                        onClick={() => open(true)}
+                        disabled={!activeProviders?.length}
+                        className={`h-9 shrink-0 whitespace-nowrap rounded-full px-3 text-xs transition-colors lg-inset ${activeProviders?.length ? "text-text-main hover:border-brand-500 cursor-pointer" : "opacity-50 cursor-not-allowed"}`}
                       >
-                        <span className="material-symbols-outlined" style={{ fontSize: "14px" }}>close</span>
+                        Select Model
                       </button>
-                    )}
+                    </div>
                   </div>
-                  <button
-                    onClick={() => setSubagentModalOpen(true)}
-                    disabled={!activeProviders?.length}
-                    className={`h-9 w-full whitespace-nowrap rounded-full px-3 text-xs transition-colors sm:w-auto sm:shrink-0 ${activeProviders?.length ? "lg-inset text-text-main hover:border-brand-500 cursor-pointer" : "opacity-50 cursor-not-allowed border-border"}`}
-                  >
-                    Select Model
-                  </button>
-                </div>
+                ))}
+                {subagentOverride.includes("/") && (
+                  <p className="text-xs text-yellow-600 dark:text-yellow-400 sm:pl-[10rem]" role="status">
+                    Codex may reject a prefixed subagent model. Clear this field to use the main model.
+                  </p>
+                )}
               </div>
 
               {message && (
@@ -447,7 +433,7 @@ default_subagent_model = "${effectiveSubagentModel}"
               )}
 
               <div className="grid grid-cols-1 gap-2 sm:flex sm:items-center">
-                <Button variant="primary" size="md" onClick={handleApplySettings} disabled={(!selectedApiKey && (cloudEnabled && apiKeys.length > 0)) || !selectedModel} loading={applying}>
+                <Button variant="primary" size="md" onClick={handleApplySettings} disabled={(!selectedApiKey && (cloudEnabled && apiKeys.length > 0)) || !mainModel} loading={applying}>
                   <span className="material-symbols-outlined text-[14px] mr-1">save</span>Apply
                 </Button>
                 <Button variant="secondary" size="md" onClick={handleResetSettings} disabled={restoring} loading={restoring}>

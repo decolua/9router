@@ -114,9 +114,6 @@ export const CLINE_CONFIG = { ...PROVIDER_OAUTH["cline"] };
 // ClinePass OAuth Configuration (shares Cline's OAuth endpoints)
 export const CLINEPASS_CONFIG = { ...PROVIDER_OAUTH["clinepass"] };
 
-// GitLab Duo OAuth Configuration (Authorization Code Flow with PKCE)
-export const GITLAB_CONFIG = { ...PROVIDER_OAUTH["gitlab"] };
-
 // CodeBuddy (Tencent) OAuth Configuration (Browser OAuth Polling Flow)
 export const CODEBUDDY_CONFIG = { ...PROVIDER_OAUTH["codebuddy-cn"] };
 
@@ -262,7 +259,6 @@ export const PROVIDERS = {
   KILOCODE: "kilocode",
   CLINE: "cline",
   CLINEPASS: "clinepass",
-  GITLAB: "gitlab",
   CODEBUDDY: "codebuddy-cn",
   CODEBUDDY_INTL: "codebuddy-intl",
   KIMCHI: "kimchi",

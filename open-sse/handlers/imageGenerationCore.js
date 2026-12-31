@@ -52,6 +52,8 @@ export async function handleImageGenerationCore({
     );
   }
 
+  if (adapter.retiredMessage) return createErrorResult(HTTP_STATUS.GONE, adapter.retiredMessage);
+
   async function reportSuccess(tokens) {
     if (tokens) await onUsage?.(tokens);
     await onRequestSuccess?.(tokens);

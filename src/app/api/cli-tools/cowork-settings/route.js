@@ -8,6 +8,8 @@ import crypto from "crypto";
 import { DEFAULT_PLUGINS, LOCAL_STDIO_PLUGINS, buildManagedMcpServers } from "@/shared/constants/coworkPlugins";
 import { UPDATER_CONFIG } from "@/shared/constants/config";
 import { getConsistentMachineId } from "@/shared/utils/machineId";
+import { canAccessLocalOnlyRoute } from "@/dashboardGuard";
+import { describeCliKey, sameCliEndpoint } from "../resolveApiKey.js";
 
 const APP_PORT = UPDATER_CONFIG.appPort;
 const CLI_TOKEN_HEADER = "x-9r-cli-token";
@@ -241,24 +243,33 @@ async function writeSkipApprovals(managedServers) {
   return { written: Object.keys(skip).length };
 }
 
-export async function GET() {
+async function readActiveConfig() {
+  const meta = await readJson(await getMetaPath());
+  const appliedId = meta?.appliedId || null;
+  const configPath = appliedId ? path.join(await getConfigDir(), `${appliedId}.json`) : null;
+  const config = configPath ? await readJson(configPath) : null;
+  return { appliedId, configPath, config };
+}
+
+export async function GET(request) {
   try {
+    if (request && !(await canAccessLocalOnlyRoute(request))) {
+      return NextResponse.json({ error: "Local only" }, { status: 403 });
+    }
     const installed = await checkInstalled();
     if (!installed) {
       return NextResponse.json({ installed: false, config: null, message: "Claude Desktop (Cowork mode) not detected" });
     }
-    const meta = await readJson(await getMetaPath());
-    const appliedId = meta?.appliedId || null;
-    const configDir = await getConfigDir();
-    const configPath = appliedId ? path.join(configDir, `${appliedId}.json`) : null;
-    const config = configPath ? await readJson(configPath) : null;
-
+    const { appliedId, configPath, config } = await readActiveConfig();
     const baseUrl = config?.inferenceGatewayBaseUrl || null;
+    const has9Router = !!(config?.inferenceProvider === PROVIDER && baseUrl);
+    // The overview calls GET with no request and must never receive local settings.
+    if (!request) return NextResponse.json({ installed, has9Router });
+
     const models = Array.isArray(config?.inferenceModels)
       ? config.inferenceModels.map((m) => (typeof m === "string" ? m : m?.name)).filter(Boolean)
       : [];
     const managedMcp = Array.isArray(config?.managedMcpServers) ? config.managedMcpServers : [];
-    const has9Router = !!(config?.inferenceProvider === PROVIDER && baseUrl);
 
     // Active local plugins = managedMcp entries whose URL points at our inline bridge.
     const stdioNames = new Set(LOCAL_STDIO_PLUGINS.map((p) => p.name));
@@ -273,7 +284,7 @@ export async function GET() {
 
     return NextResponse.json({
       installed: true,
-      config,
+      config: config ? { inferenceGatewayApiKey: await describeCliKey(config.inferenceGatewayApiKey) } : null,
       has9Router,
       configPath,
       cowork: {
@@ -310,9 +321,20 @@ export async function GET() {
 
 export async function POST(request) {
   try {
-    const { baseUrl, apiKey, models, plugins, localPlugins, customPlugins } = await request.json();
+    const { baseUrl, apiKey: selectedKey, models, plugins, localPlugins, customPlugins } = await request.json();
+    let apiKey = selectedKey;
+    if (selectedKey === undefined) {
+      if (!(await canAccessLocalOnlyRoute(request))) {
+        return NextResponse.json({ error: "Local only" }, { status: 403 });
+      }
+      const { config } = await readActiveConfig();
+      if (config?.inferenceProvider !== PROVIDER || !sameCliEndpoint(config.inferenceGatewayBaseUrl, baseUrl)) {
+        return NextResponse.json({ error: "Select an API key for the new endpoint." }, { status: 400 });
+      }
+      apiKey = config.inferenceGatewayApiKey;
+    }
 
-    if (!baseUrl || !apiKey) {
+    if (!baseUrl || typeof apiKey !== "string" || !apiKey.trim()) {
       return NextResponse.json({ error: "baseUrl and apiKey are required" }, { status: 400 });
     }
     const modelsArray = Array.isArray(models) ? models.filter((m) => typeof m === "string" && m.trim()) : [];

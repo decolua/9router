@@ -178,6 +178,15 @@ export const CLI_TOOLS = {
     description: "OpenAI Codex CLI",
     configType: "custom",
   },
+  "antigravity-desktop": {
+    id: "antigravity-desktop",
+    name: "Antigravity (Custom Models)",
+    image: "/providers/antigravity.png",
+    color: "#4285F4",
+    description: "Add 9Router models and combos alongside Google models in Antigravity Desktop.",
+    configType: "custom",
+    maxModels: 32,
+  },
   copilot: {
     id: "copilot",
     name: "GitHub Copilot",
@@ -418,6 +427,53 @@ amp --model "{{model}}"
 }`,
     },
   },
+  "mistral-vibe": {
+    id: "mistral-vibe", name: "Mistral Vibe CLI", image: "/providers/mistral.png", color: "#F97316",
+    description: "Use 9Router models and combos in Vibe and Vibe ACP.",
+    configType: "custom", defaultCommand: "vibe", managedSettings: true,
+    docsUrl: "https://docs.mistral.ai/studio/vibe", installCommand: "uv tool install mistral-vibe",
+    setupNote: "Vibe reads the key from its private .env file. Restart Vibe after applying.",
+  },
+  aider: {
+    id: "aider", name: "Aider", image: "/providers/aider.png", color: "#0D9488",
+    description: "Choose a default model or combo for Aider pair programming.",
+    configType: "custom", defaultCommand: "aider", managedSettings: true, singleModel: true,
+    docsUrl: "https://aider.chat/docs/install.html", installCommand: "pipx install aider-chat",
+    setupNote: "Aider loads the key from a separate private file. Project settings can override the home configuration.",
+  },
+  goose: {
+    id: "goose", name: "Goose", image: "/providers/goose.png", color: "#EA580C",
+    description: "Add 9Router as a custom OpenAI-compatible provider in Goose.",
+    configType: "custom", defaultCommand: "goose", managedSettings: true, nativeKey: true,
+    docsUrl: "https://block.github.io/goose/", installCommand: "brew install block-goose-cli",
+    setupNote: "After applying, save your key for custom_9router in Goose or set CUSTOM_9ROUTER_API_KEY in its environment. Restore leaves your keyring unchanged.",
+  },
+  "cursor-cli": {
+    id: "cursor-cli", name: "Cursor Agent CLI", image: "/providers/cursor.png", color: "#111827",
+    description: "Connect Cursor Agent CLI to Cursor through a local forwarding endpoint.",
+    configType: "custom", defaultCommand: "cursor-agent", managedSettings: true, nativeKey: true,
+    docsUrl: "https://cursor.com/docs/cli",
+    setupNote: "Use your own Cursor API key in CURSOR_API_KEY, not a 9Router key. The local relay forwards authenticated traffic only to Cursor. Only Cursor models are available. Requires a CLI version supporting CURSOR_API_ENDPOINT and HTTP/1.1.",
+  },
+  zed: {
+    id: "zed", name: "Zed", image: "/providers/zed.png", color: "#2563EB",
+    description: "Configure 9Router models and combos for Zed Agent.",
+    configType: "custom", defaultCommand: "zed", managedSettings: true, nativeKey: true,
+    docsUrl: "https://zed.dev/download", installCommand: "brew install --cask zed",
+    setupNote: "After applying, open Zed → Settings → AI → LLM Providers → 9Router and save your API key. Zed stores the key in your system keychain. Restore leaves it unchanged.",
+  },
+  "deepseek-harness": {
+    id: "deepseek-harness",
+    name: "DeepSeek Harness",
+    image: "/providers/deepseek.png",
+    color: "#4D6BFE",
+    description: "Use 9Router models and combos in DeepSeek Harness Web and Headless.",
+    configType: "custom",
+    defaultCommand: "dsh",
+    docsUrl: "https://github.com/deepseek-ai/deepseek-harness",
+    installCommand: "npm install -g @deepseek-ai/dsh",
+    nodeRequirement: "Node.js 24.22.3–24.x or 26.13.1 and later",
+  },
   "deepseek-tui": {
     id: "deepseek-tui",
     name: "DeepSeek TUI",
@@ -490,32 +546,6 @@ amp --model "{{model}}"
         text: "Config path: Linux/macOS ~/.grok/config.toml • Windows %USERPROFILE%\\.grok\\config.toml",
       },
     ],
-  },
-  devin: {
-    id: "devin",
-    name: "Devin CLI",
-    image: "/providers/devin-cli.png",
-    color: "#6366F1",
-    description: "Cognition Devin CLI — local binary called by the Devin CLI provider via ACP/stdio",
-    configType: "guide",
-    installUrl: "https://cli.devin.ai",
-    notes: [
-      { type: "info", text: "This is a local dependency, not a routed CLI. The Devin CLI provider spawns `devin acp --agent-type summarizer` and relays its output." },
-      { type: "warning", text: "Install the Devin CLI and run `devin auth login` — without it, the provider returns a spawn error on first request." },
-    ],
-    guideSteps: [
-      { step: 1, title: "Install Devin CLI", desc: "Install via the official installer at cli.devin.ai.", docsUrl: "https://cli.devin.ai" },
-      { step: 2, title: "Authenticate", desc: "Log in once so the binary stores its own credentials." },
-      { step: 3, title: "Use the provider", desc: "Pick any Devin CLI model under the Providers tab — no API key field needed." },
-    ],
-    codeBlock: {
-      language: "bash",
-      code: `# Install Devin CLI (see https://cli.devin.ai for options)
-devin auth login
-
-# Verify detection (optional)
-devin --version`,
-    },
   },
   opendesign: {
     id: "opendesign",

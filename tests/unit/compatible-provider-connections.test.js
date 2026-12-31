@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { NextRequest } from "next/server";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
 const originalDataDir = process.env.DATA_DIR;
@@ -25,16 +26,7 @@ async function setupTestContext(nodeData) {
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "9router-compatible-provider-"));
   process.env.DATA_DIR = tempDir;
   vi.resetModules();
-  vi.doMock("next/server", () => ({
-    NextResponse: {
-      json(body, init = {}) {
-        return new Response(JSON.stringify(body), {
-          status: init.status || 200,
-          headers: { "Content-Type": "application/json" },
-        });
-      },
-    },
-  }));
+  const { createDashboardAuthToken } = await import("@/lib/auth/dashboardSession");
 
   const { POST } = await import("@/app/api/providers/route.js");
   const {
@@ -46,6 +38,7 @@ async function setupTestContext(nodeData) {
 
   return {
     node,
+    authToken: await createDashboardAuthToken(),
     POST,
     getProviderConnections,
     async cleanup() {
@@ -55,12 +48,12 @@ async function setupTestContext(nodeData) {
   };
 }
 
-function makeRequest(provider, name = "Test Connection") {
-  return new Request("https://9router.local/api/providers", {
+function makeRequest({ node, authToken }, name = "Test Connection") {
+  return new NextRequest("https://9router.local/api/providers", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", cookie: `auth_token=${authToken}` },
     body: JSON.stringify({
-      provider,
+      provider: node.id,
       apiKey: "test-key",
       name,
       defaultModel: "test-model",
@@ -91,7 +84,6 @@ describe("compatible provider connections API", () => {
   });
 
   afterEach(async () => {
-    vi.doUnmock("next/server");
     vi.resetModules();
     vi.clearAllMocks();
     await cleanup();
@@ -111,7 +103,7 @@ describe("compatible provider connections API", () => {
     });
     cleanup = ctx.cleanup;
 
-    const response = await ctx.POST(makeRequest(ctx.node.id));
+    const response = await ctx.POST(makeRequest(ctx));
     const body = await response.json();
     const connection = body.connection;
     const storedConnections = await ctx.getProviderConnections({ provider: ctx.node.id });
@@ -142,7 +134,7 @@ describe("compatible provider connections API", () => {
     });
     cleanup = ctx.cleanup;
 
-    const response = await ctx.POST(makeRequest(ctx.node.id));
+    const response = await ctx.POST(makeRequest(ctx));
     const body = await response.json();
     const connection = body.connection;
     const storedConnections = await ctx.getProviderConnections({ provider: ctx.node.id });
@@ -173,8 +165,8 @@ describe("compatible provider connections API", () => {
     });
     cleanup = ctx.cleanup;
 
-    const firstResponse = await ctx.POST(makeRequest(ctx.node.id, "Key A"));
-    const secondResponse = await ctx.POST(makeRequest(ctx.node.id, "Key B"));
+    const firstResponse = await ctx.POST(makeRequest(ctx, "Key A"));
+    const secondResponse = await ctx.POST(makeRequest(ctx, "Key B"));
     const storedConnections = await ctx.getProviderConnections({ provider: ctx.node.id });
 
     expect(firstResponse.status).toBe(201);

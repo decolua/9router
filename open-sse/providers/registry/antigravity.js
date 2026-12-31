@@ -103,6 +103,8 @@ export default {
     { id: "gpt-oss-120b-medium", name: "GPT-OSS 120B (Medium)" },
     // Image generation models
     { id: "gemini-3.1-flash-image", name: "Gemini 3.1 Flash (Image)", kind: "image", imageGen: true, capabilities: ["textToImage"] },
+    // No `kind`: it stays a chat model, and imageGen lists it under /v1/models/image too.
+    { id: "gemini-nano-banana-3", name: "Nano Banana 3", imageGen: true, capabilities: ["textToImage"] },
   ],
   oauth: {
     authorizeUrl: "https://accounts.google.com/o/oauth2/v2/auth",
