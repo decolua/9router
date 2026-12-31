@@ -2,6 +2,9 @@ import { describe, it, expect, vi, beforeAll, afterAll, beforeEach } from "vites
 import { createRequire } from "node:module";
 import http from "node:http";
 import net from "node:net";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 const require = createRequire(import.meta.url);
 
@@ -37,9 +40,13 @@ vi.mock("next/server", () => ({
   },
 }));
 
-vi.mock("@/lib/dataDir", () => ({
-  DATA_DIR: "/tmp/9router-test-unused",
-}));
+const sessionDir = mkdtempSync(join(tmpdir(), "9router-auth-"));
+vi.mock("@/lib/dataDir", () => ({ DATA_DIR: sessionDir }));
+
+afterAll(() => {
+  globalThis._dbAdapter?.instance?.close();
+  rmSync(sessionDir, { recursive: true, force: true });
+});
 
 vi.mock("@/lib/localDb", () => ({
   getSettings: mocks.getSettings,

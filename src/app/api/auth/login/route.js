@@ -3,6 +3,7 @@ import { getSettings } from "@/lib/localDb";
 import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
 import { setDashboardAuthCookie } from "@/lib/auth/dashboardSession";
+import { PasswordChangedError } from "@/lib/db/repos/settingsRepo.js";
 import { isOidcConfigured } from "@/lib/auth/oidc";
 import { isSamlConfigured } from "@/lib/auth/saml.js";
 import { checkLock, recordFail, recordSuccess, getClientIp } from "@/lib/auth/loginLimiter";
@@ -88,7 +89,7 @@ export async function POST(request) {
       }
 
       const cookieStore = await cookies();
-      await setDashboardAuthCookie(cookieStore, request);
+      await setDashboardAuthCookie(cookieStore, request, {}, storedHash ?? null);
 
       return NextResponse.json({ success: true, mustChangePassword: false }, { headers: NO_STORE_HEADERS });
     }
@@ -106,6 +107,9 @@ export async function POST(request) {
       { status: 401 }
     );
   } catch (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error instanceof PasswordChangedError) {
+      return NextResponse.json({ error: error.message }, { status: 409, headers: NO_STORE_HEADERS });
+    }
+    return NextResponse.json({ error: "Unable to sign in" }, { status: 500, headers: NO_STORE_HEADERS });
   }
 }

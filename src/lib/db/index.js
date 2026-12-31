@@ -1,6 +1,6 @@
 // Public API barrel — all DB functions
 import { getAdapter } from "./driver.js";
-import { retainLegacyOidcIssuer, withoutPasswordInputs } from "./repos/settingsRepo.js";
+import { retainLegacyOidcIssuer, rotateRestoredPasswordSessions, withoutPasswordInputs } from "./repos/settingsRepo.js";
 import { stringifyJson, parseJson } from "./helpers/jsonCol.js";
 import { keyAccessFromColumns, keyAccessToColumns, validateKeyAccessInput } from "@/shared/utils/keyAccess.js";
 import { KEY_ACCESS_UNRESTRICTED } from "@/shared/constants/keyAccess.js";
@@ -102,7 +102,8 @@ export async function importDb(payload) {
   }
   const db = await getAdapter();
 
-  db.transaction(() => {
+  const passwordChanged = db.transaction(() => {
+    const changed = rotateRestoredPasswordSessions(db, payload.settings);
     retainLegacyOidcIssuer(db, payload.settings?.oidcIssuerUrl);
     // Wipe all tables (keep _meta)
     db.run(`DELETE FROM settings`);
@@ -173,7 +174,9 @@ export async function importDb(payload) {
     for (const [provider, models] of Object.entries(payload.pricing || {})) {
       db.run(`INSERT OR REPLACE INTO kv(scope, key, value) VALUES('pricing', ?, ?)`, [provider, stringifyJson(models || {})]);
     }
+    return changed;
   });
+  if (passwordChanged) db.flushSync?.();
 
   return await exportDb();
 }

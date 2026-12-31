@@ -1,9 +1,11 @@
+import { randomUUID } from "node:crypto";
 import { getAdapter } from "../driver.js";
 import { parseJson, stringifyJson } from "../helpers/jsonCol.js";
-import { getMetaSync } from "../helpers/metaStore.js";
+import { getMeta, getMetaSync, setMetaSync } from "../helpers/metaStore.js";
 import { isInternalOnlyHost } from "@/shared/utils/ssrfGuard.js";
 
 export const OIDC_MODES = ["oidc", "sso", "both"];
+const PASSWORD_SESSION_VERSION = "dashboardPasswordVersion";
 const LEGACY_OIDC_ISSUER = "legacyOidcIssuer";
 const PENDING_DNS = "pending:";
 
@@ -85,10 +87,33 @@ export function withoutPasswordInputs(settings) {
   return rest;
 }
 
-async function readRaw() {
-  const db = await getAdapter();
+function readRaw(db) {
   const row = db.get(`SELECT data FROM settings WHERE id = 1`);
   return row ? withoutPasswordInputs(parseJson(row.data, {})) : {};
+}
+
+export class PasswordChangedError extends Error {}
+
+export function assertPasswordUnchanged(settings, expectedHash) {
+  if ((settings.password ?? null) !== expectedHash) {
+    throw new PasswordChangedError("Password changed. Please sign in again.");
+  }
+}
+
+export async function getPasswordSessionVersion(expectedHash) {
+  const version = await getMeta(PASSWORD_SESSION_VERSION);
+  if (expectedHash !== undefined) assertPasswordUnchanged(readRaw(await getAdapter()), expectedHash);
+  return version;
+}
+
+export function rotatePasswordSessions(db) {
+  setMetaSync(db, PASSWORD_SESSION_VERSION, randomUUID());
+}
+
+export function rotateRestoredPasswordSessions(db, settings) {
+  if ((readRaw(db).password ?? null) === (settings?.password ?? null)) return false;
+  rotatePasswordSessions(db);
+  return true;
 }
 
 export function isOidcConfigured(settings) {
@@ -181,19 +206,19 @@ function legacyPromptConfig(system) {
 }
 
 export async function getSettings() {
-  const raw = await readRaw();
-  return mergeWithDefaults(raw);
+  return mergeWithDefaults(readRaw(await getAdapter()));
 }
 
 // Atomic read-merge-write inside transaction (prevents losing concurrent updates)
 export async function updateSettings(updates, validateUpdate) {
   const db = await getAdapter();
   let next;
+  const passwordUpdate = Object.hasOwn(updates, "password");
   db.transaction(function () {
-    const row = db.get(`SELECT data FROM settings WHERE id = 1`);
-    const current = row ? parseJson(row.data, {}) : {};
+    const current = readRaw(db);
     next = { ...current, ...updates };
     validateUpdate?.(current, next);
+    if (passwordUpdate) rotatePasswordSessions(db);
     if (current.oidcIssuerUrl !== next.oidcIssuerUrl) retainLegacyOidcIssuer(db, next.oidcIssuerUrl);
     // Legacy clients edit only the active preset's system text, never its pairs.
     if (typeof updates.customPrompt === "string" && !updates.customPromptConfig) {
@@ -209,6 +234,7 @@ export async function updateSettings(updates, validateUpdate) {
       [stringifyJson(next)],
     );
   });
+  if (passwordUpdate) db.flushSync?.();
   return mergeWithDefaults(next);
 }
 
@@ -228,5 +254,5 @@ export async function getCloudUrl() {
 }
 
 export async function exportSettings() {
-  return await readRaw();
+  return readRaw(await getAdapter());
 }

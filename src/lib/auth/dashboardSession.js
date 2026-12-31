@@ -5,9 +5,13 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { DATA_DIR } from "@/lib/dataDir";
 import { getSettings } from "@/lib/localDb";
+import { makeExpiringKeys } from "../db/helpers/kvStore.js";
+import { getPasswordSessionVersion } from "../db/repos/settingsRepo.js";
 
 const DEFAULT_PASSWORD = "123456";
 const SESSION_MAX_AGE_SEC = 24 * 60 * 60;
+const SESSION_ALGORITHM = "HS256";
+const revokedSessions = makeExpiringKeys("dashboardRevokedSessions");
 
 function loadJwtSecret() {
   if (process.env.JWT_SECRET) return process.env.JWT_SECRET;
@@ -30,36 +34,53 @@ export function shouldUseSecureCookie(request) {
   return forceSecureCookie || isHttpsRequest;
 }
 
-export async function createDashboardAuthToken(claims = {}) {
-  return new SignJWT({ authenticated: true, ...claims })
-    .setProtectedHeader({ alg: "HS256" })
+export function isPasswordSession(session) {
+  return !!session && !session.oidc && !session.saml;
+}
+
+function sessionKey(token) {
+  return crypto.createHash("sha256").update(token.slice(0, token.lastIndexOf("."))).digest("hex");
+}
+
+export async function createDashboardAuthToken(claims = {}, expectedHash) {
+  const payload = { ...claims, authenticated: true };
+  if (isPasswordSession(payload)) payload.passwordVersion = await getPasswordSessionVersion(expectedHash);
+  return new SignJWT(payload)
+    .setProtectedHeader({ alg: SESSION_ALGORITHM })
+    .setJti(crypto.randomUUID())
     .setIssuedAt()
-    .setExpirationTime("24h")
+    .setExpirationTime(`${SESSION_MAX_AGE_SEC}s`)
     .sign(SECRET);
 }
 
-export async function verifyDashboardAuthToken(token) {
-  if (!token) return false;
-  try {
-    await jwtVerify(token, SECRET);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-export async function getDashboardAuthSession(token) {
+async function readSignedSession(token) {
   if (!token) return null;
   try {
-    const { payload } = await jwtVerify(token, SECRET);
-    return payload;
+    const { payload } = await jwtVerify(token, SECRET, { algorithms: [SESSION_ALGORITHM], requiredClaims: ["exp", "iat"] });
+    return payload.authenticated === true && Number.isSafeInteger(payload.exp * 1000) ? payload : null;
   } catch {
     return null;
   }
 }
 
-export async function setDashboardAuthCookie(cookieStore, request, claims = {}) {
-  const token = await createDashboardAuthToken(claims);
+export async function verifyDashboardAuthToken(token) {
+  return !!(await getDashboardAuthSession(token));
+}
+
+export async function getDashboardAuthSession(token) {
+  const session = await readSignedSession(token);
+  if (!session) return null;
+  try {
+    if (await revokedSessions.get(sessionKey(token)) !== null) return null;
+    if (isPasswordSession(session) && (session.passwordVersion ?? null) !== await getPasswordSessionVersion()) return null;
+    return session;
+  } catch {
+    return null;
+  }
+}
+
+export async function setDashboardAuthCookie(cookieStore, request, claims = {}, expectedHash) {
+  const token = await createDashboardAuthToken(claims, expectedHash);
   cookieStore.set("auth_token", token, {
     httpOnly: true,
     secure: shouldUseSecureCookie(request),
@@ -69,7 +90,10 @@ export async function setDashboardAuthCookie(cookieStore, request, claims = {}) 
   });
 }
 
-export function clearDashboardAuthCookie(cookieStore) {
+export async function clearDashboardAuthCookie(cookieStore) {
+  const token = cookieStore.get("auth_token")?.value;
+  const session = await readSignedSession(token);
+  if (session) await revokedSessions.addOnce(sessionKey(token), session.exp * 1000, { durable: true });
   cookieStore.delete("auth_token");
 }
 

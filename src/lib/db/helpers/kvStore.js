@@ -24,7 +24,7 @@ export function makeExpiringKeys(scope) {
         if (consumeKey !== null) db.run(`DELETE FROM kv WHERE scope = ? AND key = ?`, [scope, consumeKey]);
         return true;
       });
-      if (added && durable) db.flushSync?.();
+      if (durable) db.flushSync?.();
       return added;
     },
   };

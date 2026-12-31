@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSettings, updateSettings } from "@/lib/localDb";
-import { withoutPasswordInputs } from "@/lib/db/repos/settingsRepo.js";
+import { assertPasswordUnchanged, PasswordChangedError, withoutPasswordInputs } from "@/lib/db/repos/settingsRepo.js";
+import { getDashboardAuthSession, isPasswordSession, setDashboardAuthCookie } from "@/lib/auth/dashboardSession";
 import { requireDashboardApiAccess } from "@/dashboardGuard";
 import { OidcConfigError, prepareOidcUpdate } from "@/lib/auth/oidc";
 import { applyOutboundProxyEnv } from "@/lib/network/outboundProxy";
@@ -100,10 +101,12 @@ export async function PATCH(request) {
     // Strip protected secrets before any internal handling sets them
     for (const key of PROTECTED_SETTING_KEYS) delete body[key];
 
-    // If updating password, hash it
+    let currentHash;
+    let renewSession = false;
     if (newPassword) {
       const settings = await getSettings();
-      const currentHash = settings.password;
+      currentHash = settings.password ?? null;
+      renewSession = isPasswordSession(await getDashboardAuthSession(request.cookies?.get("auth_token")?.value));
 
       // Verify current password if it exists
       if (currentHash) {
@@ -126,8 +129,11 @@ export async function PATCH(request) {
       body.password = await bcrypt.hash(newPassword, salt);
     }
 
-    const validateUpdate = await prepareOidcUpdate(body);
-    const settings = await updateSettings(body, validateUpdate);
+    const validateOidc = await prepareOidcUpdate(body);
+    const settings = await updateSettings(body, (current, next) => {
+      if (newPassword) assertPasswordUnchanged(current, currentHash);
+      validateOidc?.(current, next);
+    });
 
     // Apply outbound proxy settings immediately (no restart required)
     if (
@@ -159,8 +165,13 @@ export async function PATCH(request) {
         .catch((error) => console.warn("[AutoPing] settings update failed:", error.message));
     }
 
-    return NextResponse.json(publicSettings(settings), { headers: SETTINGS_RESPONSE_HEADERS });
+    const response = NextResponse.json(publicSettings(settings), { headers: SETTINGS_RESPONSE_HEADERS });
+    if (renewSession) await setDashboardAuthCookie(response.cookies, request, {}, body.password);
+    return response;
   } catch (error) {
+    if (error instanceof PasswordChangedError) {
+      return NextResponse.json({ error: error.message }, { status: 409, headers: SETTINGS_RESPONSE_HEADERS });
+    }
     if (error instanceof OidcConfigError) {
       return NextResponse.json({ error: error.message }, { status: 400, headers: SETTINGS_RESPONSE_HEADERS });
     }
