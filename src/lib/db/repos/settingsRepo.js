@@ -93,6 +93,8 @@ export function mergeWithDefaults(raw) {
       }
     }
   }
+  // Switching providers can leave the legacy OIDC-only mode alongside an explicit SAML selection.
+  if (merged.authMode === "oidc" && merged.ssoType === "saml") merged.authMode = "sso";
   if (merged.capacityAdapter && typeof merged.capacityAdapter === "object") {
     for (const capKey of Object.keys(merged.capacityAdapter)) {
       const entry = merged.capacityAdapter[capKey];
