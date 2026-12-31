@@ -90,7 +90,11 @@ export function normalizeKiroUpstreamModelId(model) {
     if (id.includes("sonnet-4") || id.includes("sonnet.4")) return "claude-sonnet-4";
     return "claude-sonnet-4.5";
   }
-  if (id.includes("fable")) return "claude-fable-5";
+  if (id.includes("fable")) {
+    if (id.includes("5.2") || id.includes("5-2")) return "claude-fable-5.2";
+    if (id.includes("5.1") || id.includes("5-1")) return "claude-fable-5.1";
+    return "claude-fable-5";
+  }
   if (id.includes("opus")) {
     if (id.includes("5.5") || id.includes("5-5")) return "claude-opus-5.5";
     if (id.includes("opus-5") || id.includes("opus.5") || id.includes("opus 5")) return "claude-opus-5";

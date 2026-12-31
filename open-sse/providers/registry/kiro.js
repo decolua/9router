@@ -45,6 +45,11 @@ export default {
     { id: "claude-opus-5.5-thinking", name: "Claude Opus 5.5 (Thinking)" },
     { id: "claude-opus-5.5-agentic", name: "Claude Opus 5.5 (Agentic)" },
     { id: "claude-opus-5.5-thinking-agentic", name: "Claude Opus 5.5 (Thinking + Agentic)" },
+    // Fable 5.2/5.1 — Anthropic's frontier line served through Kiro Enterprise
+    // (model-governance gated; 1M context, 6x credits, US geography only).
+    // The Kiro catalog publishes no Thinking/Agentic variants for Fable.
+    { id: "claude-fable-5.2", name: "Claude Fable 5.2" },
+    { id: "claude-fable-5.1", name: "Claude Fable 5.1" },
     // Opus 5
     { id: "claude-opus-5", name: "Claude Opus 5" },
     { id: "claude-opus-5-thinking", name: "Claude Opus 5 (Thinking)" },

@@ -44,6 +44,20 @@ describe("normalizeKiroUpstreamModelId", () => {
     }
   });
 
+  it("keeps the dotted Kiro Fable aliases that already match upstream", () => {
+    for (const id of ["claude-fable-5.1", "claude-fable-5.2", "claude-fable-5"]) {
+      expect(normalizeKiroUpstreamModelId(id)).toBe(id);
+    }
+  });
+
+  it("folds Anthropic-spelled Fable ids onto the dotted Kiro aliases", () => {
+    expect(normalizeKiroUpstreamModelId("claude-fable-5-1")).toBe("claude-fable-5.1");
+    expect(normalizeKiroUpstreamModelId("claude-fable-5-1-20260301")).toBe("claude-fable-5.1");
+    expect(normalizeKiroUpstreamModelId("claude-fable-5-2")).toBe("claude-fable-5.2");
+    expect(normalizeKiroUpstreamModelId("claude-fable-5-2-20260601")).toBe("claude-fable-5.2");
+    expect(normalizeKiroUpstreamModelId("claude-fable-5")).toBe("claude-fable-5");
+  });
+
   it("fixes the MiniMax casing the static catalog ships", () => {
     // PROVIDER_MODELS.kr advertises `MiniMax-M2.5`; upstream only accepts the
     // lowercase `minimax-m2.5` and 400s on the capitalized form.
@@ -80,5 +94,16 @@ describe("resolveKiroModel upstream normalization", () => {
       agentic: false,
       thinking: false,
     });
+  });
+});
+
+describe("kiro registry catalog", () => {
+  it("exposes the Claude Fable 5.2 and 5.1 entries", async () => {
+    const kiro = (await import("../../open-sse/providers/registry/kiro.js")).default;
+    const ids = kiro.models.map((m) => m.id);
+    expect(ids).toContain("claude-fable-5.2");
+    expect(ids).toContain("claude-fable-5.1");
+    // Kiro publishes no Thinking/Agentic variants for Fable.
+    expect(ids.filter((id) => id.includes("fable"))).toHaveLength(2);
   });
 });
