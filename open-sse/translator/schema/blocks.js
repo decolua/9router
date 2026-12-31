@@ -43,6 +43,7 @@ export const RESPONSES_TOOL = {
 // OpenAI Responses API item types.
 export const RESPONSES_ITEM = {
   MESSAGE: "message",
+  AGENT_MESSAGE: "agent_message",
   FUNCTION_CALL: "function_call",
   FUNCTION_CALL_OUTPUT: "function_call_output",
   CUSTOM_TOOL_CALL: "custom_tool_call",
@@ -54,6 +55,7 @@ export const RESPONSES_ITEM = {
   INPUT_TEXT: "input_text",
   INPUT_IMAGE: "input_image",
   SUMMARY_TEXT: "summary_text",
+  ENCRYPTED_CONTENT: "encrypted_content",
 };
 
 // Valid OpenAI block types (used by filterToOpenAIFormat).
