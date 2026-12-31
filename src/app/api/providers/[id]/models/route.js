@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getProviderConnectionById } from "@/models";
 import { isOpenAICompatibleProvider, isAnthropicCompatibleProvider } from "@/shared/constants/providers";
-import { supportsLiveCatalog } from "@/shared/utils/selectableModels";
+import { mergeCatalogModels, supportsLiveCatalog } from "@/shared/utils/selectableModels";
 import { withModelCapabilities, discoverConnectionModels } from "@/lib/modelCatalog/discovery";
 import { getProviderCatalog } from "@/lib/modelCatalog/sync";
 
@@ -101,9 +101,12 @@ async function listModels({ params }, forceRefresh) {
     if (result.error) return NextResponse.json({ error: result.error }, { status: result.status || 502 });
     const { provider } = connection;
     const prefix = ["nous", "qoder", "qoder-cn"].includes(provider);
+    const models = prefix
+      ? result.models.map((model) => ({ ...model, id: `${provider}/${model.id}` }))
+      : result.models;
     return NextResponse.json({
       provider, connectionId: id,
-      models: prefix ? result.models.map((model) => ({ ...model, id: `${provider}/${model.id}` })) : result.models,
+      models: mergeCatalogModels(provider, models),
       syncedAt: result.syncedAt,
       unsaved: result.unsaved,
       warning: result.warning,

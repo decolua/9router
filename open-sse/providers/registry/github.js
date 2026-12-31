@@ -36,6 +36,9 @@ export default {
       chatVersion: "0.38.0",
       userAgent: "GitHubCopilotChat/0.38.0",
       apiVersion: "2025-04-01",
+      fusionModel: "fusion",
+      fusionApiVersion: "2026-08-01",
+      fusionTier: "balance",
     },
     usage: {
       url: "https://api.github.com/copilot_internal/user",
@@ -66,6 +69,10 @@ export default {
     { id: "mai-code-2-flash", name: "MAI Code 2 Flash" },
     { id: "kimi-k3.1-pro", name: "Kimi K3.1 Pro" },
     { id: "grok-4.7", name: "Grok 4.7" },
+    // Copilot Fusion Standard (AutoV2). The executor routes this virtual model
+    // through POST /auto, then calls the selected concrete model with the
+    // returned Copilot-Session-Token. High/Max are not exposed here.
+    { id: "fusion", name: "Copilot Fusion", virtual: true },
     // Note: routing to Copilot's Anthropic-native /v1/messages shim (see
     // executors/github.js) is decided by model-NAME pattern at request time, not by
     // a static targetFormat field here — Copilot's live model catalog (see
