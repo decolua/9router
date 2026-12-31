@@ -266,7 +266,8 @@ function baseModelId(model) {
 
 function isResponsesModel(model) {
   const base = baseModelId(model);
-  return RESPONSES_MODELS.has(base) || isMuseSparkModel(base);
+  const id = base.slice(base.lastIndexOf("/") + 1);
+  return RESPONSES_MODELS.has(base) || isMuseSparkModel(base) || /^muse[-_]?ember(?:$|[-_:.\s])/i.test(id);
 }
 
 function isMessagesModel(model) {

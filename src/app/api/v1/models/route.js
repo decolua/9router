@@ -28,7 +28,10 @@ import { updateProviderCredentials } from "@/sse/services/tokenRefresh";
 import { resolveConnectionProxyConfig } from "@/lib/network/connectionProxy";
 import { capabilitiesFromServiceKind, getCapabilitiesForModel, aggregateComboCapabilities } from "open-sse/providers/capabilities.js";
 import { getThinkingLevels } from "open-sse/providers/thinkingLevels.js";
+import { fetchOpencodeLiveModels, openCodeFreeLimits } from "@/app/api/providers/suggested-models/filters.js";
 import { getAzureDeploymentPool } from "open-sse/providers/azureDeployment.js";
+
+export { resetOpencodeModelsCache } from "@/app/api/providers/suggested-models/filters.js";
 
 // Qoder shares one live resolver across intl (qoder) and CN (qoder-cn); the
 // credentials carry the provider id so qoderModels picks the right region's
@@ -69,69 +72,6 @@ function comboSeatCapabilities(seat) {
   // misses the provider-scoped catalog entry and falls through to a default.
   const model = seat.slice(slash + 1).replace(/\([^()]+\)\s*$/, "").trim();
   return getCapabilitiesForModel(ALIAS_TO_PROVIDER_ID[alias] || alias, model);
-}
-
-const OPENCODE_CACHE_TTL_MS = 5 * 60 * 1000;
-const OPENCODE_ERROR_TTL_MS = 30 * 1000;
-const OPENCODE_FETCH_TIMEOUT_MS = 4000;
-let opencodeModelsCache = { result: null, expiresAt: 0 };
-let opencodeModelsInflight = null;
-
-export function resetOpencodeModelsCache() {
-  opencodeModelsCache = { result: null, expiresAt: 0 };
-  opencodeModelsInflight = null;
-}
-
-async function fetchOpencodeLiveModels() {
-  const now = Date.now();
-  if (opencodeModelsCache.expiresAt > now) {
-    return opencodeModelsCache.result;
-  }
-  if (opencodeModelsInflight) return opencodeModelsInflight;
-
-  opencodeModelsInflight = (async () => {
-    try {
-      const res = await fetch("https://opencode.ai/zen/v1/models", {
-        headers: { "x-opencode-client": "desktop" },
-        cache: "no-store",
-        signal: AbortSignal.timeout(OPENCODE_FETCH_TIMEOUT_MS),
-      });
-      if (!res.ok) {
-        opencodeModelsCache = { result: opencodeModelsCache.result, expiresAt: Date.now() + OPENCODE_ERROR_TTL_MS };
-        return opencodeModelsCache.result;
-      }
-      const data = await res.json();
-      const raw = Array.isArray(data?.models) ? data.models : Array.isArray(data?.data) ? data.data : [];
-      const KNOWN_FREE = new Set(["big-pickle"]);
-      const DEAD = new Set(["deepseek-v4-flash-free"]);
-      const models = raw
-        .filter((m) => {
-          const id = m?.id || m?.name;
-          if (typeof id !== "string") return false;
-          return id.endsWith("-free") || KNOWN_FREE.has(id);
-        })
-        .filter((m) => !DEAD.has(m?.id || m?.name))
-        .map((m) => {
-          const id = m.id || m.name;
-          const caps = {};
-          if (m.limit?.context) caps.contextWindow = m.limit.context;
-          if (m.limit?.output) caps.maxOutput = m.limit.output;
-          if (m.capabilities?.reasoning?.supported) caps.reasoning = true;
-          if (m.capabilities?.tools?.supported) caps.tools = true;
-          return { id, name: m.name || id, capabilities: Object.keys(caps).length ? caps : undefined };
-        });
-      const result = models.length ? { models } : null;
-      opencodeModelsCache = { result, expiresAt: Date.now() + OPENCODE_CACHE_TTL_MS };
-      return result;
-    } catch {
-      opencodeModelsCache = { result: opencodeModelsCache.result, expiresAt: Date.now() + OPENCODE_ERROR_TTL_MS };
-      return opencodeModelsCache.result;
-    } finally {
-      opencodeModelsInflight = null;
-    }
-  })();
-
-  return opencodeModelsInflight;
 }
 
 // Per-provider live model resolvers. Each receives a connection record and
@@ -632,11 +572,11 @@ export async function buildModelsList(kindFilter, options = {}) {
       const scheduled = globalThis.__routerModelSync && supportsLiveCatalog(conn);
       const liveResolver = scheduled ? null : LIVE_MODEL_RESOLVERS[providerId];
       const saved = savedModels[providerId];
-      if ((saved?.length || liveResolver) && !hasExplicitEnabledModels) {
+      if ((saved?.length || liveResolver) && (!hasExplicitEnabledModels || providerId === "opencode")) {
         try {
           const live = saved?.length ? { models: saved } : await liveResolver(conn);
           if (live?.models?.length) {
-            rawModelIds = live.models.map((m) => m.id);
+            if (!hasExplicitEnabledModels) rawModelIds = live.models.map((m) => m.id);
             liveModelKindById = new Map(
               live.models
                 .filter((m) => m?.id)
@@ -749,6 +689,13 @@ export async function buildModelsList(kindFilter, options = {}) {
             ...(typeof liveModel.isVL === "boolean" && { vision: liveModel.isVL }),
             ...(typeof liveModel.isReasoning === "boolean" && { reasoning: liveModel.isReasoning }),
           } : caps;
+        }
+        if (providerId === "opencode" && kind === LLM_KIND) {
+          model.capabilities = {
+            ...(staticCaps || getCapabilitiesForModel(providerId, modelId)),
+            ...model.capabilities,
+            ...openCodeFreeLimits(modelId, liveModel),
+          };
         }
         // Token limits under the snake_case names the OpenAI/OpenRouter
         // convention uses. `capabilities.contextWindow` is camelCase and nested,
