@@ -1,5 +1,7 @@
 // Logger utility for cloud
 
+import { AsyncLocalStorage } from "node:async_hooks";
+
 const LOG_LEVELS = {
   DEBUG: 0,
   INFO: 1,
@@ -8,6 +10,28 @@ const LOG_LEVELS = {
 };
 
 const LEVEL = LOG_LEVELS[process.env.LOG_LEVEL?.toUpperCase?.()] ?? LOG_LEVELS.INFO;
+
+// Per-request correlation ID (#6305): concurrent requests interleave their log
+// lines, and the 8 rotating color dots above cannot tell them apart. Every log
+// emitter below prefixes the ID set on this AsyncLocalStorage, so lines from the
+// same request stay greppable across CHAT/COMBO/FALLBACK/TOKEN paths.
+const requestIdStorage = new AsyncLocalStorage();
+
+/** Run `fn` with every log line it emits (sync or awaited) prefixed by `[id]`. */
+export function withRequestId(requestId, fn) {
+  return requestIdStorage.run(requestId, fn);
+}
+
+/** The request ID active for the current async context, or null outside a request. */
+export function getRequestId() {
+  return requestIdStorage.getStore() ?? null;
+}
+
+// Short prefix for one log line: `[a1b2c3d4] ` or "" outside a request.
+function requestIdPrefix() {
+  const id = requestIdStorage.getStore();
+  return id ? `[${id}] ` : "";
+}
 
 function formatTime() {
   return new Date().toLocaleTimeString("en-US", { hour12: false });
@@ -32,15 +56,15 @@ export function tagForSession(seed) {
   return REQ_TAGS[Math.abs(h) % REQ_TAGS.length];
 }
 
-// Print one correlated line: [time] tag symbol message
+// Print one correlated line: [time] [request-id] tag symbol message
 export function line(tag, symbol, message) {
   if (LEVEL > LOG_LEVELS.INFO) return;
-  console.log(`[${formatTime()}] ${tag} ${symbol} ${message}`);
+  console.log(`[${formatTime()}] ${requestIdPrefix()}${tag} ${symbol} ${message}`);
 }
 
 // Like line() but always printed regardless of LOG_LEVEL (errors must never be hidden)
 export function errorLine(tag, symbol, message) {
-  console.error(`[${formatTime()}] ${tag} ${symbol} ${message}`);
+  console.error(`[${formatTime()}] ${requestIdPrefix()}${tag} ${symbol} ${message}`);
 }
 
 // Format thinking intent for the request line ("high(10k)" / "off" / "auto")
@@ -69,14 +93,14 @@ function formatData(data) {
 export function debug(tag, message, data) {
   if (LEVEL <= LOG_LEVELS.DEBUG) {
     const dataStr = data ? ` ${formatData(data)}` : "";
-    console.debug(`[${formatTime()}] 🔍 [${tag}] ${message}${dataStr}`);
+    console.debug(`[${formatTime()}] ${requestIdPrefix()}🔍 [${tag}] ${message}${dataStr}`);
   }
 }
 
 export function info(tag, message, data) {
   if (LEVEL <= LOG_LEVELS.INFO) {
     const dataStr = data ? ` ${formatData(data)}` : "";
-    console.log(`[${formatTime()}] ℹ️  [${tag}] ${message}${dataStr}`);
+    console.log(`[${formatTime()}] ${requestIdPrefix()}ℹ️  [${tag}] ${message}${dataStr}`);
   }
 }
 
@@ -91,31 +115,31 @@ const cyan = paint("36", process.stdout);
 export function warn(tag, message, data) {
   if (LEVEL <= LOG_LEVELS.WARN) {
     const dataStr = data ? ` ${formatData(data)}` : "";
-    console.warn(yellow(`[${formatTime()}] ⚠️  [${tag}] ${message}${dataStr}`));
+    console.warn(yellow(`[${formatTime()}] ${requestIdPrefix()}⚠️  [${tag}] ${message}${dataStr}`));
   }
 }
 
 export function error(tag, message, data) {
   if (LEVEL <= LOG_LEVELS.ERROR) {
     const dataStr = data ? ` ${formatData(data)}` : "";
-    console.error(red(`[${formatTime()}] ❌ [${tag}] ${message}${dataStr}`));
+    console.error(red(`[${formatTime()}] ${requestIdPrefix()}❌ [${tag}] ${message}${dataStr}`));
   }
 }
 
 export function request(method, path, extra) {
   const dataStr = extra ? ` ${formatData(extra)}` : "";
-  console.log(cyan(`[${formatTime()}] 📥 ${method} ${path}${dataStr}`));
+  console.log(cyan(`[${formatTime()}] ${requestIdPrefix()}📥 ${method} ${path}${dataStr}`));
 }
 
 export function response(status, duration, extra) {
   const icon = status < 400 ? "📤" : "💥";
   const dataStr = extra ? ` ${formatData(extra)}` : "";
-  console.log(`[${formatTime()}] ${icon} ${status} (${duration}ms)${dataStr}`);
+  console.log(`[${formatTime()}] ${requestIdPrefix()}${icon} ${status} (${duration}ms)${dataStr}`);
 }
 
 export function stream(event, data) {
   const dataStr = data ? ` ${formatData(data)}` : "";
-  console.log(`[${formatTime()}] 🌊 [STREAM] ${event}${dataStr}`);
+  console.log(`[${formatTime()}] ${requestIdPrefix()}🌊 [STREAM] ${event}${dataStr}`);
 }
 
 // Mask sensitive data
