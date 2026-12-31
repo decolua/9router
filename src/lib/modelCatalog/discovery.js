@@ -223,6 +223,19 @@ function buildCodeBuddyModelsResolver(providerId) {
   };
 }
 
+// Per-connection only: self-hosted servers need not share a model catalog.
+// Only probe the sibling of the configured OpenAI transcription endpoint.
+function selfHostedSttModelsUrl(conn) {
+  const endpoint = conn.providerSpecificData?.baseUrl || AI_PROVIDERS["selfhosted-stt"].sttConfig.baseUrl;
+  if (typeof endpoint !== "string" || !/^https?:\/\//i.test(endpoint) || !URL.canParse(endpoint)) return null;
+  const url = new URL(endpoint);
+  if (url.username || url.password || url.search || url.hash) return null;
+  const path = url.pathname.replace(/\/+$/, "");
+  if (!path.endsWith("/v1/audio/transcriptions")) return null;
+  url.pathname = path.slice(0, -"/audio/transcriptions".length) + "/models";
+  return url.href;
+}
+
 // Provider models endpoints configuration
 const PROVIDER_MODELS_CONFIG = {
   ...Object.fromEntries(REGISTRY_MODEL_ENDPOINTS.map((id) => [
@@ -317,6 +330,11 @@ const PROVIDER_MODELS_CONFIG = {
       }),
     })) ?? { models: [], warning: "Copilot returned no models." },
   },
+  "selfhosted-stt": (conn) => ({
+    ...createOpenAIModelsConfig(selfHostedSttModelsUrl),
+    // Never send a stored credential to an implicit localhost fallback.
+    public: !conn.providerSpecificData?.baseUrl,
+  }),
   openai: createOpenAIModelsConfig("https://api.openai.com/v1/models"),
   openrouter: createOpenAIModelsConfig("https://openrouter.ai/api/v1/models"),
   nous: {
@@ -633,11 +651,17 @@ function normalizeCatalog(provider, rows) {
     const id = raw.trim();
     if (models.has(id) || /[\x00-\x1f]/.test(id)) continue;
     const original = known.get(id);
-    const kind = original?.kind || original?.type || nonChatKind(m, id);
+    let kind = original?.kind || original?.type || nonChatKind(m, id);
     const outputs = m.architecture?.output_modalities;
     if (!kind && Array.isArray(outputs) && !outputs.includes("text")) continue;
     if (!kind && /^(rerank|moderation|audio|realtime|fine-tuning)$/.test(m.type)) continue;
     if (!original && /^(omni-moderation|text-moderation|sora-|gpt-.*-realtime)/i.test(id)) continue;
+    if (provider === "selfhosted-stt") {
+      // OpenAI rows often omit the task. Do not relabel other services on mixed servers.
+      const task = m.kind || (m.type !== "model" && m.type) || kind;
+      if (task && !/^(stt|asr|transcription|speech-to-text)$/i.test(task)) continue;
+      kind = "stt";
+    }
     const name = [m.display_name, m.displayName, m.name, original?.name].find((v) => typeof v === "string" && v.trim());
     const model = { id, name: name || id };
     if (m.isFree === true) model.isFree = true;
