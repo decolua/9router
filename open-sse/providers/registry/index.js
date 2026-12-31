@@ -36,7 +36,6 @@ import p33 from "./fireworks.js";
 import p34 from "./gemini-cli.js";
 import p35 from "./gemini.js";
 import p36 from "./github.js";
-import p37 from "./gitlab.js";
 import p38 from "./glm-cn.js";
 import p39 from "./glm.js";
 import p40 from "./google-pse.js";
@@ -194,7 +193,6 @@ export default [
   p34,
   p35,
   p36,
-  p37,
   p38,
   p39,
   p40,
