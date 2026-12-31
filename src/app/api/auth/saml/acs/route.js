@@ -1,9 +1,8 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { getSettings } from "@/lib/localDb";
 import {
   getSamlBaseUrl,
-  isSamlConfigured,
+  getSamlRuntimeConfig,
   pickSamlDisplayName,
   pickSamlEmail,
   validateSamlResponse,
@@ -12,7 +11,7 @@ import { setDashboardAuthCookie } from "@/lib/auth/dashboardSession";
 import { checkLock, recordFail, recordSuccess, getClientIp } from "@/lib/auth/loginLimiter";
 
 export async function POST(request) {
-  const settings = await getSettings();
+  const { enabled, settings } = await getSamlRuntimeConfig();
   const origin = getSamlBaseUrl(request, settings);
   const ip = getClientIp(request);
 
@@ -33,22 +32,23 @@ export async function POST(request) {
   cookieStore.delete("saml_state");
 
   try {
-    const formData = await request.formData();
-    const SAMLResponse = formData.get("SAMLResponse");
-
-    if (!SAMLResponse) {
-      recordFail(ip);
-      return NextResponse.redirect(new URL("/login?error=saml_missing_response", origin));
-    }
-
-    if (!isSamlConfigured(settings)) {
+    if (!enabled) {
       recordFail(ip);
       return NextResponse.redirect(new URL("/login?error=saml_not_configured", origin));
     }
 
-    const profile = await validateSamlResponse(request, { SAMLResponse }, storedRequestId, settings);
+    const formData = await request.formData();
+    const SAMLResponse = formData.get("SAMLResponse");
 
-    const samlEmail = pickSamlEmail(profile, settings) || null;
+    if (typeof SAMLResponse !== "string" || !SAMLResponse.trim()) {
+      recordFail(ip);
+      return NextResponse.redirect(new URL("/login?error=saml_missing_response", origin));
+    }
+
+    const profile = await validateSamlResponse(request, { SAMLResponse }, storedRequestId, settings);
+    const samlEmail = pickSamlEmail(profile, settings);
+    if (!samlEmail) throw new Error("saml_missing_subject");
+
     const samlName = pickSamlDisplayName(profile, settings) || "SAML user";
 
     recordSuccess(ip);

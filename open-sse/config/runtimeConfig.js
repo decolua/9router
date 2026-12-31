@@ -7,6 +7,7 @@ export const HTTP_STATUS = {
   NOT_FOUND: 404,
   NOT_ACCEPTABLE: 406,
   REQUEST_TIMEOUT: 408,
+  GONE: 410,
   RATE_LIMITED: 429,
   SERVER_ERROR: 500,
   BAD_GATEWAY: 502,
@@ -21,6 +22,21 @@ export { ERROR_TYPES, DEFAULT_ERROR_MESSAGES, BACKOFF_CONFIG, COOLDOWN_MS } from
 export const CACHE_TTL = {
   userInfo: 300,    // 5 minutes
   modelAlias: 3600  // 1 hour
+};
+
+// Bound capture independently from client-supplied native history.
+const REPLAY_FRAME_CHARS = 2 * 1024 * 1024;
+export const THINKING_LIMITS = {
+  frameChars: REPLAY_FRAME_CHARS,
+  streamChars: 4 * REPLAY_FRAME_CHARS,
+  nativeChars: 32 * 1024 * 1024,
+  items: 256,
+  entryBytes: 3 * 1024 * 1024,
+  ttlMs: 7 * 24 * 60 * 60 * 1000,
+  cleanupMs: 60 * 60 * 1000,
+  maxRows: 30_000,
+  maxBytes: 128 * 1024 * 1024,
+  maxSqlJsBytes: 4 * 1024 * 1024,
 };
 
 // Memory management config
@@ -110,6 +126,7 @@ export const NON_STALE_SOCKET_ERROR_CODES = new Set([
   "EHOSTUNREACH",
   "ENETUNREACH",
   "UND_ERR_CONNECT_TIMEOUT",
+  "UND_ERR_PRX_CONN",
   "UND_ERR_INVALID_ARG",
 ]);
 

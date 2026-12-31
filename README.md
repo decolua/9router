@@ -321,10 +321,6 @@ Default URLs:
         <b>Grok Build</b>
       </td>
       <td align="center" width="120">
-        <img src="./public/providers/devin-cli.png" width="60" alt="Devin CLI"/><br/>
-        <b>Devin CLI</b>
-      </td>
-      <td align="center" width="120">
         <img src="./public/providers/deepseek-tui.png" width="60" alt="DeepSeek TUI"/><br/>
         <b>DeepSeek TUI</b>
       </td>
@@ -689,6 +685,7 @@ Seamless translation between formats:
 - Cost estimation and spending trends
 - Monthly reports and insights
 - Optimize your AI spending
+- [Retrieve per-key usage with the dashboard API](docs/usage-by-key.md)
 
 > **💡 IMPORTANT - Understanding Dashboard Costs:**
 >

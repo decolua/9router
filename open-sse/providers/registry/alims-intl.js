@@ -22,6 +22,10 @@ export default {
   },
   models: [
     { id: "qwen3.5-plus", name: "Qwen3.5 Plus" },
+    { id: "qwen4-max", name: "Qwen4 Max" },
+    { id: "glm-5.4", name: "GLM 5.4" },
+    { id: "kimi-k3.1-pro", name: "Kimi K3.1 Pro" },
+    { id: "deepseek-v4.1-flash-1214", name: "DeepSeek V4.1 Flash 1214" },
     { id: "kimi-k2.5", name: "Kimi K2.5" },
     { id: "glm-5", name: "GLM 5" },
     { id: "MiniMax-M2.5", name: "MiniMax M2.5" },

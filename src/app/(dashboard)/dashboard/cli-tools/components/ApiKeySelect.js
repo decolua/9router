@@ -4,7 +4,27 @@ import { useEffect, useState } from "react";
 import { Modal, Button } from "@/shared/components";
 import { readKeyPresets, deleteKeyPreset, subscribeKeyPresets } from "./cliEndpointPresets";
 
-export default function ApiKeySelect({ value, onChange, apiKeys = [], className = "" }) {
+// A user choice wins over the configured key, even when the status arrives late.
+export function useCliApiKey(apiKeys, configured, cloudEnabled) {
+  const [choice, setChoice] = useState("");
+  const stored = typeof configured === "string" ? configured.trim() : "";
+  const current = stored === "sk_9router" || stored === "your_api_key" ? "" : stored;
+  const known = configured?.id && apiKeys?.find((item) => item.id === configured.id)?.key;
+  const fallback = apiKeys?.find((item) => item.isActive !== false)?.key || "";
+  const value = choice || current || known || (configured?.masked ? "" : fallback);
+  // A masked key stays on the server. Never submit its label or substitute a default.
+  const keepStored = !value && !!configured?.masked;
+  const keyToUse = keepStored ? undefined : value || (cloudEnabled ? "" : "sk_9router");
+  const canPreview = choice || apiKeys?.some((item) => item.key === value);
+  return {
+    picker: { value, onChange: setChoice, apiKeys, storedLabel: keepStored ? configured.masked : "" },
+    keyToUse,
+    manualKey: keepStored || (current && !canPreview) ? "<EXISTING_API_KEY>" : keyToUse || "<API_KEY_FROM_DASHBOARD>",
+    resetKey: () => setChoice(""),
+  };
+}
+
+export default function ApiKeySelect({ value, onChange, apiKeys = [], storedLabel = "", className = "" }) {
   const [savedKeys, setSavedKeys] = useState([]);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [draftKey, setDraftKey] = useState("");
@@ -33,7 +53,7 @@ export default function ApiKeySelect({ value, onChange, apiKeys = [], className 
     ? selected?.name
       ? `${selected.name} · ${mask(value)}`
       : mask(value)
-    : "Select API key";
+    : storedLabel ? `Configured · ${storedLabel}` : "Select API key";
 
   const choose = (key) => {
     onChange(key);
@@ -62,7 +82,7 @@ export default function ApiKeySelect({ value, onChange, apiKeys = [], className 
         aria-label={`API key: ${selectedLabel}`}
         className="flex h-9 w-full min-w-0 items-center justify-between gap-2 rounded-full px-3 text-left text-xs text-text-main lg-inset focus:outline-none focus:ring-2 focus:ring-brand-500/25"
       >
-        <span className={`min-w-0 truncate font-mono ${value ? "" : "text-text-muted"}`}>
+        <span className={`min-w-0 truncate font-mono ${value || storedLabel ? "" : "text-text-muted"}`}>
           {selectedLabel}
         </span>
         <span className="material-symbols-outlined shrink-0 text-text-muted" style={{ fontSize: "14px" }}>expand_more</span>

@@ -2,13 +2,38 @@
 // signed thinking Anthropic issued is lost on the next tool turn. claudeThinkingStore keeps
 // it server-side (bound to provider + model + connection) and prepareClaudeRequest puts it
 // back; a 400 on a restored block triggers one resend without it.
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, beforeAll, afterAll, vi } from "vitest";
+import { getAdapter } from "../../src/lib/db/driver.js";
+
+const tempDir = await vi.hoisted(async () => {
+  const fs = await import("node:fs");
+  const os = await import("node:os");
+  const path = await import("node:path");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "9router-thinking-"));
+  vi.stubEnv("DATA_DIR", dir);
+  vi.stubGlobal("_dbAdapter", undefined);
+  return dir;
+});
+let db;
+beforeAll(async () => {
+  const { DATA_DIR } = await import("../../src/lib/dataDir.js");
+  expect(DATA_DIR).toBe(tempDir);
+  db = await getAdapter();
+});
+afterAll(async () => {
+  db?.close();
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  const fs = await import("node:fs");
+  fs.rmSync(tempDir, { recursive: true, force: true });
+});
+const clearClaudeThinkingStore = () => { db.run("DELETE FROM thinkingCache"); };
+const getClaudeThinkingStoreSize = () => db.get("SELECT COUNT(*) AS n FROM thinkingCache WHERE kind = 'claude-turn'").n;
+
 import {
-  storeClaudeThinking, restoreClaudeThinking, buildThinkingRecoveryBody, clearClaudeThinkingStore, getClaudeThinkingStoreSize,
-  rememberClaudeSignatures, isKnownClaudeSignature,
+  storeClaudeThinking, restoreClaudeThinking, buildThinkingRecoveryBody, claudeSignatureMatch,
 } from "../../open-sse/services/claudeThinkingStore.js";
 import { prepareClaudeRequest, normalizeClaudePassthrough } from "../../open-sse/translator/formats/claude.js";
-import { vi } from "vitest";
 import { DefaultExecutor } from "../../open-sse/executors/default.js";
 import { ClaudeExecutor } from "../../open-sse/executors/claude.js";
 import { isValidClaudeSignature } from "../../open-sse/utils/claudeSignature.js";
@@ -22,7 +47,7 @@ function caqsSignature(seed = 1) {
   return Buffer.from([0x08, 4, ...bytes(2, container), 0x18, 1]).toString("base64");
 }
 
-const BINDING = { provider: "claude", model: "claude-opus-5-5", connectionId: "conn-a" };
+const BINDING = { provider: "claude", model: "claude-opus-5-5", connectionId: "conn-a", sessionKey: "thread-a" };
 const SIG = caqsSignature(1);
 const turn = (sig = SIG) => [
   { type: "thinking", thinking: "", signature: sig },
@@ -78,7 +103,7 @@ describe("prepareClaudeRequest restores stored thinking (OpenAI client → claud
 
   it("puts the signed block back before its tool_use", () => {
     storeClaudeThinking({ content: turn(), ...BINDING });
-    const out = prepareClaudeRequest(request(), "claude", null, "conn-a");
+    const out = prepareClaudeRequest(request(), "claude", null, "conn-a", null, null, BINDING);
     const asst = out.messages.find((m) => m.role === "assistant");
     expect(asst.content.map((b) => b.type)).toEqual(["thinking", "tool_use"]);
     expect(asst.content[0].signature).toBe(SIG);
@@ -86,7 +111,7 @@ describe("prepareClaudeRequest restores stored thinking (OpenAI client → claud
 
   it("leaves the turn alone on another connection", () => {
     storeClaudeThinking({ content: turn(), ...BINDING });
-    const out = prepareClaudeRequest(request(), "claude", null, "conn-b");
+    const out = prepareClaudeRequest(request(), "claude", null, "conn-b", null, null, { ...BINDING, connectionId: "conn-b" });
     const asst = out.messages.find((m) => m.role === "assistant");
     expect(asst.content.some((b) => b.type === "thinking")).toBe(false);
   });
@@ -105,7 +130,7 @@ describe("ClaudeExecutor captures and recovers signed thinking", () => {
     { type: "content_block_stop", index: 1 },
     { type: "message_stop" },
   ];
-  const args = (extra = {}) => ({ model: "claude-opus-5-5", body: { messages: [] }, stream: true, credentials: { connectionId: "conn-a" }, ...extra });
+  const args = (extra = {}) => ({ model: "claude-opus-5-5", body: { messages: [] }, stream: true, credentials: { connectionId: "conn-a" }, claudeBinding: BINDING, ...extra });
   const flush = () => new Promise((r) => setTimeout(r, 20));
 
   it("stores thinking from an SSE response without changing what the client reads", async () => {
@@ -154,16 +179,16 @@ describe("buildThinkingRecoveryBody", () => {
 
   it("drops restored blocks and forgets them on a signature rejection", async () => {
     storeClaudeThinking({ content: turn(), ...BINDING });
-    const out = await buildThinkingRecoveryBody(rejection("messages.1.content.0: Invalid `signature` in `thinking` block"), body());
+    const out = await buildThinkingRecoveryBody(rejection("messages.1.content.0: Invalid `signature` in `thinking` block"), body(), BINDING);
     expect(out.messages[1].content.map((b) => b.type)).toEqual(["tool_use"]);
     expect(getClaudeThinkingStoreSize()).toBe(0);
   });
 
   it("ignores other 400s and blocks the store did not restore", async () => {
     storeClaudeThinking({ content: turn(), ...BINDING });
-    expect(await buildThinkingRecoveryBody(rejection("max_tokens: too large"), body())).toBeNull();
+    expect(await buildThinkingRecoveryBody(rejection("max_tokens: too large"), body(), BINDING)).toBeNull();
     const foreign = { ...body(), messages: [{ role: "assistant", content: turn(caqsSignature(2)) }] };
-    expect(await buildThinkingRecoveryBody(rejection("Invalid `signature` in `thinking` block"), foreign)).toBeNull();
+    expect(await buildThinkingRecoveryBody(rejection("Invalid `signature` in `thinking` block"), foreign, BINDING)).toBeNull();
   });
 });
 
@@ -185,21 +210,21 @@ describe("signatures seen from Anthropic are kept whatever their format", () => 
   const kinds = (body) => body.messages[1].content.map((b) => b.type);
 
   it("drops an unknown-format signature it never saw", () => {
-    expect(kinds(normalizeClaudePassthrough(passthroughBody(), "claude-opus-5-5", "claude"))).toEqual(["tool_use"]);
+    expect(kinds(normalizeClaudePassthrough(passthroughBody(), "claude-opus-5-5", "claude", BINDING))).toEqual(["tool_use"]);
   });
 
   it("keeps it once Anthropic issued it for the same provider + model", () => {
-    rememberClaudeSignatures({ content: [{ type: "thinking", signature: FUTURE_SIG }], provider: "claude", model: "claude-opus-5-5-20261101" });
-    expect(isKnownClaudeSignature({ signature: FUTURE_SIG, provider: "claude", model: "claude-opus-5-5" })).toBe(true);
-    expect(kinds(normalizeClaudePassthrough(passthroughBody(), "claude-opus-5-5", "claude"))).toEqual(["thinking", "tool_use"]);
-    const prepared = prepareClaudeRequest(passthroughBody(), "claude", null, "conn-a");
+    storeClaudeThinking({ ...BINDING, content: [{ type: "thinking", signature: FUTURE_SIG }], model: "claude-opus-5-5-20261101" }, false);
+    expect(claudeSignatureMatch(FUTURE_SIG, BINDING)).toBe(true);
+    expect(kinds(normalizeClaudePassthrough(passthroughBody(), "claude-opus-5-5", "claude", BINDING))).toEqual(["thinking", "tool_use"]);
+    const prepared = prepareClaudeRequest(passthroughBody(), "claude", null, "conn-a", null, null, BINDING);
     expect(prepared.messages.find((m) => m.role === "assistant").content[0].signature).toBe(FUTURE_SIG);
   });
 
   it("does not trust it for another model or provider", () => {
-    rememberClaudeSignatures({ content: [{ type: "thinking", signature: FUTURE_SIG }], provider: "claude", model: "claude-opus-5-5" });
-    expect(isKnownClaudeSignature({ signature: FUTURE_SIG, provider: "claude", model: "claude-sonnet-5-5" })).toBe(false);
-    expect(isKnownClaudeSignature({ signature: FUTURE_SIG, provider: "anthropic", model: "claude-opus-5-5" })).toBe(false);
+    storeClaudeThinking({ ...BINDING, content: [{ type: "thinking", signature: FUTURE_SIG }] }, false);
+    expect(claudeSignatureMatch(FUTURE_SIG, { ...BINDING, model: "claude-sonnet-5-5" })).toBe(false);
+    expect(claudeSignatureMatch(FUTURE_SIG, { ...BINDING, provider: "anthropic" })).toBe(false);
   });
 
   it("ClaudeExecutor remembers signatures for Claude Code without storing blocks", async () => {
@@ -212,10 +237,10 @@ describe("signatures seen from Anthropic are kept whatever their format", () => 
     ];
     const body = events.map((e) => `data: ${JSON.stringify(e)}\n\n`).join("");
     vi.spyOn(DefaultExecutor.prototype, "execute").mockResolvedValue({ response: new Response(body, { headers: { "content-type": "text/event-stream" } }) });
-    await (await new ClaudeExecutor().execute({ model: "claude-opus-5-5", body: { messages: [] }, stream: true, credentials: { connectionId: "conn-a" }, clientTool: "claude" })).response.text();
+    await (await new ClaudeExecutor().execute({ model: "claude-opus-5-5", body: { messages: [] }, stream: true, credentials: { connectionId: "conn-a" }, claudeBinding: BINDING, clientTool: "claude" })).response.text();
     await new Promise((r) => setTimeout(r, 20));
     vi.restoreAllMocks();
-    expect(isKnownClaudeSignature({ signature: FUTURE_SIG, provider: "claude", model: "claude-opus-5-5" })).toBe(true);
+    expect(claudeSignatureMatch(FUTURE_SIG, BINDING)).toBe(true);
     expect(getClaudeThinkingStoreSize()).toBe(0);
   });
 });

@@ -4,6 +4,8 @@
 // and writes it next to the database. Failures are swallowed on purpose: a
 // stale or missing file just means those tables keep deciding on their own.
 
+import { getProviderConnections, listCatalogProviders, readProviderCatalogs, saveProviderCatalog } from "@/lib/db/repos/connectionsRepo.js";
+import { selectCatalogAccount, supportsLiveCatalog } from "@/shared/utils/selectableModels";
 import fs from "node:fs";
 import path from "node:path";
 import { CATALOG_FILE, CATALOG_RAW_FILE, CATALOG_VERSION, invalidateCatalog, installCatalogSource } from "open-sse/providers/catalogOverride.js";
@@ -319,4 +321,129 @@ export function startModelCatalogSync() {
     timer.unref?.();
   };
   schedule(STARTUP_DELAY_MS);
+}
+
+// Discovery is shared by all active connections of the same provider.
+const PROVIDER_SYNC_MS = 6 * 60 * 60 * 1000;
+const MAX_CONCURRENT_SYNCS = 4;
+const SYNC_SCAN_MS = 60 * 1000;
+
+const pool = globalThis.__routerCatalogPool ??= {
+  pending: new Map(),
+  retryAfter: new Map(),
+  lastFailed: new Map(),
+  syncedAt: new Map(),
+  queue: [],
+  running: 0,
+};
+
+async function refreshProvider(provider) {
+  const connections = await getProviderConnections({ provider, isActive: true });
+  const candidates = connections.filter((conn) => conn.apiKey || conn.accessToken || provider === "ollama-local");
+  const conn = selectCatalogAccount(candidates, pool.lastFailed.get(provider));
+  if (!conn) return { models: [], unavailable: true, warning: "No available account for model sync." };
+  const { discoverConnectionModels } = await import("./discovery.js");
+  pool.lastFailed.set(provider, conn.id);
+  const result = await discoverConnectionModels(conn);
+  if (!result.models?.length || result.warning) return result;
+  const entry = { provider, models: result.models, syncedAt: Date.now() };
+  if (result.routable) entry.routable = result.routable;
+  if (result.metadata) entry.metadata = result.metadata;
+  try {
+    if (!await saveProviderCatalog(conn, entry)) return { models: [], unavailable: true, warning: "Connection changed." };
+  } catch (error) {
+    console.warn("[modelCatalog] could not save models", error.name);
+    return { models: entry.models, warning: "Could not save models.", unsaved: true };
+  }
+  return entry;
+}
+
+function runNextSync() {
+  if (pool.running >= MAX_CONCURRENT_SYNCS || !pool.queue.length) return;
+  pool.running++;
+  const { provider, resolve, reject } = pool.queue.shift();
+  refreshProvider(provider).then(resolve, reject).finally(() => {
+    pool.running--;
+    runNextSync();
+  });
+}
+
+function dueForSync(provider, syncedAt) {
+  return (pool.retryAfter.get(provider) || 0) <= Date.now() &&
+    (!syncedAt || Date.now() - syncedAt >= PROVIDER_SYNC_MS);
+}
+
+async function syncProvider(provider, force) {
+  const previous = (await readProviderCatalogs(new Set([provider]))).get(provider);
+  if (previous?.metadata?.length && !pool.syncedAt.has(provider)) {
+    const { restoreCodeBuddyCatalog } = await import("open-sse/services/codebuddyModels.js");
+    restoreCodeBuddyCatalog(provider, previous.metadata);
+  }
+  if (previous) pool.syncedAt.set(provider, previous.syncedAt);
+  if (!force && !dueForSync(provider, previous?.syncedAt)) {
+    return previous || { models: [], warning: "Previous sync failed. Use Refresh to retry." };
+  }
+  const result = await new Promise((resolve, reject) => {
+    pool.queue.push({ provider, resolve, reject });
+    runNextSync();
+  }).catch((error) => {
+    console.warn("[modelCatalog] discovery failed", provider, error.name);
+    return { warning: "Provider unavailable.", models: [] };
+  });
+  if (result.syncedAt) {
+    pool.syncedAt.set(provider, result.syncedAt);
+    pool.lastFailed.delete(provider);
+    pool.retryAfter.delete(provider);
+    return result;
+  }
+  pool.retryAfter.set(provider, Date.now() + (result.unavailable ? SYNC_SCAN_MS : RETRY_DELAY_MS));
+  const warning = result.warning || result.error || "Provider returned no models.";
+  if (previous && !result.unsaved) return { ...previous, warning: "Could not sync models. Showing the last saved list." };
+  return { ...result, warning };
+}
+
+export function getProviderCatalog(provider, force = false) {
+  if (pool.pending.has(provider)) return pool.pending.get(provider);
+  const task = syncProvider(provider, force).catch((error) => {
+    console.warn("[modelCatalog] could not load catalog", provider, error.name);
+    pool.retryAfter.set(provider, Date.now() + RETRY_DELAY_MS);
+    return { models: [], warning: "Could not load models." };
+  }).finally(() => pool.pending.delete(provider));
+  pool.pending.set(provider, task);
+  return task;
+}
+
+async function scanProviders() {
+  try {
+    const providers = (await listCatalogProviders()).filter(supportsLiveCatalog);
+    const active = new Set(providers.map(({ provider }) => provider));
+    for (const map of [pool.syncedAt, pool.retryAfter, pool.lastFailed]) {
+      for (const provider of map.keys()) {
+        if (!active.has(provider)) map.delete(provider);
+      }
+    }
+    for (const { provider, savedId } of providers) {
+      if (dueForSync(provider, savedId && pool.syncedAt.get(provider))) void getProviderCatalog(provider);
+    }
+  } catch (error) {
+    console.warn("[modelCatalog] provider scan failed", error.name);
+  } finally {
+    setTimeout(scanProviders, SYNC_SCAN_MS).unref?.();
+  }
+}
+
+export function startProviderModelSync() {
+  if (globalThis.__routerModelSync || ["phase-production-build", "phase-export", "phase-static"].includes(process.env.NEXT_PHASE)) return;
+  globalThis.__routerModelSync = {
+    forget(provider) {
+      pool.syncedAt.delete(provider);
+      pool.retryAfter.delete(provider);
+      pool.lastFailed.delete(provider);
+    },
+    enqueue(conn) {
+      if (!supportsLiveCatalog(conn) || !dueForSync(conn.provider, pool.syncedAt.get(conn.provider))) return;
+      void getProviderCatalog(conn.provider);
+    },
+  };
+  void scanProviders();
 }

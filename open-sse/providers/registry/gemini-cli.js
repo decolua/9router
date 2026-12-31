@@ -1,4 +1,5 @@
 import { GOOGLE_OAUTH_CLIENT } from "../shared.js";
+import { geminiToolFallback } from "../../config/defaultThinkingSignature.js";
 
 export default {
   id: "gemini-cli",
@@ -21,6 +22,7 @@ export default {
   transport: {
     baseUrl: "https://cloudcode-pa.googleapis.com/v1internal",
     format: "gemini-cli",
+    thinkingReplay: { importedToolFallback: geminiToolFallback },
     cliVersion: "0.34.0",
     apiClient: "google-genai-sdk/1.41.0 gl-node/v22.19.0",
     usage: {

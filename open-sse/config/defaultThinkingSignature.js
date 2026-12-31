@@ -10,3 +10,14 @@ export const DEFAULT_THINKING_GEMINI_CLI_SIGNATURE = "CiQBjz1rX/AlslZWMe5RgBt4Tv
 
 export const DEFAULT_THINKING_TEXT = "...";
 
+// Google's documented marker for imported tool history is not a provider-issued signature.
+export const GEMINI_IMPORTED_HISTORY = "skip_thought_signature_validator";
+const SIGNED_TOOL_MODEL = /(?:^|\/)gemini-(?:3|4|helium)(?:$|[-.(])/i;
+export function geminiToolFallback(model) {
+  return SIGNED_TOOL_MODEL.test(model) ? GEMINI_IMPORTED_HISTORY : null;
+}
+
+export function antigravityToolFallback(model) {
+  return model === "gemini-pro-agent" ? GEMINI_IMPORTED_HISTORY : geminiToolFallback(model);
+}
+

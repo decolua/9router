@@ -1,6 +1,7 @@
 "use server";
 
 import { NextResponse } from "next/server";
+import { describeCliKey, sameCliEndpoint } from "../resolveApiKey.js";
 import fs from "fs/promises";
 import path from "path";
 import os from "os";
@@ -119,8 +120,10 @@ export async function GET() {
 
   const config = await readConfig();
   const has9Router = has9RouterConfig(config);
+  const env = config.providers?.["9router"] ? await readProviderEnv() : null;
 
   return NextResponse.json({
+    configuredKey: await describeCliKey(env?.JCODE_9ROUTER_API_KEY),
     installed: true,
     config,
     has9Router,
@@ -132,7 +135,10 @@ export async function POST(request) {
   try {
     const { baseUrl, apiKey, models } = await request.json();
 
-    if (!baseUrl || !apiKey) {
+    const config = await readConfig();
+    const env = await readProviderEnv();
+    const keepKey = apiKey === undefined && env.JCODE_9ROUTER_API_KEY && sameCliEndpoint(config.providers?.["9router"]?.base_url, baseUrl);
+    if (!baseUrl || (!keepKey && (typeof apiKey !== "string" || !apiKey.trim() || /[\r\n"]/u.test(apiKey)))) {
       return NextResponse.json(
         { error: "baseUrl and apiKey are required" },
         { status: 400 }
@@ -142,8 +148,6 @@ export async function POST(request) {
     const normalizedBaseUrl = baseUrl.endsWith("/v1")
       ? baseUrl
       : `${baseUrl}/v1`;
-
-    let config = await readConfig();
 
     if (!config.providers) {
       config.providers = {};
@@ -168,9 +172,10 @@ export async function POST(request) {
     const jcodeConfigDir = path.join(xdgConfigDir, "jcode");
     await fs.mkdir(jcodeConfigDir, { recursive: true });
 
-    const env = await readProviderEnv();
-    env.JCODE_9ROUTER_API_KEY = apiKey;
-    await writeProviderEnv(env);
+    if (!keepKey) {
+      env.JCODE_9ROUTER_API_KEY = apiKey.trim();
+      await writeProviderEnv(env);
+    }
 
     return NextResponse.json({
       success: true,

@@ -5,6 +5,7 @@ import {
   DEFAULT_THINKING_AG_SIGNATURE,
   DEFAULT_THINKING_GEMINI_CLI_SIGNATURE,
   DEFAULT_THINKING_VERTEX_SIGNATURE,
+  GEMINI_IMPORTED_HISTORY as SKIP_THOUGHT_SIGNATURE,
 } from "../config/defaultThinkingSignature.js";
 
 /**
@@ -20,8 +21,6 @@ import {
  * x-goog-user-project or a DPoP proof (DPoP belongs to the token endpoint only).
  */
 
-// Gemini accepts this in place of a thought signature it cannot validate
-const SKIP_THOUGHT_SIGNATURE = "skip_thought_signature_validator";
 // Translator fallbacks, not real signatures from this model — never replay them
 const PLACEHOLDER_SIGNATURES = new Set([
   DEFAULT_THINKING_AG_SIGNATURE,

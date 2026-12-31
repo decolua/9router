@@ -20,6 +20,11 @@ export default {
   },
   models: [
     { id: "meta-llama/Llama-3.3-70B-Instruct-Turbo", name: "Llama 3.3 70B Turbo" },
+    { id: "deepseek-ai/DeepSeek-V4.1-Flash-1214", name: "DeepSeek V4.1 Flash 1214" },
+    { id: "stepfun-ai/Step-5", name: "Step 5" },
+    { id: "thinkingmachines/Inkling-2-Small", name: "Inkling 2 Small" },
+    { id: "moonshotai/Kimi-K3.1-Pro", name: "Kimi K3.1 Pro" },
+    { id: "MiniMaxAI/MiniMax-M3.1-Flash", name: "MiniMax M3.1 Flash" },
     { id: "deepseek-ai/DeepSeek-R1", name: "DeepSeek R1" },
     { id: "Qwen/Qwen3-235B-A22B", name: "Qwen3 235B" },
     { id: "meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8", name: "Llama 4 Maverick" },

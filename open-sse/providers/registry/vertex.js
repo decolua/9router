@@ -1,3 +1,5 @@
+import { geminiToolFallback } from "../../config/defaultThinkingSignature.js";
+
 export default {
   id: "vertex",
   priority: 40,
@@ -21,6 +23,7 @@ export default {
   transport: {
     baseUrl: "https://aiplatform.googleapis.com",
     format: "vertex",
+    thinkingReplay: { importedToolFallback: geminiToolFallback },
   },
   models: [
     // Argon is served only from the global/us/eu multi-regions, never regional locations.
