@@ -1,5 +1,7 @@
 // Re-export from open-sse with local logger
 import * as log from "../utils/logger.js";
+import { resolveConnectionProxyConfig } from "@/lib/network/connectionProxy";
+import { codexProxyOptions } from "open-sse/utils/codexProxy.js";
 import { getProviderConnectionById, updateProviderConnection } from "../../lib/localDb.js";
 import {
   getProjectIdForConnection,
@@ -266,7 +268,15 @@ export async function checkAndRefreshToken(provider, credentials, options = {}) 
       lastRefreshAt: creds.lastRefreshAt || null,
     });
 
-    const newCreds = await _refreshProviderCredentials(provider, creds, log);
+    // Scheduled refreshes receive a database row, not the enriched credentials
+    // selected for a chat. Resolve its pool before handing it to the engine.
+    let input = creds;
+    if (provider === "codex" && !creds.proxyOptions && creds.providerSpecificData?.proxyPoolId &&
+        !Object.hasOwn(creds.providerSpecificData, "connectionProxyPoolId")) {
+      const config = await resolveConnectionProxyConfig(creds.providerSpecificData);
+      input = { ...creds, proxyOptions: codexProxyOptions(config) };
+    }
+    const newCreds = await _refreshProviderCredentials(provider, input, log);
     if (newCreds?.accessToken || newCreds?.apiKey || newCreds?.copilotToken) {
       const mergedCreds = {
         ...newCreds,

@@ -155,6 +155,8 @@ describe("quota auto-ping", () => {
   });
 
   it("sends Codex ping when session resetAt slides", async () => {
+    const route = { strictProxy: true, proxyPoolId: "test-pool", connectionProxyEnabled: true, connectionProxyUrl: "http://example.test:3100" };
+    deps.resolveConnectionProxyConfig.mockResolvedValue(route);
     deps.getSettings.mockResolvedValue({ codexAutoPing: { connections: { "codex-1": true } } });
     deps.getProviderConnections.mockImplementation(async ({ provider }) => (
       provider === "codex" ? [{ id: "codex-1", provider: "codex", authType: "oauth", accessToken: "token" }] : []
@@ -168,6 +170,8 @@ describe("quota auto-ping", () => {
 
     const executor = deps.getExecutor.mock.results[0].value;
     expect(executor.execute).toHaveBeenCalledTimes(1);
+    expect(getCodexUsage).toHaveBeenCalledWith("token", expect.objectContaining(route));
+    expect(executor.execute.mock.calls[0][0].proxyOptions).toMatchObject(route);
     expect(deps.updateProviderConnection).toHaveBeenCalledWith("codex-1", expect.objectContaining({
       lastPingedResetAt: "2026-01-01T17:01:00.000Z",
       lastPingedResetKey: "2026-01-01T17:01:00.000Z",

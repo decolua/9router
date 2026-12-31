@@ -9,6 +9,10 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
+// Importing the real transport after resetModules installs its global fetch
+// wrapper over the per-test stub. Keep these unconfigured refreshes offline.
+vi.mock("../../open-sse/utils/proxyFetch.js", () => ({ proxyAwareFetch: vi.fn() }));
+
 const originalFetch = global.fetch;
 
 describe("Codex Refresh Token", () => {

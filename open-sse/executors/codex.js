@@ -348,9 +348,10 @@ export class CodexExecutor extends BaseExecutor {
     return this._isCompact ? `${base}/compact` : base;
   }
 
-  async refreshCredentials(credentials, log) {
+  async refreshCredentials(credentials, log, proxyOptions) {
     if (!credentials?.refreshToken) return null;
-    return refreshProviderCredentials("codex", credentials, log);
+    const input = proxyOptions ? { ...credentials, proxyOptions } : credentials;
+    return refreshProviderCredentials("codex", input, log);
   }
 
   needsRefresh(credentials) {
