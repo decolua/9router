@@ -47,6 +47,54 @@ const KIRO_EVENT_TYPES = new Set([
 ]);
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
+
+// Kiro can emit Claude's thinking text inline inside assistantResponseEvent
+// content wrapped in literal <thinking>…</thinking> tags. The tags may be split
+// across events (e.g. "<thinking" then "\n</thinking>\n\nanswer"), so the
+// pending text is buffered between events instead of scanned per event.
+const KIRO_THINKING_OPEN = "<thinking";
+const KIRO_THINKING_CLOSE = "</thinking";
+
+function partialTagSuffixLength(text, tag) {
+  for (let k = Math.min(tag.length - 1, text.length); k > 0; k--) {
+    if (text.endsWith(tag.slice(0, k))) return k;
+  }
+  return 0;
+}
+
+function stripInlineThinking(state, chunk) {
+  state.thinkingBuffer = (state.thinkingBuffer || "") + chunk;
+  let out = "";
+  for (;;) {
+    if (!state.inThinking) {
+      const start = state.thinkingBuffer.indexOf(KIRO_THINKING_OPEN);
+      if (start < 0) {
+        const hold = partialTagSuffixLength(state.thinkingBuffer, KIRO_THINKING_OPEN);
+        out += state.thinkingBuffer.slice(0, state.thinkingBuffer.length - hold);
+        state.thinkingBuffer = state.thinkingBuffer.slice(state.thinkingBuffer.length - hold);
+        break;
+      }
+      out += state.thinkingBuffer.slice(0, start);
+      state.thinkingBuffer = state.thinkingBuffer.slice(start + KIRO_THINKING_OPEN.length);
+      state.inThinking = true;
+    } else {
+      const end = state.thinkingBuffer.indexOf(KIRO_THINKING_CLOSE);
+      if (end < 0) {
+        const hold = partialTagSuffixLength(state.thinkingBuffer, KIRO_THINKING_CLOSE);
+        state.thinkingBuffer = state.thinkingBuffer.slice(state.thinkingBuffer.length - hold);
+        break;
+      }
+      const close = state.thinkingBuffer.indexOf(">", end);
+      if (close < 0) {
+        state.thinkingBuffer = state.thinkingBuffer.slice(end);
+        break;
+      }
+      state.thinkingBuffer = state.thinkingBuffer.slice(close + 1).replace(/^\n/u, "");
+      state.inThinking = false;
+    }
+  }
+  return out;
+}
 const REPAIR_INSTRUCTIONS = Object.freeze({
   tool: "Retry the previous response because its Kiro tool_call wrapper was malformed. If you use the wrapper tool named tool_call, its input must contain a non-empty name and an arguments field.",
   ellipsis: "Retry the previous response because it ended with only an ellipsis. Return the complete final answer, not only ... or ….",
@@ -773,6 +821,7 @@ export class KiroExecutor extends BaseExecutor {
       hasMetering: false,
       usage: null,
       inThinking: false,
+      thinkingBuffer: "",
       toolValidationError: null,
       validatedFrames: 0,
       finished: false
@@ -926,26 +975,7 @@ export class KiroExecutor extends BaseExecutor {
       const eventCountKey = KIRO_EVENT_TYPES.has(eventType) ? eventType : "other";
       eventCounts[eventCountKey] = (eventCounts[eventCountKey] || 0) + 1;
       if (eventType === "assistantResponseEvent" && typeof event.payload?.content === "string") {
-        let content = event.payload.content;
-        if (state.inThinking) {
-          const end = content.indexOf("</thinking>");
-          if (end < 0) content = "";
-          else {
-            state.inThinking = false;
-            content = content.slice(end + 11).replace(/^\n/u, "");
-          }
-        } else {
-          const start = content.indexOf("<thinking>");
-          if (start >= 0) {
-            const end = content.indexOf("</thinking>", start + 10);
-            if (end < 0) {
-              state.inThinking = true;
-              content = content.slice(0, start);
-            } else {
-              content = content.slice(0, start) + content.slice(end + 11).replace(/^\n/u, "");
-            }
-          }
-        }
+        const content = stripInlineThinking(state, event.payload.content);
         if (content || !state.hasReasoning) {
           state.hasText ||= content.length > 0;
           state.totalContentLength += content.length;
@@ -991,6 +1021,13 @@ export class KiroExecutor extends BaseExecutor {
         }
       } else if (eventType === "messageStopEvent") {
         state.explicitStop = true;
+        // Flush text held back only because it ended with a partial tag prefix.
+        if (state.thinkingBuffer && !state.inThinking) {
+          state.hasText ||= state.thinkingBuffer.length > 0;
+          state.totalContentLength += state.thinkingBuffer.length;
+          emitDelta(controller, { content: state.thinkingBuffer });
+        }
+        state.thinkingBuffer = "";
         const reason = normalizeStopReason(
           event.payload?.stopReason ?? event.payload?.stop_reason
         ) || (state.sawToolUse ? "tool_use" : "end_turn");
