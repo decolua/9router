@@ -1,5 +1,67 @@
+import { createHash } from "node:crypto";
 import { SAML } from "@node-saml/node-saml";
+import { makeExpiringKeys } from "../db/helpers/kvStore.js";
 import { getSettings } from "../db/repos/settingsRepo.js";
+
+export const SAML_LOGIN_TTL_SEC = 10 * 60;
+const LOGIN_TTL_MS = SAML_LOGIN_TTL_SEC * 1000;
+const CLOCK_SKEW_MS = 60 * 1000;
+const loginKeys = makeExpiringKeys("samlLogin");
+
+function requestKey(id) {
+  return `request:${createHash("sha256").update(id).digest("hex")}`;
+}
+
+function requestCache(expectedRequestId) {
+  return {
+    async saveAsync(id, value) {
+      const createdAt = Date.parse(value);
+      if (!await loginKeys.addOnce(requestKey(id), createdAt + LOGIN_TTL_MS)) {
+        throw new Error("saml_request_not_saved");
+      }
+      return { value, createdAt };
+    },
+    async getAsync(id) {
+      if (expectedRequestId && id !== expectedRequestId) return null;
+      const expiresAt = await loginKeys.get(requestKey(id));
+      if (!Number.isSafeInteger(expiresAt) || expiresAt <= Date.now()) return null;
+      return new Date(expiresAt - LOGIN_TTL_MS).toISOString();
+    },
+    // Consume the request together with the verified assertion, not during parsing.
+    async removeAsync() { return null; },
+  };
+}
+
+async function consumeSamlLogin(profile, expectedRequestId) {
+  const assertion = profile.getAssertion?.()?.Assertion;
+  const id = assertion?.$?.ID;
+  const issuer = assertion?.Issuer?.[0]?._;
+  if (typeof id !== "string" || !id.trim() || typeof issuer !== "string" || !issuer.trim()) {
+    throw new Error("saml_invalid_assertion");
+  }
+
+  const requestId = profile.inResponseTo;
+  if (expectedRequestId && requestId !== expectedRequestId) throw new Error("InResponseTo mismatch");
+  const confirmations = assertion.Subject?.[0]?.SubjectConfirmation || [];
+  const targets = confirmations.map((item) => item.SubjectConfirmationData?.[0]?.$).filter(Boolean);
+  if (!requestId && targets.some((target) => target.InResponseTo)) throw new Error("InResponseTo mismatch");
+
+  // Keep the single-use marker for the full signed validity window, including clock tolerance.
+  const end = assertion.Conditions?.[0]?.$?.NotOnOrAfter;
+  const issuedAt = Date.parse(assertion.$.IssueInstant);
+  const expiresAt = (end ? Date.parse(end) : issuedAt + LOGIN_TTL_MS) + CLOCK_SKEW_MS;
+  const key = createHash("sha256").update(JSON.stringify([issuer, id])).digest("hex");
+  let consumed;
+  try {
+    consumed = await loginKeys.addOnce(`assertion:${key}`, expiresAt, {
+      consumeKey: requestId ? requestKey(requestId) : null,
+      durable: true,
+    });
+  } catch (cause) {
+    throw new Error("saml_storage_unavailable", { cause });
+  }
+  if (!consumed) throw new Error("saml_invalid_or_used_response");
+}
 
 /**
  * Formats a raw Base64 string or unformatted X.509 certificate into standard PEM format.
@@ -28,16 +90,13 @@ export function isSamlConfigured(settings) {
   return Boolean(settings?.samlEntryPoint && settings?.samlCert);
 }
 
-/**
- * Fetches settings and returns runtime status + settings.
- * @returns {Promise<{ configured: boolean, settings: object }>}
- */
 export async function getSamlRuntimeConfig() {
   const settings = await getSettings();
-  return {
-    configured: isSamlConfigured(settings),
-    settings,
-  };
+  const configured = isSamlConfigured(settings);
+  // Switching login methods keeps the previous SAML configuration on disk.
+  const enabled = configured && settings.ssoType === "saml" &&
+    ["sso", "saml", "both"].includes(settings.authMode);
+  return { configured, enabled, settings };
 }
 
 /**
@@ -87,7 +146,7 @@ export function getSamlBaseUrl(request, settings) {
   return "http://localhost:20128";
 }
 
-export function createSamlInstance(settings, origin) {
+export function createSamlInstance(settings, origin, expectedRequestId) {
   const cert = formatX509Certificate(settings?.samlCert || "") || DUMMY_FALLBACK_CERT;
   const callbackUrl = `${origin}/api/auth/saml/acs`;
   return new SAML({
@@ -96,10 +155,11 @@ export function createSamlInstance(settings, origin) {
     idpCert: cert,
     cert: cert,
     callbackUrl: callbackUrl,
-    acceptedClockSkewMs: 60000,
+    acceptedClockSkewMs: CLOCK_SKEW_MS,
     wantAssertionsSigned: true,
-    validateInResponseTo: "never",
-    requestIdExpirationMs: 28800000, // 8 hours
+    validateInResponseTo: expectedRequestId ? "always" : "ifPresent",
+    requestIdExpirationPeriodMs: LOGIN_TTL_MS,
+    cacheProvider: requestCache(expectedRequestId),
   });
 }
 
@@ -136,7 +196,7 @@ export async function validateSamlResponse(request, body, expectedRequestId, set
   }
 
   const origin = getSamlBaseUrl(request, settings);
-  const samlInstance = createSamlInstance(settings, origin);
+  const samlInstance = createSamlInstance(settings, origin, expectedRequestId);
 
   const container = typeof body === "object" && body !== null ? body : { SAMLResponse: body };
   const rawSamlResponse = container.SAMLResponse;
@@ -145,20 +205,20 @@ export async function validateSamlResponse(request, body, expectedRequestId, set
     throw new Error("Missing SAMLResponse parameter in assertion POST body");
   }
 
-  // Parse response XML to inspect InResponseTo for replay protection
-  if (expectedRequestId) {
-    const xml = Buffer.from(rawSamlResponse, "base64").toString("utf8");
-    const match = xml.match(/InResponseTo=["']([^"']+)["']/i);
-    const inResponseTo = match ? match[1] : null;
-
-    if (!inResponseTo || inResponseTo !== expectedRequestId) {
-      throw new Error(`InResponseTo mismatch: expected ${expectedRequestId}, received ${inResponseTo || "none"}`);
-    }
+  let result;
+  try {
+    result = await samlInstance.validatePostResponseAsync({ SAMLResponse: rawSamlResponse });
+  } catch (error) {
+    if (error.message?.startsWith("InResponseTo ")) throw new Error("InResponseTo mismatch", { cause: error });
+    throw error;
+  }
+  const profile = result?.profile;
+  // A successful parse can also represent a logout or a response without an assertion.
+  if (result?.loggedOut !== false || !profile || typeof profile !== "object" || Array.isArray(profile)) {
+    throw new Error("saml_invalid_assertion");
   }
 
-  const result = await samlInstance.validatePostResponseAsync({ SAMLResponse: rawSamlResponse });
-  const profile = result?.profile || result;
-
+  await consumeSamlLogin(profile, expectedRequestId);
   return profile;
 }
 
@@ -182,14 +242,6 @@ export function generateSamlMetadata(origin, settings) {
 export function pickSamlEmail(profile = {}, settings = {}) {
   if (!profile) return "";
 
-  // 1. Configured custom attribute
-  const customAttr = settings.samlAttributeEmail;
-  if (customAttr && profile[customAttr]) {
-    const val = profile[customAttr];
-    return Array.isArray(val) ? val[0] : String(val);
-  }
-
-  // 2. Common email claims
   const emailKeys = [
     "email",
     "emailAddress",
@@ -202,20 +254,15 @@ export function pickSamlEmail(profile = {}, settings = {}) {
     "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/upn",
   ];
 
-  for (const key of emailKeys) {
-    if (profile[key]) {
-      const val = profile[key];
-      return Array.isArray(val) ? val[0] : String(val);
-    }
-  }
+  if (settings.samlAttributeEmail) emailKeys.unshift(settings.samlAttributeEmail);
 
-  // 3. Fallback: check attributes object if present
-  if (profile.attributes) {
+  for (const claims of [profile, profile.attributes]) {
+    if (!claims || typeof claims !== "object") continue;
     for (const key of emailKeys) {
-      if (profile.attributes[key]) {
-        const val = profile.attributes[key];
-        return Array.isArray(val) ? val[0] : String(val);
-      }
+      if (!Object.hasOwn(claims, key)) continue;
+      const claim = claims[key];
+      const value = Array.isArray(claim) ? claim[0] : claim;
+      if (typeof value === "string" && value.trim()) return value.trim();
     }
   }
 

@@ -217,6 +217,7 @@ export const MODEL_CAPABILITIES = {
   // Kimi Code's official ids omit the "kimi-" platform prefix.
   "k3.1-pro":          { vision: true, videoInput: true, reasoning: true, thinkingFormat: "kimi", thinkingCanDisable: false, contextWindow: 1048576, maxOutput: 131072 },
   "k3.1-pro-highspeed": { vision: true, videoInput: true, reasoning: true, thinkingFormat: "kimi", thinkingCanDisable: false, contextWindow: 1048576, maxOutput: 131072 },
+  "k3.2-flash":        { vision: true, videoInput: true, reasoning: true, thinkingFormat: "kimi", thinkingCanDisable: false, contextWindow: 1048576 },
   "kimi-for-coding":   { vision: true, videoInput: true, reasoning: true, thinkingFormat: "kimi", thinkingCanDisable: false, contextWindow: 262144, maxOutput: 65536 },
   "kimi-for-coding-highspeed": { vision: true, videoInput: true, reasoning: true, thinkingFormat: "kimi", thinkingCanDisable: false, contextWindow: 262144, maxOutput: 65536 },
   "kimi-k2.7-code":    { vision: true, videoInput: true, reasoning: true, thinkingFormat: "kimi", thinkingCanDisable: false, contextWindow: 262144, maxOutput: 65536 },
@@ -263,22 +264,22 @@ const CODEX_GPT_56_SOL_CAPS  = { vision: true, reasoning: true, search: true, th
 const CODEX_GPT_56_DEFAULT_CAPS = { vision: true, reasoning: true, search: true, thinkingFormat: "openai", contextWindow: 272000, maxOutput: 128000 };
 const CODEX_EXTENDED_CAPS = { ...CODEX_GPT_56_DEFAULT_CAPS, contextWindow: 872000 };
 
-// Devin CLI's registry declares a 200k context window for these GPT variants.
-// Keep the GPT feature/output fields because provider overrides short-circuit
-// the generic pattern rather than merging with it.
-const DEVIN_CLI_GPT_CAPS = { vision: true, reasoning: true, search: true, thinkingFormat: "openai", contextWindow: 200000, maxOutput: 128000 };
-
 const FULL_EFFORT = ["low", "medium", "high", "xhigh", "max"];
 const SPARSE_EFFORT = ["low", "high", "max"];
 const QWEN_EFFORT = ["none", "low", "high", "xhigh"];
 const OPTIONAL_SPARSE_EFFORT = ["none", ...SPARSE_EFFORT];
 const EFFORT_WITH_MINIMAL = ["minimal", ...FULL_EFFORT];
+const QWEN4_35B_A3B_CAPS = { vision: true, videoInput: true, reasoning: true, thinkingFormat: "qwen", contextWindow: 1000000, maxOutput: 262144 };
 const VISION_1M_CAPS = { vision: true, reasoning: true, thinkingFormat: "openai", contextWindow: 1048576, maxOutput: 1048576 };
 const VIDEO_1M_CAPS = { vision: true, videoInput: true, reasoning: true, thinkingFormat: "openai", contextWindow: 1048576, maxOutput: 524288 };
 const GPT_6_API_CAPS = { vision: true, pdf: true, reasoning: true, search: true, thinkingFormat: "openai", contextWindow: 1050000, maxOutput: 128000, thinkingCanDisable: false, thinkingLevels: FULL_EFFORT };
 const GPT_6_OPTIONAL_CAPS = { ...GPT_6_API_CAPS, thinkingCanDisable: true, thinkingLevels: ["none", ...FULL_EFFORT] };
 const MUSE_EMBER_CAPS = { vision: true, audioInput: true, videoInput: true, pdf: true, reasoning: true, thinkingFormat: "openai-responses", thinkingCanDisable: false, thinkingLevels: EFFORT_WITH_MINIMAL, contextWindow: 1048576, maxOutput: 524288 };
 const MINIMAX_M4_CAPS = { vision: true, videoInput: true, reasoning: true, thinkingFormat: "claude-adaptive", thinkingCanDisable: false, thinkingEffortSupported: true, contextWindow: 1000000, maxOutput: 262144 };
+const SOLAR_CHAT_CAPS = {
+  tools: true, reasoning: true, thinkingFormat: "openai", thinkingCanDisable: true,
+  thinkingLevels: ["none", ...EFFORT_WITH_MINIMAL], contextWindow: 524288, maxOutput: 131072,
+};
 const OPENCODE_FAST_CAPS = {
   "deepseek-v4.1-flash-fast": { vision: true, reasoning: true, thinkingFormat: "openai", thinkingLevels: OPTIONAL_SPARSE_EFFORT, contextWindow: 1000000, maxOutput: 384000 },
   "glm-5.3-fast": { reasoning: true, thinkingFormat: "openai", thinkingCanDisable: false, thinkingLevels: SPARSE_EFFORT, contextWindow: 1000000, maxOutput: 131072 },
@@ -326,6 +327,7 @@ export const PROVIDER_CAPABILITIES = {
     "qwen3.6-plus": { vision: true, videoInput: true, reasoning: true, thinkingFormat: "qwen", contextWindow: 1000000, maxOutput: 65536 },
   },
   "alims-intl": {
+    "qwen4-35b-a3b": QWEN4_35B_A3B_CAPS,
     "qwen4-max": { vision: true, videoInput: true, pdf: true, reasoning: true, thinkingFormat: "qwen", contextWindow: 1000000, maxOutput: 262144 },
     "glm-5.4": { vision: true, reasoning: true, thinkingFormat: "zai", thinkingEffortSupported: true, thinkingCanDisable: false, thinkingLevels: SPARSE_EFFORT, contextWindow: 1048576, maxOutput: 131072 },
     "kimi-k3.1-pro": { vision: true, reasoning: true, thinkingFormat: "kimi", thinkingCanDisable: false, contextWindow: 1048576, maxOutput: 1048576 },
@@ -337,6 +339,10 @@ export const PROVIDER_CAPABILITIES = {
     "glm-5.4": { vision: true, videoInput: true, reasoning: true, thinkingFormat: "openai", contextWindow: 1048576, maxOutput: 131072 },
     "deepseek-v4.1-flash-1214": { vision: true, videoInput: true, reasoning: true, thinkingFormat: "openai", contextWindow: 1048576, maxOutput: 393216 },
     "kimi-k3.1-pro": { vision: true, videoInput: true, reasoning: true, thinkingFormat: "openai", contextWindow: 1048576, maxOutput: 1048576 },
+  },
+  "upstage": {
+    "solar-mini-4-5": SOLAR_CHAT_CAPS,
+    "solar-pro-4": SOLAR_CHAT_CAPS,
   },
   "cerebras": {
     "inkling-2-small": { vision: true, reasoning: true, thinkingFormat: "openai", contextWindow: 262144, maxOutput: 40960 },
@@ -564,15 +570,6 @@ export const PROVIDER_CAPABILITIES = {
     "gpt-5.6-terra-thinking-agentic": KIRO_GPT_5_6_CAPABILITIES,
     "gpt-5.6-luna-thinking-agentic": KIRO_GPT_5_6_CAPABILITIES,
   },
-  "devin-cli": {
-    "gpt-5.4-high": DEVIN_CLI_GPT_CAPS,
-    "gpt-5.4-medium": DEVIN_CLI_GPT_CAPS,
-    "gpt-5.4-low": DEVIN_CLI_GPT_CAPS,
-    "gpt-5.5-xhigh": DEVIN_CLI_GPT_CAPS,
-    "gpt-5.5-high": DEVIN_CLI_GPT_CAPS,
-    "gpt-5.5-medium": DEVIN_CLI_GPT_CAPS,
-    "gpt-5.5-low": DEVIN_CLI_GPT_CAPS,
-  },
   // CodeBuddy (CN/intl) — generated from the gateway's product-config payload
   // (maxInputTokens/maxOutputTokens, supportsImages/supportsReasoning,
   // reasoning.canDisableThinking/supportedEfforts). Both domains mirror the
@@ -616,6 +613,7 @@ export const PROVIDER_CAPABILITIES = {
   },
   // Alibaba Token Plan — same infrastructure as QwenCloud, same model specs.
   "alitp-intl": {
+    "qwen4-35b-a3b": QWEN4_35B_A3B_CAPS,
     "qwen4-max":         { vision: true, videoInput: true, reasoning: true, thinkingFormat: "qwen", contextWindow: 1000000, maxOutput: 393216 },
     "qwen4-max-preview": { vision: true, videoInput: true, reasoning: true, thinkingFormat: "qwen", contextWindow: 1000000, maxOutput: 393216 },
     "qwen3.8-max":       { vision: true, videoInput: true, reasoning: true, thinkingFormat: "qwen", contextWindow: 1000000, maxOutput: 131072 },
@@ -628,6 +626,7 @@ export const PROVIDER_CAPABILITIES = {
   // Qwen3.8 lines (Qwen4 Max: 393K output, text+image+video in; others: 131K out),
   // while the generic *qwen* patterns cap at 262K/65K.
   "qwencloud": {
+    "qwen4-35b-a3b": QWEN4_35B_A3B_CAPS,
     "qwen4-max":         { vision: true, videoInput: true, reasoning: true, thinkingFormat: "qwen", contextWindow: 1000000, maxOutput: 393216 },
     "qwen4-max-preview": { vision: true, videoInput: true, reasoning: true, thinkingFormat: "qwen", contextWindow: 1000000, maxOutput: 393216 },
     "qwen3.8-max":       { vision: true, videoInput: true, reasoning: true, thinkingFormat: "qwen", contextWindow: 1000000, maxOutput: 131072 },
@@ -705,8 +704,6 @@ PROVIDER_CAPABILITIES.bzl = PROVIDER_CAPABILITIES.bazaarlink;
 PROVIDER_CAPABILITIES.samba = PROVIDER_CAPABILITIES.sambanova;
 PROVIDER_CAPABILITIES.ag = PROVIDER_CAPABILITIES.antigravity;
 PROVIDER_CAPABILITIES.cx = PROVIDER_CAPABILITIES.codex;
-PROVIDER_CAPABILITIES.dv = PROVIDER_CAPABILITIES["devin-cli"];
-PROVIDER_CAPABILITIES.devin = PROVIDER_CAPABILITIES["devin-cli"];
 // The global mcode site serves the same catalog — share the capability table.
 PROVIDER_CAPABILITIES["minimax-cn"] = PROVIDER_CAPABILITIES.minimax;
 PROVIDER_CAPABILITIES["minimax-code-global"] = PROVIDER_CAPABILITIES["minimax-code"];
@@ -752,6 +749,7 @@ export const PATTERN_CAPABILITIES = [
 
   // ── Gemini (all 2.0+ multimodal + google_search grounding, 1M ctx) ─
   { pattern: "*gemini*image*",  caps: { vision: true, imageOutput: true, contextWindow: 1048576 } },
+  { pattern: "*gemini*nano-banana*", caps: { vision: true, imageOutput: true, search: true, contextWindow: 1048576 } },
   // Gemini 4 Hydrogen: text/image/video/audio/PDF in, 1M unified window, 64K per request
   // (models/gemini-4-hydrogen: inputTokenLimit 1048576, outputTokenLimit 65536). Levels in thinkingLevels.js.
   // longDecode: a max_tokens above 64K runs CONTINUATION hops up to 1M (utils/geminiLongDecode.js).
@@ -1225,7 +1223,12 @@ export function getCapabilitiesForModel(provider, model, catalogProvider = provi
   // 1. Provider-specific override
   if (provider) {
     const providerCaps = PROVIDER_CAPABILITIES[provider];
-    const providerEntry = providerCaps?.[model] || providerCaps?.[baseModel];
+    // Provider overrides may be keyed by a self-prefixed registry id
+    // (e.g. "nvidia/nemotron-..."), which parseModel strips to the bare model.
+    const providerEntry =
+      providerCaps?.[model] ||
+      providerCaps?.[baseModel] ||
+      providerCaps?.[`${provider}/${model}`];
     if (providerEntry) {
       return applyDeclaredCaps(
         { ...DEFAULT_CAPABILITIES, ...providerEntry },
@@ -1261,4 +1264,9 @@ export function getCapabilitiesForModel(provider, model, catalogProvider = provi
 // Gemini 4 (Hydrogen/Carbon/Argon) drops sampling params and requires functionResponse-last merged user turns.
 export function isGemini4Model(model) {
   return /(?:^|\/)gemini-(?:4|helium)(?:$|[-.(])/i.test(String(model || ""));
+}
+
+// Nano Banana ids carry no "image" in the name (gemini-nano-banana-3).
+export function isNanoBananaModel(model) {
+  return /nano-banana/i.test(String(model || ""));
 }

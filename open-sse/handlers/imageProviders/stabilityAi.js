@@ -12,6 +12,7 @@ function modelToEndpoint(model) {
 }
 
 export default {
+  retiredMessage: PROVIDER_MEDIA["stability-ai"]?.imageConfig?.retiredMessage,
   buildUrl: (model) => `${BASE_URL}/${modelToEndpoint(model)}`,
   buildHeaders: (creds) => {
     const key = creds?.apiKey || creds?.accessToken;

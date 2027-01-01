@@ -11,6 +11,12 @@ vi.mock("next/server", () => ({
   },
 }));
 
+// Exercise file parsing with an authorized request, independently of host settings.
+const localRequest = vi.hoisted(() => ({ headers: new Headers() }));
+vi.mock("@/dashboardGuard", () => ({
+  requireLocalAutoImport: async (request) => request === localRequest ? null : { status: 403 },
+}));
+
 // Mock os
 vi.mock("os", () => ({
   default: { homedir: vi.fn(() => "/mock/home") },
@@ -35,7 +41,7 @@ describe("GET /api/oauth/commandcode/auto-import", () => {
   it("returns found: false when auth.json does not exist", async () => {
     fsPromises.access.mockRejectedValue(new Error("ENOENT"));
 
-    const response = await GET();
+    const response = await GET(localRequest);
     const data = await response.json();
 
     expect(data.found).toBe(false);
@@ -54,7 +60,7 @@ describe("GET /api/oauth/commandcode/auto-import", () => {
       })
     );
 
-    const response = await GET();
+    const response = await GET(localRequest);
     const data = await response.json();
 
     expect(data.found).toBe(true);
@@ -72,7 +78,7 @@ describe("GET /api/oauth/commandcode/auto-import", () => {
       })
     );
 
-    const response = await GET();
+    const response = await GET(localRequest);
     const data = await response.json();
 
     expect(data.found).toBe(false);
