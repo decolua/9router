@@ -1,5 +1,10 @@
 // Default instructions for Codex models
 
+// Non-Lite Codex models never prompt-cache `instructions`. When a client supplies
+// its own system prompt we move it into the input prefix as a developer message
+// (which is cached) and keep `instructions` to this short note (#6124).
+export const CODEX_CACHED_INSTRUCTIONS_NOTE = "Follow the developer message at the start of the conversation.";
+
 export const CODEX_DEFAULT_INSTRUCTIONS = `You are Codex, based on GPT-5. You are running as a coding agent in the Codex CLI on a user's computer.
 
 ## General
