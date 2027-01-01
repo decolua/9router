@@ -74,6 +74,8 @@ export default {
   serviceKinds: ["llm","embedding","tts","stt","image","imageToText","webSearch"],
   ttsConfig: {
     baseUrl: "https://api.openai.com/v1/audio/speech",
+    // https://developers.openai.com/api/reference/resources/audio/subresources/speech/methods/create
+    responseFormats: ["mp3", "opus", "aac", "flac", "wav", "pcm"],
     authType: "apikey",
     authHeader: "bearer",
     format: "openai",
