@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomUUID } from "crypto";
 import { CLAUDE_TOOL_SUFFIX, CC_DEFAULT_TOOLS, CLAUDE_SYSTEM_PROMPT } from "../config/appConstants.js";
-import { TRANSIENT_COOLDOWN_MS } from "../config/errorConfig.js";
+import { CLAUDE_MODEL_QUOTA_CODES, CLAUDE_MODEL_QUOTA_MESSAGES, TRANSIENT_COOLDOWN_MS } from "../config/errorConfig.js";
 import { mapStainlessArch, mapStainlessOs, CLAUDE_CODE_ENTRYPOINT } from "../providers/shared.js";
 import { getClaudeCliVersion } from "./claudeCliVersion.js";
 import { proxyAwareFetch } from "./proxyFetch.js";
@@ -631,7 +631,7 @@ export function parseClaudeResetMs(headers) {
  * credential from a shared-quota rejection. Returns null when the error is not
  * Claude-specific and should follow the generic fallback rules.
  */
-export function classifyClaudeError(status, errorText, headers) {
+export function classifyClaudeError(status, errorText, headers, errorCode) {
   const text = typeof errorText === "string" ? errorText : JSON.stringify(errorText || "");
   const lower = text.toLowerCase();
 
@@ -653,7 +653,14 @@ export function classifyClaudeError(status, errorText, headers) {
   const entitlement = lower.includes("fast request rejected") ||
     (lower.includes("fast") &&
       (lower.includes("usage credits") || lower.includes("credits are required")));
-  return { requestScoped: true, errorScope: entitlement ? "entitlement" : "model" };
+  if (entitlement) return { requestScoped: true, errorScope: "entitlement" };
+
+  const quotaMessage = lower.replaceAll("’", "'");
+  if (CLAUDE_MODEL_QUOTA_CODES.has(errorCode?.toLowerCase()) ||
+    CLAUDE_MODEL_QUOTA_MESSAGES.some((message) => quotaMessage.includes(message))) {
+    return { requestScoped: false, errorScope: "model_quota" };
+  }
+  return { requestScoped: true, errorScope: "model" };
 }
 
 // Generate the billing header expected from current Claude Code clients.

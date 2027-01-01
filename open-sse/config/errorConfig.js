@@ -13,6 +13,12 @@ export const ERROR_TYPES = {
   504: { type: "server_error", code: "gateway_timeout" }
 };
 
+export const CLAUDE_MODEL_QUOTA_CODES = new Set(["credits_required", "out_of_credits"]);
+export const CLAUDE_MODEL_QUOTA_MESSAGES = [
+  "would exceed your account's rate limit",
+  "usage credits are required for this model",
+];
+
 // Default error messages per status code (client-facing)
 export const DEFAULT_ERROR_MESSAGES = {
   400: "Bad request",

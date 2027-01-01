@@ -12,6 +12,7 @@ const fx = vi.hoisted(() => ({
 const mocks = vi.hoisted(() => ({
   getProviderCredentials: vi.fn(),
   handleChatCore: vi.fn(),
+  markAccountUnavailable: vi.fn(),
 }));
 
 vi.mock("@/lib/localDb", () => ({
@@ -30,7 +31,7 @@ vi.mock("@/lib/db/repos/apiKeysRepo.js", () => ({ getApiKeyByKey: async (k) => f
 vi.mock("@/lib/usageDb.js", () => ({ saveRequestUsage: vi.fn() }));
 vi.mock("@/sse/services/auth.js", () => ({
   getProviderCredentials: mocks.getProviderCredentials,
-  markAccountUnavailable: vi.fn(async () => ({ shouldFallback: false })),
+  markAccountUnavailable: mocks.markAccountUnavailable,
   clearAccountError: vi.fn(),
   extractApiKey: (request) => {
     const a = request.headers.get("Authorization");
@@ -89,6 +90,7 @@ beforeEach(() => {
     },
   };
   mocks.getProviderCredentials.mockResolvedValue(null);
+  mocks.markAccountUnavailable.mockResolvedValue({ shouldFallback: false });
   // model-a always fails upstream (500), so a combo of [model-a, model-b] only
   // succeeds by failing over to model-b.
   mocks.handleChatCore.mockImplementation(async ({ modelInfo }) => (modelInfo.model === "model-a"
@@ -103,6 +105,24 @@ const chat = (model, k) => handleChat(post("/v1/chat/completions", { model, stre
 
 describe("chat (/v1/chat/completions, /v1/messages, /v1/responses all use handleChat)", () => {
   beforeEach(() => mocks.getProviderCredentials.mockResolvedValue({ connectionId: "conn", connectionName: "mock" }));
+
+  it("locks only the rejected Claude model on the first account and tries the next account", async () => {
+    const model = "claude-fable-5-2";
+    mocks.getProviderCredentials.mockResolvedValueOnce({ connectionId: "first", connectionName: "First" });
+    mocks.getProviderCredentials.mockResolvedValueOnce({ connectionId: "second", connectionName: "Second" });
+    mocks.markAccountUnavailable.mockResolvedValueOnce({ shouldFallback: true });
+    mocks.handleChatCore.mockResolvedValueOnce({
+      success: false, status: 429, error: "Please try again later.", upstreamErrorCode: "out_of_credits",
+      response: Response.json({ error: { message: "Please try again later." } }, { status: 429 }),
+    });
+
+    expect((await chat(`cc/${model}`, "sk-open")).status).toBe(200);
+    expect(mocks.markAccountUnavailable).toHaveBeenCalledExactlyOnceWith(
+      "first", 429, "Please try again later.", "claude", model, undefined,
+    );
+    expect(mocks.getProviderCredentials).toHaveBeenNthCalledWith(2, "claude", new Set(["first"]), model, expect.any(Object));
+    expect(mocks.handleChatCore.mock.calls[1][0].credentials.connectionId).toBe("second");
+  });
 
   it("unrestricted key reaches the provider for the combo and models", async () => {
     for (const m of ["Main", "openai/model-b"]) {
