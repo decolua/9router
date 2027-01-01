@@ -29,6 +29,7 @@ export default {
     { id: "seedance-2.5", name: "Seedance 2.5", params: ["duration","aspect_ratio","resolution","seed","generate_audio","image","frame_images","input_references"], kind: "video" },
     { id: "seedance-2.5-flash", name: "Seedance 2.5 Flash", params: ["duration","aspect_ratio","resolution","seed","generate_audio","image","frame_images","input_references"], kind: "video" },
     { id: "happywan", name: "HappyWan", params: ["duration","aspect_ratio","resolution","seed","generate_audio","image","frame_images","input_references"], kind: "video" },
+    { id: "wan-3.0", name: "Wan 3.0", params: ["duration","aspect_ratio","resolution","seed","generate_audio","image","frame_images","input_references"], kind: "video" },
     { id: "magi-2.5", name: "MAGI-2.5", params: ["duration","aspect_ratio","resolution","seed","input_references"], kind: "video" },
     { id: "magi-2", name: "MAGI-2", params: ["duration","aspect_ratio","resolution","seed","input_references"], kind: "video" },
     { id: "kling-4.5", name: "Kling 4.5", params: ["duration","aspect_ratio","resolution","seed","image","frame_images"], kind: "video" },
