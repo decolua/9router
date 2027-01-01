@@ -133,14 +133,20 @@ describe("Fish Audio via the config-driven dispatcher (issue #5987)", () => {
     expect(callArgs().body.reference_id).toBe("voice-abc");
   });
 
-  it("does not send the bare model id as reference_id", async () => {
+  it.each(["s2.1-pro", "s2-pro", "s1"])("keeps the explicit %s header unchanged", async (model) => {
+    await synthesizeViaConfig("fish-audio", "hello", model, { apiKey: "sk-test" });
+    expect(callArgs().init.headers.model).toBe(model);
+    expect(callArgs().body).not.toHaveProperty("reference_id");
+  });
+
+  it("routes the former free ID to S3 Free without using it as a voice", async () => {
     // fish-audio models live in ttsConfig.models, not PROVIDER_MODELS, so the
     // dispatcher must learn them from the config — otherwise parseModelVoice
     // falls through to using the model id itself as the voice id.
     await synthesizeViaConfig("fish-audio", "hello", "s2.1-pro-free", { apiKey: "sk-test" });
 
     const { init, body } = callArgs();
-    expect(init.headers.model).toBe("s2.1-pro-free");
+    expect(init.headers.model).toBe("s3-pro-free");
     expect(body).not.toHaveProperty("reference_id");
   });
 
@@ -150,7 +156,7 @@ describe("Fish Audio via the config-driven dispatcher (issue #5987)", () => {
     );
 
     expect(callArgs().body.reference_id).toBe("voice-abc");
-    expect(callArgs().init.headers.model).toBe("s2.1-pro-free");
+    expect(callArgs().init.headers.model).toBe("s3-pro-free");
   });
 
   it("keeps the model/voice segment ahead of options.voice", async () => {
@@ -159,7 +165,7 @@ describe("Fish Audio via the config-driven dispatcher (issue #5987)", () => {
     );
 
     expect(callArgs().body.reference_id).toBe("voice-in-model");
-    expect(callArgs().init.headers.model).toBe("s2.1-pro-free");
+    expect(callArgs().init.headers.model).toBe("s3-pro-free");
   });
 
   it("handleTtsCore forwards the request body voice to the dispatcher", async () => {
@@ -172,6 +178,7 @@ describe("Fish Audio via the config-driven dispatcher (issue #5987)", () => {
     });
 
     expect(result.success).toBe(true);
+    expect(callArgs().init.headers.model).toBe("s3-pro-free");
     expect(callArgs().body.reference_id).toBe("voice-abc");
   });
 });
