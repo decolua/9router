@@ -4,7 +4,7 @@
 
 import { checkFallbackError, formatRetryAfter } from "./accountFallback.js";
 import { classifyClaudeError } from "../utils/claudeCloaking.js";
-import { unavailableResponse } from "../utils/error.js";
+import { isCooldownResponse, unavailableResponse } from "../utils/error.js";
 import { CAPABILITY_TIER, createCapabilityRanker } from "./capacityAdapter.js";
 import { parseModel } from "./model.js";
 import { extractTextContent } from "../translator/formats/gemini.js";
@@ -15,6 +15,28 @@ import {
   clearStickyComboSession,
   orderModelsByChoice,
 } from "./systemoneRouter.js";
+
+// Cooldown envelopes carry Retry-After in headers; older callers used a JSON
+// timestamp. Normalize both before comparing members, ignoring malformed data.
+function getComboRetryAfter(response, legacyReset) {
+  const now = Date.now();
+  const header = response.headers.get("retry-after")?.trim();
+  let resetMs = NaN;
+  if (header) {
+    if (/^\d+$/.test(header)) {
+      resetMs = now + Number(header) * 1000;
+    } else if (/^[A-Za-z]{3,9}(?:,|\s)/.test(header)) {
+      // HTTP dates begin with a weekday. Date.parse alone also accepts invalid
+      // numeric delays such as "-3600" as a year, producing a bogus cooldown.
+      resetMs = Date.parse(header);
+    }
+  }
+  if (!Number.isFinite(resetMs) || resetMs < now || !Number.isFinite(new Date(resetMs).getTime())) {
+    resetMs = typeof legacyReset === "string" || typeof legacyReset === "number"
+      ? new Date(legacyReset).getTime() : NaN;
+  }
+  return Number.isFinite(resetMs) && resetMs >= now ? new Date(resetMs).toISOString() : null;
+}
 
 // Peek a 2xx combo response for real content. Returns null for non-SSE responses (leave
 // them untouched). For SSE, returns { outcome: "content"|"empty", finishReason, response }
@@ -584,6 +606,7 @@ export async function handleComboChat({
       } catch {
         // Ignore JSON parse errors
       }
+      retryAfter = getComboRetryAfter(result, retryAfter);
 
       // Track earliest retryAfter across all combo models
       if (retryAfter && (!earliestRetryAfter || new Date(retryAfter) < new Date(earliestRetryAfter))) {
@@ -597,16 +620,19 @@ export async function handleComboChat({
 
       // Check if should fallback to next model
       const { provider } = parseModel(modelStr);
-      const claudeError = provider === "claude"
+      const accountCooldown = isCooldownResponse(result);
+      const claudeError = !accountCooldown && provider === "claude"
         ? classifyClaudeError(result.status, errorText, result.headers)
         : null;
-      const { shouldFallback, cooldownMs, requestScoped } = claudeError
-        ? {
-            shouldFallback: !claudeError.requestScoped,
-            cooldownMs: claudeError.cooldownMs || 0,
-            requestScoped: claudeError.requestScoped === true,
-          }
-        : checkFallbackError(result.status, errorText, 0, provider);
+      const { shouldFallback, cooldownMs, requestScoped } = accountCooldown
+        ? { shouldFallback: true, cooldownMs: 0, requestScoped: false }
+        : claudeError
+          ? {
+              shouldFallback: !claudeError.requestScoped,
+              cooldownMs: claudeError.cooldownMs || 0,
+              requestScoped: claudeError.requestScoped === true,
+            }
+          : checkFallbackError(result.status, errorText, 0, provider);
 
       if (!shouldFallback && !requestScoped) {
         log.warn("COMBO", `Model ${modelStr} failed (no fallback)`, { status: result.status });
