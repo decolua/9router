@@ -68,6 +68,16 @@ describe("custom-server peer header sanitizing", () => {
     expect(headers["x-forwarded-for"]).toBeUndefined();
   });
 
+  it("strips client-supplied Next.js on-demand revalidate headers", async () => {
+    const headers = await get({
+      "x-prerender-revalidate": "preview-mode-id-from-published-build",
+      "x-prerender-revalidate-if-generated": "1",
+    });
+
+    expect(headers["x-prerender-revalidate"]).toBeUndefined();
+    expect(headers["x-prerender-revalidate-if-generated"]).toBeUndefined();
+  });
+
   // chat.js snapshots every client header into the request detail. Anything that grants
   // access must not survive into a record the dashboard renders and cloud sync uploads.
   it("keeps the peer token out of persisted request details", () => {
