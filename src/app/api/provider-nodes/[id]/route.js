@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { deleteProviderConnectionsByProvider, deleteProviderNode, getProviderConnections, getProviderNodeById, updateProviderConnection, updateProviderNode } from "@/models";
+import { getReservedProviderPrefixError } from "@/shared/constants/providers";
 
 // PUT /api/provider-nodes/[id] - Update provider node
 export async function PUT(request, { params }) {
@@ -19,6 +20,10 @@ export async function PUT(request, { params }) {
 
     if (!prefix?.trim()) {
       return NextResponse.json({ error: "Prefix is required" }, { status: 400 });
+    }
+    const prefixError = getReservedProviderPrefixError(prefix, node.prefix);
+    if (prefixError) {
+      return NextResponse.json({ error: prefixError }, { status: 400 });
     }
 
     // Only validate apiType for OpenAI Compatible nodes

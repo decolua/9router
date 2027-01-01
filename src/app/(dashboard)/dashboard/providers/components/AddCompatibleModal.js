@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { getReservedProviderPrefixError } from "@/shared/constants/providers";
 import PropTypes from "prop-types";
 import { Badge, Button, Input, Modal, Select } from "@/shared/components";
 
@@ -60,6 +61,8 @@ function AddCompatibleModal({ variant, isOpen, onClose, onCreated }) {
       setCheckModelId("");
     }
   }, [config.hasApiType ? formData.apiType : isOpen]);
+
+  const prefixError = getReservedProviderPrefixError(formData.prefix);
 
   const handleSubmit = async () => {
     if (!formData.name.trim() || !formData.prefix.trim() || !formData.baseUrl.trim()) return;
@@ -146,6 +149,7 @@ function AddCompatibleModal({ variant, isOpen, onClose, onCreated }) {
         <Input
           label="Prefix"
           value={formData.prefix}
+          error={prefixError}
           onChange={(e) => setFormData({ ...formData, prefix: e.target.value })}
           placeholder={config.prefixPlaceholder}
           hint="Required. Used as the provider prefix for model IDs."
@@ -196,6 +200,7 @@ function AddCompatibleModal({ variant, isOpen, onClose, onCreated }) {
             disabled={
               !formData.name.trim() ||
               !formData.prefix.trim() ||
+              !!prefixError ||
               !formData.baseUrl.trim() ||
               submitting
             }
