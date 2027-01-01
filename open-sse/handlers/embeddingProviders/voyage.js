@@ -14,6 +14,10 @@ const adapter = {
   },
 
   buildBody(model, { input, input_type, dimensions, encoding_format }) {
+    const entry = voyage.models.find(m => m.id === model);
+    if (entry && entry.kind !== "embedding") {
+      throw new Error("Expected a Voyage embedding model");
+    }
     if (Array.isArray(input) && (!input.length || input.length > voyageEmbedding.maxInputs ||
       input.some(text => typeof text !== "string"))) {
       throw new Error(`Voyage input must contain 1 to ${voyageEmbedding.maxInputs} strings`);
@@ -27,7 +31,6 @@ const adapter = {
     }
     if (dimensions != null && dimensions !== "") {
       const size = typeof dimensions === "string" ? Number(dimensions) : dimensions;
-      const entry = voyage.models.find(m => m.id === model);
       if (entry?.outputDimensions?.includes(size)) body.output_dimension = size;
       else if (!entry || size !== voyageEmbedding.defaultDimension) {
         throw new Error("Unsupported dimensions for this Voyage model");
