@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { parseModel } from "../../open-sse/services/model.js";
 import { handleEmbeddingsCore } from "../../open-sse/handlers/embeddingsCore.js";
 import { getDefaultModel, getProviderModels } from "../../open-sse/config/providerModels.js";
 
@@ -25,6 +26,24 @@ describe("Voyage text embeddings", () => {
     })));
   });
   afterEach(() => vi.unstubAllGlobals());
+
+  it.each(["voyage", "voyage-ai"])("routes %s/voyage-4-lite to the Voyage adapter", async prefix => {
+    const result = await handleEmbeddingsCore({
+      modelInfo: parseModel(`${prefix}/voyage-4-lite`),
+      credentials: { apiKey: "test-key" },
+      body: { input, dimensions: 512, encoding_format: "float" },
+    });
+    expect(result.success).toBe(true);
+    const [url, init] = fetch.mock.calls[0];
+    expect(url).toBe("https://api.voyageai.com/v1/embeddings");
+    expect(JSON.parse(init.body)).toEqual({ model: "voyage-4-lite", input, output_dimension: 512 });
+    expect(result.usage).toEqual({ prompt_tokens: 2, total_tokens: 2 });
+  });
+
+  it.each(["rerank-2.5", "rerank-2.5-lite"])("rejects %s before sending embedding input", async model => {
+    expect((await embed(model)).status).toBe(400);
+    expect(fetch).not.toHaveBeenCalled();
+  });
 
   it("adds only hosted Voyage 4 IDs and keeps the existing default", () => {
     const catalog = getProviderModels(provider);

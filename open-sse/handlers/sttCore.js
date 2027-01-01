@@ -289,6 +289,60 @@ async function transcribeHuggingFace(cfg, file, model, token) {
   return jsonResponse({ text: data.text || "" });
 }
 
+async function transcribeMistral(cfg, file, model, token, formData, signal, proxyOptions) {
+  if (typeof file.arrayBuffer !== "function" || file.size === 0) {
+    return createErrorResult(HTTP_STATUS.BAD_REQUEST, "Expected a non-empty audio file");
+  }
+  const getText = (key) => {
+    const value = formData.get(key);
+    return typeof value === "string" ? value.trim() : "";
+  };
+  const format = getText("response_format").toLowerCase() || "json";
+  if (!["json", "text", "verbose_json"].includes(format) || getText("stream") === "true") {
+    return createErrorResult(HTTP_STATUS.BAD_REQUEST, "Mistral file transcription supports json, text, and verbose_json without streaming");
+  }
+  const granularities = [...formData.getAll("timestamp_granularities"), ...formData.getAll("timestamp_granularities[]")];
+  if (granularities.some((value) => value !== "segment")) {
+    return createErrorResult(HTTP_STATUS.BAD_REQUEST, "Mistral file transcription supports segment timestamps");
+  }
+
+  const fd = new FormData();
+  fd.append("file", file, file.name || "audio.wav");
+  fd.append("model", model);
+  for (const key of ["language", "temperature"]) {
+    const value = getText(key);
+    if (value) fd.append(key, value);
+  }
+  const context = formData.getAll("context_bias").filter((value) => typeof value === "string" && value.trim());
+  if (!context.length && getText("prompt")) context.push(getText("prompt"));
+  for (const value of context) fd.append("context_bias", value);
+  const diarize = getText("diarize") === "true";
+  if (diarize) fd.append("diarize", "true");
+  if (diarize || format === "verbose_json" || granularities.length) fd.append("timestamp_granularities", "segment");
+
+  let res;
+  try {
+    res = await proxyAwareFetch(cfg.baseUrl, {
+      method: "POST", headers: buildAuthHeaders(cfg, token), body: fd, signal, redirect: "error",
+    }, proxyOptions);
+  } catch {
+    return createErrorResult(HTTP_STATUS.BAD_GATEWAY, "Mistral transcription endpoint unavailable");
+  }
+  if (!res.ok) {
+    await res.body?.cancel();
+    return createErrorResult(res.status >= 400 ? res.status : HTTP_STATUS.BAD_GATEWAY, "Mistral transcription request failed");
+  }
+  const data = await res.json().catch(() => null);
+  if (typeof data?.text !== "string") return createErrorResult(HTTP_STATUS.BAD_GATEWAY, "Mistral did not return a transcript");
+  if (format === "text") return textResponse(data.text);
+  if (format === "verbose_json") {
+    const segments = Array.isArray(data.segments) ? data.segments.map((segment, id) => ({ id, ...segment })) : [];
+    const duration = data.usage?.prompt_audio_seconds;
+    return jsonResponse({ ...data, segments, ...(Number.isFinite(duration) ? { duration } : {}) });
+  }
+  return jsonResponse(data);
+}
+
 // Default: OpenAI/Groq/Whisper-compatible multipart
 async function transcribeOpenAICompatible(cfg, file, model, token, formData) {
   const fd = new FormData();
@@ -392,6 +446,7 @@ export async function handleSttCore({ provider, model, formData, credentials, st
       case "huggingface-asr": return await transcribeHuggingFace(cfg, file, model, token);
       case "gemini-stt":      return await transcribeGemini(cfg, file, model, token, formData);
       case "elevenlabs-stt":  return await transcribeElevenLabs(cfg, file, model, token, formData);
+      case "mistral-stt":    return await transcribeMistral(sttConfig, file, model, token, formData, signal, proxyOptions);
       default:                return await transcribeOpenAICompatible(cfg, file, model, token, formData);
     }
   } catch (err) {

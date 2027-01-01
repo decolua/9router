@@ -8,6 +8,7 @@ import openai from "./openai.js";
 import xai from "./xai.js";
 import openrouter from "./openrouter.js";
 import gemini, { fetchGeminiVoices } from "./gemini.js";
+import mistral from "./mistral.js";
 import xiaomiMimo from "./xiaomi-mimo.js";
 import selfhostedTts from "./selfhostedTts.js";
 import ollamaLocal from "./ollamaLocal.js";
@@ -25,6 +26,7 @@ const SPECIAL_ADAPTERS = {
   xai,
   openrouter,
   gemini,
+  mistral,
   "xiaomi-mimo": xiaomiMimo,
   "selfhosted-tts": selfhostedTts,
   "ollama-local": ollamaLocal,

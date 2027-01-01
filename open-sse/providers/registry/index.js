@@ -86,6 +86,7 @@ import p82 from "./serper.js";
 import p83 from "./siliconflow.js";
 import p139 from "./sensenova.js";
 import p84 from "./stability-ai.js";
+import stepfun from "./stepfun.js";
 import p85 from "./tavily.js";
 import p86 from "./together.js";
 import p87 from "./topaz.js";
@@ -242,6 +243,7 @@ export default [
   p83,
   p139,
   p84,
+  stepfun,
   p85,
   p86,
   p87,
