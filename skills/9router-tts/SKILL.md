@@ -55,6 +55,16 @@ const r = await fetch(`${process.env.NINEROUTER_URL}/v1/audio/speech`, {
 await writeFile("speech.mp3", Buffer.from(await r.arrayBuffer()));
 ```
 
+### Deepgram batch speech
+
+The [voice ID](https://developers.deepgram.com/docs/flux-tts/voices) is the model name after `deepgram/`. Use the same ID in key access rules. [Flux](https://developers.deepgram.com/reference/speak/v-2/audio/generate) accepts up to 2,000 characters per request.
+
+```json
+{"model":"deepgram/flux-camille-fr","input":"Bonjour !","speed":1.1,"response_format":"mp3"}
+```
+
+Flux accepts numeric `speed` in steps of 0.05 (0.5–1.5 for English and 0.85–1.15 for other languages), integer `expressivity` from −2 to 2 and boolean `normalize_volume`. Choose MP3 (default), WAV, or `json` for base64 MP3. This batch endpoint does not open a streaming socket or forward callback URLs.
+
 ## Response shape
 
 Default → raw audio bytes (Content-Type `audio/mp3`).
@@ -74,7 +84,7 @@ Default → raw audio bytes (Content-Type `audio/mp3`).
 | `edge-tts` | voice id e.g. `vi-VN-HoaiMyNeural` | **noAuth**; default `vi-VN-HoaiMyNeural` |
 | `google-tts` | language code e.g. `en`, `vi` | **noAuth** |
 | `local-device` | OS voice name (`say -v ?` / SAPI) | **noAuth**; needs `ffmpeg` |
-| `deepgram` | `aura-asteria-en` etc | Token auth |
+| `deepgram` | `flux-sienna-en` or `aura-2-thalia-en` | Token auth. Flux uses v2, Aura uses v1. |
 | `nvidia`, `inworld`, `cartesia`, `playht` | `model/voice` | Provider-specific auth header |
 | `coqui`, `tortoise` | speaker / voice id | Localhost noAuth |
 | `hyperbolic` | model id | Body = `{text}` only |

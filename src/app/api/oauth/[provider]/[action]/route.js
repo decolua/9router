@@ -142,6 +142,8 @@ async function savedChatGptClientId() {
 export async function GET(request, { params }) {
   try {
     const { provider, action } = await params;
+    // Xiaomi Desktop has its own flow outside the OAuth registry.
+    if (provider !== "xiaomi-mimo") getProvider(provider);
     const { searchParams } = new URL(request.url);
 
     if (action === "authorize") {
@@ -172,7 +174,7 @@ export async function GET(request, { params }) {
       }
 
       const redirectUri = searchParams.get("redirect_uri") || "http://localhost:8080/callback";
-      // Collect provider-specific meta params (e.g. gitlab passes baseUrl, clientId, clientSecret)
+      // Collect provider-specific metadata.
       const reservedParams = new Set(["redirect_uri"]);
       const meta = {};
       searchParams.forEach((value, key) => { if (!reservedParams.has(key)) meta[key] = value; });
@@ -392,6 +394,7 @@ export async function GET(request, { params }) {
 
     return NextResponse.json({ error: "Unknown action" }, { status: 400 });
   } catch (error) {
+    if (error.code === "UNKNOWN_PROVIDER") return NextResponse.json({ error: "Unknown provider" }, { status: 404 });
     console.log("OAuth GET error:", error);
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
@@ -402,6 +405,8 @@ export async function GET(request, { params }) {
 export async function POST(request, { params }) {
   try {
     const { provider, action } = await params;
+    // Xiaomi Desktop has its own flow outside the OAuth registry.
+    if (provider !== "xiaomi-mimo") getProvider(provider);
     let body;
     try {
       body = await request.json();
@@ -676,7 +681,6 @@ export async function POST(request, { params }) {
         return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
       }
 
-      // Exchange code for tokens (meta carries provider-specific params, e.g. gitlab clientId/baseUrl).
       // systemId (Zed) is merged into meta so the login attempt's own id is
       // used instead of a freshly prepared one. Ignored by other providers.
       const tokenData = await exchangeTokens(provider, code, redirectUri, codeVerifier, state, {
@@ -784,6 +788,7 @@ export async function POST(request, { params }) {
 
     return NextResponse.json({ error: "Unknown action" }, { status: 400 });
   } catch (error) {
+    if (error.code === "UNKNOWN_PROVIDER") return NextResponse.json({ error: "Unknown provider" }, { status: 404 });
     console.log("OAuth POST error:", error);
     return NextResponse.json({ error: error.message }, { status: error.code === "RECONNECT_NOT_FOUND" ? 404 : 500 });
   }

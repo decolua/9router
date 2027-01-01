@@ -43,7 +43,6 @@ const PROVIDER_ID_TO_ALIAS = {
   clinepass: "clinepass",
   qoder: "qd",
   "qoder-cn": "qd",
-  gitlab: "gitlab",
   "codebuddy-cn": "cb",
   "codebuddy-intl": "cbai",
   kimchi: "kimchi",
