@@ -85,6 +85,12 @@ describe("HuggingFace image URL builder", () => {
     );
   });
 
+  it("routes FLUX.3 Image Klein through its fal-ai provider id", () => {
+    expect(imageAdapter.buildUrl("black-forest-labs/flux-3-image-klein")).toBe(
+      "https://router.huggingface.co/fal-ai/blackforestlabs/flux-3/klein/edit-image"
+    );
+  });
+
   it("never leaks the dead host into a built URL", () => {
     expect(imageAdapter.buildUrl("black-forest-labs/FLUX.1-schnell")).not.toContain(DEAD_HOST);
   });
@@ -166,6 +172,7 @@ describe("HuggingFace registry model table", () => {
       "black-forest-labs/FLUX.2-klein-4B",
       "black-forest-labs/FLUX.2-klein-base-9B",
       "black-forest-labs/FLUX.2-klein-base-4B",
+      "black-forest-labs/flux-3-image-klein",
     ]) {
       expect(modelsById[id]?.kind, `${id} should be registered as an image model`).toBe("image");
     }
@@ -238,6 +245,7 @@ describe("HuggingFace image-to-image models", () => {
     "black-forest-labs/FLUX.2-klein-4B",
     "black-forest-labs/FLUX.2-klein-base-9B",
     "black-forest-labs/FLUX.2-klein-base-4B",
+    "black-forest-labs/flux-3-image-klein",
     "Qwen/Qwen-Image-Edit",
     "Qwen/Qwen-Image-Edit-2509",
     "Qwen/Qwen-Image-Edit-2511",
