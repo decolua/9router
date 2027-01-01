@@ -176,6 +176,18 @@ describe("applyThinking per provider format", () => {
     expect(out.thinking).toEqual({ type: "enabled" });
     expect(out.reasoning_effort).toBe("high");
   });
+  it("DeepSeek maps requested effort to the documented actual effort", () => {
+    // api-docs.deepseek.com/guides/thinking_mode:
+    // minimal/low→low, medium/high/xhigh→high, max/ultra→max
+    const wire = (effort) => apply("openai", "deepseek-v4.1-flash", { reasoning_effort: effort }, "opencode-go");
+    expect(wire("minimal").reasoning_effort).toBe("low");
+    expect(wire("low").reasoning_effort).toBe("low");
+    expect(wire("medium").reasoning_effort).toBe("high");
+    expect(wire("high").reasoning_effort).toBe("high");
+    expect(wire("xhigh").reasoning_effort).toBe("high");
+    expect(wire("max").reasoning_effort).toBe("max");
+    expect(wire("ultra").reasoning_effort).toBe("max");
+  });
   it("Kimi on → reasoning_effort", () => {
     const out = apply("openai", "kimi-k2.6", { reasoning_effort: "high" }, "kimi");
     expect(out.reasoning_effort).toBe("high");

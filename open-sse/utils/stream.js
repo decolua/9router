@@ -103,9 +103,13 @@ export function createSSEStream(options = {}) {
 
   // Lane quirk: upstream streams thinking under the OpenRouter aliases
   // (`reasoning` / `reasoning_details[]`) instead of reasoning_content — OpenCode
-  // Free's MiMo route does. Lift it on every passthrough delta so OpenAI-shaped
-  // clients, the thinking accumulation below and usage accounting see the text.
-  const liftAliases = mode === STREAM_MODE.PASSTHROUGH && !!PROVIDERS[provider]?.quirks?.reasoningAliasFields;
+  // Free's MiMo route does, and so do self-hosted vLLM/SGLang nodes (e.g. the
+  // Blablador DeepSeek V4.x endpoints behind `openai-compatible-*`). Lift it on
+  // every passthrough delta so OpenAI-shaped clients, the valuable-content filter
+  // below, the thinking accumulation and usage accounting all see the text.
+  const isCompatNode = String(provider || "").startsWith("openai-compatible-");
+  const liftAliases = mode === STREAM_MODE.PASSTHROUGH &&
+    (!!PROVIDERS[provider]?.quirks?.reasoningAliasFields || isCompatNode);
 
   // Usage/logging tail, callable from transform() as well as flush(): a client that
   // closes right after the terminal event cancels the reader, and flush() never runs.

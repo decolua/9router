@@ -149,6 +149,11 @@ export function getThinkingLevels(provider, model, precomputedCaps = null) {
   const caps = precomputedCaps || getCapabilitiesForModel(normalizedProvider, model);
   if (!caps.reasoning) return null;
   const baseId = String(model || "").replace(/\([^()]+\)\s*$/, "");
+  // Self-hosted / custom ids use spaces or underscores where the catalog uses
+  // dashes ("DeepSeek V4.1 Flash 1214 …" → "DeepSeek-V4.1-Flash-1214-…"). Match
+  // the same normalization capabilities.js applies in getCapabilitiesForModel,
+  // otherwise the pattern levels (and medium/low) are never advertised.
+  const patternId = baseId.replace(/[\s_]+/g, "-");
   const modelLevels = normalizedProvider === "codex"
     ? getProviderModels("cx").find((entry) => entry.id === baseId)?.thinkingLevels
     : null;
@@ -167,7 +172,7 @@ export function getThinkingLevels(provider, model, precomputedCaps = null) {
       || (entry.provider === "codebuddy-cn" && normalizedProvider === "codebuddy-intl")
       || (entry.provider === "codebuddy-intl" && normalizedProvider === "codebuddy-cn")
     )
-    && matchPattern(entry.pattern, model)
+    && (matchPattern(entry.pattern, model) || (patternId !== baseId && matchPattern(entry.pattern, patternId)))
   );
   let levels = modelLevels
     || (Array.isArray(liveLevels) && liveLevels.length ? liveLevels : null)

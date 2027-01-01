@@ -176,6 +176,26 @@ describe("OpenCode free reasoning aliases reach OpenAI-shaped clients", () => {
     expect(out[0].choices[0].delta.reasoning).toBe("17*23 = 391");
   });
 
+  it("lifts reasoning-only deltas for openai-compatible nodes (self-hosted vLLM/SGLang)", async () => {
+    const node = "openai-compatible-chat-blablador-test";
+    const reasoningOnly = {
+      id: "gen-1",
+      object: "chat.completion.chunk",
+      created: 1,
+      model: MODEL,
+      choices: [{ index: 0, finish_reason: null, delta: { role: "assistant", reasoning: "We need answer just number. " } }],
+    };
+    let settled = null;
+    const out = passthroughEvents(
+      await drain(sseStream([reasoningOnly, answerDelta]).pipeThrough(
+        createPassthroughStreamWithLogger(node, null, MODEL, null, null, (content) => { settled = content; }, null),
+      )),
+    );
+    expect(out[0].choices[0].delta.reasoning_content).toBe("We need answer just number. ");
+    expect(out[0].choices[0].delta.reasoning).toBe("We need answer just number. ");
+    expect(settled).toEqual({ content: "391", thinking: "We need answer just number. " });
+  });
+
   it("surfaces alias reasoning to antigravity-format clients", () => {
     const out = openaiToAntigravityResponse(aliasDelta, {});
     expect(out.response.candidates[0].content.parts).toEqual([{ thought: true, text: "17*23 = 391" }]);
