@@ -1,6 +1,7 @@
 // Generic config-driven TTS handlers — dispatched by ttsConfig.format.
 // Each handler accepts { baseUrl, apiKey, text, modelId, voiceId } and returns { base64, format }.
 import { responseToBase64, throwUpstreamError } from "./_base.js";
+import { fishFreeModel, legacyFishFreeModel } from "../../providers/registry/fish-audio.js";
 import minimaxTts from "./minimax.js";
 
 // Hyperbolic: POST { text } → { audio: base64 }
@@ -45,7 +46,8 @@ async function fishAudio({ baseUrl, apiKey, text, modelId, voiceId }) {
     headers: {
       "Content-Type": "application/json",
       "Authorization": `Bearer ${apiKey}`,
-      "model": modelId || "s2.1-pro-free",
+      // Keep saved free-tier selections on the current free model.
+      "model": !modelId || modelId === legacyFishFreeModel ? fishFreeModel : modelId,
     },
     body: JSON.stringify({
       text,
