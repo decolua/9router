@@ -56,10 +56,41 @@ const COOLDOWN = {
  *   - cooldownMs: fixed cooldown duration
  *   - backoff: true = use exponential backoff (rate limit)
  */
+export const UPSTREAM_TIMEOUT_COOLDOWN_MS = 3 * 60 * 1000;
+export const UPSTREAM_TIMEOUT_TEXT_PATTERNS = [
+  "did not send response headers within",
+  "fetch connect timeout",
+];
+
+/**
+ * Check whether an error string/object represents an upstream connect or header timeout.
+ */
+export function isUpstreamTimeoutText(error) {
+  if (!error) return false;
+  if (error.code === "UPSTREAM_HEADER_TIMEOUT") return true;
+  let text = "";
+  if (typeof error === "string") {
+    text = error;
+  } else if (typeof error.message === "string") {
+    text = error.message;
+  } else {
+    try {
+      text = JSON.stringify(error);
+    } catch {
+      return false;
+    }
+  }
+  const lower = text.toLowerCase();
+  return UPSTREAM_TIMEOUT_TEXT_PATTERNS.some((pattern) => lower.includes(pattern));
+}
+
 export const ERROR_RULES = [
   // --- Text-based rules (checked first, order = priority) ---
-  { text: "did not send response headers within", cooldownMs: 3 * 60 * 1000, modelScoped: true },
-  { text: "fetch connect timeout", cooldownMs: 3 * 60 * 1000, modelScoped: true },
+  ...UPSTREAM_TIMEOUT_TEXT_PATTERNS.map((text) => ({
+    text,
+    cooldownMs: UPSTREAM_TIMEOUT_COOLDOWN_MS,
+    modelScoped: true,
+  })),
   { provider: "codex", text: "model is not supported when using codex with a chatgpt account", cooldownMs: MAX_RATE_LIMIT_COOLDOWN_MS },
   // Intl gateway blocks affect the account/IP, so let the connection back off.
   { provider: "codebuddy-intl", text: "request illegal", backoff: true },

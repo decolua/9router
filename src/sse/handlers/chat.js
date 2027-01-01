@@ -26,6 +26,7 @@ import {
 } from "open-sse/services/capacityAdapter.js";
 import { handleBypassRequest } from "open-sse/utils/bypassHandler.js";
 import { HTTP_STATUS } from "open-sse/config/runtimeConfig.js";
+import { isUpstreamTimeoutText } from "open-sse/config/errorConfig.js";
 import { detectFormatByEndpoint } from "open-sse/translator/formats.js";
 import { resolveSessionIdentity } from "open-sse/utils/sessionManager.js";
 import * as log from "../utils/logger.js";
@@ -51,11 +52,7 @@ function getClaudeCompactModel({ headers, endpoint }, body) {
 const MAX_CONSECUTIVE_UPSTREAM_TIMEOUTS = 2;
 
 function isUpstreamTimeoutFailure(status, errorText) {
-  if (status === HTTP_STATUS.GATEWAY_TIMEOUT) return true;
-  const lower = typeof errorText === "string"
-    ? errorText.toLowerCase()
-    : (errorText ? JSON.stringify(errorText).toLowerCase() : "");
-  return lower.includes("did not send response headers within") || lower.includes("fetch connect timeout");
+  return status === HTTP_STATUS.GATEWAY_TIMEOUT || isUpstreamTimeoutText(errorText);
 }
 
 /**
@@ -369,17 +366,13 @@ async function handleSingleModelChat(body, modelStr, context, requestedModel = n
         });
       },
       onRequestSuccess: async () => {
-        consecutiveTimeoutFailures = 0;
         await clearAccountError(credentials.connectionId, credentials, model);
         // "Consecutive" strikes: a success clears the breaker for this pair.
         clearAntigravityStrikes(credentials.connectionId, model);
       }
     });
 
-    if (result.success) {
-      consecutiveTimeoutFailures = 0;
-      return result.response;
-    }
+    if (result.success) return result.response;
 
     // A request-scoped Claude failure (model-level 429, entitlement refusal,
     // transport error) belongs to this request. Rotating accounts or cooling
