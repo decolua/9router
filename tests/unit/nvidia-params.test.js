@@ -145,3 +145,11 @@ test("NVIDIA asymmetric embedding models declare the input_type param, nvclip do
   const nvclip = nvidiaConfig.models.find((x) => x.id === "nvidia/nvclip");
   assert.equal(nvclip.params, undefined);
 });
+
+test("checkFallbackError triggers 3m modelScoped cooldown on header/connect timeout", () => {
+  const headerTimeout = checkFallbackError(502, "Upstream did not send response headers within 90000 ms", 0, "nvidia");
+  assert.deepEqual(headerTimeout, { shouldFallback: true, cooldownMs: 180000, modelScoped: true });
+
+  const connectTimeout = checkFallbackError(502, "fetch connect timeout", 0, "nvidia");
+  assert.deepEqual(connectTimeout, { shouldFallback: true, cooldownMs: 180000, modelScoped: true });
+});

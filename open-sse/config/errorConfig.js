@@ -47,6 +47,13 @@ const COOLDOWN = {
   short: 5 * 1000,
 };
 
+export const UPSTREAM_HEADER_TIMEOUT_CODE = "UPSTREAM_HEADER_TIMEOUT";
+export const UPSTREAM_TIMEOUT_COOLDOWN_MS = 3 * 60 * 1000;
+export const UPSTREAM_TIMEOUT_TEXT_PATTERNS = [
+  "did not send response headers within",
+  "fetch connect timeout",
+];
+
 /**
  * Unified error classification rules.
  * Checked top-to-bottom: text rules first (by order), then status rules.
@@ -58,6 +65,11 @@ const COOLDOWN = {
  */
 export const ERROR_RULES = [
   // --- Text-based rules (checked first, order = priority) ---
+  ...UPSTREAM_TIMEOUT_TEXT_PATTERNS.map((text) => ({
+    text,
+    cooldownMs: UPSTREAM_TIMEOUT_COOLDOWN_MS,
+    modelScoped: true,
+  })),
   { provider: "codex", text: "model is not supported when using codex with a chatgpt account", cooldownMs: MAX_RATE_LIMIT_COOLDOWN_MS },
   // Intl gateway blocks affect the account/IP, so let the connection back off.
   { provider: "codebuddy-intl", text: "request illegal", backoff: true },

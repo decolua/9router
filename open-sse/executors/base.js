@@ -1,4 +1,5 @@
 import { HTTP_STATUS, RETRY_CONFIG, DEFAULT_RETRY_CONFIG, resolveRetryEntry, FETCH_CONNECT_TIMEOUT_MS } from "../config/runtimeConfig.js";
+import { UPSTREAM_HEADER_TIMEOUT_CODE } from "../config/errorConfig.js";
 import { shouldRefreshCredentials } from "../services/oauthCredentialManager.js";
 import { proxyAwareFetch } from "../utils/proxyFetch.js";
 import { dbg } from "../utils/debugLog.js";
@@ -198,6 +199,18 @@ export class BaseExecutor {
         dbg("FETCH", `${this.provider.toUpperCase()} ✖ ${error.name}: ${error.message}${isConnectTimeout ? " (connect timeout)" : ""}`);
         // Connect timeout is internal — convert to retryable network error, don't propagate AbortError
         if (error.name === "AbortError" && !isConnectTimeout) throw error;
+
+        // Connect/header timeout already waited the full timeoutMs; retrying the same URL
+        // multiplies stall time (4x). Surface immediately so combo/account failover can react.
+        if (isConnectTimeout) {
+          error.status = HTTP_STATUS.BAD_GATEWAY;
+          error.code = UPSTREAM_HEADER_TIMEOUT_CODE;
+          if (urlIndex + 1 < fallbackCount) {
+            log?.debug?.("RETRY", `Connect timeout on ${url}, trying fallback ${urlIndex + 1}`);
+            continue;
+          }
+          throw error;
+        }
 
         // Map network/fetch exceptions to 502 retry config; force a fresh socket on retry
         // so a silently-dropped keep-alive socket is never reused from the pool.

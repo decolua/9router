@@ -11,6 +11,8 @@ import {
 import {
   extractPromptState,
   buildChoiceCriteria,
+  buildProviderChoiceCriteria,
+  remapSystemOneRouteAnswer,
   parseSystemOneRouteAnswer,
   resetStickyComboStore,
 } from "../../open-sse/services/systemoneRouter.js";
@@ -82,6 +84,70 @@ describe("System One Smart Combo Router", () => {
         "cx/gpt-5-mini": null,
         "cc/claude-haiku-4": null,
       });
+    });
+  });
+
+  describe("buildProviderChoiceCriteria & remapSystemOneRouteAnswer", () => {
+    it("sanitizes slash keys for cloudflare-ai and cf and remaps choice/probabilities back", () => {
+      const models = ["nvidia/z-ai/glm-5.3-flash", "nvidia/stepfun-ai/step-5-preview"];
+      for (const provider of ["cloudflare-ai", "cf"]) {
+        const { criteria, keyToModel } = buildProviderChoiceCriteria(models, provider);
+        expect(criteria).toEqual({
+          "nvidia__z-ai__glm-5.3-flash": "nvidia/z-ai/glm-5.3-flash",
+          "nvidia__stepfun-ai__step-5-preview": "nvidia/stepfun-ai/step-5-preview",
+        });
+        expect(Object.keys(criteria).some((k) => k.includes("/"))).toBe(false);
+
+        const remapped = remapSystemOneRouteAnswer(
+          {
+            choice: "nvidia__stepfun-ai__step-5-preview",
+            confidence: 0.72,
+            probabilities: {
+              "nvidia__z-ai__glm-5.3-flash": 0.28,
+              "nvidia__stepfun-ai__step-5-preview": 0.72,
+            },
+          },
+          keyToModel
+        );
+        expect(remapped).toEqual({
+          choice: "nvidia/stepfun-ai/step-5-preview",
+          confidence: 0.72,
+          probabilities: {
+            "nvidia/z-ai/glm-5.3-flash": 0.28,
+            "nvidia/stepfun-ai/step-5-preview": 0.72,
+          },
+        });
+      }
+    });
+
+    it("deduplicates colliding sanitized keys and remaps both originals cleanly", () => {
+      const { criteria, keyToModel } = buildProviderChoiceCriteria(["a/b", "a:b"], "cloudflare-ai");
+      expect(criteria).toEqual({
+        a__b: "a/b",
+        a__b_2: "a:b",
+      });
+      const remapped = remapSystemOneRouteAnswer(
+        {
+          choice: "a__b_2",
+          confidence: 0.6,
+          probabilities: { a__b: 0.4, a__b_2: 0.6 },
+        },
+        keyToModel
+      );
+      expect(remapped).toEqual({
+        choice: "a:b",
+        confidence: 0.6,
+        probabilities: { "a/b": 0.4, "a:b": 0.6 },
+      });
+    });
+
+    it("keeps original keys mapped to null for non-Cloudflare providers", () => {
+      const { criteria, keyToModel } = buildProviderChoiceCriteria(["ds/deepseek-v4", "cx/gpt-5-mini"], "opencode");
+      expect(criteria).toEqual({
+        "ds/deepseek-v4": null,
+        "cx/gpt-5-mini": null,
+      });
+      expect(keyToModel).toBeNull();
     });
   });
 

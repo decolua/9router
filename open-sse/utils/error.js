@@ -1,4 +1,9 @@
-import { ERROR_TYPES, DEFAULT_ERROR_MESSAGES } from "../config/errorConfig.js";
+import {
+  ERROR_TYPES,
+  DEFAULT_ERROR_MESSAGES,
+  UPSTREAM_HEADER_TIMEOUT_CODE,
+  UPSTREAM_TIMEOUT_TEXT_PATTERNS,
+} from "../config/errorConfig.js";
 
 /**
  * Build OpenAI-compatible error response body
@@ -147,4 +152,26 @@ export function formatProviderError(error, provider, model, statusCode) {
   const causeMsg = error.cause?.message;
   const causeStr = causeCode || causeMsg ? ` (cause: ${[causeCode, causeMsg].filter(Boolean).join(": ")})` : "";
   return `[${code}]: ${message}${causeStr}`;
+}
+
+/**
+ * Check whether an error string/object represents an upstream connect or header timeout.
+ */
+export function isUpstreamTimeoutText(error) {
+  if (!error) return false;
+  if (error.code === UPSTREAM_HEADER_TIMEOUT_CODE) return true;
+  let text = "";
+  if (typeof error === "string") {
+    text = error;
+  } else if (typeof error.message === "string") {
+    text = error.message;
+  } else {
+    try {
+      text = JSON.stringify(error);
+    } catch {
+      return false;
+    }
+  }
+  const lower = text.toLowerCase();
+  return UPSTREAM_TIMEOUT_TEXT_PATTERNS.some((pattern) => lower.includes(pattern));
 }

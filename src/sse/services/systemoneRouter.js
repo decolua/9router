@@ -6,7 +6,8 @@ import {
   DEFAULT_SYSTEMONE_ROUTER_MODEL,
   DEFAULT_SYSTEMONE_TIMEOUT_MS,
   extractPromptState,
-  buildChoiceCriteria,
+  buildProviderChoiceCriteria,
+  remapSystemOneRouteAnswer,
   parseSystemOneRouteAnswer,
 } from "open-sse/services/systemoneRouter.js";
 
@@ -26,6 +27,19 @@ import {
  * @param {number} [opts.timeoutMs=DEFAULT_SYSTEMONE_TIMEOUT_MS] - Hard ceiling for router evaluation
  * @returns {Promise<{ choice: string, confidence: number|null, probabilities: Record<string, number>|null } | null>}
  */
+const MAX_ROUTER_ERROR_DETAIL_CHARS = 300;
+
+function formatErrorDetail(result) {
+  const raw = result?.error?.message ?? result?.error ?? result?.message;
+  if (raw == null || raw === "") return "";
+  if (typeof raw === "string") return raw.slice(0, MAX_ROUTER_ERROR_DETAIL_CHARS);
+  try {
+    return JSON.stringify(raw).slice(0, MAX_ROUTER_ERROR_DETAIL_CHARS);
+  } catch {
+    return String(raw).slice(0, MAX_ROUTER_ERROR_DETAIL_CHARS);
+  }
+}
+
 export async function resolveSmartChoice({
   body,
   models,
@@ -45,9 +59,6 @@ export async function resolveSmartChoice({
     return null;
   }
 
-  const criteria = buildChoiceCriteria(models);
-  if (Object.keys(criteria).length === 0) return null;
-
   try {
     const modelInfo = await getModelInfo(targetModel);
     if (!modelInfo?.provider) {
@@ -56,6 +67,9 @@ export async function resolveSmartChoice({
     }
 
     const { provider, model } = modelInfo;
+    const { criteria, keyToModel } = buildProviderChoiceCriteria(models, provider);
+    if (Object.keys(criteria).length === 0) return null;
+
     const credentials = await getProviderCredentials(provider, new Set(), model);
     if (!credentials || credentials.allRateLimited) {
       log?.warn?.("COMBO", `smart-router: no credentials available for router provider "${provider}"`);
@@ -96,12 +110,17 @@ export async function resolveSmartChoice({
     }
 
     if (!result?.success || !result.response) {
-      log?.warn?.("COMBO", `smart-router: evaluation failed (${result?.status || "error"})`);
+      const detail = formatErrorDetail(result);
+      log?.warn?.(
+        "COMBO",
+        `smart-router: evaluation failed (${result?.status || "error"})${detail ? ` - ${detail}` : ""}`
+      );
       return null;
     }
 
     const json = await result.response.json();
-    const route = parseSystemOneRouteAnswer(json);
+    const parsed = parseSystemOneRouteAnswer(json);
+    const route = remapSystemOneRouteAnswer(parsed, keyToModel);
     if (!route || !route.choice) {
       log?.warn?.("COMBO", "smart-router: response missing valid route choice");
       return null;

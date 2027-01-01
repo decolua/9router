@@ -4,6 +4,8 @@
  * before generation begins, with session stickiness for prompt-cache retention.
  */
 
+import { CLOUDFLARE_SYSTEMONE_PROVIDERS } from "../config/appConstants.js";
+
 export const DEFAULT_SYSTEMONE_ROUTER_MODEL = "oc/jev-1.13-free";
 export const DEFAULT_SYSTEMONE_TIMEOUT_MS = 8000;
 export const MAX_STATE_CHARS = 2000;
@@ -92,6 +94,55 @@ export function buildChoiceCriteria(models) {
     }
   }
   return criteria;
+}
+
+/**
+ * Build provider-aware choice criteria and an optional reverse key map.
+ * Cloudflare Workers AI Clef rejects `/` in `criteria` keys (HTTP 400 code 5006),
+ * so sanitize keys to `[A-Za-z0-9._-]` while keeping the exact model ID as the
+ * option description and mapping the returned choice/probabilities back.
+ */
+export function buildProviderChoiceCriteria(models, provider = null) {
+  const baseCriteria = buildChoiceCriteria(models);
+  if (!CLOUDFLARE_SYSTEMONE_PROVIDERS.has(provider)) {
+    return { criteria: baseCriteria, keyToModel: null };
+  }
+
+  const criteria = {};
+  const keyToModel = new Map();
+  const normalizedModels = Object.keys(baseCriteria);
+
+  for (let i = 0; i < normalizedModels.length; i++) {
+    const trimmed = normalizedModels[i];
+    const baseKey = trimmed.replace(/[^A-Za-z0-9._-]+/g, "__").replace(/^_+|_+$/g, "") || `model_${i}`;
+    let safeKey = baseKey;
+    let suffix = 2;
+    while (Object.hasOwn(criteria, safeKey)) {
+      safeKey = `${baseKey}_${suffix++}`;
+    }
+    criteria[safeKey] = trimmed;
+    keyToModel.set(safeKey, trimmed);
+  }
+
+  return { criteria, keyToModel };
+}
+
+/**
+ * Remap sanitized choice/probability keys back to original combo model IDs.
+ */
+export function remapSystemOneRouteAnswer(route, keyToModel) {
+  if (!route || !keyToModel || keyToModel.size === 0) return route;
+
+  const choice = keyToModel.get(route.choice) ?? route.choice;
+  let probabilities = route.probabilities;
+  if (probabilities && typeof probabilities === "object") {
+    probabilities = {};
+    for (const [k, v] of Object.entries(route.probabilities)) {
+      probabilities[keyToModel.get(k) ?? k] = v;
+    }
+  }
+
+  return { ...route, choice, probabilities };
 }
 
 /**

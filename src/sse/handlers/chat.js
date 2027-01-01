@@ -16,7 +16,7 @@ import { fetch as directFetch } from "undici";
 import { approvedHeadroomUrl } from "@/lib/db/repos/settingsRepo.js";
 import { getTransform as getPxpipeTransform } from "@/lib/pxpipe/loader.js";
 import { appendPxpipeEvent } from "@/lib/pxpipe/events.js";
-import { errorResponse, unavailableResponse } from "open-sse/utils/error.js";
+import { errorResponse, unavailableResponse, isUpstreamTimeoutText } from "open-sse/utils/error.js";
 import { classifyClaudeError } from "open-sse/utils/claudeCloaking.js";
 import { upstreamResponseHeaders } from "open-sse/utils/upstreamHeaders.js";
 import { handleComboChat, handleFusionChat, detectRequiredCapabilities } from "open-sse/services/combo.js";
@@ -46,6 +46,12 @@ function getClaudeCompactModel({ headers, endpoint }, body) {
   const requestClass = headers["x-claude-code-request-class"];
   if (requestClass && requestClass !== "compaction") return null;
   return model.trim();
+}
+
+const MAX_CONSECUTIVE_UPSTREAM_TIMEOUTS = 2;
+
+function isUpstreamTimeoutFailure(status, errorText) {
+  return status === HTTP_STATUS.GATEWAY_TIMEOUT || isUpstreamTimeoutText(errorText);
 }
 
 /**
@@ -272,6 +278,7 @@ async function handleSingleModelChat(body, modelStr, context, requestedModel = n
 
   // Try with available accounts (fallback on errors)
   const excludeConnectionIds = new Set();
+  let consecutiveTimeoutFailures = 0;
   let lastError = null;
   let lastStatus = null;
   let lastHeaders = null;
@@ -392,6 +399,19 @@ async function handleSingleModelChat(body, modelStr, context, requestedModel = n
       : (await markAccountUnavailable(credentials.connectionId, result.status, result.error, provider, model, resetsAtMs)).shouldFallback;
 
     if (shouldFallback) {
+      if (isUpstreamTimeoutFailure(result.status, result.error)) {
+        consecutiveTimeoutFailures += 1;
+        if (consecutiveTimeoutFailures >= MAX_CONSECUTIVE_UPSTREAM_TIMEOUTS) {
+          log.warn(
+            "FALLBACK",
+            `⚡ [${provider}/${model}] ${consecutiveTimeoutFailures} consecutive upstream timeouts — stopping account rotation for combo failover`
+          );
+          return result.response || errorResponse(result.status || HTTP_STATUS.BAD_GATEWAY, result.error || "Upstream timeout");
+        }
+      } else {
+        consecutiveTimeoutFailures = 0;
+      }
+
       log.warn("FALLBACK", `⇄ ACC:${credentials.connectionName} UNAVAILABLE (${result.status}) → NEXT ACCOUNT`);
       excludeConnectionIds.add(credentials.connectionId);
       lastError = result.error;
