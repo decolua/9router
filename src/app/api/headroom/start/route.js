@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { getSettings } from "@/lib/localDb";
 import { startHeadroomProxy } from "@/lib/headroom/process";
-import { DEFAULT_HEADROOM_URL, isLoopbackHeadroomUrl } from "@/lib/headroom/detect";
+import { canAccessLocalOnlyRoute } from "@/dashboardGuard";
+import { approvedHeadroomUrl } from "@/lib/db/repos/settingsRepo.js";
+import { isLoopbackHeadroomUrl } from "@/lib/headroom/detect";
 
 export const dynamic = "force-dynamic";
 
@@ -14,10 +16,12 @@ function parsePortFromUrl(url) {
   return null;
 }
 
-export async function POST() {
+export async function POST(request) {
   try {
+    if (!await canAccessLocalOnlyRoute(request)) return NextResponse.json({ error: "Local only" }, { status: 403 });
     const settings = await getSettings();
-    const url = settings.headroomUrl || DEFAULT_HEADROOM_URL;
+    const url = await approvedHeadroomUrl(settings.headroomUrl);
+    if (!url) return NextResponse.json({ error: "Headroom URL requires approval" }, { status: 403 });
     if (!isLoopbackHeadroomUrl(url)) {
       return NextResponse.json({ error: "External Headroom proxies must be started outside 9Router", code: "EXTERNAL_PROXY" }, { status: 400 });
     }

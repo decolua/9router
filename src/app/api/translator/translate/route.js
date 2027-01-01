@@ -5,8 +5,20 @@ import { FORMATS } from "open-sse/translator/formats.js";
 import { getModelInfo } from "@/sse/services/model.js";
 import { getProviderConnections } from "@/lib/localDb.js";
 import { getExecutor } from "open-sse/executors/index.js";
+import { requireDashboardApiAccess } from "@/dashboardGuard";
+import { redactDebugData } from "../debugData.js";
+
+function preview(result, credentials) {
+  return NextResponse.json(
+    { success: true, result: redactDebugData(result, credentials) },
+    { headers: { "Cache-Control": "no-store" } }
+  );
+}
 
 export async function POST(request) {
+  const denied = await requireDashboardApiAccess(request);
+  if (denied) return denied;
+
   try {
     const { step, body } = await request.json();
 
@@ -21,7 +33,7 @@ export async function POST(request) {
         const { provider, model } = await getModelInfo(clientBody.model);
         const sourceFormat = detectFormat(clientBody);
         const targetFormat = getTargetFormat(provider);
-        return NextResponse.json({ success: true, result: { provider, model, sourceFormat, targetFormat } });
+        return preview({ provider, model, sourceFormat, targetFormat });
       }
 
       case 2: {
@@ -36,7 +48,7 @@ export async function POST(request) {
         const result = translateRequest(sourceFormat, FORMATS.OPENAI, model, clientBody, stream, null, provider);
         delete result._toolNameMap;
 
-        return NextResponse.json({ success: true, result: { body: result } });
+        return preview({ body: result });
       }
 
       case 3: {
@@ -77,14 +89,13 @@ export async function POST(request) {
         const headers = executor.buildHeaders(credentials, stream);
         const finalBody = executor.transformRequest(model, translated, stream, credentials);
 
-        return NextResponse.json({ success: true, result: { url, headers, body: finalBody } });
+        return preview({ url, headers, body: finalBody }, credentials);
       }
 
       default:
         return NextResponse.json({ success: false, error: "Invalid step (1-3)" }, { status: 400 });
     }
-  } catch (error) {
-    console.error("Error in translator:", error);
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  } catch {
+    return NextResponse.json({ success: false, error: "Could not translate request" }, { status: 500 });
   }
 }

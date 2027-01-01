@@ -1,12 +1,14 @@
 "use server";
 
 import { NextResponse } from "next/server";
+import { describeCliKey, sameCliEndpoint } from "../resolveApiKey.js";
 import { exec } from "child_process";
-import { promisify } from "util";
+import { parseEnv, promisify } from "util";
 import fs from "fs/promises";
 import os from "os";
 
 import {
+  API_KEY_REF,
   buildModelBlock,
   buildDelegationBlock,
   buildAuxRoleBlock,
@@ -121,7 +123,10 @@ export async function GET(request) {
     const delegation = parseDelegationBlock(yaml);
     const auxiliary = parseAuxRoles(yaml);
     const stt = parseSttBlock(yaml);
+    const usesEnv = model?.api_key === API_KEY_REF || is9RouterStt(stt);
+    const configuredKey = usesEnv ? parseEnv(await readEnvFile(home))[API_KEY_ENV] : null;
     return NextResponse.json({
+      configuredKey: await describeCliKey(configuredKey),
       installed: true,
       profile: { name: home.name, dir: home.dir, isDefault: home.isDefault },
       settings: { model, delegation, auxiliary, stt },
@@ -194,6 +199,9 @@ export async function POST(request) {
   try {
     const body = await request.json();
     const { baseUrl, apiKey, model, selections, audio } = body;
+    if (apiKey != null && (typeof apiKey !== "string" || /[\r\n]/.test(apiKey))) {
+      return NextResponse.json({ error: "Invalid API key" }, { status: 400 });
+    }
     // selections: [{role, model}] — "default" plus any auxiliary/delegation slots.
     // Legacy callers (CLI quick setup) send a bare `model` → treat as default role.
     const sel = Array.isArray(selections) && selections.some((s) => s?.role && s?.model)
@@ -231,6 +239,14 @@ export async function POST(request) {
 
     // Update config.yaml — upsert each role block, keep everything else
     let newYaml = await readConfigYaml(home);
+    if (!apiKey && (sel.length || audioEnabled) && parseEnv(await readEnvFile(home))[API_KEY_ENV]) {
+      const current = parseModelBlock(newYaml);
+      const stt = parseSttBlock(newYaml);
+      const currentUrl = current?.api_key === API_KEY_REF ? current.base_url : is9RouterStt(stt) && stt.base_url;
+      if (!sameCliEndpoint(currentUrl, normalizedBaseUrl)) {
+        return NextResponse.json({ error: "Select an API key for the new endpoint." }, { status: 400 });
+      }
+    }
     for (const { role, model: roleModel } of sel) {
       if (role === "default") {
         newYaml = upsertModelBlock(newYaml, buildModelBlock(roleModel, normalizedBaseUrl));

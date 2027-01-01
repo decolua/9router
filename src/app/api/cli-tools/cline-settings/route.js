@@ -1,6 +1,7 @@
 "use server";
 
 import { NextResponse } from "next/server";
+import { describeCliKey, sameCliEndpoint } from "../resolveApiKey.js";
 import { exec } from "child_process";
 import { promisify } from "util";
 import fs from "fs/promises";
@@ -59,7 +60,9 @@ export async function GET() {
       return NextResponse.json({ installed: false, settings: null, message: "Cline CLI is not installed" });
     }
     const globalState = await readJson(getGlobalStatePath());
+    const secrets = globalState?.openAiBaseUrl ? await readJson(getSecretsPath()) : null;
     return NextResponse.json({
+      configuredKey: await describeCliKey(secrets?.openAiApiKey),
       installed: true,
       settings: {
         actModeApiProvider: globalState?.actModeApiProvider,
@@ -79,7 +82,10 @@ export async function GET() {
 export async function POST(request) {
   try {
     const { baseUrl, apiKey, model } = await request.json();
-    if (!baseUrl || !apiKey || !model) {
+    const globalState = (await readJson(getGlobalStatePath())) || {};
+    const secrets = (await readJson(getSecretsPath())) || {};
+    const keepKey = apiKey === undefined && secrets.openAiApiKey && sameCliEndpoint(globalState.openAiBaseUrl, baseUrl);
+    if (!baseUrl || !model || (!keepKey && (typeof apiKey !== "string" || !apiKey.trim()))) {
       return NextResponse.json({ error: "baseUrl, apiKey and model are required" }, { status: 400 });
     }
 
@@ -88,7 +94,6 @@ export async function POST(request) {
     // Cline expects base WITHOUT /v1
     const normalizedBaseUrl = baseUrl.endsWith("/v1") ? baseUrl.slice(0, -3) : baseUrl;
 
-    const globalState = (await readJson(getGlobalStatePath())) || {};
     globalState.actModeApiProvider = "openai";
     globalState.planModeApiProvider = "openai";
     globalState.openAiBaseUrl = normalizedBaseUrl;
@@ -96,9 +101,10 @@ export async function POST(request) {
     globalState.planModeOpenAiModelId = model;
     await fs.writeFile(getGlobalStatePath(), JSON.stringify(globalState, null, 2));
 
-    const secrets = (await readJson(getSecretsPath())) || {};
-    secrets.openAiApiKey = apiKey;
-    await fs.writeFile(getSecretsPath(), JSON.stringify(secrets, null, 2));
+    if (!keepKey) {
+      secrets.openAiApiKey = apiKey.trim();
+      await fs.writeFile(getSecretsPath(), JSON.stringify(secrets, null, 2));
+    }
 
     return NextResponse.json({ success: true, message: "Cline settings applied successfully!", globalStatePath: getGlobalStatePath() });
   } catch (error) {

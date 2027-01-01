@@ -1045,7 +1045,7 @@ export default function ProviderLimits() {
             <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>
               hourglass_top
             </span>
-            <span className="hidden sm:inline">Expiring first</span>
+            <span className="hidden lg:inline">Expiring first</span>
           </button>
 
           {/* Bulk: disable depleted */}
@@ -1057,7 +1057,7 @@ export default function ProviderLimits() {
             title="Disable connections with depleted quota on the current page"
           >
             <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>block</span>
-            <span className="hidden sm:inline">Turn off Empty</span>
+            <span className="hidden lg:inline">Turn off Empty</span>
           </button>
 
           {/* Bulk: enable available */}
@@ -1071,7 +1071,7 @@ export default function ProviderLimits() {
             <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>
               check_circle
             </span>
-            <span className="hidden sm:inline">Turn on Available</span>
+            <span className="hidden lg:inline">Turn on Available</span>
           </button>
 
           {/* Auto-refresh toggle */}
@@ -1088,7 +1088,7 @@ export default function ProviderLimits() {
             >
               {autoRefresh ? "toggle_on" : "toggle_off"}
             </span>
-            <span className="hidden text-text-primary sm:inline">
+            <span className="hidden text-text-primary lg:inline">
               Auto-refresh
             </span>
             {autoRefresh && <RefreshCountdown key={lastUpdated?.getTime?.() ?? 0} />}
@@ -1113,7 +1113,7 @@ export default function ProviderLimits() {
         </div>
       </div>
 
-      {/* Provider cards: 2 columns, compact */}
+      {/* Provider cards: single column until the content area is wide enough for two readable columns */}
       {expiringFirst && (
         <div className="rounded-xl border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
           Expiring-first currently reorders accounts inside the current page.
@@ -1121,7 +1121,7 @@ export default function ProviderLimits() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
         {sortedConnections.map((conn) => {
           const quota = quotaData[conn.id];
           const isLoading = loading[conn.id];
@@ -1147,7 +1147,7 @@ export default function ProviderLimits() {
               className={`min-w-0 ${isInactive ? "opacity-60" : ""}`}
             >
               <div className="px-3 py-2 border-b border-black/10 dark:border-white/10">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                   <div className="flex items-center gap-2 min-w-0">
                     <div className="w-8 h-8 shrink-0 rounded-md flex items-center justify-center overflow-hidden">
                       <ProviderIcon
@@ -1217,7 +1217,7 @@ export default function ProviderLimits() {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1 shrink-0">
+                  <div className="ml-auto flex flex-wrap items-center gap-1">
                     {(isCodex || claudeReset) && (
                       <>
                         <Tooltip

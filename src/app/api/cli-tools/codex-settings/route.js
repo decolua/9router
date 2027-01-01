@@ -110,9 +110,12 @@ export async function GET() {
 export async function POST(request) {
   try {
     const { baseUrl, apiKey, model, subagentModel } = await request.json();
-    
-    if (!baseUrl || !apiKey || !model) {
+
+    if (!baseUrl || !apiKey || typeof model !== "string" || !model.trim()) {
       return NextResponse.json({ error: "baseUrl, apiKey and model are required" }, { status: 400 });
+    }
+    if (subagentModel != null && typeof subagentModel !== "string") {
+      return NextResponse.json({ error: "subagentModel must be a string" }, { status: 400 });
     }
 
     const codexDir = getCodexDir();
@@ -121,15 +124,9 @@ export async function POST(request) {
     // Ensure directory exists
     await fs.mkdir(codexDir, { recursive: true });
 
-    // Read and parse existing config
-    let parsed = {};
-    try {
-      const existingConfig = await fs.readFile(configPath, "utf-8");
-      parsed = parsedToWritable(parseTOML(existingConfig));
-    } catch { /* No existing config */ }
-
-    // Update only 9Router related fields (api_key goes to auth.json, not config.toml)
-    parsed.model = model;
+    const existingConfig = await readConfig();
+    const parsed = existingConfig ? parsedToWritable(parseTOML(existingConfig)) : {};
+    parsed.model = model.trim();
     parsed.model_provider = "9router";
 
     // Update or create 9router provider section (no api_key - Codex reads from auth.json)
@@ -143,9 +140,13 @@ export async function POST(request) {
       http_headers: { Authorization: `Bearer ${apiKey}` },
     });
 
-    // Subagent model is a scalar under [agents]; agents.<role> now means a custom role
+    const override = subagentModel?.trim();
     deleteNestedSection(parsed, "agents.subagent");
-    setNestedSection(parsed, "agents.default_subagent_model", subagentModel || model);
+    if (override && override !== parsed.model) {
+      setNestedSection(parsed, "agents.default_subagent_model", override);
+    } else {
+      deleteNestedSection(parsed, "agents.default_subagent_model");
+    }
 
     // Write merged config
     const configContent = stringifyTOML(parsed);

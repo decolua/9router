@@ -48,9 +48,9 @@ export async function GET(request) {
     }
 
     const discovery = await fetchOidcDiscovery(config.issuerUrl);
-    const discoveredIssuer = discovery.issuer || config.issuerUrl;
     const redirectUri = `${getPublicOrigin(request)}/api/auth/oidc/callback`;
     const tokenData = await exchangeOidcCode({
+      issuerUrl: config.issuerUrl,
       tokenEndpoint: discovery.token_endpoint,
       clientId: config.clientId,
       clientSecret: config.clientSecret,
@@ -65,7 +65,7 @@ export async function GET(request) {
 
     const payload = await verifyOidcIdToken({
       idToken: tokenData.id_token,
-      issuer: discoveredIssuer,
+      issuer: discovery.issuer,
       audience: config.clientId,
       jwksUri: discovery.jwks_uri,
       nonce: storedNonce,
@@ -80,8 +80,8 @@ export async function GET(request) {
     });
 
     return NextResponse.redirect(new URL("/dashboard", getPublicOrigin(request)));
-  } catch (error) {
+  } catch {
     clearOidcCookies(cookieStore);
-    return NextResponse.redirect(new URL(`/login?error=${encodeURIComponent(error.message || "oidc_callback_failed")}`, getPublicOrigin(request)));
+    return NextResponse.redirect(new URL("/login?error=oidc_callback_failed", getPublicOrigin(request)));
   }
 }

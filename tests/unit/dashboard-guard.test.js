@@ -285,6 +285,15 @@ describe("dashboard guard local-only access", () => {
 
     expect(response).toBe(mocks.nextResponse);
   });
+
+  it("rejects an arbitrary CLI token on protected API routes", async () => {
+    const response = await proxy(request("/api/keys", {
+      host: "router.example.com",
+      "x-9r-cli-token": "arbitrary-value",
+    }));
+
+    expect(response.status).toBe(401);
+  });
 });
 
 describe("dashboard guard helpers", () => {
