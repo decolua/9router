@@ -523,9 +523,24 @@ export function captureSignedTurns(response, scope) {
       const candidate = candidates[0];
       for (const part of candidate.content?.parts || []) {
         const last = message.parts.at(-1);
+        const isObj = part && typeof part === "object";
+        const isPlainPart = isObj && !part.functionCall && !part.inlineData && !part.inline_data &&
+          !part.fileData && !part.file_data && !part.functionResponse;
+        const isPlainLast = last && !last.functionCall && !last.inlineData && !last.inline_data &&
+          !last.fileData && !last.file_data && !last.functionResponse;
         if (typeof part?.text === "string" && typeof last?.text === "string" && !thought(part) && !thought(last) &&
-            last.thought === part.thought && !part.functionCall && !last.functionCall) last.text += part.text;
-        else message.parts.push(part);
+            last.thought === part.thought && !part.functionCall && !last.functionCall) {
+          last.text += part.text;
+        } else if (last?.thought === true && part?.thought === true && isPlainPart && isPlainLast && !thought(last) &&
+            (part.text === undefined || typeof part.text === "string") &&
+            (last.text === undefined || typeof last.text === "string")) {
+          if (typeof part.text === "string") last.text = (last.text || "") + part.text;
+          for (const field of THOUGHT_FIELDS) {
+            if (part[field] != null) last[field] = part[field];
+          }
+        } else {
+          message.parts.push(isObj ? { ...part } : part);
+        }
         if (message.parts.length > MAX_THINKING_ITEMS) return false;
       }
       if (!candidate.finishReason && !json) return;
