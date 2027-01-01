@@ -27,6 +27,19 @@ import {
  * @param {number} [opts.timeoutMs=DEFAULT_SYSTEMONE_TIMEOUT_MS] - Hard ceiling for router evaluation
  * @returns {Promise<{ choice: string, confidence: number|null, probabilities: Record<string, number>|null } | null>}
  */
+const MAX_ROUTER_ERROR_DETAIL_CHARS = 300;
+
+function formatErrorDetail(result) {
+  const raw = result?.error?.message ?? result?.error ?? result?.message;
+  if (raw == null || raw === "") return "";
+  if (typeof raw === "string") return raw.slice(0, MAX_ROUTER_ERROR_DETAIL_CHARS);
+  try {
+    return JSON.stringify(raw).slice(0, MAX_ROUTER_ERROR_DETAIL_CHARS);
+  } catch {
+    return String(raw).slice(0, MAX_ROUTER_ERROR_DETAIL_CHARS);
+  }
+}
+
 export async function resolveSmartChoice({
   body,
   models,
@@ -97,10 +110,10 @@ export async function resolveSmartChoice({
     }
 
     if (!result?.success || !result.response) {
-      const detail = result?.error?.message || result?.error || result?.message || "";
+      const detail = formatErrorDetail(result);
       log?.warn?.(
         "COMBO",
-        `smart-router: evaluation failed (${result?.status || "error"})${detail ? ` - ${String(detail).slice(0, 300)}` : ""}`
+        `smart-router: evaluation failed (${result?.status || "error"})${detail ? ` - ${detail}` : ""}`
       );
       return null;
     }

@@ -47,6 +47,13 @@ const COOLDOWN = {
   short: 5 * 1000,
 };
 
+export const UPSTREAM_HEADER_TIMEOUT_CODE = "UPSTREAM_HEADER_TIMEOUT";
+export const UPSTREAM_TIMEOUT_COOLDOWN_MS = 3 * 60 * 1000;
+export const UPSTREAM_TIMEOUT_TEXT_PATTERNS = [
+  "did not send response headers within",
+  "fetch connect timeout",
+];
+
 /**
  * Unified error classification rules.
  * Checked top-to-bottom: text rules first (by order), then status rules.
@@ -56,34 +63,6 @@ const COOLDOWN = {
  *   - cooldownMs: fixed cooldown duration
  *   - backoff: true = use exponential backoff (rate limit)
  */
-export const UPSTREAM_TIMEOUT_COOLDOWN_MS = 3 * 60 * 1000;
-export const UPSTREAM_TIMEOUT_TEXT_PATTERNS = [
-  "did not send response headers within",
-  "fetch connect timeout",
-];
-
-/**
- * Check whether an error string/object represents an upstream connect or header timeout.
- */
-export function isUpstreamTimeoutText(error) {
-  if (!error) return false;
-  if (error.code === "UPSTREAM_HEADER_TIMEOUT") return true;
-  let text = "";
-  if (typeof error === "string") {
-    text = error;
-  } else if (typeof error.message === "string") {
-    text = error.message;
-  } else {
-    try {
-      text = JSON.stringify(error);
-    } catch {
-      return false;
-    }
-  }
-  const lower = text.toLowerCase();
-  return UPSTREAM_TIMEOUT_TEXT_PATTERNS.some((pattern) => lower.includes(pattern));
-}
-
 export const ERROR_RULES = [
   // --- Text-based rules (checked first, order = priority) ---
   ...UPSTREAM_TIMEOUT_TEXT_PATTERNS.map((text) => ({

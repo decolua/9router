@@ -291,3 +291,6 @@ export function buildKimiHeaders(deviceId) {
     "X-Msh-Device-Id": resolvedId,
   };
 }
+
+// Cloudflare Workers AI System One (Clef) rejects `/` in `questions.route.criteria` keys.
+export const CLOUDFLARE_SYSTEMONE_PROVIDERS = new Set(["cloudflare-ai", "cf"]);
