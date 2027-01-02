@@ -104,35 +104,28 @@ pub(crate) fn run_elevated_powershell(script: &str) -> io::Result<String> {
     use base64::Engine;
     let bytes: Vec<u8> = script.encode_utf16().flat_map(u16::to_le_bytes).collect();
     let encoded = base64::engine::general_purpose::STANDARD.encode(bytes);
-    let (args, input) = if is_admin() {
-        (
-            vec![
-                "-NoProfile".to_owned(),
-                "-NonInteractive".to_owned(),
-                "-ExecutionPolicy".to_owned(),
-                "Bypass".to_owned(),
-                "-EncodedCommand".to_owned(),
-                encoded.clone(),
-            ],
-            None,
-        )
+    let args = if is_admin() {
+        vec![
+            "-NoProfile".to_owned(),
+            "-NonInteractive".to_owned(),
+            "-ExecutionPolicy".to_owned(),
+            "Bypass".to_owned(),
+            "-EncodedCommand".to_owned(),
+            encoded.clone(),
+        ]
     } else {
         let wrapper = format!(
             "$proc = Start-Process powershell -ArgumentList @('-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-EncodedCommand','{encoded}') -Verb RunAs -Wait -PassThru -WindowStyle Hidden; if ($proc.ExitCode -ne 0) {{ throw \"Elevated command exited with code $($proc.ExitCode)\" }}"
         );
-        (
-            vec![
-                "-NoProfile".to_owned(),
-                "-NonInteractive".to_owned(),
-                "-ExecutionPolicy".to_owned(),
-                "Bypass".to_owned(),
-                "-Command".to_owned(),
-                quote_ps(&wrapper),
-            ],
-            None,
-        )
+        vec![
+            "-NoProfile".to_owned(),
+            "-NonInteractive".to_owned(),
+            "-ExecutionPolicy".to_owned(),
+            "Bypass".to_owned(),
+            "-Command".to_owned(),
+            quote_ps(&wrapper),
+        ]
     };
-    let _ = input;
     let output = std::process::Command::new("powershell")
         .args(&args)
         .output()?;

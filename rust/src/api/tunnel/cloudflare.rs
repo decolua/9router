@@ -567,7 +567,7 @@ async fn binary(manager: &Manager, root: &Path) -> Result<super::VerifiedExe> {
     if let Some(bin) = super::verified_exe(
         vec![dir.clone(), PathBuf::from(r"C:\Program Files\cloudflared"),
              PathBuf::from(r"C:\Program Files (x86)\cloudflared")],
-        "cloudflared.exe", Some(pin),
+        "cloudflared.exe", Some(&pin),
     ).await { return Ok(bin); }
     let version = release_version();
     if version.len() > 32 || version.split('.').count() != 3
@@ -585,7 +585,7 @@ async fn binary(manager: &Manager, root: &Path) -> Result<super::VerifiedExe> {
     if !matches!(fs::symlink_metadata(&destination).await, Err(e) if e.kind() == std::io::ErrorKind::NotFound) {
         return Err(failed());
     }
-    let bytes = fetch_release(manager, version, "windows", arch, &pin.to_ascii_lowercase()).await?;
+    let bytes = fetch_release(manager, &version, "windows", arch, &pin.to_ascii_lowercase()).await?;
     tokio::task::spawn_blocking(move || {
         use std::io::Write;
         let mut file = tempfile::NamedTempFile::new_in(destination.parent().unwrap())?;
@@ -594,7 +594,7 @@ async fn binary(manager: &Manager, root: &Path) -> Result<super::VerifiedExe> {
         file.persist_noclobber(destination).map_err(|e| e.error)?;
         Ok::<_, std::io::Error>(())
     }).await.map_err(|_| failed())?.map_err(|_| failed())?;
-    super::verified_exe(vec![dir], "cloudflared.exe", Some(pin)).await.ok_or_else(failed)
+    super::verified_exe(vec![dir], "cloudflared.exe", Some(&pin)).await.ok_or_else(failed)
 }
 
 #[cfg(not(any(unix, windows)))]
