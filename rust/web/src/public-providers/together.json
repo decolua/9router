@@ -1,0 +1,307 @@
+{
+  "provider": {
+    "id": "together",
+    "alias": "together",
+    "display": {
+      "name": "Together AI",
+      "icon": "group_work",
+      "color": "#0F6FFF",
+      "textIcon": "TG",
+      "notice": {
+        "apiKeyUrl": "https://api.together.xyz/settings/api-keys"
+      },
+      "website": "https://www.together.ai"
+    },
+    "features": {},
+    "category": "apikey",
+    "serviceKinds": [
+      "llm",
+      "embedding"
+    ],
+    "authType": "apikey",
+    "priority": 60,
+    "embeddingConfig": {
+      "baseUrl": "https://api.together.xyz/v1/embeddings"
+    }
+  },
+  "models": [
+    {
+      "id": "meta-llama/Llama-3.3-70B-Instruct-Turbo",
+      "name": "Llama 3.3 70B Turbo",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": false,
+        "thinkingCanDisable": true,
+        "contextWindow": 128000,
+        "maxOutput": 64000
+      }
+    },
+    {
+      "id": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "name": "DeepSeek V4.1 Flash 1214",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1048576,
+        "maxOutput": 384000
+      },
+      "thinkingLevels": [
+        "none",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ]
+    },
+    {
+      "id": "stepfun-ai/Step-5",
+      "name": "Step 5",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1048576,
+        "maxOutput": 65536
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "thinkingmachines/Inkling-2-Small",
+      "name": "Inkling 2 Small",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1048576,
+        "maxOutput": 262144
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "moonshotai/Kimi-K3.1-Pro",
+      "name": "Kimi K3.1 Pro",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1048576,
+        "maxOutput": 1048576
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "MiniMaxAI/MiniMax-M3.1-Flash",
+      "name": "MiniMax M3.1 Flash",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": true,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1048576,
+        "maxOutput": 524288
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "deepseek-ai/DeepSeek-R1",
+      "name": "DeepSeek R1",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": false,
+        "contextWindow": 128000,
+        "maxOutput": 64000
+      },
+      "thinkingLevels": [
+        "high",
+        "max"
+      ]
+    },
+    {
+      "id": "Qwen/Qwen3-235B-A22B",
+      "name": "Qwen3 235B",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 262144,
+        "maxOutput": 64000
+      },
+      "thinkingLevels": [
+        "none",
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    {
+      "id": "meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8",
+      "name": "Llama 4 Maverick",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": false,
+        "thinkingCanDisable": true,
+        "contextWindow": 1000000,
+        "maxOutput": 64000
+      }
+    },
+    {
+      "id": "BAAI/bge-large-en-v1.5",
+      "name": "BGE Large EN v1.5",
+      "kind": "embedding"
+    },
+    {
+      "id": "togethercomputer/m2-bert-80M-8k-retrieval",
+      "name": "M2 BERT 80M 8K",
+      "kind": "embedding"
+    }
+  ],
+  "pricing": [
+    {
+      "id": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "rate": {
+        "input": 0.24,
+        "output": 0.96,
+        "cached": 0.0048,
+        "reasoning": 0.96
+      }
+    },
+    {
+      "id": "stepfun-ai/Step-5",
+      "rate": {
+        "input": 1,
+        "output": 2.7,
+        "cached": 0.1,
+        "reasoning": 2.7
+      }
+    },
+    {
+      "id": "thinkingmachines/Inkling-2-Small",
+      "rate": {
+        "input": 0.3,
+        "output": 1,
+        "cached": 0.03,
+        "reasoning": 1
+      }
+    },
+    {
+      "id": "moonshotai/Kimi-K3.1-Pro",
+      "rate": {
+        "input": 2,
+        "output": 10,
+        "cached": 0.2,
+        "reasoning": 10
+      }
+    },
+    {
+      "id": "MiniMaxAI/MiniMax-M3.1-Flash",
+      "rate": {
+        "input": 0.15,
+        "output": 0.6,
+        "cached": 0.015,
+        "reasoning": 0.6
+      }
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "provider": {
+    "id": "agnes",
+    "alias": "agnes",
+    "display": {
+      "name": "Agnes AI",
+      "icon": "auto_awesome",
+      "color": "#7C3AED",
+      "textIcon": "AG",
+      "website": "https://agnes-ai.com",
+      "notice": {
+        "text": "OpenAI-compatible gateway from Agnes AI, offering free API credits on sign-up. Accepts a bearer token or an x-api-key header.",
+        "apiKeyUrl": "https://platform.agnes-ai.com"
+      }
+    },
+    "features": {},
+    "category": "freeTier",
+    "uiAlias": "agnes",
+    "authType": "apikey",
+    "priority": 120,
+    "passthroughModels": true
+  },
+  "models": [
+    {
+      "id": "agnes-2.5-flash",
+      "name": "Agnes 2.5 Flash",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": false,
+        "thinkingCanDisable": true,
+        "contextWindow": 200000,
+        "maxOutput": 64000
+      }
+    },
+    {
+      "id": "agnes-2.5-pro",
+      "name": "Agnes 2.5 Pro",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": false,
+        "thinkingCanDisable": true,
+        "contextWindow": 200000,
+        "maxOutput": 64000
+      }
+    },
+    {
+      "id": "agnes-2.5-pro-beta",
+      "name": "Agnes 2.5 Pro Beta",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": false,
+        "thinkingCanDisable": true,
+        "contextWindow": 200000,
+        "maxOutput": 64000
+      }
+    },
+    {
+      "id": "agnes-3.0-flash",
+      "name": "Agnes 3.0 Flash",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": false,
+        "thinkingCanDisable": true,
+        "contextWindow": 200000,
+        "maxOutput": 64000
+      }
+    }
+  ]
+}

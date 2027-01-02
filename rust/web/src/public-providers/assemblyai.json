@@ -1,0 +1,55 @@
+{
+  "provider": {
+    "id": "assemblyai",
+    "alias": "assemblyai",
+    "display": {
+      "name": "AssemblyAI",
+      "icon": "record_voice_over",
+      "color": "#0062FF",
+      "textIcon": "AA",
+      "notice": {
+        "apiKeyUrl": "https://www.assemblyai.com/app/api-keys"
+      },
+      "website": "https://assemblyai.com"
+    },
+    "features": {},
+    "category": "apikey",
+    "serviceKinds": [
+      "stt"
+    ],
+    "uiAlias": "aai",
+    "authType": "apikey",
+    "priority": 30,
+    "sttConfig": {
+      "baseUrl": "https://api.assemblyai.com/v2/transcript"
+    }
+  },
+  "models": [
+    {
+      "id": "universal-3-pro",
+      "name": "Universal 3 Pro",
+      "kind": "stt",
+      "params": [
+        "language"
+      ]
+    },
+    {
+      "id": "universal-2",
+      "name": "Universal 2",
+      "kind": "stt",
+      "params": [
+        "language"
+      ]
+    },
+    {
+      "id": "best",
+      "name": "Best (Nano + Universal)",
+      "kind": "stt"
+    },
+    {
+      "id": "nano",
+      "name": "Nano (Fast)",
+      "kind": "stt"
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "provider": {
+    "id": "deepgram",
+    "alias": "deepgram",
+    "display": {
+      "name": "Deepgram",
+      "icon": "mic",
+      "color": "#13EF93",
+      "textIcon": "DG",
+      "notice": {
+        "text": "$200 free credit on signup (no card required). Aura-1: $0.015/1k chars, Aura-2: $0.030/1k chars (Pay-As-You-Go).",
+        "apiKeyUrl": "https://console.deepgram.com/api-keys"
+      },
+      "website": "https://deepgram.com"
+    },
+    "features": {},
+    "category": "apikey",
+    "serviceKinds": [
+      "stt",
+      "tts"
+    ],
+    "uiAlias": "dg",
+    "authType": "apikey",
+    "priority": 20,
+    "sttConfig": {
+      "baseUrl": "https://api.deepgram.com/v1/listen"
+    },
+    "ttsConfig": {
+      "baseUrl": "https://api.deepgram.com/v2/speak"
+    }
+  },
+  "models": [
+    {
+      "id": "nova-3",
+      "name": "Nova 3",
+      "kind": "stt",
+      "params": [
+        "language"
+      ]
+    },
+    {
+      "id": "nova-2",
+      "name": "Nova 2",
+      "kind": "stt",
+      "params": [
+        "language"
+      ]
+    },
+    {
+      "id": "whisper-large",
+      "name": "Whisper Large",
+      "kind": "stt",
+      "params": [
+        "language"
+      ]
+    },
+    {
+      "id": "nova",
+      "name": "Nova",
+      "kind": "stt"
+    },
+    {
+      "id": "flux-sienna-en",
+      "name": "Flux Sienna (English)",
+      "kind": "tts"
+    },
+    {
+      "id": "flux-camille-fr",
+      "name": "Flux Camille (French)",
+      "kind": "tts"
+    }
+  ]
+}

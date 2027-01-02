@@ -1,0 +1,253 @@
+{
+  "provider": {
+    "modelsFetcher": true,
+    "id": "nous",
+    "alias": "nous",
+    "display": {
+      "name": "Nous Research",
+      "icon": "psychology",
+      "color": "#7C3AED",
+      "textIcon": "NR",
+      "website": "https://nousresearch.com",
+      "notice": {
+        "text": "Connect with OAuth Device Code (free account, no payment required) or a Nous Portal API key.",
+        "signupUrl": "https://portal.nousresearch.com",
+        "apiKeyUrl": "https://portal.nousresearch.com/api-keys"
+      }
+    },
+    "features": {},
+    "category": "freeTier",
+    "authModes": [
+      "oauth",
+      "apikey"
+    ],
+    "serviceKinds": [
+      "llm",
+      "imageToText"
+    ],
+    "uiAlias": "nous",
+    "authType": "oauth",
+    "priority": 65,
+    "hasOAuth": true,
+    "hasFree": true,
+    "passthroughModels": true
+  },
+  "models": [
+    {
+      "id": "meituan/longcat-2.0:free",
+      "name": "Meituan: LongCat 2.0",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1048756,
+        "maxOutput": 262144
+      },
+      "contextLength": 1048756,
+      "maxOutputTokens": 262144,
+      "thinkingLevels": [
+        "none",
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    {
+      "id": "meituan/longcat-2.5-preview:free",
+      "name": "Meituan: LongCat 2.5 Preview",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1048576,
+        "maxOutput": 131072
+      },
+      "contextLength": 1048576,
+      "maxOutputTokens": 131072,
+      "thinkingLevels": [
+        "none",
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    {
+      "id": "stepfun/step-5-preview:free",
+      "name": "StepFun: Step 5 Preview",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": true,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1000000,
+        "maxOutput": 64000
+      },
+      "contextLength": 1000000,
+      "maxOutputTokens": 64000,
+      "thinkingLevels": [
+        "none",
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    {
+      "id": "upstage/solar-mini4:free",
+      "name": "Upstage: Solar Mini 4",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 524288,
+        "maxOutput": 131072
+      },
+      "contextLength": 524288,
+      "maxOutputTokens": 131072,
+      "thinkingLevels": [
+        "none",
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    {
+      "id": "stepfun/step-3.7-flash:free",
+      "name": "StepFun: Step 3.7 Flash",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": true,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 262144,
+        "maxOutput": 256000
+      },
+      "contextLength": 262144,
+      "maxOutputTokens": 256000,
+      "thinkingLevels": [
+        "none",
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    {
+      "id": "poolside/laguna-s-2.1:free",
+      "name": "Poolside: Laguna S 2.1",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 262144,
+        "maxOutput": 131072
+      },
+      "contextLength": 262144,
+      "maxOutputTokens": 131072,
+      "thinkingLevels": [
+        "none",
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    {
+      "id": "poolside/laguna-xs-2.1:free",
+      "name": "Poolside: Laguna XS 2.1",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 262144,
+        "maxOutput": 32768
+      },
+      "contextLength": 262144,
+      "maxOutputTokens": 32768,
+      "thinkingLevels": [
+        "none",
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    {
+      "id": "stealth/missingno",
+      "name": "MissingNo",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 262144,
+        "maxOutput": 131072
+      },
+      "contextLength": 262144,
+      "maxOutputTokens": 131072,
+      "thinkingLevels": [
+        "none",
+        "low",
+        "medium",
+        "high"
+      ]
+    }
+  ]
+}

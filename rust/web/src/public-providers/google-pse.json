@@ -1,0 +1,32 @@
+{
+  "provider": {
+    "id": "google-pse",
+    "alias": "gpse",
+    "display": {
+      "name": "Google PSE",
+      "icon": "search",
+      "color": "#4285F4",
+      "textIcon": "GP",
+      "notice": {
+        "apiKeyUrl": "https://programmablesearchengine.google.com/controlpanel/create"
+      },
+      "website": "https://programmablesearchengine.google.com"
+    },
+    "features": {},
+    "category": "apikey",
+    "serviceKinds": [
+      "webSearch"
+    ],
+    "authType": "apikey",
+    "searchConfig": {
+      "baseUrl": "https://www.googleapis.com/customsearch/v1",
+      "costPerQuery": 0.005,
+      "freeMonthlyQuota": 3000,
+      "searchTypes": [
+        "web",
+        "news"
+      ],
+      "maxMaxResults": 10
+    }
+  }
+}

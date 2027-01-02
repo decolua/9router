@@ -1,0 +1,97 @@
+{
+  "provider": {
+    "id": "upstage",
+    "alias": "upstage",
+    "display": {
+      "name": "Upstage",
+      "icon": "wb_sunny",
+      "color": "#5941E5",
+      "textIcon": "UP",
+      "website": "https://www.upstage.ai",
+      "notice": {
+        "apiKeyUrl": "https://console.upstage.ai/api-keys"
+      }
+    },
+    "features": {},
+    "category": "apikey",
+    "priority": 80
+  },
+  "models": [
+    {
+      "id": "solar-mini-4-5",
+      "name": "Solar Mini 4.5",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 524288,
+        "maxOutput": 131072
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ]
+    },
+    {
+      "id": "solar-pro-4",
+      "name": "Solar Pro 4",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 524288,
+        "maxOutput": 131072
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ]
+    }
+  ],
+  "pricing": [
+    {
+      "id": "solar-mini-4-5",
+      "rate": {
+        "input": 0.1,
+        "output": 0.4,
+        "cached": 0.01,
+        "reasoning": 0.4
+      }
+    },
+    {
+      "id": "solar-pro-4",
+      "rate": {
+        "input": 0.3,
+        "output": 1.2,
+        "cached": 0.06,
+        "reasoning": 1.2
+      }
+    }
+  ]
+}

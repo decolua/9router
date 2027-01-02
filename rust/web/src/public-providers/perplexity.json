@@ -1,0 +1,69 @@
+{
+  "provider": {
+    "id": "perplexity",
+    "alias": "perplexity",
+    "display": {
+      "name": "Perplexity",
+      "icon": "search",
+      "color": "#20808D",
+      "textIcon": "PP",
+      "notice": {
+        "apiKeyUrl": "https://www.perplexity.ai/settings/api"
+      },
+      "website": "https://www.perplexity.ai"
+    },
+    "features": {},
+    "category": "apikey",
+    "serviceKinds": [
+      "llm",
+      "webSearch"
+    ],
+    "uiAlias": "pplx",
+    "authType": "apikey",
+    "priority": 180,
+    "searchViaChat": {
+      "defaultModel": "sonar",
+      "pricingUrl": "https://docs.perplexity.ai/guides/pricing"
+    }
+  },
+  "models": [
+    {
+      "id": "sonar-pro",
+      "name": "Sonar Pro",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": false,
+        "thinkingCanDisable": true,
+        "contextWindow": 128000,
+        "maxOutput": 64000
+      }
+    },
+    {
+      "id": "sonar",
+      "name": "Sonar",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": false,
+        "thinkingCanDisable": true,
+        "contextWindow": 128000,
+        "maxOutput": 64000
+      }
+    }
+  ]
+}

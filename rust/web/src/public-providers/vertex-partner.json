@@ -1,0 +1,119 @@
+{
+  "provider": {
+    "id": "vertex-partner",
+    "alias": "vertex-partner",
+    "display": {
+      "name": "Vertex Partner",
+      "icon": "cloud",
+      "color": "#34A853",
+      "textIcon": "VP",
+      "website": "https://cloud.google.com/vertex-ai/generative-ai/docs/partner-models/use-partner-models",
+      "notice": {
+        "apiKeyUrl": "https://console.cloud.google.com/iam-admin/serviceaccounts"
+      }
+    },
+    "features": {},
+    "category": "apikey",
+    "uiAlias": "vxp",
+    "priority": 260
+  },
+  "models": [
+    {
+      "id": "deepseek-ai/deepseek-v3.2-maas",
+      "name": "DeepSeek V3.2 (Vertex)",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 128000,
+        "maxOutput": 64000
+      },
+      "thinkingLevels": [
+        "none",
+        "high",
+        "max"
+      ]
+    },
+    {
+      "id": "qwen/qwen3-next-80b-a3b-thinking-maas",
+      "name": "Qwen3 Next 80B Thinking (Vertex)",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 262144,
+        "maxOutput": 64000
+      },
+      "thinkingLevels": [
+        "none",
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    {
+      "id": "qwen/qwen3-next-80b-a3b-instruct-maas",
+      "name": "Qwen3 Next 80B Instruct (Vertex)",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 262144,
+        "maxOutput": 64000
+      },
+      "thinkingLevels": [
+        "none",
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    {
+      "id": "zai-org/glm-5-maas",
+      "name": "GLM-5 (Vertex)",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 200000,
+        "maxOutput": 128000
+      },
+      "thinkingLevels": [
+        "none",
+        "thinking"
+      ]
+    }
+  ]
+}

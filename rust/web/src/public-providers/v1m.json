@@ -1,0 +1,41 @@
+{
+  "provider": {
+    "id": "v1m",
+    "alias": "v1m",
+    "display": {
+      "name": "v1m (System One)",
+      "icon": "psychology",
+      "color": "#6366F1",
+      "textIcon": "V1",
+      "notice": {
+        "text": "v1m System One calibrated decision engine. Fast probabilistic evaluations over state and questions.",
+        "apiKeyUrl": "https://v1m.ir"
+      },
+      "website": "https://v1m.ir"
+    },
+    "features": {},
+    "category": "apikey",
+    "serviceKinds": [
+      "systemone"
+    ],
+    "uiAlias": "v1m",
+    "authType": "apikey",
+    "priority": 45,
+    "hasProviderSpecificData": true,
+    "systemoneConfig": {
+      "baseUrl": "https://v1m.ir/v1/systemone"
+    }
+  },
+  "models": [
+    {
+      "id": "rev-latest",
+      "name": "v1m Rev Latest (Calibrated)",
+      "kind": "systemone"
+    },
+    {
+      "id": "v1m-decision-engine",
+      "name": "v1m Decision Engine",
+      "kind": "systemone"
+    }
+  ]
+}

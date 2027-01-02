@@ -1,0 +1,210 @@
+{
+  "provider": {
+    "id": "vertex",
+    "alias": "vertex",
+    "display": {
+      "name": "Vertex AI",
+      "icon": "cloud",
+      "color": "#4285F4",
+      "textIcon": "VX",
+      "website": "https://cloud.google.com/vertex-ai",
+      "notice": {
+        "text": "New Google Cloud accounts get $300 free credits. Requires GCP project + Service Account with Vertex AI API enabled.",
+        "apiKeyUrl": "https://console.cloud.google.com/iam-admin/serviceaccounts"
+      }
+    },
+    "features": {},
+    "category": "freeTier",
+    "serviceKinds": [
+      "llm",
+      "imageToText",
+      "video"
+    ],
+    "uiAlias": "vx",
+    "priority": 40,
+    "videoConfig": {
+      "baseUrl": "https://aiplatform.googleapis.com"
+    }
+  },
+  "models": [
+    {
+      "id": "gemini-4-argon",
+      "name": "Gemini 4 Argon",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": true,
+        "videoInput": true,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": false,
+        "contextWindow": 1048576,
+        "maxOutput": 65536
+      },
+      "thinkingLevels": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "defaultLocation": "global"
+    },
+    {
+      "id": "gemini-3.1-pro-preview",
+      "name": "Gemini 3.1 Pro Preview",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": true,
+        "videoInput": true,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": false,
+        "contextWindow": 1048576,
+        "maxOutput": 65535
+      },
+      "thinkingLevels": [
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    {
+      "id": "gemini-3.1-flash-lite-preview",
+      "name": "Gemini 3.1 Flash Lite Preview",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": true,
+        "videoInput": true,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": false,
+        "contextWindow": 1048576,
+        "maxOutput": 65536
+      },
+      "thinkingLevels": [
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    {
+      "id": "gemini-3-flash-preview",
+      "name": "Gemini 3 Flash Preview",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": true,
+        "videoInput": true,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": false,
+        "contextWindow": 1048576,
+        "maxOutput": 65536
+      },
+      "thinkingLevels": [
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    {
+      "id": "gemini-2.5-flash",
+      "name": "Gemini 2.5 Flash",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": true,
+        "videoInput": true,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1048576,
+        "maxOutput": 65536
+      },
+      "thinkingLevels": [
+        "none",
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    {
+      "id": "veo-3.1-generate-preview",
+      "name": "Veo 3.1 (Preview)",
+      "kind": "video",
+      "params": [
+        "duration",
+        "aspect_ratio",
+        "resolution",
+        "negative_prompt",
+        "seed",
+        "storage_uri",
+        "generate_audio"
+      ]
+    },
+    {
+      "id": "veo-3.1-fast-generate-preview",
+      "name": "Veo 3.1 Fast (Preview)",
+      "kind": "video",
+      "params": [
+        "duration",
+        "aspect_ratio",
+        "resolution",
+        "negative_prompt",
+        "seed",
+        "storage_uri",
+        "generate_audio"
+      ]
+    },
+    {
+      "id": "veo-3.0-generate-001",
+      "name": "Veo 3",
+      "kind": "video",
+      "params": [
+        "duration",
+        "aspect_ratio",
+        "resolution",
+        "negative_prompt",
+        "seed",
+        "storage_uri",
+        "generate_audio"
+      ]
+    },
+    {
+      "id": "veo-2.0-generate-001",
+      "name": "Veo 2",
+      "kind": "video",
+      "params": [
+        "duration",
+        "aspect_ratio",
+        "negative_prompt",
+        "seed",
+        "storage_uri"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,111 @@
+{
+  "provider": {
+    "id": "elevenlabs",
+    "alias": "el",
+    "display": {
+      "name": "ElevenLabs",
+      "icon": "record_voice_over",
+      "color": "#6C47FF",
+      "textIcon": "EL",
+      "notice": {
+        "apiKeyUrl": "https://elevenlabs.io/app/settings/api-keys"
+      },
+      "website": "https://elevenlabs.io"
+    },
+    "features": {},
+    "category": "apikey",
+    "serviceKinds": [
+      "tts",
+      "stt"
+    ],
+    "authType": "apikey",
+    "ttsConfig": {
+      "baseUrl": "https://api.elevenlabs.io/v1/text-to-speech"
+    },
+    "sttConfig": {
+      "baseUrl": "https://api.elevenlabs.io/v1/speech-to-text",
+      "responseFormats": {
+        "segments": "seg_json",
+        "subtitles": "srt",
+        "captions": "vtt"
+      }
+    }
+  },
+  "models": [
+    {
+      "id": "scribe_v1",
+      "name": "Scribe v1",
+      "kind": "stt",
+      "params": [
+        "language",
+        "response_format",
+        "timestamps_granularity",
+        "tag_audio_events",
+        "diarize",
+        "num_speakers"
+      ]
+    },
+    {
+      "id": "scribe_v3",
+      "name": "Scribe v3",
+      "kind": "stt",
+      "params": [
+        "language",
+        "response_format",
+        "timestamps_granularity",
+        "tag_audio_events",
+        "diarize",
+        "num_speakers"
+      ]
+    },
+    {
+      "id": "scribe_v2",
+      "name": "Scribe v2",
+      "kind": "stt",
+      "params": [
+        "language",
+        "response_format",
+        "timestamps_granularity",
+        "tag_audio_events",
+        "diarize",
+        "num_speakers"
+      ]
+    }
+  ],
+  "ttsModels": [
+    {
+      "id": "eleven_v4",
+      "name": "Eleven v4 (Best quality)",
+      "kind": "tts"
+    },
+    {
+      "id": "eleven_v4_turbo",
+      "name": "Eleven v4 Turbo (Realtime)",
+      "kind": "tts"
+    },
+    {
+      "id": "eleven_flash_v2_5",
+      "name": "Flash v2.5 (Fastest, cheap)",
+      "kind": "tts"
+    },
+    {
+      "id": "eleven_flash_v2",
+      "name": "Flash v2 (English)",
+      "kind": "tts"
+    },
+    {
+      "id": "eleven_multilingual_v2",
+      "name": "Multilingual v2 (Stable)",
+      "kind": "tts"
+    },
+    {
+      "id": "eleven_v3",
+      "name": "Eleven v3 (Previous gen)",
+      "kind": "tts"
+    }
+  ],
+  "ttsConfigRef": {
+    "id": "eleven_v4",
+    "name": "Eleven v4"
+  }
+}

@@ -1,0 +1,193 @@
+{
+  "provider": {
+    "id": "groq",
+    "alias": "groq",
+    "display": {
+      "name": "Groq",
+      "icon": "speed",
+      "color": "#F55036",
+      "textIcon": "GQ",
+      "notice": {
+        "apiKeyUrl": "https://console.groq.com/keys"
+      },
+      "website": "https://groq.com"
+    },
+    "features": {
+      "usage": true,
+      "usageApikey": true
+    },
+    "category": "apikey",
+    "serviceKinds": [
+      "llm",
+      "imageToText",
+      "stt"
+    ],
+    "priority": 60,
+    "hasFree": true,
+    "sttConfig": {
+      "baseUrl": "https://api.groq.com/openai/v1/audio/transcriptions"
+    }
+  },
+  "models": [
+    {
+      "id": "llama-3.3-70b-versatile",
+      "name": "Llama 3.3 70B",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": false,
+        "thinkingCanDisable": true,
+        "contextWindow": 128000,
+        "maxOutput": 64000
+      }
+    },
+    {
+      "id": "qwen/qwen3.8-27b",
+      "name": "Qwen 3.8 27B",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 131072,
+        "maxOutput": 16384
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "meta-llama/llama-4-maverick-17b-128e-instruct",
+      "name": "Llama 4 Maverick",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": false,
+        "thinkingCanDisable": true,
+        "contextWindow": 1000000,
+        "maxOutput": 64000
+      }
+    },
+    {
+      "id": "qwen/qwen3-32b",
+      "name": "Qwen3 32B",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 262144,
+        "maxOutput": 64000
+      },
+      "thinkingLevels": [
+        "none",
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    {
+      "id": "openai/gpt-oss-120b",
+      "name": "GPT-OSS 120B",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 128000,
+        "maxOutput": 64000
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "whisper-large-v3",
+      "name": "Whisper Large v3",
+      "kind": "stt",
+      "params": [
+        "language",
+        "response_format",
+        "temperature",
+        "prompt"
+      ]
+    },
+    {
+      "id": "whisper-large-v3-turbo",
+      "name": "Whisper Large v3 Turbo",
+      "kind": "stt",
+      "params": [
+        "language",
+        "response_format",
+        "temperature",
+        "prompt"
+      ]
+    },
+    {
+      "id": "distil-whisper-large-v3-en",
+      "name": "Distil Whisper Large v3 EN",
+      "kind": "stt",
+      "params": [
+        "language",
+        "response_format",
+        "temperature",
+        "prompt"
+      ]
+    }
+  ],
+  "pricing": [
+    {
+      "id": "qwen/qwen3.8-27b",
+      "rate": {
+        "input": 0.8,
+        "output": 4,
+        "reasoning": 4
+      }
+    }
+  ]
+}

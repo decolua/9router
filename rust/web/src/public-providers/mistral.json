@@ -1,0 +1,169 @@
+{
+  "provider": {
+    "id": "mistral",
+    "alias": "mistral",
+    "display": {
+      "name": "Mistral",
+      "icon": "air",
+      "color": "#FF7000",
+      "textIcon": "MI",
+      "notice": {
+        "apiKeyUrl": "https://console.mistral.ai/api-keys"
+      },
+      "website": "https://mistral.ai"
+    },
+    "features": {},
+    "category": "apikey",
+    "serviceKinds": [
+      "llm",
+      "imageToText",
+      "embedding"
+    ],
+    "priority": 80,
+    "embeddingConfig": {
+      "baseUrl": "https://api.mistral.ai/v1/embeddings"
+    }
+  },
+  "models": [
+    {
+      "id": "mistral-large-latest",
+      "name": "Mistral Large 4",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": false,
+        "thinkingCanDisable": true,
+        "contextWindow": 1048576,
+        "maxOutput": 64000
+      }
+    },
+    {
+      "id": "mistral-5-nano",
+      "name": "Mistral 5 Nano (Preview)",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": true,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1048576,
+        "maxOutput": 256000
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "mistral-5-flash",
+      "name": "Mistral 5 Flash (Preview)",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": true,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1048576,
+        "maxOutput": 256000
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "zai-glm-5-4",
+      "name": "GLM 5.4",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": false,
+        "contextWindow": 1048576,
+        "maxOutput": 128000
+      },
+      "thinkingLevels": [
+        "low",
+        "high",
+        "max"
+      ]
+    },
+    {
+      "id": "codestral-latest",
+      "name": "Codestral",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": false,
+        "thinkingCanDisable": true,
+        "contextWindow": 256000,
+        "maxOutput": 64000
+      }
+    },
+    {
+      "id": "mistral-medium-latest",
+      "name": "Mistral Medium 3",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": false,
+        "thinkingCanDisable": true,
+        "contextWindow": 128000,
+        "maxOutput": 64000
+      }
+    },
+    {
+      "id": "mistral-embed",
+      "name": "Mistral Embed",
+      "kind": "embedding"
+    }
+  ]
+}

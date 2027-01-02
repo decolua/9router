@@ -1,0 +1,356 @@
+{
+  "provider": {
+    "id": "deepseek-web",
+    "alias": "deepseek-web",
+    "display": {
+      "name": "DeepSeek Web",
+      "icon": "auto_awesome",
+      "color": "#4D6BFE",
+      "textIcon": "DS",
+      "website": "https://chat.deepseek.com"
+    },
+    "features": {},
+    "category": "webCookie",
+    "uiAlias": "deepseek-web",
+    "authType": "cookie",
+    "priority": 220,
+    "authHint": "Paste your userToken from chat.deepseek.com localStorage (DevTools → Application → Local Storage)"
+  },
+  "models": [
+    {
+      "id": "deepseek-v4-pro",
+      "name": "DeepSeek V4 Pro",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1000000,
+        "maxOutput": 384000
+      },
+      "thinkingLevels": [
+        "none",
+        "high",
+        "max"
+      ]
+    },
+    {
+      "id": "deepseek-v4-pro-think",
+      "name": "DeepSeek V4 Pro Think",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1000000,
+        "maxOutput": 384000
+      },
+      "thinkingLevels": [
+        "none",
+        "high",
+        "max"
+      ],
+      "supportsReasoning": true
+    },
+    {
+      "id": "deepseek-v4-pro-search",
+      "name": "DeepSeek V4 Pro Search",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1000000,
+        "maxOutput": 384000
+      },
+      "thinkingLevels": [
+        "none",
+        "high",
+        "max"
+      ]
+    },
+    {
+      "id": "deepseek-v4-pro-think-search",
+      "name": "DeepSeek V4 Pro Think+Search",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1000000,
+        "maxOutput": 384000
+      },
+      "thinkingLevels": [
+        "none",
+        "high",
+        "max"
+      ],
+      "supportsReasoning": true
+    },
+    {
+      "id": "deepseek-v4-flash",
+      "name": "DeepSeek V4 Flash",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1000000,
+        "maxOutput": 384000
+      },
+      "thinkingLevels": [
+        "none",
+        "high",
+        "max"
+      ]
+    },
+    {
+      "id": "deepseek-v4-flash-think",
+      "name": "DeepSeek V4 Flash Think",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1000000,
+        "maxOutput": 384000
+      },
+      "thinkingLevels": [
+        "none",
+        "high",
+        "max"
+      ],
+      "supportsReasoning": true
+    },
+    {
+      "id": "deepseek-v4-flash-search",
+      "name": "DeepSeek V4 Flash Search",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1000000,
+        "maxOutput": 384000
+      },
+      "thinkingLevels": [
+        "none",
+        "high",
+        "max"
+      ]
+    },
+    {
+      "id": "deepseek-v4-flash-think-search",
+      "name": "DeepSeek V4 Flash Think+Search",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1000000,
+        "maxOutput": 384000
+      },
+      "thinkingLevels": [
+        "none",
+        "high",
+        "max"
+      ],
+      "supportsReasoning": true
+    },
+    {
+      "id": "deepseek-chat",
+      "name": "DeepSeek Chat",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": false,
+        "thinkingCanDisable": true,
+        "contextWindow": 128000,
+        "maxOutput": 64000
+      }
+    },
+    {
+      "id": "deepseek-reasoner",
+      "name": "DeepSeek Reasoner",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": false,
+        "contextWindow": 128000,
+        "maxOutput": 64000
+      },
+      "thinkingLevels": [
+        "high",
+        "max"
+      ],
+      "supportsReasoning": true
+    },
+    {
+      "id": "DeepSeek-R1",
+      "name": "DeepSeek R1",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": false,
+        "contextWindow": 128000,
+        "maxOutput": 64000
+      },
+      "thinkingLevels": [
+        "high",
+        "max"
+      ],
+      "supportsReasoning": true
+    },
+    {
+      "id": "DeepSeek-R1-Search",
+      "name": "DeepSeek R1 Search",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": false,
+        "contextWindow": 128000,
+        "maxOutput": 64000
+      },
+      "thinkingLevels": [
+        "high",
+        "max"
+      ],
+      "supportsReasoning": true
+    },
+    {
+      "id": "DeepSeek-V3.2",
+      "name": "DeepSeek V3.2",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 128000,
+        "maxOutput": 64000
+      },
+      "thinkingLevels": [
+        "none",
+        "high",
+        "max"
+      ]
+    },
+    {
+      "id": "DeepSeek-Search",
+      "name": "DeepSeek Search",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 128000,
+        "maxOutput": 64000
+      },
+      "thinkingLevels": [
+        "none",
+        "high",
+        "max"
+      ]
+    }
+  ]
+}

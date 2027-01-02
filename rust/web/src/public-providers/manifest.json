@@ -1,0 +1,2367 @@
+{
+  "providerAliases": [
+    {
+      "alias": "aai",
+      "provider": "assemblyai"
+    },
+    {
+      "alias": "bfl",
+      "provider": "black-forest-labs"
+    },
+    {
+      "alias": "bb",
+      "provider": "blackbox"
+    },
+    {
+      "alias": "bpm",
+      "provider": "byteplus"
+    },
+    {
+      "alias": "ch",
+      "provider": "chutes"
+    },
+    {
+      "alias": "cf",
+      "provider": "cloudflare-ai"
+    },
+    {
+      "alias": "cmc",
+      "provider": "commandcode"
+    },
+    {
+      "alias": "dg",
+      "provider": "deepgram"
+    },
+    {
+      "alias": "ds",
+      "provider": "deepseek"
+    },
+    {
+      "alias": "fal",
+      "provider": "fal-ai"
+    },
+    {
+      "alias": "fl",
+      "provider": "featherless"
+    },
+    {
+      "alias": "grok-build",
+      "provider": "grok-cli"
+    },
+    {
+      "alias": "gb",
+      "provider": "grok-cli"
+    },
+    {
+      "alias": "gw",
+      "provider": "grok-web"
+    },
+    {
+      "alias": "hf",
+      "provider": "huggingface"
+    },
+    {
+      "alias": "hyp",
+      "provider": "hyperbolic"
+    },
+    {
+      "alias": "kimi-coding",
+      "provider": "kimi"
+    },
+    {
+      "alias": "kmc",
+      "provider": "kimi"
+    },
+    {
+      "alias": "nb",
+      "provider": "nanobanana"
+    },
+    {
+      "alias": "ocg",
+      "provider": "opencode-go"
+    },
+    {
+      "alias": "opencode-zen",
+      "provider": "opencode-zen"
+    },
+    {
+      "alias": "pplx",
+      "provider": "perplexity"
+    },
+    {
+      "alias": "pplx-agent",
+      "provider": "perplexity-agent"
+    },
+    {
+      "alias": "pplx-responses",
+      "provider": "perplexity-agent"
+    },
+    {
+      "alias": "runway",
+      "provider": "runwayml"
+    },
+    {
+      "alias": "stability",
+      "provider": "stability-ai"
+    },
+    {
+      "alias": "vn",
+      "provider": "venice"
+    },
+    {
+      "alias": "vercel",
+      "provider": "vercel-ai-gateway"
+    },
+    {
+      "alias": "vxp",
+      "provider": "vertex-partner"
+    },
+    {
+      "alias": "vx",
+      "provider": "vertex"
+    },
+    {
+      "alias": "ark",
+      "provider": "volcengine-ark"
+    },
+    {
+      "alias": "mimo",
+      "provider": "xiaomi-mimo"
+    },
+    {
+      "alias": "mimo-desktop",
+      "provider": "xiaomi-mimo"
+    },
+    {
+      "alias": "xmd",
+      "provider": "xiaomi-mimo"
+    },
+    {
+      "alias": "xmtp",
+      "provider": "xiaomi-tokenplan"
+    },
+    {
+      "alias": "airforce",
+      "provider": "api-airforce"
+    },
+    {
+      "alias": "qianfan",
+      "provider": "baidu"
+    },
+    {
+      "alias": "ernie",
+      "provider": "baidu"
+    },
+    {
+      "alias": "baidu-qianfan",
+      "provider": "baidu"
+    },
+    {
+      "alias": "bazaar-link",
+      "provider": "bazaarlink"
+    },
+    {
+      "alias": "kilo-gateway",
+      "provider": "kilo-gateway"
+    },
+    {
+      "alias": "kilogateway",
+      "provider": "kilo-gateway"
+    },
+    {
+      "alias": "llm-7",
+      "provider": "llm7"
+    },
+    {
+      "alias": "hunyuan",
+      "provider": "tencent"
+    },
+    {
+      "alias": "tencent-hunyuan",
+      "provider": "tencent"
+    },
+    {
+      "alias": "morphllm",
+      "provider": "morph"
+    },
+    {
+      "alias": "ps",
+      "provider": "poolside"
+    },
+    {
+      "alias": "tr",
+      "provider": "tokenrouter"
+    },
+    {
+      "alias": "th",
+      "provider": "tokenharbor"
+    },
+    {
+      "alias": "thh",
+      "provider": "tokenharbor"
+    },
+    {
+      "alias": "dahl-inference",
+      "provider": "dahl"
+    },
+    {
+      "alias": "atria-asi",
+      "provider": "atria"
+    },
+    {
+      "alias": "agnes-ai",
+      "provider": "agnes"
+    },
+    {
+      "alias": "b-ai",
+      "provider": "bai"
+    },
+    {
+      "alias": "systemone",
+      "provider": "v1m"
+    },
+    {
+      "alias": "jev",
+      "provider": "v1m"
+    },
+    {
+      "alias": "muse-ai",
+      "provider": "muse"
+    },
+    {
+      "alias": "meta-model-api",
+      "provider": "muse"
+    },
+    {
+      "alias": "muse-code",
+      "provider": "muse"
+    },
+    {
+      "alias": "muse-subscription",
+      "provider": "muse"
+    },
+    {
+      "alias": "aws-bedrock",
+      "provider": "bedrock"
+    },
+    {
+      "alias": "bedrock-grok",
+      "provider": "bedrock-xai"
+    },
+    {
+      "alias": "nous-portal",
+      "provider": "nous"
+    },
+    {
+      "alias": "nous-research",
+      "provider": "nous"
+    },
+    {
+      "alias": "ns",
+      "provider": "nous"
+    },
+    {
+      "alias": "ds-web",
+      "provider": "deepseek-web"
+    },
+    {
+      "alias": "gweb",
+      "provider": "gemini-web"
+    },
+    {
+      "alias": "mu",
+      "provider": "muse-web"
+    },
+    {
+      "alias": "cg",
+      "provider": "chatgpt-web"
+    },
+    {
+      "alias": "rc",
+      "provider": "runcrate"
+    },
+    {
+      "alias": "drex",
+      "provider": "nace"
+    },
+    {
+      "alias": "syn",
+      "provider": "synthetic"
+    },
+    {
+      "alias": "synthetic-new",
+      "provider": "synthetic"
+    },
+    {
+      "alias": "odg",
+      "provider": "opendesign-go"
+    },
+    {
+      "alias": "opendesign",
+      "provider": "opendesign-go"
+    },
+    {
+      "alias": "dr",
+      "provider": "deeprelay"
+    },
+    {
+      "alias": "relay",
+      "provider": "deeprelay"
+    },
+    {
+      "alias": "qc",
+      "provider": "qwencloud"
+    },
+    {
+      "alias": "qctp",
+      "provider": "qwencloud"
+    },
+    {
+      "alias": "qwen-cloud",
+      "provider": "qwencloud"
+    },
+    {
+      "alias": "chatgpt-plan",
+      "provider": "chatgpt"
+    },
+    {
+      "alias": "siwc",
+      "provider": "chatgpt"
+    }
+  ],
+  "thinkingRules": {
+    "patterns": [
+      {
+        "pattern": "*gemini-helium*",
+        "levels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "provider": "antigravity"
+      },
+      {
+        "pattern": "*gemini-helium*",
+        "levels": [
+          "minimal",
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ]
+      },
+      {
+        "pattern": "*gemini-4-neon*",
+        "levels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ]
+      },
+      {
+        "pattern": "*gemini-4-hydrogen*",
+        "levels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ]
+      },
+      {
+        "pattern": "*gemini-4*",
+        "levels": [
+          "low",
+          "medium",
+          "high"
+        ]
+      },
+      {
+        "pattern": "*claude*sonnet-5-5*",
+        "levels": [
+          "low",
+          "medium",
+          "high",
+          "max"
+        ],
+        "provider": "antigravity"
+      },
+      {
+        "pattern": "*claude*sonnet-5.5*",
+        "levels": [
+          "low",
+          "medium",
+          "high",
+          "max"
+        ],
+        "provider": "antigravity"
+      },
+      {
+        "pattern": "*claude*opus-5-5*",
+        "levels": [
+          "low",
+          "medium",
+          "high",
+          "max"
+        ],
+        "provider": "antigravity"
+      },
+      {
+        "pattern": "*claude*opus-5.5*",
+        "levels": [
+          "low",
+          "medium",
+          "high",
+          "max"
+        ],
+        "provider": "antigravity"
+      },
+      {
+        "pattern": "*claude*4.6*",
+        "levels": [
+          "none",
+          "low",
+          "medium",
+          "high",
+          "max"
+        ]
+      },
+      {
+        "pattern": "*claude*4-6*",
+        "levels": [
+          "none",
+          "low",
+          "medium",
+          "high",
+          "max"
+        ]
+      },
+      {
+        "pattern": "*gpt-6*",
+        "levels": [
+          "none",
+          "minimal",
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "provider": "codex"
+      },
+      {
+        "pattern": "*gpt-5.6-sol*",
+        "levels": [
+          "none",
+          "minimal",
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max",
+          "ultra"
+        ],
+        "provider": "codex"
+      },
+      {
+        "pattern": "*gpt-5.6-terra*",
+        "levels": [
+          "none",
+          "minimal",
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max",
+          "ultra"
+        ],
+        "provider": "codex"
+      },
+      {
+        "pattern": "*gpt-5.6-luna*",
+        "levels": [
+          "none",
+          "minimal",
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "provider": "codex"
+      },
+      {
+        "pattern": "*codex*",
+        "levels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ]
+      },
+      {
+        "pattern": "*mimo*v2.6*",
+        "levels": [
+          "none",
+          "minimal",
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "provider": "opencode"
+      },
+      {
+        "pattern": "*mimo*v2.6*",
+        "levels": [
+          "none",
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ]
+      },
+      {
+        "pattern": "*muse-ember*",
+        "levels": [
+          "none",
+          "minimal",
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "provider": "opencode-go"
+      },
+      {
+        "pattern": "*muse-ember*",
+        "levels": [
+          "none",
+          "minimal",
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "provider": "openrouter"
+      },
+      {
+        "pattern": "*muse-ember*",
+        "levels": [
+          "none",
+          "minimal",
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      },
+      {
+        "pattern": "*mimo*v2.5-pro*",
+        "levels": [
+          "none",
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ]
+      },
+      {
+        "pattern": "deepseek-v4-pro",
+        "levels": [
+          "low",
+          "high",
+          "xhigh"
+        ],
+        "provider": "codebuddy-cn"
+      },
+      {
+        "pattern": "deepseek-v4.1-flash",
+        "levels": [
+          "low",
+          "high",
+          "max"
+        ],
+        "provider": "codebuddy-cn"
+      },
+      {
+        "pattern": "*deepseek-v4.1-flash-free*",
+        "levels": [
+          "low",
+          "high",
+          "max"
+        ]
+      },
+      {
+        "pattern": "*deepseek-v4.*",
+        "levels": [
+          "none",
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      },
+      {
+        "pattern": "glm-5.3",
+        "levels": [
+          "low",
+          "high",
+          "max"
+        ],
+        "provider": "codebuddy-cn"
+      },
+      {
+        "pattern": "glm-5.3-flash",
+        "levels": [
+          "low",
+          "high",
+          "max"
+        ],
+        "provider": "codebuddy-cn"
+      },
+      {
+        "pattern": "glm-5.2",
+        "levels": [
+          "high",
+          "xhigh"
+        ],
+        "provider": "codebuddy-cn"
+      },
+      {
+        "pattern": "kimi-k2.8-preview",
+        "levels": [
+          "low",
+          "high",
+          "max"
+        ],
+        "provider": "codebuddy-cn"
+      },
+      {
+        "pattern": "hy3",
+        "levels": [
+          "low",
+          "high"
+        ],
+        "provider": "codebuddy-cn"
+      },
+      {
+        "pattern": "hy4-preview",
+        "levels": [
+          "high"
+        ],
+        "provider": "codebuddy-cn"
+      },
+      {
+        "pattern": "deepseek-v4*",
+        "levels": [
+          "low",
+          "high",
+          "xhigh"
+        ],
+        "provider": "codebuddy-intl"
+      },
+      {
+        "pattern": "MiniMax-M3.1*",
+        "levels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "provider": "minimax-code"
+      },
+      {
+        "pattern": "MiniMax-M3",
+        "levels": [
+          "none",
+          "high"
+        ],
+        "provider": "minimax-code"
+      },
+      {
+        "pattern": "MiniMax-M3.1*",
+        "levels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "provider": "minimax-code-global"
+      },
+      {
+        "pattern": "MiniMax-M3",
+        "levels": [
+          "none",
+          "high"
+        ],
+        "provider": "minimax-code-global"
+      }
+    ],
+    "formats": [
+      {
+        "format": "openai",
+        "levels": [
+          "none",
+          "minimal",
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ]
+      },
+      {
+        "format": "claude-adaptive",
+        "levels": [
+          "none",
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      },
+      {
+        "format": "claude-budget",
+        "levels": [
+          "none",
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      },
+      {
+        "format": "gemini-level",
+        "levels": [
+          "minimal",
+          "low",
+          "medium",
+          "high"
+        ]
+      },
+      {
+        "format": "gemini-budget",
+        "levels": [
+          "none",
+          "low",
+          "medium",
+          "high"
+        ]
+      },
+      {
+        "format": "zai",
+        "levels": [
+          "none",
+          "thinking"
+        ]
+      },
+      {
+        "format": "qwen",
+        "levels": [
+          "none",
+          "low",
+          "medium",
+          "high"
+        ]
+      },
+      {
+        "format": "kimi",
+        "levels": [
+          "none",
+          "low",
+          "medium",
+          "high",
+          "max"
+        ]
+      },
+      {
+        "format": "deepseek",
+        "levels": [
+          "none",
+          "high",
+          "max"
+        ]
+      },
+      {
+        "format": "commandcode",
+        "levels": [
+          "none",
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      },
+      {
+        "format": "minimax",
+        "levels": [
+          "none",
+          "thinking"
+        ]
+      },
+      {
+        "format": "hunyuan",
+        "levels": [
+          "none",
+          "low",
+          "medium",
+          "high"
+        ]
+      },
+      {
+        "format": "step",
+        "levels": [
+          "none",
+          "low",
+          "medium",
+          "high"
+        ]
+      },
+      {
+        "format": "nous",
+        "levels": [
+          "none",
+          "low",
+          "medium",
+          "high"
+        ]
+      }
+    ],
+    "defaultLevels": [
+      "none",
+      "low",
+      "medium",
+      "high"
+    ],
+    "disabledLevel": "none",
+    "compatible": {
+      "providerPrefix": "openai-compatible-",
+      "modelPrefixes": [
+        "gpt-5.6",
+        "gpt-6"
+      ],
+      "levels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ]
+    }
+  },
+  "version": 1,
+  "capabilityOverrides": [
+    {"model": "sensenova-6.8-flash-lite", "caps": {"vision": true, "reasoning": true, "contextWindow": 1000000, "maxOutput": 131072, "format": "openai"}},
+    {"model": "claude-fable-5-2", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "thinkingCanDisable": false, "contextWindow": 1000000, "maxOutput": 128000, "format": "claude-adaptive"}},
+    {"model": "claude-fable-5-1", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "thinkingCanDisable": false, "contextWindow": 1000000, "maxOutput": 128000, "format": "claude-adaptive"}},
+    {"model": "claude-haiku-5-5", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1000000, "maxOutput": 128000, "format": "claude-adaptive"}},
+    {"model": "claude-opus-5.5", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1000000, "maxOutput": 128000, "thinkingCanDisable": false, "forcedToolChoice": false, "format": "claude-adaptive"}},
+    {"model": "claude-opus-5.5-thinking", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1000000, "maxOutput": 128000, "thinkingCanDisable": false, "forcedToolChoice": false, "format": "claude-adaptive"}},
+    {"model": "claude-opus-5.5-agentic", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1000000, "maxOutput": 128000, "thinkingCanDisable": false, "forcedToolChoice": false, "format": "claude-adaptive"}},
+    {"model": "claude-opus-5.5-thinking-agentic", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1000000, "maxOutput": 128000, "thinkingCanDisable": false, "forcedToolChoice": false, "format": "claude-adaptive"}},
+    {"model": "claude-sonnet-5.5", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1000000, "maxOutput": 128000, "thinkingOffType": "between_tools", "forcedToolChoice": false, "format": "claude-adaptive"}},
+    {"model": "claude-opus-5-6", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1000000, "maxOutput": 128000, "thinkingCanDisable": false, "forcedToolChoice": false, "format": "claude-adaptive"}},
+    {"model": "claude-sonnet-5-6", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1000000, "maxOutput": 128000, "thinkingCanDisable": false, "forcedToolChoice": false, "format": "claude-adaptive"}},
+    {"model": "claude-opus-5-5", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1000000, "maxOutput": 128000, "thinkingCanDisable": false, "forcedToolChoice": false, "format": "claude-adaptive"}},
+    {"model": "claude-opus-5-5-thinking", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1000000, "maxOutput": 128000, "thinkingCanDisable": false, "forcedToolChoice": false, "format": "claude-adaptive"}},
+    {"model": "claude-opus-5-5-max", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1000000, "maxOutput": 128000, "thinkingCanDisable": false, "forcedToolChoice": false, "format": "claude-adaptive"}},
+    {"model": "claude-opus-5-5-high", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1000000, "maxOutput": 128000, "thinkingCanDisable": false, "forcedToolChoice": false, "format": "claude-adaptive"}},
+    {"model": "claude-opus-5-5-medium", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1000000, "maxOutput": 128000, "thinkingCanDisable": false, "forcedToolChoice": false, "format": "claude-adaptive"}},
+    {"model": "claude-opus-5-5-low", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1000000, "maxOutput": 128000, "thinkingCanDisable": false, "forcedToolChoice": false, "format": "claude-adaptive"}},
+    {"model": "claude-opus-5", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1000000, "maxOutput": 128000, "format": "claude-adaptive"}},
+    {"model": "claude-opus-5-thinking", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1000000, "maxOutput": 128000, "format": "claude-adaptive"}},
+    {"model": "claude-opus-5-agentic", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1000000, "maxOutput": 128000, "format": "claude-adaptive"}},
+    {"model": "claude-opus-5-thinking-agentic", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1000000, "maxOutput": 128000, "format": "claude-adaptive"}},
+    {"model": "claude-opus-4.6", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1000000, "maxOutput": 128000, "format": "claude-adaptive"}},
+    {"model": "claude-opus-4.7", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1000000, "maxOutput": 128000, "format": "claude-adaptive"}},
+    {"model": "claude-opus-4-7", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1000000, "maxOutput": 128000, "format": "claude-adaptive"}},
+    {"model": "claude-opus-4.8", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1000000, "maxOutput": 128000, "format": "claude-adaptive"}},
+    {"model": "claude-opus-4-6", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1000000, "maxOutput": 128000, "format": "claude-adaptive"}},
+    {"model": "claude-opus-4-8", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1000000, "maxOutput": 128000, "format": "claude-adaptive"}},
+    {"model": "claude-opus-4.8-thinking", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1000000, "maxOutput": 128000, "format": "claude-adaptive"}},
+    {"model": "claude-opus-4-8-thinking", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1000000, "maxOutput": 128000, "format": "claude-adaptive"}},
+    {"model": "claude-sonnet-4.6", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1000000, "maxOutput": 128000, "format": "claude-adaptive"}},
+    {"model": "claude-sonnet-4-6", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1000000, "maxOutput": 128000, "format": "claude-adaptive"}},
+    {"model": "claude-sonnet-5-5", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1000000, "maxOutput": 128000, "thinkingOffType": "between_tools", "forcedToolChoice": false, "format": "claude-adaptive"}},
+    {"model": "claude-sonnet-5-5-thinking", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1000000, "maxOutput": 128000, "thinkingOffType": "between_tools", "forcedToolChoice": false, "format": "claude-adaptive"}},
+    {"model": "claude-sonnet-5-5-max", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1000000, "maxOutput": 128000, "thinkingOffType": "between_tools", "forcedToolChoice": false, "format": "claude-adaptive"}},
+    {"model": "claude-sonnet-5-5-high", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1000000, "maxOutput": 128000, "thinkingOffType": "between_tools", "forcedToolChoice": false, "format": "claude-adaptive"}},
+    {"model": "claude-sonnet-5-5-medium", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1000000, "maxOutput": 128000, "thinkingOffType": "between_tools", "forcedToolChoice": false, "format": "claude-adaptive"}},
+    {"model": "claude-sonnet-5-5-low", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1000000, "maxOutput": 128000, "thinkingOffType": "between_tools", "forcedToolChoice": false, "format": "claude-adaptive"}},
+    {"model": "claude-sonnet-5", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1000000, "maxOutput": 128000, "format": "claude-adaptive"}},
+    {"model": "claude-sonnet-5-thinking", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1000000, "maxOutput": 128000, "format": "claude-adaptive"}},
+    {"model": "claude-sonnet-5-agentic", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1000000, "maxOutput": 128000, "format": "claude-adaptive"}},
+    {"model": "claude-sonnet-5-thinking-agentic", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1000000, "maxOutput": 128000, "format": "claude-adaptive"}},
+    {"model": "gpt-image-1", "caps": {"imageOutput": true, "tools": false}},
+    {"model": "glm-5.3-flash", "caps": {"vision": true, "videoInput": true, "pdf": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1000000, "maxOutput": 131072, "format": "zai"}},
+    {"model": "glm-4.6v", "caps": {"vision": true, "videoInput": true, "reasoning": true, "contextWindow": 128000, "maxOutput": 32768, "format": "zai"}},
+    {"model": "glm-4.5v", "caps": {"vision": true, "videoInput": true, "reasoning": true, "contextWindow": 64000, "maxOutput": 16384, "format": "zai"}},
+    {"model": "glm-5.2", "caps": {"reasoning": true, "thinkingEffortSupported": true, "thinkingCanDisable": false, "contextWindow": 1000000, "maxOutput": 131072, "format": "zai"}},
+    {"model": "glm-5.3-flash-free", "caps": {"vision": true, "videoInput": true, "pdf": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1000000, "maxOutput": 128000, "format": "openai"}},
+    {"model": "deepseek-v4-flash-vision-exp", "caps": {"vision": true, "reasoning": true, "contextWindow": 1000000, "maxOutput": 384000, "format": "deepseek"}},
+    {"model": "deepseek-v4.1-flash", "caps": {"vision": true, "reasoning": true, "contextWindow": 1000000, "maxOutput": 384000, "format": "deepseek"}},
+    {"model": "deepseek-v4-1-flash", "caps": {"vision": true, "reasoning": true, "contextWindow": 1000000, "maxOutput": 384000, "format": "deepseek"}},
+    {"model": "deepseek-flash", "caps": {"vision": true, "reasoning": true, "contextWindow": 128000, "maxOutput": 64000, "format": "deepseek"}},
+    {"model": "vision-model", "caps": {"vision": true, "reasoning": true, "contextWindow": 1000000, "format": "qwen"}},
+    {"model": "coder-model", "caps": {"reasoning": true, "contextWindow": 1000000, "format": "qwen"}},
+    {"model": "kimi-k3", "caps": {"vision": true, "videoInput": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1048576, "maxOutput": 131072, "format": "kimi"}},
+    {"model": "k3", "caps": {"vision": true, "videoInput": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1048576, "maxOutput": 131072, "format": "kimi"}},
+    {"model": "kimi-k3.1-pro", "caps": {"vision": true, "videoInput": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1048576, "maxOutput": 131072, "format": "kimi"}},
+    {"model": "k3.1-pro", "caps": {"vision": true, "videoInput": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1048576, "maxOutput": 131072, "format": "kimi"}},
+    {"model": "k3.1-pro-highspeed", "caps": {"vision": true, "videoInput": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1048576, "maxOutput": 131072, "format": "kimi"}},
+    {"model": "k3.2-flash", "caps": {"vision": true, "videoInput": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1048576, "format": "kimi"}},
+    {"model": "kimi-for-coding", "caps": {"vision": true, "videoInput": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 262144, "maxOutput": 65536, "format": "kimi"}},
+    {"model": "kimi-for-coding-highspeed", "caps": {"vision": true, "videoInput": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 262144, "maxOutput": 65536, "format": "kimi"}},
+    {"model": "kimi-k2.7-code", "caps": {"vision": true, "videoInput": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 262144, "maxOutput": 65536, "format": "kimi"}},
+    {"model": "kimi-k2.7-code-highspeed", "caps": {"vision": true, "videoInput": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 262144, "maxOutput": 65536, "format": "kimi"}},
+    {"model": "muse-spark-1.2-contributor-free", "caps": {"vision": true, "reasoning": true, "contextWindow": 1048576, "maxOutput": 131072, "format": "openai"}},
+    {"model": "muse-spark-1.3-contributor-free", "caps": {"vision": true, "reasoning": true, "contextWindow": 1048576, "maxOutput": 131072, "format": "openai"}},
+    {"model": "union-alpha", "caps": {"vision": true, "contextWindow": 262144, "maxOutput": 131072}},
+    {"model": "space-bunny-free", "caps": {"vision": true, "videoInput": true, "reasoning": true, "contextWindow": 1048576, "maxOutput": 524288, "format": "openai"}},
+    {"model": "space-bunny", "caps": {"vision": true, "videoInput": true, "reasoning": true, "contextWindow": 1048576, "maxOutput": 524288, "format": "openai"}},
+    {"model": "big-pickle", "caps": {"reasoning": true, "contextWindow": 200000, "maxOutput": 32000, "format": "openai"}},
+    {"model": "exo-free", "caps": {"vision": true, "reasoning": true, "contextWindow": 1048576, "maxOutput": 131072, "format": "openai"}},
+    {"model": "fledge-alpha-free", "caps": {"vision": true, "reasoning": true, "contextWindow": 1048576, "maxOutput": 131072, "format": "openai"}},
+    {"model": "longcat-2.0", "caps": {"reasoning": true, "contextWindow": 1000000, "maxOutput": 131072, "format": "openai"}},
+    {"model": "longcat-2.0-free", "caps": {"reasoning": true, "contextWindow": 1000000, "maxOutput": 131072, "format": "openai"}},
+    {"model": "longcat-2.5-preview-free", "caps": {"vision": true, "reasoning": true, "contextWindow": 1000000, "maxOutput": 131072, "format": "openai"}},
+    {"model": "north-mini-code-free", "caps": {"reasoning": true, "contextWindow": 256000, "maxOutput": 64000, "format": "openai"}},
+    {"model": "ring-2.6-1t-free", "caps": {"reasoning": true, "contextWindow": 262000, "maxOutput": 66000, "format": "openai"}},
+    {"model": "x-preview-f-free", "caps": {"vision": true, "videoInput": true, "reasoning": true, "contextWindow": 1000000, "maxOutput": 131072, "format": "openai"}},
+    {"model": "longcat-2.5-free", "caps": {"reasoning": true, "contextWindow": 1000000, "maxOutput": 262144, "format": "openai"}},
+    {"model": "iceman-free", "caps": {"reasoning": true, "contextWindow": 262144, "maxOutput": 131072, "format": "openai"}},
+    {"model": "inkling-2-small-free", "caps": {"reasoning": true, "contextWindow": 1048576, "maxOutput": 131072, "format": "openai"}},
+    {"model": "beam-free", "caps": {"reasoning": true, "contextWindow": 1048576, "maxOutput": 131072, "format": "openai"}},
+    {"model": "flint-40b-free", "caps": {"reasoning": true, "contextWindow": 262144, "maxOutput": 65536, "format": "openai"}},
+    {"model": "nemotron-3.5-super-vl-free", "caps": {"reasoning": true, "contextWindow": 1048576, "maxOutput": 131072, "format": "openai"}},
+    {"model": "jev-1.13-free", "caps": {"reasoning": false, "contextWindow": 64000, "maxOutput": 32000, "format": "openai"}},
+    {"model": "nemotron-3.5-lightning-free", "caps": {"reasoning": true, "contextWindow": 262144, "maxOutput": 262144, "format": "openai"}},
+    {"model": "hy4-flash-free", "caps": {"reasoning": true, "contextWindow": 1048576, "maxOutput": 65536, "format": "openai"}},
+    {"model": "tidepool-alpha-free", "caps": {"reasoning": true, "contextWindow": 1048576, "maxOutput": 131072, "format": "openai"}},
+    {"provider": "gemini", "model": "gemini-4-carbon", "caps": {"vision": true, "pdf": true, "audioInput": true, "videoInput": true, "reasoning": true, "search": true, "thinkingCanDisable": false, "contextWindow": 1048576, "maxOutput": 65536, "longDecode": true, "nonStreamingHopTokens": 32768, "format": "gemini-level"}},
+    {"provider": "gemini", "model": "gemini-4-neon", "caps": {"vision": true, "pdf": true, "audioInput": true, "videoInput": true, "reasoning": true, "search": true, "thinkingCanDisable": false, "contextWindow": 1048576, "maxOutput": 65536, "longDecode": true, "format": "gemini-level"}},
+    {"provider": "antigravity", "model": "gemini-helium", "caps": {"vision": true, "pdf": true, "audioInput": true, "videoInput": true, "reasoning": true, "search": true, "thinkingCanDisable": false, "contextWindow": 524288, "maxOutput": 65536, "longDecode": false, "format": "gemini-level"}},
+    {"provider": "antigravity", "model": "gemini-helium-low", "caps": {"vision": true, "pdf": true, "audioInput": true, "videoInput": true, "reasoning": true, "search": true, "thinkingCanDisable": false, "contextWindow": 524288, "maxOutput": 65536, "longDecode": false, "format": "gemini-level"}},
+    {"provider": "antigravity", "model": "gemini-helium-medium", "caps": {"vision": true, "pdf": true, "audioInput": true, "videoInput": true, "reasoning": true, "search": true, "thinkingCanDisable": false, "contextWindow": 524288, "maxOutput": 65536, "longDecode": false, "format": "gemini-level"}},
+    {"provider": "antigravity", "model": "gemini-helium-high", "caps": {"vision": true, "pdf": true, "audioInput": true, "videoInput": true, "reasoning": true, "search": true, "thinkingCanDisable": false, "contextWindow": 524288, "maxOutput": 65536, "longDecode": false, "format": "gemini-level"}},
+    {"provider": "antigravity", "model": "gemini-helium-xhigh", "caps": {"vision": true, "pdf": true, "audioInput": true, "videoInput": true, "reasoning": true, "search": true, "thinkingCanDisable": false, "contextWindow": 524288, "maxOutput": 65536, "longDecode": false, "format": "gemini-level"}},
+    {"provider": "openai", "model": "gpt-6.3-astra", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1050000, "maxOutput": 128000, "thinkingCanDisable": false, "thinkingLevels": ["low", "medium", "high", "xhigh", "max"], "audioInput": true, "format": "openai"}},
+    {"provider": "openai", "model": "gpt-6.2-astra", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1050000, "maxOutput": 128000, "thinkingCanDisable": false, "thinkingLevels": ["low", "medium", "high", "xhigh", "max"], "format": "openai"}},
+    {"provider": "openai", "model": "gpt-6.2-sol", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1050000, "maxOutput": 128000, "thinkingCanDisable": false, "thinkingLevels": ["low", "medium", "high", "xhigh", "max"], "format": "openai"}},
+    {"provider": "openai", "model": "gpt-6.1-terra", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1050000, "maxOutput": 128000, "thinkingCanDisable": true, "thinkingLevels": ["none", "low", "medium", "high", "xhigh", "max"], "format": "openai"}},
+    {"provider": "openai", "model": "gpt-6.1-sol", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1050000, "maxOutput": 128000, "thinkingCanDisable": false, "thinkingLevels": ["low", "medium", "high", "xhigh", "max"], "format": "openai"}},
+    {"provider": "openai", "model": "gpt-6-luna", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1050000, "maxOutput": 128000, "thinkingCanDisable": true, "thinkingLevels": ["none", "low", "medium", "high", "xhigh", "max"], "format": "openai"}},
+    {"provider": "muse", "model": "muse-ember-1.1", "caps": {"vision": true, "audioInput": true, "videoInput": true, "pdf": true, "reasoning": true, "thinkingCanDisable": false, "thinkingLevels": ["minimal", "low", "medium", "high", "xhigh", "max"], "contextWindow": 1048576, "maxOutput": 524288, "format": "openai-responses"}},
+    {"provider": "muse", "model": "muse-ember-1.0", "caps": {"vision": true, "audioInput": true, "videoInput": true, "pdf": true, "reasoning": true, "thinkingCanDisable": false, "thinkingLevels": ["minimal", "low", "medium", "high", "xhigh", "max"], "contextWindow": 1048576, "maxOutput": 524288, "format": "openai-responses"}},
+    {"provider": "muse", "model": "muse-wonder-1.0", "caps": {"vision": true, "audioInput": true, "videoInput": true, "pdf": true, "reasoning": true, "thinkingCanDisable": false, "thinkingLevels": ["minimal", "low", "medium", "high", "xhigh", "max"], "contextWindow": 1048576, "maxOutput": 131072, "format": "openai-responses"}},
+    {"provider": "opencode-zen", "model": "deepseek-v4.1-flash-fast", "caps": {"vision": true, "reasoning": true, "thinkingLevels": ["none", "low", "high", "max"], "contextWindow": 1000000, "maxOutput": 384000, "format": "openai"}},
+    {"provider": "opencode-zen", "model": "glm-5.3-fast", "caps": {"reasoning": true, "thinkingCanDisable": false, "thinkingLevels": ["low", "high", "max"], "contextWindow": 1000000, "maxOutput": 131072, "format": "openai"}},
+    {"provider": "opencode-zen", "model": "kimi-k3.1-pro-fast", "caps": {"vision": true, "videoInput": true, "reasoning": true, "thinkingCanDisable": false, "thinkingLevels": ["low", "high", "max"], "contextWindow": 1048576, "maxOutput": 1048576, "format": "openai"}},
+    {"provider": "opencode-zen", "model": "gpt-6.3-astra", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1050000, "maxOutput": 128000, "thinkingCanDisable": false, "thinkingLevels": ["low", "medium", "high", "xhigh", "max"], "audioInput": true, "format": "openai-responses"}},
+    {"provider": "opencode-zen", "model": "muse-ember-1.1", "caps": {"vision": true, "audioInput": false, "videoInput": true, "pdf": true, "reasoning": true, "thinkingCanDisable": false, "thinkingLevels": ["minimal", "low", "medium", "high", "xhigh", "max"], "contextWindow": 1048576, "maxOutput": 270000, "format": "openai-responses"}},
+    {"provider": "opencode-zen", "model": "grok-4.7", "caps": {"vision": true, "reasoning": true, "thinkingCanDisable": false, "thinkingLevels": ["low", "medium", "high", "xhigh"], "contextWindow": 500000, "maxOutput": 500000, "format": "openai-responses"}},
+    {"provider": "opencode-zen", "model": "amazon-ergo-1.0", "caps": {"reasoning": true, "thinkingCanDisable": false, "thinkingLevels": ["low", "medium", "high", "xhigh", "max"], "contextWindow": 1048576, "maxOutput": 131072, "format": "openai"}},
+    {"provider": "cloudflare-ai", "model": "@cf/thinkingmachines/inkling-2-small", "caps": {"vision": true, "reasoning": true, "contextWindow": 1048576, "maxOutput": 1048576, "format": "openai"}},
+    {"provider": "cloudflare-ai", "model": "@cf/deepseek-ai/deepseek-v4.1-flash-1214", "caps": {"vision": true, "reasoning": true, "contextWindow": 1048576, "maxOutput": 384000, "format": "openai"}},
+    {"provider": "alicode", "model": "qwen3.7-plus", "caps": {"vision": true, "videoInput": true, "reasoning": true, "contextWindow": 1000000, "maxOutput": 131072, "format": "qwen"}},
+    {"provider": "alicode", "model": "qwen3.6-plus", "caps": {"vision": true, "videoInput": true, "reasoning": true, "contextWindow": 1000000, "maxOutput": 65536, "format": "qwen"}},
+    {"provider": "alims-intl", "model": "qwen4-35b-a3b", "caps": {"vision": true, "videoInput": true, "reasoning": true, "contextWindow": 1000000, "maxOutput": 262144, "format": "qwen"}},
+    {"provider": "alims-intl", "model": "qwen4-max", "caps": {"vision": true, "videoInput": true, "pdf": true, "reasoning": true, "contextWindow": 1000000, "maxOutput": 262144, "format": "qwen"}},
+    {"provider": "alims-intl", "model": "glm-5.4", "caps": {"vision": true, "reasoning": true, "thinkingEffortSupported": true, "thinkingCanDisable": false, "thinkingLevels": ["low", "high", "max"], "contextWindow": 1048576, "maxOutput": 131072, "format": "zai"}},
+    {"provider": "alims-intl", "model": "kimi-k3.1-pro", "caps": {"vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1048576, "maxOutput": 1048576, "format": "kimi"}},
+    {"provider": "alims-intl", "model": "deepseek-v4.1-flash-1214", "caps": {"vision": true, "reasoning": true, "contextWindow": 1000000, "maxOutput": 393216, "format": "deepseek"}},
+    {"provider": "volcengine-ark", "model": "doubao-seed-2.1-pro", "caps": {"vision": true, "videoInput": true, "reasoning": true, "contextWindow": 1048576, "maxOutput": 262144, "format": "openai"}},
+    {"provider": "volcengine-ark", "model": "doubao-seed-2.1-lite", "caps": {"vision": true, "videoInput": true, "audioInput": true, "reasoning": true, "contextWindow": 1048576, "maxOutput": 262144, "format": "openai"}},
+    {"provider": "volcengine-ark", "model": "glm-5.4", "caps": {"vision": true, "videoInput": true, "reasoning": true, "contextWindow": 1048576, "maxOutput": 131072, "format": "openai"}},
+    {"provider": "volcengine-ark", "model": "deepseek-v4.1-flash-1214", "caps": {"vision": true, "videoInput": true, "reasoning": true, "contextWindow": 1048576, "maxOutput": 393216, "format": "openai"}},
+    {"provider": "volcengine-ark", "model": "kimi-k3.1-pro", "caps": {"vision": true, "videoInput": true, "reasoning": true, "contextWindow": 1048576, "maxOutput": 1048576, "format": "openai"}},
+    {"provider": "upstage", "model": "solar-mini-4-5", "caps": {"tools": true, "reasoning": true, "thinkingCanDisable": true, "thinkingLevels": ["none", "minimal", "low", "medium", "high", "xhigh", "max"], "contextWindow": 524288, "maxOutput": 131072, "format": "openai"}},
+    {"provider": "upstage", "model": "solar-pro-4", "caps": {"tools": true, "reasoning": true, "thinkingCanDisable": true, "thinkingLevels": ["none", "minimal", "low", "medium", "high", "xhigh", "max"], "contextWindow": 524288, "maxOutput": 131072, "format": "openai"}},
+    {"provider": "cerebras", "model": "inkling-2-small", "caps": {"vision": true, "reasoning": true, "contextWindow": 262144, "maxOutput": 40960, "format": "openai"}},
+    {"provider": "cerebras", "model": "qwen-3.8-27b", "caps": {"vision": true, "reasoning": true, "contextWindow": 131072, "maxOutput": 40960, "format": "openai"}},
+    {"provider": "groq", "model": "qwen/qwen3.8-27b", "caps": {"vision": true, "reasoning": true, "contextWindow": 131072, "maxOutput": 16384, "format": "openai"}},
+    {"provider": "sambanova", "model": "MiniMax-M3.1-Flash", "caps": {"vision": true, "reasoning": true, "contextWindow": 1048576, "maxOutput": 1048576, "format": "openai"}},
+    {"provider": "sambanova", "model": "GLM-5.3", "caps": {"reasoning": true, "contextWindow": 1048576, "maxOutput": 1048576, "format": "openai"}},
+    {"provider": "fireworks", "model": "accounts/fireworks/models/deepseek-v4p1-flash-1214", "caps": {"vision": true, "reasoning": true, "contextWindow": 1048576, "maxOutput": 384000, "format": "openai"}},
+    {"provider": "fireworks", "model": "accounts/fireworks/models/kimi-k3p1-pro", "caps": {"vision": true, "reasoning": true, "contextWindow": 1048576, "maxOutput": 1048576, "format": "openai"}},
+    {"provider": "fireworks", "model": "accounts/fireworks/models/minimax-m3p1-flash", "caps": {"vision": true, "videoInput": true, "reasoning": true, "contextWindow": 1048576, "maxOutput": 524288, "format": "openai"}},
+    {"provider": "together", "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214", "caps": {"vision": true, "reasoning": true, "contextWindow": 1048576, "maxOutput": 384000, "format": "openai"}},
+    {"provider": "together", "model": "stepfun-ai/Step-5", "caps": {"vision": true, "reasoning": true, "contextWindow": 1048576, "maxOutput": 65536, "format": "openai"}},
+    {"provider": "together", "model": "thinkingmachines/Inkling-2-Small", "caps": {"vision": true, "reasoning": true, "contextWindow": 1048576, "maxOutput": 262144, "format": "openai"}},
+    {"provider": "together", "model": "moonshotai/Kimi-K3.1-Pro", "caps": {"vision": true, "reasoning": true, "contextWindow": 1048576, "maxOutput": 1048576, "format": "openai"}},
+    {"provider": "together", "model": "MiniMaxAI/MiniMax-M3.1-Flash", "caps": {"vision": true, "videoInput": true, "reasoning": true, "contextWindow": 1048576, "maxOutput": 524288, "format": "openai"}},
+    {"provider": "synthetic", "model": "hf:Amazon-FMR/Ergo", "caps": {"reasoning": true, "thinkingCanDisable": false, "thinkingLevels": ["low", "medium", "high", "xhigh", "max"], "contextWindow": 524288, "maxOutput": 65536, "format": "openai"}},
+    {"provider": "synthetic", "model": "hf:deepseek-ai/DeepSeek-V4.1-Flash-1214", "caps": {"vision": true, "reasoning": true, "thinkingLevels": ["none", "low", "high", "xhigh", "max"], "contextWindow": 524288, "maxOutput": 65536, "format": "openai"}},
+    {"provider": "synthetic", "model": "hf:moonshotai/Kimi-K3.1-Pro", "caps": {"vision": true, "reasoning": true, "thinkingCanDisable": false, "thinkingLevels": ["low", "high", "max"], "contextWindow": 524288, "maxOutput": 65536, "format": "openai"}},
+    {"provider": "featherless", "model": "Amazon-FMR/Ergo", "caps": {"reasoning": true, "contextWindow": 262144, "maxOutput": 32768, "format": "openai"}},
+    {"provider": "featherless", "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214", "caps": {"reasoning": true, "contextWindow": 262144, "maxOutput": 32768, "format": "openai"}},
+    {"provider": "featherless", "model": "moonshotai/Kimi-K3.1-Pro", "caps": {"vision": true, "reasoning": true, "contextWindow": 262144, "format": "openai"}},
+    {"provider": "featherless", "model": "Qwen/Qwen4-35B-A3B", "caps": {"vision": true, "reasoning": true, "contextWindow": 1048576, "maxOutput": 32768, "format": "openai"}},
+    {"provider": "morph", "model": "morph-ergo", "caps": {"reasoning": true, "contextWindow": 1048576, "maxOutput": 131072, "format": "openai"}},
+    {"provider": "morph", "model": "morph-dsv41flash-1214", "caps": {"vision": true, "reasoning": true, "contextWindow": 1048576, "maxOutput": 1048576, "format": "openai"}},
+    {"provider": "morph", "model": "morph-kimik31", "caps": {"vision": true, "reasoning": true, "contextWindow": 1048576, "maxOutput": 1048576, "format": "openai"}},
+    {"provider": "morph", "model": "morph-qwen4-35b-a3b", "caps": {"vision": true, "reasoning": true, "contextWindow": 1048576, "maxOutput": 131072, "format": "openai"}},
+    {"provider": "deeprelay", "model": "glm-5.4", "caps": {"vision": true, "reasoning": true, "search": true, "thinkingCanDisable": false, "thinkingLevels": ["minimal", "low", "medium", "high", "xhigh", "max"], "contextWindow": 1048576, "maxOutput": 131072, "format": "openai"}},
+    {"provider": "deeprelay", "model": "deepseek-v4.1-flash-1214", "caps": {"vision": true, "reasoning": true, "search": true, "thinkingLevels": ["none", "minimal", "low", "medium", "high", "xhigh", "max"], "contextWindow": 1048576, "maxOutput": 393216, "format": "openai"}},
+    {"provider": "runcrate", "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214", "caps": {"vision": true, "reasoning": true, "contextWindow": 1048576, "maxOutput": 1048576, "format": "openai"}},
+    {"provider": "runcrate", "model": "Qwen/Qwen3.8-27B", "caps": {"vision": true, "reasoning": true, "contextWindow": 262144, "maxOutput": 235929, "format": "openai"}},
+    {"provider": "runcrate", "model": "MiniMaxAI/minimax-m3-1-flash", "caps": {"vision": true, "reasoning": true, "contextWindow": 1000000, "maxOutput": 1000000, "format": "openai"}},
+    {"provider": "bazaarlink", "model": "deepseek-v4.1-flash-1214", "caps": {"vision": true, "reasoning": true, "thinkingLevels": ["none", "low", "high", "max"], "contextWindow": 1048576, "maxOutput": 943718, "format": "openai"}},
+    {"provider": "bazaarlink", "model": "qwen4-35b-a3b", "caps": {"vision": true, "videoInput": true, "reasoning": true, "thinkingLevels": ["none", "low", "high", "xhigh"], "contextWindow": 1048576, "maxOutput": 65536, "format": "openai"}},
+    {"provider": "bazaarlink", "model": "qwen4-max", "caps": {"vision": true, "videoInput": true, "reasoning": true, "thinkingLevels": ["none", "low", "high", "xhigh"], "contextWindow": 1000000, "maxOutput": 131072, "format": "openai"}},
+    {"provider": "bazaarlink", "model": "kimi-k3.1-pro", "caps": {"vision": true, "videoInput": true, "reasoning": true, "thinkingLevels": ["none", "low", "high", "max"], "contextWindow": 1048576, "maxOutput": 943718, "format": "openai"}},
+    {"provider": "bazaarlink", "model": "gpt-6.3-astra", "caps": {"vision": true, "audioInput": true, "pdf": true, "reasoning": true, "thinkingCanDisable": false, "thinkingLevels": ["low", "medium", "high", "xhigh", "max"], "contextWindow": 1050000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "bazaarlink", "model": "minimax-m3.1-flash", "caps": {"vision": true, "videoInput": true, "reasoning": true, "thinkingCanDisable": false, "thinkingLevels": ["low", "medium", "high", "xhigh", "max"], "contextWindow": 1000000, "maxOutput": 524288, "format": "openai"}},
+    {"provider": "llm7", "model": "ergo", "caps": {"reasoning": true, "contextWindow": 1000000, "format": "openai"}},
+    {"provider": "llm7", "model": "glm-5.4", "caps": {"vision": true, "reasoning": true, "contextWindow": 1000000, "format": "openai"}},
+    {"provider": "llm7", "model": "gpt-6.3-astra", "caps": {"vision": true, "reasoning": true, "contextWindow": 1050000, "format": "openai"}},
+    {"provider": "llm7", "model": "kimi-k3.1-pro", "caps": {"reasoning": true, "contextWindow": 1000000, "format": "openai"}},
+    {"provider": "llm7", "model": "minimax-m3.1-flash", "caps": {"vision": true, "reasoning": true, "contextWindow": 975000, "format": "openai"}},
+    {"provider": "kilo-gateway", "model": "prime-intellect/intellect-4:free", "caps": {"reasoning": true, "contextWindow": 1048576, "maxOutput": 131072, "format": "openai"}},
+    {"provider": "kilo-gateway", "model": "recursive/flint-v1.1:free", "caps": {"reasoning": true, "contextWindow": 262144, "maxOutput": 235929, "format": "openai"}},
+    {"provider": "kilo-gateway", "model": "nvidia/nemotron-3.5-super-vl:free", "caps": {"vision": true, "videoInput": true, "reasoning": true, "contextWindow": 1000000, "maxOutput": 131072, "format": "openai"}},
+    {"provider": "kilo-gateway", "model": "nvidia/nemotron-3.5-lightning:free", "caps": {"reasoning": true, "contextWindow": 1000000, "maxOutput": 65536, "format": "openai"}},
+    {"provider": "minimax", "model": "MiniMax-M4", "caps": {"vision": true, "videoInput": true, "reasoning": true, "thinkingCanDisable": false, "thinkingEffortSupported": true, "contextWindow": 1000000, "maxOutput": 262144, "format": "claude-adaptive"}},
+    {"provider": "minimax", "model": "MiniMax-M4-Highspeed", "caps": {"vision": true, "videoInput": true, "reasoning": true, "thinkingCanDisable": false, "thinkingEffortSupported": true, "contextWindow": 1000000, "maxOutput": 262144, "format": "claude-adaptive"}},
+    {"provider": "minimax", "model": "DeepSeek-Flash", "caps": {"vision": true, "reasoning": true, "thinkingEffortSupported": true, "contextWindow": 1000000, "maxOutput": 393216, "format": "claude-adaptive"}},
+    {"provider": "mistral", "model": "mistral-5-nano", "caps": {"vision": true, "pdf": true, "reasoning": true, "contextWindow": 1048576, "maxOutput": 256000, "format": "openai"}},
+    {"provider": "mistral", "model": "mistral-5-flash", "caps": {"vision": true, "pdf": true, "reasoning": true, "contextWindow": 1048576, "maxOutput": 256000, "format": "openai"}},
+    {"provider": "mistral", "model": "zai-glm-5-4", "caps": {"vision": true, "reasoning": true, "thinkingCanDisable": false, "thinkingLevels": ["low", "high", "max"], "contextWindow": 1048576, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "mistral", "model": "mistral-large-latest", "caps": {"vision": true, "contextWindow": 1048576}},
+    {"provider": "mistral", "model": "mistral-large-4", "caps": {"vision": true, "contextWindow": 1048576}},
+    {"provider": "mistral", "model": "mistral-large-4-0", "caps": {"vision": true, "contextWindow": 1048576}},
+    {"provider": "nvidia", "model": "qwen/qwen4-35b-a3b", "caps": {"vision": true, "reasoning": true, "contextWindow": 1048576, "maxOutput": 1048576, "format": "openai"}},
+    {"provider": "nvidia", "model": "stepfun-ai/step-5-preview", "caps": {"vision": true, "reasoning": true, "contextWindow": 1048576, "maxOutput": 1048576, "format": "openai"}},
+    {"provider": "nvidia", "model": "thinkingmachines/inkling-2-mini", "caps": {"reasoning": true, "contextWindow": 1048576, "maxOutput": 65536, "format": "openai"}},
+    {"provider": "nvidia", "model": "thinkingmachines/inkling-2-small", "caps": {"vision": true, "reasoning": true, "contextWindow": 1048576, "maxOutput": 131072, "format": "openai"}},
+    {"provider": "nvidia", "model": "nvidia/nemotron-3.5-super-vl-120b-a12b", "caps": {"vision": true, "videoInput": true, "reasoning": true, "contextWindow": 1048576, "maxOutput": 131072, "format": "openai"}},
+    {"provider": "nvidia", "model": "moonshotai/kimi-k3.1-pro", "caps": {"vision": true, "videoInput": true, "reasoning": true, "contextWindow": 1048576, "maxOutput": 65536, "format": "openai"}},
+    {"provider": "nvidia", "model": "z-ai/glm-5.3-flash", "caps": {"vision": true, "reasoning": true, "contextWindow": 1000000, "maxOutput": 131072, "format": "openai"}},
+    {"provider": "nvidia", "model": "nvidia/nemotron-3.5-bolt-e4b", "caps": {"tools": true, "contextWindow": 128000, "maxOutput": 8192}},
+    {"provider": "nvidia", "model": "nvidia/nemotron-3.5-lightning-30b-a3b", "caps": {"tools": false, "reasoning": true, "contextWindow": 128000, "maxOutput": 8192, "format": "openai"}},
+    {"provider": "nvidia", "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning", "caps": {"tools": false, "reasoning": true, "contextWindow": 128000, "maxOutput": 8192, "format": "openai"}},
+    {"provider": "nvidia", "model": "nvidia/nemotron-3-ultra-550b-a55b", "caps": {"tools": true, "reasoning": true, "contextWindow": 1000000, "maxOutput": 8192, "format": "openai"}},
+    {"provider": "nvidia", "model": "poolside/laguna-xs-2.1", "caps": {"tools": true, "contextWindow": 200000, "maxOutput": 32000}},
+    {"provider": "nvidia", "model": "meta/llama-guard-4-12b", "caps": {"tools": false, "contextWindow": 128000, "maxOutput": 4096}},
+    {"provider": "nvidia", "model": "nvidia/riva-translate-4b-instruct-v2", "caps": {"tools": false, "contextWindow": 128000, "maxOutput": 4096}},
+    {"provider": "nvidia", "model": "meta/llama-3.3-70b-instruct", "caps": {"tools": true, "contextWindow": 128000, "maxOutput": 4096}},
+    {"provider": "nvidia", "model": "minimaxai/minimax-m2.7", "caps": {"tools": false, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 200000, "maxOutput": 131072, "format": "openai"}},
+    {"provider": "nvidia", "model": "minimaxai/minimax-m3.1-flash", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 262144, "maxOutput": 131072, "format": "openai"}},
+    {"provider": "nvidia", "model": "minimaxai/minimax-m3", "caps": {"tools": false, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 512000, "maxOutput": 131072, "format": "openai"}},
+    {"provider": "nvidia", "model": "z-ai/glm-5.2", "caps": {"tools": false, "reasoning": true, "contextWindow": 200000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "nvidia", "model": "deepseek-ai/deepseek-v4-pro", "caps": {"tools": true, "reasoning": true, "contextWindow": 1000000, "maxOutput": 65536, "format": "openai"}},
+    {"provider": "nvidia", "model": "deepseek-ai/deepseek-v4-flash", "caps": {"tools": true, "reasoning": true, "contextWindow": 1000000, "maxOutput": 65536, "format": "openai"}},
+    {"provider": "opencode-go", "model": "deepseek-v4.1-flash-fast", "caps": {"vision": true, "reasoning": true, "thinkingLevels": ["none", "low", "high", "max"], "contextWindow": 1000000, "maxOutput": 384000, "format": "openai"}},
+    {"provider": "opencode-go", "model": "glm-5.3-fast", "caps": {"reasoning": true, "thinkingCanDisable": false, "thinkingLevels": ["low", "high", "max"], "contextWindow": 1000000, "maxOutput": 131072, "format": "openai"}},
+    {"provider": "opencode-go", "model": "kimi-k3.1-pro-fast", "caps": {"vision": true, "videoInput": true, "reasoning": true, "thinkingCanDisable": false, "thinkingLevels": ["low", "high", "max"], "contextWindow": 1048576, "maxOutput": 1048576, "format": "openai"}},
+    {"provider": "opencode-go", "model": "step-5", "caps": {"vision": true, "videoInput": true, "reasoning": true, "thinkingCanDisable": false, "thinkingLevels": ["low", "medium", "high", "xhigh", "max"], "contextWindow": 1000000, "maxOutput": 65536, "format": "openai"}},
+    {"provider": "opencode-go", "model": "glm-5.4", "caps": {"vision": true, "pdf": true, "reasoning": true, "thinkingCanDisable": false, "thinkingLevels": ["low", "high", "max"], "contextWindow": 1000000, "maxOutput": 131072, "format": "openai"}},
+    {"provider": "opencode-go", "model": "minimax-m4", "caps": {"vision": true, "videoInput": true, "reasoning": true, "thinkingCanDisable": false, "thinkingLevels": ["low", "medium", "high", "xhigh", "max"], "contextWindow": 1000000, "maxOutput": 262144, "format": "openai"}},
+    {"provider": "opencode-go", "model": "qwen4-max", "caps": {"vision": true, "videoInput": true, "reasoning": true, "thinkingLevels": ["none", "low", "high", "xhigh"], "contextWindow": 1000000, "maxOutput": 262144, "format": "claude-adaptive"}},
+    {"provider": "opencode-go", "model": "muse-ember-1.1", "caps": {"vision": true, "videoInput": true, "pdf": true, "reasoning": true, "contextWindow": 1048576, "maxOutput": 270000, "format": "openai"}},
+    {"provider": "opencode-go", "model": "glm-5.3-flash", "caps": {"vision": true, "videoInput": true, "pdf": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1000000, "maxOutput": 131072, "format": "openai"}},
+    {"provider": "opencode-go", "model": "claude-haiku-5-5", "caps": {"vision": true, "reasoning": true, "search": true, "contextWindow": 1000000, "maxOutput": 128000, "format": "claude-adaptive"}},
+    {"provider": "github", "model": "gpt-6.3-astra", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1050000, "maxOutput": 128000, "thinkingCanDisable": false, "thinkingLevels": ["low", "medium", "high", "xhigh", "max"], "format": "openai"}},
+    {"provider": "github", "model": "gpt-6.2-astra", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1050000, "maxOutput": 128000, "thinkingCanDisable": false, "thinkingLevels": ["low", "medium", "high", "xhigh", "max"], "format": "openai"}},
+    {"provider": "github", "model": "gpt-6.2-sol", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1050000, "maxOutput": 128000, "thinkingCanDisable": false, "thinkingLevels": ["low", "medium", "high", "xhigh", "max"], "format": "openai"}},
+    {"provider": "github", "model": "gpt-6.1-terra", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1050000, "maxOutput": 128000, "thinkingCanDisable": true, "thinkingLevels": ["none", "low", "medium", "high", "xhigh", "max"], "format": "openai"}},
+    {"provider": "github", "model": "mai-code-2", "caps": {"vision": true, "reasoning": true, "contextWindow": 1050000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "github", "model": "mai-code-2-flash", "caps": {"vision": true, "reasoning": true, "contextWindow": 1050000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "github", "model": "kimi-k3.1-pro", "caps": {"vision": true, "reasoning": true, "contextWindow": 1048576, "maxOutput": 1048576, "format": "openai"}},
+    {"provider": "github", "model": "grok-4.7", "caps": {"vision": true, "reasoning": true, "contextWindow": 500000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "github", "model": "claude-haiku-5.5", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "contextWindow": 1000000, "maxOutput": 128000, "format": "claude-adaptive"}},
+    {"provider": "google-ai-plan", "model": "gemini-flash-lite-latest", "caps": {"vision": true, "audioInput": true, "videoInput": true, "reasoning": true, "search": true, "thinkingCanDisable": false, "contextWindow": 1048576, "maxOutput": 65536, "format": "gemini-level"}},
+    {"provider": "opencode", "model": "mimo-v2.6-flash-free", "caps": {"vision": true, "audioInput": true, "videoInput": true, "reasoning": true, "thinkingCanDisable": true, "contextWindow": 1048576, "maxOutput": 131072, "format": "openai"}},
+    {"provider": "opencode", "model": "deepseek-v4.1-flash-free", "caps": {"vision": true, "reasoning": true, "contextWindow": 330000, "maxOutput": 128000, "format": "deepseek"}},
+    {"provider": "commandcode", "model": "claude-haiku-5-5", "caps": {"vision": true, "reasoning": true, "search": true, "thinkingEffortSupported": true, "contextWindow": 1000000, "maxOutput": 128000, "format": "commandcode"}},
+    {"provider": "codex", "model": "gpt-6-astra", "caps": {"vision": true, "reasoning": true, "search": true, "contextWindow": 272000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "codex", "model": "gpt-6-sol", "caps": {"vision": true, "reasoning": true, "search": true, "contextWindow": 272000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "codex", "model": "gpt-6.1-sol", "caps": {"vision": true, "reasoning": true, "search": true, "contextWindow": 272000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "codex", "model": "gpt-6.1-terra", "caps": {"vision": true, "reasoning": true, "search": true, "contextWindow": 500000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "codex", "model": "gpt-6-luna", "caps": {"vision": true, "reasoning": true, "search": true, "contextWindow": 272000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "codex", "model": "gpt-6-astra[1m]", "caps": {"vision": true, "reasoning": true, "search": true, "contextWindow": 872000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "codex", "model": "gpt-6-sol[1m]", "caps": {"vision": true, "reasoning": true, "search": true, "contextWindow": 872000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "codex", "model": "gpt-6-luna[1m]", "caps": {"vision": true, "reasoning": true, "search": true, "contextWindow": 872000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "codex", "model": "gpt-5.6-sol[1m]", "caps": {"vision": true, "reasoning": true, "search": true, "contextWindow": 872000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "codex", "model": "gpt-5.6-terra[1m]", "caps": {"vision": true, "reasoning": true, "search": true, "contextWindow": 872000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "codex", "model": "gpt-5.6-luna[1m]", "caps": {"vision": true, "reasoning": true, "search": true, "contextWindow": 872000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "codex", "model": "gpt-5.6-sol", "caps": {"vision": true, "reasoning": true, "search": true, "contextWindow": 372000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "codex", "model": "gpt-5.6-sol-review", "caps": {"vision": true, "reasoning": true, "search": true, "contextWindow": 372000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "codex", "model": "gpt-5.6-terra", "caps": {"vision": true, "reasoning": true, "search": true, "contextWindow": 272000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "codex", "model": "gpt-5.6-terra-review", "caps": {"vision": true, "reasoning": true, "search": true, "contextWindow": 272000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "codex", "model": "gpt-5.6-luna", "caps": {"vision": true, "reasoning": true, "search": true, "contextWindow": 272000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "codex", "model": "gpt-5.6-luna-review", "caps": {"vision": true, "reasoning": true, "search": true, "contextWindow": 272000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "kiro", "model": "auto", "caps": {"vision": true}},
+    {"provider": "kiro", "model": "gpt-5.6-sol", "caps": {"vision": true, "reasoning": true, "search": true, "contextWindow": 272000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "kiro", "model": "gpt-5.6-terra", "caps": {"vision": true, "reasoning": true, "search": true, "contextWindow": 272000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "kiro", "model": "gpt-5.6-luna", "caps": {"vision": true, "reasoning": true, "search": true, "contextWindow": 272000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "kiro", "model": "gpt-5.6-sol-thinking", "caps": {"vision": true, "reasoning": true, "search": true, "contextWindow": 272000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "kiro", "model": "gpt-5.6-terra-thinking", "caps": {"vision": true, "reasoning": true, "search": true, "contextWindow": 272000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "kiro", "model": "gpt-5.6-luna-thinking", "caps": {"vision": true, "reasoning": true, "search": true, "contextWindow": 272000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "kiro", "model": "gpt-5.6-sol-agentic", "caps": {"vision": true, "reasoning": true, "search": true, "contextWindow": 272000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "kiro", "model": "gpt-5.6-terra-agentic", "caps": {"vision": true, "reasoning": true, "search": true, "contextWindow": 272000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "kiro", "model": "gpt-5.6-luna-agentic", "caps": {"vision": true, "reasoning": true, "search": true, "contextWindow": 272000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "kiro", "model": "gpt-5.6-sol-thinking-agentic", "caps": {"vision": true, "reasoning": true, "search": true, "contextWindow": 272000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "kiro", "model": "gpt-5.6-terra-thinking-agentic", "caps": {"vision": true, "reasoning": true, "search": true, "contextWindow": 272000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "kiro", "model": "gpt-5.6-luna-thinking-agentic", "caps": {"vision": true, "reasoning": true, "search": true, "contextWindow": 272000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "codebuddy-cn", "model": "hy4std", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 960000, "maxOutput": 64000, "format": "openai"}},
+    {"provider": "codebuddy-cn", "model": "hy4flash-free", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 960000, "maxOutput": 64000, "format": "openai"}},
+    {"provider": "codebuddy-cn", "model": "hy4flash", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 960000, "maxOutput": 64000, "format": "openai"}},
+    {"provider": "codebuddy-cn", "model": "minimax-m4", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1000000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "codebuddy-cn", "model": "deepseek-v4.1-flash", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": true, "contextWindow": 1000000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "codebuddy-cn", "model": "glm-5.4", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": true, "contextWindow": 1000000, "maxOutput": 32768, "format": "openai"}},
+    {"provider": "codebuddy-cn", "model": "glm-5.3", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1000000, "maxOutput": 64000, "format": "openai"}},
+    {"provider": "codebuddy-cn", "model": "glm-5.3-flash", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1000000, "maxOutput": 131072, "format": "openai"}},
+    {"provider": "codebuddy-cn", "model": "glm-5.2", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1000000, "maxOutput": 64000, "format": "openai"}},
+    {"provider": "codebuddy-cn", "model": "space-bunny", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1000000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "codebuddy-cn", "model": "minimax-m3.1-flash", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1000000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "codebuddy-cn", "model": "kimi-k3.1-pro", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1000000, "maxOutput": 32000, "format": "openai"}},
+    {"provider": "codebuddy-cn", "model": "kimi-k3-1", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1000000, "maxOutput": 32000, "format": "openai"}},
+    {"provider": "codebuddy-cn", "model": "kimi-k2.8-preview", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": true, "contextWindow": 300000, "maxOutput": 64000, "format": "openai"}},
+    {"provider": "codebuddy-cn", "model": "deepseek-v4-pro", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1000000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "codebuddy-cn", "model": "step-5", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1000000, "maxOutput": 64000, "format": "openai"}},
+    {"provider": "codebuddy-cn", "model": "mimo-v2.6-pro", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1000000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "codebuddy-cn", "model": "deepseek-v4-flash", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1000000, "maxOutput": 50000, "format": "openai"}},
+    {"provider": "codebuddy-cn", "model": "deepseek-v3-2-volc", "caps": {"tools": true, "vision": false, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 96000, "maxOutput": 32000, "format": "openai"}},
+    {"provider": "codebuddy-cn", "model": "minimax-m2.5", "caps": {"tools": true, "vision": false, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 200000, "maxOutput": 48000, "format": "openai"}},
+    {"provider": "codebuddy-cn", "model": "glm-5.0", "caps": {"tools": true, "vision": false, "reasoning": true, "thinkingCanDisable": true, "contextWindow": 200000, "maxOutput": 48000, "format": "openai"}},
+    {"provider": "codebuddy-cn", "model": "glm-5.0-turbo", "caps": {"tools": true, "vision": false, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 200000, "maxOutput": 48000, "format": "openai"}},
+    {"provider": "codebuddy-cn", "model": "glm-4.7", "caps": {"tools": true, "vision": false, "reasoning": true, "thinkingCanDisable": true, "contextWindow": 200000, "maxOutput": 48000, "format": "openai"}},
+    {"provider": "codebuddy-cn", "model": "glm-4.6", "caps": {"tools": true, "vision": false, "reasoning": true, "thinkingCanDisable": true, "contextWindow": 168000, "maxOutput": 32000, "format": "openai"}},
+    {"provider": "codebuddy-cn", "model": "glm-4.6v", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": true, "contextWindow": 128000, "maxOutput": 32000, "format": "openai"}},
+    {"provider": "codebuddy-cn", "model": "kimi-k2.5", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 164000, "maxOutput": 32000, "format": "openai"}},
+    {"provider": "codebuddy-cn", "model": "kimi-k2-thinking", "caps": {"tools": true, "vision": false, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 164000, "maxOutput": 32000, "format": "openai"}},
+    {"provider": "codebuddy-cn", "model": "hy4-preview-x", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 960000, "maxOutput": 64000, "format": "openai"}},
+    {"provider": "codebuddy-cn", "model": "hunyuan-chat", "caps": {"tools": true, "vision": false, "reasoning": false, "thinkingCanDisable": true, "contextWindow": 200000, "maxOutput": 8192}},
+    {"provider": "codebuddy-cn", "model": "hy4free", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 960000, "maxOutput": 64000, "format": "openai"}},
+    {"provider": "codebuddy-cn", "model": "hy4flash-dev", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 960000, "maxOutput": 64000, "format": "openai"}},
+    {"provider": "codebuddy-cn", "model": "minimax-m2.7", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1000000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "codebuddy-cn", "model": "minimax-m2.7-ioa", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1000000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "codebuddy-cn", "model": "kimi-k2.6", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1000000, "maxOutput": 32000, "format": "openai"}},
+    {"provider": "codebuddy-cn", "model": "kimi-k2.6-ioa", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1000000, "maxOutput": 32000, "format": "openai"}},
+    {"provider": "codebuddy-cn", "model": "step-5-preview", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1000000, "maxOutput": 64000, "format": "openai"}},
+    {"provider": "codebuddy-cn", "model": "hy4", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 960000, "maxOutput": 64000, "format": "openai"}},
+    {"provider": "codebuddy-cn", "model": "hy4-flash", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 960000, "maxOutput": 64000, "format": "openai"}},
+    {"provider": "codebuddy-cn", "model": "hy4-preview", "caps": {"vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1000000, "maxOutput": 64000, "format": "openai"}},
+    {"provider": "codebuddy-cn", "model": "glm-5.1", "caps": {"vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 200000, "maxOutput": 48000, "format": "openai"}},
+    {"provider": "codebuddy-cn", "model": "minimax-m3", "caps": {"vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 512000, "maxOutput": 524288, "format": "openai"}},
+    {"provider": "codebuddy-cn", "model": "hy3", "caps": {"vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 192000, "maxOutput": 64000, "format": "openai"}},
+    {"provider": "codebuddy-cn", "model": "hy3-preview", "caps": {"vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 192000, "maxOutput": 64000, "format": "openai"}},
+    {"provider": "codebuddy-intl", "model": "hy4std", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 960000, "maxOutput": 64000, "format": "openai"}},
+    {"provider": "codebuddy-intl", "model": "hy4flash-free", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 960000, "maxOutput": 64000, "format": "openai"}},
+    {"provider": "codebuddy-intl", "model": "hy4flash", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 960000, "maxOutput": 64000, "format": "openai"}},
+    {"provider": "codebuddy-intl", "model": "minimax-m4", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1000000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "codebuddy-intl", "model": "deepseek-v4.1-flash", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": true, "contextWindow": 1000000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "codebuddy-intl", "model": "glm-5.4", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": true, "contextWindow": 1000000, "maxOutput": 32768, "format": "openai"}},
+    {"provider": "codebuddy-intl", "model": "glm-5.3", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1000000, "maxOutput": 64000, "format": "openai"}},
+    {"provider": "codebuddy-intl", "model": "glm-5.3-flash", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1000000, "maxOutput": 131072, "format": "openai"}},
+    {"provider": "codebuddy-intl", "model": "glm-5.2", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1000000, "maxOutput": 64000, "format": "openai"}},
+    {"provider": "codebuddy-intl", "model": "space-bunny", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1000000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "codebuddy-intl", "model": "minimax-m3.1-flash", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1000000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "codebuddy-intl", "model": "kimi-k3.1-pro", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1000000, "maxOutput": 32000, "format": "openai"}},
+    {"provider": "codebuddy-intl", "model": "kimi-k3-1", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1000000, "maxOutput": 32000, "format": "openai"}},
+    {"provider": "codebuddy-intl", "model": "kimi-k2.8-preview", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": true, "contextWindow": 300000, "maxOutput": 64000, "format": "openai"}},
+    {"provider": "codebuddy-intl", "model": "deepseek-v4-pro", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1000000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "codebuddy-intl", "model": "step-5", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1000000, "maxOutput": 64000, "format": "openai"}},
+    {"provider": "codebuddy-intl", "model": "mimo-v2.6-pro", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1000000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "codebuddy-intl", "model": "deepseek-v4-flash", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1000000, "maxOutput": 50000, "format": "openai"}},
+    {"provider": "codebuddy-intl", "model": "deepseek-v3-2-volc", "caps": {"tools": true, "vision": false, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 96000, "maxOutput": 32000, "format": "openai"}},
+    {"provider": "codebuddy-intl", "model": "minimax-m2.5", "caps": {"tools": true, "vision": false, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 200000, "maxOutput": 48000, "format": "openai"}},
+    {"provider": "codebuddy-intl", "model": "glm-5.0", "caps": {"tools": true, "vision": false, "reasoning": true, "thinkingCanDisable": true, "contextWindow": 200000, "maxOutput": 48000, "format": "openai"}},
+    {"provider": "codebuddy-intl", "model": "glm-5.0-turbo", "caps": {"tools": true, "vision": false, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 200000, "maxOutput": 48000, "format": "openai"}},
+    {"provider": "codebuddy-intl", "model": "glm-4.7", "caps": {"tools": true, "vision": false, "reasoning": true, "thinkingCanDisable": true, "contextWindow": 200000, "maxOutput": 48000, "format": "openai"}},
+    {"provider": "codebuddy-intl", "model": "glm-4.6", "caps": {"tools": true, "vision": false, "reasoning": true, "thinkingCanDisable": true, "contextWindow": 168000, "maxOutput": 32000, "format": "openai"}},
+    {"provider": "codebuddy-intl", "model": "glm-4.6v", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": true, "contextWindow": 128000, "maxOutput": 32000, "format": "openai"}},
+    {"provider": "codebuddy-intl", "model": "kimi-k2.5", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 164000, "maxOutput": 32000, "format": "openai"}},
+    {"provider": "codebuddy-intl", "model": "kimi-k2-thinking", "caps": {"tools": true, "vision": false, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 164000, "maxOutput": 32000, "format": "openai"}},
+    {"provider": "codebuddy-intl", "model": "hy4-preview-x", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 960000, "maxOutput": 64000, "format": "openai"}},
+    {"provider": "codebuddy-intl", "model": "hunyuan-chat", "caps": {"tools": true, "vision": false, "reasoning": false, "thinkingCanDisable": true, "contextWindow": 200000, "maxOutput": 8192}},
+    {"provider": "codebuddy-intl", "model": "hy4free", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 960000, "maxOutput": 64000, "format": "openai"}},
+    {"provider": "codebuddy-intl", "model": "hy4flash-dev", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 960000, "maxOutput": 64000, "format": "openai"}},
+    {"provider": "codebuddy-intl", "model": "minimax-m2.7", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1000000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "codebuddy-intl", "model": "minimax-m2.7-ioa", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1000000, "maxOutput": 128000, "format": "openai"}},
+    {"provider": "codebuddy-intl", "model": "kimi-k2.6", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1000000, "maxOutput": 32000, "format": "openai"}},
+    {"provider": "codebuddy-intl", "model": "kimi-k2.6-ioa", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1000000, "maxOutput": 32000, "format": "openai"}},
+    {"provider": "codebuddy-intl", "model": "step-5-preview", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 1000000, "maxOutput": 64000, "format": "openai"}},
+    {"provider": "codebuddy-intl", "model": "hy4", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 960000, "maxOutput": 64000, "format": "openai"}},
+    {"provider": "codebuddy-intl", "model": "hy4-flash", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 960000, "maxOutput": 64000, "format": "openai"}},
+    {"provider": "codebuddy-intl", "model": "hy4-preview", "caps": {"tools": true, "vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 960000, "maxOutput": 64000, "format": "openai"}},
+    {"provider": "codebuddy-intl", "model": "glm-5.1", "caps": {"vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 200000, "maxOutput": 48000, "format": "openai"}},
+    {"provider": "codebuddy-intl", "model": "minimax-m3", "caps": {"vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 512000, "maxOutput": 524288, "format": "openai"}},
+    {"provider": "codebuddy-intl", "model": "hy3-preview", "caps": {"vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 192000, "maxOutput": 64000, "format": "openai"}},
+    {"provider": "poolside", "model": "laguna-s-2.1", "caps": {"reasoning": true, "contextWindow": 1000000, "maxOutput": 32000, "format": "openai"}},
+    {"provider": "poolside", "model": "laguna-xs-2.1", "caps": {"reasoning": true, "contextWindow": 200000, "maxOutput": 32000, "format": "openai"}},
+    {"provider": "ollama", "model": "glm-5.4", "caps": {"vision": true, "reasoning": true, "contextWindow": 1048576, "maxOutput": 131072, "format": "openai"}},
+    {"provider": "ollama", "model": "ergo", "caps": {"reasoning": true, "contextWindow": 1048576, "maxOutput": 131072, "format": "openai"}},
+    {"provider": "ollama", "model": "kimi-k3.1-pro", "caps": {"vision": true, "reasoning": true, "contextWindow": 1048576, "maxOutput": 1048576, "format": "openai"}},
+    {"provider": "ollama", "model": "deepseek-v4.1-flash:1214", "caps": {"vision": true, "reasoning": true, "contextWindow": 1048576, "maxOutput": 384000, "format": "deepseek"}},
+    {"provider": "ollama", "model": "minimax-m3.1-flash", "caps": {"vision": true, "videoInput": true, "reasoning": true, "contextWindow": 1000000, "maxOutput": 524288, "format": "openai"}},
+    {"provider": "ollama", "model": "inkling-2-small", "caps": {"vision": true, "reasoning": true, "contextWindow": 1048576, "maxOutput": 262144, "format": "openai"}},
+    {"provider": "ollama", "model": "deepseek-v4.1-flash:cloud", "caps": {"vision": true, "reasoning": true, "contextWindow": 1000000, "maxOutput": 384000, "format": "deepseek"}},
+    {"provider": "alitp-intl", "model": "qwen4-35b-a3b", "caps": {"vision": true, "videoInput": true, "reasoning": true, "contextWindow": 1000000, "maxOutput": 262144, "format": "qwen"}},
+    {"provider": "alitp-intl", "model": "qwen4-max", "caps": {"vision": true, "videoInput": true, "reasoning": true, "contextWindow": 1000000, "maxOutput": 393216, "format": "qwen"}},
+    {"provider": "alitp-intl", "model": "qwen4-max-preview", "caps": {"vision": true, "videoInput": true, "reasoning": true, "contextWindow": 1000000, "maxOutput": 393216, "format": "qwen"}},
+    {"provider": "alitp-intl", "model": "qwen3.8-max", "caps": {"vision": true, "videoInput": true, "reasoning": true, "contextWindow": 1000000, "maxOutput": 131072, "format": "qwen"}},
+    {"provider": "alitp-intl", "model": "qwen3.8-flash", "caps": {"vision": true, "reasoning": true, "contextWindow": 1000000, "maxOutput": 131072, "format": "qwen"}},
+    {"provider": "alitp-intl", "model": "qwen3.7-max", "caps": {"vision": false, "reasoning": true, "contextWindow": 1000000, "maxOutput": 131072, "format": "qwen"}},
+    {"provider": "alitp-intl", "model": "qwen3.7-plus", "caps": {"vision": true, "reasoning": true, "contextWindow": 1000000, "maxOutput": 131072, "format": "qwen"}},
+    {"provider": "alitp-intl", "model": "deepseek-v4-pro-0813", "caps": {"reasoning": true, "thinkingEffortSupported": true, "contextWindow": 1000000, "maxOutput": 393216, "format": "deepseek"}},
+    {"provider": "qwencloud", "model": "qwen4-35b-a3b", "caps": {"vision": true, "videoInput": true, "reasoning": true, "contextWindow": 1000000, "maxOutput": 262144, "format": "qwen"}},
+    {"provider": "qwencloud", "model": "qwen4-max", "caps": {"vision": true, "videoInput": true, "reasoning": true, "contextWindow": 1000000, "maxOutput": 393216, "format": "qwen"}},
+    {"provider": "qwencloud", "model": "qwen4-max-preview", "caps": {"vision": true, "videoInput": true, "reasoning": true, "contextWindow": 1000000, "maxOutput": 393216, "format": "qwen"}},
+    {"provider": "qwencloud", "model": "qwen3.8-max", "caps": {"vision": true, "videoInput": true, "reasoning": true, "contextWindow": 1000000, "maxOutput": 131072, "format": "qwen"}},
+    {"provider": "qwencloud", "model": "qwen3.8-flash", "caps": {"vision": true, "reasoning": true, "contextWindow": 1000000, "maxOutput": 131072, "format": "qwen"}},
+    {"provider": "qwencloud", "model": "qwen3.7-max", "caps": {"vision": false, "reasoning": true, "contextWindow": 1000000, "maxOutput": 131072, "format": "qwen"}},
+    {"provider": "qwencloud", "model": "qwen3.7-plus", "caps": {"vision": true, "reasoning": true, "contextWindow": 1000000, "maxOutput": 131072, "format": "qwen"}},
+    {"provider": "qwencloud", "model": "deepseek-v4-pro-0813", "caps": {"reasoning": true, "thinkingEffortSupported": true, "contextWindow": 1000000, "maxOutput": 393216, "format": "deepseek"}},
+    {"provider": "minimax-code", "model": "MiniMax-M4", "caps": {"vision": true, "videoInput": true, "reasoning": true, "thinkingCanDisable": false, "thinkingEffortSupported": true, "contextWindow": 400000, "maxOutput": 128000, "format": "claude-adaptive"}},
+    {"provider": "minimax-code", "model": "MiniMax-M3.1-Flash", "caps": {"vision": true, "videoInput": true, "reasoning": true, "thinkingCanDisable": false, "thinkingEffortSupported": true, "contextWindow": 512000, "maxOutput": 128000, "format": "claude-adaptive"}},
+    {"provider": "minimax-code", "model": "MiniMax-M3.1-Flash-Preview", "caps": {"vision": true, "reasoning": true, "thinkingCanDisable": false, "contextWindow": 512000, "maxOutput": 128000, "format": "claude-adaptive"}},
+    {"provider": "minimax-code", "model": "MiniMax-M3", "caps": {"vision": true, "reasoning": true, "contextWindow": 512000, "maxOutput": 128000, "format": "claude-adaptive"}},
+    {"provider": "minimax-code", "model": "MiniMax-M2.7", "caps": {"reasoning": true, "thinkingCanDisable": false, "contextWindow": 200000, "maxOutput": 128000, "format": "claude-adaptive"}},
+    {"provider": "minimax-code", "model": "MiniMax-M2.7-highspeed", "caps": {"reasoning": true, "thinkingCanDisable": false, "contextWindow": 200000, "maxOutput": 128000, "format": "claude-adaptive"}},
+    {"provider": "nous", "model": "meituan/longcat-2.0:free", "caps": {"tools": true, "reasoning": true, "contextWindow": 1048756, "maxOutput": 262144, "format": "nous"}},
+    {"provider": "nous", "model": "meituan/longcat-2.5-preview:free", "caps": {"tools": true, "vision": true, "reasoning": true, "contextWindow": 1048576, "maxOutput": 131072, "format": "nous"}},
+    {"provider": "nous", "model": "stepfun/step-5-preview:free", "caps": {"tools": true, "vision": true, "videoInput": true, "reasoning": true, "contextWindow": 1000000, "maxOutput": 64000, "format": "nous"}},
+    {"provider": "nous", "model": "upstage/solar-mini4:free", "caps": {"tools": true, "reasoning": true, "contextWindow": 524288, "maxOutput": 131072, "format": "nous"}},
+    {"provider": "nous", "model": "stepfun/step-3.7-flash:free", "caps": {"tools": true, "vision": true, "videoInput": true, "reasoning": true, "contextWindow": 262144, "maxOutput": 256000, "format": "nous"}},
+    {"provider": "nous", "model": "poolside/laguna-s-2.1:free", "caps": {"tools": true, "reasoning": true, "contextWindow": 262144, "maxOutput": 131072, "format": "nous"}},
+    {"provider": "nous", "model": "poolside/laguna-xs-2.1:free", "caps": {"tools": true, "reasoning": true, "contextWindow": 262144, "maxOutput": 32768, "format": "nous"}},
+    {"provider": "nous", "model": "stealth/missingno", "caps": {"tools": true, "reasoning": true, "contextWindow": 262144, "maxOutput": 131072, "format": "nous"}},
+    {"provider": "qoder", "model": "auto", "caps": {"contextWindow": 200000, "maxOutput": 32768}},
+    {"provider": "qoder", "model": "efficient", "caps": {"contextWindow": 200000, "maxOutput": 32768}},
+    {"provider": "qoder", "model": "lite", "caps": {"contextWindow": 200000, "maxOutput": 32768}},
+    {"provider": "qoder", "model": "ultimate", "caps": {"vision": true, "reasoning": true, "contextWindow": 200000, "maxOutput": 65536}},
+    {"provider": "qoder", "model": "performance", "caps": {"vision": true, "contextWindow": 200000, "maxOutput": 65536}},
+    {"provider": "qoder", "model": "qmodel_38max", "caps": {"vision": true, "reasoning": true, "contextWindow": 200000, "maxOutput": 65536}},
+    {"provider": "qoder", "model": "qmodel_latest", "caps": {"vision": true, "contextWindow": 200000, "maxOutput": 65536}},
+    {"provider": "qoder", "model": "qmodel", "caps": {"vision": true, "contextWindow": 200000, "maxOutput": 65536}},
+    {"provider": "qoder", "model": "qfmodel", "caps": {"vision": true, "reasoning": true, "contextWindow": 200000, "maxOutput": 65536}},
+    {"provider": "qoder", "model": "kmodel_latest", "caps": {"vision": true, "contextWindow": 200000, "maxOutput": 65536}},
+    {"provider": "qoder", "model": "kmodel", "caps": {"vision": true, "contextWindow": 200000, "maxOutput": 65536}},
+    {"provider": "qoder", "model": "gmodel", "caps": {"vision": true, "reasoning": true, "contextWindow": 200000, "maxOutput": 65536}},
+    {"provider": "qoder", "model": "gfmodel", "caps": {"vision": true, "reasoning": true, "contextWindow": 200000, "maxOutput": 65536}},
+    {"provider": "qoder", "model": "dmodel", "caps": {"vision": true, "reasoning": true, "contextWindow": 200000, "maxOutput": 65536}},
+    {"provider": "qoder", "model": "dfmodel", "caps": {"vision": true, "reasoning": true, "contextWindow": 200000, "maxOutput": 65536}},
+    {"provider": "qoder", "model": "mmodel", "caps": {"vision": true, "contextWindow": 200000, "maxOutput": 65536}},
+    {"provider": "qoder", "model": "smodel", "caps": {"vision": true, "reasoning": true, "contextWindow": 180000, "maxOutput": 65536}},
+    {"provider": "qoder", "model": "cmodel", "caps": {"vision": true, "reasoning": true, "contextWindow": 180000, "maxOutput": 65536}},
+    {"provider": "sensenova-intl", "model": "sensenova-6.8-flash", "caps": {"vision": true, "reasoning": true, "contextWindow": 262144, "maxOutput": 65536, "format": "openai"}},
+    {"provider": "sensenova-intl", "model": "sensenova-6.8-flash-lite", "caps": {"vision": true, "reasoning": true, "contextWindow": 262144, "maxOutput": 65536, "format": "openai"}},
+    {"provider": "sensenova-intl", "model": "sensenova-6.7-flash-lite", "caps": {"vision": true, "reasoning": true, "contextWindow": 262144, "maxOutput": 65536, "format": "openai"}}
+  ],
+  "capabilityAliases": [
+    {"alias": "qoder-cn", "provider": "qoder"},
+    {"alias": "alicode-intl", "provider": "alicode"},
+    {"alias": "gh", "provider": "github"},
+    {"alias": "ocz", "provider": "opencode-zen"},
+    {"alias": "mm", "provider": "minimax-code"},
+    {"alias": "mmg", "provider": "minimax-code"},
+    {"alias": "kgw", "provider": "kilo-gateway"},
+    {"alias": "bzl", "provider": "bazaarlink"},
+    {"alias": "samba", "provider": "sambanova"},
+    {"alias": "ag", "provider": "antigravity"},
+    {"alias": "cx", "provider": "codex"},
+    {"alias": "minimax-cn", "provider": "minimax"},
+    {"alias": "minimax-code-global", "provider": "minimax-code"},
+    {"alias": "cmc", "provider": "commandcode"}
+  ],
+  "commandCodeTextOnly": [
+    "deepseek/deepseek-v4-pro",
+    "deepseek/deepseek-v4-flash",
+    "deepseek/deepseek-v4-flash-fast",
+    "zai-org/glm-5.3",
+    "zai-org/glm-5.2",
+    "zai-org/glm-5.2-fast",
+    "zai-org/glm-5.1",
+    "zai-org/glm-5",
+    "minimaxai/minimax-m2.7",
+    "minimax/minimax-m2.7-free",
+    "minimaxai/minimax-m2.5",
+    "xiaomi/mimo-v2.5-pro",
+    "qwen/qwen3.6-max-preview",
+    "qwen/qwen3.7-max",
+    "meituan/longcat-2.0:free",
+    "stepfun/step-3.5-flash",
+    "tencent/hy4-preview",
+    "tencent/hy3",
+    "tencent/hy3-paid",
+    "nvidia/nemotron-3-ultra-550b-a55b",
+    "poolside/laguna-s-2.1-free",
+    "inclusionai/ling-3.0-flash-free",
+    "inclusionai/ling-3.0-flash-sante:free"
+  ],
+  "capabilityPatterns": [
+    {"pattern": "*claude*opus-5*", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "format": "claude-adaptive", "contextWindow": 1000000, "maxOutput": 128000}},
+    {"pattern": "*claude*sonnet-5*", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "format": "claude-adaptive", "contextWindow": 1000000, "maxOutput": 128000}},
+    {"pattern": "*claude*opus-4.6*", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "format": "claude-adaptive"}},
+    {"pattern": "*claude*opus-4.7*", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "format": "claude-adaptive"}},
+    {"pattern": "*claude*opus-4.8*", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "format": "claude-adaptive"}},
+    {"pattern": "*claude*sonnet-4.6*", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "format": "claude-adaptive"}},
+    {"pattern": "*claude*sonnet-4.7*", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "format": "claude-adaptive"}},
+    {"pattern": "*claude*haiku-5*", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "format": "claude-budget"}},
+    {"pattern": "*claude*haiku-4*", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "format": "claude-budget"}},
+    {"pattern": "*claude*opus-4*", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "format": "claude-budget"}},
+    {"pattern": "*claude*sonnet-4*", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "format": "claude-budget"}},
+    {"pattern": "*claude*haiku*", "caps": {"vision": true, "reasoning": true, "search": true, "format": "claude-budget"}},
+    {"pattern": "*claude*opus*", "caps": {"vision": true, "reasoning": true, "search": true, "format": "claude-budget"}},
+    {"pattern": "*claude*sonnet*", "caps": {"vision": true, "reasoning": true, "search": true, "format": "claude-budget"}},
+    {"pattern": "*claude*fable*", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "format": "claude-budget", "contextWindow": 1000000, "maxOutput": 128000}},
+    {"pattern": "*claude*mythos*", "caps": {"vision": true, "pdf": true, "reasoning": true, "search": true, "format": "claude-budget", "contextWindow": 1000000, "maxOutput": 128000}},
+    {"pattern": "*claude-3*", "caps": {"vision": true}},
+    {"pattern": "*claude*", "caps": {"vision": true, "reasoning": true, "search": true, "format": "claude-budget"}},
+    {"pattern": "*gemini*image*", "caps": {"vision": true, "imageOutput": true, "contextWindow": 1048576}},
+    {"pattern": "*gemini*nano-banana*", "caps": {"vision": true, "imageOutput": true, "search": true, "contextWindow": 1048576}},
+    {"pattern": "*gemini-4-hydrogen*", "caps": {"vision": true, "pdf": true, "audioInput": true, "videoInput": true, "reasoning": true, "search": true, "format": "gemini-level", "thinkingCanDisable": false, "contextWindow": 1048576, "maxOutput": 65536, "longDecode": true}},
+    {"pattern": "*gemini-helium*", "caps": {"vision": true, "pdf": true, "audioInput": true, "videoInput": true, "reasoning": true, "search": true, "format": "gemini-level", "thinkingCanDisable": false, "contextWindow": 1048576, "maxOutput": 65536, "longDecode": true}},
+    {"pattern": "*gemini-4*", "caps": {"vision": true, "audioInput": true, "videoInput": true, "reasoning": true, "search": true, "format": "gemini-level", "thinkingCanDisable": false, "contextWindow": 1048576, "maxOutput": 65536}},
+    {"pattern": "*gemini-3.8*", "caps": {"vision": true, "audioInput": true, "videoInput": true, "reasoning": true, "search": true, "format": "gemini-level", "thinkingCanDisable": false, "contextWindow": 1048576, "maxOutput": 65536}},
+    {"pattern": "*gemini-3.7*", "caps": {"vision": true, "audioInput": true, "videoInput": true, "reasoning": true, "search": true, "format": "gemini-level", "thinkingCanDisable": false, "contextWindow": 1048576, "maxOutput": 65536}},
+    {"pattern": "*gemini-3*pro*", "caps": {"vision": true, "audioInput": true, "videoInput": true, "reasoning": true, "search": true, "format": "gemini-level", "thinkingCanDisable": false, "contextWindow": 1048576, "maxOutput": 65535}},
+    {"pattern": "*gemini-3*", "caps": {"vision": true, "audioInput": true, "videoInput": true, "reasoning": true, "search": true, "format": "gemini-level", "thinkingCanDisable": false, "contextWindow": 1048576, "maxOutput": 65536}},
+    {"pattern": "*gemini-2.5*", "caps": {"vision": true, "audioInput": true, "videoInput": true, "reasoning": true, "search": true, "format": "gemini-budget", "thinkingRange": {"min": 0, "max": 24576}, "contextWindow": 1048576, "maxOutput": 65536}},
+    {"pattern": "*gemini-2*", "caps": {"vision": true, "audioInput": true, "videoInput": true, "search": true, "contextWindow": 1048576, "maxOutput": 65536}},
+    {"pattern": "*gemini*", "caps": {"vision": true, "search": true, "contextWindow": 1048576}},
+    {"pattern": "*gemma*", "caps": {"vision": true, "contextWindow": 128000}},
+    {"pattern": "*nanobanana*", "caps": {"vision": true, "imageOutput": true}},
+    {"pattern": "*gpt-6*image*", "caps": {"imageOutput": true}},
+    {"pattern": "*gpt-6*", "caps": {"vision": true, "reasoning": true, "search": true, "format": "openai", "contextWindow": 1050000, "maxOutput": 128000}},
+    {"pattern": "*gpt-5*image*", "caps": {"imageOutput": true}},
+    {"pattern": "*gpt-5*codex*", "caps": {"reasoning": true, "search": true, "format": "openai", "contextWindow": 400000, "maxOutput": 128000}},
+    {"pattern": "*gpt-5.4-mini*", "caps": {"vision": true, "reasoning": true, "search": true, "format": "openai", "contextWindow": 400000, "maxOutput": 128000}},
+    {"pattern": "*gpt-5.4-nano*", "caps": {"vision": true, "reasoning": true, "search": true, "format": "openai", "contextWindow": 400000, "maxOutput": 128000}},
+    {"pattern": "*gpt-5.4*", "caps": {"vision": true, "reasoning": true, "search": true, "format": "openai", "contextWindow": 1050000, "maxOutput": 128000}},
+    {"pattern": "*gpt-5.5*", "caps": {"vision": true, "reasoning": true, "search": true, "format": "openai", "contextWindow": 1050000, "maxOutput": 128000}},
+    {"pattern": "*gpt-5.6*", "caps": {"vision": true, "reasoning": true, "search": true, "format": "openai", "contextWindow": 1050000, "maxOutput": 128000}},
+    {"pattern": "*gpt-5*", "caps": {"vision": true, "reasoning": true, "search": true, "format": "openai", "contextWindow": 400000, "maxOutput": 128000}},
+    {"pattern": "*gpt-4o*", "caps": {"vision": true, "search": true, "contextWindow": 128000, "maxOutput": 16384}},
+    {"pattern": "*gpt-4.1*", "caps": {"vision": true, "contextWindow": 1000000, "maxOutput": 32768}},
+    {"pattern": "*gpt-4-turbo*", "caps": {"vision": true, "contextWindow": 128000}},
+    {"pattern": "*gpt-4*", "caps": {"contextWindow": 128000}},
+    {"pattern": "*gpt-3.5*", "caps": {"contextWindow": 16385, "maxOutput": 4096}},
+    {"pattern": "*gpt-oss*", "caps": {"reasoning": true, "format": "openai", "contextWindow": 128000}},
+    {"pattern": "*o1-mini*", "caps": {"reasoning": true, "format": "openai", "contextWindow": 128000}},
+    {"pattern": "*o1*", "caps": {"vision": true, "reasoning": true, "format": "openai", "contextWindow": 200000, "maxOutput": 100000}},
+    {"pattern": "*o3*", "caps": {"vision": true, "reasoning": true, "format": "openai", "contextWindow": 200000, "maxOutput": 100000}},
+    {"pattern": "*o4*", "caps": {"vision": true, "reasoning": true, "format": "openai", "contextWindow": 200000, "maxOutput": 100000}},
+    {"pattern": "*grok*image*", "caps": {"imageOutput": true}},
+    {"pattern": "*grok-code*", "caps": {"reasoning": true, "format": "openai", "contextWindow": 256000}},
+    {"pattern": "*grok-4.7*", "caps": {"vision": true, "reasoning": true, "search": true, "format": "openai", "contextWindow": 500000, "maxOutput": 500000}},
+    {"pattern": "*grok-4.6*", "caps": {"vision": true, "reasoning": true, "search": true, "format": "openai", "contextWindow": 500000, "maxOutput": 500000}},
+    {"pattern": "*grok-4.5*", "caps": {"vision": true, "reasoning": true, "search": true, "format": "openai", "contextWindow": 500000, "maxOutput": 64000}},
+    {"pattern": "*grok-4*", "caps": {"vision": true, "reasoning": true, "search": true, "format": "openai", "contextWindow": 256000}},
+    {"pattern": "*grok-3*", "caps": {"vision": true, "reasoning": true, "search": true, "format": "openai", "contextWindow": 131072}},
+    {"pattern": "*grok*", "caps": {"vision": true, "reasoning": true, "search": true, "format": "openai", "contextWindow": 256000}},
+    {"pattern": "*qwen*vl*", "caps": {"vision": true, "reasoning": true, "format": "qwen", "contextWindow": 262144}},
+    {"pattern": "*qwen*omni*", "caps": {"vision": true, "audioInput": true, "videoInput": true, "reasoning": true, "format": "qwen", "contextWindow": 262144, "maxOutput": 65536}},
+    {"pattern": "*qwen*coder*", "caps": {"reasoning": true, "format": "qwen", "contextWindow": 1000000}},
+    {"pattern": "*qwen*max*", "caps": {"vision": true, "reasoning": true, "format": "qwen", "contextWindow": 1000000, "maxOutput": 65536}},
+    {"pattern": "*qwen3.5*", "caps": {"vision": true, "videoInput": true, "reasoning": true, "format": "qwen", "contextWindow": 1000000, "maxOutput": 65536}},
+    {"pattern": "*qwen3.6*", "caps": {"vision": true, "videoInput": true, "reasoning": true, "format": "qwen", "contextWindow": 1000000, "maxOutput": 65536}},
+    {"pattern": "*qwen3.7*", "caps": {"vision": true, "videoInput": true, "reasoning": true, "format": "qwen", "contextWindow": 1000000, "maxOutput": 65536}},
+    {"pattern": "*qwen*plus*", "caps": {"vision": true, "reasoning": true, "format": "qwen", "contextWindow": 1000000, "maxOutput": 65536}},
+    {"pattern": "*qwen*235b*", "caps": {"reasoning": true, "format": "qwen", "contextWindow": 262144}},
+    {"pattern": "*qwq*", "caps": {"reasoning": true, "format": "qwen", "thinkingCanDisable": false, "contextWindow": 131072}},
+    {"pattern": "*qwen*", "caps": {"reasoning": true, "format": "qwen", "contextWindow": 262144}},
+    {"pattern": "*kimi*k3*", "caps": {"vision": true, "videoInput": true, "reasoning": true, "format": "kimi", "thinkingCanDisable": false, "contextWindow": 1048576, "maxOutput": 131072}},
+    {"pattern": "*kimi*for-coding*", "caps": {"vision": true, "videoInput": true, "reasoning": true, "format": "kimi", "thinkingCanDisable": false, "contextWindow": 262144, "maxOutput": 65536}},
+    {"pattern": "*kimi*k2.7*code*", "caps": {"vision": true, "videoInput": true, "reasoning": true, "format": "kimi", "thinkingCanDisable": false, "contextWindow": 262144, "maxOutput": 65536}},
+    {"pattern": "*kimi*k2*", "caps": {"vision": true, "reasoning": true, "format": "kimi", "contextWindow": 262144, "maxOutput": 262144}},
+    {"pattern": "*kimi*", "caps": {"reasoning": true, "format": "kimi", "contextWindow": 262144}},
+    {"pattern": "*glm-5.4*", "caps": {"vision": true, "videoInput": true, "pdf": true, "reasoning": true, "format": "zai", "thinkingEffortSupported": true, "thinkingCanDisable": false, "contextWindow": 1000000, "maxOutput": 128000}},
+    {"pattern": "*glm-5.3*", "caps": {"reasoning": true, "format": "zai", "thinkingEffortSupported": true, "thinkingCanDisable": false, "contextWindow": 1000000, "maxOutput": 128000}},
+    {"pattern": "*glm-5.2*", "caps": {"reasoning": true, "format": "zai", "thinkingEffortSupported": true, "contextWindow": 1000000, "maxOutput": 128000}},
+    {"pattern": "*glm-5*", "caps": {"reasoning": true, "format": "zai", "contextWindow": 200000, "maxOutput": 128000}},
+    {"pattern": "*glm-4.7*", "caps": {"reasoning": true, "format": "zai", "contextWindow": 200000, "maxOutput": 128000}},
+    {"pattern": "*glm-4*", "caps": {"reasoning": true, "format": "zai", "contextWindow": 200000}},
+    {"pattern": "*glm*", "caps": {"reasoning": true, "format": "zai", "contextWindow": 200000}},
+    {"pattern": "*deepseek-v4.*", "caps": {"vision": true, "reasoning": true, "format": "deepseek", "thinkingEffortSupported": true, "contextWindow": 1000000, "maxOutput": 128000}},
+    {"pattern": "*deepseek-v4-1*", "caps": {"vision": true, "reasoning": true, "format": "deepseek", "thinkingEffortSupported": true, "contextWindow": 1000000, "maxOutput": 128000}},
+    {"pattern": "*deepseek-v41*", "caps": {"vision": true, "reasoning": true, "format": "deepseek", "thinkingEffortSupported": true, "contextWindow": 1000000, "maxOutput": 128000}},
+    {"pattern": "*deepseek-v4*", "caps": {"reasoning": true, "format": "deepseek", "thinkingEffortSupported": true, "contextWindow": 1000000, "maxOutput": 384000}},
+    {"pattern": "*reasoner*", "caps": {"reasoning": true, "format": "deepseek", "thinkingCanDisable": false, "contextWindow": 128000}},
+    {"pattern": "*deepseek-r*", "caps": {"reasoning": true, "format": "deepseek", "thinkingCanDisable": false, "contextWindow": 128000}},
+    {"pattern": "*deepseek-chat*", "caps": {"contextWindow": 128000}},
+    {"pattern": "*deepseek*", "caps": {"reasoning": true, "format": "deepseek", "contextWindow": 128000}},
+    {"pattern": "*minimax*image*", "caps": {"imageOutput": true}},
+    {"pattern": "*minimax-m3*", "caps": {"vision": true, "reasoning": true, "format": "minimax", "contextWindow": 1000000, "maxOutput": 131072}},
+    {"pattern": "*minimax-m2.7*", "caps": {"vision": true, "reasoning": true, "format": "minimax", "thinkingCanDisable": false, "contextWindow": 204800, "maxOutput": 131072}},
+    {"pattern": "*minimax-m2.5*", "caps": {"vision": true, "reasoning": true, "format": "minimax", "thinkingCanDisable": false, "contextWindow": 204800, "maxOutput": 131072}},
+    {"pattern": "*minimax*", "caps": {"reasoning": true, "format": "minimax", "thinkingCanDisable": false, "contextWindow": 200000, "maxOutput": 131072}},
+    {"pattern": "*mimo*v2.6*", "caps": {"vision": true, "audioInput": true, "videoInput": true, "reasoning": true, "format": "deepseek", "thinkingCanDisable": false, "contextWindow": 1048576, "maxOutput": 131072}},
+    {"pattern": "*mimo*v2.5*", "caps": {"vision": true, "audioInput": true, "videoInput": true, "reasoning": true, "format": "deepseek", "thinkingCanDisable": false, "contextWindow": 1048576, "maxOutput": 131072}},
+    {"pattern": "*mimo*omni*", "caps": {"vision": true, "audioInput": true, "reasoning": true, "format": "deepseek", "thinkingCanDisable": false, "contextWindow": 262144, "maxOutput": 131072}},
+    {"pattern": "*mimo*", "caps": {"vision": true, "reasoning": true, "format": "deepseek", "thinkingCanDisable": false, "contextWindow": 262144, "maxOutput": 131072}},
+    {"pattern": "*llama-4*", "caps": {"vision": true, "contextWindow": 1000000}},
+    {"pattern": "*llama*", "caps": {"contextWindow": 128000}},
+    {"pattern": "*codestral*", "caps": {"contextWindow": 256000}},
+    {"pattern": "*mistral-large*", "caps": {"vision": true, "contextWindow": 256000}},
+    {"pattern": "*mistral*", "caps": {"contextWindow": 128000}},
+    {"pattern": "*command-a-vision*", "caps": {"vision": true, "contextWindow": 128000}},
+    {"pattern": "*command*", "caps": {"contextWindow": 128000}},
+    {"pattern": "*sonar*", "caps": {"search": true, "contextWindow": 128000}},
+    {"pattern": "*pplx*", "caps": {"search": true, "contextWindow": 128000}},
+    {"pattern": "*perplexity*", "caps": {"search": true, "contextWindow": 128000}},
+    {"pattern": "*laguna-s-2.1*free*", "caps": {"reasoning": true, "format": "openai", "contextWindow": 200000, "maxOutput": 32000}},
+    {"pattern": "*laguna-s-2.1*", "caps": {"reasoning": true, "format": "openai", "contextWindow": 1000000, "maxOutput": 32000}},
+    {"pattern": "*laguna*", "caps": {"reasoning": true, "format": "openai", "contextWindow": 200000, "maxOutput": 32000}},
+    {"pattern": "*muse*ember*", "caps": {"vision": true, "videoInput": true, "pdf": true, "reasoning": true, "format": "openai", "contextWindow": 1048576, "maxOutput": 524288}},
+    {"pattern": "*muse*spark*", "caps": {"vision": true, "reasoning": true, "format": "openai", "contextWindow": 1048576, "maxOutput": 131072}},
+    {"pattern": "*hunyuan*", "caps": {"reasoning": true, "format": "hunyuan", "contextWindow": 262144, "maxOutput": 262144}},
+    {"pattern": "hy3*", "caps": {"reasoning": true, "format": "hunyuan", "contextWindow": 262144, "maxOutput": 262144}},
+    {"pattern": "*step-*", "caps": {"reasoning": true, "format": "step", "contextWindow": 128000}},
+    {"pattern": "*nemotron*", "caps": {"reasoning": true, "contextWindow": 128000}},
+    {"pattern": "*ling-*", "caps": {"reasoning": true, "contextWindow": 128000}}
+  ],
+  "providers": [
+    "alicode-intl",
+    "alicode",
+    "anthropic",
+    "antigravity",
+    "assemblyai",
+    "aws-polly",
+    "azure",
+    "black-forest-labs",
+    "blackbox",
+    "brave-search",
+    "byteplus",
+    "cerebras",
+    "chutes",
+    "claude",
+    "cline",
+    "clinepass",
+    "cloudflare-ai",
+    "codebuddy-cn",
+    "codex",
+    "cohere",
+    "comfyui",
+    "commandcode",
+    "cursor",
+    "deepgram",
+    "deepseek",
+    "edge-tts",
+    "elevenlabs",
+    "exa",
+    "fal-ai",
+    "featherless",
+    "firecrawl",
+    "fireworks",
+    "gemini-cli",
+    "gemini",
+    "github",
+    "glm-cn",
+    "glm",
+    "google-pse",
+    "google-tts",
+    "grok-cli",
+    "grok-web",
+    "groq",
+    "huggingface",
+    "hyperbolic",
+    "inworld",
+    "jina-ai",
+    "jina-reader",
+    "kilocode",
+    "kimchi",
+    "kimi",
+    "kiro",
+    "linkup",
+    "local-device",
+    "minimax-cn",
+    "minimax",
+    "mistral",
+    "nanobanana",
+    "nebius",
+    "nvidia",
+    "ollama-local",
+    "ollama",
+    "ollama-search",
+    "qoder-cn",
+    "openai",
+    "opencode-go",
+    "opencode-zen",
+    "opencode",
+    "openrouter",
+    "perplexity",
+    "perplexity-agent",
+    "qoder",
+    "recraft",
+    "runwayml",
+    "sdwebui",
+    "searchapi",
+    "searxng",
+    "serper",
+    "siliconflow",
+    "sensenova",
+    "stability-ai",
+    "tavily",
+    "together",
+    "topaz",
+    "venice",
+    "vercel-ai-gateway",
+    "vertex-partner",
+    "vertex",
+    "volcengine-ark",
+    "voyage-ai",
+    "xai",
+    "xiaomi-mimo",
+    "xiaomi-tokenplan",
+    "youcom",
+    "alims-intl",
+    "codebuddy-intl",
+    "zed",
+    "api-airforce",
+    "baidu",
+    "bazaarlink",
+    "kilo-gateway",
+    "llm7",
+    "tencent",
+    "morph",
+    "poolside",
+    "tokenrouter",
+    "selfhosted-stt",
+    "selfhosted-tts",
+    "selfhosted-embedding",
+    "fish-audio",
+    "alitp-intl",
+    "xquik",
+    "tokenharbor",
+    "dahl",
+    "atria",
+    "agnes",
+    "bai",
+    "tinyfish",
+    "v1m",
+    "muse",
+    "minimax-code",
+    "minimax-code-global",
+    "bedrock",
+    "bedrock-xai",
+    "nous",
+    "deepseek-web",
+    "gemini-web",
+    "muse-web",
+    "chatgpt-web",
+    "veoaifree-web",
+    "uc-web",
+    "runcrate",
+    "nace",
+    "sensenova-intl",
+    "synthetic",
+    "opendesign-go",
+    "deeprelay",
+    "qwencloud",
+    "desearch",
+    "google-ai-plan",
+    "chatgpt",
+    "upstage"
+  ],
+  "models": [
+    "alicode-intl",
+    "alicode",
+    "anthropic",
+    "ag",
+    "assemblyai",
+    "black-forest-labs",
+    "blackbox",
+    "byteplus",
+    "cerebras",
+    "cc",
+    "cl",
+    "clinepass",
+    "cloudflare-ai",
+    "cbcn",
+    "cx",
+    "cohere",
+    "comfyui",
+    "commandcode",
+    "cu",
+    "deepgram",
+    "deepseek",
+    "el",
+    "fal-ai",
+    "featherless",
+    "fireworks",
+    "gc",
+    "gemini",
+    "gh",
+    "glm-cn",
+    "glm",
+    "gcli",
+    "grok-web",
+    "groq",
+    "huggingface",
+    "hyperbolic",
+    "kc",
+    "kimchi",
+    "kimi",
+    "kr",
+    "minimax-cn",
+    "minimax",
+    "mistral",
+    "nanobanana",
+    "nebius",
+    "nvidia",
+    "ollama-local",
+    "ollama",
+    "qdcn",
+    "openai",
+    "opencode-go",
+    "ocz",
+    "oc",
+    "openrouter",
+    "perplexity",
+    "perplexity-agent",
+    "qd",
+    "recraft",
+    "runwayml",
+    "sdwebui",
+    "siliconflow",
+    "sensenova",
+    "stability-ai",
+    "together",
+    "venice",
+    "vertex-partner",
+    "vertex",
+    "volcengine-ark",
+    "voyage-ai",
+    "xai",
+    "xiaomi-mimo",
+    "xiaomi-tokenplan",
+    "alims-intl",
+    "cbai",
+    "zd",
+    "af",
+    "qianfan",
+    "bzl",
+    "kgw",
+    "llm7",
+    "hunyuan",
+    "morph",
+    "poolside",
+    "tokenrouter",
+    "selfhosted-stt",
+    "selfhosted-tts",
+    "selfhosted-embedding",
+    "alitp-intl",
+    "tokenharbor",
+    "dahl",
+    "atria",
+    "agnes",
+    "v1m",
+    "muse",
+    "mm",
+    "mmg",
+    "br",
+    "brx",
+    "nous",
+    "deepseek-web",
+    "gemini-web",
+    "muse-web",
+    "chatgpt-web",
+    "veo-free",
+    "uc",
+    "runcrate",
+    "nace",
+    "sensenova-intl",
+    "synthetic",
+    "opendesign-go",
+    "deeprelay",
+    "qwencloud",
+    "gaip",
+    "cgt",
+    "upstage"
+  ],
+  "tts": [
+    "openai-tts-models",
+    "openai-tts-voices",
+    "openrouter-tts-models",
+    "openrouter-tts-voices",
+    "elevenlabs-tts-models",
+    "edge-tts",
+    "local-device",
+    "google-tts",
+    "gemini-tts-models",
+    "gemini-tts-voices",
+    "xiaomi-mimo-tts-models",
+    "ollama-local-tts-models",
+    "ollama-local-tts-voices"
+  ],
+  "pricing": [
+    "gemini",
+    "minimax",
+    "minimax-cn",
+    "minimax-code",
+    "minimax-code-global",
+    "openai",
+    "opencode-go",
+    "opencode-zen",
+    "nvidia",
+    "cloudflare-ai",
+    "alicode",
+    "alicode-intl",
+    "alims-intl",
+    "volcengine-ark",
+    "cerebras",
+    "groq",
+    "fireworks",
+    "together",
+    "synthetic",
+    "featherless",
+    "deeprelay",
+    "runcrate",
+    "bazaarlink",
+    "llm7",
+    "kilo-gateway",
+    "gh",
+    "tokenrouter",
+    "github",
+    "mm",
+    "mmg",
+    "ocz",
+    "kgw",
+    "bzl",
+    "upstage"
+  ],
+  "voiceLists": {
+    "VOICES_FULL": [
+      {
+        "id": "alloy",
+        "name": "Alloy",
+        "kind": "tts"
+      },
+      {
+        "id": "ash",
+        "name": "Ash",
+        "kind": "tts"
+      },
+      {
+        "id": "ballad",
+        "name": "Ballad",
+        "kind": "tts"
+      },
+      {
+        "id": "cedar",
+        "name": "Cedar",
+        "kind": "tts"
+      },
+      {
+        "id": "coral",
+        "name": "Coral",
+        "kind": "tts"
+      },
+      {
+        "id": "echo",
+        "name": "Echo",
+        "kind": "tts"
+      },
+      {
+        "id": "fable",
+        "name": "Fable",
+        "kind": "tts"
+      },
+      {
+        "id": "marin",
+        "name": "Marin",
+        "kind": "tts"
+      },
+      {
+        "id": "nova",
+        "name": "Nova",
+        "kind": "tts"
+      },
+      {
+        "id": "onyx",
+        "name": "Onyx",
+        "kind": "tts"
+      },
+      {
+        "id": "sage",
+        "name": "Sage",
+        "kind": "tts"
+      },
+      {
+        "id": "shimmer",
+        "name": "Shimmer",
+        "kind": "tts"
+      },
+      {
+        "id": "verse",
+        "name": "Verse",
+        "kind": "tts"
+      }
+    ],
+    "VOICES_STANDARD": [
+      {
+        "id": "alloy",
+        "name": "Alloy",
+        "kind": "tts"
+      },
+      {
+        "id": "ash",
+        "name": "Ash",
+        "kind": "tts"
+      },
+      {
+        "id": "coral",
+        "name": "Coral",
+        "kind": "tts"
+      },
+      {
+        "id": "echo",
+        "name": "Echo",
+        "kind": "tts"
+      },
+      {
+        "id": "fable",
+        "name": "Fable",
+        "kind": "tts"
+      },
+      {
+        "id": "nova",
+        "name": "Nova",
+        "kind": "tts"
+      },
+      {
+        "id": "onyx",
+        "name": "Onyx",
+        "kind": "tts"
+      },
+      {
+        "id": "sage",
+        "name": "Sage",
+        "kind": "tts"
+      },
+      {
+        "id": "shimmer",
+        "name": "Shimmer",
+        "kind": "tts"
+      }
+    ],
+    "OPENROUTER_ELEVENLABS_VOICES": [
+      {
+        "id": "george",
+        "name": "George",
+        "kind": "tts"
+      },
+      {
+        "id": "sarah",
+        "name": "Sarah",
+        "kind": "tts"
+      },
+      {
+        "id": "adam",
+        "name": "Adam",
+        "kind": "tts"
+      },
+      {
+        "id": "alice",
+        "name": "Alice",
+        "kind": "tts"
+      },
+      {
+        "id": "bella",
+        "name": "Bella",
+        "kind": "tts"
+      },
+      {
+        "id": "bill",
+        "name": "Bill",
+        "kind": "tts"
+      },
+      {
+        "id": "brian",
+        "name": "Brian",
+        "kind": "tts"
+      },
+      {
+        "id": "callum",
+        "name": "Callum",
+        "kind": "tts"
+      },
+      {
+        "id": "charlie",
+        "name": "Charlie",
+        "kind": "tts"
+      },
+      {
+        "id": "chris",
+        "name": "Chris",
+        "kind": "tts"
+      },
+      {
+        "id": "daniel",
+        "name": "Daniel",
+        "kind": "tts"
+      },
+      {
+        "id": "eric",
+        "name": "Eric",
+        "kind": "tts"
+      },
+      {
+        "id": "harry",
+        "name": "Harry",
+        "kind": "tts"
+      },
+      {
+        "id": "jessica",
+        "name": "Jessica",
+        "kind": "tts"
+      },
+      {
+        "id": "laura",
+        "name": "Laura",
+        "kind": "tts"
+      },
+      {
+        "id": "liam",
+        "name": "Liam",
+        "kind": "tts"
+      },
+      {
+        "id": "lily",
+        "name": "Lily",
+        "kind": "tts"
+      },
+      {
+        "id": "matilda",
+        "name": "Matilda",
+        "kind": "tts"
+      },
+      {
+        "id": "river",
+        "name": "River",
+        "kind": "tts"
+      },
+      {
+        "id": "roger",
+        "name": "Roger",
+        "kind": "tts"
+      },
+      {
+        "id": "will",
+        "name": "Will",
+        "kind": "tts"
+      }
+    ],
+    "GEMINI_VOICES": [
+      {
+        "id": "Zephyr",
+        "name": "Zephyr",
+        "kind": "tts"
+      },
+      {
+        "id": "Puck",
+        "name": "Puck",
+        "kind": "tts"
+      },
+      {
+        "id": "Charon",
+        "name": "Charon",
+        "kind": "tts"
+      },
+      {
+        "id": "Kore",
+        "name": "Kore",
+        "kind": "tts"
+      },
+      {
+        "id": "Fenrir",
+        "name": "Fenrir",
+        "kind": "tts"
+      },
+      {
+        "id": "Leda",
+        "name": "Leda",
+        "kind": "tts"
+      },
+      {
+        "id": "Orus",
+        "name": "Orus",
+        "kind": "tts"
+      },
+      {
+        "id": "Aoede",
+        "name": "Aoede",
+        "kind": "tts"
+      },
+      {
+        "id": "Callirrhoe",
+        "name": "Callirrhoe",
+        "kind": "tts"
+      },
+      {
+        "id": "Autonoe",
+        "name": "Autonoe",
+        "kind": "tts"
+      },
+      {
+        "id": "Enceladus",
+        "name": "Enceladus",
+        "kind": "tts"
+      },
+      {
+        "id": "Iapetus",
+        "name": "Iapetus",
+        "kind": "tts"
+      },
+      {
+        "id": "Umbriel",
+        "name": "Umbriel",
+        "kind": "tts"
+      },
+      {
+        "id": "Algieba",
+        "name": "Algieba",
+        "kind": "tts"
+      },
+      {
+        "id": "Despina",
+        "name": "Despina",
+        "kind": "tts"
+      },
+      {
+        "id": "Erinome",
+        "name": "Erinome",
+        "kind": "tts"
+      },
+      {
+        "id": "Algenib",
+        "name": "Algenib",
+        "kind": "tts"
+      },
+      {
+        "id": "Rasalgethi",
+        "name": "Rasalgethi",
+        "kind": "tts"
+      },
+      {
+        "id": "Laomedeia",
+        "name": "Laomedeia",
+        "kind": "tts"
+      },
+      {
+        "id": "Achernar",
+        "name": "Achernar",
+        "kind": "tts"
+      },
+      {
+        "id": "Alnilam",
+        "name": "Alnilam",
+        "kind": "tts"
+      },
+      {
+        "id": "Schedar",
+        "name": "Schedar",
+        "kind": "tts"
+      },
+      {
+        "id": "Gacrux",
+        "name": "Gacrux",
+        "kind": "tts"
+      },
+      {
+        "id": "Pulcherrima",
+        "name": "Pulcherrima",
+        "kind": "tts"
+      },
+      {
+        "id": "Achird",
+        "name": "Achird",
+        "kind": "tts"
+      },
+      {
+        "id": "Zubenelgenubi",
+        "name": "Zubenelgenubi",
+        "kind": "tts"
+      },
+      {
+        "id": "Vindemiatrix",
+        "name": "Vindemiatrix",
+        "kind": "tts"
+      },
+      {
+        "id": "Sadachbia",
+        "name": "Sadachbia",
+        "kind": "tts"
+      },
+      {
+        "id": "Sadaltager",
+        "name": "Sadaltager",
+        "kind": "tts"
+      },
+      {
+        "id": "Sulafat",
+        "name": "Sulafat",
+        "kind": "tts"
+      }
+    ],
+    "MIMO_VOICES": [
+      {
+        "id": "mimo_default",
+        "name": "mimo_default",
+        "kind": "tts"
+      },
+      {
+        "id": "冰糖",
+        "name": "冰糖",
+        "kind": "tts"
+      },
+      {
+        "id": "茉莉",
+        "name": "茉莉",
+        "kind": "tts"
+      },
+      {
+        "id": "苏打",
+        "name": "苏打",
+        "kind": "tts"
+      },
+      {
+        "id": "白桦",
+        "name": "白桦",
+        "kind": "tts"
+      },
+      {
+        "id": "Mia",
+        "name": "Mia",
+        "kind": "tts"
+      },
+      {
+        "id": "Chloe",
+        "name": "Chloe",
+        "kind": "tts"
+      },
+      {
+        "id": "Milo",
+        "name": "Milo",
+        "kind": "tts"
+      },
+      {
+        "id": "Dean",
+        "name": "Dean",
+        "kind": "tts"
+      }
+    ],
+    "PHONON_VOICES_FULL": [
+      {
+        "id": "default",
+        "name": "Default (Neutral)",
+        "kind": "tts"
+      },
+      {
+        "id": "Zoey",
+        "name": "Zoey (US Female)",
+        "kind": "tts"
+      },
+      {
+        "id": "Juniper",
+        "name": "Juniper (US Female)",
+        "kind": "tts"
+      },
+      {
+        "id": "Everly",
+        "name": "Everly (US Female)",
+        "kind": "tts"
+      },
+      {
+        "id": "Harper",
+        "name": "Harper (US Female)",
+        "kind": "tts"
+      },
+      {
+        "id": "Hadley",
+        "name": "Hadley (US Female)",
+        "kind": "tts"
+      },
+      {
+        "id": "Delia",
+        "name": "Delia (US Female)",
+        "kind": "tts"
+      },
+      {
+        "id": "Easton",
+        "name": "Easton (US Male)",
+        "kind": "tts"
+      },
+      {
+        "id": "Micah",
+        "name": "Micah (US Male)",
+        "kind": "tts"
+      },
+      {
+        "id": "Trevor",
+        "name": "Trevor (US Male)",
+        "kind": "tts"
+      },
+      {
+        "id": "Russell",
+        "name": "Russell (US Male)",
+        "kind": "tts"
+      },
+      {
+        "id": "Preston",
+        "name": "Preston (US Male)",
+        "kind": "tts"
+      },
+      {
+        "id": "Miles",
+        "name": "Miles (US Male)",
+        "kind": "tts"
+      },
+      {
+        "id": "Maeve",
+        "name": "Maeve (UK Female)",
+        "kind": "tts"
+      },
+      {
+        "id": "Freya",
+        "name": "Freya (UK Female)",
+        "kind": "tts"
+      },
+      {
+        "id": "Pippa",
+        "name": "Pippa (UK Female)",
+        "kind": "tts"
+      },
+      {
+        "id": "Elodie-Rose",
+        "name": "Elodie-Rose (UK Female)",
+        "kind": "tts"
+      },
+      {
+        "id": "Imogen",
+        "name": "Imogen (UK Female)",
+        "kind": "tts"
+      },
+      {
+        "id": "Lottie",
+        "name": "Lottie (UK Female)",
+        "kind": "tts"
+      },
+      {
+        "id": "Bryony",
+        "name": "Bryony (UK Female)",
+        "kind": "tts"
+      },
+      {
+        "id": "Alfie",
+        "name": "Alfie (UK Male)",
+        "kind": "tts"
+      },
+      {
+        "id": "Hugh",
+        "name": "Hugh (UK Male)",
+        "kind": "tts"
+      },
+      {
+        "id": "Edwin",
+        "name": "Edwin (UK Male)",
+        "kind": "tts"
+      },
+      {
+        "id": "Spencer",
+        "name": "Spencer (UK Male)",
+        "kind": "tts"
+      },
+      {
+        "id": "Toby",
+        "name": "Toby (UK Male)",
+        "kind": "tts"
+      },
+      {
+        "id": "Teddy",
+        "name": "Teddy (UK Male)",
+        "kind": "tts"
+      },
+      {
+        "id": "Azgorath",
+        "name": "Azgorath (Character)",
+        "kind": "tts"
+      },
+      {
+        "id": "Captain Silas Blackwater",
+        "name": "Captain Silas (Character)",
+        "kind": "tts"
+      },
+      {
+        "id": "Fairy Godmother",
+        "name": "Fairy Godmother (Character)",
+        "kind": "tts"
+      },
+      {
+        "id": "Fennick the Young Elf",
+        "name": "Fennick Elf (Character)",
+        "kind": "tts"
+      },
+      {
+        "id": "Grub the Ogre",
+        "name": "Grub the Ogre (Character)",
+        "kind": "tts"
+      },
+      {
+        "id": "Master Aldric",
+        "name": "Master Aldric (Character)",
+        "kind": "tts"
+      },
+      {
+        "id": "Morwenna of the Deep",
+        "name": "Morwenna (Character)",
+        "kind": "tts"
+      },
+      {
+        "id": "Old Mortlake",
+        "name": "Old Mortlake (Character)",
+        "kind": "tts"
+      },
+      {
+        "id": "Sir Bramwell",
+        "name": "Sir Bramwell (Character)",
+        "kind": "tts"
+      },
+      {
+        "id": "The Snow Queen",
+        "name": "Snow Queen (Character)",
+        "kind": "tts"
+      },
+      {
+        "id": "The Thing Under the Stairs",
+        "name": "Thing Under Stairs (Character)",
+        "kind": "tts"
+      },
+      {
+        "id": "Vyrmathrax the Ancient",
+        "name": "Vyrmathrax (Character)",
+        "kind": "tts"
+      }
+    ],
+    "PHONON_DEFAULT_VOICE": [
+      {
+        "id": "default",
+        "name": "Default",
+        "kind": "tts"
+      }
+    ]
+  },
+  "modelVoices": [
+    "openai",
+    "openrouter",
+    "gemini",
+    "xiaomi-mimo",
+    "ollama-local"
+  ]
+}

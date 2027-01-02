@@ -1,0 +1,29 @@
+{
+  "provider": {
+    "id": "desearch",
+    "alias": "desearch",
+    "display": {
+      "name": "Desearch",
+      "icon": "search",
+      "color": "#1E4094",
+      "textIcon": "DS",
+      "notice": {
+        "apiKeyUrl": "https://console.desearch.ai/"
+      },
+      "website": "https://desearch.ai"
+    },
+    "features": {},
+    "category": "apikey",
+    "serviceKinds": [
+      "webSearch"
+    ],
+    "authType": "apikey",
+    "searchConfig": {
+      "baseUrl": "https://api.desearch.ai/web",
+      "searchTypes": [
+        "web"
+      ],
+      "maxMaxResults": 20
+    }
+  }
+}

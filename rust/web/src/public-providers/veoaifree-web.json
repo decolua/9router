@@ -1,0 +1,54 @@
+{
+  "provider": {
+    "id": "veoaifree-web",
+    "alias": "veo-free",
+    "display": {
+      "name": "Veo AI Free Web",
+      "icon": "movie",
+      "color": "#EA4335",
+      "textIcon": "VF",
+      "website": "https://veoaifree.com"
+    },
+    "features": {},
+    "category": "apikey",
+    "serviceKinds": [
+      "image",
+      "video"
+    ],
+    "authType": "none",
+    "priority": 160,
+    "videoConfig": {
+      "executorDriven": true
+    },
+    "authHint": "No credentials needed — veoaifree.com free tier (about 6 requests/hour per IP)"
+  },
+  "models": [
+    {
+      "id": "veo",
+      "name": "VEO 3.1 (Free)",
+      "kind": "video",
+      "params": [
+        "seconds",
+        "size"
+      ]
+    },
+    {
+      "id": "seedance",
+      "name": "Seedance (Free)",
+      "kind": "video",
+      "params": [
+        "seconds",
+        "size"
+      ]
+    },
+    {
+      "id": "nano-banana",
+      "name": "Nano Banana (Free)",
+      "kind": "image",
+      "params": [
+        "n",
+        "size"
+      ]
+    }
+  ]
+}

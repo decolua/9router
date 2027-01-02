@@ -1,0 +1,3047 @@
+{
+  "version": 1,
+  "modelsFetcher": {
+    "api-airforce": {
+      "url": "https://api.airforce/v1/models",
+      "type": "airforce-free"
+    },
+    "bai": {
+      "url": "https://api.b.ai/v1/models",
+      "type": "openai"
+    },
+    "dahl": {
+      "url": "https://inference.dahl.global/v1/models",
+      "type": "openai"
+    },
+    "kilocode": {
+      "url": "https://api.kilo.ai/api/gateway/models",
+      "type": "openrouter-free"
+    },
+    "minimax-code-global": {
+      "url": "https://agent.minimax.io/mavis/api/v1/models?region=en&buildEnv=prod",
+      "type": "minimax-code"
+    },
+    "minimax-code": {
+      "url": "https://agent.minimax.cn/mavis/api/v1/models?region=cn&buildEnv=prod",
+      "type": "minimax-code"
+    },
+    "nous": {
+      "url": "https://inference-api.nousresearch.com/v1/models",
+      "type": "nous-free"
+    },
+    "opencode-go": {
+      "url": "https://opencode.ai/inference/go/v1/models",
+      "type": "opencode-go"
+    },
+    "opencode-zen": {
+      "url": "https://opencode.ai/zen/v1/models",
+      "type": "opencode-free"
+    },
+    "opencode": {
+      "url": "https://opencode.ai/zen/v1/models",
+      "type": "opencode-free"
+    },
+    "openrouter": {
+      "url": "https://openrouter.ai/api/v1/models",
+      "type": "openrouter-free"
+    },
+    "perplexity-agent": {
+      "url": "https://api.perplexity.ai/v1/models",
+      "type": "openai"
+    },
+    "tokenharbor": {
+      "url": "https://tokenharbor.ai/v1/models",
+      "type": "openai"
+    },
+    "tokenrouter": {
+      "url": "https://api.tokenrouter.com/v1/models",
+      "type": "openai"
+    },
+    "venice": {
+      "url": "https://api.venice.ai/api/v1/models",
+      "type": "openai"
+    },
+    "vercel-ai-gateway": {
+      "url": "https://ai-gateway.vercel.sh/v1/models",
+      "type": "openai"
+    }
+  },
+  "transport": {
+    "alicode-intl": {
+      "urls": [
+        "https://coding-intl.dashscope.aliyuncs.com/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "alicode": {
+      "urls": [
+        "https://coding.dashscope.aliyuncs.com/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "anthropic": {
+      "urls": [
+        "https://api.anthropic.com/v1/messages"
+      ],
+      "format": "claude"
+    },
+    "antigravity": {
+      "urls": [
+        "https://daily-cloudcode-pa.googleapis.com"
+      ],
+      "format": "antigravity"
+    },
+    "assemblyai": {
+      "urls": [
+        "https://api.assemblyai.com/v1/audio/transcriptions"
+      ],
+      "format": "openai"
+    },
+    "azure": {
+      "urls": [
+        ""
+      ],
+      "format": "openai"
+    },
+    "blackbox": {
+      "urls": [
+        "https://api.blackbox.ai/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "byteplus": {
+      "urls": [
+        "https://ark.ap-southeast.bytepluses.com/api/coding/v3/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "cerebras": {
+      "urls": [
+        "https://api.cerebras.ai/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "chutes": {
+      "urls": [
+        "https://llm.chutes.ai/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "claude": {
+      "urls": [
+        "https://api.anthropic.com/v1/messages"
+      ],
+      "format": "claude"
+    },
+    "cline": {
+      "urls": [
+        "https://api.cline.bot/api/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "clinepass": {
+      "urls": [
+        "https://api.cline.bot/api/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "cloudflare-ai": {
+      "urls": [
+        "https://api.cloudflare.com/client/v4/accounts/{accountId}/ai/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "codebuddy-cn": {
+      "urls": [
+        "https://copilot.tencent.com/v2/chat/completions"
+      ],
+      "format": "openai",
+      "forceStream": true
+    },
+    "codex": {
+      "urls": [
+        "https://chatgpt.com/backend-api/codex/responses"
+      ],
+      "format": "openai-responses",
+      "forceStream": true
+    },
+    "cohere": {
+      "urls": [
+        "https://api.cohere.ai/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "commandcode": {
+      "urls": [
+        "https://api.commandcode.ai/alpha/generate"
+      ],
+      "format": "commandcode",
+      "forceStream": true
+    },
+    "cursor": {
+      "urls": [
+        "https://api2.cursor.sh"
+      ],
+      "format": "cursor"
+    },
+    "deepgram": {
+      "urls": [
+        "https://api.deepgram.com/v1/listen"
+      ],
+      "format": "openai"
+    },
+    "deepseek": {
+      "urls": [
+        "https://api.deepseek.com/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "featherless": {
+      "urls": [
+        "https://api.featherless.ai/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "fireworks": {
+      "urls": [
+        "https://api.fireworks.ai/inference/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "gemini-cli": {
+      "urls": [
+        "https://cloudcode-pa.googleapis.com/v1internal"
+      ],
+      "format": "gemini-cli"
+    },
+    "gemini": {
+      "urls": [
+        "https://generativelanguage.googleapis.com/v1beta/models"
+      ],
+      "format": "gemini"
+    },
+    "github": {
+      "urls": [
+        "https://api.githubcopilot.com/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "glm-cn": {
+      "urls": [
+        "https://open.bigmodel.cn/api/coding/paas/v4/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "glm": {
+      "urls": [
+        "https://api.z.ai/api/anthropic/v1/messages"
+      ],
+      "format": "claude"
+    },
+    "grok-cli": {
+      "urls": [
+        "https://cli-chat-proxy.grok.com/v1/responses"
+      ],
+      "format": "openai-responses",
+      "forceStream": true
+    },
+    "grok-web": {
+      "urls": [
+        "https://grok.com/rest/app-chat/conversations/new"
+      ],
+      "format": "grok-web"
+    },
+    "groq": {
+      "urls": [
+        "https://api.groq.com/openai/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "hyperbolic": {
+      "urls": [
+        "https://api.hyperbolic.xyz/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "kilocode": {
+      "urls": [
+        "https://api.kilo.ai/api/openrouter/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "kimchi": {
+      "urls": [
+        "https://llm.kimchi.dev/openai/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "kimi": {
+      "urls": [
+        "https://api.kimi.com/coding/v1/messages"
+      ],
+      "format": "claude"
+    },
+    "kiro": {
+      "urls": [
+        "https://runtime.us-east-1.kiro.dev/generateAssistantResponse"
+      ],
+      "format": "kiro"
+    },
+    "minimax-cn": {
+      "urls": [
+        "https://api.minimaxi.com/anthropic/v1/messages"
+      ],
+      "format": "claude"
+    },
+    "minimax": {
+      "urls": [
+        "https://api.minimax.io/anthropic/v1/messages"
+      ],
+      "format": "claude"
+    },
+    "mistral": {
+      "urls": [
+        "https://api.mistral.ai/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "nanobanana": {
+      "urls": [
+        "https://api.nanobananaapi.ai/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "nebius": {
+      "urls": [
+        "https://api.studio.nebius.ai/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "nvidia": {
+      "urls": [
+        "https://integrate.api.nvidia.com/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "ollama-local": {
+      "urls": [
+        "http://localhost:11434/api/chat"
+      ],
+      "format": "ollama"
+    },
+    "ollama": {
+      "urls": [
+        "https://ollama.com/api/chat"
+      ],
+      "format": "ollama"
+    },
+    "qoder-cn": {
+      "urls": [
+        "https://gateway.qoder.com.cn/algo/api/v2/service/pro/sse/agent_chat_generation"
+      ],
+      "format": "openai"
+    },
+    "openai": {
+      "urls": [
+        "https://api.openai.com/v1/chat/completions"
+      ],
+      "format": "openai",
+      "forceStream": true
+    },
+    "opencode-go": {
+      "urls": [
+        "https://opencode.ai/inference/go/openai/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "opencode-zen": {
+      "urls": [
+        "https://opencode.ai/zen/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "opencode": {
+      "urls": [
+        "https://opencode.ai"
+      ],
+      "format": "openai",
+      "forceStream": true
+    },
+    "openrouter": {
+      "urls": [
+        "https://openrouter.ai/api/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "perplexity": {
+      "urls": [
+        "https://api.perplexity.ai/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "perplexity-agent": {
+      "urls": [
+        "https://api.perplexity.ai/v1/responses"
+      ],
+      "format": "openai-responses"
+    },
+    "qoder": {
+      "urls": [
+        "https://api3.qoder.sh/algo/api/v2/service/pro/sse/agent_chat_generation"
+      ],
+      "format": "openai"
+    },
+    "siliconflow": {
+      "urls": [
+        "https://api.siliconflow.com/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "sensenova": {
+      "urls": [
+        "https://token.sensenova.cn/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "together": {
+      "urls": [
+        "https://api.together.xyz/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "venice": {
+      "urls": [
+        "https://api.venice.ai/api/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "vercel-ai-gateway": {
+      "urls": [
+        "https://ai-gateway.vercel.sh/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "vertex-partner": {
+      "urls": [
+        "https://aiplatform.googleapis.com"
+      ],
+      "format": "openai"
+    },
+    "vertex": {
+      "urls": [
+        "https://aiplatform.googleapis.com"
+      ],
+      "format": "vertex"
+    },
+    "volcengine-ark": {
+      "urls": [
+        "https://ark.cn-beijing.volces.com/api/coding/v3/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "xai": {
+      "urls": [
+        "https://api.x.ai/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "xiaomi-mimo": {
+      "urls": [
+        "https://api.xiaomimimo.com/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "xiaomi-tokenplan": {
+      "urls": [
+        "https://token-plan-sgp.xiaomimimo.com/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "alims-intl": {
+      "urls": [
+        "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "codebuddy-intl": {
+      "urls": [
+        "https://www.codebuddy.ai/v2/chat/completions"
+      ],
+      "format": "openai",
+      "forceStream": true
+    },
+    "zed": {
+      "urls": [
+        "https://cloud.zed.dev/completions"
+      ],
+      "format": "openai",
+      "forceStream": true
+    },
+    "api-airforce": {
+      "urls": [
+        "https://api.airforce/v1/chat/completions"
+      ],
+      "format": "openai",
+      "forceStream": true
+    },
+    "baidu": {
+      "urls": [
+        "https://qianfan.baidubce.com/v2/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "bazaarlink": {
+      "urls": [
+        "https://bazaarlink.ai/api/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "kilo-gateway": {
+      "urls": [
+        "https://api.kilo.ai/api/gateway/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "llm7": {
+      "urls": [
+        "https://api.llm7.io/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "tencent": {
+      "urls": [
+        "https://api.hunyuan.cloud.tencent.com/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "morph": {
+      "urls": [
+        "https://api.morphllm.com/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "poolside": {
+      "urls": [
+        "https://inference.poolside.ai/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "tokenrouter": {
+      "urls": [
+        "https://api.tokenrouter.com/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "alitp-intl": {
+      "urls": [
+        "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "tokenharbor": {
+      "urls": [
+        "https://tokenharbor.ai/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "dahl": {
+      "urls": [
+        "https://inference.dahl.global/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "atria": {
+      "urls": [
+        "https://api.atria-asi.ai/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "agnes": {
+      "urls": [
+        "https://apihub.agnes-ai.com/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "bai": {
+      "urls": [
+        "https://api.b.ai/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "muse": {
+      "urls": [
+        "https://api.meta.ai/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "minimax-code": {
+      "urls": [
+        "https://agent.minimax.cn/mavis/api/v1/llm/v1/messages"
+      ],
+      "format": "claude"
+    },
+    "minimax-code-global": {
+      "urls": [
+        "https://agent.minimax.io/mavis/api/v1/llm/v1/messages"
+      ],
+      "format": "claude"
+    },
+    "bedrock": {
+      "urls": [
+        "https://bedrock-runtime.{region}.amazonaws.com"
+      ],
+      "format": "claude"
+    },
+    "bedrock-xai": {
+      "urls": [
+        "https://bedrock-runtime.{region}.amazonaws.com"
+      ],
+      "format": "openai"
+    },
+    "nous": {
+      "urls": [
+        "https://inference-api.nousresearch.com/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "deepseek-web": {
+      "urls": [
+        "https://chat.deepseek.com/api/v0/chat/completion"
+      ],
+      "format": "openai"
+    },
+    "gemini-web": {
+      "urls": [
+        "https://gemini.google.com/app"
+      ],
+      "format": "openai"
+    },
+    "muse-web": {
+      "urls": [
+        "https://muse.ai"
+      ],
+      "format": "openai"
+    },
+    "chatgpt-web": {
+      "urls": [
+        "https://chatgpt.com"
+      ],
+      "format": "openai"
+    },
+    "uc-web": {
+      "urls": [
+        "https://internal.chatuncensored.ai"
+      ],
+      "format": "openai"
+    },
+    "runcrate": {
+      "urls": [
+        "https://api.runcrate.ai/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "sensenova-intl": {
+      "urls": [
+        "https://token.sensenova.ai/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "synthetic": {
+      "urls": [
+        "https://api.synthetic.new/openai/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "opendesign-go": {
+      "urls": [
+        "https://amr-link.open-design.ai/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "deeprelay": {
+      "urls": [
+        "https://api.deeprelay.ai/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "qwencloud": {
+      "urls": [
+        "https://token-plan.maas.qwencloudapi.com/compatible-mode/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "google-ai-plan": {
+      "urls": [
+        "https://generativelanguage.googleapis.com/v1beta"
+      ],
+      "format": "gemini"
+    },
+    "chatgpt": {
+      "urls": [
+        "https://api.openai.com/v1/responses"
+      ],
+      "format": "openai-responses",
+      "forceStream": true
+    },
+    "upstage": {
+      "urls": [
+        "https://api.upstage.ai/v1/chat/completions"
+      ],
+      "format": "openai"
+    }
+  },
+  "upstreams": {
+    "antigravity": [
+      {
+        "index": 0,
+        "id": "gemini-4-hydrogen-xhigh",
+        "kind": "llm",
+        "upstream": "gemini-4-hydrogen-xhigh(xhigh)"
+      },
+      {
+        "index": 1,
+        "id": "gemini-4-hydrogen-high",
+        "kind": "llm",
+        "upstream": "gemini-4-hydrogen-high(high)"
+      },
+      {
+        "index": 2,
+        "id": "gemini-4-hydrogen-medium",
+        "kind": "llm",
+        "upstream": "gemini-4-hydrogen-medium(medium)"
+      },
+      {
+        "index": 3,
+        "id": "gemini-4-hydrogen-low",
+        "kind": "llm",
+        "upstream": "gemini-4-hydrogen-low(low)"
+      },
+      {
+        "index": 4,
+        "id": "gemini-4-hydrogen",
+        "kind": "llm",
+        "upstream": "gemini-4-hydrogen-high(high)"
+      },
+      {
+        "index": 5,
+        "id": "gemini-helium-low",
+        "kind": "llm",
+        "upstream": "gemini-helium-low(low)"
+      },
+      {
+        "index": 6,
+        "id": "gemini-helium-medium",
+        "kind": "llm",
+        "upstream": "gemini-helium-medium(medium)"
+      },
+      {
+        "index": 7,
+        "id": "gemini-helium-high",
+        "kind": "llm",
+        "upstream": "gemini-helium-high(high)"
+      },
+      {
+        "index": 8,
+        "id": "gemini-helium-xhigh",
+        "kind": "llm",
+        "upstream": "gemini-helium-xhigh(xhigh)"
+      },
+      {
+        "index": 9,
+        "id": "gemini-helium",
+        "kind": "llm",
+        "upstream": "gemini-helium-high(high)"
+      },
+      {
+        "index": 10,
+        "id": "gemini-4-carbon-high",
+        "kind": "llm",
+        "upstream": "gemini-4-carbon-high(high)"
+      },
+      {
+        "index": 11,
+        "id": "gemini-4-carbon-medium",
+        "kind": "llm",
+        "upstream": "gemini-4-carbon-medium(medium)"
+      },
+      {
+        "index": 12,
+        "id": "gemini-4-carbon-low",
+        "kind": "llm",
+        "upstream": "gemini-4-carbon-low(low)"
+      },
+      {
+        "index": 13,
+        "id": "gemini-4-carbon",
+        "kind": "llm",
+        "upstream": "gemini-4-carbon-high(high)"
+      },
+      {
+        "index": 14,
+        "id": "gemini-4-argon-high",
+        "kind": "llm",
+        "upstream": "gemini-4-argon-high(high)"
+      },
+      {
+        "index": 15,
+        "id": "gemini-4-argon-medium",
+        "kind": "llm",
+        "upstream": "gemini-4-argon-medium(medium)"
+      },
+      {
+        "index": 16,
+        "id": "gemini-4-argon-low",
+        "kind": "llm",
+        "upstream": "gemini-4-argon-low(low)"
+      },
+      {
+        "index": 17,
+        "id": "gemini-4-argon",
+        "kind": "llm",
+        "upstream": "gemini-4-argon-high(high)"
+      },
+      {
+        "index": 18,
+        "id": "gemini-4-neon-xhigh",
+        "kind": "llm",
+        "upstream": "gemini-4-neon-xhigh(xhigh)"
+      },
+      {
+        "index": 19,
+        "id": "gemini-4-neon-high",
+        "kind": "llm",
+        "upstream": "gemini-4-neon-high(high)"
+      },
+      {
+        "index": 20,
+        "id": "gemini-4-neon-medium",
+        "kind": "llm",
+        "upstream": "gemini-4-neon-medium(medium)"
+      },
+      {
+        "index": 21,
+        "id": "gemini-4-neon-low",
+        "kind": "llm",
+        "upstream": "gemini-4-neon-low(low)"
+      },
+      {
+        "index": 22,
+        "id": "gemini-4-neon",
+        "kind": "llm",
+        "upstream": "gemini-4-neon-high(high)"
+      },
+      {
+        "index": 23,
+        "id": "gemini-3.8-flash-high",
+        "kind": "llm",
+        "upstream": "gemini-3.8-flash-high(high)"
+      },
+      {
+        "index": 24,
+        "id": "gemini-3.8-flash-medium",
+        "kind": "llm",
+        "upstream": "gemini-3.8-flash-medium(medium)"
+      },
+      {
+        "index": 25,
+        "id": "gemini-3.8-flash-low",
+        "kind": "llm",
+        "upstream": "gemini-3.8-flash-low(low)"
+      },
+      {
+        "index": 26,
+        "id": "gemini-3.8-flash",
+        "kind": "llm",
+        "upstream": "gemini-3.8-flash-medium(medium)"
+      },
+      {
+        "index": 27,
+        "id": "gemini-3.7-flash-high",
+        "kind": "llm",
+        "upstream": "gemini-3.7-flash-tiered(high)"
+      },
+      {
+        "index": 28,
+        "id": "gemini-3.7-flash-medium",
+        "kind": "llm",
+        "upstream": "gemini-3.7-flash-tiered(medium)"
+      },
+      {
+        "index": 29,
+        "id": "gemini-3.7-flash-low",
+        "kind": "llm",
+        "upstream": "gemini-3.7-flash-tiered(low)"
+      },
+      {
+        "index": 30,
+        "id": "gemini-3.6-flash-high",
+        "kind": "llm",
+        "upstream": "gemini-3.6-flash-tiered(high)"
+      },
+      {
+        "index": 31,
+        "id": "gemini-3.6-flash-medium",
+        "kind": "llm",
+        "upstream": "gemini-3.6-flash-tiered(medium)"
+      },
+      {
+        "index": 32,
+        "id": "gemini-3.6-flash-low",
+        "kind": "llm",
+        "upstream": "gemini-3.6-flash-tiered(low)"
+      },
+      {
+        "index": 33,
+        "id": "gemini-3.1-pro-high",
+        "kind": "llm",
+        "upstream": "gemini-pro-agent"
+      },
+      {
+        "index": 34,
+        "id": "gemini-pro-agent",
+        "kind": "llm",
+        "upstream": "gemini-pro-agent"
+      },
+      {
+        "index": 35,
+        "id": "gemini-3.1-pro-low",
+        "kind": "llm",
+        "upstream": "gemini-3.1-pro-low(low)"
+      },
+      {
+        "index": 36,
+        "id": "claude-sonnet-5-5-max",
+        "kind": "llm",
+        "upstream": "claude-sonnet-5-5-max(max)"
+      },
+      {
+        "index": 37,
+        "id": "claude-sonnet-5-5-high",
+        "kind": "llm",
+        "upstream": "claude-sonnet-5-5-high(high)"
+      },
+      {
+        "index": 38,
+        "id": "claude-sonnet-5-5-medium",
+        "kind": "llm",
+        "upstream": "claude-sonnet-5-5-medium(medium)"
+      },
+      {
+        "index": 39,
+        "id": "claude-sonnet-5-5-low",
+        "kind": "llm",
+        "upstream": "claude-sonnet-5-5-low(low)"
+      },
+      {
+        "index": 40,
+        "id": "claude-sonnet-5-5",
+        "kind": "llm",
+        "upstream": "claude-sonnet-5-5-medium(medium)"
+      },
+      {
+        "index": 41,
+        "id": "claude-opus-5-5-max",
+        "kind": "llm",
+        "upstream": "claude-opus-5-5-max(max)"
+      },
+      {
+        "index": 42,
+        "id": "claude-opus-5-5-high",
+        "kind": "llm",
+        "upstream": "claude-opus-5-5-high(high)"
+      },
+      {
+        "index": 43,
+        "id": "claude-opus-5-5-medium",
+        "kind": "llm",
+        "upstream": "claude-opus-5-5-medium(medium)"
+      },
+      {
+        "index": 44,
+        "id": "claude-opus-5-5-low",
+        "kind": "llm",
+        "upstream": "claude-opus-5-5-low(low)"
+      },
+      {
+        "index": 45,
+        "id": "claude-opus-5-5",
+        "kind": "llm",
+        "upstream": "claude-opus-5-5-medium(medium)"
+      }
+    ],
+    "blackbox": [
+      {
+        "index": 0,
+        "id": "claude-fable-5",
+        "kind": "llm",
+        "upstream": "blackboxai/anthropic/claude-fable-5"
+      },
+      {
+        "index": 1,
+        "id": "claude-opus-4.8",
+        "kind": "llm",
+        "upstream": "blackboxai/anthropic/claude-opus-4.8"
+      },
+      {
+        "index": 2,
+        "id": "claude-sonnet-4.6",
+        "kind": "llm",
+        "upstream": "blackboxai/anthropic/claude-sonnet-4.6"
+      },
+      {
+        "index": 3,
+        "id": "gpt-5.5",
+        "kind": "llm",
+        "upstream": "blackboxai/openai/gpt-5.5"
+      },
+      {
+        "index": 4,
+        "id": "gpt-5.4-pro",
+        "kind": "llm",
+        "upstream": "blackboxai/openai/gpt-5.4-pro"
+      },
+      {
+        "index": 5,
+        "id": "gpt-5.4",
+        "kind": "llm",
+        "upstream": "blackboxai/openai/gpt-5.4"
+      },
+      {
+        "index": 6,
+        "id": "gpt-5.3-codex",
+        "kind": "llm",
+        "upstream": "blackboxai/openai/gpt-5.3-codex"
+      },
+      {
+        "index": 7,
+        "id": "gpt-5.4-nano",
+        "kind": "llm",
+        "upstream": "blackboxai/openai/gpt-5.4-nano"
+      },
+      {
+        "index": 8,
+        "id": "deepseek-v4-flash",
+        "kind": "llm",
+        "upstream": "blackboxai/deepseek/deepseek-v4-flash"
+      },
+      {
+        "index": 9,
+        "id": "grok-4.3",
+        "kind": "llm",
+        "upstream": "blackboxai/x-ai/grok-4.3"
+      }
+    ],
+    "cloudflare-ai": [
+      {
+        "index": 0,
+        "id": "@cf/cloudflare/clef-flash",
+        "kind": "systemone",
+        "upstream": "clef-flash"
+      },
+      {
+        "index": 1,
+        "id": "@cf/cloudflare/clef",
+        "kind": "systemone",
+        "upstream": "clef"
+      },
+      {
+        "index": 2,
+        "id": "@cf/cloudflare/clef-omni",
+        "kind": "systemone",
+        "upstream": "clef-omni"
+      },
+      {
+        "index": 3,
+        "id": "@cf/cloudflare/clairic",
+        "kind": "systemone",
+        "upstream": "clairic"
+      }
+    ],
+    "codex": [
+      {
+        "index": 1,
+        "id": "gpt-6.3-astra[1m]",
+        "kind": "llm",
+        "upstream": "gpt-6.3-astra"
+      },
+      {
+        "index": 3,
+        "id": "gpt-6.2-sol[1m]",
+        "kind": "llm",
+        "upstream": "gpt-6.2-sol"
+      },
+      {
+        "index": 5,
+        "id": "gpt-6.2-astra[1m]",
+        "kind": "llm",
+        "upstream": "gpt-6.2-astra"
+      },
+      {
+        "index": 9,
+        "id": "gpt-6-astra[1m]",
+        "kind": "llm",
+        "upstream": "gpt-6-astra"
+      },
+      {
+        "index": 11,
+        "id": "gpt-6-sol[1m]",
+        "kind": "llm",
+        "upstream": "gpt-6-sol"
+      },
+      {
+        "index": 13,
+        "id": "gpt-6-luna[1m]",
+        "kind": "llm",
+        "upstream": "gpt-6-luna"
+      },
+      {
+        "index": 15,
+        "id": "gpt-5.6-sol[1m]",
+        "kind": "llm",
+        "upstream": "gpt-5.6-sol"
+      },
+      {
+        "index": 16,
+        "id": "gpt-5.6-sol-review",
+        "kind": "llm",
+        "upstream": "gpt-5.6-sol"
+      },
+      {
+        "index": 18,
+        "id": "gpt-5.6-terra[1m]",
+        "kind": "llm",
+        "upstream": "gpt-5.6-terra"
+      },
+      {
+        "index": 19,
+        "id": "gpt-5.6-terra-review",
+        "kind": "llm",
+        "upstream": "gpt-5.6-terra"
+      },
+      {
+        "index": 21,
+        "id": "gpt-5.6-luna[1m]",
+        "kind": "llm",
+        "upstream": "gpt-5.6-luna"
+      },
+      {
+        "index": 22,
+        "id": "gpt-5.6-luna-review",
+        "kind": "llm",
+        "upstream": "gpt-5.6-luna"
+      },
+      {
+        "index": 25,
+        "id": "codex-auto-review",
+        "kind": "llm",
+        "upstream": "codex-auto-review"
+      }
+    ],
+    "deepseek": [
+      {
+        "index": 1,
+        "id": "deepseek-v4-pro-max",
+        "kind": "llm",
+        "upstream": "deepseek-v4-pro"
+      },
+      {
+        "index": 2,
+        "id": "deepseek-v4-pro-none",
+        "kind": "llm",
+        "upstream": "deepseek-v4-pro"
+      },
+      {
+        "index": 3,
+        "id": "deepseek-v4.1-flash",
+        "kind": "llm",
+        "upstream": "deepseek-flash"
+      }
+    ],
+    "grok-cli": [
+      {
+        "index": 3,
+        "id": "grok-4.5-high",
+        "kind": "llm",
+        "upstream": "grok-4.5"
+      },
+      {
+        "index": 4,
+        "id": "grok-4.5-medium",
+        "kind": "llm",
+        "upstream": "grok-4.5"
+      },
+      {
+        "index": 5,
+        "id": "grok-4.5-low",
+        "kind": "llm",
+        "upstream": "grok-4.5"
+      }
+    ],
+    "kiro": [
+      {
+        "index": 27,
+        "id": "gpt-5.6-sol",
+        "kind": "llm",
+        "upstream": "gpt-5.6-sol"
+      },
+      {
+        "index": 28,
+        "id": "gpt-5.6-terra",
+        "kind": "llm",
+        "upstream": "gpt-5.6-terra"
+      },
+      {
+        "index": 29,
+        "id": "gpt-5.6-luna",
+        "kind": "llm",
+        "upstream": "gpt-5.6-luna"
+      },
+      {
+        "index": 33,
+        "id": "gpt-5.6-sol-thinking",
+        "kind": "llm",
+        "upstream": "gpt-5.6-sol"
+      },
+      {
+        "index": 34,
+        "id": "gpt-5.6-terra-thinking",
+        "kind": "llm",
+        "upstream": "gpt-5.6-terra"
+      },
+      {
+        "index": 35,
+        "id": "gpt-5.6-luna-thinking",
+        "kind": "llm",
+        "upstream": "gpt-5.6-luna"
+      },
+      {
+        "index": 39,
+        "id": "gpt-5.6-sol-agentic",
+        "kind": "llm",
+        "upstream": "gpt-5.6-sol"
+      },
+      {
+        "index": 40,
+        "id": "gpt-5.6-terra-agentic",
+        "kind": "llm",
+        "upstream": "gpt-5.6-terra"
+      },
+      {
+        "index": 41,
+        "id": "gpt-5.6-luna-agentic",
+        "kind": "llm",
+        "upstream": "gpt-5.6-luna"
+      },
+      {
+        "index": 45,
+        "id": "gpt-5.6-sol-thinking-agentic",
+        "kind": "llm",
+        "upstream": "gpt-5.6-sol"
+      },
+      {
+        "index": 46,
+        "id": "gpt-5.6-terra-thinking-agentic",
+        "kind": "llm",
+        "upstream": "gpt-5.6-terra"
+      },
+      {
+        "index": 47,
+        "id": "gpt-5.6-luna-thinking-agentic",
+        "kind": "llm",
+        "upstream": "gpt-5.6-luna"
+      }
+    ],
+    "xiaomi-mimo": [
+      {
+        "index": 0,
+        "id": "mimo-v2.6-pro",
+        "kind": "llm",
+        "upstream": "xiaomi/mimo-v2.6-pro"
+      },
+      {
+        "index": 1,
+        "id": "mimo-v2.6-flash",
+        "kind": "llm",
+        "upstream": "xiaomi/mimo-v2.6-flash"
+      },
+      {
+        "index": 2,
+        "id": "mimo-v2.6-pro-ultraspeed",
+        "kind": "llm",
+        "upstream": "xiaomi/mimo-v2.6-pro-ultraspeed"
+      }
+    ]
+  },
+  "tts": [
+    "openai-tts-models",
+    "openai-tts-voices",
+    "openrouter-tts-models",
+    "openrouter-tts-voices",
+    "elevenlabs-tts-models",
+    "edge-tts",
+    "local-device",
+    "google-tts",
+    "gemini-tts-models",
+    "gemini-tts-voices",
+    "xiaomi-mimo-tts-models",
+    "ollama-local-tts-models",
+    "ollama-local-tts-voices"
+  ],
+  "pricing": {
+    "MODEL_PRICING": {
+      "claude-opus-4-6": {
+        "input": 5.0,
+        "output": 25.0,
+        "cached": 0.5,
+        "reasoning": 25.0,
+        "cache_creation": 6.25
+      },
+      "claude-opus-4-5-20251101": {
+        "input": 5.0,
+        "output": 25.0,
+        "cached": 0.5,
+        "reasoning": 25.0,
+        "cache_creation": 6.25
+      },
+      "claude-sonnet-4-6": {
+        "input": 3.0,
+        "output": 15.0,
+        "cached": 0.3,
+        "reasoning": 15.0,
+        "cache_creation": 3.75
+      },
+      "claude-sonnet-4-5-20250929": {
+        "input": 3.0,
+        "output": 15.0,
+        "cached": 0.3,
+        "reasoning": 15.0,
+        "cache_creation": 3.75
+      },
+      "claude-haiku-4-5-20251001": {
+        "input": 1.0,
+        "output": 5.0,
+        "cached": 0.1,
+        "reasoning": 5.0,
+        "cache_creation": 1.25
+      },
+      "claude-sonnet-4-20250514": {
+        "input": 3.0,
+        "output": 15.0,
+        "cached": 1.5,
+        "reasoning": 15.0,
+        "cache_creation": 3.0
+      },
+      "claude-opus-4-20250514": {
+        "input": 15.0,
+        "output": 25.0,
+        "cached": 7.5,
+        "reasoning": 112.5,
+        "cache_creation": 15.0
+      },
+      "claude-3-5-sonnet-20241022": {
+        "input": 3.0,
+        "output": 15.0,
+        "cached": 1.5,
+        "reasoning": 15.0,
+        "cache_creation": 3.0
+      },
+      "claude-haiku-4.5": {
+        "input": 0.5,
+        "output": 2.5,
+        "cached": 0.05,
+        "reasoning": 3.75,
+        "cache_creation": 0.5
+      },
+      "claude-opus-4.1": {
+        "input": 5.0,
+        "output": 25.0,
+        "cached": 0.5,
+        "reasoning": 37.5,
+        "cache_creation": 5.0
+      },
+      "claude-opus-4.5": {
+        "input": 5.0,
+        "output": 25.0,
+        "cached": 0.5,
+        "reasoning": 37.5,
+        "cache_creation": 5.0
+      },
+      "claude-opus-4.6": {
+        "input": 5.0,
+        "output": 25.0,
+        "cached": 0.5,
+        "reasoning": 37.5,
+        "cache_creation": 5.0
+      },
+      "claude-sonnet-4": {
+        "input": 3.0,
+        "output": 15.0,
+        "cached": 0.3,
+        "reasoning": 22.5,
+        "cache_creation": 3.0
+      },
+      "claude-sonnet-4.5": {
+        "input": 3.0,
+        "output": 15.0,
+        "cached": 0.3,
+        "reasoning": 22.5,
+        "cache_creation": 3.0
+      },
+      "claude-sonnet-4.6": {
+        "input": 3.0,
+        "output": 15.0,
+        "cached": 0.3,
+        "reasoning": 22.5,
+        "cache_creation": 3.0
+      },
+      "claude-opus-4-5-thinking": {
+        "input": 5.0,
+        "output": 25.0,
+        "cached": 0.5,
+        "reasoning": 37.5,
+        "cache_creation": 5.0
+      },
+      "claude-opus-4-6-thinking": {
+        "input": 5.0,
+        "output": 25.0,
+        "cached": 0.5,
+        "reasoning": 37.5,
+        "cache_creation": 5.0
+      },
+      "claude-opus-5-5-thinking": {
+        "input": 4.0,
+        "output": 20.0,
+        "cached": 0.2,
+        "reasoning": 20.0,
+        "cache_creation": 5.0
+      },
+      "claude-opus-5-6": {
+        "input": 4.0,
+        "output": 20.0,
+        "cached": 0.2,
+        "reasoning": 20.0,
+        "cache_creation": 5.0
+      },
+      "claude-opus-5-5": {
+        "input": 4.0,
+        "output": 20.0,
+        "cached": 0.2,
+        "reasoning": 20.0,
+        "cache_creation": 5.0
+      },
+      "claude-opus-5-5-max": {
+        "input": 4.0,
+        "output": 20.0,
+        "cached": 0.2,
+        "reasoning": 20.0,
+        "cache_creation": 5.0
+      },
+      "claude-opus-5-5-high": {
+        "input": 4.0,
+        "output": 20.0,
+        "cached": 0.2,
+        "reasoning": 20.0,
+        "cache_creation": 5.0
+      },
+      "claude-opus-5-5-medium": {
+        "input": 4.0,
+        "output": 20.0,
+        "cached": 0.2,
+        "reasoning": 20.0,
+        "cache_creation": 5.0
+      },
+      "claude-opus-5-5-low": {
+        "input": 4.0,
+        "output": 20.0,
+        "cached": 0.2,
+        "reasoning": 20.0,
+        "cache_creation": 5.0
+      },
+      "claude-opus-5": {
+        "input": 5.0,
+        "output": 25.0,
+        "cached": 0.5,
+        "reasoning": 25.0,
+        "cache_creation": 6.25
+      },
+      "claude-opus-4-8": {
+        "input": 5.0,
+        "output": 25.0,
+        "cached": 0.5,
+        "reasoning": 25.0,
+        "cache_creation": 6.25
+      },
+      "claude-opus-4-7": {
+        "input": 5.0,
+        "output": 25.0,
+        "cached": 0.5,
+        "reasoning": 25.0,
+        "cache_creation": 6.25
+      },
+      "claude-mythos-5-2": {
+        "input": 8.0,
+        "output": 40.0,
+        "cached": 0.2,
+        "reasoning": 40.0,
+        "cache_creation": 10.0
+      },
+      "claude-mythos-5-1": {
+        "input": 10.0,
+        "output": 50.0,
+        "cached": 0.25,
+        "reasoning": 50.0,
+        "cache_creation": 12.5
+      },
+      "claude-mythos-5": {
+        "input": 10.0,
+        "output": 50.0,
+        "cached": 1.0,
+        "reasoning": 50.0,
+        "cache_creation": 12.5
+      },
+      "claude-fable-5-2": {
+        "input": 8.0,
+        "output": 40.0,
+        "cached": 0.2,
+        "reasoning": 40.0,
+        "cache_creation": 10.0
+      },
+      "claude-fable-5-1": {
+        "input": 10.0,
+        "output": 50.0,
+        "cached": 0.25,
+        "reasoning": 50.0,
+        "cache_creation": 12.5
+      },
+      "claude-fable-5": {
+        "input": 10.0,
+        "output": 50.0,
+        "cached": 1.0,
+        "reasoning": 50.0,
+        "cache_creation": 12.5
+      },
+      "claude-haiku-5-5": {
+        "input": 0.1,
+        "output": 0.5,
+        "cached": 0.01,
+        "reasoning": 0.5,
+        "cache_creation": 0.125,
+        "long_context": {
+          "threshold": 100000,
+          "input": 0.5,
+          "output": 2.5,
+          "cached": 0.05,
+          "reasoning": 2.5,
+          "cache_creation": 0.625
+        }
+      },
+      "claude-sonnet-5-6": {
+        "input": 2.0,
+        "output": 10.0,
+        "cached": 0.1,
+        "reasoning": 10.0,
+        "cache_creation": 2.5
+      },
+      "claude-sonnet-5-5": {
+        "input": 2.0,
+        "output": 10.0,
+        "cached": 0.1,
+        "reasoning": 10.0,
+        "cache_creation": 2.5
+      },
+      "claude-sonnet-5-5-thinking": {
+        "input": 2.0,
+        "output": 10.0,
+        "cached": 0.1,
+        "reasoning": 10.0,
+        "cache_creation": 2.5
+      },
+      "claude-sonnet-5-5-max": {
+        "input": 2.0,
+        "output": 10.0,
+        "cached": 0.1,
+        "reasoning": 10.0,
+        "cache_creation": 2.5
+      },
+      "claude-sonnet-5-5-high": {
+        "input": 2.0,
+        "output": 10.0,
+        "cached": 0.1,
+        "reasoning": 10.0,
+        "cache_creation": 2.5
+      },
+      "claude-sonnet-5-5-medium": {
+        "input": 2.0,
+        "output": 10.0,
+        "cached": 0.1,
+        "reasoning": 10.0,
+        "cache_creation": 2.5
+      },
+      "claude-sonnet-5-5-low": {
+        "input": 2.0,
+        "output": 10.0,
+        "cached": 0.1,
+        "reasoning": 10.0,
+        "cache_creation": 2.5
+      },
+      "claude-sonnet-5": {
+        "input": 2.0,
+        "output": 10.0,
+        "cached": 0.2,
+        "reasoning": 10.0,
+        "cache_creation": 2.5
+      },
+      "gpt-3.5-turbo": {
+        "input": 0.5,
+        "output": 1.5,
+        "cached": 0.25,
+        "reasoning": 2.25,
+        "cache_creation": 0.5
+      },
+      "gpt-4": {
+        "input": 2.5,
+        "output": 10.0,
+        "cached": 1.25,
+        "reasoning": 15.0,
+        "cache_creation": 2.5
+      },
+      "gpt-4-turbo": {
+        "input": 10.0,
+        "output": 30.0,
+        "cached": 5.0,
+        "reasoning": 45.0,
+        "cache_creation": 10.0
+      },
+      "gpt-4o": {
+        "input": 2.5,
+        "output": 10.0,
+        "cached": 1.25,
+        "reasoning": 15.0,
+        "cache_creation": 2.5
+      },
+      "gpt-4o-mini": {
+        "input": 0.15,
+        "output": 0.6,
+        "cached": 0.075,
+        "reasoning": 0.9,
+        "cache_creation": 0.15
+      },
+      "gpt-4.1": {
+        "input": 2.5,
+        "output": 10.0,
+        "cached": 1.25,
+        "reasoning": 15.0,
+        "cache_creation": 2.5
+      },
+      "gpt-5": {
+        "input": 1.25,
+        "output": 10.0,
+        "cached": 0.625,
+        "reasoning": 10.0,
+        "cache_creation": 1.25
+      },
+      "gpt-5-mini": {
+        "input": 0.25,
+        "output": 2.0,
+        "cached": 0.125,
+        "reasoning": 2.0,
+        "cache_creation": 0.25
+      },
+      "gpt-5-codex": {
+        "input": 1.25,
+        "output": 10.0,
+        "cached": 0.625,
+        "reasoning": 10.0,
+        "cache_creation": 1.25
+      },
+      "gpt-5.1": {
+        "input": 1.25,
+        "output": 10.0,
+        "cached": 0.625,
+        "reasoning": 10.0,
+        "cache_creation": 1.25
+      },
+      "gpt-5.1-codex": {
+        "input": 1.25,
+        "output": 10.0,
+        "cached": 0.625,
+        "reasoning": 10.0,
+        "cache_creation": 1.25
+      },
+      "gpt-5.1-codex-mini": {
+        "input": 1.5,
+        "output": 6.0,
+        "cached": 0.75,
+        "reasoning": 9.0,
+        "cache_creation": 1.5
+      },
+      "gpt-5.1-codex-mini-high": {
+        "input": 2.0,
+        "output": 8.0,
+        "cached": 1.0,
+        "reasoning": 12.0,
+        "cache_creation": 2.0
+      },
+      "gpt-5.1-codex-max": {
+        "input": 8.0,
+        "output": 32.0,
+        "cached": 4.0,
+        "reasoning": 48.0,
+        "cache_creation": 8.0
+      },
+      "gpt-5.2": {
+        "input": 1.75,
+        "output": 14.0,
+        "cached": 0.175,
+        "reasoning": 14.0,
+        "cache_creation": 1.75
+      },
+      "gpt-5.2-codex": {
+        "input": 1.75,
+        "output": 14.0,
+        "cached": 0.175,
+        "reasoning": 14.0,
+        "cache_creation": 1.75
+      },
+      "gpt-5.3-codex": {
+        "input": 1.75,
+        "output": 14.0,
+        "cached": 0.175,
+        "reasoning": 14.0,
+        "cache_creation": 1.75
+      },
+      "gpt-5.3-codex-spark": {
+        "input": 3.0,
+        "output": 12.0,
+        "cached": 0.3,
+        "reasoning": 12.0,
+        "cache_creation": 3.0
+      },
+      "gpt-5.6": {
+        "input": 2.5,
+        "output": 15.0,
+        "cached": 0.25,
+        "reasoning": 15.0,
+        "cache_creation": 2.5
+      },
+      "gpt-5.6-luna": {
+        "input": 1.0,
+        "output": 6.0,
+        "cached": 0.1,
+        "reasoning": 6.0,
+        "cache_creation": 1.0
+      },
+      "gpt-5.6-terra": {
+        "input": 2.5,
+        "output": 15.0,
+        "cached": 0.25,
+        "reasoning": 15.0,
+        "cache_creation": 2.5
+      },
+      "gpt-5.6-sol": {
+        "input": 5.0,
+        "output": 30.0,
+        "cached": 0.5,
+        "reasoning": 30.0,
+        "cache_creation": 5.0
+      },
+      "gpt-6-astra": {
+        "input": 10.0,
+        "output": 50.0,
+        "cached": 1.0,
+        "reasoning": 50.0,
+        "cache_creation": 12.5
+      },
+      "gpt-6.1-sol": {
+        "input": 2.0,
+        "output": 10.0,
+        "cached": 0.1,
+        "reasoning": 10.0,
+        "cache_creation": 2.5
+      },
+      "gpt-6.1-terra": {
+        "input": 1.0,
+        "output": 5.0,
+        "cached": 0.05,
+        "reasoning": 5.0,
+        "cache_creation": 1.25
+      },
+      "gpt-6-sol": {
+        "input": 2.0,
+        "output": 10.0,
+        "cached": 0.2,
+        "reasoning": 10.0,
+        "cache_creation": 2.5
+      },
+      "gpt-6-luna": {
+        "input": 0.1,
+        "output": 0.5,
+        "cached": 0.01,
+        "reasoning": 0.5,
+        "cache_creation": 0.125
+      },
+      "gpt-6.3-astra": {
+        "input": 8.0,
+        "output": 40.0,
+        "cached": 0.4,
+        "reasoning": 40.0,
+        "cache_creation": 10.0,
+        "long_context": {
+          "threshold": 272000,
+          "input": 16.0,
+          "output": 60.0,
+          "cached": 0.8,
+          "reasoning": 60.0,
+          "cache_creation": 20.0
+        }
+      },
+      "gpt-6.2-astra": {
+        "input": 8.0,
+        "output": 40.0,
+        "cached": 0.4,
+        "reasoning": 40.0,
+        "cache_creation": 10.0,
+        "long_context": {
+          "threshold": 272000,
+          "input": 16.0,
+          "output": 60.0,
+          "cached": 0.8,
+          "reasoning": 60.0,
+          "cache_creation": 20.0
+        }
+      },
+      "gpt-6.2-sol": {
+        "input": 2.0,
+        "output": 10.0,
+        "cached": 0.1,
+        "reasoning": 10.0,
+        "cache_creation": 2.5,
+        "long_context": {
+          "threshold": 272000,
+          "input": 4.0,
+          "output": 15.0,
+          "cached": 0.2,
+          "reasoning": 15.0,
+          "cache_creation": 5.0
+        }
+      },
+      "o1": {
+        "input": 15.0,
+        "output": 60.0,
+        "cached": 7.5,
+        "reasoning": 90.0,
+        "cache_creation": 15.0
+      },
+      "o1-mini": {
+        "input": 3.0,
+        "output": 12.0,
+        "cached": 1.5,
+        "reasoning": 18.0,
+        "cache_creation": 3.0
+      },
+      "gemini-3.8-flash": {
+        "input": 1.5,
+        "output": 7.5,
+        "cached": 0.15,
+        "reasoning": 11.25,
+        "cache_creation": 1.875
+      },
+      "gemini-3.8-flash-high": {
+        "input": 1.5,
+        "output": 7.5,
+        "cached": 0.15,
+        "reasoning": 11.25,
+        "cache_creation": 1.875
+      },
+      "gemini-3.8-flash-medium": {
+        "input": 1.5,
+        "output": 7.5,
+        "cached": 0.15,
+        "reasoning": 11.25,
+        "cache_creation": 1.875
+      },
+      "gemini-3.8-flash-low": {
+        "input": 1.5,
+        "output": 7.5,
+        "cached": 0.15,
+        "reasoning": 11.25,
+        "cache_creation": 1.875
+      },
+      "gemini-3.7-flash": {
+        "input": 1.5,
+        "output": 7.5,
+        "cached": 0.15,
+        "reasoning": 11.25,
+        "cache_creation": 1.875
+      },
+      "gemini-3.7-flash-high": {
+        "input": 1.5,
+        "output": 7.5,
+        "cached": 0.15,
+        "reasoning": 11.25,
+        "cache_creation": 1.875
+      },
+      "gemini-3.7-flash-medium": {
+        "input": 1.5,
+        "output": 7.5,
+        "cached": 0.15,
+        "reasoning": 11.25,
+        "cache_creation": 1.875
+      },
+      "gemini-3.7-flash-low": {
+        "input": 1.5,
+        "output": 7.5,
+        "cached": 0.15,
+        "reasoning": 11.25,
+        "cache_creation": 1.875
+      },
+      "gemini-3.6-flash": {
+        "input": 1.5,
+        "output": 7.5,
+        "cached": 0.15,
+        "reasoning": 11.25,
+        "cache_creation": 1.875
+      },
+      "gemini-3.6-flash-high": {
+        "input": 1.5,
+        "output": 7.5,
+        "cached": 0.15,
+        "reasoning": 11.25,
+        "cache_creation": 1.875
+      },
+      "gemini-3.6-flash-medium": {
+        "input": 1.5,
+        "output": 7.5,
+        "cached": 0.15,
+        "reasoning": 11.25,
+        "cache_creation": 1.875
+      },
+      "gemini-3.6-flash-low": {
+        "input": 1.5,
+        "output": 7.5,
+        "cached": 0.15,
+        "reasoning": 11.25,
+        "cache_creation": 1.875
+      },
+      "gemini-3.5-flash-lite": {
+        "input": 0.3,
+        "output": 2.5,
+        "cached": 0.03,
+        "reasoning": 3.75,
+        "cache_creation": 0.375
+      },
+      "gemini-3.5-flash-high": {
+        "input": 0.5,
+        "output": 3.0,
+        "cached": 0.03,
+        "reasoning": 4.5,
+        "cache_creation": 0.5
+      },
+      "gemini-3-flash-preview": {
+        "input": 0.5,
+        "output": 3.0,
+        "cached": 0.03,
+        "reasoning": 4.5,
+        "cache_creation": 0.5
+      },
+      "gemini-3-pro-preview": {
+        "input": 2.0,
+        "output": 12.0,
+        "cached": 0.25,
+        "reasoning": 18.0,
+        "cache_creation": 2.0
+      },
+      "gemini-3.1-pro-low": {
+        "input": 2.0,
+        "output": 12.0,
+        "cached": 0.25,
+        "reasoning": 18.0,
+        "cache_creation": 2.0
+      },
+      "gemini-3.1-pro-high": {
+        "input": 4.0,
+        "output": 18.0,
+        "cached": 0.5,
+        "reasoning": 27.0,
+        "cache_creation": 4.0
+      },
+      "gemini-pro-agent": {
+        "input": 4.0,
+        "output": 18.0,
+        "cached": 0.5,
+        "reasoning": 27.0,
+        "cache_creation": 4.0
+      },
+      "gemini-3-flash-agent": {
+        "input": 0.5,
+        "output": 3.0,
+        "cached": 0.03,
+        "reasoning": 4.5,
+        "cache_creation": 0.5
+      },
+      "gemini-3.5-flash-low": {
+        "input": 0.5,
+        "output": 3.0,
+        "cached": 0.03,
+        "reasoning": 4.5,
+        "cache_creation": 0.5
+      },
+      "gemini-3.5-flash-extra-low": {
+        "input": 0.5,
+        "output": 3.0,
+        "cached": 0.03,
+        "reasoning": 4.5,
+        "cache_creation": 0.5
+      },
+      "gemini-3-flash": {
+        "input": 0.5,
+        "output": 3.0,
+        "cached": 0.03,
+        "reasoning": 4.5,
+        "cache_creation": 0.5
+      },
+      "gemini-2.5-pro": {
+        "input": 2.0,
+        "output": 12.0,
+        "cached": 0.25,
+        "reasoning": 18.0,
+        "cache_creation": 2.0
+      },
+      "gemini-2.5-flash": {
+        "input": 0.3,
+        "output": 2.5,
+        "cached": 0.03,
+        "reasoning": 3.75,
+        "cache_creation": 0.3
+      },
+      "gemini-2.5-flash-lite": {
+        "input": 0.15,
+        "output": 1.25,
+        "cached": 0.015,
+        "reasoning": 1.875,
+        "cache_creation": 0.15
+      },
+      "qwen3-coder-plus": {
+        "input": 1.0,
+        "output": 4.0,
+        "cached": 0.5,
+        "reasoning": 6.0,
+        "cache_creation": 1.0
+      },
+      "qwen3-coder-flash": {
+        "input": 0.5,
+        "output": 2.0,
+        "cached": 0.25,
+        "reasoning": 3.0,
+        "cache_creation": 0.5
+      },
+      "kimi-k3": {
+        "input": 3.0,
+        "output": 15.0,
+        "cached": 0.3,
+        "reasoning": 15.0,
+        "cache_creation": 3.0
+      },
+      "k3": {
+        "input": 3.0,
+        "output": 15.0,
+        "cached": 0.3,
+        "reasoning": 15.0,
+        "cache_creation": 3.0
+      },
+      "kimi-k3.1-pro": {
+        "input": 2.0,
+        "output": 10.0,
+        "cached": 0.2,
+        "reasoning": 10.0,
+        "cache_creation": 2.0
+      },
+      "kimi-k2.7-code": {
+        "input": 0.95,
+        "output": 4.0,
+        "cached": 0.19,
+        "reasoning": 4.0,
+        "cache_creation": 0.95
+      },
+      "kimi-k2.7-code-highspeed": {
+        "input": 1.9,
+        "output": 8.0,
+        "cached": 0.38,
+        "reasoning": 8.0,
+        "cache_creation": 1.9
+      },
+      "kimi-for-coding": {
+        "input": 0.95,
+        "output": 4.0,
+        "cached": 0.19,
+        "reasoning": 4.0,
+        "cache_creation": 0.95
+      },
+      "kimi-for-coding-highspeed": {
+        "input": 1.9,
+        "output": 8.0,
+        "cached": 0.38,
+        "reasoning": 8.0,
+        "cache_creation": 1.9
+      },
+      "kimi-k2": {
+        "input": 1.0,
+        "output": 4.0,
+        "cached": 0.5,
+        "reasoning": 6.0,
+        "cache_creation": 1.0
+      },
+      "kimi-k2-thinking": {
+        "input": 1.5,
+        "output": 6.0,
+        "cached": 0.75,
+        "reasoning": 9.0,
+        "cache_creation": 1.5
+      },
+      "kimi-k2.5": {
+        "input": 1.2,
+        "output": 4.8,
+        "cached": 0.6,
+        "reasoning": 7.2,
+        "cache_creation": 1.2
+      },
+      "kimi-k2.5-thinking": {
+        "input": 1.8,
+        "output": 7.2,
+        "cached": 0.9,
+        "reasoning": 10.8,
+        "cache_creation": 1.8
+      },
+      "kimi-k2.6": {
+        "input": 1.0,
+        "output": 4.0,
+        "cached": 0.5,
+        "reasoning": 6.0,
+        "cache_creation": 1.0
+      },
+      "kimi-latest": {
+        "input": 1.0,
+        "output": 4.0,
+        "cached": 0.5,
+        "reasoning": 6.0,
+        "cache_creation": 1.0
+      },
+      "deepseek-chat": {
+        "input": 0.14,
+        "output": 0.28,
+        "cached": 0.0028,
+        "reasoning": 0.28,
+        "cache_creation": 0.14
+      },
+      "deepseek-reasoner": {
+        "input": 0.14,
+        "output": 0.28,
+        "cached": 0.0028,
+        "reasoning": 0.28,
+        "cache_creation": 0.14
+      },
+      "deepseek-r1": {
+        "input": 0.14,
+        "output": 0.28,
+        "cached": 0.0028,
+        "reasoning": 0.28,
+        "cache_creation": 0.14
+      },
+      "deepseek-v3.2-chat": {
+        "input": 0.14,
+        "output": 0.28,
+        "cached": 0.0028,
+        "reasoning": 0.28,
+        "cache_creation": 0.14
+      },
+      "deepseek-v3.2-reasoner": {
+        "input": 0.14,
+        "output": 0.28,
+        "cached": 0.0028,
+        "reasoning": 0.28,
+        "cache_creation": 0.14
+      },
+      "deepseek-v4-flash": {
+        "input": 0.14,
+        "output": 0.28,
+        "cached": 0.0028,
+        "reasoning": 0.28,
+        "cache_creation": 0.14
+      },
+      "deepseek-v4.1-flash": {
+        "input": 0.14,
+        "output": 0.28,
+        "cached": 0.0028,
+        "reasoning": 0.28,
+        "cache_creation": 0.14
+      },
+      "deepseek-flash": {
+        "input": 0.14,
+        "output": 0.28,
+        "cached": 0.0028,
+        "reasoning": 0.28,
+        "cache_creation": 0.14
+      },
+      "deepseek-v4-pro": {
+        "input": 0.66,
+        "output": 1.98,
+        "cached": 0.022,
+        "reasoning": 1.98,
+        "cache_creation": 0.66
+      },
+      "glm-4.6": {
+        "input": 0.5,
+        "output": 2.0,
+        "cached": 0.25,
+        "reasoning": 3.0,
+        "cache_creation": 0.5
+      },
+      "glm-4.6v": {
+        "input": 0.75,
+        "output": 3.0,
+        "cached": 0.375,
+        "reasoning": 4.5,
+        "cache_creation": 0.75
+      },
+      "glm-4.7": {
+        "input": 0.75,
+        "output": 3.0,
+        "cached": 0.375,
+        "reasoning": 4.5,
+        "cache_creation": 0.75
+      },
+      "glm-5": {
+        "input": 1.0,
+        "output": 4.0,
+        "cached": 0.5,
+        "reasoning": 6.0,
+        "cache_creation": 1.0
+      },
+      "MiniMax-M3": {
+        "input": 0.3,
+        "output": 1.2,
+        "cached": 0.06,
+        "reasoning": 1.8,
+        "cache_creation": 0.3
+      },
+      "MiniMax-M2.1": {
+        "input": 0.5,
+        "output": 2.0,
+        "cached": 0.25,
+        "reasoning": 3.0,
+        "cache_creation": 0.5
+      },
+      "MiniMax-M2.5": {
+        "input": 0.5,
+        "output": 2.0,
+        "cached": 0.25,
+        "reasoning": 3.0,
+        "cache_creation": 0.5
+      },
+      "MiniMax-M2.7": {
+        "input": 0.5,
+        "output": 2.0,
+        "cached": 0.25,
+        "reasoning": 3.0,
+        "cache_creation": 0.5
+      },
+      "minimax-m2.1": {
+        "input": 0.5,
+        "output": 2.0,
+        "cached": 0.25,
+        "reasoning": 3.0,
+        "cache_creation": 0.5
+      },
+      "minimax-m2.5": {
+        "input": 0.6,
+        "output": 2.4,
+        "cached": 0.3,
+        "reasoning": 3.6,
+        "cache_creation": 0.6
+      },
+      "grok-code-fast-1": {
+        "input": 0.5,
+        "output": 2.0,
+        "cached": 0.25,
+        "reasoning": 3.0,
+        "cache_creation": 0.5
+      },
+      "muse-ember-1.1": {
+        "input": 0.07,
+        "output": 0.35,
+        "cached": 0.002,
+        "reasoning": 0.35
+      },
+      "muse-ember-1.0": {
+        "input": 0.1,
+        "output": 0.5,
+        "cached": 0.004,
+        "reasoning": 0.5,
+        "long_context": {
+          "threshold": 200000,
+          "input": 0.3,
+          "output": 1.5,
+          "cached": 0.012,
+          "reasoning": 1.5
+        }
+      },
+      "muse-wonder-1.0": {
+        "input": 4,
+        "output": 20,
+        "cached": 0.2,
+        "reasoning": 20
+      },
+      "muse-spark-1.3": {
+        "input": 1.25,
+        "output": 4.25,
+        "cached": 0.15,
+        "reasoning": 4.25,
+        "cache_creation": 0
+      },
+      "muse-spark-1.2": {
+        "input": 1.25,
+        "output": 4.25,
+        "cached": 0.15,
+        "reasoning": 4.25,
+        "cache_creation": 0
+      },
+      "muse-spark-1.1": {
+        "input": 1.25,
+        "output": 4.25,
+        "cached": 0.15,
+        "reasoning": 4.25,
+        "cache_creation": 0
+      },
+      "muse-spark-1.3-contributor": {
+        "input": 0.1,
+        "output": 0.2,
+        "cached": 0.002,
+        "reasoning": 0.2,
+        "cache_creation": 0
+      },
+      "muse-spark-1.2-contributor": {
+        "input": 0.1,
+        "output": 0.2,
+        "cached": 0.002,
+        "reasoning": 0.2,
+        "cache_creation": 0
+      },
+      "auto": {
+        "input": 2.0,
+        "output": 8.0,
+        "cached": 1.0,
+        "reasoning": 12.0,
+        "cache_creation": 2.0
+      },
+      "mistral-5-nano": {
+        "input": 0.105,
+        "output": 0.3,
+        "cached": 0.0125,
+        "reasoning": 0.3
+      },
+      "mistral-5-flash": {
+        "input": 0.21,
+        "output": 0.6,
+        "cached": 0.025,
+        "reasoning": 0.6
+      },
+      "zai-glm-5-4": {
+        "input": 1.4,
+        "output": 4.4,
+        "cached": 0.18,
+        "reasoning": 4.4
+      },
+      "mai-code-2": {
+        "input": 1,
+        "output": 5,
+        "cached": 0.05,
+        "reasoning": 5
+      },
+      "mai-code-2-flash": {
+        "input": 0.1,
+        "output": 0.5,
+        "cached": 0.01,
+        "reasoning": 0.5
+      },
+      "grok-4.7": {
+        "input": 2,
+        "output": 6,
+        "cached": 0.5,
+        "reasoning": 6,
+        "long_context": {
+          "threshold": 200000,
+          "input": 4,
+          "output": 12,
+          "cached": 1,
+          "reasoning": 12
+        }
+      },
+      "step-5": {
+        "input": 1,
+        "output": 2.7,
+        "cached": 0.1,
+        "reasoning": 2.7
+      },
+      "glm-5.4": {
+        "input": 1.4,
+        "output": 4.4,
+        "cached": 0.26,
+        "reasoning": 4.4
+      },
+      "minimax-m4": {
+        "input": 0.8,
+        "output": 3.1,
+        "cached": 0.05,
+        "reasoning": 3.1
+      },
+      "glm-5.3-fast": {
+        "input": 2.8,
+        "output": 8.8,
+        "cached": 0.52,
+        "reasoning": 8.8
+      },
+      "kimi-k3.1-pro-fast": {
+        "input": 4,
+        "output": 20,
+        "cached": 0.4,
+        "reasoning": 20,
+        "cache_creation": 4
+      },
+      "amazon-ergo-1.0": {
+        "input": 1.1,
+        "output": 3.3,
+        "cached": 0.033,
+        "reasoning": 3.3,
+        "cache_creation": 1.375
+      },
+      "ergo": {
+        "input": 1.1,
+        "output": 3.3,
+        "cached": 0.033,
+        "reasoning": 3.3
+      },
+      "deepseek-v4.1-flash:1214": {
+        "input": 0.15,
+        "output": 0.6,
+        "cached": 0.003,
+        "reasoning": 0.6
+      },
+      "minimax-m3.1-flash": {
+        "input": 0.15,
+        "output": 0.6,
+        "cached": 0.015,
+        "reasoning": 0.6
+      },
+      "inkling-2-small": {
+        "input": 0.3,
+        "output": 1,
+        "cached": 0.03,
+        "reasoning": 1
+      },
+      "morph-ergo": {
+        "input": 1,
+        "output": 3,
+        "cached": 0.03,
+        "reasoning": 3
+      },
+      "morph-dsv41flash-1214": {
+        "input": 0.12,
+        "output": 0.8,
+        "cached": 0.008,
+        "reasoning": 0.8
+      },
+      "morph-kimik31": {
+        "input": 2.5,
+        "output": 14,
+        "cached": 0.29,
+        "reasoning": 14
+      },
+      "morph-qwen4-35b-a3b": {
+        "input": 0.06,
+        "output": 0.36,
+        "cached": 0.003,
+        "reasoning": 0.36
+      },
+      "oswe-vscode-prime": {
+        "input": 1.0,
+        "output": 4.0,
+        "cached": 0.5,
+        "reasoning": 6.0,
+        "cache_creation": 1.0
+      },
+      "gpt-oss-120b-medium": {
+        "input": 0.5,
+        "output": 2.0,
+        "cached": 0.25,
+        "reasoning": 3.0,
+        "cache_creation": 0.5
+      },
+      "vision-model": {
+        "input": 1.5,
+        "output": 6.0,
+        "cached": 0.75,
+        "reasoning": 9.0,
+        "cache_creation": 1.5
+      },
+      "coder-model": {
+        "input": 1.5,
+        "output": 6.0,
+        "cached": 0.75,
+        "reasoning": 9.0,
+        "cache_creation": 1.5
+      }
+    },
+    "PATTERN_PRICING": [
+      {
+        "pattern": "*-codex-xhigh",
+        "pricing": {
+          "input": 10.0,
+          "output": 40.0,
+          "cached": 5.0,
+          "reasoning": 60.0,
+          "cache_creation": 10.0
+        }
+      },
+      {
+        "pattern": "*-codex-high",
+        "pricing": {
+          "input": 8.0,
+          "output": 32.0,
+          "cached": 4.0,
+          "reasoning": 48.0,
+          "cache_creation": 8.0
+        }
+      },
+      {
+        "pattern": "*-codex-max",
+        "pricing": {
+          "input": 8.0,
+          "output": 32.0,
+          "cached": 4.0,
+          "reasoning": 48.0,
+          "cache_creation": 8.0
+        }
+      },
+      {
+        "pattern": "*-codex-mini-*",
+        "pricing": {
+          "input": 1.5,
+          "output": 6.0,
+          "cached": 0.75,
+          "reasoning": 9.0,
+          "cache_creation": 1.5
+        }
+      },
+      {
+        "pattern": "*-codex-mini",
+        "pricing": {
+          "input": 1.5,
+          "output": 6.0,
+          "cached": 0.75,
+          "reasoning": 9.0,
+          "cache_creation": 1.5
+        }
+      },
+      {
+        "pattern": "*-codex-low",
+        "pricing": {
+          "input": 1.75,
+          "output": 14.0,
+          "cached": 0.175,
+          "reasoning": 14.0,
+          "cache_creation": 1.75
+        }
+      },
+      {
+        "pattern": "*-codex-none",
+        "pricing": {
+          "input": 1.75,
+          "output": 14.0,
+          "cached": 0.175,
+          "reasoning": 14.0,
+          "cache_creation": 1.75
+        }
+      },
+      {
+        "pattern": "*-codex-spark",
+        "pricing": {
+          "input": 3.0,
+          "output": 12.0,
+          "cached": 0.3,
+          "reasoning": 12.0,
+          "cache_creation": 3.0
+        }
+      },
+      {
+        "pattern": "codex-*",
+        "pricing": {
+          "input": 1.75,
+          "output": 14.0,
+          "cached": 0.175,
+          "reasoning": 14.0,
+          "cache_creation": 1.75
+        }
+      },
+      {
+        "pattern": "*-codex",
+        "pricing": {
+          "input": 1.75,
+          "output": 14.0,
+          "cached": 0.175,
+          "reasoning": 14.0,
+          "cache_creation": 1.75
+        }
+      },
+      {
+        "pattern": "claude-opus-*",
+        "pricing": {
+          "input": 5.0,
+          "output": 25.0,
+          "cached": 0.5,
+          "reasoning": 25.0,
+          "cache_creation": 6.25
+        }
+      },
+      {
+        "pattern": "claude-sonnet-*",
+        "pricing": {
+          "input": 3.0,
+          "output": 15.0,
+          "cached": 0.3,
+          "reasoning": 15.0,
+          "cache_creation": 3.75
+        }
+      },
+      {
+        "pattern": "claude-haiku-*",
+        "pricing": {
+          "input": 1.0,
+          "output": 5.0,
+          "cached": 0.1,
+          "reasoning": 5.0,
+          "cache_creation": 1.25
+        }
+      },
+      {
+        "pattern": "claude-*",
+        "pricing": {
+          "input": 3.0,
+          "output": 15.0,
+          "cached": 0.3,
+          "reasoning": 15.0,
+          "cache_creation": 3.75
+        }
+      },
+      {
+        "pattern": "gemini-*-flash-lite",
+        "pricing": {
+          "input": 0.15,
+          "output": 1.25,
+          "cached": 0.015,
+          "reasoning": 1.875,
+          "cache_creation": 0.15
+        }
+      },
+      {
+        "pattern": "gemini-*-flash",
+        "pricing": {
+          "input": 0.3,
+          "output": 2.5,
+          "cached": 0.03,
+          "reasoning": 3.75,
+          "cache_creation": 0.3
+        }
+      },
+      {
+        "pattern": "gemini-*-pro",
+        "pricing": {
+          "input": 2.0,
+          "output": 12.0,
+          "cached": 0.25,
+          "reasoning": 18.0,
+          "cache_creation": 2.0
+        }
+      },
+      {
+        "pattern": "gemini-helium*",
+        "pricing": {
+          "input": 1.5,
+          "output": 7.5,
+          "cached": 0.075,
+          "reasoning": 7.5,
+          "cache_creation": 1.5
+        }
+      },
+      {
+        "pattern": "gemini-4-hydrogen*",
+        "pricing": {
+          "input": 1.5,
+          "output": 7.5,
+          "cached": 0.075,
+          "reasoning": 7.5,
+          "cache_creation": 1.5
+        }
+      },
+      {
+        "pattern": "gemini-4-*",
+        "pricing": {
+          "input": 2.0,
+          "output": 10.0,
+          "cached": 0.1,
+          "reasoning": 10.0,
+          "cache_creation": 0.1875
+        }
+      },
+      {
+        "pattern": "gemini-3-*",
+        "pricing": {
+          "input": 0.5,
+          "output": 3.0,
+          "cached": 0.03,
+          "reasoning": 4.5,
+          "cache_creation": 0.5
+        }
+      },
+      {
+        "pattern": "gemini-2.5-*",
+        "pricing": {
+          "input": 0.3,
+          "output": 2.5,
+          "cached": 0.03,
+          "reasoning": 3.75,
+          "cache_creation": 0.3
+        }
+      },
+      {
+        "pattern": "gemini-*",
+        "pricing": {
+          "input": 0.5,
+          "output": 3.0,
+          "cached": 0.03,
+          "reasoning": 4.5,
+          "cache_creation": 0.5
+        }
+      },
+      {
+        "pattern": "gpt-5.6-*",
+        "pricing": {
+          "input": 2.5,
+          "output": 15.0,
+          "cached": 0.25,
+          "reasoning": 15.0,
+          "cache_creation": 2.5
+        }
+      },
+      {
+        "pattern": "gpt-5.3-*",
+        "pricing": {
+          "input": 1.75,
+          "output": 14.0,
+          "cached": 0.175,
+          "reasoning": 14.0,
+          "cache_creation": 1.75
+        }
+      },
+      {
+        "pattern": "gpt-5.2-*",
+        "pricing": {
+          "input": 1.75,
+          "output": 14.0,
+          "cached": 0.175,
+          "reasoning": 14.0,
+          "cache_creation": 1.75
+        }
+      },
+      {
+        "pattern": "gpt-5.1-*",
+        "pricing": {
+          "input": 1.25,
+          "output": 10.0,
+          "cached": 0.625,
+          "reasoning": 10.0,
+          "cache_creation": 1.25
+        }
+      },
+      {
+        "pattern": "gpt-5-*",
+        "pricing": {
+          "input": 1.25,
+          "output": 10.0,
+          "cached": 0.625,
+          "reasoning": 10.0,
+          "cache_creation": 1.25
+        }
+      },
+      {
+        "pattern": "gpt-5*",
+        "pricing": {
+          "input": 1.25,
+          "output": 10.0,
+          "cached": 0.625,
+          "reasoning": 10.0,
+          "cache_creation": 1.25
+        }
+      },
+      {
+        "pattern": "gpt-4o-*",
+        "pricing": {
+          "input": 0.15,
+          "output": 0.6,
+          "cached": 0.075,
+          "reasoning": 0.9,
+          "cache_creation": 0.15
+        }
+      },
+      {
+        "pattern": "gpt-4o",
+        "pricing": {
+          "input": 2.5,
+          "output": 10.0,
+          "cached": 1.25,
+          "reasoning": 15.0,
+          "cache_creation": 2.5
+        }
+      },
+      {
+        "pattern": "gpt-4*",
+        "pricing": {
+          "input": 2.5,
+          "output": 10.0,
+          "cached": 1.25,
+          "reasoning": 15.0,
+          "cache_creation": 2.5
+        }
+      },
+      {
+        "pattern": "o1-*",
+        "pricing": {
+          "input": 3.0,
+          "output": 12.0,
+          "cached": 1.5,
+          "reasoning": 18.0,
+          "cache_creation": 3.0
+        }
+      },
+      {
+        "pattern": "o1",
+        "pricing": {
+          "input": 15.0,
+          "output": 60.0,
+          "cached": 7.5,
+          "reasoning": 90.0,
+          "cache_creation": 15.0
+        }
+      },
+      {
+        "pattern": "o3-*",
+        "pricing": {
+          "input": 10.0,
+          "output": 40.0,
+          "cached": 5.0,
+          "reasoning": 60.0,
+          "cache_creation": 10.0
+        }
+      },
+      {
+        "pattern": "o4-*",
+        "pricing": {
+          "input": 2.0,
+          "output": 8.0,
+          "cached": 1.0,
+          "reasoning": 12.0,
+          "cache_creation": 2.0
+        }
+      },
+      {
+        "pattern": "qwen3-coder-*",
+        "pricing": {
+          "input": 1.0,
+          "output": 4.0,
+          "cached": 0.5,
+          "reasoning": 6.0,
+          "cache_creation": 1.0
+        }
+      },
+      {
+        "pattern": "qwen*-coder-*",
+        "pricing": {
+          "input": 1.0,
+          "output": 4.0,
+          "cached": 0.5,
+          "reasoning": 6.0,
+          "cache_creation": 1.0
+        }
+      },
+      {
+        "pattern": "qwen*",
+        "pricing": {
+          "input": 0.5,
+          "output": 2.0,
+          "cached": 0.25,
+          "reasoning": 3.0,
+          "cache_creation": 0.5
+        }
+      },
+      {
+        "pattern": "kimi-*-thinking",
+        "pricing": {
+          "input": 1.8,
+          "output": 7.2,
+          "cached": 0.9,
+          "reasoning": 10.8,
+          "cache_creation": 1.8
+        }
+      },
+      {
+        "pattern": "kimi-k3*",
+        "pricing": {
+          "input": 3.0,
+          "output": 15.0,
+          "cached": 0.3,
+          "reasoning": 15.0,
+          "cache_creation": 3.0
+        }
+      },
+      {
+        "pattern": "kimi-k2*",
+        "pricing": {
+          "input": 1.2,
+          "output": 4.8,
+          "cached": 0.6,
+          "reasoning": 7.2,
+          "cache_creation": 1.2
+        }
+      },
+      {
+        "pattern": "kimi-*",
+        "pricing": {
+          "input": 1.0,
+          "output": 4.0,
+          "cached": 0.5,
+          "reasoning": 6.0,
+          "cache_creation": 1.0
+        }
+      },
+      {
+        "pattern": "deepseek-*reasoner*",
+        "pricing": {
+          "input": 0.14,
+          "output": 0.28,
+          "cached": 0.0028,
+          "reasoning": 0.28,
+          "cache_creation": 0.14
+        }
+      },
+      {
+        "pattern": "deepseek-r*",
+        "pricing": {
+          "input": 0.14,
+          "output": 0.28,
+          "cached": 0.0028,
+          "reasoning": 0.28,
+          "cache_creation": 0.14
+        }
+      },
+      {
+        "pattern": "deepseek-v*",
+        "pricing": {
+          "input": 0.14,
+          "output": 0.28,
+          "cached": 0.0028,
+          "reasoning": 0.28,
+          "cache_creation": 0.14
+        }
+      },
+      {
+        "pattern": "deepseek-*",
+        "pricing": {
+          "input": 0.14,
+          "output": 0.28,
+          "cached": 0.0028,
+          "reasoning": 0.28,
+          "cache_creation": 0.14
+        }
+      },
+      {
+        "pattern": "glm-5*",
+        "pricing": {
+          "input": 1.0,
+          "output": 4.0,
+          "cached": 0.5,
+          "reasoning": 6.0,
+          "cache_creation": 1.0
+        }
+      },
+      {
+        "pattern": "glm-4*",
+        "pricing": {
+          "input": 0.75,
+          "output": 3.0,
+          "cached": 0.375,
+          "reasoning": 4.5,
+          "cache_creation": 0.75
+        }
+      },
+      {
+        "pattern": "glm-*",
+        "pricing": {
+          "input": 0.5,
+          "output": 2.0,
+          "cached": 0.25,
+          "reasoning": 3.0,
+          "cache_creation": 0.5
+        }
+      },
+      {
+        "pattern": "MiniMax-*",
+        "pricing": {
+          "input": 0.5,
+          "output": 2.0,
+          "cached": 0.25,
+          "reasoning": 3.0,
+          "cache_creation": 0.5
+        }
+      },
+      {
+        "pattern": "minimax-*",
+        "pricing": {
+          "input": 0.5,
+          "output": 2.0,
+          "cached": 0.25,
+          "reasoning": 3.0,
+          "cache_creation": 0.5
+        }
+      },
+      {
+        "pattern": "grok-code-*",
+        "pricing": {
+          "input": 0.5,
+          "output": 2.0,
+          "cached": 0.25,
+          "reasoning": 3.0,
+          "cache_creation": 0.5
+        }
+      },
+      {
+        "pattern": "grok-*",
+        "pricing": {
+          "input": 0.5,
+          "output": 2.0,
+          "cached": 0.25,
+          "reasoning": 3.0,
+          "cache_creation": 0.5
+        }
+      }
+    ],
+    "FREE_MODEL_NAMESPACES": [
+      "cline-free/"
+    ],
+    "ZERO_PRICING": {
+      "input": 0,
+      "output": 0,
+      "cached": 0,
+      "reasoning": 0,
+      "cache_creation": 0
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "provider": {
+    "id": "comfyui",
+    "alias": "comfyui",
+    "display": {
+      "name": "ComfyUI",
+      "icon": "account_tree",
+      "color": "#4CAF50",
+      "textIcon": "CF",
+      "website": "https://github.com/comfyanonymous/ComfyUI"
+    },
+    "features": {},
+    "category": "apikey",
+    "serviceKinds": [
+      "image"
+    ],
+    "priority": 120,
+    "imageConfig": {
+      "baseUrl": "http://localhost:8188"
+    }
+  },
+  "models": [
+    {
+      "id": "flux-dev",
+      "name": "FLUX Dev",
+      "kind": "image",
+      "params": [
+        "n",
+        "size"
+      ]
+    },
+    {
+      "id": "sdxl",
+      "name": "SDXL",
+      "kind": "image",
+      "params": [
+        "n",
+        "size"
+      ]
+    }
+  ]
+}

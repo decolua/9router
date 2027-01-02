@@ -1,0 +1,49 @@
+{
+  "provider": {
+    "id": "nanobanana",
+    "alias": "nanobanana",
+    "display": {
+      "name": "NanoBanana API",
+      "icon": "extension",
+      "color": "#FFD700",
+      "textIcon": "🍌",
+      "website": "https://nanobananaapi.ai",
+      "notice": {
+        "text": "3rd-party proxy for Google Nano Banana (Gemini 2.5/3 Flash Image). For official, use Gemini provider.",
+        "apiKeyUrl": "https://nanobananaapi.ai/dashboard"
+      }
+    },
+    "features": {},
+    "category": "apikey",
+    "serviceKinds": [
+      "image"
+    ],
+    "uiAlias": "nb",
+    "priority": 80,
+    "hasFree": true,
+    "imageConfig": {
+      "baseUrl": "https://api.nanobananaapi.ai/api/v1/nanobanana/generate",
+      "pollUrl": "https://api.nanobananaapi.ai/api/v1/nanobanana/record-info"
+    }
+  },
+  "models": [
+    {
+      "id": "nanobanana-flash",
+      "name": "NanoBanana Flash",
+      "kind": "image",
+      "params": [
+        "n",
+        "size"
+      ]
+    },
+    {
+      "id": "nanobanana-pro",
+      "name": "NanoBanana Pro",
+      "kind": "image",
+      "params": [
+        "n",
+        "size"
+      ]
+    }
+  ]
+}

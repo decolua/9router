@@ -1,0 +1,43 @@
+{
+  "provider": {
+    "id": "fish-audio",
+    "alias": "fish",
+    "display": {
+      "name": "Fish Audio",
+      "icon": "record_voice_over",
+      "color": "#1E9BF0",
+      "textIcon": "FA",
+      "notice": {
+        "apiKeyUrl": "https://fish.audio/app/api-keys/"
+      },
+      "website": "https://fish.audio"
+    },
+    "features": {},
+    "category": "apikey",
+    "serviceKinds": [
+      "tts"
+    ],
+    "authType": "apikey",
+    "ttsConfig": {
+      "baseUrl": "https://api.fish.audio/v1/tts",
+      "models": [
+        {
+          "id": "s2.1-pro-free",
+          "name": "S2.1 Pro Free"
+        },
+        {
+          "id": "s2.1-pro",
+          "name": "S2.1 Pro"
+        },
+        {
+          "id": "s2-pro",
+          "name": "S2 Pro"
+        },
+        {
+          "id": "s1",
+          "name": "S1"
+        }
+      ]
+    }
+  }
+}

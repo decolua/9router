@@ -1,0 +1,42 @@
+{
+  "provider": {
+    "id": "sdwebui",
+    "alias": "sdwebui",
+    "display": {
+      "name": "SD WebUI",
+      "icon": "brush",
+      "color": "#FF7043",
+      "textIcon": "SD",
+      "website": "https://github.com/AUTOMATIC1111/stable-diffusion-webui"
+    },
+    "features": {},
+    "category": "apikey",
+    "serviceKinds": [
+      "image"
+    ],
+    "priority": 110,
+    "imageConfig": {
+      "baseUrl": "http://localhost:7860/sdapi/v1/txt2img"
+    }
+  },
+  "models": [
+    {
+      "id": "stable-diffusion-v1-5",
+      "name": "Stable Diffusion v1.5",
+      "kind": "image",
+      "params": [
+        "n",
+        "size"
+      ]
+    },
+    {
+      "id": "sdxl-base-1.0",
+      "name": "SDXL Base 1.0",
+      "kind": "image",
+      "params": [
+        "n",
+        "size"
+      ]
+    }
+  ]
+}

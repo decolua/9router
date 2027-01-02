@@ -1,0 +1,90 @@
+[package]
+name = "router9"
+version = "0.1.0"
+edition = "2024"
+publish = false
+build = false
+
+[lib]
+name = "router9"
+path = "src/lib.rs"
+
+[[bin]]
+name = "router9"
+path = "src/main.rs"
+
+[dependencies]
+aes = "=0.9.4"
+cbc = { version = "=0.2.1", features = ["block-padding"] }
+md-5 = "=0.10.6"
+rand = "=0.8.8"
+async-stream = "=0.3.6"
+aws-config = { version = "=1.8.15", default-features = false, features = ["rt-tokio", "default-https-client", "sso"] }
+aws-credential-types = "=1.2.14"
+aws-sigv4 = "=1.4.2"
+axum = "=0.8.9"
+base64 = "=0.22.1"
+bcrypt = "=0.17.1"
+blake2 = "=0.10.6"
+bytes = "=1.12.2"
+chrono = "=0.4.46"
+clap = { version = "=4.6.10", features = ["derive"] }
+encoding_rs = "=0.8.35"
+flate2 = { version = "=1.1.11", default-features = false, features = ["rust_backend"] }
+futures-util = "=0.3.34"
+http = "=1.6.0"
+http-body-util = "=0.1.5"
+hyper = { version = "=1.13.1", features = ["server", "http1", "http2"] }
+hyper-util = { version = "=0.1.22", features = ["server-auto", "tokio", "service"] }
+jiff = "=1.1.1"
+icu_normalizer = { version = "=2.4.0", default-features = false, features = ["compiled_data"] }
+openidconnect = { version = "=4.1.0", default-features = false }
+rcgen = { version = "=0.14.12", features = ["x509-parser"] }
+reqwest = { version = "=0.12.28", default-features = false, features = ["rustls-tls-webpki-roots", "http2", "stream", "json"] }
+ring = "=0.17.14"
+rustls = { version = "=0.23.49", default-features = false, features = ["ring", "std", "tls12"] }
+time = "=0.3.55"
+tokio-rustls = { version = "=0.26.6", default-features = false, features = ["ring", "tls12"] }
+x509-parser = "=0.18.1"
+router9-providers = { path = "open-sse/providers" }
+rsa = { version = "=0.9.10", default-features = false }
+samael = { version = "=0.1.0", default-features = false, features = ["sp"] }
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = { version = "=1.0.157", features = ["preserve_order"] }
+sha2 = { version = "=0.10.9", default-features = false }
+sqlx = { version = "=0.8.6", default-features = false, features = ["sqlite", "runtime-tokio"] }
+subtle = { version = "=2.6.1", default-features = false }
+thiserror = "=2.0.21"
+tokio = { version = "=1.55.0", features = ["full"] }
+tokio-util = { version = "=0.7.20", features = ["io", "rt"] }
+tower = { version = "=0.5.3", features = ["util"] }
+tracing = "=0.1.45"
+tracing-subscriber = "=0.3.24"
+url = "=2.5.9"
+# Chrome TLS/JA3 impersonation for Cloudflare-gated Grok (Node uses wreq-js).
+wreq = "=0.15.3"
+wreq-util = "=0.1.0"
+uuid = { version = "=1.29.3", features = ["v4"] }
+
+tempfile = "=3.27.0"
+toml = "=0.9.12"
+yaml-rust2 = { version = "=0.10.4", default-features = false }
+regex = "=1.13.2"
+fancy-regex = "=0.22.0"
+
+[target.'cfg(any(target_os = "macos", target_os = "linux"))'.dependencies]
+libc = "=0.2.192"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+ksni = "0.3"
+
+[target.'cfg(any(windows, target_os = "macos"))'.dependencies]
+tray-icon = { version = "0.21", default-features = false }
+tao = { version = "0.34", default-features = false }
+png = "0.17"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_UI_Shell", "Win32_System_Com", "Win32_System_Threading", "Win32_Security"] }
+
+[dev-dependencies]
+samael = { version = "=0.1.0", default-features = false, features = ["cert-builder"] }

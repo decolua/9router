@@ -1,0 +1,316 @@
+{
+  "provider": {
+    "id": "minimax",
+    "alias": "minimax",
+    "display": {
+      "name": "Minimax Coding",
+      "icon": "memory",
+      "color": "#7C3AED",
+      "textIcon": "MM",
+      "notice": {
+        "apiKeyUrl": "https://platform.minimaxi.com/user-center/basic-information/interface-key"
+      },
+      "website": "https://www.minimaxi.com"
+    },
+    "features": {
+      "usage": true,
+      "usageApikey": true
+    },
+    "category": "apikey",
+    "serviceKinds": [
+      "llm",
+      "image",
+      "imageToText",
+      "webSearch",
+      "tts"
+    ],
+    "priority": 90,
+    "passthroughModels": true,
+    "ttsConfig": {
+      "baseUrl": "https://api.minimax.io/v1/t2a_v2"
+    },
+    "searchViaChat": {
+      "defaultModel": "MiniMax-M2.7",
+      "pricingUrl": "https://www.minimaxi.com/document/price"
+    },
+    "imageConfig": {
+      "baseUrl": "https://api.minimaxi.com/v1/images/generations"
+    }
+  },
+  "models": [
+    {
+      "id": "MiniMax-M3.1-Flash",
+      "name": "MiniMax M3.1 Flash",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1000000,
+        "maxOutput": 131072
+      },
+      "thinkingLevels": [
+        "none",
+        "thinking"
+      ]
+    },
+    {
+      "id": "MiniMax-M3",
+      "name": "MiniMax M3",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1000000,
+        "maxOutput": 131072
+      },
+      "thinkingLevels": [
+        "none",
+        "thinking"
+      ],
+      "targetFormat": "claude"
+    },
+    {
+      "id": "MiniMax-M4",
+      "name": "MiniMax M4",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": true,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": false,
+        "contextWindow": 1000000,
+        "maxOutput": 262144
+      },
+      "thinkingLevels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "targetFormat": "claude"
+    },
+    {
+      "id": "MiniMax-M4-Highspeed",
+      "name": "MiniMax M4 Highspeed",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": true,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": false,
+        "contextWindow": 1000000,
+        "maxOutput": 262144
+      },
+      "thinkingLevels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "targetFormat": "claude"
+    },
+    {
+      "id": "DeepSeek-Flash",
+      "name": "DeepSeek Flash",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1000000,
+        "maxOutput": 393216
+      },
+      "thinkingLevels": [
+        "none",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "targetFormat": "claude"
+    },
+    {
+      "id": "MiniMax-M2.7",
+      "name": "MiniMax M2.7",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": false,
+        "contextWindow": 204800,
+        "maxOutput": 131072
+      },
+      "thinkingLevels": [
+        "thinking"
+      ]
+    },
+    {
+      "id": "MiniMax-M2.5",
+      "name": "MiniMax M2.5",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": false,
+        "contextWindow": 204800,
+        "maxOutput": 131072
+      },
+      "thinkingLevels": [
+        "thinking"
+      ]
+    },
+    {
+      "id": "MiniMax-M2.1",
+      "name": "MiniMax M2.1",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": false,
+        "contextWindow": 200000,
+        "maxOutput": 131072
+      },
+      "thinkingLevels": [
+        "thinking"
+      ]
+    },
+    {
+      "id": "minimax-image-01",
+      "name": "MiniMax Image 01",
+      "kind": "image",
+      "params": [
+        "n",
+        "size",
+        "response_format"
+      ]
+    },
+    {
+      "id": "speech-2.8-hd",
+      "name": "Speech 2.8 HD",
+      "kind": "tts"
+    },
+    {
+      "id": "speech-2.8-turbo",
+      "name": "Speech 2.8 Turbo",
+      "kind": "tts"
+    },
+    {
+      "id": "speech-2.6-hd",
+      "name": "Speech 2.6 HD",
+      "kind": "tts"
+    },
+    {
+      "id": "speech-2.6-turbo",
+      "name": "Speech 2.6 Turbo",
+      "kind": "tts"
+    },
+    {
+      "id": "speech-02-hd",
+      "name": "Speech 02 HD",
+      "kind": "tts"
+    },
+    {
+      "id": "speech-02-turbo",
+      "name": "Speech 02 Turbo",
+      "kind": "tts"
+    },
+    {
+      "id": "speech-01-hd",
+      "name": "Speech 01 HD",
+      "kind": "tts"
+    },
+    {
+      "id": "speech-01-turbo",
+      "name": "Speech 01 Turbo",
+      "kind": "tts"
+    }
+  ],
+  "pricing": [
+    {
+      "id": "MiniMax-M4",
+      "rate": {
+        "input": 0.8,
+        "output": 3.1,
+        "cached": 0.05,
+        "reasoning": 3.1
+      }
+    },
+    {
+      "id": "MiniMax-M4-Highspeed",
+      "rate": {
+        "input": 1.6,
+        "output": 6.2,
+        "cached": 0.1,
+        "reasoning": 6.2
+      }
+    },
+    {
+      "id": "DeepSeek-Flash",
+      "rate": {
+        "input": 0.15,
+        "output": 0.6,
+        "cached": 0.003,
+        "reasoning": 0.6
+      }
+    }
+  ]
+}

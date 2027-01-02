@@ -1,0 +1,32 @@
+{
+  "provider": {
+    "id": "youcom",
+    "alias": "youcom",
+    "display": {
+      "name": "You.com Search",
+      "icon": "search",
+      "color": "#7C3AED",
+      "textIcon": "YC",
+      "notice": {
+        "apiKeyUrl": "https://api.you.com"
+      },
+      "website": "https://you.com"
+    },
+    "features": {},
+    "category": "apikey",
+    "serviceKinds": [
+      "webSearch"
+    ],
+    "authType": "apikey",
+    "searchConfig": {
+      "baseUrl": "https://ydc-index.io/v1/search",
+      "costPerQuery": 0.005,
+      "freeMonthlyQuota": 0,
+      "searchTypes": [
+        "web",
+        "news"
+      ],
+      "maxMaxResults": 100
+    }
+  }
+}

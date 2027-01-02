@@ -1,0 +1,128 @@
+{
+  "provider": {
+    "id": "voyage-ai",
+    "alias": "voyage-ai",
+    "display": {
+      "name": "Voyage AI",
+      "icon": "data_array",
+      "color": "#0EA5E9",
+      "textIcon": "VG",
+      "notice": {
+        "apiKeyUrl": "https://dash.voyageai.com/api-keys"
+      },
+      "website": "https://www.voyageai.com"
+    },
+    "features": {},
+    "category": "apikey",
+    "serviceKinds": [
+      "embedding"
+    ],
+    "uiAlias": "voyage",
+    "authType": "apikey",
+    "priority": 40,
+    "embeddingConfig": {
+      "baseUrl": "https://api.voyageai.com/v1/embeddings"
+    }
+  },
+  "models": [
+    {
+      "id": "voyage-3-large",
+      "name": "Voyage 3 Large",
+      "kind": "embedding",
+      "dimensions": 1024,
+      "outputDimensions": [
+        256,
+        512,
+        1024,
+        2048
+      ]
+    },
+    {
+      "id": "voyage-4-large",
+      "name": "Voyage 4 Large",
+      "kind": "embedding",
+      "dimensions": 1024,
+      "outputDimensions": [
+        256,
+        512,
+        1024,
+        2048
+      ]
+    },
+    {
+      "id": "voyage-4",
+      "name": "Voyage 4",
+      "kind": "embedding",
+      "dimensions": 1024,
+      "outputDimensions": [
+        256,
+        512,
+        1024,
+        2048
+      ]
+    },
+    {
+      "id": "voyage-4-lite",
+      "name": "Voyage 4 Lite",
+      "kind": "embedding",
+      "dimensions": 1024,
+      "outputDimensions": [
+        256,
+        512,
+        1024,
+        2048
+      ]
+    },
+    {
+      "id": "voyage-3.5",
+      "name": "Voyage 3.5",
+      "kind": "embedding",
+      "dimensions": 1024,
+      "outputDimensions": [
+        256,
+        512,
+        1024,
+        2048
+      ]
+    },
+    {
+      "id": "voyage-3.5-lite",
+      "name": "Voyage 3.5 Lite",
+      "kind": "embedding",
+      "dimensions": 1024,
+      "outputDimensions": [
+        256,
+        512,
+        1024,
+        2048
+      ]
+    },
+    {
+      "id": "voyage-code-3",
+      "name": "Voyage Code 3",
+      "kind": "embedding",
+      "dimensions": 1024,
+      "outputDimensions": [
+        256,
+        512,
+        1024,
+        2048
+      ]
+    },
+    {
+      "id": "voyage-finance-2",
+      "name": "Voyage Finance 2",
+      "kind": "embedding"
+    },
+    {
+      "id": "voyage-law-2",
+      "name": "Voyage Law 2",
+      "kind": "embedding"
+    },
+    {
+      "id": "voyage-multilingual-2",
+      "name": "Voyage Multilingual 2",
+      "kind": "embedding"
+    }
+  ]
+}

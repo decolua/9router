@@ -1,0 +1,41 @@
+{
+  "provider": {
+    "id": "tinyfish",
+    "alias": "tinyfish",
+    "display": {
+      "name": "TinyFish",
+      "color": "#FF6700",
+      "textIcon": "TF",
+      "notice": {
+        "apiKeyUrl": "https://agent.tinyfish.ai/api-keys"
+      },
+      "website": "https://www.tinyfish.ai/"
+    },
+    "features": {},
+    "category": "apikey",
+    "serviceKinds": [
+      "webSearch",
+      "webFetch"
+    ],
+    "authType": "apikey",
+    "searchConfig": {
+      "baseUrl": "https://api.search.tinyfish.ai",
+      "costPerQuery": 0,
+      "searchTypes": [
+        "web",
+        "news",
+        "research_paper"
+      ],
+      "maxMaxResults": 10
+    },
+    "fetchConfig": {
+      "baseUrl": "https://api.fetch.tinyfish.ai",
+      "costPerQuery": 0,
+      "formats": [
+        "markdown",
+        "html"
+      ],
+      "maxCharacters": 100000
+    }
+  }
+}

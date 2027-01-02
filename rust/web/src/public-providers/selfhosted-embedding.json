@@ -1,0 +1,30 @@
+{
+  "provider": {
+    "id": "selfhosted-embedding",
+    "alias": "selfhosted-embedding",
+    "display": {
+      "name": "Self-hosted Embedding",
+      "icon": "cloud",
+      "color": "#ffffffff",
+      "textIcon": "SE",
+      "website": "https://github.com/ggml-org/llama.cpp"
+    },
+    "features": {},
+    "category": "apikey",
+    "serviceKinds": [
+      "embedding"
+    ],
+    "priority": 50,
+    "hasFree": true,
+    "embeddingConfig": {
+      "baseUrl": "http://localhost:8080/v1/embeddings"
+    }
+  },
+  "models": [
+    {
+      "id": "embedding",
+      "name": "Self-hosted embedding model",
+      "kind": "embedding"
+    }
+  ]
+}

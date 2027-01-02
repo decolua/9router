@@ -1,0 +1,40 @@
+{
+  "provider": {
+    "id": "nace",
+    "alias": "nace",
+    "display": {
+      "name": "Nace Drex",
+      "icon": "psychology",
+      "color": "#1D1D16",
+      "textIcon": "DX",
+      "notice": {
+        "text": "Drex decision models on the System One protocol (noul / choice / score questions, calibrated probabilities). drex-max also accepts a top-level `images` array; drex-v2.0 is text-only. Paste a console.nace.ai API key (sent as a Bearer token).",
+        "apiKeyUrl": "https://console.nace.ai/dashboard/api-keys"
+      },
+      "website": "https://console.nace.ai"
+    },
+    "features": {},
+    "category": "apikey",
+    "serviceKinds": [
+      "systemone"
+    ],
+    "uiAlias": "nace",
+    "authType": "apikey",
+    "priority": 48,
+    "systemoneConfig": {
+      "baseUrl": "https://console.nace.ai/v1/systemone"
+    }
+  },
+  "models": [
+    {
+      "id": "drex-max",
+      "name": "Drex Max",
+      "kind": "systemone"
+    },
+    {
+      "id": "drex-v2.0",
+      "name": "Drex 2.0",
+      "kind": "systemone"
+    }
+  ]
+}

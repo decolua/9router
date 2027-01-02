@@ -1,0 +1,112 @@
+{
+  "provider": {
+    "id": "xiaomi-tokenplan",
+    "alias": "xiaomi-tokenplan",
+    "display": {
+      "name": "Xiaomi MiMo (Token Plan)",
+      "icon": "smart_toy",
+      "color": "#FF6700",
+      "textIcon": "XT",
+      "website": "https://mimo.xiaomi.com",
+      "notice": {
+        "text": "Xiaomi MiMo Token Plan subscription (API key starts with tp-). Token Plan keys are cluster-specific — select the region matching your subscription.",
+        "apiKeyUrl": "https://mimo.xiaomi.com"
+      }
+    },
+    "features": {},
+    "category": "apikey",
+    "uiAlias": "xmtp",
+    "defaultRegion": "sgp",
+    "priority": 300,
+    "regions": [
+      {
+        "id": "sgp",
+        "label": "Singapore (新加坡)"
+      },
+      {
+        "id": "cn",
+        "label": "China (中国大陆)"
+      },
+      {
+        "id": "ams",
+        "label": "Amsterdam (阿姆斯特丹)"
+      }
+    ],
+    "hasProviderSpecificData": true
+  },
+  "models": [
+    {
+      "id": "mimo-v2.6-pro",
+      "name": "MiMo V2.6 Pro",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": true,
+        "videoInput": true,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": false,
+        "contextWindow": 1048576,
+        "maxOutput": 131072
+      },
+      "thinkingLevels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "mimo-v2.6-flash",
+      "name": "MiMo V2.6 Flash",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": true,
+        "videoInput": true,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": false,
+        "contextWindow": 1048576,
+        "maxOutput": 131072
+      },
+      "thinkingLevels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "mimo-v2.5-asr",
+      "name": "MiMo V2.5 ASR",
+      "kind": "stt",
+      "params": [
+        "language"
+      ]
+    },
+    {
+      "id": "mimo-v2.5-tts",
+      "name": "MiMo V2.5 TTS",
+      "kind": "tts"
+    },
+    {
+      "id": "mimo-v2.5-tts-voiceclone",
+      "name": "MiMo V2.5 TTS Voice Clone",
+      "kind": "tts"
+    },
+    {
+      "id": "mimo-v2.5-tts-voicedesign",
+      "name": "MiMo V2.5 TTS Voice Design",
+      "kind": "tts"
+    }
+  ]
+}

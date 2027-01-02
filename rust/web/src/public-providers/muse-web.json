@@ -1,0 +1,66 @@
+{
+  "provider": {
+    "id": "muse-web",
+    "alias": "muse-web",
+    "display": {
+      "name": "Muse Web",
+      "icon": "auto_awesome",
+      "color": "#7C3AED",
+      "textIcon": "MU",
+      "website": "https://muse.ai"
+    },
+    "features": {},
+    "category": "webCookie",
+    "serviceKinds": [
+      "image",
+      "video"
+    ],
+    "uiAlias": "muse-web",
+    "authType": "cookie",
+    "priority": 220,
+    "authHint": "Paste your muse.ai cookies (hatch_sess=...; hatch_gw=...; hatch_vml=...; hatch_native_auth_device=...) from a logged-in muse.ai session",
+    "videoConfig": {
+      "executorDriven": true
+    }
+  },
+  "models": [
+    {
+      "id": "muse-chat",
+      "name": "Muse Chat",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": false,
+        "thinkingCanDisable": true,
+        "contextWindow": 200000,
+        "maxOutput": 64000
+      }
+    },
+    {
+      "id": "muse-image",
+      "name": "Muse Image",
+      "kind": "image",
+      "params": [
+        "n",
+        "size"
+      ]
+    },
+    {
+      "id": "muse-video",
+      "name": "Muse Video",
+      "kind": "video",
+      "params": [
+        "size",
+        "seconds",
+        "image"
+      ]
+    }
+  ]
+}

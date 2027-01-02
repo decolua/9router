@@ -1,0 +1,32 @@
+{
+  "provider": {
+    "id": "firecrawl",
+    "alias": "firecrawl",
+    "display": {
+      "name": "Firecrawl",
+      "icon": "local_fire_department",
+      "color": "#F59E0B",
+      "textIcon": "FC",
+      "notice": {
+        "apiKeyUrl": "https://www.firecrawl.dev/app/api-keys"
+      },
+      "website": "https://firecrawl.dev"
+    },
+    "features": {},
+    "category": "apikey",
+    "serviceKinds": [
+      "webFetch"
+    ],
+    "authType": "apikey",
+    "fetchConfig": {
+      "baseUrl": "https://api.firecrawl.dev/v2/scrape",
+      "costPerQuery": 0.002,
+      "freeMonthlyQuota": 500,
+      "formats": [
+        "markdown",
+        "html"
+      ],
+      "maxCharacters": 200000
+    }
+  }
+}

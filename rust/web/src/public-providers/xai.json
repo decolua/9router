@@ -1,0 +1,293 @@
+{
+  "provider": {
+    "id": "xai",
+    "alias": "xai",
+    "display": {
+      "name": "xAI (Grok)",
+      "icon": "auto_awesome",
+      "color": "#1DA1F2",
+      "textIcon": "XA",
+      "notice": {
+        "apiKeyUrl": "https://console.x.ai"
+      },
+      "website": "https://x.ai"
+    },
+    "features": {},
+    "category": "oauth",
+    "authModes": [
+      "oauth",
+      "apikey"
+    ],
+    "serviceKinds": [
+      "llm",
+      "imageToText",
+      "webSearch",
+      "image",
+      "video",
+      "stt",
+      "tts"
+    ],
+    "priority": 280,
+    "hasOAuth": true,
+    "ttsConfig": {
+      "defaultModel": "grok-tts",
+      "baseUrl": "https://api.x.ai/v1/tts",
+      "defaultVoice": "eve"
+    },
+    "sttConfig": {
+      "defaultModel": "grok-voice-transcribe-2.0",
+      "baseUrl": "https://api.x.ai/v1/stt"
+    },
+    "searchViaChat": {
+      "defaultModel": "grok-4.20-reasoning",
+      "pricingUrl": "https://x.ai/api#pricing"
+    },
+    "imageConfig": {
+      "baseUrl": "https://api.x.ai/v1/images/generations",
+      "bodyFields": [
+        "model",
+        "prompt",
+        "n",
+        "response_format"
+      ]
+    },
+    "videoConfig": {
+      "baseUrl": "https://api.x.ai/v1/videos"
+    }
+  },
+  "models": [
+    {
+      "id": "grok-4.7",
+      "name": "Grok 4.7",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 500000,
+        "maxOutput": 500000
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "grok-4.6",
+      "name": "Grok 4.6",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 500000,
+        "maxOutput": 500000
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "grok-4.5",
+      "name": "Grok 4.5",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 500000,
+        "maxOutput": 64000
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "grok-4",
+      "name": "Grok 4",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 256000,
+        "maxOutput": 64000
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "grok-4-fast-reasoning",
+      "name": "Grok 4 Fast Reasoning",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 256000,
+        "maxOutput": 64000
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "grok-code-fast-1",
+      "name": "Grok Code Fast",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 256000,
+        "maxOutput": 64000
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "grok-3",
+      "name": "Grok 3",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 131072,
+        "maxOutput": 64000
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "grok-2-image-1212",
+      "name": "Grok 2 Image",
+      "kind": "image",
+      "params": [
+        "n",
+        "response_format"
+      ]
+    },
+    {
+      "id": "grok-imagine-video",
+      "name": "Grok Imagine Video",
+      "kind": "video",
+      "params": [
+        "duration",
+        "aspect_ratio",
+        "resolution"
+      ]
+    },
+    {
+      "id": "grok-voice-transcribe-2.0",
+      "name": "Grok Voice Transcribe 2.0",
+      "kind": "stt",
+      "params": [
+        "language",
+        "response_format",
+        "timestamp_granularities",
+        "format",
+        "multichannel",
+        "channels",
+        "diarize",
+        "keyterm",
+        "filler_words",
+        "vad_threshold",
+        "redact",
+        "show_redacted_text"
+      ]
+    },
+    {
+      "id": "grok-tts",
+      "name": "Grok Text to Speech",
+      "kind": "tts"
+    }
+  ],
+  "ttsConfigRef": {}
+}

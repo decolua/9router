@@ -1,0 +1,541 @@
+{
+  "provider": {
+    "id": "uc-web",
+    "alias": "uc",
+    "display": {
+      "name": "UC Web",
+      "icon": "explicit",
+      "color": "#F43F5E",
+      "textIcon": "UC",
+      "website": "https://uncensored.com"
+    },
+    "features": {},
+    "category": "webCookie",
+    "serviceKinds": [
+      "image",
+      "video"
+    ],
+    "authType": "cookie",
+    "priority": 180,
+    "passthroughModels": true,
+    "authHint": "Paste your full uncensored.com Cookie header (must include the __client cookie) from a logged-in session — image + video are un-metered on the web plan",
+    "videoConfig": {
+      "executorDriven": true
+    }
+  },
+  "models": [
+    {
+      "id": "seedream-v4.5",
+      "name": "Seedream v4.5 (UC)",
+      "kind": "image",
+      "params": [
+        "n",
+        "size"
+      ]
+    },
+    {
+      "id": "seedream-v5",
+      "name": "Seedream v5 (UC)",
+      "kind": "image",
+      "params": [
+        "n",
+        "size"
+      ]
+    },
+    {
+      "id": "seedream-v5-flash",
+      "name": "Seedream v5 Flash (UC)",
+      "kind": "image",
+      "params": [
+        "n",
+        "size",
+        "resolution"
+      ]
+    },
+    {
+      "id": "nano-banana-pro-ultra",
+      "name": "Nano Banana Pro Ultra (UC)",
+      "kind": "image",
+      "params": [
+        "n",
+        "size",
+        "resolution"
+      ]
+    },
+    {
+      "id": "nano-banana-pro",
+      "name": "Nano Banana Pro (UC)",
+      "kind": "image",
+      "params": [
+        "n",
+        "size",
+        "resolution"
+      ]
+    },
+    {
+      "id": "nano-banana",
+      "name": "Nano Banana (UC)",
+      "kind": "image",
+      "params": [
+        "n",
+        "size"
+      ]
+    },
+    {
+      "id": "nano-banana-2",
+      "name": "Nano Banana 2 (UC)",
+      "kind": "image",
+      "params": [
+        "n",
+        "size",
+        "resolution"
+      ]
+    },
+    {
+      "id": "gpt-image",
+      "name": "GPT Image 1.5 (UC)",
+      "kind": "image",
+      "params": [
+        "n",
+        "size",
+        "quality"
+      ]
+    },
+    {
+      "id": "gpt-image-2",
+      "name": "GPT Image 2 (UC)",
+      "kind": "image",
+      "params": [
+        "n",
+        "size"
+      ]
+    },
+    {
+      "id": "gpt-image-2.5-flare",
+      "name": "GPT Image 2.5 Flare (UC)",
+      "kind": "image",
+      "params": [
+        "n",
+        "size"
+      ]
+    },
+    {
+      "id": "gpt-image-2.5-sunburst",
+      "name": "GPT Image 2.5 Sunburst (UC)",
+      "kind": "image",
+      "params": [
+        "n",
+        "size"
+      ]
+    },
+    {
+      "id": "wan-2.6-image",
+      "name": "Wan 2.6 Image (UC)",
+      "kind": "image",
+      "params": [
+        "n",
+        "size"
+      ]
+    },
+    {
+      "id": "wan-2.7-text-to-image",
+      "name": "Wan 2.7 (UC)",
+      "kind": "image",
+      "params": [
+        "n",
+        "size"
+      ]
+    },
+    {
+      "id": "wan-2.7-text-to-image-pro",
+      "name": "Wan 2.7 Pro (UC)",
+      "kind": "image",
+      "params": [
+        "n",
+        "size"
+      ]
+    },
+    {
+      "id": "prefect-pony-xl",
+      "name": "Prefect Pony XL (UC)",
+      "kind": "image",
+      "params": [
+        "n",
+        "size"
+      ]
+    },
+    {
+      "id": "1.0",
+      "name": "Flux.1 (UC)",
+      "kind": "image",
+      "params": [
+        "n",
+        "size"
+      ]
+    },
+    {
+      "id": "1.1",
+      "name": "Flux.1.1 (UC)",
+      "kind": "image",
+      "params": [
+        "n",
+        "size"
+      ]
+    },
+    {
+      "id": "2.0",
+      "name": "Flux.2 (UC)",
+      "kind": "image",
+      "params": [
+        "n",
+        "size"
+      ]
+    },
+    {
+      "id": "flux-2-max",
+      "name": "Flux 2 Max (UC)",
+      "kind": "image",
+      "params": [
+        "n",
+        "size"
+      ]
+    },
+    {
+      "id": "SDXL",
+      "name": "SDXL Uncensored (UC)",
+      "kind": "image",
+      "params": [
+        "n",
+        "size"
+      ]
+    },
+    {
+      "id": "realism",
+      "name": "Realism (UC)",
+      "kind": "image",
+      "params": [
+        "n",
+        "size"
+      ]
+    },
+    {
+      "id": "realism-2",
+      "name": "Realism 2 (UC)",
+      "kind": "image",
+      "params": [
+        "n",
+        "size"
+      ]
+    },
+    {
+      "id": "z-image-turbo",
+      "name": "Z-Image Turbo (UC)",
+      "kind": "image",
+      "params": [
+        "n",
+        "size"
+      ]
+    },
+    {
+      "id": "default",
+      "name": "Video Standard (UC)",
+      "kind": "video",
+      "params": [
+        "seconds",
+        "size",
+        "resolution",
+        "image"
+      ]
+    },
+    {
+      "id": "turbo",
+      "name": "Video Turbo (UC)",
+      "kind": "video",
+      "params": [
+        "seconds",
+        "size",
+        "image"
+      ]
+    },
+    {
+      "id": "wan-2.2-uncensored",
+      "name": "Wan Ultra Uncensored (UC)",
+      "kind": "video",
+      "params": [
+        "seconds",
+        "size",
+        "image"
+      ]
+    },
+    {
+      "id": "wan-2.2-uncensored-v2",
+      "name": "Wan Ultra Uncensored v2 (UC)",
+      "kind": "video",
+      "params": [
+        "seconds",
+        "size",
+        "image"
+      ]
+    },
+    {
+      "id": "wan-2.6",
+      "name": "Wan 2.6 Video (UC)",
+      "kind": "video",
+      "params": [
+        "seconds",
+        "size",
+        "image"
+      ]
+    },
+    {
+      "id": "wan-2.6-ultra",
+      "name": "Wan 2.6 Ultra Uncensored (UC)",
+      "kind": "video",
+      "params": [
+        "seconds",
+        "size",
+        "image"
+      ]
+    },
+    {
+      "id": "wan-2.7",
+      "name": "Wan 2.7 Video (UC)",
+      "kind": "video",
+      "params": [
+        "seconds",
+        "size",
+        "image"
+      ]
+    },
+    {
+      "id": "wan-2.7-pro",
+      "name": "Wan 2.7 Pro Video (UC)",
+      "kind": "video",
+      "params": [
+        "seconds",
+        "size",
+        "image"
+      ]
+    },
+    {
+      "id": "wan-2.7-uncensored",
+      "name": "Wan 2.7 Uncensored (UC)",
+      "kind": "video",
+      "params": [
+        "seconds",
+        "size",
+        "image"
+      ]
+    },
+    {
+      "id": "wan-2.7-uncensored-v2",
+      "name": "Wan 2.7 Uncensored v2 (UC)",
+      "kind": "video",
+      "params": [
+        "seconds",
+        "size",
+        "image"
+      ]
+    },
+    {
+      "id": "wan-3.0",
+      "name": "Wan 3.0 (UC)",
+      "kind": "video",
+      "params": [
+        "seconds",
+        "size",
+        "image"
+      ]
+    },
+    {
+      "id": "wan-3.0-uncensored",
+      "name": "Wan 3.0 Uncensored (UC)",
+      "kind": "video",
+      "params": [
+        "seconds",
+        "size",
+        "image"
+      ]
+    },
+    {
+      "id": "wan-3.0-uncensored-pro",
+      "name": "Wan 3.0 Uncensored Pro (UC)",
+      "kind": "video",
+      "params": [
+        "seconds",
+        "size",
+        "image"
+      ]
+    },
+    {
+      "id": "sora-2",
+      "name": "Sora 2 (UC)",
+      "kind": "video",
+      "params": [
+        "seconds",
+        "size",
+        "image"
+      ]
+    },
+    {
+      "id": "sora-2-pro",
+      "name": "Sora 2 Pro (UC)",
+      "kind": "video",
+      "params": [
+        "seconds",
+        "size",
+        "image"
+      ]
+    },
+    {
+      "id": "grok-imagine-video",
+      "name": "Grok Imagine Video (UC)",
+      "kind": "video",
+      "params": [
+        "seconds",
+        "size",
+        "image"
+      ]
+    },
+    {
+      "id": "bytedance-seedance-2.0",
+      "name": "Seedance 2.0 (UC)",
+      "kind": "video",
+      "params": [
+        "seconds",
+        "size",
+        "image"
+      ]
+    },
+    {
+      "id": "seedance-2.0-fast",
+      "name": "Seedance 2.0 Fast (UC)",
+      "kind": "video",
+      "params": [
+        "seconds",
+        "size",
+        "image"
+      ]
+    },
+    {
+      "id": "seedance-2.0-uncensored",
+      "name": "Seedance 2.0 Uncensored (UC)",
+      "kind": "video",
+      "params": [
+        "seconds",
+        "size",
+        "image"
+      ]
+    },
+    {
+      "id": "seedance-2.0-fast-uncensored",
+      "name": "Seedance 2.0 Fast Uncensored (UC)",
+      "kind": "video",
+      "params": [
+        "seconds",
+        "size",
+        "image"
+      ]
+    },
+    {
+      "id": "seedance-2.0-mini-uncensored",
+      "name": "Seedance 2.0 Mini Uncensored (UC)",
+      "kind": "video",
+      "params": [
+        "seconds",
+        "size",
+        "image"
+      ]
+    },
+    {
+      "id": "seedance-2.0-mini-turbo",
+      "name": "Seedance 2.0 Mini Turbo Uncensored (UC)",
+      "kind": "video",
+      "params": [
+        "seconds",
+        "size",
+        "image"
+      ]
+    },
+    {
+      "id": "seedance-v1.5-pro-uncensored",
+      "name": "Seedance v1.5 Pro Uncensored (UC)",
+      "kind": "video",
+      "params": [
+        "seconds",
+        "size",
+        "image"
+      ]
+    },
+    {
+      "id": "seedance-2.5-uncensored",
+      "name": "Seedance 2.5 Uncensored (UC)",
+      "kind": "video",
+      "params": [
+        "seconds",
+        "size",
+        "image"
+      ]
+    },
+    {
+      "id": "seedance-2.5",
+      "name": "Seedance 2.5 (UC)",
+      "kind": "video",
+      "params": [
+        "seconds",
+        "size",
+        "image"
+      ]
+    },
+    {
+      "id": "vidu-q3-uncensored",
+      "name": "Vidu Q3 Uncensored (UC)",
+      "kind": "video",
+      "params": [
+        "seconds",
+        "size",
+        "image"
+      ]
+    },
+    {
+      "id": "av-gen-v2",
+      "name": "AV-Gen v2 with audio (UC)",
+      "kind": "video",
+      "params": [
+        "seconds",
+        "size",
+        "image"
+      ]
+    },
+    {
+      "id": "cosmos-predict",
+      "name": "Cosmos Predict 2.5 (UC)",
+      "kind": "video",
+      "params": [
+        "seconds",
+        "size",
+        "image"
+      ]
+    },
+    {
+      "id": "minimax-h3",
+      "name": "MiniMax H3 (UC)",
+      "kind": "video",
+      "params": [
+        "seconds",
+        "size",
+        "image"
+      ]
+    },
+    {
+      "id": "happyhorse-1.0",
+      "name": "Happy Horse 1.0 (UC)",
+      "kind": "video",
+      "params": [
+        "seconds",
+        "size",
+        "image"
+      ]
+    }
+  ]
+}

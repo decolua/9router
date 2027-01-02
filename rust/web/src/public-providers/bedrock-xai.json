@@ -1,0 +1,81 @@
+{
+  "provider": {
+    "id": "bedrock-xai",
+    "alias": "brx",
+    "display": {
+      "name": "AWS Bedrock (xAI)",
+      "icon": "cloud",
+      "color": "#FF9900",
+      "textIcon": "BX",
+      "website": "https://aws.amazon.com/bedrock/",
+      "notice": {
+        "text": "xAI Grok models hosted on AWS Bedrock. Authenticate exactly like the AWS Bedrock provider: fill in Profile and Region and leave the API key empty, then run `aws sso login --profile <name>`; or use static keys with the AWS secret access key as the API key. Note Grok is a reasoning model and spends output budget thinking before it answers — a small max_tokens returns finish_reason \"length\" with empty content, so allow a few thousand tokens.",
+        "apiKeyUrl": "https://console.aws.amazon.com/iam/home#/security_credentials"
+      }
+    },
+    "features": {},
+    "category": "apikey",
+    "uiAlias": "brx",
+    "authType": "apikey",
+    "credentialForm": "aws",
+    "passthroughModels": true,
+    "hasProviderSpecificData": true,
+    "apiKeyOptionalWith": "profile"
+  },
+  "models": [
+    {
+      "id": "us.xai.grok-4.6",
+      "name": "Grok 4.6",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 500000,
+        "maxOutput": 500000
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "global.xai.grok-4.6",
+      "name": "Grok 4.6 (global)",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 500000,
+        "maxOutput": 500000
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    }
+  ]
+}
