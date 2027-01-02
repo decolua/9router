@@ -1,13 +1,15 @@
 // Pure data + normalization shared by the static capability table, the
 // thinking-level picker and the live product-config reader.
 //
-// CodeBuddy's /v3/config payload is the authoritative catalog for both CN and
-// intl (the gateway mirrors the same lineup). Each model entry carries
+// CodeBuddy's /v3/config payload is the authoritative catalog for each region.
+// CN (copilot.tencent.com) and international (codebuddy.ai) publish different
+// model lineups and per-model limits/efforts, so each provider keeps its own
+// static snapshot, aliases and capability index. Each model entry carries
 // maxInputTokens/maxOutputTokens/supportsImages/supportsReasoning plus
-// reasoning.canDisableThinking/supportedEfforts; map those to 9router's caps
-// instead of relying on provider-name globs.
+// reasoning.canDisableThinking/supportedEfforts.
 
 import { CODEBUDDY_MODELS_SNAPSHOT } from "./codebuddyModelData.js";
+import { CODEBUDDY_INTL_MODELS_SNAPSHOT } from "./codebuddyIntlModelData.js";
 
 export const CODEBUDDY_PROVIDER_IDS = ["codebuddy-cn", "codebuddy-intl"];
 
@@ -16,24 +18,32 @@ const PROVIDER_ALIASES = {
   cbai: "codebuddy-intl",
 };
 
-// Legacy ids still accepted by the gateway that are not listed in the current
-// product-config snapshot. Keep them mapped so existing custom/alias entries
-// resolve to the model that actually serves them.
-const LEGACY_ALIASES = {
-  hy4: "hy4std",
-  "hy4-flash": "hy4flash",
-  "hy4-preview": "hy4-preview-x",
+const SNAPSHOT_BY_PROVIDER = {
+  "codebuddy-cn": CODEBUDDY_MODELS_SNAPSHOT,
+  "codebuddy-intl": CODEBUDDY_INTL_MODELS_SNAPSHOT,
 };
 
-// The product-config payload still lists a few ids that the chat endpoint
+// Legacy ids still accepted by the CN gateway that are not listed in the
+// current CN product-config snapshot. CN-only: intl publishes its own ids
+// (e.g. hy4-preview directly, not mapped to hy4-preview-x).
+const LEGACY_ALIASES_BY_PROVIDER = {
+  "codebuddy-cn": {
+    hy4: "hy4std",
+    "hy4-flash": "hy4flash",
+    "hy4-preview": "hy4-preview-x",
+  },
+  "codebuddy-intl": {},
+};
+
+// The product-config payload still lists a few ids that the CN chat endpoint
 // rejects with 11102 "model service info not found". Keep them out of the
 // published model list (their capability metadata can remain as a fallback).
 const UNAVAILABLE_MODEL_IDS = new Set(["glm-5.0", "glm-4.7", "hy4-preview-x"]);
 
-// Previously published models that are absent from the current product-config
-// snapshot. Keep them exposed so the catalog update does not silently remove
-// ids users already selected. (hy4-preview stays in the CN list because it was
-// already published; its replacement hy4-preview-x is in UNAVAILABLE.)
+// Previously published CN models that are absent from the current CN product-config
+// snapshot. Keep them exposed so the CN catalog update does not silently remove
+// ids users already selected. intl's snapshot reflects intl's own live lineup
+// without appending stale CN-era ids.
 const LEGACY_PUBLISHED_MODELS = {
   "codebuddy-cn": [
     { id: "glm-5.2", name: "GLM-5.2" },
@@ -48,21 +58,7 @@ const LEGACY_PUBLISHED_MODELS = {
     { id: "deepseek-v4-pro", name: "DeepSeek-V4-Pro" },
     { id: "deepseek-v4.1-flash", name: "DeepSeek-V4.1-Flash" },
   ],
-  "codebuddy-intl": [
-    { id: "glm-5.2", name: "GLM-5.2" },
-    { id: "glm-5.1", name: "GLM-5.1" },
-    { id: "glm-5.0-turbo", name: "GLM-5.0-Turbo" },
-    { id: "glm-5v-turbo", name: "GLM-5v-Turbo" },
-    { id: "minimax-m3", name: "MiniMax-M3" },
-    { id: "minimax-m2.7", name: "MiniMax-M2.7" },
-    { id: "kimi-k2.7", name: "Kimi-K2.7-Code" },
-    { id: "kimi-k2.6", name: "Kimi-K2.6" },
-    { id: "kimi-k2.5", name: "Kimi-K2.5" },
-    { id: "hy3-preview", name: "Hy3 Preview" },
-    { id: "deepseek-v4-pro", name: "DeepSeek-V4-Pro" },
-    { id: "deepseek-v4.1-flash", name: "DeepSeek-V4.1-Flash" },
-    { id: "deepseek-v3-2-volc", name: "DeepSeek-V3.2" },
-  ],
+  "codebuddy-intl": [],
 };
 
 // The gateway's published maxInputTokens is the ceiling, not always the default
@@ -85,8 +81,9 @@ export function normalizeCodeBuddyModelId(model) {
   return model.split("/").pop().replace(/\([^()]+\)\s*$/, "").trim();
 }
 
-export function getCodeBuddyLegacyAliases() {
-  return { ...LEGACY_ALIASES };
+export function getCodeBuddyLegacyAliases(provider = "codebuddy-cn") {
+  const providerId = normalizeCodeBuddyProvider(provider) || "codebuddy-cn";
+  return { ...(LEGACY_ALIASES_BY_PROVIDER[providerId] || {}) };
 }
 
 export function normalizeCodeBuddyModel(raw) {
@@ -127,35 +124,46 @@ export function normalizeCodeBuddyModel(raw) {
   };
 }
 
-const STATIC_ENTRIES = new Map();
-const ALIAS_TO_ID = new Map();
-
-for (const raw of CODEBUDDY_MODELS_SNAPSHOT) {
-  const entry = normalizeCodeBuddyModel(raw);
-  if (!entry) continue;
-  STATIC_ENTRIES.set(entry.id, entry);
-  ALIAS_TO_ID.set(entry.id, entry.id);
-  for (const alias of entry.aliases) ALIAS_TO_ID.set(alias, entry.id);
-}
-for (const [alias, id] of Object.entries(LEGACY_ALIASES)) {
-  if (STATIC_ENTRIES.has(id)) ALIAS_TO_ID.set(alias, id);
-}
-
-// The provider map also carries the aliases so a request for a legacy id (or a
-// product-config alias such as minimax-m2.7) gets the same limits/caps.
-export const CODEBUDDY_STATIC_CAPABILITIES = {};
-for (const [id, entry] of STATIC_ENTRIES) CODEBUDDY_STATIC_CAPABILITIES[id] = entry.caps;
-for (const [alias, id] of ALIAS_TO_ID) {
-  if (!CODEBUDDY_STATIC_CAPABILITIES[alias]) {
-    CODEBUDDY_STATIC_CAPABILITIES[alias] = STATIC_ENTRIES.get(id).caps;
+function buildStaticIndex(providerId) {
+  const entries = new Map();
+  const aliasToId = new Map();
+  for (const raw of SNAPSHOT_BY_PROVIDER[providerId] || []) {
+    const entry = normalizeCodeBuddyModel(raw);
+    if (!entry) continue;
+    entries.set(entry.id, entry);
+    aliasToId.set(entry.id, entry.id);
+    for (const alias of entry.aliases) aliasToId.set(alias, entry.id);
   }
+  for (const [alias, id] of Object.entries(LEGACY_ALIASES_BY_PROVIDER[providerId] || {})) {
+    if (entries.has(id)) aliasToId.set(alias, id);
+  }
+  // Carry aliases so a request for a legacy id (or a product-config alias such
+  // as minimax-m2.7) gets the same limits/caps.
+  const capabilities = {};
+  for (const [id, entry] of entries) capabilities[id] = entry.caps;
+  for (const [alias, id] of aliasToId) {
+    if (!capabilities[alias]) capabilities[alias] = entries.get(id).caps;
+  }
+  return { entries, aliasToId, capabilities };
 }
+
+const STATIC_INDEX_BY_PROVIDER = {
+  "codebuddy-cn": buildStaticIndex("codebuddy-cn"),
+  "codebuddy-intl": buildStaticIndex("codebuddy-intl"),
+};
+
+// Kept for callers that specifically want the CN static table.
+export const CODEBUDDY_STATIC_CAPABILITIES = STATIC_INDEX_BY_PROVIDER["codebuddy-cn"].capabilities;
+export const CODEBUDDY_INTL_STATIC_CAPABILITIES = STATIC_INDEX_BY_PROVIDER["codebuddy-intl"].capabilities;
 
 export function getStaticCodeBuddyEntry(provider, model) {
-  if (!normalizeCodeBuddyProvider(provider)) return null;
+  const providerId = normalizeCodeBuddyProvider(provider);
+  if (!providerId) return null;
+  const index = STATIC_INDEX_BY_PROVIDER[providerId];
+  if (!index) return null;
   const modelId = normalizeCodeBuddyModelId(model);
-  const id = ALIAS_TO_ID.get(modelId) || modelId;
-  return STATIC_ENTRIES.get(id) || null;
+  const id = index.aliasToId.get(modelId) || modelId;
+  return index.entries.get(id) || null;
 }
 
 export function getStaticCodeBuddyCaps(provider, model) {
@@ -176,9 +184,10 @@ export function listCodeBuddyStaticModels(provider = "codebuddy-cn") {
   const providerId = normalizeCodeBuddyProvider(provider) || "codebuddy-cn";
   const models = [];
   const seen = new Set();
-  for (const raw of CODEBUDDY_MODELS_SNAPSHOT) {
+  const index = STATIC_INDEX_BY_PROVIDER[providerId];
+  for (const raw of SNAPSHOT_BY_PROVIDER[providerId] || []) {
     if (!isCodeBuddyChatModel(raw)) continue;
-    const entry = STATIC_ENTRIES.get(raw.id);
+    const entry = index?.entries.get(raw.id);
     if (!entry || seen.has(entry.id)) continue;
     seen.add(entry.id);
     models.push({ id: entry.id, name: entry.name });

@@ -123,8 +123,9 @@ const PATTERN_THINKING = [
   { provider: "codebuddy-cn", pattern: "kimi-k2.8-preview",  levels: ["low", "high", "max"] },
   { provider: "codebuddy-cn", pattern: "hy3",          levels: ["low", "high"] },
   { provider: "codebuddy-cn", pattern: "hy4-preview",  levels: ["high"] },
-  // codebuddy-intl rides the same gateway catalog, so its deepseek levels match.
-  { provider: "codebuddy-intl", pattern: "deepseek-v4*", levels: ["low", "high", "xhigh"] },
+  // CN deepseek-v4 fallback when a CN entry omits supportedEfforts (intl entries
+  // publish their own supportedEfforts and resolve from static/live metadata).
+  { provider: "codebuddy-cn", pattern: "deepseek-v4*", levels: ["low", "high", "xhigh"] },
   // MiniMax Code (mcode) — adaptive effort via output_config.effort. M3.1
   // always thinks (no none); M3 is switchable with none/high only, per the
   // magpie static catalog. M2.7 pair falls through to the claude-adaptive
@@ -161,12 +162,7 @@ export function getThinkingLevels(provider, model, precomputedCaps = null) {
     ? getStaticCodeBuddyThinkingLevels(normalizedProvider, baseId)
     : null;
   const hit = PATTERN_THINKING.find((entry) =>
-    (
-      !entry.provider
-      || entry.provider === normalizedProvider
-      || (entry.provider === "codebuddy-cn" && normalizedProvider === "codebuddy-intl")
-      || (entry.provider === "codebuddy-intl" && normalizedProvider === "codebuddy-cn")
-    )
+    (!entry.provider || entry.provider === normalizedProvider)
     && matchPattern(entry.pattern, model)
   );
   let levels = modelLevels

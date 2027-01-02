@@ -24,34 +24,38 @@ const MAX_ACCOUNTS = 128;
 const REQUEST_TIMEOUT_MS = 8000;
 const GLOBAL_STORE_KEY = "__9rCodeBuddyLiveMetadata";
 
+// /v3/config returns data.models only for CLI identities on intl (an IDE/...
+// User-Agent gets HTTP 200 with productFeatures but no models field). Keep chat
+// headers in providers/registry/* on IDE — this table is config discovery only.
+const CODEBUDDY_CONFIG_CLIENTS = {
+  "codebuddy-cn": { type: "CLI", version: "2.108.1" },
+  "codebuddy-intl": { type: "CLI", version: "2.192.0" },
+};
+
+function buildConfigHeaders({ type, version }) {
+  return {
+    "X-Product": "SaaS",
+    "User-Agent": `${type}/${version} CodeBuddy/${version}`,
+    "X-IDE-Type": type,
+    "X-IDE-Name": type,
+    "x-requested-with": "XMLHttpRequest",
+    "x-codebuddy-request": "1",
+    Accept: "application/json",
+  };
+}
+
 const PROVIDER_CONFIG = {
   "codebuddy-cn": {
     url: "https://copilot.tencent.com/v3/config",
     oauth: codebuddyCn.oauth,
     refreshDomain: "copilot.tencent.com",
-    headers: {
-      "X-Product": "SaaS",
-      "User-Agent": "CLI/2.108.1 CodeBuddy/2.108.1",
-      "X-IDE-Type": "CLI",
-      "X-IDE-Name": "CLI",
-      "x-requested-with": "XMLHttpRequest",
-      "x-codebuddy-request": "1",
-      Accept: "application/json",
-    },
+    headers: buildConfigHeaders(CODEBUDDY_CONFIG_CLIENTS["codebuddy-cn"]),
   },
   "codebuddy-intl": {
     url: "https://www.codebuddy.ai/v3/config",
     oauth: codebuddyIntl.oauth,
     refreshDomain: "www.codebuddy.ai",
-    headers: {
-      "X-Product": "SaaS",
-      "User-Agent": "IDE/2.108.1 CodeBuddy/2.108.1",
-      "X-IDE-Type": "IDE",
-      "X-IDE-Name": "IDE",
-      "x-requested-with": "XMLHttpRequest",
-      "x-codebuddy-request": "1",
-      Accept: "application/json",
-    },
+    headers: buildConfigHeaders(CODEBUDDY_CONFIG_CLIENTS["codebuddy-intl"]),
   },
 };
 
@@ -124,7 +128,7 @@ export function restoreCodeBuddyCatalog(providerId, entries) {
     aliasToModel.set(entry.id, entry.id);
     for (const alias of entry.aliases) aliasToModel.set(alias, entry.id);
   }
-  for (const [alias, id] of Object.entries(getCodeBuddyLegacyAliases())) {
+  for (const [alias, id] of Object.entries(getCodeBuddyLegacyAliases(providerId))) {
     if (byModel.has(id)) aliasToModel.set(alias, id);
   }
   getStore().providers.set(providerId, { entries, byModel, aliasToModel });
@@ -132,13 +136,10 @@ export function restoreCodeBuddyCatalog(providerId, entries) {
 
 function findCatalogEntry(providerId, model) {
   const store = getStore();
-  let catalog = store.providers.get(providerId);
-  // The intl gateway exposes the same catalog as CN; if its config endpoint
-  // returns no model list, reuse the CN metadata rather than stale static data.
-  if ((!catalog || catalog.byModel.size === 0) && providerId === "codebuddy-intl") {
-    catalog = store.providers.get("codebuddy-cn");
-  }
-  if (!catalog) return null;
+  // Never borrow another region's live catalog: CN and intl lineups and limits
+  // differ. Callers fall back to each provider's own static snapshot on null.
+  const catalog = store.providers.get(providerId);
+  if (!catalog || catalog.byModel.size === 0) return null;
   const modelId = normalizeCodeBuddyModelId(model);
   if (!modelId) return null;
   const id = catalog.aliasToModel.get(modelId) || modelId;

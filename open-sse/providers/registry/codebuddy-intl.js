@@ -1,8 +1,10 @@
 import { listCodeBuddyStaticModels } from "../codebuddyCatalog.js";
 
 // CodeBuddy international (codebuddy.ai) — mirrors codebuddy-cn registry shape,
-// swapping the Tencent CN domain for the .ai endpoint set. All OAuth/plugin URLs
-// use the /v2/plugin prefix with platform=ide (CN uses platform=CLI).
+// swapping the Tencent CN domain for the .ai endpoint set. Chat transport keeps
+// the IDE identity expected by /v2/chat/completions; /v3/config catalog discovery
+// uses a CLI identity in services/codebuddyModels.js. OAuth/plugin URLs use the
+// /v2/plugin prefix with platform=ide (CN uses platform=CLI).
 export default {
   id: "codebuddy-intl",
   alias: "cbai",
@@ -48,7 +50,7 @@ export default {
       url: "https://www.codebuddy.ai/v2/billing/meter/get-user-resource",
     },
   },
-  // Same model lineup exposed by the CN gateway — intl backend is the same catalog.
+  // Intl-specific static catalog from codebuddy.ai/v3/config (differs from CN).
   models: listCodeBuddyStaticModels("codebuddy-intl"),
   oauth: {
     baseUrl: "https://www.codebuddy.ai",

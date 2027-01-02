@@ -14,6 +14,11 @@ import {
   getThinkingLevels,
   setProviderThinkingLevelsSource,
 } from "../../open-sse/providers/thinkingLevels.js";
+import {
+  getCodeBuddyLegacyAliases,
+  getStaticCodeBuddyCaps,
+} from "../../open-sse/providers/codebuddyCatalog.js";
+import codebuddyIntlRegistry from "../../open-sse/providers/registry/codebuddy-intl.js";
 
 // Deliberately different limits from the static snapshot so the test proves the
 // live product-config overlay wins, not just that the static values happen to
@@ -150,14 +155,97 @@ describe("CodeBuddy live product-config metadata", () => {
     expect(getCodeBuddyModelMetadata("codebuddy-cn", "future-model")).toMatchObject({
       caps: { contextWindow: 777000, maxOutput: 33000 },
     });
-    // The intl catalog endpoint can return no model list; dynamic CN metadata
-    // is still reused for the mirrored intl provider.
-    expect(getCapabilitiesForModel("codebuddy-intl", "future-model")).toMatchObject({
-      vision: true,
-      contextWindow: 777000,
-      maxOutput: 33000,
+    // intl must not inherit CN live metadata: its lineup and limits differ.
+    expect(getCodeBuddyModelMetadata("codebuddy-intl", "future-model")).toBeNull();
+    expect(getCapabilitiesForModel("codebuddy-intl", "future-model").contextWindow).not.toBe(777000);
+  });
+
+  it("keeps live metadata isolated between codebuddy-intl and codebuddy-cn", async () => {
+    const fetchImpl = vi.fn(async () => productConfigResponse());
+    await resolveCodeBuddyModels(
+      { ...conn, provider: "codebuddy-intl", accessToken: "intl-token" },
+      "codebuddy-intl",
+      { fetchImpl }
+    );
+
+    expect(getCodeBuddyModelMetadata("codebuddy-intl", "minimax-m4")).toMatchObject({
+      caps: { contextWindow: 1200000, maxOutput: 222000 },
     });
-    expect(getThinkingLevels("codebuddy-intl", "future-model")).toEqual(["low", "max"]);
+    // CN must not pick up a catalog fetched for intl (nor vice versa).
+    expect(getCodeBuddyModelMetadata("codebuddy-cn", "future-model")).toBeNull();
+    expect(getStaticCodeBuddyCaps("codebuddy-intl", "minimax-m4")).toBeNull();
+  });
+
+  it("fetches intl /v3/config with a CLI identity while leaving CN config and chat IDE headers untouched", async () => {
+    const fetchImpl = vi.fn(async () => productConfigResponse());
+    await resolveCodeBuddyModels(
+      { ...conn, provider: "codebuddy-intl", accessToken: "intl-token" },
+      "codebuddy-intl",
+      { fetchImpl }
+    );
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    const [intlUrl, intlInit] = fetchImpl.mock.calls[0];
+    expect(intlUrl).toBe("https://www.codebuddy.ai/v3/config");
+    expect(intlInit.headers).toMatchObject({
+      Authorization: "Bearer intl-token",
+      "User-Agent": "CLI/2.192.0 CodeBuddy/2.192.0",
+      "X-IDE-Type": "CLI",
+      "X-IDE-Name": "CLI",
+      "X-Product": "SaaS",
+    });
+
+    fetchImpl.mockClear();
+    await resolveCodeBuddyModels(conn, "codebuddy-cn", { fetchImpl });
+    const [cnUrl, cnInit] = fetchImpl.mock.calls[0];
+    expect(cnUrl).toBe("https://copilot.tencent.com/v3/config");
+    expect(cnInit.headers).toMatchObject({
+      "User-Agent": "CLI/2.108.1 CodeBuddy/2.108.1",
+      "X-IDE-Type": "CLI",
+      "X-IDE-Name": "CLI",
+    });
+
+    // Chat inference identity on intl must remain IDE (gateway channel checks).
+    expect(codebuddyIntlRegistry.transport.headers).toMatchObject({
+      "User-Agent": "IDE/2.108.1 CodeBuddy/2.108.1",
+      "X-IDE-Type": "IDE",
+      "X-IDE-Name": "IDE",
+    });
+  });
+
+  it("forwards caller abort signal into the product-config fetch", async () => {
+    const controller = new AbortController();
+    const fetchImpl = vi.fn(async () => productConfigResponse());
+    await resolveCodeBuddyModels(conn, "codebuddy-intl", {
+      fetchImpl,
+      forceRefresh: true,
+      signal: controller.signal,
+    });
+    expect(fetchImpl.mock.calls[0][1].signal).toBe(controller.signal);
+  });
+
+  it("returns intl live chat models without legacy or media pollution, and intl legacy aliases are empty", async () => {
+    const { CODEBUDDY_INTL_MODELS_SNAPSHOT } = await import(
+      "../../open-sse/providers/codebuddyIntlModelData.js"
+    );
+    const payload = [
+      ...CODEBUDDY_INTL_MODELS_SNAPSHOT,
+      { id: "hy-image-3.5", name: "HY-Image-3.5", tags: ["text-to-image"] },
+      { id: "kling-video-v3", name: "Kling-Video-V3", tags: ["text-to-video"] },
+    ];
+    const fetchImpl = vi.fn(async () => productConfigResponse(payload));
+    const result = await resolveCodeBuddyModels(
+      { ...conn, provider: "codebuddy-intl", accessToken: "intl-token-live" },
+      "codebuddy-intl",
+      { fetchImpl }
+    );
+    expect(result).not.toBeNull();
+    expect(result.models.map((m) => m.id)).toEqual(
+      CODEBUDDY_INTL_MODELS_SNAPSHOT.map((m) => m.id)
+    );
+    for (const legacy of ["minimax-m3", "minimax-m4", "glm-5.1", "glm-5.0-turbo", "hy4std"]) {
+      expect(result.models.map((m) => m.id)).not.toContain(legacy);
+    }
+    expect(getCodeBuddyLegacyAliases("codebuddy-intl")).toEqual({});
   });
 
   it("reuses the per-account cache until a forced refresh", async () => {
