@@ -1,5 +1,6 @@
 // Image provider adapter registry
 import createOpenAIAdapter from "./openai.js";
+import xai from "./xai.js";
 import gemini from "./gemini.js";
 import codex from "./codex.js";
 import sdwebui from "./sdwebui.js";
@@ -25,7 +26,7 @@ const ADAPTERS = {
   openrouter: createOpenAIAdapter("openrouter"),
   recraft: createOpenAIAdapter("recraft"),
   "vercel-ai-gateway": createOpenAIAdapter("vercel-ai-gateway"),
-  xai: createOpenAIAdapter("xai"),
+  xai,
   sensenova: createOpenAIAdapter("sensenova"),
   "sensenova-intl": createOpenAIAdapter("sensenova-intl"),
   gemini,

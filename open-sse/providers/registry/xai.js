@@ -1,3 +1,4 @@
+const imagineModel = "grok-imagine-image-2.0";
 const ttsModel = { id: "grok-tts", name: "Grok Text to Speech", kind: "tts" };
 
 export default {
@@ -37,6 +38,7 @@ export default {
     { id: "grok-4-fast-reasoning", name: "Grok 4 Fast Reasoning" },
     { id: "grok-code-fast-1", name: "Grok Code Fast" },
     { id: "grok-3", name: "Grok 3" },
+    { id: imagineModel, name: "Grok Imagine Image 2.0", params: ["n", "response_format", "aspect_ratio", "resolution", "quality"], kind: "image" },
     { id: "grok-2-image-1212", name: "Grok 2 Image", params: ["n","response_format"], kind: "image" },
     { id: "grok-imagine-video", name: "Grok Imagine Video", params: ["duration","aspect_ratio","resolution"], kind: "video" },
     { id: "grok-voice-transcribe-2.0", name: "Grok Voice Transcribe 2.0", kind: "stt", params: ["language", "response_format", "timestamp_granularities", "format", "multichannel", "channels", "diarize", "keyterm", "filler_words", "vad_threshold", "redact", "show_redacted_text"] },
@@ -57,7 +59,12 @@ export default {
     format: "xai-stt",
     defaultModel: "grok-voice-transcribe-2.0",
   },
-  imageConfig: { baseUrl: "https://api.x.ai/v1/images/generations", bodyFields: ["model","prompt","n","response_format"] },
+  imageConfig: {
+    baseUrl: "https://api.x.ai/v1/images/generations",
+    bodyFields: ["model", "prompt", "n", "response_format"],
+    imagineModel,
+    aspectRatios: ["auto", "1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "2:1", "1:2", "19.5:9", "9:19.5", "20:9", "9:20", "21:9", "5:2"],
+  },
   // Async video jobs (POST returns { request_id }, GET polls until done/failed).
   // Docs: https://docs.x.ai/developers/rest-api-reference/inference/videos
   videoConfig: { baseUrl: "https://api.x.ai/v1/videos" },
