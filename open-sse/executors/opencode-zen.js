@@ -1,7 +1,9 @@
 import crypto from "node:crypto";
 import { DefaultExecutor } from "./default.js";
 import { resolveSessionId } from "../utils/sessionManager.js";
-import { isMuseSparkModel, isOpencodeFreeTierModel } from "../providers/models/helpers.js";
+import { isOpencodeFreeTierModel } from "../providers/models/helpers.js";
+import { getModelTargetFormat, PROVIDER_ID_TO_ALIAS } from "../config/providerModels.js";
+import { FORMATS } from "../translator/formats.js";
 import {
   normalizeResponsesInput,
   clampResponsesCallId,
@@ -161,13 +163,11 @@ function translatedSession(sessionId, clientTool) {
   return translateSessionId(sessionId, clientTool);
 }
 
-// Strip the thinking suffix "model(level)" so checks hit the base id.
-function baseModelId(model) {
-  return String(model || "").replace(/\([^()]+\)\s*$/, "").trim();
-}
-
+// Responses-only per the provider registry (gpt-5.x, grok, muse-spark, muse-ember, …),
+// including the family-regex fallback for passthrough ids — never hardcode model ids here.
 function isResponsesModel(model) {
-  return isMuseSparkModel(baseModelId(model));
+  const alias = PROVIDER_ID_TO_ALIAS["opencode-zen"] || "opencode-zen";
+  return getModelTargetFormat(alias, model) === FORMATS.OPENAI_RESPONSES;
 }
 
 // Flatten Chat Completions tool declarations into the Responses flat shape and
