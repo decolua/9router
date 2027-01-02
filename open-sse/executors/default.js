@@ -143,6 +143,15 @@ export class DefaultExecutor extends BaseExecutor {
     let transformed = this.applyJsonSchemaFallback(this.applyNousAttribution(model, body, stream, credentials));
 
     if (transformed && typeof transformed === "object") {
+      // Keep the official OpenAI wire body in sync with the selected transport.
+      // Same-format translation otherwise preserves the client's original field.
+      if (this.provider === "openai") {
+        transformed = { ...transformed, stream: stream === true };
+        if (stream !== true) delete transformed.stream_options;
+        else if (transformed.stream_options?.include_usage === undefined) {
+          transformed.stream_options = { ...transformed.stream_options, include_usage: true };
+        }
+      }
       // OpenAI-compatible upstreams (NVIDIA NIM, DeepSeek) reject `stream_options` on
       // non-streaming requests with 400 "Stream options can only be defined when stream=True".
       if (stream !== true && transformed.stream_options !== undefined && transformed.stream !== true) {

@@ -25,7 +25,6 @@ export default {
   },
   transport: {
     baseUrl: "https://api.openai.com/v1/chat/completions",
-    forceStream: true,
   },
   models: [
     { id: "gpt-5.5", name: "GPT-5.5" },

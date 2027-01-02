@@ -345,8 +345,7 @@
       "urls": [
         "https://api.openai.com/v1/chat/completions"
       ],
-      "format": "openai",
-      "forceStream": true
+      "format": "openai"
     },
     "opencode-go": {
       "urls": [
