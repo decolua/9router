@@ -54,6 +54,11 @@ const MODEL_SYNONYMS = {
     "gemini-default": "gemini-3.8-flash-medium",
     // Hydrogen tiers keep their own slot; a bare id takes the model's default "high" tier.
     "gemini-4-hydrogen": "gemini-4-hydrogen-high",
+    "gemini-4-hydrogen-tiered-high": "gemini-4-hydrogen-high",
+    "gemini-4-hydrogen-tiered-xhigh": "gemini-4-hydrogen-xhigh",
+    "gemini-helium": "gemini-helium-high",
+    "gemini-helium-tiered-high": "gemini-helium-high",
+    "gemini-helium-tiered-xhigh": "gemini-helium-xhigh",
     "gemini-3.5-flash-high": "gemini-3.8-flash-high",
     "gemini-3.5-flash-medium": "gemini-3.8-flash-medium",
     "gemini-3.5-flash-low": "gemini-3.8-flash-low",
@@ -105,6 +110,11 @@ const MODEL_SYNONYMS = {
 // Order matters: more specific patterns first. Catches AG renamed variants (e.g. gemini-pro-agent)
 const MODEL_PATTERNS = {
   antigravity: [
+    // Helium without its own mapping (saved before the slot existed) → same Hydrogen tier
+    { match: /helium.*xhigh/i,                                     alias: "gemini-4-hydrogen-xhigh" },
+    { match: /helium.*high/i,                                      alias: "gemini-4-hydrogen-high" },
+    { match: /helium.*medium/i,                                    alias: "gemini-4-hydrogen-medium" },
+    { match: /helium.*low/i,                                       alias: "gemini-4-hydrogen-low" },
     { match: /flash.*extra.*low|extra.*low.*flash|flash.*low|low.*flash/i, alias: "gemini-3.8-flash-low" },
     { match: /flash.*medium|medium.*flash/i,                       alias: "gemini-3.8-flash-medium" },
     { match: /flash.*agent|agent.*flash|flash/i,                   alias: "gemini-3.8-flash-high" },

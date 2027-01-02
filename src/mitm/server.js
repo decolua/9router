@@ -331,6 +331,7 @@ const server = https.createServer(sslOptions, async (req, res) => {
 
     const mappedModel = getMappedModel(tool, model);
     if (!mappedModel) {
+      log(`⏩ [${tool}] no mapping for model "${model || "unknown"}" → passthrough`);
       return passthrough(req, res, bodyBuffer);
     }
 
