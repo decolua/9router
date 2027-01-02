@@ -28,11 +28,18 @@ export default {
   // apihub.agnes-ai.com/v1/models requires a token (401 "Token not provided"),
   // so these ids are a curated starting set rather than a verified dump —
   // passthroughModels below still accepts any id the account actually has.
+  // Ids mirror the Chat Completions text models documented at
+  // wiki.agnes-ai.com (agnes-sys1-1.0 is excluded: it targets the dedicated
+  // POST /v1/systemone decision endpoint, not /chat/completions).
   models: [
     { id: "agnes-2.5-flash", name: "Agnes 2.5 Flash" },
     { id: "agnes-2.5-pro", name: "Agnes 2.5 Pro" },
     { id: "agnes-2.5-pro-beta", name: "Agnes 2.5 Pro Beta" },
+    { id: "agnes-2.5-pro-theta", name: "Agnes 2.5 Pro Theta" },
     { id: "agnes-3.0-flash", name: "Agnes 3.0 Flash" },
+    { id: "agnes-3.0-pro", name: "Agnes 3.0 Pro" },
+    { id: "agnes-3.1-flash", name: "Agnes 3.1 Flash" },
+    { id: "agnes-3.1-pro", name: "Agnes 3.1 Pro" },
   ],
   passthroughModels: true,
 };
