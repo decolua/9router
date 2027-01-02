@@ -70,7 +70,7 @@ export async function parseUpstreamError(response, executor = null) {
       const parsed = executor.parseError(response, bodyText);
       if (parsed && typeof parsed === "object") {
         const msg = parsed.message || DEFAULT_ERROR_MESSAGES[response.status] || `Upstream error: ${response.status}`;
-        return { statusCode: parsed.status || response.status, message: msg, resetsAtMs: parsed.resetsAtMs };
+        return { statusCode: parsed.status || response.status, message: msg, resetsAtMs: parsed.resetsAtMs, banReason: parsed.banReason || null, appealUrl: parsed.appealUrl || null };
       }
     } catch { /* fall through to default parsing */ }
   }
@@ -94,14 +94,18 @@ export async function parseUpstreamError(response, executor = null) {
  * @param {number} statusCode - HTTP status code
  * @param {string} message - Error message
  * @param {number} [resetsAtMs] - Optional precise cooldown expiry (ms epoch) for provider-specific quota errors
- * @returns {{ success: false, status: number, error: string, response: Response, resetsAtMs?: number }}
+ * @param {object} [extraHeaders] - Optional extra response headers
+ * @param {object} [parsed] - Optional raw parse fields: banReason/appealUrl for account-level bans (e.g. TOS_VIOLATION)
+ * @returns {{ success: false, status: number, error: string, response: Response, resetsAtMs?: number, banReason?: string, appealUrl?: string }}
  */
-export function createErrorResult(statusCode, message, resetsAtMs, extraHeaders = null) {
+export function createErrorResult(statusCode, message, resetsAtMs, extraHeaders = null, parsed = null) {
   return {
     success: false,
     status: statusCode,
     error: message,
     resetsAtMs,
+    banReason: parsed?.banReason || null,
+    appealUrl: parsed?.appealUrl || null,
     response: errorResponse(statusCode, message, extraHeaders)
   };
 }

@@ -1,7 +1,7 @@
 import { getProviderConnections, getProviderConnectionById, validateApiKey, updateProviderConnection, getSettings, getProxyPools } from "@/lib/localDb";
 import { resolveConnectionProxyConfig, pickProxyPoolId } from "@/lib/network/connectionProxy";
 import { formatRetryAfter, checkFallbackError, isModelLockActive, buildModelLockUpdate, getEarliestModelLockUntil, MODEL_LOCK_PREFIX, MODEL_LOCK_ALL } from "open-sse/services/accountFallback.js";
-import { MAX_RATE_LIMIT_COOLDOWN_MS } from "open-sse/config/errorConfig.js";
+import { MAX_RATE_LIMIT_COOLDOWN_MS, BAN_COOLDOWN_MS } from "open-sse/config/errorConfig.js";
 import { getAzureDeploymentPool } from "open-sse/providers/azureDeployment.js";
 import { resolveProviderId, FREE_PROVIDERS } from "@/shared/constants/providers.js";
 import { getAntigravityQuotaCache, getAntigravityModelQuota } from "./antigravityQuota.js";
@@ -289,9 +289,11 @@ async function selectProviderCredentials(provider, excludeConnectionIds = null, 
  * @param {string} errorText
  * @param {string|null} provider
  * @param {string|null} model - The specific model that triggered the error
+ * @param {number|null} resetsAtMs - precise cooldown expiry (ms epoch) from the provider
+ * @param {{banReason?: string|null, appealUrl?: string|null}} [ban] - account-level ban details (e.g. Antigravity TOS_VIOLATION)
  * @returns {{ shouldFallback: boolean, cooldownMs: number }}
  */
-export async function markAccountUnavailable(connectionId, status, errorText, provider = null, model = null, resetsAtMs = null) {
+export async function markAccountUnavailable(connectionId, status, errorText, provider = null, model = null, resetsAtMs = null, ban = null) {
   if (!connectionId || connectionId === "noauth") return { shouldFallback: false, cooldownMs: 0 };
   const connections = await getProviderConnections({ provider });
   const conn = connections.find(c => c.id === connectionId);
@@ -302,7 +304,14 @@ export async function markAccountUnavailable(connectionId, status, errorText, pr
 
   // Provider-specific precise cooldown (e.g. codex usage_limit_reached resets_at) overrides backoff
   let shouldFallback, cooldownMs, newBackoffLevel;
-  if (githubResetAtMs) {
+  if (ban?.banReason) {
+    // Account-level ban (#6296): the credential is disabled upstream (TOS violation,
+    // admin action). Every model on the connection would keep failing, so lock the
+    // whole account, not one model, until the user appeals and reconnects.
+    shouldFallback = true;
+    cooldownMs = BAN_COOLDOWN_MS;
+    newBackoffLevel = 0;
+  } else if (githubResetAtMs) {
     shouldFallback = true;
     cooldownMs = githubResetAtMs - Date.now();
     newBackoffLevel = 0;
@@ -321,10 +330,20 @@ export async function markAccountUnavailable(connectionId, status, errorText, pr
   if (!shouldFallback) return { shouldFallback: false, cooldownMs: 0 };
 
   const reason = typeof errorText === "string" ? errorText.slice(0, 200) : "Provider error";
-  const lockUpdate = buildModelLockUpdate(githubResetAtMs ? null : model, cooldownMs);
+  // A ban locks the whole account (model=null → modelLock___all); other errors keep the per-model lock.
+  const lockUpdate = buildModelLockUpdate(githubResetAtMs || ban?.banReason ? null : model, cooldownMs);
+
+  const banUpdate = ban?.banReason
+    ? {
+      banReason: ban.banReason,
+      banAt: new Date().toISOString(),
+      appealUrl: ban.appealUrl || null,
+    }
+    : {};
 
   await updateProviderConnection(connectionId, {
     ...lockUpdate,
+    ...banUpdate,
     testStatus: "unavailable",
     lastError: reason,
     errorCode: status,
@@ -334,7 +353,11 @@ export async function markAccountUnavailable(connectionId, status, errorText, pr
 
   const lockKey = Object.keys(lockUpdate)[0];
   const connName = conn?.displayName || conn?.name || conn?.email || connectionId.slice(0, 8);
-  log.warn("AUTH", `${connName} locked ${lockKey} for ${Math.round(cooldownMs / 1000)}s [${status}]`);
+  if (ban?.banReason) {
+    log.error("AUTH", `${connName} BANNED (${ban.banReason}) — account parked until appeal${ban.appealUrl ? ` | appeal: ${ban.appealUrl}` : ""}`);
+  } else {
+    log.warn("AUTH", `${connName} locked ${lockKey} for ${Math.round(cooldownMs / 1000)}s [${status}]`);
+  }
 
   if (provider && status && reason) {
     console.error(`❌ ${provider} [${status}]: ${reason}`);
@@ -388,6 +411,12 @@ export async function clearAccountError(connectionId, currentConnection, model =
       lastErrorAt: null,
       backoffLevel: 0
     });
+    // A request succeeded on this connection, so any persisted ban is stale:
+    // the account was re-enabled after an appeal (or the ban was a false
+    // positive). Clear the ban fields with the rest of the error state.
+    if (conn.banReason) {
+      Object.assign(clearObj, { banReason: null, banAt: null, appealUrl: null });
+    }
   }
 
   await updateProviderConnection(connectionId, clearObj);
