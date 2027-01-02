@@ -10,6 +10,22 @@ const lp = require("../../cli/src/cli/utils/launcherProcess.js");
 
 const EXE = path.basename(process.execPath);
 
+describe("launcher mode", () => {
+  const service = { platform: "linux", env: {}, stdinTTY: undefined, skipUpdate: true };
+  it.each([
+    [{}, "headless"],
+    [{ skipUpdate: false }, "headless"],
+    [{ stdinTTY: true }, "interactive"],
+    [{ tray: true }, "tray"],
+    [{ env: { DISPLAY: ":0" } }, "tray"],
+    [{ env: { WAYLAND_DISPLAY: "wayland-0" } }, "tray"],
+    [{ platform: "darwin" }, "tray"],
+    [{ platform: "win32" }, "tray"],
+  ])("selects the interface for %j", (options, expected) => {
+    expect(lp.getLauncherMode({ ...service, ...options })).toBe(expected);
+  });
+});
+
 function listen() {
   return new Promise((resolve) => {
     const server = net.createServer();
