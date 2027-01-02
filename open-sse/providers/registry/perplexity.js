@@ -21,6 +21,9 @@ export default {
   transport: {
     baseUrl: "https://api.perplexity.ai/chat/completions",
     validateUrl: "https://api.perplexity.ai/models",
+    headers: {
+      "X-Pplx-Integration": "9router",
+    },
   },
   models: [
     { id: "sonar-pro", name: "Sonar Pro" },
