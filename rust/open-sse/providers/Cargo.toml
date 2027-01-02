@@ -1,0 +1,15 @@
+[package]
+name = "router9-providers"
+version = "0.1.0"
+edition = "2024"
+publish = false
+build = false
+
+[lib]
+path = "mod.rs"
+
+[dependencies]
+serde = { version = "=1.0.230", features = ["derive"] }
+
+[dev-dependencies]
+serde_json = { version = "=1.0.157", features = ["preserve_order"] }

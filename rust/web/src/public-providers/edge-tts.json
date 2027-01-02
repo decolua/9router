@@ -1,0 +1,80 @@
+{
+  "provider": {
+    "id": "edge-tts",
+    "alias": "edge-tts",
+    "display": {
+      "name": "Edge TTS",
+      "icon": "record_voice_over",
+      "color": "#0078D4",
+      "textIcon": "ET"
+    },
+    "features": {},
+    "category": "freeTier",
+    "serviceKinds": [
+      "tts"
+    ],
+    "mediaPriority": 5,
+    "authType": "none",
+    "noAuth": true,
+    "ttsConfig": {
+      "baseUrl": "edge-tts"
+    }
+  },
+  "tts": [
+    {
+      "id": "en-US-AriaNeural",
+      "name": "Aria (en-US)",
+      "kind": "tts"
+    },
+    {
+      "id": "en-US-GuyNeural",
+      "name": "Guy (en-US)",
+      "kind": "tts"
+    },
+    {
+      "id": "en-GB-SoniaNeural",
+      "name": "Sonia (en-GB)",
+      "kind": "tts"
+    },
+    {
+      "id": "vi-VN-HoaiMyNeural",
+      "name": "Hoai My (vi-VN)",
+      "kind": "tts"
+    },
+    {
+      "id": "vi-VN-NamMinhNeural",
+      "name": "Nam Minh (vi-VN)",
+      "kind": "tts"
+    },
+    {
+      "id": "zh-CN-XiaoxiaoNeural",
+      "name": "Xiaoxiao (zh-CN)",
+      "kind": "tts"
+    },
+    {
+      "id": "zh-CN-YunxiNeural",
+      "name": "Yunxi (zh-CN)",
+      "kind": "tts"
+    },
+    {
+      "id": "fr-FR-DeniseNeural",
+      "name": "Denise (fr-FR)",
+      "kind": "tts"
+    },
+    {
+      "id": "de-DE-KatjaNeural",
+      "name": "Katja (de-DE)",
+      "kind": "tts"
+    },
+    {
+      "id": "ja-JP-NanamiNeural",
+      "name": "Nanami (ja-JP)",
+      "kind": "tts"
+    },
+    {
+      "id": "ko-KR-SunHiNeural",
+      "name": "SunHi (ko-KR)",
+      "kind": "tts"
+    }
+  ]
+}

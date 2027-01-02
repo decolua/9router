@@ -1,0 +1,93 @@
+{
+  "provider": {
+    "id": "dahl",
+    "alias": "dahl",
+    "display": {
+      "name": "Dahl Inference",
+      "icon": "hub",
+      "color": "#1E40AF",
+      "textIcon": "DH",
+      "website": "https://dahl.global",
+      "notice": {
+        "text": "OpenAI-compatible Gonka inference node. Small, fixed catalogue (GLM-5.3-Flash, DeepSeek-V4-Flash, MiniMax-M2.7) at a flat per-token rate.",
+        "apiKeyUrl": "https://dahl.global/dashboard"
+      }
+    },
+    "features": {},
+    "category": "apikey",
+    "uiAlias": "dahl",
+    "authType": "apikey",
+    "priority": 120,
+    "passthroughModels": true
+  },
+  "models": [
+    {
+      "id": "zai-org/GLM-5.3-Flash",
+      "name": "GLM-5.3 Flash",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": false,
+        "contextWindow": 1000000,
+        "maxOutput": 128000
+      },
+      "thinkingLevels": [
+        "thinking"
+      ]
+    },
+    {
+      "id": "deepseek-ai/DeepSeek-V4-Flash-0731",
+      "name": "DeepSeek V4 Flash 0731",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1000000,
+        "maxOutput": 384000
+      },
+      "thinkingLevels": [
+        "none",
+        "high",
+        "max"
+      ]
+    },
+    {
+      "id": "MiniMaxAI/MiniMax-M2.7",
+      "name": "MiniMax M2.7",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": false,
+        "contextWindow": 204800,
+        "maxOutput": 131072
+      },
+      "thinkingLevels": [
+        "thinking"
+      ]
+    }
+  ]
+}

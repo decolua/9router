@@ -1,0 +1,163 @@
+{
+  "provider": {
+    "id": "sensenova-intl",
+    "alias": "sensenova-intl",
+    "display": {
+      "name": "SenseNova (Intl)",
+      "icon": "auto_awesome",
+      "color": "#5B5CE2",
+      "textIcon": "SN",
+      "website": "https://platform.sensenova.ai",
+      "notice": {
+        "text": "For international accounts (platform.sensenova.ai). China accounts (token.sensenova.cn) use the SenseNova provider.",
+        "apiKeyUrl": "https://platform.sensenova.ai"
+      }
+    },
+    "features": {},
+    "category": "apikey",
+    "serviceKinds": [
+      "llm",
+      "image",
+      "imageToText"
+    ],
+    "thinkingConfig": {
+      "options": [
+        "none",
+        "low",
+        "medium",
+        "high",
+        "max"
+      ],
+      "defaultMode": "high"
+    },
+    "imageConfig": {
+      "baseUrl": "https://token.sensenova.ai/v1/images/generations",
+      "bodyFields": [
+        "model",
+        "prompt",
+        "n",
+        "size",
+        "output_format",
+        "response_format",
+        "watermark",
+        "prompt_extend"
+      ]
+    }
+  },
+  "models": [
+    {
+      "id": "sensenova-6.8-flash",
+      "name": "SenseNova 6.8 Flash",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 262144,
+        "maxOutput": 65536
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "sensenova-6.8-flash-lite",
+      "name": "SenseNova 6.8 Flash Lite",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 262144,
+        "maxOutput": 65536
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "sensenova-6.7-flash-lite",
+      "name": "SenseNova 6.7 Flash Lite",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 262144,
+        "maxOutput": 65536
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "sensenova-u1.5-lite",
+      "name": "SenseNova U1.5 Lite",
+      "kind": "image",
+      "params": [
+        "n",
+        "size",
+        "output_format",
+        "response_format",
+        "watermark",
+        "prompt_extend"
+      ],
+      "capabilities": [
+        "text2img",
+        "edit"
+      ]
+    },
+    {
+      "id": "sensenova-u1-fast",
+      "name": "SenseNova U1 Fast",
+      "kind": "image",
+      "params": [
+        "n",
+        "size",
+        "output_format",
+        "response_format",
+        "watermark",
+        "prompt_extend"
+      ],
+      "capabilities": [
+        "text2img"
+      ]
+    }
+  ]
+}

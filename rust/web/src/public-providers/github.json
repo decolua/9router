@@ -1,0 +1,993 @@
+{
+  "provider": {
+    "id": "github",
+    "alias": "gh",
+    "display": {
+      "name": "GitHub Copilot",
+      "icon": "code",
+      "color": "#333333",
+      "deprecationNotice": "RISK_NOTICE",
+      "website": "https://github.com/features/copilot",
+      "notice": {
+        "signupUrl": "https://github.com/features/copilot"
+      },
+      "deprecated": true
+    },
+    "features": {
+      "usage": true
+    },
+    "category": "oauth",
+    "serviceKinds": [
+      "llm",
+      "embedding"
+    ],
+    "uiAlias": "gh",
+    "priority": 40,
+    "embeddingConfig": {
+      "baseUrl": "https://api.githubcopilot.com/embeddings"
+    }
+  },
+  "models": [
+    {
+      "id": "gpt-5-mini",
+      "name": "GPT-5 Mini",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 400000,
+        "maxOutput": 128000
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "gpt-5.3-codex",
+      "name": "GPT-5.3 Codex",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 400000,
+        "maxOutput": 128000
+      },
+      "thinkingLevels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "gpt-5.4",
+      "name": "GPT-5.4",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1050000,
+        "maxOutput": 128000
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "gpt-5.4-mini",
+      "name": "GPT-5.4 Mini",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 400000,
+        "maxOutput": 128000
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "gpt-5.5",
+      "name": "GPT-5.5",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1050000,
+        "maxOutput": 128000
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "gpt-5.6-luna",
+      "name": "GPT-5.6 Luna",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1050000,
+        "maxOutput": 128000
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "gpt-5.6-sol",
+      "name": "GPT-5.6 Sol",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1050000,
+        "maxOutput": 128000
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "gpt-5.6-terra",
+      "name": "GPT-5.6 Terra",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1050000,
+        "maxOutput": 128000
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "gpt-6-astra",
+      "name": "GPT-6 Astra",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1050000,
+        "maxOutput": 128000
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "gpt-6-luna",
+      "name": "GPT-6 Luna",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1050000,
+        "maxOutput": 128000
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "gpt-6-sol",
+      "name": "GPT-6 Sol",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1050000,
+        "maxOutput": 128000
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "gpt-6.1-sol",
+      "name": "GPT-6.1 Sol",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1050000,
+        "maxOutput": 128000
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "gpt-6.3-astra",
+      "name": "GPT-6.3 Astra",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": true,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": false,
+        "contextWindow": 1050000,
+        "maxOutput": 128000
+      },
+      "thinkingLevels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ]
+    },
+    {
+      "id": "gpt-6.2-astra",
+      "name": "GPT-6.2 Astra",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": true,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": false,
+        "contextWindow": 1050000,
+        "maxOutput": 128000
+      },
+      "thinkingLevels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ]
+    },
+    {
+      "id": "gpt-6.2-sol",
+      "name": "GPT-6.2 Sol",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": true,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": false,
+        "contextWindow": 1050000,
+        "maxOutput": 128000
+      },
+      "thinkingLevels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ]
+    },
+    {
+      "id": "gpt-6.1-terra",
+      "name": "GPT-6.1 Terra",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": true,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1050000,
+        "maxOutput": 128000
+      },
+      "thinkingLevels": [
+        "none",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ]
+    },
+    {
+      "id": "mai-code-2",
+      "name": "MAI Code 2",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1050000,
+        "maxOutput": 128000
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "mai-code-2-flash",
+      "name": "MAI Code 2 Flash",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1050000,
+        "maxOutput": 128000
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "kimi-k3.1-pro",
+      "name": "Kimi K3.1 Pro",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1048576,
+        "maxOutput": 1048576
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "grok-4.7",
+      "name": "Grok 4.7",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 500000,
+        "maxOutput": 128000
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "claude-fable-5",
+      "name": "Claude Fable 5",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": true,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1000000,
+        "maxOutput": 128000
+      },
+      "thinkingLevels": [
+        "none",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ]
+    },
+    {
+      "id": "claude-haiku-4.5",
+      "name": "Claude Haiku 4.5",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": true,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 200000,
+        "maxOutput": 64000
+      },
+      "thinkingLevels": [
+        "none",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ]
+    },
+    {
+      "id": "claude-haiku-5.5",
+      "name": "Claude Haiku 5.5",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": true,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1000000,
+        "maxOutput": 128000
+      },
+      "thinkingLevels": [
+        "none",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ]
+    },
+    {
+      "id": "claude-opus-4.8",
+      "name": "Claude Opus 4.8",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": true,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1000000,
+        "maxOutput": 128000
+      },
+      "thinkingLevels": [
+        "none",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ]
+    },
+    {
+      "id": "claude-opus-4.8-fast",
+      "name": "Claude Opus 4.8 (Fast)",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": true,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 200000,
+        "maxOutput": 64000
+      },
+      "thinkingLevels": [
+        "none",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ]
+    },
+    {
+      "id": "claude-opus-5",
+      "name": "Claude Opus 5",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": true,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1000000,
+        "maxOutput": 128000
+      },
+      "thinkingLevels": [
+        "none",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ]
+    },
+    {
+      "id": "claude-opus-5.5",
+      "name": "Claude Opus 5.5",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": true,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": false,
+        "contextWindow": 1000000,
+        "maxOutput": 128000
+      },
+      "thinkingLevels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ]
+    },
+    {
+      "id": "claude-sonnet-4.6",
+      "name": "Claude Sonnet 4.6",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": true,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1000000,
+        "maxOutput": 128000
+      },
+      "thinkingLevels": [
+        "none",
+        "low",
+        "medium",
+        "high",
+        "max"
+      ]
+    },
+    {
+      "id": "claude-sonnet-5",
+      "name": "Claude Sonnet 5",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": true,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1000000,
+        "maxOutput": 128000
+      },
+      "thinkingLevels": [
+        "none",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ]
+    },
+    {
+      "id": "claude-sonnet-5.5",
+      "name": "Claude Sonnet 5.5",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": true,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1000000,
+        "maxOutput": 128000
+      },
+      "thinkingLevels": [
+        "none",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ]
+    },
+    {
+      "id": "gemini-3.7-flash",
+      "name": "Gemini 3.7 Flash",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": true,
+        "videoInput": true,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": false,
+        "contextWindow": 1048576,
+        "maxOutput": 65536
+      },
+      "thinkingLevels": [
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    {
+      "id": "gemini-3.8-flash",
+      "name": "Gemini 3.8 Flash",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": true,
+        "videoInput": true,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": false,
+        "contextWindow": 1048576,
+        "maxOutput": 65536
+      },
+      "thinkingLevels": [
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    {
+      "id": "gemini-4-argon",
+      "name": "Gemini 4 Argon",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": true,
+        "videoInput": true,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": false,
+        "contextWindow": 1048576,
+        "maxOutput": 65536
+      },
+      "thinkingLevels": [
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    {
+      "id": "kimi-k3",
+      "name": "Kimi K3",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": true,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": false,
+        "contextWindow": 1048576,
+        "maxOutput": 131072
+      },
+      "thinkingLevels": [
+        "low",
+        "medium",
+        "high",
+        "max"
+      ]
+    },
+    {
+      "id": "mai-code-1.1-flash",
+      "name": "MAI-Code-1.1-Flash",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": false,
+        "thinkingCanDisable": true,
+        "contextWindow": 200000,
+        "maxOutput": 64000
+      }
+    },
+    {
+      "id": "text-embedding-3-small",
+      "name": "Text Embedding 3 Small (GitHub)",
+      "kind": "embedding"
+    },
+    {
+      "id": "text-embedding-ada-002",
+      "name": "Text Embedding Ada 002 (GitHub)",
+      "kind": "embedding"
+    }
+  ],
+  "pricing": [
+    {
+      "id": "gpt-6.1-terra",
+      "rate": {
+        "input": 1.0,
+        "output": 5.0,
+        "cached": 0.05,
+        "reasoning": 5.0,
+        "cache_creation": 1.25,
+        "long_context": {
+          "threshold": 272000,
+          "input": 2,
+          "output": 7.5,
+          "cached": 0.1,
+          "reasoning": 7.5,
+          "cache_creation": 2.5
+        }
+      }
+    },
+    {
+      "id": "gpt-5.3-codex",
+      "rate": {
+        "input": 1.75,
+        "output": 14.0,
+        "cached": 0.175,
+        "reasoning": 14.0,
+        "cache_creation": 1.75
+      }
+    }
+  ]
+}

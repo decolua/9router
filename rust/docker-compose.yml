@@ -1,0 +1,85 @@
+services:
+  9router:
+    build: &router-build
+      context: .
+      target: runtime
+      args:
+        ROUTER_UID: "${ROUTER_UID:-1000}"
+        ROUTER_GID: "${ROUTER_GID:-1000}"
+    # Inherit the native entrypoint, SIGTERM and /api/health probe from the image.
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,mode=1777
+      - /run/router9:rw,nosuid,nodev,noexec,size=1m,uid=${ROUTER_UID:-1000},gid=${ROUTER_GID:-1000},mode=0700
+    ports:
+      - "127.0.0.1:20128:20128"
+    volumes:
+      - "${ROUTER_DATA_MOUNT:-router9-rust-data}:/app/data"
+    networks: [default, compression]
+    environment:
+      DATA_DIR: /app/data
+      PORT: "20128"
+      HOSTNAME: "0.0.0.0"
+      HEADROOM_URL: http://headroom:8787
+      ROUTER9_HEADROOM_SIDECAR: "${ROUTER9_HEADROOM_SIDECAR:-0}"
+      # Uncomment only the gateway settings supplied via a private --env-file outside the build context.
+      # INITIAL_PASSWORD: "${ROUTER9_GATEWAY_INITIAL_PASSWORD:?Required for gateway}"
+      # JWT_SECRET: "${ROUTER9_GATEWAY_JWT_SECRET:?Required for gateway}"
+      # API_KEY_SECRET: "${ROUTER9_GATEWAY_API_KEY_SECRET:?Required for gateway}"
+      # MACHINE_ID_SALT: "${ROUTER9_GATEWAY_MACHINE_ID_SALT:?Required for gateway}"
+
+  # Run explicitly for an empty root-owned mount only.
+  prepare-data:
+    profiles: [prepare-data]
+    build: *router-build
+    user: "0:0"
+    restart: "no"
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [CHOWN]
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - "${ROUTER_DATA_MOUNT:-router9-rust-data}:/app/data"
+    entrypoint:
+      - /bin/bash
+      - -ec
+      - |
+        cd /app/data
+        if [ ! -O . ] || [ ! -G . ] || [ ! -r . ] || [ ! -x . ]; then
+          printf '%s\n' 'Expected an accessible root-owned data directory.' >&2
+          exit 1
+        fi
+        for item in ./* ./.[!.]* ./..?*; do
+          if [ -e "$$item" ] || [ -L "$$item" ]; then
+            printf '%s\n' 'Data directory is not empty. Match ROUTER_UID and ROUTER_GID to its owner instead.' >&2
+            exit 1
+          fi
+        done
+        chmod 0700 .
+        chown --from=0:0 router9:router9 .
+    healthcheck:
+      disable: true
+
+  headroom:
+    profiles: [headroom]
+    networks: [compression]
+    image: ghcr.io/chopratejas/headroom:latest
+    restart: unless-stopped
+    user: "1000:1000"
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+
+networks:
+  default: {}
+  compression:
+    internal: true
+
+volumes:
+  router9-rust-data:

@@ -1,0 +1,68 @@
+{
+  "provider": {
+    "id": "stability-ai",
+    "alias": "stability-ai",
+    "display": {
+      "name": "Stability AI",
+      "icon": "image",
+      "color": "#8B5CF6",
+      "textIcon": "SA",
+      "website": "https://stability.ai",
+      "notice": {
+        "text": "Stability AI retired its image API on December 10, 2026. Select a different image provider.",
+        "apiKeyUrl": "https://platform.stability.ai/account/keys"
+      }
+    },
+    "features": {},
+    "category": "apikey",
+    "serviceKinds": [
+      "image"
+    ],
+    "uiAlias": "stability",
+    "authType": "apikey",
+    "priority": 60
+  },
+  "models": [
+    {
+      "id": "stable-image-ultra",
+      "name": "Stable Image Ultra",
+      "kind": "image",
+      "params": [
+        "size"
+      ]
+    },
+    {
+      "id": "stable-image-core",
+      "name": "Stable Image Core",
+      "kind": "image",
+      "params": [
+        "size",
+        "style"
+      ]
+    },
+    {
+      "id": "sd3.5-large",
+      "name": "Stable Diffusion 3.5 Large",
+      "kind": "image",
+      "params": [
+        "size"
+      ]
+    },
+    {
+      "id": "sd3.5-large-turbo",
+      "name": "Stable Diffusion 3.5 Large Turbo",
+      "kind": "image",
+      "params": [
+        "size"
+      ]
+    },
+    {
+      "id": "sd3.5-medium",
+      "name": "Stable Diffusion 3.5 Medium",
+      "kind": "image",
+      "params": [
+        "size"
+      ]
+    }
+  ]
+}

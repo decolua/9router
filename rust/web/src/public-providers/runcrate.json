@@ -1,0 +1,286 @@
+{
+  "provider": {
+    "id": "runcrate",
+    "alias": "runcrate",
+    "display": {
+      "name": "Runcrate",
+      "icon": "terminal",
+      "color": "#1A2B79",
+      "textIcon": "RC",
+      "website": "https://www.runcrate.ai/inference/free?utm_source=9router&utm_medium=directory&utm_campaign=gpu_pricing",
+      "notice": {
+        "apiKeyUrl": "https://www.runcrate.ai/dashboard/api-keys"
+      }
+    },
+    "features": {},
+    "category": "apikey",
+    "uiAlias": "rc",
+    "authType": "apikey",
+    "priority": 65
+  },
+  "models": [
+    {
+      "id": "deepseek-ai/DeepSeek-V4.1-Flash",
+      "name": "DeepSeek V4.1 Flash",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1000000,
+        "maxOutput": 128000
+      },
+      "thinkingLevels": [
+        "none",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ]
+    },
+    {
+      "id": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "name": "DeepSeek V4.1 Flash 1017",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1000000,
+        "maxOutput": 128000
+      },
+      "thinkingLevels": [
+        "none",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ]
+    },
+    {
+      "id": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "name": "DeepSeek V4.1 Flash 1214",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1048576,
+        "maxOutput": 1048576
+      },
+      "thinkingLevels": [
+        "none",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ]
+    },
+    {
+      "id": "Qwen/Qwen3.8-27B",
+      "name": "Qwen 3.8 27B",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 262144,
+        "maxOutput": 235929
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "MiniMaxAI/minimax-m3-1-flash",
+      "name": "MiniMax M3.1 Flash",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1000000,
+        "maxOutput": 1000000
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "zai-org/GLM-5.3",
+      "name": "GLM 5.3",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": false,
+        "contextWindow": 1000000,
+        "maxOutput": 128000
+      },
+      "thinkingLevels": [
+        "thinking"
+      ]
+    },
+    {
+      "id": "zai-org/GLM-5.3-Flash",
+      "name": "GLM 5.3 Flash",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": false,
+        "contextWindow": 1000000,
+        "maxOutput": 128000
+      },
+      "thinkingLevels": [
+        "thinking"
+      ]
+    },
+    {
+      "id": "Qwen/Qwen3.8-Flash",
+      "name": "Qwen3.8 Flash",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 262144,
+        "maxOutput": 64000
+      },
+      "thinkingLevels": [
+        "none",
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    {
+      "id": "openai/gpt-oss-120b",
+      "name": "gpt-oss 120B",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 128000,
+        "maxOutput": 64000
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    }
+  ],
+  "pricing": [
+    {
+      "id": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "rate": {
+        "input": 0.1029,
+        "output": 0.3087,
+        "cached": 0.003087,
+        "reasoning": 0.3087,
+        "cache_creation": 0.1029
+      }
+    },
+    {
+      "id": "Qwen/Qwen3.8-27B",
+      "rate": {
+        "input": 0.1575,
+        "output": 1.96875,
+        "cached": 0.039375,
+        "reasoning": 1.96875,
+        "cache_creation": 0.1575
+      }
+    },
+    {
+      "id": "MiniMaxAI/minimax-m3-1-flash",
+      "rate": {
+        "input": 0.1575,
+        "output": 0.63,
+        "cached": 0.01575,
+        "reasoning": 0.63,
+        "cache_creation": 0.1575
+      }
+    }
+  ]
+}

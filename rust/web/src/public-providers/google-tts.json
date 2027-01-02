@@ -1,0 +1,325 @@
+{
+  "provider": {
+    "id": "google-tts",
+    "alias": "google-tts",
+    "display": {
+      "name": "Google TTS",
+      "icon": "record_voice_over",
+      "color": "#4285F4",
+      "textIcon": "GT"
+    },
+    "features": {},
+    "category": "freeTier",
+    "serviceKinds": [
+      "tts"
+    ],
+    "mediaPriority": 5,
+    "authType": "none",
+    "noAuth": true,
+    "ttsConfig": {
+      "baseUrl": "google-tts"
+    }
+  },
+  "tts": [
+    {
+      "id": "af",
+      "name": "Afrikaans",
+      "kind": "tts"
+    },
+    {
+      "id": "ar",
+      "name": "Arabic",
+      "kind": "tts"
+    },
+    {
+      "id": "bg",
+      "name": "Bulgarian",
+      "kind": "tts"
+    },
+    {
+      "id": "bn",
+      "name": "Bengali",
+      "kind": "tts"
+    },
+    {
+      "id": "bs",
+      "name": "Bosnian",
+      "kind": "tts"
+    },
+    {
+      "id": "ca",
+      "name": "Catalan",
+      "kind": "tts"
+    },
+    {
+      "id": "cs",
+      "name": "Czech",
+      "kind": "tts"
+    },
+    {
+      "id": "cy",
+      "name": "Welsh",
+      "kind": "tts"
+    },
+    {
+      "id": "da",
+      "name": "Danish",
+      "kind": "tts"
+    },
+    {
+      "id": "de",
+      "name": "German",
+      "kind": "tts"
+    },
+    {
+      "id": "el",
+      "name": "Greek",
+      "kind": "tts"
+    },
+    {
+      "id": "en",
+      "name": "English",
+      "kind": "tts"
+    },
+    {
+      "id": "eo",
+      "name": "Esperanto",
+      "kind": "tts"
+    },
+    {
+      "id": "es",
+      "name": "Spanish",
+      "kind": "tts"
+    },
+    {
+      "id": "et",
+      "name": "Estonian",
+      "kind": "tts"
+    },
+    {
+      "id": "fi",
+      "name": "Finnish",
+      "kind": "tts"
+    },
+    {
+      "id": "fr",
+      "name": "French",
+      "kind": "tts"
+    },
+    {
+      "id": "gu",
+      "name": "Gujarati",
+      "kind": "tts"
+    },
+    {
+      "id": "hi",
+      "name": "Hindi",
+      "kind": "tts"
+    },
+    {
+      "id": "hr",
+      "name": "Croatian",
+      "kind": "tts"
+    },
+    {
+      "id": "hu",
+      "name": "Hungarian",
+      "kind": "tts"
+    },
+    {
+      "id": "hy",
+      "name": "Armenian",
+      "kind": "tts"
+    },
+    {
+      "id": "id",
+      "name": "Indonesian",
+      "kind": "tts"
+    },
+    {
+      "id": "is",
+      "name": "Icelandic",
+      "kind": "tts"
+    },
+    {
+      "id": "it",
+      "name": "Italian",
+      "kind": "tts"
+    },
+    {
+      "id": "ja",
+      "name": "Japanese",
+      "kind": "tts"
+    },
+    {
+      "id": "jw",
+      "name": "Javanese",
+      "kind": "tts"
+    },
+    {
+      "id": "km",
+      "name": "Khmer",
+      "kind": "tts"
+    },
+    {
+      "id": "kn",
+      "name": "Kannada",
+      "kind": "tts"
+    },
+    {
+      "id": "ko",
+      "name": "Korean",
+      "kind": "tts"
+    },
+    {
+      "id": "la",
+      "name": "Latin",
+      "kind": "tts"
+    },
+    {
+      "id": "lv",
+      "name": "Latvian",
+      "kind": "tts"
+    },
+    {
+      "id": "mk",
+      "name": "Macedonian",
+      "kind": "tts"
+    },
+    {
+      "id": "ml",
+      "name": "Malayalam",
+      "kind": "tts"
+    },
+    {
+      "id": "mr",
+      "name": "Marathi",
+      "kind": "tts"
+    },
+    {
+      "id": "my",
+      "name": "Myanmar (Burmese)",
+      "kind": "tts"
+    },
+    {
+      "id": "ne",
+      "name": "Nepali",
+      "kind": "tts"
+    },
+    {
+      "id": "nl",
+      "name": "Dutch",
+      "kind": "tts"
+    },
+    {
+      "id": "no",
+      "name": "Norwegian",
+      "kind": "tts"
+    },
+    {
+      "id": "pl",
+      "name": "Polish",
+      "kind": "tts"
+    },
+    {
+      "id": "pt",
+      "name": "Portuguese",
+      "kind": "tts"
+    },
+    {
+      "id": "ro",
+      "name": "Romanian",
+      "kind": "tts"
+    },
+    {
+      "id": "ru",
+      "name": "Russian",
+      "kind": "tts"
+    },
+    {
+      "id": "si",
+      "name": "Sinhala",
+      "kind": "tts"
+    },
+    {
+      "id": "sk",
+      "name": "Slovak",
+      "kind": "tts"
+    },
+    {
+      "id": "sq",
+      "name": "Albanian",
+      "kind": "tts"
+    },
+    {
+      "id": "sr",
+      "name": "Serbian",
+      "kind": "tts"
+    },
+    {
+      "id": "su",
+      "name": "Sundanese",
+      "kind": "tts"
+    },
+    {
+      "id": "sv",
+      "name": "Swedish",
+      "kind": "tts"
+    },
+    {
+      "id": "sw",
+      "name": "Swahili",
+      "kind": "tts"
+    },
+    {
+      "id": "ta",
+      "name": "Tamil",
+      "kind": "tts"
+    },
+    {
+      "id": "te",
+      "name": "Telugu",
+      "kind": "tts"
+    },
+    {
+      "id": "th",
+      "name": "Thai",
+      "kind": "tts"
+    },
+    {
+      "id": "tl",
+      "name": "Filipino",
+      "kind": "tts"
+    },
+    {
+      "id": "tr",
+      "name": "Turkish",
+      "kind": "tts"
+    },
+    {
+      "id": "uk",
+      "name": "Ukrainian",
+      "kind": "tts"
+    },
+    {
+      "id": "ur",
+      "name": "Urdu",
+      "kind": "tts"
+    },
+    {
+      "id": "vi",
+      "name": "Vietnamese",
+      "kind": "tts"
+    },
+    {
+      "id": "zh-CN",
+      "name": "Chinese (Simplified)",
+      "kind": "tts"
+    },
+    {
+      "id": "zh-TW",
+      "name": "Chinese (Traditional)",
+      "kind": "tts"
+    }
+  ]
+}

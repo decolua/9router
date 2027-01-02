@@ -1,0 +1,270 @@
+{
+  "provider": {
+    "id": "morph",
+    "alias": "morph",
+    "display": {
+      "name": "Morph",
+      "icon": "change_history",
+      "color": "#14B8A6",
+      "textIcon": "MP",
+      "website": "https://morphllm.com",
+      "notice": {
+        "apiKeyUrl": "https://morphllm.com"
+      }
+    },
+    "features": {},
+    "category": "apikey",
+    "authModes": [
+      "apikey"
+    ],
+    "uiAlias": "morph",
+    "authType": "apikey"
+  },
+  "models": [
+    {
+      "id": "morph-v3-large",
+      "name": "Morph v3 Large",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": false,
+        "thinkingCanDisable": true,
+        "contextWindow": 200000,
+        "maxOutput": 64000
+      }
+    },
+    {
+      "id": "morph-v3-fast",
+      "name": "Morph v3 Fast",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": false,
+        "thinkingCanDisable": true,
+        "contextWindow": 200000,
+        "maxOutput": 64000
+      }
+    },
+    {
+      "id": "morph-qwen35-397b",
+      "name": "Qwen 3.5 397B (Morph)",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 262144,
+        "maxOutput": 64000
+      },
+      "contextLength": 262144,
+      "thinkingLevels": [
+        "none",
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    {
+      "id": "morph-minimax27-230b",
+      "name": "MiniMax M2.7 (Morph)",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": false,
+        "contextWindow": 200000,
+        "maxOutput": 131072
+      },
+      "contextLength": 200704,
+      "thinkingLevels": [
+        "thinking"
+      ]
+    },
+    {
+      "id": "morph-qwen36-27b",
+      "name": "Qwen 3.6 27B (Morph)",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 262144,
+        "maxOutput": 64000
+      },
+      "contextLength": 262144,
+      "thinkingLevels": [
+        "none",
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    {
+      "id": "morph-dsv4flash",
+      "name": "DeepSeek V4 Flash (Morph)",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": false,
+        "thinkingCanDisable": true,
+        "contextWindow": 200000,
+        "maxOutput": 64000
+      },
+      "contextLength": 1048576
+    },
+    {
+      "id": "morph-ergo",
+      "name": "Amazon Ergo (Morph)",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1048576,
+        "maxOutput": 131072
+      },
+      "contextLength": 1048576,
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "morph-dsv41flash-1214",
+      "name": "DeepSeek V4.1 Flash 1214 (Morph)",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1048576,
+        "maxOutput": 1048576
+      },
+      "contextLength": 1048576,
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "morph-kimik31",
+      "name": "Kimi K3.1 Pro (Morph)",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1048576,
+        "maxOutput": 1048576
+      },
+      "contextLength": 1048576,
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "morph-qwen4-35b-a3b",
+      "name": "Qwen4 35B A3B (Morph)",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1048576,
+        "maxOutput": 131072
+      },
+      "contextLength": 1048576,
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    }
+  ]
+}

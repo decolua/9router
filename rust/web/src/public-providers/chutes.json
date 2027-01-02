@@ -1,0 +1,20 @@
+{
+  "provider": {
+    "id": "chutes",
+    "alias": "chutes",
+    "display": {
+      "name": "Chutes AI",
+      "icon": "water_drop",
+      "color": "#ffffffff",
+      "textIcon": "CH",
+      "website": "https://chutes.ai",
+      "notice": {
+        "apiKeyUrl": "https://chutes.ai/app/api"
+      }
+    },
+    "features": {},
+    "category": "apikey",
+    "uiAlias": "ch",
+    "priority": 70
+  }
+}

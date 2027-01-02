@@ -1,0 +1,30 @@
+{
+  "provider": {
+    "id": "xquik",
+    "alias": "xquik",
+    "display": {
+      "name": "Xquik",
+      "icon": "tag",
+      "color": "#5C3327",
+      "textIcon": "XQ",
+      "notice": {
+        "apiKeyUrl": "https://xquik.com",
+        "text": "Searches public X posts. Billing uses 1 Xquik credit per returned post."
+      },
+      "website": "https://docs.xquik.com/api-reference/x/search-tweets"
+    },
+    "features": {},
+    "category": "apikey",
+    "serviceKinds": [
+      "webSearch"
+    ],
+    "authType": "apikey",
+    "searchConfig": {
+      "baseUrl": "https://xquik.com/api/v1/x/tweets/search",
+      "searchTypes": [
+        "x"
+      ],
+      "maxMaxResults": 100
+    }
+  }
+}

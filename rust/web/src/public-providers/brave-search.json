@@ -1,0 +1,32 @@
+{
+  "provider": {
+    "id": "brave-search",
+    "alias": "brave",
+    "display": {
+      "name": "Brave Search",
+      "icon": "travel_explore",
+      "color": "#FB542B",
+      "textIcon": "BR",
+      "notice": {
+        "apiKeyUrl": "https://api-dashboard.search.brave.com/app/keys"
+      },
+      "website": "https://brave.com/search/api"
+    },
+    "features": {},
+    "category": "apikey",
+    "serviceKinds": [
+      "webSearch"
+    ],
+    "authType": "apikey",
+    "searchConfig": {
+      "baseUrl": "https://api.search.brave.com/res/v1",
+      "costPerQuery": 0.005,
+      "freeMonthlyQuota": 1000,
+      "searchTypes": [
+        "web",
+        "news"
+      ],
+      "maxMaxResults": 20
+    }
+  }
+}

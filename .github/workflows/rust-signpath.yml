@@ -1,0 +1,103 @@
+name: Rust Windows x64 · SignPath test
+
+on:
+  workflow_dispatch:
+    inputs:
+      test_sign:
+        description: Submit this build to SignPath for test signing only
+        type: boolean
+        default: false
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: rust-signpath-test
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'decolua/9router' && github.ref == 'refs/heads/master'
+    runs-on: windows-2025
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    outputs:
+      artifact_id: ${{ steps.unsigned.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Prepare native build tools
+        shell: pwsh
+        run: |
+          if (!(Get-Command nasm -ErrorAction SilentlyContinue)) {
+            choco install nasm --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'NASM installation failed' }
+            $env:PATH = "$env:ProgramFiles\NASM;$env:PATH"
+            "$env:ProgramFiles\NASM" >> $env:GITHUB_PATH
+          }
+          nasm -v
+          rustc -Vv
+          cargo -V
+      - name: Build locked Windows x64 release
+        run: node rust/cli/scripts/build-cli.js --build-targets win32-x64-msvc
+      - name: Upload unsigned executable as a ZIP
+        id: unsigned
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: windows-x64-unsigned-${{ github.run_attempt }}
+          path: rust/target/x86_64-pc-windows-msvc/release/router9.exe
+          archive: true
+          if-no-files-found: error
+          retention-days: 7
+
+  test-sign:
+    needs: build
+    if: inputs.test_sign && github.repository == 'decolua/9router' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Check the pinned SignPath test certificate
+        shell: bash
+        env:
+          CERT_SHA256: ${{ vars.SIGNPATH_TEST_CERT_SHA256 }}
+        run: |
+          [[ "$CERT_SHA256" =~ ^[0-9A-Fa-f]{64}$ ]] || { echo 'Set SIGNPATH_TEST_CERT_SHA256 to the test certificate SHA-256 fingerprint'; exit 1; }
+      - name: Submit only the ZIP from this build
+        uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: 9router
+          signing-policy-slug: test-signing
+          artifact-configuration-slug: windows-x64-zip
+          github-artifact-id: ${{ needs.build.outputs.artifact_id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 1800
+          output-artifact-directory: signed
+      - name: Verify the Authenticode test signature without changing system trust
+        shell: bash
+        env:
+          CERT_SHA256: ${{ vars.SIGNPATH_TEST_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          exe=signed/router9.exe
+          test -s "$exe" && test ! -L "$exe" || exit 1
+          test "$(find signed -mindepth 1 | wc -l)" -eq 1
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends osslsigncode
+          osslsigncode extract-signature -pem -in "$exe" -out "$RUNNER_TEMP/signature.pem"
+          openssl pkcs7 -in "$RUNNER_TEMP/signature.pem" -print_certs -out "$RUNNER_TEMP/test-certs.pem"
+          osslsigncode verify -require-leaf-hash "sha256:$CERT_SHA256" -CAfile "$RUNNER_TEMP/test-certs.pem" -TSA-CAfile /etc/ssl/certs/ca-certificates.crt -in "$exe"
+          sha256sum "$exe"
+      - name: Keep the test build separate from releases
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: windows-x64-test-signed-${{ github.run_attempt }}
+          path: signed/router9.exe
+          if-no-files-found: error
+          retention-days: 7

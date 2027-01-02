@@ -1,0 +1,254 @@
+{
+  "provider": {
+    "id": "chatgpt-web",
+    "alias": "chatgpt-web",
+    "display": {
+      "name": "ChatGPT Web",
+      "icon": "auto_awesome",
+      "color": "#10A37F",
+      "textIcon": "CG",
+      "website": "https://chatgpt.com"
+    },
+    "features": {},
+    "category": "webCookie",
+    "serviceKinds": [
+      "image"
+    ],
+    "uiAlias": "chatgpt-web",
+    "authType": "cookie",
+    "priority": 220,
+    "authHint": "Paste your chatgpt.com cookie header containing __Secure-next-auth.session-token (or a full Playwright storage-state JSON)"
+  },
+  "models": [
+    {
+      "id": "gpt-5-6",
+      "name": "GPT-5.6 Sol — Instant",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 400000,
+        "maxOutput": 128000
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "gpt-5-6-thinking",
+      "name": "GPT-5.6 Sol — Thinking",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 400000,
+        "maxOutput": 128000
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "supportsReasoning": true
+    },
+    {
+      "id": "gpt-5-6-pro",
+      "name": "GPT-5.6 Sol — Pro",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 400000,
+        "maxOutput": 128000
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "supportsReasoning": true
+    },
+    {
+      "id": "gpt-5.6-luna-free",
+      "name": "GPT-5.6 Luna — Free",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1050000,
+        "maxOutput": 128000
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "gpt-5.6-luna-free-thinking",
+      "name": "GPT-5.6 Luna — Free Thinking",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1050000,
+        "maxOutput": 128000
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "supportsReasoning": true
+    },
+    {
+      "id": "gpt-5-5-instant",
+      "name": "GPT-5.5 — Instant",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 400000,
+        "maxOutput": 128000
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "gpt-5-5-thinking",
+      "name": "GPT-5.5 — Thinking",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 400000,
+        "maxOutput": 128000
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "supportsReasoning": true
+    },
+    {
+      "id": "gpt-5-5-pro",
+      "name": "GPT-5.5 — Pro",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 400000,
+        "maxOutput": 128000
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "supportsReasoning": true
+    },
+    {
+      "id": "gpt-image-2",
+      "name": "GPT Image 2 (web)",
+      "kind": "image",
+      "params": [
+        "n",
+        "size"
+      ]
+    }
+  ]
+}

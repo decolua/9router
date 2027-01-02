@@ -1,0 +1,215 @@
+{
+  "provider": {
+    "id": "huggingface",
+    "alias": "huggingface",
+    "display": {
+      "name": "HuggingFace",
+      "icon": "face",
+      "color": "#FFD21E",
+      "textIcon": "HF",
+      "notice": {
+        "apiKeyUrl": "https://huggingface.co/settings/tokens",
+        "text": "Runs through the Inference Providers router. Image and speech models are billed by the provider selected per model."
+      },
+      "website": "https://huggingface.co"
+    },
+    "features": {},
+    "category": "apikey",
+    "serviceKinds": [
+      "image",
+      "stt"
+    ],
+    "hiddenKinds": [
+      "tts"
+    ],
+    "uiAlias": "hf",
+    "authType": "apikey",
+    "priority": 70,
+    "hasFree": true,
+    "sttConfig": {
+      "baseUrl": "https://router.huggingface.co/hf-inference/models"
+    },
+    "imageConfig": {
+      "baseUrl": "https://router.huggingface.co"
+    }
+  },
+  "models": [
+    {
+      "id": "black-forest-labs/FLUX.1-schnell",
+      "name": "FLUX.1 Schnell",
+      "kind": "image",
+      "params": []
+    },
+    {
+      "id": "black-forest-labs/FLUX.1-dev",
+      "name": "FLUX.1 Dev",
+      "kind": "image",
+      "params": []
+    },
+    {
+      "id": "black-forest-labs/FLUX.1-Krea-dev",
+      "name": "FLUX.1 Krea",
+      "kind": "image",
+      "params": []
+    },
+    {
+      "id": "black-forest-labs/FLUX.1-Kontext-dev",
+      "name": "FLUX.1 Kontext",
+      "kind": "image",
+      "params": [],
+      "capabilities": [
+        "edit"
+      ]
+    },
+    {
+      "id": "black-forest-labs/FLUX.2-dev",
+      "name": "FLUX.2 Dev",
+      "kind": "image",
+      "params": [],
+      "capabilities": [
+        "edit"
+      ]
+    },
+    {
+      "id": "black-forest-labs/FLUX.2-klein-9B",
+      "name": "FLUX.2 Klein 9B",
+      "kind": "image",
+      "params": [],
+      "capabilities": [
+        "edit"
+      ]
+    },
+    {
+      "id": "black-forest-labs/FLUX.2-klein-4B",
+      "name": "FLUX.2 Klein 4B",
+      "kind": "image",
+      "params": [],
+      "capabilities": [
+        "edit"
+      ]
+    },
+    {
+      "id": "black-forest-labs/FLUX.2-klein-base-9B",
+      "name": "FLUX.2 Klein Base 9B",
+      "kind": "image",
+      "params": [],
+      "capabilities": [
+        "edit"
+      ]
+    },
+    {
+      "id": "black-forest-labs/FLUX.2-klein-base-4B",
+      "name": "FLUX.2 Klein Base 4B",
+      "kind": "image",
+      "params": [],
+      "capabilities": [
+        "edit"
+      ]
+    },
+    {
+      "id": "stabilityai/stable-diffusion-xl-base-1.0",
+      "name": "SDXL Base 1.0",
+      "kind": "image",
+      "params": []
+    },
+    {
+      "id": "stabilityai/stable-diffusion-3.5-large",
+      "name": "Stable Diffusion 3.5 Large",
+      "kind": "image",
+      "params": []
+    },
+    {
+      "id": "stabilityai/stable-diffusion-3.5-large-turbo",
+      "name": "Stable Diffusion 3.5 Large Turbo",
+      "kind": "image",
+      "params": []
+    },
+    {
+      "id": "Qwen/Qwen-Image",
+      "name": "Qwen Image",
+      "kind": "image",
+      "params": []
+    },
+    {
+      "id": "Qwen/Qwen-Image-2512",
+      "name": "Qwen Image 2512",
+      "kind": "image",
+      "params": []
+    },
+    {
+      "id": "Qwen/Qwen-Image-Edit",
+      "name": "Qwen Image Edit",
+      "kind": "image",
+      "params": [],
+      "capabilities": [
+        "edit"
+      ]
+    },
+    {
+      "id": "Qwen/Qwen-Image-Edit-2509",
+      "name": "Qwen Image Edit 2509",
+      "kind": "image",
+      "params": [],
+      "capabilities": [
+        "edit"
+      ]
+    },
+    {
+      "id": "Qwen/Qwen-Image-Edit-2511",
+      "name": "Qwen Image Edit 2511",
+      "kind": "image",
+      "params": [],
+      "capabilities": [
+        "edit"
+      ]
+    },
+    {
+      "id": "ideogram-ai/ideogram-4-fp8",
+      "name": "Ideogram 4",
+      "kind": "image",
+      "params": []
+    },
+    {
+      "id": "tencent/HunyuanImage-3.0",
+      "name": "HunyuanImage 3.0",
+      "kind": "image",
+      "params": []
+    },
+    {
+      "id": "Tongyi-MAI/Z-Image-Turbo",
+      "name": "Z-Image Turbo",
+      "kind": "image",
+      "params": []
+    },
+    {
+      "id": "krea/Krea-2-Turbo",
+      "name": "Krea 2 Turbo",
+      "kind": "image",
+      "params": []
+    },
+    {
+      "id": "HiDream-ai/HiDream-I1-Fast",
+      "name": "HiDream I1 Fast",
+      "kind": "image",
+      "params": []
+    },
+    {
+      "id": "playgroundai/playground-v2.5-1024px-aesthetic",
+      "name": "Playground v2.5",
+      "kind": "image",
+      "params": []
+    },
+    {
+      "id": "openai/whisper-large-v3",
+      "name": "Whisper Large v3 (HF)",
+      "kind": "stt",
+      "params": []
+    },
+    {
+      "id": "openai/whisper-large-v3-turbo",
+      "name": "Whisper Large v3 Turbo (HF)",
+      "kind": "stt",
+      "params": []
+    }
+  ]
+}

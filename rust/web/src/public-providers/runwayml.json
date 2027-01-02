@@ -1,0 +1,57 @@
+{
+  "provider": {
+    "id": "runwayml",
+    "alias": "runwayml",
+    "display": {
+      "name": "Runway ML",
+      "icon": "movie",
+      "color": "#000000",
+      "textIcon": "RW",
+      "website": "https://runwayml.com",
+      "notice": {
+        "apiKeyUrl": "https://dev.runwayml.com"
+      }
+    },
+    "features": {},
+    "category": "apikey",
+    "serviceKinds": [
+      "image"
+    ],
+    "uiAlias": "runway",
+    "authType": "apikey",
+    "priority": 80,
+    "imageConfig": {
+      "baseUrl": "https://api.dev.runwayml.com/v1"
+    }
+  },
+  "models": [
+    {
+      "id": "gen4_image",
+      "name": "Gen-4 Image",
+      "kind": "image",
+      "params": [
+        "size"
+      ]
+    },
+    {
+      "id": "gen4_image_turbo",
+      "name": "Gen-4 Image Turbo",
+      "kind": "image",
+      "params": [
+        "size"
+      ]
+    },
+    {
+      "id": "gen4_turbo",
+      "name": "Gen-4 Turbo",
+      "kind": "video",
+      "params": []
+    },
+    {
+      "id": "gen3a_turbo",
+      "name": "Gen-3 Alpha Turbo",
+      "kind": "video",
+      "params": []
+    }
+  ]
+}

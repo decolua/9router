@@ -1,0 +1,15 @@
+{
+  "name": "9router-rs",
+  "version": "0.6.5",
+  "private": true,
+  "bin": { "9router-rs": "./cli.js" },
+  "files": ["cli.js", "web"],
+  "engines": { "node": ">=20.18.1" },
+  "scripts": {
+    "build:native": "node scripts/build-cli.js --build-targets",
+    "pack:cli": "node scripts/build-cli.js --pack-package",
+    "prepack": "node -e \"require('./cli.js').prepack()\""
+  },
+  "nativeArtifacts": {},
+  "webArtifacts": {}
+}

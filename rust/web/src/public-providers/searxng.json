@@ -1,0 +1,29 @@
+{
+  "provider": {
+    "id": "searxng",
+    "alias": "searxng",
+    "display": {
+      "name": "SearXNG",
+      "icon": "saved_search",
+      "color": "#3B82F6",
+      "textIcon": "SX",
+      "website": "https://docs.searxng.org"
+    },
+    "features": {},
+    "category": "freeTier",
+    "serviceKinds": [
+      "webSearch"
+    ],
+    "authType": "none",
+    "noAuth": true,
+    "searchConfig": {
+      "costPerQuery": 0,
+      "freeMonthlyQuota": 999999,
+      "searchTypes": [
+        "web",
+        "news"
+      ],
+      "maxMaxResults": 50
+    }
+  }
+}

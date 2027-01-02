@@ -1,0 +1,44 @@
+{
+  "provider": {
+    "id": "atria",
+    "alias": "atria",
+    "display": {
+      "name": "Atria Dawn",
+      "icon": "flare",
+      "color": "#C2410C",
+      "textIcon": "AD",
+      "website": "https://atria-asi.ai",
+      "notice": {
+        "text": "OpenAI-compatible endpoint from Atria Dawn (AtomInnoLab). Currently a research preview offering a single text model, Atria-Dawn-Preview.",
+        "apiKeyUrl": "https://api.atria-asi.ai/dashboard"
+      }
+    },
+    "features": {},
+    "category": "apikey",
+    "uiAlias": "atria",
+    "authType": "apikey",
+    "priority": 120,
+    "passthroughModels": true
+  },
+  "models": [
+    {
+      "id": "Atria-Dawn-Preview",
+      "name": "Atria Dawn Preview",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": false,
+        "thinkingCanDisable": true,
+        "contextWindow": 200000,
+        "maxOutput": 64000
+      }
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+[
+  {
+    "id": "sse-no-chunks",
+    "model": "fixture",
+    "raw": ": ping\r\nevent: message\r\ndata: {bad}\r\ndata: [DONE]\r\n\r\n",
+    "response": null
+  },
+  {
+    "id": "sse-first-choice",
+    "model": "fixture",
+    "raw": "data: {\"id\":\"sample\",\"created\":1,\"choices\":[{\"delta\":{\"content\":\"Bầu \"}},{\"delta\":{\"content\":\"ignored\"}}]}\r\n\r\ndata:{\"model\":\"later\",\"choices\":[{\"delta\":{\"content\":\"trời\"},\"finish_reason\":\"length\"}]}",
+    "response": {
+      "id": "sample",
+      "created": 1,
+      "object": "chat.completion",
+      "model": "fixture",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "Bầu trời"
+          },
+          "finish_reason": "length"
+        }
+      ]
+    }
+  },
+  {
+    "id": "sse-late-call-id",
+    "model": "fallback",
+    "raw": "data: {\"id\":\"sample\",\"created\":2,\"model\":\"fixture\",\"choices\":[{\"delta\":{\"tool_calls\":[{\"function\":{\"name\":\"re\",\"arguments\":\"{\"}}]}}]}\n\ndata: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_sample\",\"function\":{\"name\":\"ad\",\"arguments\":\"}\"}}]},\"finish_reason\":\"tool_calls\"}]}\n\ndata: [DONE]\n\n",
+    "response": {
+      "id": "sample",
+      "created": 2,
+      "object": "chat.completion",
+      "model": "fixture",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": null,
+            "tool_calls": [
+              {
+                "id": "call_sample",
+                "type": "function",
+                "function": {
+                  "name": "read",
+                  "arguments": "{}"
+                }
+              }
+            ]
+          },
+          "finish_reason": "tool_calls"
+        }
+      ]
+    }
+  }
+]

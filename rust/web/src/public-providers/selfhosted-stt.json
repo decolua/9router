@@ -1,0 +1,36 @@
+{
+  "provider": {
+    "id": "selfhosted-stt",
+    "alias": "selfhosted-stt",
+    "display": {
+      "name": "Self-hosted STT",
+      "icon": "cloud",
+      "color": "#ffffffff",
+      "textIcon": "ST",
+      "website": "https://github.com/ggml-org/whisper.cpp"
+    },
+    "features": {},
+    "category": "apikey",
+    "serviceKinds": [
+      "stt"
+    ],
+    "priority": 50,
+    "hasFree": true,
+    "sttConfig": {
+      "baseUrl": "http://localhost:8080/v1/audio/transcriptions"
+    }
+  },
+  "models": [
+    {
+      "id": "whisper-1",
+      "name": "Whisper (self-hosted)",
+      "kind": "stt",
+      "params": [
+        "language",
+        "response_format",
+        "temperature",
+        "prompt"
+      ]
+    }
+  ]
+}

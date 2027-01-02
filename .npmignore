@@ -5,6 +5,7 @@ data/
 
 # Development
 src/
+/rust/
 docs/
 test/
 agents/

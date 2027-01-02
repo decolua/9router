@@ -1,0 +1,6 @@
+[
+  {"id":"health-get","method":"GET","path":"/api/health","status":200,"methods":"GET, OPTIONS","response":{"ok":true}},
+  {"id":"health-options","method":"OPTIONS","path":"/api/health","status":204,"methods":"GET, OPTIONS","response":null},
+  {"id":"chat-invalid-json","method":"POST","path":"/api/v1/chat/completions","body":"{","status":400,"response":{"error":{"message":"Invalid JSON body","type":"invalid_request_error","code":"bad_request"}}},
+  {"id":"chat-missing-model","method":"POST","path":"/api/v1/chat/completions","body":"{}","status":400,"response":{"error":{"message":"Missing model","type":"invalid_request_error","code":"bad_request"}}}
+]

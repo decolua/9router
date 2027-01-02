@@ -1,0 +1,26 @@
+{
+  "provider": {
+    "id": "jina-ai",
+    "alias": "jina",
+    "display": {
+      "name": "Jina AI",
+      "icon": "blur_on",
+      "color": "#2563EB",
+      "textIcon": "JA",
+      "notice": {
+        "text": "10M free tokens on signup (non-commercial), no credit card required.",
+        "apiKeyUrl": "https://jina.ai/?sui=apikey"
+      },
+      "website": "https://jina.ai"
+    },
+    "features": {},
+    "category": "apikey",
+    "serviceKinds": [
+      "embedding"
+    ],
+    "authType": "apikey",
+    "embeddingConfig": {
+      "baseUrl": "https://api.jina.ai/v1/embeddings"
+    }
+  }
+}

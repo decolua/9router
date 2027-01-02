@@ -1,0 +1,31 @@
+{
+  "provider": {
+    "id": "linkup",
+    "alias": "linkup",
+    "display": {
+      "name": "Linkup",
+      "icon": "link",
+      "color": "#0EA5E9",
+      "textIcon": "LK",
+      "notice": {
+        "apiKeyUrl": "https://app.linkup.so/api-keys"
+      },
+      "website": "https://linkup.so"
+    },
+    "features": {},
+    "category": "apikey",
+    "serviceKinds": [
+      "webSearch"
+    ],
+    "authType": "apikey",
+    "searchConfig": {
+      "baseUrl": "https://api.linkup.so/v1/search",
+      "costPerQuery": 0.005,
+      "freeMonthlyQuota": 1000,
+      "searchTypes": [
+        "web"
+      ],
+      "maxMaxResults": 50
+    }
+  }
+}

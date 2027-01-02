@@ -1,0 +1,32 @@
+{
+  "provider": {
+    "id": "searchapi",
+    "alias": "searchapi",
+    "display": {
+      "name": "SearchAPI",
+      "icon": "search",
+      "color": "#0EA5A4",
+      "textIcon": "SA",
+      "notice": {
+        "apiKeyUrl": "https://www.searchapi.io/dashboard"
+      },
+      "website": "https://www.searchapi.io"
+    },
+    "features": {},
+    "category": "apikey",
+    "serviceKinds": [
+      "webSearch"
+    ],
+    "authType": "apikey",
+    "searchConfig": {
+      "baseUrl": "https://www.searchapi.io/api/v1/search",
+      "costPerQuery": 0.004,
+      "freeMonthlyQuota": 100,
+      "searchTypes": [
+        "web",
+        "news"
+      ],
+      "maxMaxResults": 100
+    }
+  }
+}

@@ -1,0 +1,205 @@
+{
+  "provider": {
+    "id": "grok-cli",
+    "alias": "gcli",
+    "display": {
+      "name": "Grok CLI (Grok Build)",
+      "icon": "auto_awesome",
+      "color": "#1DA1F2",
+      "textIcon": "GC",
+      "website": "https://x.ai",
+      "notice": {
+        "text": "Sign in with your xAI / Grok account via device code. Uses Grok Build subscription credits (cli-chat-proxy.grok.com).",
+        "signupUrl": "https://grok.com/supergrok"
+      }
+    },
+    "features": {
+      "usage": true
+    },
+    "category": "oauth",
+    "authModes": [
+      "oauth"
+    ],
+    "uiAlias": "gcli",
+    "priority": 275,
+    "hasOAuth": true,
+    "thinkingConfig": {
+      "options": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "defaultMode": "high"
+    }
+  },
+  "models": [
+    {
+      "id": "grok-build",
+      "name": "Grok Build",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 256000,
+        "maxOutput": 64000
+      },
+      "contextLength": 500000,
+      "maxOutputTokens": 64000,
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "grok-4.7",
+      "name": "Grok 4.7",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 500000,
+        "maxOutput": 500000
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "grok-4.5",
+      "name": "Grok 4.5",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 500000,
+        "maxOutput": 64000
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "grok-4.5-high",
+      "name": "Grok 4.5 (High)",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 500000,
+        "maxOutput": 64000
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "upstreamModelId": "grok-4.5"
+    },
+    {
+      "id": "grok-4.5-medium",
+      "name": "Grok 4.5 (Medium)",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 500000,
+        "maxOutput": 64000
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "upstreamModelId": "grok-4.5"
+    },
+    {
+      "id": "grok-4.5-low",
+      "name": "Grok 4.5 (Low)",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 500000,
+        "maxOutput": 64000
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "upstreamModelId": "grok-4.5"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "provider": {
+    "modelsFetcher": true,
+    "id": "minimax-code-global",
+    "alias": "mmg",
+    "display": {
+      "name": "MiniMax Code (Global)",
+      "icon": "smart_toy",
+      "color": "#FF4D4F",
+      "textIcon": "MM",
+      "website": "https://agent.minimax.io"
+    },
+    "features": {
+      "usage": true
+    },
+    "category": "oauth",
+    "authModes": [
+      "oauth"
+    ],
+    "priority": 80,
+    "hasOAuth": true
+  },
+  "modelsFrom": "minimax-code",
+  "pricingFrom": "minimax-code"
+}

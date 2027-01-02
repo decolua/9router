@@ -1,0 +1,80 @@
+{
+  "provider": {
+    "id": "poolside",
+    "alias": "poolside",
+    "display": {
+      "name": "Poolside",
+      "icon": "water_drop",
+      "color": "#0EA5E9",
+      "textIcon": "PS",
+      "website": "https://poolside.ai",
+      "notice": {
+        "apiKeyUrl": "https://platform.poolside.ai/api-keys"
+      }
+    },
+    "features": {},
+    "category": "freeTier",
+    "authModes": [
+      "apikey"
+    ],
+    "uiAlias": "ps",
+    "authType": "apikey",
+    "priority": 60
+  },
+  "models": [
+    {
+      "id": "poolside/laguna-s-2.1",
+      "name": "Laguna S 2.1",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1000000,
+        "maxOutput": 32000
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "poolside/laguna-xs-2.1",
+      "name": "Laguna XS 2.1",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 200000,
+        "maxOutput": 32000
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    }
+  ]
+}

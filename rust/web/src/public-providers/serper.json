@@ -1,0 +1,32 @@
+{
+  "provider": {
+    "id": "serper",
+    "alias": "serper",
+    "display": {
+      "name": "Serper",
+      "icon": "search",
+      "color": "#4F46E5",
+      "textIcon": "SP",
+      "notice": {
+        "apiKeyUrl": "https://serper.dev/api-key"
+      },
+      "website": "https://serper.dev"
+    },
+    "features": {},
+    "category": "apikey",
+    "serviceKinds": [
+      "webSearch"
+    ],
+    "authType": "apikey",
+    "searchConfig": {
+      "baseUrl": "https://google.serper.dev",
+      "costPerQuery": 0.001,
+      "freeMonthlyQuota": 2500,
+      "searchTypes": [
+        "web",
+        "news"
+      ],
+      "maxMaxResults": 100
+    }
+  }
+}

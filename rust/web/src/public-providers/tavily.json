@@ -1,0 +1,43 @@
+{
+  "provider": {
+    "id": "tavily",
+    "alias": "tavily",
+    "display": {
+      "name": "Tavily",
+      "icon": "search",
+      "color": "#5B21B6",
+      "textIcon": "TV",
+      "notice": {
+        "apiKeyUrl": "https://app.tavily.com/home"
+      },
+      "website": "https://tavily.com"
+    },
+    "features": {},
+    "category": "apikey",
+    "serviceKinds": [
+      "webSearch",
+      "webFetch"
+    ],
+    "authType": "apikey",
+    "searchConfig": {
+      "baseUrl": "https://api.tavily.com/search",
+      "costPerQuery": 0.008,
+      "freeMonthlyQuota": 1000,
+      "searchTypes": [
+        "web",
+        "news"
+      ],
+      "maxMaxResults": 20
+    },
+    "fetchConfig": {
+      "baseUrl": "https://api.tavily.com/extract",
+      "costPerQuery": 0.008,
+      "freeMonthlyQuota": 1000,
+      "formats": [
+        "markdown",
+        "text"
+      ],
+      "maxCharacters": 100000
+    }
+  }
+}

@@ -1,0 +1,108 @@
+{
+  "provider": {
+    "id": "gemini-web",
+    "alias": "gemini-web",
+    "display": {
+      "name": "Gemini Web",
+      "icon": "auto_awesome",
+      "color": "#4285F4",
+      "textIcon": "GW",
+      "website": "https://gemini.google.com"
+    },
+    "features": {},
+    "category": "webCookie",
+    "serviceKinds": [
+      "image"
+    ],
+    "uiAlias": "gemini-web",
+    "authType": "cookie",
+    "priority": 220,
+    "authHint": "Paste your __Secure-1PSID (and __Secure-1PSIDTS) cookie value(s) from gemini.google.com"
+  },
+  "models": [
+    {
+      "id": "gemini-3.1-pro",
+      "name": "Gemini 3.1 Pro",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": true,
+        "videoInput": true,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": false,
+        "contextWindow": 1048576,
+        "maxOutput": 65535
+      },
+      "thinkingLevels": [
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    {
+      "id": "gemini-3.7-flash",
+      "name": "Gemini 3.7 Flash",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": true,
+        "videoInput": true,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": false,
+        "contextWindow": 1048576,
+        "maxOutput": 65536
+      },
+      "thinkingLevels": [
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    {
+      "id": "gemini-3.1-flash-lite",
+      "name": "Gemini 3.1 Flash-Lite",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": true,
+        "videoInput": true,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": true,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": false,
+        "contextWindow": 1048576,
+        "maxOutput": 65536
+      },
+      "thinkingLevels": [
+        "minimal",
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    {
+      "id": "gemini-image",
+      "name": "Gemini Image (web)",
+      "kind": "image",
+      "params": [
+        "n",
+        "size"
+      ]
+    }
+  ]
+}

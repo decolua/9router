@@ -1,0 +1,53 @@
+{
+  "provider": {
+    "id": "nebius",
+    "alias": "nebius",
+    "display": {
+      "name": "Nebius AI",
+      "icon": "cloud",
+      "color": "#6C5CE7",
+      "textIcon": "NB",
+      "notice": {
+        "apiKeyUrl": "https://studio.nebius.com/settings/api-keys"
+      },
+      "website": "https://nebius.com"
+    },
+    "features": {},
+    "category": "apikey",
+    "serviceKinds": [
+      "llm",
+      "embedding"
+    ],
+    "authType": "apikey",
+    "priority": 70,
+    "embeddingConfig": {
+      "baseUrl": "https://api.tokenfactory.nebius.com/v1/embeddings"
+    }
+  },
+  "models": [
+    {
+      "id": "meta-llama/Llama-3.3-70B-Instruct",
+      "name": "Llama 3.3 70B Instruct",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": false,
+        "thinkingCanDisable": true,
+        "contextWindow": 128000,
+        "maxOutput": 64000
+      }
+    },
+    {
+      "id": "Qwen/Qwen3-Embedding-8B",
+      "name": "Qwen3 Embedding 8B",
+      "kind": "embedding"
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "provider": {
+    "id": "selfhosted-tts",
+    "alias": "selfhosted-tts",
+    "display": {
+      "name": "Self-hosted TTS",
+      "icon": "cloud",
+      "color": "#ffffffff",
+      "textIcon": "TT",
+      "website": "https://github.com/remsky/Kokoro-FastAPI"
+    },
+    "features": {},
+    "category": "apikey",
+    "serviceKinds": [
+      "tts"
+    ],
+    "priority": 50,
+    "hasFree": true,
+    "ttsConfig": {
+      "defaultModel": "kokoro",
+      "baseUrl": "http://localhost:8880"
+    }
+  },
+  "models": [
+    {
+      "id": "kokoro",
+      "name": "Kokoro (self-hosted)",
+      "kind": "tts",
+      "params": [
+        "voice",
+        "response_format",
+        "speed"
+      ]
+    }
+  ]
+}

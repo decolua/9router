@@ -1,0 +1,77 @@
+{
+  "provider": {
+    "id": "tencent",
+    "alias": "hunyuan",
+    "display": {
+      "name": "Tencent Hunyuan",
+      "icon": "cloud",
+      "color": "#0052D9",
+      "textIcon": "HY",
+      "website": "https://cloud.tencent.com/product/hunyuan",
+      "notice": {
+        "apiKeyUrl": "https://console.cloud.tencent.com/hunyuan/api-key"
+      }
+    },
+    "features": {},
+    "category": "apikey",
+    "authModes": [
+      "apikey"
+    ],
+    "uiAlias": "hunyuan",
+    "authType": "apikey"
+  },
+  "models": [
+    {
+      "id": "hunyuan-turbos-latest",
+      "name": "Hunyuan TurboS Latest",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 262144,
+        "maxOutput": 262144
+      },
+      "contextLength": 200000,
+      "thinkingLevels": [
+        "none",
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    {
+      "id": "hunyuan-t1-latest",
+      "name": "Hunyuan T1 Latest",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 262144,
+        "maxOutput": 262144
+      },
+      "contextLength": 256000,
+      "thinkingLevels": [
+        "none",
+        "low",
+        "medium",
+        "high"
+      ]
+    }
+  ]
+}

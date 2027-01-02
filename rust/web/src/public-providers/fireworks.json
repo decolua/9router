@@ -1,0 +1,212 @@
+{
+  "provider": {
+    "id": "fireworks",
+    "alias": "fireworks",
+    "display": {
+      "name": "Fireworks AI",
+      "icon": "local_fire_department",
+      "color": "#7B2EF2",
+      "textIcon": "FW",
+      "notice": {
+        "apiKeyUrl": "https://fireworks.ai/account/api-keys"
+      },
+      "website": "https://fireworks.ai"
+    },
+    "features": {},
+    "category": "apikey",
+    "serviceKinds": [
+      "llm",
+      "embedding"
+    ],
+    "authType": "apikey",
+    "priority": 50,
+    "embeddingConfig": {
+      "baseUrl": "https://api.fireworks.ai/inference/v1/embeddings"
+    }
+  },
+  "models": [
+    {
+      "id": "accounts/fireworks/models/deepseek-v3p1",
+      "name": "DeepSeek V3.1",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 128000,
+        "maxOutput": 64000
+      },
+      "thinkingLevels": [
+        "none",
+        "high",
+        "max"
+      ]
+    },
+    {
+      "id": "accounts/fireworks/models/deepseek-v4p1-flash-1214",
+      "name": "DeepSeek V4.1 Flash 1214",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1048576,
+        "maxOutput": 384000
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "accounts/fireworks/models/kimi-k3p1-pro",
+      "name": "Kimi K3.1 Pro",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1048576,
+        "maxOutput": 1048576
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "accounts/fireworks/models/minimax-m3p1-flash",
+      "name": "MiniMax M3.1 Flash",
+      "kind": "llm",
+      "caps": {
+        "vision": true,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": true,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 1048576,
+        "maxOutput": 524288
+      },
+      "thinkingLevels": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
+    },
+    {
+      "id": "accounts/fireworks/models/llama-v3p3-70b-instruct",
+      "name": "Llama 3.3 70B",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": false,
+        "thinkingCanDisable": true,
+        "contextWindow": 128000,
+        "maxOutput": 64000
+      }
+    },
+    {
+      "id": "accounts/fireworks/models/qwen3-235b-a22b",
+      "name": "Qwen3 235B",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": true,
+        "thinkingCanDisable": true,
+        "contextWindow": 262144,
+        "maxOutput": 64000
+      },
+      "thinkingLevels": [
+        "none",
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    {
+      "id": "nomic-ai/nomic-embed-text-v1.5",
+      "name": "Nomic Embed Text v1.5",
+      "kind": "embedding"
+    }
+  ],
+  "pricing": [
+    {
+      "id": "accounts/fireworks/models/deepseek-v4p1-flash-1214",
+      "rate": {
+        "input": 0.15,
+        "output": 0.6,
+        "cached": 0.003,
+        "reasoning": 0.6
+      }
+    },
+    {
+      "id": "accounts/fireworks/models/kimi-k3p1-pro",
+      "rate": {
+        "input": 2,
+        "output": 10,
+        "cached": 0.2,
+        "reasoning": 10
+      }
+    },
+    {
+      "id": "accounts/fireworks/models/minimax-m3p1-flash",
+      "rate": {
+        "input": 0.15,
+        "output": 0.6,
+        "cached": 0.015,
+        "reasoning": 0.6
+      }
+    }
+  ]
+}

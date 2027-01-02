@@ -1,0 +1,78 @@
+{
+  "provider": {
+    "id": "cohere",
+    "alias": "cohere",
+    "display": {
+      "name": "Cohere",
+      "icon": "hub",
+      "color": "#39594D",
+      "textIcon": "CO",
+      "website": "https://cohere.com",
+      "notice": {
+        "apiKeyUrl": "https://dashboard.cohere.com/api-keys"
+      }
+    },
+    "features": {},
+    "category": "apikey",
+    "priority": 90
+  },
+  "models": [
+    {
+      "id": "command-r-plus-08-2024",
+      "name": "Command R+ (Aug 2024)",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": false,
+        "thinkingCanDisable": true,
+        "contextWindow": 128000,
+        "maxOutput": 64000
+      }
+    },
+    {
+      "id": "command-r-08-2024",
+      "name": "Command R (Aug 2024)",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": false,
+        "thinkingCanDisable": true,
+        "contextWindow": 128000,
+        "maxOutput": 64000
+      }
+    },
+    {
+      "id": "command-a-03-2025",
+      "name": "Command A (Mar 2025)",
+      "kind": "llm",
+      "caps": {
+        "vision": false,
+        "pdf": false,
+        "audioInput": false,
+        "videoInput": false,
+        "imageOutput": false,
+        "audioOutput": false,
+        "search": false,
+        "tools": true,
+        "reasoning": false,
+        "thinkingCanDisable": true,
+        "contextWindow": 128000,
+        "maxOutput": 64000
+      }
+    }
+  ]
+}

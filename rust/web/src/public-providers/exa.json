@@ -1,0 +1,43 @@
+{
+  "provider": {
+    "id": "exa",
+    "alias": "exa",
+    "display": {
+      "name": "Exa",
+      "icon": "manage_search",
+      "color": "#2563EB",
+      "textIcon": "EX",
+      "notice": {
+        "apiKeyUrl": "https://dashboard.exa.ai/api-keys"
+      },
+      "website": "https://exa.ai"
+    },
+    "features": {},
+    "category": "apikey",
+    "serviceKinds": [
+      "webSearch",
+      "webFetch"
+    ],
+    "authType": "apikey",
+    "searchConfig": {
+      "baseUrl": "https://api.exa.ai/search",
+      "costPerQuery": 0.007,
+      "freeMonthlyQuota": 1000,
+      "searchTypes": [
+        "web",
+        "news"
+      ],
+      "maxMaxResults": 100
+    },
+    "fetchConfig": {
+      "baseUrl": "https://api.exa.ai/contents",
+      "costPerQuery": 0.001,
+      "freeMonthlyQuota": 1000,
+      "formats": [
+        "text",
+        "markdown"
+      ],
+      "maxCharacters": 100000
+    }
+  }
+}

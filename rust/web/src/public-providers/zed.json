@@ -1,0 +1,25 @@
+{
+  "provider": {
+    "id": "zed",
+    "alias": "zd",
+    "display": {
+      "name": "Zed",
+      "icon": "code",
+      "color": "#A855F7",
+      "website": "https://zed.dev",
+      "notice": {
+        "signupUrl": "https://zed.dev/native_app_signin"
+      }
+    },
+    "features": {
+      "usage": true
+    },
+    "category": "oauth",
+    "uiAlias": "zd",
+    "authType": "oauth",
+    "priority": 999,
+    "hasOAuth": true,
+    "passthroughModels": true
+  },
+  "models": []
+}

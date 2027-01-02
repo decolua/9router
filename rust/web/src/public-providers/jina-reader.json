@@ -1,0 +1,42 @@
+{
+  "provider": {
+    "id": "jina-reader",
+    "alias": "jina-reader",
+    "display": {
+      "name": "Jina Reader",
+      "icon": "menu_book",
+      "color": "#000000",
+      "textIcon": "JR",
+      "notice": {
+        "apiKeyUrl": "https://jina.ai/?sui=apikey"
+      },
+      "website": "https://jina.ai/reader"
+    },
+    "features": {},
+    "category": "apikey",
+    "serviceKinds": [
+      "webFetch",
+      "webSearch"
+    ],
+    "authType": "apikey",
+    "searchConfig": {
+      "baseUrl": "https://s.jina.ai",
+      "searchTypes": [
+        "web",
+        "news"
+      ],
+      "maxMaxResults": 20
+    },
+    "fetchConfig": {
+      "baseUrl": "https://r.jina.ai",
+      "costPerQuery": 0,
+      "freeMonthlyQuota": 1000000,
+      "formats": [
+        "markdown",
+        "text",
+        "html"
+      ],
+      "maxCharacters": 200000
+    }
+  }
+}

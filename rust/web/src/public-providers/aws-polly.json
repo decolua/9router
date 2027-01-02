@@ -1,0 +1,45 @@
+{
+  "provider": {
+    "id": "aws-polly",
+    "alias": "polly",
+    "display": {
+      "name": "AWS Polly",
+      "icon": "record_voice_over",
+      "color": "#FF9900",
+      "textIcon": "PL",
+      "notice": {
+        "text": "Use AWS Secret Access Key as API key; set providerSpecificData.accessKeyId and optional region.",
+        "apiKeyUrl": "https://console.aws.amazon.com/iam/home#/security_credentials"
+      },
+      "website": "https://aws.amazon.com/polly/"
+    },
+    "features": {},
+    "category": "apikey",
+    "serviceKinds": [
+      "tts"
+    ],
+    "authType": "apikey",
+    "hasProviderSpecificData": true,
+    "ttsConfig": {
+      "models": [
+        {
+          "id": "standard",
+          "name": "Standard"
+        },
+        {
+          "id": "neural",
+          "name": "Neural"
+        },
+        {
+          "id": "long-form",
+          "name": "Long-form"
+        },
+        {
+          "id": "generative",
+          "name": "Generative"
+        }
+      ],
+      "baseUrl": "https://polly.{region}.amazonaws.com/v1/speech"
+    }
+  }
+}
