@@ -14,7 +14,7 @@ import { errorResponse, unavailableResponse } from "open-sse/utils/error.js";
 import { HTTP_STATUS } from "open-sse/config/runtimeConfig.js";
 import * as log from "../utils/logger.js";
 import { checkAndRefreshToken } from "../services/tokenRefresh.js";
-import { saveRequestUsage } from "@/lib/usageDb.js";
+import { saveRequestUsage, trackPendingRequest } from "@/lib/usageDb.js";
 
 /**
  * Handle System One (Jev) decision requests for the Next.js server.
@@ -132,7 +132,7 @@ export async function handleSystemone(request) {
 
     const refreshedCredentials = await checkAndRefreshToken(provider, credentials);
 
-    const result = await handleSystemoneCore({
+    const invokeCore = () => handleSystemoneCore({
       body,
       modelInfo: { provider, model, ...(customUpstreamModelId ? { upstreamModelId: customUpstreamModelId } : {}) },
       credentials: refreshedCredentials,
@@ -141,6 +141,14 @@ export async function handleSystemone(request) {
         await clearAccountError(credentials.connectionId, credentials, model);
       }
     });
+
+    const pending = trackPendingRequest(model, provider, credentials.connectionId ?? null, true);
+    let result;
+    try {
+      result = await invokeCore();
+    } finally {
+      pending?.finish(!result?.success && !request?.signal?.aborted);
+    }
 
     if (result.success) {
       if (result.usage) {
