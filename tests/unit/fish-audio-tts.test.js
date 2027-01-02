@@ -21,10 +21,10 @@ function okResponse() {
 describe("Fish Audio TTS provider", () => {
   const entry = REGISTRY.find((e) => e.id === "fish-audio");
 
-  it("is registered as a TTS-only apikey provider", () => {
+  it("keeps TTS registered alongside STT on the API key provider", () => {
     expect(entry).toBeDefined();
     expect(entry.category).toBe("apikey");
-    expect(entry.serviceKinds).toEqual(["tts"]);
+    expect(entry.serviceKinds).toEqual(["tts", "stt"]);
     expect(PROVIDER_MEDIA["fish-audio"]?.ttsConfig?.baseUrl).toBe("https://api.fish.audio/v1/tts");
   });
 

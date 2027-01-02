@@ -99,6 +99,67 @@ async function transcribeXai(cfg, file, model, token, formData, signal, proxyOpt
   return jsonResponse(data);
 }
 
+// Fish silently selects a different billable model if the header is unrecognized.
+// https://docs.fish.audio/api-reference/endpoint/openapi-v1/speech-to-text
+async function transcribeFishAudio(cfg, file, model, token, formData, signal, proxyOptions) {
+  if (!token) return createErrorResult(HTTP_STATUS.UNAUTHORIZED, "Missing Fish Audio API key");
+  if (signal?.aborted) return createErrorResult(HTTP_STATUS.GATEWAY_TIMEOUT, "Transcription cancelled");
+  if (model !== cfg.defaultModel) return createErrorResult(HTTP_STATUS.BAD_REQUEST, "Unsupported Fish Audio transcription model");
+  if (typeof file.arrayBuffer !== "function" || !file.size || formData.getAll("file").length !== 1) {
+    return createErrorResult(HTTP_STATUS.BAD_REQUEST, "Expected one non-empty audio file");
+  }
+  const format = formData.get("response_format") || "json";
+  const timestamps = [...formData.getAll("timestamp_granularities"), ...formData.getAll("timestamp_granularities[]")];
+  if (!["json", "text", "verbose_json"].includes(format) ||
+      formData.getAll("stream").some(value => value !== "false") ||
+      timestamps.some(value => value !== "word" || format !== "verbose_json")) {
+    return createErrorResult(HTTP_STATUS.BAD_REQUEST, "Use non-streaming json, text or verbose_json with optional word timestamps");
+  }
+  const body = new FormData();
+  body.append("audio", file, file.name || "audio");
+  body.append("diarize", "false"); // Avoid provider speaker tags in OpenAI-compatible text.
+  body.append("ignore_timestamps", String(format !== "verbose_json"));
+  for (const key of ["language", "text_format", "verbatim", "keyterms"]) {
+    const values = formData.getAll(key);
+    if (values.length > (key === "keyterms" ? cfg.maxKeyterms : 1) ||
+        values.some(v => typeof v !== "string" || !v.trim() ||
+          (key === "text_format" && !["spoken", "written"].includes(v)) ||
+          (key === "verbatim" && !["true", "false"].includes(v)))) {
+      return createErrorResult(HTTP_STATUS.BAD_REQUEST, `Invalid Fish Audio parameter: ${key}`);
+    }
+    for (const value of values) body.append(key, value.trim());
+  }
+
+  const timeout = AbortSignal.timeout(cfg.timeoutMs);
+  try {
+    const res = await proxyAwareFetch(cfg.baseUrl, {
+      method: "POST", headers: { ...buildAuthHeaders(cfg, token), model }, body, redirect: "error",
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+    }, proxyOptions);
+    if (!res.ok) {
+      await res.body?.cancel();
+      return createErrorResult(res.status >= 400 ? res.status : HTTP_STATUS.BAD_GATEWAY, "Fish Audio transcription request failed");
+    }
+    const data = await res.json();
+    if (typeof data?.text !== "string") return createErrorResult(HTTP_STATUS.BAD_GATEWAY, "Fish Audio did not return a transcript");
+    if (format === "text") return textResponse(data.text);
+    const output = { text: data.text };
+    if (format === "verbose_json") {
+      if (typeof data.language_code === "string") output.language = data.language_code;
+      if (Number.isFinite(data.duration) && data.duration >= 0) output.duration = data.duration;
+      if (Array.isArray(data.segments)) {
+        output.words = data.segments
+          .filter(w => typeof w?.text === "string" && Number.isFinite(w.start) && w.start >= 0 && Number.isFinite(w.end) && w.end >= w.start)
+          .map(({ text, start, end }) => ({ word: text, start, end }));
+      }
+    }
+    return jsonResponse(output);
+  } catch {
+    if (timeout.aborted || signal?.aborted) return createErrorResult(HTTP_STATUS.GATEWAY_TIMEOUT, "Fish Audio transcription interrupted");
+    return createErrorResult(HTTP_STATUS.BAD_GATEWAY, "Fish Audio transcription endpoint unavailable");
+  }
+}
+
 // Deepgram: raw binary POST + model query param
 async function transcribeDeepgram(cfg, file, model, token, formData) {
   const url = new URL(cfg.baseUrl);
@@ -340,6 +401,10 @@ export async function handleSttCore({ provider, model, formData, credentials, st
 
   let cfg = sttConfig;
   if (!cfg) return createErrorResult(HTTP_STATUS.BAD_REQUEST, `Provider '${provider}' does not support STT`);
+
+  if (provider === "fish-audio" && cfg.format === "fish-audio-stt") {
+    return transcribeFishAudio(cfg, file, model, credentials?.apiKey, formData, signal, proxyOptions ?? credentials?.providerSpecificData);
+  }
 
   // OAuth transcription uses a fixed ChatGPT endpoint; never honor connection URL overrides.
   if (provider === "codex" && cfg.format === "codex-transcribe") {
