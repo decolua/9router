@@ -154,6 +154,7 @@ import p159 from "./desearch.js";
 import p160 from "./google-ai-plan.js";
 import p161 from "./chatgpt.js";
 import p162 from "./upstage.js";
+import p163 from "./loopling.js";
 export default [
   p0,
   p1,
@@ -308,4 +309,5 @@ export default [
   p160,
   p161,
   p162,
+  p163,
 ];
