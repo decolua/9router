@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { getStatusVariant as getConnectionStatusVariant } from "@/shared/utils/connectionStatus";
 import PropTypes from "prop-types";
+import { quotaBadge } from "@/shared/utils/providerBilling";
 import { Badge, Toggle, Tooltip } from "@/shared/components";
 import CooldownTimer from "./CooldownTimer";
 
@@ -115,6 +116,7 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
     }
   };
 
+  const quota = quotaBadge(connection);
   const rowAuthType = connection.authType || (isOAuth ? "oauth" : "apikey");
   const isOAuthConnection = rowAuthType === "oauth";
   const isCookieConnection = rowAuthType === "cookie";
@@ -219,6 +221,15 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
             <Badge variant="default" size="sm">
               {authLabel}
             </Badge>
+            {quota && (
+              <a href={quota.url} target="_blank" rel="noopener noreferrer"
+                title={quota.title} aria-label={quota.title} onClick={event => event.stopPropagation()}>
+                <Badge variant={quota.variant} size="sm">
+                  {quota.label}
+                  <span aria-hidden="true">↗</span>
+                </Badge>
+              </a>
+            )}
             {hasAnyProxy && (
               <Badge variant={proxyBadgeVariant} size="sm">
                 Proxy
