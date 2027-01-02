@@ -33,4 +33,14 @@ describe("useModelCaps resolveCaps — alias → provider id in the fallback", (
     const caps = resolveCaps({}, {}, "kimi-k3");
     expect(caps.contextWindow).toBeGreaterThan(0);
   });
+
+  it("qualified Helium key does not inherit another provider's bare-id audio declaration while Hydrogen fallback stays enabled", () => {
+    const declared = { audioInput: true };
+    const byFull = { "other-box/gemini-helium-medium": declared };
+    const byId = { "gemini-helium-medium": declared };
+
+    expect(resolveCaps(byFull, byId, "other-box/gemini-helium-medium")).toBe(declared);
+    expect(resolveCaps(byFull, byId, "my-endpoint/gemini-helium-medium").audioInput).toBe(false);
+    expect(resolveCaps(byFull, byId, "my-endpoint/gemini-4-hydrogen-medium").audioInput).toBe(true);
+  });
 });
