@@ -5,6 +5,7 @@ import { join } from "path";
 import { execFile } from "child_process";
 import { promisify } from "util";
 import { decodeStoredDpopKey, isEncryptedCursorSecret, unwrapCursorStoredSession } from "open-sse/utils/cursorSession.js";
+import { readCursorSafeStoragePassword } from "@/lib/oauth/utils/cursorKeychain.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -177,18 +178,6 @@ async function extractTokensViaCLI(dbPath) {
   try { dpopKey = await query(`SELECT value FROM itemTable WHERE key='${DPOP_KEY}' LIMIT 1`); } catch { /* optional */ }
 
   return { accessToken, refreshToken, dpopKey, machineId };
-}
-
-async function readCursorSafeStoragePassword() {
-  const { stdout } = await execFileAsync("security", [
-    "find-generic-password",
-    "-s", "Cursor Safe Storage",
-    "-a", "Cursor",
-    "-w",
-  ], { timeout: 20000 });
-  const password = stdout.trim();
-  if (!password) throw new Error("Cursor Safe Storage keychain item is empty");
-  return password;
 }
 
 function cursorImportPayload(tokens) {
