@@ -1190,7 +1190,7 @@ pub static ALL: &[Provider] = &[
         Model { id: "dfmodel", name: "DeepSeek-V4-Flash", kind: "llm", upstream: "", caps: Some(&CAPS[112]), options: OPTIONS_0 },
         Model { id: "mmodel", name: "MiniMax-M3", kind: "llm", upstream: "", caps: Some(&CAPS[114]), options: Options::EMPTY },
     ]) },
-    Provider { id: "openai", alias: "openai", name: "OpenAI", endpoint: "https://api.openai.com/v1/chat/completions", format: "openai", alternates: &[], hidden: false, force_stream: true, auth_modes: &[], service_kinds: &["llm", "embedding", "tts", "stt", "image", "imageToText", "webSearch"], hidden_kinds: &[], ui_alias: "openai", category: "apikey", media_priority: None, models: Some(&[
+    Provider { id: "openai", alias: "openai", name: "OpenAI", endpoint: "https://api.openai.com/v1/chat/completions", format: "openai", alternates: &[], hidden: false, force_stream: false, auth_modes: &[], service_kinds: &["llm", "embedding", "tts", "stt", "image", "imageToText", "webSearch"], hidden_kinds: &[], ui_alias: "openai", category: "apikey", media_priority: None, models: Some(&[
         Model { id: "gpt-5.5", name: "GPT-5.5", kind: "llm", upstream: "", caps: Some(&CAPS[18]), options: OPTIONS_9 },
         Model { id: "gpt-6.3-astra", name: "GPT-6.3 Astra", kind: "llm", upstream: "", caps: Some(&CAPS[115]), options: OPTIONS_16 },
         Model { id: "gpt-6.2-astra", name: "GPT-6.2 Astra", kind: "llm", upstream: "", caps: Some(&CAPS[73]), options: OPTIONS_16 },

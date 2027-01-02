@@ -135,7 +135,9 @@ export async function handleChatCore({ body, modelInfo, credentials, accountChan
 
   const clientRequestedStreaming = body.stream === true || sourceFormat === FORMATS.ANTIGRAVITY || sourceFormat === FORMATS.GEMINI || sourceFormat === FORMATS.GEMINI_CLI;
   const providerRequiresStreaming = PROVIDERS[provider]?.forceStream === true;
-  let stream = providerRequiresStreaming ? true : (body.stream !== false);
+  // Official API supports native JSON and SSE. Its omitted stream option means
+  // false; keep the legacy default for other provider transports.
+  let stream = providerRequiresStreaming || (provider === "openai" ? clientRequestedStreaming : body.stream !== false);
 
   // Image generation models require non-streaming (Google v1internal:generateContent)
   const modelType = getModelType(alias, model);

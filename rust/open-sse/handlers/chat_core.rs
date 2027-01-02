@@ -1661,6 +1661,9 @@ async fn run_attempt(
         ChatMode::ForcedCollection
     } else if image_generation {
         ChatMode::Json
+    } else if entry.is_some_and(|p| p.id == "openai") && !gemini_client && requested != Some(true) {
+        // Official OpenAI has native JSON and defaults an omitted stream to false.
+        ChatMode::Json
     } else if !gemini_client && requested != Some(true) && (commandcode || target == Responses) {
         ChatMode::ForcedCollection
     } else {

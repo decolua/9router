@@ -190,7 +190,8 @@ mod tests {
     fn registry_visibility() {
         assert_eq!(ALL.len(), 140);
         assert_eq!(lookup("cx").unwrap().id, "codex");
-        assert!(lookup("openai").unwrap().force_stream);
+        assert!(!lookup("openai").unwrap().force_stream);
+        assert!(lookup("codex").unwrap().force_stream);
         let public = public_catalog(|p| matches!(p.id, "openai"));
         assert_eq!(public.len(), 1);
         let value = serde_json::to_value(&public[0]).unwrap();
