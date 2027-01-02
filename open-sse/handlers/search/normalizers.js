@@ -107,6 +107,29 @@ function normalizeTavily(data, _query, _searchType) {
   return { results, totalResults: results.length };
 }
 
+function normalizeDeepSeek(data) {
+  const now = new Date().toISOString();
+  const items = Array.isArray(data?.results) ? data.results : [];
+  const results = items.map((item, idx) => {
+    // Image searches interleave images and text. Keep the matching image
+    // separate so content.text always remains a string.
+    const text = Array.isArray(item.content)
+      ? item.content.filter(part => part?.type === "text").map(part => part.text).join("\n")
+      : item.content;
+    return makeResult("deepseek", {
+      title: item.title,
+      url: item.url,
+      snippet: item.snippet || item.summary || item.image?.image_alt,
+      score: Number.isFinite(item.rerank_score) ? item.rerank_score / 3 : null,
+      published_at: item.date,
+      favicon_url: item.site_icon,
+      image_url: item.image?.url || item.image?.thumbnail_url || item.image?.originurl,
+      full_text: text,
+    }, idx, now);
+  });
+  return { results, totalResults: results.length };
+}
+
 function normalizeDesearch(data) {
   const now = new Date().toISOString();
   const items = Array.isArray(data?.data) ? data.data : [];
@@ -323,6 +346,7 @@ const NORMALIZERS = {
   "brave-search": normalizeBrave,
   "jina-reader": normalizeJina,
   "desearch": normalizeDesearch,
+  "deepseek": normalizeDeepSeek,
   "perplexity": normalizePerplexity,
   "exa": normalizeExa,
   "tavily": normalizeTavily,

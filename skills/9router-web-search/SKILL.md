@@ -26,7 +26,7 @@ IDs end in `/search` (e.g. `tavily/search`). Combos (`owned_by:"combo"`) chain p
 | `model` (or `provider`) | yes | from `/v1/models/web` (e.g. `tavily` or `brave`) |
 | `query` | yes | search query |
 | `max_results` | no | default 5 |
-| `search_type` | no | `web` (default) / `news` / `x` for Xquik |
+| `search_type` | no | `web` (default) / `news` / `x` for Xquik / `text_to_image` or `image_to_image` for DeepSeek |
 | `country`, `language`, `time_range`, `domain_filter` | no | provider-dependent |
 
 ## Examples
@@ -48,6 +48,14 @@ const r = await fetch(`${process.env.NINEROUTER_URL}/v1/search`, {
 });
 console.log(await r.json());
 ```
+
+DeepSeek uses the configured DeepSeek API key. For text search, omit `search_type`. For image results, use `text_to_image` or provide a public image URL with `image_to_image`:
+
+```json
+{"provider":"deepseek","query":"blue posters","search_type":"image_to_image","provider_options":{"image":{"url":"https://example.com/poster.jpg","region":{"x_min":0.1}}}}
+```
+
+9Router requires a text query in both modes. Only URL input is supported. The optional region uses relative coordinates from 0 to 1. Each result keeps the source page in `url` and the matching image in `metadata.image_url` when available. [DeepSeek-hosted image links expire after seven days](https://api-docs.deepseek.com/guides/search/).
 
 X search with Xquik:
 
@@ -108,6 +116,7 @@ All accept `query` + `max_results`. Optional fields vary:
 | `youcom` | country, language, time_range, domain_filter, full_page | — |
 | `searxng` | language, time_range | Self-hosted, **noAuth** |
 | `jina-reader` | country, language, domain_filter (include only), news | Needs a Jina key; each search spends Jina tokens (see Jina's pricing) |
+| `deepseek` | web and image search, up to 50 results, `content_options.full_page` for page text | `provider_options.image.url` for `image_to_image` |
 | `xquik` | X/Twitter search operators, language, cursor pagination | `queryType: Latest/Top`, `cursor` (options) |
 
 Provider IS the model — `"provider":"tavily" ≡ "model":"tavily"`.

@@ -68,6 +68,17 @@ export default {
     { id: "deepseek-chat", name: "DeepSeek V3.2 Chat" },
     { id: "deepseek-reasoner", name: "DeepSeek V3.2 Reasoner" },
   ],
+  serviceKinds: ["llm", "webSearch"],
+  searchConfig: {
+    baseUrl: "https://api.deepseek.com/v1/tools/search",
+    method: "POST",
+    authType: "apikey",
+    authHeader: "bearer",
+    searchTypes: ["web", "text_to_image", "image_to_image"],
+    defaultMaxResults: 5,
+    maxMaxResults: 50,
+    maxRedirects: 0,
+  },
   features: {
     usage: true,
     usageApikey: true,

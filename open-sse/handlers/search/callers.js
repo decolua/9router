@@ -171,6 +171,56 @@ function buildPerplexityRequest(config, params) {
   };
 }
 
+// https://api-docs.deepseek.com/guides/search/
+function buildDeepSeekRequest(config, params) {
+  const { query, searchType, maxResults, token, contentOptions, providerOptions } = params;
+  if (!["web", "text_to_image", "image_to_image"].includes(searchType)) {
+    throw new Error("Unsupported DeepSeek search type");
+  }
+  if (!Number.isInteger(maxResults) || maxResults < 1 || maxResults > 50) {
+    throw new Error("DeepSeek result count must be between 1 and 50");
+  }
+  const body = {
+    type: searchType === "web" ? "text" : searchType,
+    query,
+    count: maxResults,
+    need_content: contentOptions?.full_page === true,
+  };
+  const image = providerOptions?.image;
+  if (searchType === "image_to_image") {
+    if (typeof image?.url !== "string" || image.url.length > 8192 || image.base64 !== undefined) {
+      throw new Error("DeepSeek image search requires a public image URL");
+    }
+    const url = new URL(image.url);
+    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) {
+      throw new Error("Invalid DeepSeek image URL");
+    }
+    assertPublicUrl(image.url);
+    body.image = { url: image.url };
+    if (image.region !== undefined) {
+      const { x_min = 0, y_min = 0, x_max = 1, y_max = 1 } = image.region || {};
+      if (!image.region || typeof image.region !== "object" || Array.isArray(image.region) ||
+          ![x_min, y_min, x_max, y_max].every(n => Number.isFinite(n) && n >= 0 && n <= 1) ||
+          x_min >= x_max || y_min >= y_max) {
+        throw new Error("Invalid DeepSeek image region");
+      }
+      const region = image.region;
+      body.image.region = { x_min: region.x_min, y_min: region.y_min, x_max: region.x_max, y_max: region.y_max };
+    }
+  } else if (image !== undefined) {
+    throw new Error("DeepSeek image input requires image_to_image search");
+  }
+  return {
+    // Never send the shared chat API key to a client-supplied endpoint.
+    url: config.baseUrl,
+    init: {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify(body),
+    },
+  };
+}
+
 function buildDesearchRequest(config, { query, offset, token }) {
   const url = new URL(config.baseUrl);
   url.searchParams.set("query", query);
@@ -491,6 +541,7 @@ const BUILDERS = {
   "brave-search": buildBraveRequest,
   "jina-reader": buildJinaRequest,
   "desearch": buildDesearchRequest,
+  "deepseek": buildDeepSeekRequest,
   "perplexity": buildPerplexityRequest,
   "exa": buildExaRequest,
   "tavily": buildTavilyRequest,
