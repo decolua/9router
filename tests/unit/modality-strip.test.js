@@ -100,6 +100,91 @@ describe("stripUnsupportedModalities", () => {
     expect(body.input[0].content.some((b) => b.type === "input_text" && /image omitted/.test(b.text))).toBe(true);
   });
 
+  it("responses: filters unsupported media in function outputs without changing tool call IDs", () => {
+    const body = {
+      input: [
+        {
+          type: "function_call_output",
+          call_id: "call_earlier",
+          output: [
+            { type: "input_text", text: "First result" },
+            { type: "input_image", image_url: "data:image/png;base64,AA==" },
+            { type: "input_image", image_url: "data:image/png;base64,AQ==" },
+          ],
+        },
+        {
+          type: "function_call_output",
+          call_id: "call_latest",
+          output: [{ type: "input_file", file_id: "file-1" }],
+        },
+      ],
+    };
+
+    stripUnsupportedModalities(body, FORMATS.OPENAI_RESPONSES, { ...NO_PDF, vision: false });
+
+    expect(body.input).toEqual([
+      {
+        type: "function_call_output",
+        call_id: "call_earlier",
+        output: [
+          { type: "input_text", text: "First result" },
+          { type: "input_text", text: "[Previous image omitted from context.]" },
+        ],
+      },
+      {
+        type: "function_call_output",
+        call_id: "call_latest",
+        output: [{ type: "input_text", text: "[file omitted: model has no document support]" }],
+      },
+    ]);
+  });
+
+  it.each(["function_call_output", "custom_tool_call_output"])(
+    "responses: filters unsupported audio and images in %s while preserving files",
+    (type) => {
+      const file = { type: "input_file", file_id: "file-1" };
+      const body = { input: [{
+        type,
+        call_id: "call_1",
+        output: [
+          file,
+          { type: "input_image", image_url: "data:image/png;base64,AA==" },
+          { type: "input_audio", file_id: "file-2" },
+          { type: "input_audio", file_id: "file-3" },
+        ],
+      }] };
+
+      stripUnsupportedModalities(body, FORMATS.OPENAI_RESPONSES, { ...NO_AUDIO, vision: false });
+
+      expect(body.input[0].output).toEqual([
+        file,
+        { type: "input_text", text: "[image omitted: model has no vision support]" },
+        { type: "input_text", text: "[audio omitted: model has no audio support]" },
+      ]);
+    },
+  );
+
+  it("responses: keeps supported media and other tool output data", () => {
+    const input = [
+      { type: "function_call_output", call_id: "call_json", output: '{ "image": "example" }' },
+      {
+        type: "function_call_output",
+        call_id: "call_media",
+        output: [{ type: "input_image", image_url: "data:image/png;base64,AA==" }, { result: 3 }],
+      },
+      {
+        type: "custom_tool_call_output",
+        call_id: "call_audio",
+        output: [{ type: "input_audio", file_id: "file-audio" }],
+      },
+    ];
+    const body = { input: structuredClone(input) };
+
+    stripUnsupportedModalities(body, FORMATS.CODEX, NO_PDF);
+
+    expect(body.input).toEqual(input);
+  });
+
   it("handles missing/empty body safely", () => {
     expect(stripUnsupportedModalities(null, FORMATS.OPENAI, NO_VISION)).toBe(false);
     expect(stripUnsupportedModalities({}, FORMATS.OPENAI, null)).toBe(false);
