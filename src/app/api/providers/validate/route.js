@@ -306,6 +306,20 @@ export async function POST(request) {
           isValid = vercelAiGatewayRes.ok;
           break;
 
+        case "farsirouter": {
+          // GET /v1/models is public (200 for any key), so the generic /models
+          // probe would accept any key. An empty chat body gets 401 for a bad
+          // key and 400 for a good one, and no model is called.
+          const res = await fetch(PROVIDERS.farsirouter.baseUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+            body: "{}",
+            signal: AbortSignal.timeout(10000),
+          });
+          isValid = res.status !== 401 && res.status !== 403;
+          break;
+        }
+
         case "anthropic":
           const anthropicRes = await fetch("https://api.anthropic.com/v1/messages", {
             method: "POST",
