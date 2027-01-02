@@ -18,6 +18,7 @@ import { parseQuotaData } from "../../src/app/(dashboard)/dashboard/usage/compon
 const SYNTHETIC_URL = "https://api.synthetic.new/v2/quotas";
 const DEEPRELAY_BALANCE_URL = "https://api.deeprelay.ai/v1/billing/balance";
 const DEEPRELAY_USAGE_URL = "https://api.deeprelay.ai/v1/usage?bucket=day";
+const ROUTERPLUS_USAGE_URL = "https://api.routerplus.com/v1/usage/t3code";
 
 function jsonResponse(body, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -59,6 +60,33 @@ const SAMPLE_DEEPRELAY_BALANCE = {
 
 // Every key probed so far answers this — the handler must then emit no spend row.
 const EMPTY_DEEPRELAY_USAGE = { data: [], next_cursor: null };
+
+// Verbatim answer of GET /v1/usage/t3code for a RouterPlus Pass key (2027-01-02).
+const SAMPLE_ROUTERPLUS_USAGE = {
+  version: 1,
+  accounts: [
+    {
+      id: "routerplus",
+      label: "RouterPlus (first key)",
+      windows: [
+        {
+          id: "pass",
+          kind: "monthly",
+          label: "Pass, $117.11 left",
+          usedPercent: 6.3,
+          resetsAt: "2027-02-01T15:08:55.000Z",
+        },
+        {
+          id: "pass-first-day",
+          kind: "other",
+          label: "First 24 hours, $17.11 left",
+          usedPercent: 31.53,
+          resetsAt: "2027-01-02T15:08:55.000Z",
+        },
+      ],
+    },
+  ],
+};
 
 describe("synthetic + deeprelay registry usage flags", () => {
   it("are listed for the apikey quota dashboard", () => {
@@ -297,6 +325,123 @@ describe("getUsageForProvider(deeprelay)", () => {
 
     const missing = await getUsageForProvider({ provider: "deeprelay", apiKey: "" });
     expect(missing.message).toMatch(/api key/i);
+  });
+});
+
+describe("getUsageForProvider(routerplus)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("maps RouterPlus Pass windows from /v1/usage/t3code", async () => {
+    proxyAwareFetch.mockResolvedValueOnce(jsonResponse(SAMPLE_ROUTERPLUS_USAGE));
+
+    const usage = await getUsageForProvider({ provider: "routerplus", apiKey: "tm_vk_abc" });
+
+    const [url, opts] = proxyAwareFetch.mock.calls[0];
+    expect(url).toBe(ROUTERPLUS_USAGE_URL);
+    expect(opts.method).toBe("GET");
+    expect(opts.headers.Authorization).toBe("Bearer tm_vk_abc");
+    expect(usage.plan).toBe("RouterPlus");
+    expect(usage.message).toBeUndefined();
+    expect(usage.quotas["Pass"]).toEqual({
+      used: 7.87,
+      total: 124.98,
+      remainingPercentage: 93.7,
+      resetAt: "2027-02-01T15:08:55.000Z",
+      unlimited: false,
+      unit: "USD",
+    });
+    expect(usage.quotas["First 24h"]).toEqual({
+      used: 7.88,
+      total: 24.99,
+      remainingPercentage: 68.47,
+      resetAt: "2027-01-02T15:08:55.000Z",
+      unlimited: false,
+      unit: "USD",
+    });
+  });
+
+  it("maps key limits and credit, falling back to percent when no dollar label exists", async () => {
+    proxyAwareFetch.mockResolvedValueOnce(jsonResponse({
+      version: 1,
+      accounts: [{
+        windows: [
+          { id: "key-limit", label: "Key daily limit", usedPercent: 42, resetsAt: "2026-12-30T00:00:00.000Z" },
+          { id: "credit", label: "Credit, $25 left", usedPercent: 50 },
+          { id: "pass", label: "Pass, $0 left", usedPercent: 100 },
+        ],
+      }],
+    }));
+
+    const usage = await getUsageForProvider({ provider: "routerplus", apiKey: "tm_vk_abc" });
+
+    expect(usage.quotas["Key limit"]).toEqual({
+      used: 42,
+      total: 100,
+      remainingPercentage: 58,
+      resetAt: "2026-12-30T00:00:00.000Z",
+      unlimited: false,
+    });
+    expect(usage.quotas["Credit"]).toEqual({
+      used: 25,
+      total: 50,
+      remainingPercentage: 50,
+      resetAt: null,
+      unlimited: false,
+      unit: "USD",
+    });
+    expect(usage.quotas["Pass"]).toMatchObject({
+      used: 100,
+      total: 100,
+      remainingPercentage: 0,
+    });
+  });
+
+  it("reports empty windows, auth failures, HTTP errors, bad JSON and network errors", async () => {
+    proxyAwareFetch.mockResolvedValueOnce(jsonResponse({ version: 1, accounts: [{ windows: [] }] }));
+    const empty = await getUsageForProvider({ provider: "routerplus", apiKey: "k" });
+    expect(empty.quotas).toEqual({});
+    expect(empty.message).toMatch(/no quota windows/i);
+
+    proxyAwareFetch.mockResolvedValueOnce(jsonResponse({ error: "unauthorized" }, 401));
+    const unauthorized = await getUsageForProvider({ provider: "routerplus", apiKey: "bad" });
+    expect(unauthorized.message).toMatch(/authentication failed/i);
+    expect(unauthorized.quotas).toBeUndefined();
+
+    proxyAwareFetch.mockResolvedValueOnce(jsonResponse({ error: "boom" }, 500));
+    const serverError = await getUsageForProvider({ provider: "routerplus", apiKey: "k" });
+    expect(serverError.message).toMatch(/RouterPlus usage API error \(500\)/);
+
+    proxyAwareFetch.mockResolvedValueOnce(new Response("<html>oops</html>", { status: 200 }));
+    const notJson = await getUsageForProvider({ provider: "routerplus", apiKey: "k" });
+    expect(notJson.message).toMatch(/not JSON/i);
+
+    proxyAwareFetch.mockRejectedValueOnce(new Error("ECONNRESET"));
+    const network = await getUsageForProvider({ provider: "routerplus", apiKey: "k" });
+    expect(network.message).toMatch(/ECONNRESET/);
+
+    const missing = await getUsageForProvider({ provider: "routerplus" });
+    expect(missing.message).toMatch(/API key not available/i);
+  });
+});
+
+describe("parseQuotaData(routerplus)", () => {
+  it("forwards RouterPlus windows to the Quota Tracker rows", async () => {
+    vi.clearAllMocks();
+    proxyAwareFetch.mockResolvedValueOnce(jsonResponse(SAMPLE_ROUTERPLUS_USAGE));
+    const usage = await getUsageForProvider({ provider: "routerplus", apiKey: "k" });
+
+    const rows = parseQuotaData("routerplus", usage);
+
+    expect(rows.map((r) => r.name)).toEqual(["Pass", "First 24h"]);
+    expect(rows[0]).toMatchObject({
+      used: 7.87,
+      total: 124.98,
+      remainingPercentage: 93.7,
+      unit: "USD",
+      resetAt: "2027-02-01T15:08:55.000Z",
+    });
   });
 });
 

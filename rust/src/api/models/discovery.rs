@@ -186,6 +186,7 @@ fn endpoint(key: &str, extra: &Value, api_key: Option<&str>) -> Result<(Url, boo
         "perplexity-agent" => "https://api.perplexity.ai/v1/models",
         "poolside" => "https://inference.poolside.ai/v1/models",
         "qwencloud" => "https://token-plan.maas.qwencloudapi.com/compatible-mode/v1/models",
+        "routerplus" => "https://api.routerplus.com/v1/models",
         "sensenova" => "https://token.sensenova.cn/v1/models",
         "sensenova-intl" => "https://token.sensenova.ai/v1/models",
         "siliconflow" => "https://api.siliconflow.com/v1/models",

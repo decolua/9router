@@ -1567,7 +1567,8 @@
     "desearch",
     "google-ai-plan",
     "chatgpt",
-    "upstage"
+    "upstage",
+    "routerplus"
   ],
   "models": [
     "alicode-intl",
@@ -1683,7 +1684,8 @@
     "qwencloud",
     "gaip",
     "cgt",
-    "upstage"
+    "upstage",
+    "routerplus"
   ],
   "tts": [
     "openai-tts-models",

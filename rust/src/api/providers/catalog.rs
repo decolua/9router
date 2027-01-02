@@ -110,6 +110,7 @@ const LIVE: &[&str] = &[
     "opendesign-go",
     "poolside",
     "qwencloud",
+    "routerplus",
     "sensenova",
     "sensenova-intl",
     "tencent",

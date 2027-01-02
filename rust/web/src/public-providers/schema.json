@@ -1467,6 +1467,13 @@
       "notice": {
         "apiKeyUrl": "https://console.upstage.ai/api-keys"
       }
+    },
+    "routerplus": {
+      "website": "https://routerplus.com",
+      "notice": {
+        "text": "OpenAI-compatible gateway for chat, image, video and decision models. Model ids are fetched live from the provider.",
+        "apiKeyUrl": "https://app.routerplus.com/console"
+      }
     }
   }
 }

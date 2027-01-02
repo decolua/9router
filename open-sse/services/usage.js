@@ -34,6 +34,7 @@ import { getSyntheticUsage } from "./usage/synthetic.js";
 import { getGoogleAiPlanUsage } from "./usage/google-ai-plan.js";
 import { getDeepRelayUsage } from "./usage/deeprelay.js";
 import { getOpenDesignUsage } from "./usage/opendesign.js";
+import { getRouterPlusUsage } from "./usage/routerplus.js";
 import {
   getIflowUsage,
   getOllamaUsage,
@@ -83,6 +84,7 @@ const USAGE_HANDLERS = {
   commandcode: (c) => getCommandCodeUsage(c.apiKey, c.proxyOptions),
   synthetic: (c) => getSyntheticUsage(c.apiKey, c.proxyOptions),
   deeprelay: (c) => getDeepRelayUsage(c.apiKey, c.proxyOptions),
+  routerplus: (c) => getRouterPlusUsage(c.apiKey, c.proxyOptions),
   // OpenDesign Go reads quota with the control-plane key from
   // `providerSpecificData`, never the runtime apiKey (sk-amr cannot see quota).
   "opendesign-go": (c) => getOpenDesignUsage(c),
