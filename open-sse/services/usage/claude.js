@@ -182,7 +182,8 @@ export function parseClaudeResetGrants(block) {
 }
 
 // Spend one reset grant: refills the limits listed in grant.clears. Irreversible.
-export async function consumeClaudeResetGrant(accessToken, grantId, proxyOptions = null) {
+// requestId is optional; callers that may need to retry pass a stable one so upstream can dedupe.
+export async function consumeClaudeResetGrant(accessToken, grantId, proxyOptions = null, requestId = null) {
   if (!accessToken) throw new Error("No Claude access token available. Please re-authorize the connection.");
   if (!/^[a-z0-9_-]{1,40}$/.test(grantId || "")) throw new Error("Invalid reset grant id.");
 
@@ -202,7 +203,7 @@ export async function consumeClaudeResetGrant(accessToken, grantId, proxyOptions
   const res = await proxyAwareFetch(CLAUDE_CONFIG.resetUrl.replace("{org_id}", orgId), {
     method: "POST",
     headers,
-    body: JSON.stringify({ program: "cedar_ember", grant_id: grantId, request_id: crypto.randomUUID() }),
+    body: JSON.stringify({ program: "cedar_ember", grant_id: grantId, request_id: requestId || crypto.randomUUID() }),
   }, proxyOptions);
   const data = await res.json().catch(() => null);
 

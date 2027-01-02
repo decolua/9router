@@ -652,7 +652,7 @@ export default function ProviderLimits() {
       .catch(() => {});
   }, []);
 
-  const handleSaveAutoPing = useCallback(async (connectionId, provider, { reactive, schedule }) => {
+  const handleSaveAutoPing = useCallback(async (connectionId, provider, { reactive, schedule, autoRedeem }) => {
     const settingsKey = AUTO_PING_SETTINGS_KEYS[provider];
     if (!settingsKey) return;
 
@@ -662,6 +662,7 @@ export default function ProviderLimits() {
       ...prevCfg,
       connections: { ...(prevCfg.connections || {}), [connectionId]: reactive },
       schedules: { ...(prevCfg.schedules || {}), [connectionId]: schedule },
+      autoRedeem: { ...(prevCfg.autoRedeem || {}), [connectionId]: autoRedeem === true },
     };
     const nextConfigs = { ...autoPingConfigs, [provider]: nextProviderCfg };
     setAutoPingConfigs(nextConfigs);
@@ -673,6 +674,7 @@ export default function ProviderLimits() {
         ...(s[settingsKey] || {}),
         connections: nextProviderCfg.connections,
         schedules: nextProviderCfg.schedules,
+        autoRedeem: nextProviderCfg.autoRedeem,
       };
       await fetch("/api/settings", {
         method: "PATCH",
@@ -1268,7 +1270,8 @@ export default function ProviderLimits() {
                       const isReactive = cfg.connections?.[conn.id] === true;
                       const schedule = cfg.schedules?.[conn.id];
                       const isSchedule = schedule?.enabled === true;
-                      const isActive = isReactive || isSchedule;
+                      const isRedeem = cfg.autoRedeem?.[conn.id] === true;
+                      const isActive = isReactive || isSchedule || isRedeem;
 
                       const activeModes = [];
                       if (isReactive) activeModes.push("On reset");
@@ -1276,6 +1279,7 @@ export default function ProviderLimits() {
                         const summary = getScheduleSlotLabels(schedule).join(" / ");
                         activeModes.push(`Scheduled (${summary || "active"})`);
                       }
+                      if (isRedeem) activeModes.push("Redeem before expiry");
                       const tooltipText = activeModes.length > 0
                         ? `Auto-ping active: ${activeModes.join(" + ")}. Click to configure.`
                         : conn.provider === "codex"
@@ -1736,6 +1740,7 @@ export default function ProviderLimits() {
           connection={scheduleConnection}
           reactive={autoPingConfigs[scheduleConnection.provider]?.connections?.[scheduleConnection.id] === true}
           schedule={autoPingConfigs[scheduleConnection.provider]?.schedules?.[scheduleConnection.id] || null}
+          autoRedeem={autoPingConfigs[scheduleConnection.provider]?.autoRedeem?.[scheduleConnection.id] === true}
           onSave={(result) => handleSaveAutoPing(scheduleConnection.id, scheduleConnection.provider, result)}
         />
       )}

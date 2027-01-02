@@ -68,6 +68,23 @@ export const QUOTA_AUTOPING_CONFIG = {
   pingLeadMs: 5000,                     // fire once reset passes (within tolerance)
   refreshAheadMs: 300000,               // refetch usage when within 5min of reset
   failureCooldownMs: 900000,            // avoid failed ping spam while upstream/auth is unhealthy
+  // Opt-in redeem of quota resets (Claude grants / Codex credits) shortly before they expire unused.
+  autoRedeem: {
+    leadMs: 172800000,                  // only consider a reset expiring within 48h
+    blockedPct: 95,                     // a cleared window at/above this % used counts as blocked
+    minNaturalResetMs: 10800000,        // ...unless it resets on its own within 3h (reset would buy nothing)
+    lastCallMs: 10800000,               // within 3h of expiry, redeem if any usage worth refilling
+    lastCallMinUsedPct: 10,             // minimum % used across cleared windows for a last-call redeem
+    minRedeemIntervalMs: 21600000,      // never auto-redeem twice per connection within 6h
+    checkIntervalMs: 900000,            // per-connection check throttle (usage endpoints are rate-limited)
+    // Claude grant.clears id -> quota key returned by getClaudeUsage. seven_day_<model> maps to
+    // "weekly <model> (7d)" when that quota exists; anything else counts for nothing.
+    claudeClearsQuotaKeys: {
+      five_hour: "session (5h)",
+      seven_day: "weekly (7d)",
+    },
+    claudeModelWeeklyClearPrefix: "seven_day_",
+  },
   providers: {
     claude: {
       settingsKey: "claudeAutoPing",    // preserve existing settings contract

@@ -1,5 +1,32 @@
-import { describe, it, expect } from "vitest";
-import { parseClaudeResetGrants } from "../../open-sse/services/usage/claude.js";
+import { describe, it, expect, vi } from "vitest";
+
+vi.mock("../../open-sse/utils/proxyFetch.js", () => ({ proxyAwareFetch: vi.fn() }));
+
+import { proxyAwareFetch } from "../../open-sse/utils/proxyFetch.js";
+import { consumeClaudeResetGrant, parseClaudeResetGrants } from "../../open-sse/services/usage/claude.js";
+
+describe("consumeClaudeResetGrant request id", () => {
+  const mockFetch = () => {
+    proxyAwareFetch.mockReset();
+    proxyAwareFetch
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ organization: { uuid: "org-1" } }) })
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ result: "reset", resets_left: 0 }) });
+  };
+  const sentRequestId = () => JSON.parse(proxyAwareFetch.mock.calls[1][1].body).request_id;
+
+  it("sends the caller's request id so a retry can be deduped", async () => {
+    mockFetch();
+    const r = await consumeClaudeResetGrant("token", "g1", null, "req-fixed");
+    expect(r.ok).toBe(true);
+    expect(sentRequestId()).toBe("req-fixed");
+  });
+
+  it("generates a fresh request id when none is given", async () => {
+    mockFetch();
+    await consumeClaudeResetGrant("token", "g1");
+    expect(sentRequestId()).toMatch(/^[0-9a-f-]{36}$/);
+  });
+});
 
 describe("parseClaudeResetGrants", () => {
   it("sums usable grants and picks next_grant_id", () => {
