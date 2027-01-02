@@ -23,6 +23,7 @@ const FormData = FormDataImpl;
 function buildAuthHeaders(cfg, token) {
   if (!token) return {};
   switch (cfg.authHeader) {
+    case "basic":      return { "Authorization": `Basic ${token}` };
     case "bearer":     return { "Authorization": `Bearer ${token}` };
     case "token":      return { "Authorization": `Token ${token}` };
     case "x-api-key":  return { "x-api-key": token };
@@ -48,6 +49,69 @@ async function upstreamError(res) {
   let msg = txt || `Upstream error (${res.status})`;
   try { const j = JSON.parse(txt); msg = j?.error?.message || j?.error || j?.message || msg; } catch {}
   return createErrorResult(res.status, typeof msg === "string" ? msg : JSON.stringify(msg));
+}
+
+// Inworld reads multipart parts in order. Never forward a client URL or an
+// arbitrary model namespace with the account's Basic credential.
+async function transcribeInworld(cfg, file, model, token, formData, signal, proxyOptions) {
+  if (!token) return createErrorResult(HTTP_STATUS.UNAUTHORIZED, "Missing Inworld API key");
+  if (signal?.aborted) return createErrorResult(HTTP_STATUS.GATEWAY_TIMEOUT, "Transcription cancelled");
+  if (!PROVIDER_MODELS.inworld?.some(m => m.kind === "stt" && m.id === model)) {
+    return createErrorResult(HTTP_STATUS.BAD_REQUEST, "Unsupported Inworld transcription model");
+  }
+  if (typeof file.arrayBuffer !== "function" || !file.size) {
+    return createErrorResult(HTTP_STATUS.BAD_REQUEST, "Expected a non-empty audio file");
+  }
+  // The upstream limit includes the config and multipart boundaries.
+  if (file.size >= cfg.maxRequestBytes) return createErrorResult(413, "Inworld uploads must fit within 16 MiB including multipart data");
+  const format = String(formData.get("response_format") || "json").trim().toLowerCase();
+  const timestamps = [...formData.getAll("timestamp_granularities"), ...formData.getAll("timestamp_granularities[]")];
+  const language = formData.get("language");
+  if (!["json", "text", "verbose_json"].includes(format) ||
+      formData.getAll("stream").some(value => value !== "false") ||
+      timestamps.some(value => value !== "word" || format !== "verbose_json") ||
+      (language != null && (typeof language !== "string" || !language.trim() || language.length > 35))) {
+    return createErrorResult(HTTP_STATUS.BAD_REQUEST, "Use a language hint, non-streaming json, text or verbose_json, and word timestamps only with verbose_json");
+  }
+
+  const config = { modelId: `inworld/${model}`, audioEncoding: "AUTO_DETECT" };
+  if (language) config.language = language.trim();
+  if (format === "verbose_json") config.includeWordTimestamps = true;
+  const body = new FormData();
+  body.append("transcribeConfig", new Blob([JSON.stringify(config)], { type: "application/json" }));
+  body.append("file", file, file.name || "audio");
+  const timeout = AbortSignal.timeout(cfg.timeoutMs);
+  try {
+    const res = await proxyAwareFetch(cfg.baseUrl, {
+      method: "POST", headers: buildAuthHeaders(cfg, token), body, redirect: "error",
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+    }, proxyOptions);
+    if (!res.ok) {
+      await res.body?.cancel();
+      return createErrorResult(res.status >= 400 ? res.status : HTTP_STATUS.BAD_GATEWAY, "Inworld transcription request failed");
+    }
+    const data = await res.json();
+    const transcript = data?.transcription;
+    if (typeof transcript?.transcript !== "string" || transcript.isFinal === false) {
+      return createErrorResult(HTTP_STATUS.BAD_GATEWAY, "Inworld did not return a final transcript");
+    }
+    if (format === "text") return textResponse(transcript.transcript);
+    const output = { text: transcript.transcript };
+    if (format === "verbose_json") {
+      const ms = data.usage?.transcribedAudioMs;
+      if (Number.isFinite(ms) && ms >= 0) output.duration = ms / 1000;
+      if (Array.isArray(transcript.wordTimestamps)) {
+        output.words = transcript.wordTimestamps
+          .filter(w => typeof w?.word === "string" && Number.isFinite(w.startTimeMs) && w.startTimeMs >= 0 &&
+            Number.isFinite(w.endTimeMs) && w.endTimeMs >= w.startTimeMs)
+          .map(w => ({ word: w.word, start: w.startTimeMs / 1000, end: w.endTimeMs / 1000 }));
+      }
+    }
+    return jsonResponse(output);
+  } catch {
+    if (timeout.aborted || signal?.aborted) return createErrorResult(HTTP_STATUS.GATEWAY_TIMEOUT, "Inworld transcription interrupted");
+    return createErrorResult(HTTP_STATUS.BAD_GATEWAY, "Inworld transcription endpoint unavailable");
+  }
 }
 
 // xAI file transcription uses a fixed endpoint and requires the file field last.
@@ -348,6 +412,10 @@ export async function handleSttCore({ provider, model, formData, credentials, st
   if (provider === "xai" && cfg.format === "xai-stt") {
     if (!credentials?.apiKey) return createErrorResult(HTTP_STATUS.UNAUTHORIZED, "No API key for xAI transcription");
     return transcribeXai(cfg, file, model, credentials.apiKey, formData, signal, proxyOptions);
+  }
+
+  if (provider === "inworld" && cfg.format === "inworld-stt") {
+    return transcribeInworld(cfg, file, model, credentials?.apiKey, formData, signal, proxyOptions);
   }
 
   // Per-connection endpoint override. Registry entries carry a fixed baseUrl,
