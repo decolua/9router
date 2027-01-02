@@ -177,6 +177,7 @@ static CAPS: &[Caps] = &[
     Caps { vision: true, pdf: false, audio_input: false, video_input: false, image_output: false, audio_output: false, search: false, tools: true, reasoning: true, thinking_can_disable: false, context_window: 524288, max_output: 65536, long_decode: false },
     Caps { vision: true, pdf: false, audio_input: false, video_input: false, image_output: false, audio_output: false, search: true, tools: true, reasoning: true, thinking_can_disable: false, context_window: 1048576, max_output: 131072, long_decode: false },
     Caps { vision: true, pdf: false, audio_input: false, video_input: false, image_output: false, audio_output: false, search: true, tools: true, reasoning: true, thinking_can_disable: true, context_window: 1048576, max_output: 393216, long_decode: false },
+    Caps { vision: true, pdf: false, audio_input: false, video_input: false, image_output: false, audio_output: false, search: false, tools: true, reasoning: false, thinking_can_disable: true, context_window: 256000, max_output: 64000, long_decode: false },
 ];
 const OPTIONS_0: Options = Options { thinking_levels: &["none", "low", "medium", "high"], ..Options::EMPTY };
 const OPTIONS_1: Options = Options { thinking_levels: &["none", "low", "medium", "high", "max"], ..Options::EMPTY };
@@ -2113,6 +2114,23 @@ pub static ALL: &[Provider] = &[
         Model { id: "solar-mini-4-5", name: "Solar Mini 4.5", kind: "llm", upstream: "", caps: Some(&CAPS[165]), options: OPTIONS_25 },
         Model { id: "solar-pro-4", name: "Solar Pro 4", kind: "llm", upstream: "", caps: Some(&CAPS[165]), options: OPTIONS_25 },
     ]) },
+    Provider { id: "routerplus", alias: "routerplus", name: "RouterPlus", endpoint: "https://api.routerplus.com/v1/chat/completions", format: "openai", alternates: &[], hidden: false, force_stream: false, auth_modes: &["apikey"], service_kinds: &["llm"], hidden_kinds: &[], ui_alias: "routerplus", category: "apikey", media_priority: None, models: Some(&[
+        Model { id: "deepseek/deepseek-v4.1-flash-1017", name: "DeepSeek V4.1 Flash 1017", kind: "llm", upstream: "", caps: Some(&CAPS[33]), options: OPTIONS_4 },
+        Model { id: "claude-haiku-4-5", name: "Claude Haiku 4.5", kind: "llm", upstream: "", caps: Some(&CAPS[7]), options: OPTIONS_4 },
+        Model { id: "claude-sonnet-5-6", name: "Claude Sonnet 5.6", kind: "llm", upstream: "", caps: Some(&CAPS[15]), options: OPTIONS_16 },
+        Model { id: "claude-opus-5-5", name: "Claude Opus 5.5", kind: "llm", upstream: "", caps: Some(&CAPS[15]), options: OPTIONS_16 },
+        Model { id: "gpt-4o-mini", name: "GPT-4o mini", kind: "llm", upstream: "", caps: Some(&CAPS[116]), options: Options::EMPTY },
+        Model { id: "gpt-5.6-sol", name: "GPT-5.6 Sol", kind: "llm", upstream: "", caps: Some(&CAPS[18]), options: OPTIONS_9 },
+        Model { id: "gpt-6-astra", name: "GPT-6 Astra", kind: "llm", upstream: "", caps: Some(&CAPS[18]), options: OPTIONS_9 },
+        Model { id: "google/gemini-3.6-flash", name: "Gemini 3.6 Flash", kind: "llm", upstream: "", caps: Some(&CAPS[11]), options: OPTIONS_7 },
+        Model { id: "moonshotai/kimi-k3", name: "Kimi K3", kind: "llm", upstream: "", caps: Some(&CAPS[77]), options: OPTIONS_8 },
+        Model { id: "z-ai/glm-5.3", name: "GLM 5.3", kind: "llm", upstream: "", caps: Some(&CAPS[37]), options: OPTIONS_3 },
+        Model { id: "x-ai/grok-4.6", name: "Grok 4.6", kind: "llm", upstream: "", caps: Some(&CAPS[62]), options: OPTIONS_9 },
+        Model { id: "qwen/qwen3.8-27b", name: "Qwen3.8 27B", kind: "llm", upstream: "", caps: Some(&CAPS[28]), options: OPTIONS_0 },
+        Model { id: "minimax/minimax-m3", name: "MiniMax M3", kind: "llm", upstream: "", caps: Some(&CAPS[32]), options: OPTIONS_2 },
+        Model { id: "mistral-large-4", name: "Mistral Large 4", kind: "llm", upstream: "", caps: Some(&CAPS[176]), options: Options::EMPTY },
+        Model { id: "meta-llama/llama-3.3-70b-instruct", name: "Llama 3.3 70B Instruct", kind: "llm", upstream: "", caps: Some(&CAPS[26]), options: Options::EMPTY },
+    ]) },
 ];
 pub(super) static TTS: &[(&str, &[Model])] = &[
     ("openai-tts-models", &[
@@ -2462,6 +2480,7 @@ impl Provider {
             "perplexity-agent" => Some(("https://api.perplexity.ai/v1/models", "openai")),
             "tokenharbor" => Some(("https://tokenharbor.ai/v1/models", "openai")),
             "tokenrouter" => Some(("https://api.tokenrouter.com/v1/models", "openai")),
+            "routerplus" => Some(("https://api.routerplus.com/v1/models", "openai")),
             "venice" => Some(("https://api.venice.ai/api/v1/models", "openai")),
             "vercel-ai-gateway" => Some(("https://ai-gateway.vercel.sh/v1/models", "openai")),
             _ => None,

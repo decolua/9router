@@ -57,6 +57,10 @@
       "url": "https://api.tokenrouter.com/v1/models",
       "type": "openai"
     },
+    "routerplus": {
+      "url": "https://api.routerplus.com/v1/models",
+      "type": "openai"
+    },
     "venice": {
       "url": "https://api.venice.ai/api/v1/models",
       "type": "openai"
@@ -686,6 +690,12 @@
     "upstage": {
       "urls": [
         "https://api.upstage.ai/v1/chat/completions"
+      ],
+      "format": "openai"
+    },
+    "routerplus": {
+      "urls": [
+        "https://api.routerplus.com/v1/chat/completions"
       ],
       "format": "openai"
     }
