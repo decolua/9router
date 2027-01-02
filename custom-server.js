@@ -93,7 +93,12 @@ http.createServer = (...args) => {
   server.emit = function (event, ...eventArgs) {
     const [req, socket, head] = eventArgs;
     if (event === "upgrade") sanitizeRequest(req);
-    if (event !== "upgrade" || String(req.headers.upgrade || "").toLowerCase() !== "h2c") {
+    if (event !== "upgrade") return origEmit.call(this, event, ...eventArgs);
+    const protocol = String(req.headers.upgrade || "").toLowerCase();
+    if (protocol === "websocket" && globalThis[Symbol.for("9router.realtimeUpgrade")]?.(req, socket, head)) {
+      return true;
+    }
+    if (protocol !== "h2c") {
       return origEmit.call(this, event, ...eventArgs);
     }
 
