@@ -15,6 +15,13 @@ import { DEFAULT_MAX_TOKENS } from "../../config/runtimeConfig.js";
 const CACHE_CONTROL_5M = { type: "ephemeral" };
 const CACHE_CONTROL_1H = { type: "ephemeral", ttl: "1h" };
 
+// Only the OpenAI converter can opt the assistant anchor into 1h. A symbol
+// distinguishes it from native Claude markers without adding a wire field.
+const OPENAI_HOUR = Symbol("openai.cacheHour");
+export function openAIHourMarker() {
+  return { ...CACHE_CONTROL_1H, [OPENAI_HOUR]: true };
+}
+
 // Anthropic rejects a tool carrying BOTH defer_loading:true and cache_control
 // ("Tools defer_loading cannot use prompt caching", #3567). MCP clients put
 // deferred tools at the tail, which is exactly where the cache anchor lands.
@@ -614,6 +621,7 @@ export function prepareClaudeRequest(body, provider = null, apiKey = null, conne
     const len = body.messages.length;
     const originalLastRole = body.messages[len - 1]?.role;
     let filtered = [];
+    let assistantCache = CACHE_CONTROL_5M;
 
     // Pass 1: remove cache_control + filter empty messages
     for (let i = 0; i < len; i++) {
@@ -623,6 +631,7 @@ export function prepareClaudeRequest(body, provider = null, apiKey = null, conne
       // Remove cache_control from content blocks
       if (Array.isArray(msg.content)) {
         for (const block of msg.content) {
+          if (block.cache_control?.[OPENAI_HOUR]) assistantCache = CACHE_CONTROL_1H;
           delete block.cache_control;
         }
       }
@@ -665,7 +674,7 @@ export function prepareClaudeRequest(body, provider = null, apiKey = null, conne
           for (let j = msg.content.length - 1; j >= 0; j--) {
             const block = msg.content[j];
             if (block.type !== CLAUDE_BLOCK.THINKING && block.type !== CLAUDE_BLOCK.REDACTED_THINKING) {
-              block.cache_control = { type: "ephemeral" };
+              block.cache_control = { ...assistantCache };
               break;
             }
           }

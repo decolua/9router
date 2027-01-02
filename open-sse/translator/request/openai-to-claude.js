@@ -2,6 +2,7 @@ import { register } from "../index.js";
 import { FORMATS } from "../formats.js";
 import { CLAUDE_SYSTEM_PROMPT } from "../../config/appConstants.js";
 import { adjustMaxTokens } from "../formats/maxTokens.js";
+import { openAIHourMarker } from "../formats/claude.js";
 import { safeParseJSON } from "../concerns/json.js";
 import { parseDataUri } from "../concerns/image.js";
 import { stripAnthropicBillingHeader } from "../concerns/message.js";
@@ -100,6 +101,11 @@ export function openaiToClaudeRequest(model, body, stream) {
 
     flushCurrentMessage();
 
+    // Read client markers before adding the router's own tool and system markers.
+    const requestsHour = (block) => block?.cache_control?.type === "ephemeral" && block.cache_control.ttl === "1h";
+    const longCache = (Array.isArray(body.tools) && requestsHour(body.tools.at(-1)))
+      || body.messages.some((msg) => Array.isArray(msg.content) && msg.content.some(requestsHour));
+
     // Add cache_control to last assistant message
     for (let i = result.messages.length - 1; i >= 0; i--) {
       const message = result.messages[i];
@@ -109,11 +115,12 @@ export function openaiToClaudeRequest(model, body, stream) {
         for (let j = message.content.length - 1; j >= 0; j--) {
           const block = message.content[j];
           if (validBlockTypes.includes(block.type)) {
-            block.cache_control = { type: "ephemeral" };
+            block.cache_control = longCache ? openAIHourMarker() : { type: "ephemeral" };
             break;
           }
         }
-        break;
+        // A thinking-only turn is dropped during preparation. Carry 1h to the previous anchor.
+        if (!longCache || message.content.some(block => block.cache_control)) break;
       }
     }
   }
@@ -153,7 +160,7 @@ Respond ONLY with the JSON object, no other text.`);
       // Pass-through built-in tools (e.g. web_search_20250305) without prefix or conversion
       const toolType = tool.type;
       if (toolType && toolType !== OPENAI_BLOCK.FUNCTION) {
-        result.tools.push(tool);
+        result.tools.push({ ...tool });
         continue;
       }
 
