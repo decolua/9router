@@ -15,6 +15,7 @@ import {
   COMMAND_CODE_PROJECT_SLUG,
 } from "../../open-sse/shared/commandCodeHeaders.js";
 import { CommandCodeExecutor } from "../../open-sse/executors/commandcode.js";
+import { DefaultExecutor } from "../../open-sse/executors/default.js";
 import { openaiToCommandCodeRequest } from "../../open-sse/translator/request/openai-to-commandcode.js";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -67,9 +68,16 @@ describe("buildCommandCodeHeaders", () => {
       "x-taste-learning": "false",
       "x-project-slug": COMMAND_CODE_PROJECT_SLUG,
       "x-session-id": "sid-1",
+      "CommandCode-Session-Id": "sid-1",
       "Authorization": "Bearer user_test",
       "Accept": "text/event-stream",
     });
+  });
+
+  it("generates one ID for both headers when no thread is supplied", () => {
+    const headers = buildCommandCodeHeaders();
+    expect(headers["CommandCode-Session-Id"]).toMatch(UUID_RE);
+    expect(headers["x-session-id"]).toBe(headers["CommandCode-Session-Id"]);
   });
 
   it("never sends opencode-branded session headers", () => {
@@ -95,6 +103,45 @@ describe("Command Code session continuity (translator → executor)", () => {
     const translated = openaiToCommandCodeRequest("m", body, true, { _clientSessionId: "conv-2" });
     const headers = new CommandCodeExecutor().buildHeaders({ apiKey: "user_test" }, true, "", "m", translated);
     expect(headers["x-session-id"]).toBe(translated.threadId);
+    expect(headers["CommandCode-Session-Id"]).toBe(translated.threadId);
     expect(headers["Accept"]).toBe("text/event-stream");
   });
+});
+
+describe("Command Code Provider API session headers", () => {
+  const baseUrl = "https://api.commandcode.ai/provider/v1";
+  function session(provider, credentials, target = baseUrl) {
+    const executor = new DefaultExecutor(provider);
+    const auth = { apiKey: "test", providerSpecificData: { baseUrl: target }, ...credentials };
+    const url = executor.buildUrl("model", true, 0, auth);
+    return executor.buildHeaders(auth, true, url, "model")["CommandCode-Session-Id"];
+  }
+
+  it.each(["openai-compatible-chat-test", "openai-compatible-responses-test", "anthropic-compatible-test"])(
+    "uses the captured conversation on %s and honors a client override", (provider) => {
+      const credentials = { _clientSessionId: "conversation-1" };
+      expect(session(provider, credentials)).toBe("conversation-1");
+      expect(session(provider, { ...credentials, rawHeaders: { "commandcode-session-id": "client-id" } })).toBe("client-id");
+    }
+  );
+
+  it("reuses the connection fallback when the client supplies no session", () => {
+    const auth = { connectionId: "connection-1" };
+    const id = session("openai-compatible-chat-test", auth);
+    expect(id).toMatch(/^[ -~]{1,256}$/);
+    expect(session("openai-compatible-chat-test", auth)).toBe(id);
+  });
+
+  it("falls back to a valid session for invalid client IDs", () => {
+    for (const value of ["bad\nvalue", "x".repeat(257), "   ", "세션"]) {
+      const rawHeaders = { "commandcode-session-id": value, "x-session-id": "fallback" };
+      expect(session("openai-compatible-chat-test", { rawHeaders })).toBe("fallback");
+    }
+  });
+
+  it.each(["https://api.commandcode.ai.example/provider/v1", "https://api.commandcode.ai/other"])(
+    "keeps the session header off %s", (target) => {
+      expect(session("openai-compatible-chat-test", { _clientSessionId: "private" }, target)).toBeUndefined();
+    }
+  );
 });
