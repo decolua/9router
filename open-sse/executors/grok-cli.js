@@ -6,6 +6,7 @@ import {
   shouldRefreshCredentials,
 } from "../services/oauthCredentialManager.js";
 import { normalizeResponsesInput } from "../translator/formats/responsesApi.js";
+import { RESPONSES_ITEM } from "../translator/schema/index.js";
 import { getModelUpstreamId } from "../config/providerModels.js";
 import {
   GROK_CLI_CLIENT_IDENTIFIER,
@@ -154,6 +155,21 @@ function stringifyGrokCliToolOutput(output) {
   return JSON.stringify(output);
 }
 
+// Grok accepts media blocks in tool results. Stringifying them tokenizes the base64 as text.
+function isMediaToolOutput(output) {
+  if (!Array.isArray(output)) return false;
+  let hasMedia = false;
+  for (const part of output) {
+    if (part?.type === RESPONSES_ITEM.INPUT_TEXT && typeof part.text === "string") continue;
+    const image = part?.type === RESPONSES_ITEM.INPUT_IMAGE && (part.image_url ?? part.file_id);
+    const file = part?.type === RESPONSES_ITEM.INPUT_FILE && (part.file_data ?? part.file_id ?? part.file_url);
+    const source = image || file;
+    if (typeof source !== "string" || !source) return false;
+    hasMedia = true;
+  }
+  return hasMedia;
+}
+
 function isNativeGrokCliItemId(id) {
   return typeof id === "string" && GROK_CLI_NATIVE_ITEM_ID.test(id);
 }
@@ -185,7 +201,7 @@ function normalizeGrokCliInputItem(item) {
     return {
       type: "function_call_output",
       call_id: callId,
-      output: stringifyGrokCliToolOutput(item.output),
+      output: isMediaToolOutput(item.output) ? item.output : stringifyGrokCliToolOutput(item.output),
     };
   }
 
