@@ -42,12 +42,17 @@ export default {
   category: "apikey",
   auth: {
     apiKey: {
-      // Note the /v1: the adapter appends "/embeddings" to whatever it is given,
-      // so a bare http://host:8080 resolves to http://host:8080/embeddings and
-      // misses the OpenAI route entirely. Give it the OpenAI base, the same value
-      // an OpenAI client would use. A trailing /embeddings is tolerated.
-      text: "Set providerSpecificData.baseUrl to the OpenAI base URL, e.g. http://host:8080/v1 — /embeddings is appended. The API key is not checked by local servers; any value works.",
+      text: "Set Base URL to the OpenAI base URL, e.g. http://host:8080/v1 - /embeddings is appended. The API key is only used as a bearer token upstream; local servers ignore it.",
     },
+  },
+  connectionBaseUrl: {
+    label: "Base URL",
+    placeholder: "http://host:8080/v1",
+    // Note the /v1: the adapter appends "/embeddings" to whatever it is given,
+    // so a bare http://host:8080 resolves to http://host:8080/embeddings and
+    // misses the OpenAI route entirely. Give it the OpenAI base, the same value
+    // an OpenAI client would use. A trailing /embeddings is tolerated.
+    hint: "OpenAI base URL, e.g. http://host:8080/v1 - /embeddings is appended. Leave blank to use http://localhost:8080/v1/embeddings.",
   },
   // A self-hosted server serves whatever model it was started with, so the id
   // here is a placeholder for the UI: the request passes `model` straight

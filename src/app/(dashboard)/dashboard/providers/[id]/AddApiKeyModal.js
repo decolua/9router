@@ -5,6 +5,7 @@ import PropTypes from "prop-types";
 import { Button, Badge, Input, Modal, Select } from "@/shared/components";
 import { AI_PROVIDERS } from "@/shared/constants/providers";
 import { nextConnectionName, planBulkAdd } from "@/shared/utils/bulkAdd";
+import { withConnectionBaseUrl } from "@/shared/utils/connectionBaseUrl";
 import AzureDeploymentPoolFields from "@/shared/components/AzureDeploymentPoolFields";
 import { parseAzureDeploymentNames } from "open-sse/providers/azureDeployment.js";
 
@@ -31,6 +32,7 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
   const apiKeyOptionalWith = AI_PROVIDERS?.[provider]?.apiKeyOptionalWith || null;
   const providerRegions = AI_PROVIDERS?.[provider]?.regions || null;
   const defaultRegion = AI_PROVIDERS?.[provider]?.defaultRegion || providerRegions?.[0]?.id || "";
+  const connectionBaseUrl = AI_PROVIDERS?.[provider]?.connectionBaseUrl || null;
 
   const [formData, setFormData] = useState({
     name: "",
@@ -39,6 +41,7 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
     priority: 1,
     proxyPoolId: NONE_PROXY_POOL_VALUE,
     ollamaHostUrl: "",
+    baseUrl: "",
   });
   const [azureData, setAzureData] = useState({
     azureEndpoint: "",
@@ -107,6 +110,9 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
   const [bulkResult, setBulkResult] = useState(null); // { success, failed }
 
   const buildProviderSpecificData = () => {
+    if (connectionBaseUrl) {
+      return withConnectionBaseUrl(undefined, formData.baseUrl);
+    }
     if (isOllamaLocal && formData.ollamaHostUrl.trim()) {
       return { baseUrl: formData.ollamaHostUrl.trim() };
     }
@@ -268,8 +274,10 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
     <Modal isOpen={isOpen} title={`Add ${providerName || provider} ${credentialLabel}`} onClose={onClose}>
       <div className="flex flex-col gap-4">
         {/* Mode switcher. Hidden for AWS credentials: bulk lines carry only a key, so a
-            Bedrock entry would be saved with no access key id or profile and never work. */}
-        {!usesAwsCredentialForm && (
+            Bedrock entry would be saved with no access key id or profile and never work.
+            Also hidden for per-connection Base URL providers: bulk lines have no endpoint
+            and would silently fall back to localhost. */}
+        {!usesAwsCredentialForm && !connectionBaseUrl && (
           <div className="flex gap-2">
             <Button size="sm" variant={mode === "single" ? "primary" : "ghost"} onClick={() => { setMode("single"); setBulkResult(null); }}>Single</Button>
             <Button size="sm" variant={mode === "bulk" ? "primary" : "ghost"} onClick={() => { setMode("bulk"); setBulkResult(null); }}>Bulk Add</Button>
@@ -362,6 +370,15 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
               </Button>
             </div>
           </div>
+        )}
+        {connectionBaseUrl && (
+          <Input
+            label={connectionBaseUrl.label}
+            value={formData.baseUrl}
+            onChange={(e) => setFormData({ ...formData, baseUrl: e.target.value })}
+            placeholder={connectionBaseUrl.placeholder}
+            hint={connectionBaseUrl.hint}
+          />
         )}
         {isXaiApiKey && (
           <p className="text-xs text-text-muted">

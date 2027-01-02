@@ -24,8 +24,13 @@ export default {
   category: "apikey",
   auth: {
     apiKey: {
-      text: "Set providerSpecificData.baseUrl to the server root, e.g. http://host:8080 — /v1/audio/speech is appended. The API key is not checked by local servers; any value works.",
+      text: "Set Base URL to the server root, e.g. http://host:8080 - /v1/audio/speech is appended. The API key is only used as a bearer token upstream; local servers ignore it.",
     },
+  },
+  connectionBaseUrl: {
+    label: "Base URL",
+    placeholder: "http://host:8080",
+    hint: "Server root or full speech endpoint. /v1/audio/speech is appended when needed. Leave blank to use the local default.",
   },
   // Voice is selected as "<model>/<voice>", the same convention the OpenAI TTS
   // adapter uses, so existing clients need no special casing.
