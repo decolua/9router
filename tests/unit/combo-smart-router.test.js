@@ -62,6 +62,26 @@ describe("System One Smart Combo Router", () => {
       expect(extractPromptState(body)).toBe("Parse this AST: function foo() {}");
     });
 
+    it("extracts input_text parts from Responses API input (Codex)", () => {
+      const body = {
+        input: [
+          { type: "message", role: "user", content: [{ type: "input_text", text: "Design a payments ledger" }] },
+        ],
+      };
+      expect(extractPromptState(body)).toBe("Design a payments ledger");
+    });
+
+    it("skips newer developer messages and tool output in Responses API input", () => {
+      const body = {
+        input: [
+          { type: "message", role: "user", content: [{ type: "input_text", text: "Find the race condition" }] },
+          { type: "message", role: "developer", content: [{ type: "input_text", text: "Permissions: workspace-write" }] },
+          { type: "function_call_output", call_id: "c1", output: "ok" },
+        ],
+      };
+      expect(extractPromptState(body)).toBe("Find the race condition");
+    });
+
     it("extracts from string prompt or input", () => {
       expect(extractPromptState({ prompt: "Hello world" })).toBe("Hello world");
       expect(extractPromptState({ input: "Codex prompt" })).toBe("Codex prompt");
