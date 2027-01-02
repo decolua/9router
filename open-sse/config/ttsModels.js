@@ -107,6 +107,9 @@ const OPENROUTER_ELEVENLABS_VOICES = [
   "lily", "matilda", "river", "roger", "will",
 ].map(id => ({ id, name: id[0].toUpperCase() + id.slice(1), type: "tts" }));
 
+// https://elevenlabs.io/docs/eleven-api/guides/how-to/text-to-speech/migrate-from-openai
+const ELEVENLABS_SPEED_RANGE = { min: 0.7, max: 1.2 };
+
 export const TTS_MODELS_CONFIG = {
   openai: {
     models: [
@@ -145,9 +148,9 @@ export const TTS_MODELS_CONFIG = {
     models: [
       { id: "eleven_v4",              name: "Eleven v4 (Best quality)",   type: "tts" },
       { id: "eleven_v4_turbo",        name: "Eleven v4 Turbo (Realtime)", type: "tts" },
-      { id: "eleven_flash_v2_5",      name: "Flash v2.5 (Fastest, cheap)", type: "tts" },
-      { id: "eleven_flash_v2",        name: "Flash v2 (English)",         type: "tts" },
-      { id: "eleven_multilingual_v2", name: "Multilingual v2 (Stable)",   type: "tts" },
+      { id: "eleven_flash_v2_5",      name: "Flash v2.5 (Fastest, cheap)", type: "tts", speedRange: ELEVENLABS_SPEED_RANGE },
+      { id: "eleven_flash_v2",        name: "Flash v2 (English)",         type: "tts", speedRange: ELEVENLABS_SPEED_RANGE },
+      { id: "eleven_multilingual_v2", name: "Multilingual v2 (Stable)",   type: "tts", speedRange: ELEVENLABS_SPEED_RANGE },
       { id: "eleven_v3",              name: "Eleven v3 (Previous gen)",   type: "tts" },
     ],
     // voices come from API, not hardcoded

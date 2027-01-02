@@ -1,5 +1,7 @@
 // ElevenLabs TTS — voice id with optional model_id prefix
 import { Buffer } from "node:buffer";
+import { HTTP_STATUS } from "../../config/runtimeConfig.js";
+import { TTS_MODELS_CONFIG } from "../../config/ttsModels.js";
 
 const VOICES_TTL = 24 * 60 * 60 * 1000;
 const _voicesCache = new Map(); // by API key
@@ -81,6 +83,18 @@ export default {
     if (language) body.language_code = language;
     for (const key of PASSTHROUGH_FIELDS) {
       if (options?.[key] !== undefined) body[key] = options[key];
+    }
+
+    // OpenAI clients send speed at the top level. Explicit native settings take precedence.
+    const speed = options?.speed;
+    const range = TTS_MODELS_CONFIG.elevenlabs.models.find((m) => m.id === modelId)?.speedRange;
+    if (range && speed != null && body.voice_settings?.speed === undefined) {
+      if (!Number.isFinite(speed) || speed < range.min || speed > range.max) {
+        throw Object.assign(new Error(`ElevenLabs speed must be a number between ${range.min} and ${range.max}`), {
+          status: HTTP_STATUS.BAD_REQUEST,
+        });
+      }
+      body.voice_settings = { ...body.voice_settings, speed };
     }
 
     const url = `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}?output_format=${out.param}`;
