@@ -1,20 +1,9 @@
 // Google Gemini adapter (Nano Banana models)
 import { nowSec } from "./_base.js";
+import { geminiImageReferences } from "./geminiReferences.js";
 import { PROVIDER_MEDIA } from "../../providers/index.js";
 
 const BASE_URL = PROVIDER_MEDIA["gemini"]?.imageConfig?.baseUrl;
-
-function resolveImageInput(input) {
-  if (!input || typeof input !== "string") return null;
-  const dataUriMatch = input.match(/^data:(image\/[^;]+);base64,(.+)$/);
-  if (dataUriMatch) {
-    return { inlineData: { mimeType: dataUriMatch[1], data: dataUriMatch[2] } };
-  }
-  if (/^[A-Za-z0-9+/]/.test(input) && input.length > 100 && !input.startsWith("http")) {
-    return { inlineData: { mimeType: "image/png", data: input } };
-  }
-  return null;
-}
 
 export default {
   buildUrl: (model, creds) => {
@@ -24,12 +13,7 @@ export default {
   },
   buildHeaders: () => ({ "Content-Type": "application/json" }),
   buildBody: (_model, body) => {
-    const parts = [{ text: body.prompt }];
-    const imageInput = body.image || (Array.isArray(body.images) && body.images[0]);
-    if (imageInput) {
-      const inlineData = resolveImageInput(imageInput);
-      if (inlineData) parts.unshift(inlineData);
-    }
+    const parts = [...geminiImageReferences(body), { text: body.prompt }];
     return {
       contents: [{ parts }],
       generationConfig: { responseModalities: ["TEXT", "IMAGE"] },
