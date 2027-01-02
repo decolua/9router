@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { CodexExecutor } from "../../open-sse/executors/codex.js";
+import { openaiToOpenAIResponsesRequest } from "../../open-sse/translator/request/openai-responses.js";
 
 function normalizeTools(tools) {
   const executor = new CodexExecutor();
@@ -20,6 +21,19 @@ function normalizeTools(tools) {
 }
 
 describe("CodexExecutor tool normalization", () => {
+  it("keeps optional Chat tool arguments optional on the Responses wire", () => {
+    const parameters = { type: "object", properties: { note: { type: "string" } }, required: [] };
+    const tools = [{}, { strict: null }, { strict: false }, { strict: true }].map((flags, i) => ({
+      type: "function", function: { name: `send_${i}`, parameters, ...flags },
+    }));
+    const request = openaiToOpenAIResponsesRequest("m", {
+      messages: [{ role: "user", content: "hi" }], tools,
+    }, true, {});
+    const wire = JSON.parse(JSON.stringify(normalizeTools(request.tools)));
+    expect(wire.map((tool) => tool.strict)).toEqual([false, false, false, true]);
+    expect(wire[0].parameters).toEqual(parameters);
+  });
+
   it("preserves explicit strict flags without changing optional arguments", () => {
     const parameters = {
       type: "object",
