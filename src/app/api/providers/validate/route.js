@@ -37,6 +37,7 @@ async function probeWebProvider(provider, apiKey) {
   // Apply auth based on authHeader
   switch (cfg.authHeader) {
     case "bearer":              headers["Authorization"] = `Bearer ${apiKey}`; break;
+    case "authorization":       headers["Authorization"] = apiKey; break; // raw key, no prefix
     case "x-api-key":           headers["x-api-key"] = apiKey; break;
     case "x-subscription-token":headers["x-subscription-token"] = apiKey; break;
     case "key":                 url += `?key=${encodeURIComponent(apiKey)}&q=ping&cx=test`; break; // google-pse
@@ -71,8 +72,9 @@ async function probeMediaProvider(provider, apiKey) {
   const headers = { "Content-Type": "application/json", ...(cfg.extraHeaders || {}) };
 
   switch (cfg.authHeader) {
-    case "bearer":     headers["Authorization"] = `Bearer ${apiKey}`; break;
-    case "key":        headers["Authorization"] = `Key ${apiKey}`; break;
+    case "bearer":        headers["Authorization"] = `Bearer ${apiKey}`; break;
+    case "authorization": headers["Authorization"] = apiKey; break; // raw key, no prefix
+    case "key":           headers["Authorization"] = `Key ${apiKey}`; break;
     case "x-api-key":  headers["x-api-key"] = apiKey; break;
     case "x-key":      headers["x-key"] = apiKey; break;
     case "xi-api-key": headers["xi-api-key"] = apiKey; break;
