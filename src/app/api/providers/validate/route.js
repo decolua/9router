@@ -412,6 +412,24 @@ export async function POST(request) {
           break;
         }
 
+        case "nanobanana": {
+          // Banana API has no /v1/models; record-info returns HTTP 200 with
+          // code 422 for an unknown taskId when the key is valid, and code
+          // 401/403 when the key is rejected.
+          const res = await fetch("https://api.bananaapi.io/api/v1/nanobanana/record-info?taskId=test", {
+            headers: apiKey ? { Authorization: `Bearer ${apiKey}` } : {},
+            signal: AbortSignal.timeout(8000),
+          });
+          let data = null;
+          try {
+            data = await res.json();
+          } catch {
+            data = null;
+          }
+          isValid = res.ok && !!data && data.code !== 401 && data.code !== 403;
+          break;
+        }
+
         case "deepseek":
         case "groq":
         case "xai":
@@ -427,7 +445,6 @@ export async function POST(request) {
         case "ollama":
         case "ollama-local":
         case "assemblyai":
-        case "nanobanana":
         case "chutes":
         case "runcrate":
         case "synthetic":

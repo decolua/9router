@@ -714,8 +714,8 @@
     "format": "openai"
   },
   "nanobanana": {
-    "baseUrl": "https://api.nanobananaapi.ai/v1/chat/completions",
-    "validateUrl": "https://api.nanobananaapi.ai/v1/models",
+    "baseUrl": "https://api.bananaapi.io/v1/chat/completions",
+    "validateUrl": "https://api.bananaapi.io/v1/models",
     "format": "openai"
   },
   "nebius": {

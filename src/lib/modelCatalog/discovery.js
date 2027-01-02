@@ -393,7 +393,9 @@ const PROVIDER_MODELS_CONFIG = {
   hyperbolic: createOpenAIModelsConfig("https://api.hyperbolic.xyz/v1/models"),
   ollama: createOpenAIModelsConfig("https://ollama.com/api/tags"),
   // ollama-local: url resolved dynamically below via providerSpecificData.baseUrl
-  nanobanana: createOpenAIModelsConfig("https://api.nanobananaapi.ai/v1/models"),
+  nanobanana: {
+    customResolver: async () => ({ models: getStaticProviderModels("nanobanana") }),
+  },
   chutes: createOpenAIModelsConfig("https://llm.chutes.ai/v1/models"),
   nvidia: createOpenAIModelsConfig("https://integrate.api.nvidia.com/v1/models"),
   synthetic: createOpenAIModelsConfig("https://api.synthetic.new/openai/v1/models"),
