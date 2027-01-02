@@ -54,6 +54,7 @@ export default {
     },
   ],
   models: [
+    { id: "muse-ember-1.1", name: "Muse Ember 1.1", targetFormat: "openai-responses", supportedFormats: ["openai-responses"] },
     { id: "muse-spark-1.3", name: "Muse Spark 1.3", targetFormat: "openai-responses", supportedFormats: ["openai-responses"] },
     { id: "muse-ember-1.1", name: "Muse Ember 1.1", targetFormat: "openai-responses", supportedFormats: ["openai-responses"] },
     { id: "muse-ember-1.0", name: "Muse Ember 1.0", targetFormat: "openai-responses", supportedFormats: ["openai-responses"] },
