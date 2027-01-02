@@ -58,10 +58,15 @@ function regionFromProfileArn(profileArn) {
  * Build the per-account fingerprint headers Kiro upstream validates.
  * Keyed off whatever stable identifier we have for this credential, so the
  * same account always presents the same machineId.
+ *
+ * When `includeIdentity` is false, omit the KiroIDE User-Agent headers:
+ * Amazon Q's ListAvailableModels rejects requests that send a KiroIDE
+ * User-Agent without a profileArn (HTTP 400 "Invalid profileArn."), which
+ * breaks Builder ID connections that have no stored profileArn.
  */
-function buildKiroFingerprintHeaders(credentials) {
+function buildKiroFingerprintHeaders(credentials, includeIdentity = true) {
   return {
-    ...buildKiroIdentityHeaders(credentials, "runtime"),
+    ...(includeIdentity ? buildKiroIdentityHeaders(credentials, "runtime") : {}),
     "x-amzn-kiro-agent-mode": "vibe",
     "x-amzn-codewhisperer-optout": "true",
     "amz-sdk-request": "attempt=1; max=1",
@@ -146,13 +151,20 @@ async function fetchKiroCatalogRaw(credentials, signal) {
   const authMethod = credentials?.providerSpecificData?.authMethod;
   const isApiKey = authMethod === "api_key";
   const isExternalIdp = authMethod === "external_idp";
+  const sendProfileArn = Boolean(profileArn && !isApiKey);
   const params = new URLSearchParams();
   params.set("origin", "AI_EDITOR");
-  if (profileArn && !isApiKey) params.set("profileArn", profileArn);
+  if (sendProfileArn) params.set("profileArn", profileArn);
   const url = `https://q.${region}.amazonaws.com/ListAvailableModels?${params.toString()}`;
 
+  // Only attach KiroIDE User-Agent headers when a profileArn will actually be
+  // sent (or for API-key credentials authenticated via TokenType: API_KEY).
+  // Builder ID connections have no stored profileArn, and sending the KiroIDE
+  // User-Agent without profileArn causes Amazon Q to return HTTP 400
+  // "Invalid profileArn."
+  const includeIdentity = sendProfileArn || isApiKey;
   const headers = {
-    ...buildKiroFingerprintHeaders(credentials),
+    ...buildKiroFingerprintHeaders(credentials, includeIdentity),
     "Authorization": `Bearer ${credentials?.accessToken || ""}`,
     ...(isApiKey
       ? { "TokenType": "API_KEY" }

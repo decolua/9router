@@ -83,12 +83,30 @@ describe("Kiro client identity (#5613)", () => {
     expect(headers.Authorization).toBe("Bearer test-access-token");
   });
 
-  it("sends the identity on the live model catalog", async () => {
+  it("sends the identity on the live model catalog when profileArn is present", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(okJson({ models: [{ modelId: "auto", modelName: "Auto" }] }));
+    vi.stubGlobal("fetch", fetchMock);
+    const idcCredentials = {
+      ...credentials,
+      providerSpecificData: {
+        ...credentials.providerSpecificData,
+        profileArn: "arn:aws:codewhisperer:us-east-1:123456789012:profile/ABC",
+      },
+    };
+    await resolveKiroModels(idcCredentials, { forceRefresh: true });
+    const { ua } = expectCurrentIdentity(fetchMock.mock.calls[0][1].headers);
+    expect(ua).toContain("api/codewhispererruntime#1.0.0 m/N,E ");
+  });
+
+  it("omits KiroIDE identity headers on live model catalog for Builder ID without profileArn", async () => {
     const fetchMock = vi.fn().mockResolvedValue(okJson({ models: [{ modelId: "auto", modelName: "Auto" }] }));
     vi.stubGlobal("fetch", fetchMock);
     await resolveKiroModels(credentials, { forceRefresh: true });
-    const { ua } = expectCurrentIdentity(fetchMock.mock.calls[0][1].headers);
-    expect(ua).toContain("api/codewhispererruntime#1.0.0 m/N,E ");
+    const headers = fetchMock.mock.calls[0][1].headers;
+    expect(headers["User-Agent"]).toBeUndefined();
+    expect(headers["x-amz-user-agent"]).toBeUndefined();
+    expect(headers["x-amzn-kiro-agent-mode"]).toBe("vibe");
+    expect(headers.Authorization).toBe("Bearer test-access-token");
   });
 
   it("sends the identity on every usage endpoint attempt", async () => {

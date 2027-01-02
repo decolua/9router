@@ -121,5 +121,36 @@ describe("kiro catalog fetch TokenType (#6000)", () => {
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toContain(`profileArn=${encodeURIComponent(PROFILE_ARN)}`);
     expect(init.headers.TokenType).toBe("EXTERNAL_IDP");
+    expect(init.headers["User-Agent"]).toContain("KiroIDE-");
+  });
+
+  it("omits KiroIDE identity headers for Builder ID credentials without profileArn", async () => {
+    const fetchMock = mockCatalogOk();
+
+    const result = await resolveKiroModels(
+      {
+        accessToken: "builder-id-token-no-profile",
+        refreshToken: "builder-id-refresh-no-profile",
+        providerSpecificData: { authMethod: "builder-id" },
+      },
+      { forceRefresh: true }
+    );
+
+    expect(result).not.toBeNull();
+    expect(result.rawModels).toHaveLength(1);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(
+      "https://q.us-east-1.amazonaws.com/ListAvailableModels?origin=AI_EDITOR"
+    );
+    expect(url).not.toContain("profileArn");
+    expect(init.headers.Authorization).toBe("Bearer builder-id-token-no-profile");
+    expect(init.headers.TokenType).toBeUndefined();
+    expect(init.headers["User-Agent"]).toBeUndefined();
+    expect(init.headers["x-amz-user-agent"]).toBeUndefined();
+    expect(init.headers["x-amzn-kiro-agent-mode"]).toBe("vibe");
+    expect(init.headers["x-amzn-codewhisperer-optout"]).toBe("true");
+    expect(init.headers["amz-sdk-request"]).toBe("attempt=1; max=1");
+    expect(init.headers["amz-sdk-invocation-id"]).toBeTruthy();
+    expect(init.headers.Accept).toBe("application/json");
   });
 });
