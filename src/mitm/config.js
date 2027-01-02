@@ -1,6 +1,7 @@
 // All intercepted domains + URL patterns per tool
 
 const fs = require("fs");
+const zlib = require("zlib");
 
 const IS_DEV = process.env.NODE_ENV === "development";
 
@@ -178,6 +179,26 @@ function isBinaryData(buffer) {
   return (nonPrintable / sample.length) > 0.3;
 }
 
+const BODY_DECODERS = {
+  gzip: zlib.gunzipSync,
+  "x-gzip": zlib.gunzipSync,
+  deflate: zlib.inflateSync,
+  br: zlib.brotliDecompressSync,
+  zstd: zlib.zstdDecompressSync, // undefined on older Node → body left as-is
+};
+
+/**
+ * Undo request Content-Encoding so the body can be parsed. Antigravity (agy 1.6+)
+ * gzips generation requests; without this the model is unreadable and every chat
+ * silently passes through. Returns the original buffer if it can't be decoded.
+ */
+function decodeRequestBody(headers, body) {
+  const encoding = String(headers?.["content-encoding"] || "").trim().toLowerCase();
+  const decode = Object.hasOwn(BODY_DECODERS, encoding) ? BODY_DECODERS[encoding] : null;
+  if (!decode || !body?.length) return body;
+  try { return decode(body); } catch { return body; }
+}
+
 // Extract model from URL path (Gemini), body (OpenAI/Anthropic), or Kiro conversationState.
 function extractModel(url, body) {
   const urlMatch = url.match(/\/models\/([^/:]+)/);
@@ -207,4 +228,4 @@ function extractModel(url, body) {
   }
 }
 
-module.exports = { IS_DEV, LSOF_BIN, TARGET_HOSTS, URL_PATTERNS, MODEL_SYNONYMS, MODEL_PATTERNS, MODEL_NO_MAP, LOG_BLACKLIST_URL_PARTS, getToolForHost, isChatRequest, extractModel };
+module.exports = { IS_DEV, LSOF_BIN, TARGET_HOSTS, URL_PATTERNS, MODEL_SYNONYMS, MODEL_PATTERNS, MODEL_NO_MAP, LOG_BLACKLIST_URL_PARTS, getToolForHost, isChatRequest, decodeRequestBody, extractModel };
