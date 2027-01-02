@@ -1,6 +1,6 @@
 // Re-export from open-sse with localDb integration
 import { getModelAliases, getComboByName, getProviderNodes, getProviderConnections } from "@/lib/localDb";
-import { parseModel as parseModelCore, resolveModelAliasFromMap, getModelInfoCore } from "open-sse/services/model.js";
+import { parseModel as parseModelCore, resolveModelAliasFromMap, getModelInfoCore, keepFullCatalogModelId } from "open-sse/services/model.js";
 import REGISTRY from "open-sse/providers/registry/index.js";
 
 // Local provider alias overrides (HMR-friendly, applied on top of open-sse map)
@@ -62,7 +62,9 @@ export async function getModelInfo(modelStr) {
     }
     return {
       provider: parsed.provider,
-      model: parsed.model
+      // Upstream ids may repeat the provider prefix (nvidia/nemotron-…, fal-ai/…,
+      // poolside/…) — keep the full string verbatim when it is a catalog id.
+      model: keepFullCatalogModelId(parsed.provider, modelStr, parsed.model),
     };
   }
 
