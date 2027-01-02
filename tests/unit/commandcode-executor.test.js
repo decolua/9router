@@ -199,6 +199,28 @@ describe("inspectAndWrapCommandCodeResponse", () => {
 });
 
 describe("CommandCode in Combo Fallback", () => {
+  it.each([
+    ["cmc/deepseek/deepseek-v4.1-flash", "max_tokens", 384000, 200000],
+    ["commandcode/claude-haiku-5-5", "max_output_tokens", 384000, 128000],
+    ["cmc/deepseek/deepseek-v4.1-flash", "max_tokens", 4096, 4096],
+  ])("limits only the %s attempt for %s=%i", async (candidate, field, requested, expected) => {
+    const body = { messages: [], [field]: requested };
+    const limits = [];
+    await handleComboChat({
+      body,
+      models: ["ocg/deepseek-v4.1-flash", candidate, "ds/deepseek-v4.1-flash"],
+      handleSingleModel: async (attempt) => {
+        limits.push(attempt[field]);
+        return Response.json({ error: { message: "Rate limited" } }, { status: 429 });
+      },
+      log: { info: vi.fn(), warn: vi.fn(), debug: vi.fn() },
+      comboName: "output-limit",
+      comboStrategy: "fallback",
+    });
+    expect(limits).toEqual([requested, expected, requested]);
+    expect(body[field]).toBe(requested);
+  });
+
   it("automatically falls back to next model when commandcode returns 503 error", async () => {
     const log = {
       info: vi.fn(),
