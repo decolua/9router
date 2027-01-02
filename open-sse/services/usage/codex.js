@@ -41,10 +41,12 @@ function getCodexRateLimitBody(snapshot) {
 
 function formatCodexWindow(window) {
   const used = Math.max(0, Math.min(100, toFiniteNumber(window?.used_percent ?? window?.percent_used, 0)));
+  const windowSeconds = toFiniteNumber(window?.limit_window_seconds ?? window?.limitWindowSeconds, null);
   return {
     used,
     total: 100,
     remaining: Math.max(0, 100 - used),
+    ...(Number.isSafeInteger(windowSeconds) && windowSeconds > 0 ? { windowSeconds } : {}),
     resetAt: parseResetTime(window?.reset_at ?? window?.resets_at ?? window?.resetAt ?? null),
     unlimited: false,
   };
