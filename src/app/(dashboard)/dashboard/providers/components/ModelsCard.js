@@ -1,6 +1,7 @@
 "use client";
 
 import { applyQoderModelNames } from "@/shared/utils/providerCustomModels";
+import { discoverSelfHostedSttModels } from "@/shared/utils/selfHostedSttModels";
 
 import { useState, useCallback, useEffect } from "react";
 import PropTypes from "prop-types";
@@ -69,8 +70,44 @@ ModelRow.propTypes = {
 };
 
 // ── AddCustomModelModal ────────────────────────────────────────
-function AddCustomModelModal({ isOpen, onSave, onClose }) {
+function ServerModelPicker({ existingIds, onSelect }) {
+  const [ids, setIds] = useState([]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    discoverSelfHostedSttModels(controller.signal).then((models) => {
+      if (!controller.signal.aborted) setIds(models);
+    });
+    return () => controller.abort();
+  }, []);
+
+  const choices = ids.filter((id) => !existingIds.includes(id));
+  if (!choices.length) return null;
+  return (
+    <select
+      aria-label="Server models"
+      className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-background"
+      value=""
+      onChange={(e) => onSelect(e.target.value)}
+    >
+      <option value="" disabled>Choose a model from this server</option>
+      {choices.map((id) => <option key={id} value={id}>{id}</option>)}
+    </select>
+  );
+}
+
+ServerModelPicker.propTypes = {
+  existingIds: PropTypes.arrayOf(PropTypes.string).isRequired,
+  onSelect: PropTypes.func.isRequired,
+};
+
+function AddCustomModelModal({ isOpen, onSave, onClose, existingSttIds }) {
   const [modelId, setModelId] = useState("");
+
+  const handleClose = () => {
+    if (existingSttIds) setModelId("");
+    onClose();
+  };
 
   const handleSave = () => {
     if (!modelId.trim()) return;
@@ -79,7 +116,7 @@ function AddCustomModelModal({ isOpen, onSave, onClose }) {
   };
 
   return (
-    <Modal isOpen={isOpen} title="Add Custom Model" onClose={onClose}>
+    <Modal isOpen={isOpen} title="Add Custom Model" onClose={handleClose}>
       <div className="flex flex-col gap-4">
         <div>
           <label className="text-xs text-text-muted mb-1 block">Model ID</label>
@@ -88,13 +125,16 @@ function AddCustomModelModal({ isOpen, onSave, onClose }) {
             value={modelId}
             onChange={(e) => setModelId(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleSave()}
-            placeholder="e.g. tts-1-hd"
+            placeholder={existingSttIds ? "Enter a model ID" : "e.g. tts-1-hd"}
             autoFocus
           />
         </div>
+        {isOpen && existingSttIds && (
+          <ServerModelPicker existingIds={existingSttIds} onSelect={setModelId} />
+        )}
         <div className="flex gap-2">
           <Button onClick={handleSave} fullWidth disabled={!modelId.trim()}>Add</Button>
-          <Button onClick={onClose} variant="ghost" fullWidth>Cancel</Button>
+          <Button onClick={handleClose} variant="ghost" fullWidth>Cancel</Button>
         </div>
       </div>
     </Modal>
@@ -105,6 +145,7 @@ AddCustomModelModal.propTypes = {
   isOpen: PropTypes.bool.isRequired,
   onSave: PropTypes.func.isRequired,
   onClose: PropTypes.func.isRequired,
+  existingSttIds: PropTypes.arrayOf(PropTypes.string),
 };
 
 // ── ModelsCard ─────────────────────────────────────────────────
@@ -274,7 +315,11 @@ export default function ModelsCard({ providerId, kindFilter, providerAliasOverri
       </Card>
 
       <AddCustomModelModal
+        key={`${providerId}/${effectiveType}`}
         isOpen={showAddCustomModel}
+        existingSttIds={providerId === "selfhosted-stt" && effectiveType === "stt"
+          ? [...builtInModels, ...myCustomModels].map((m) => m.id)
+          : undefined}
         onSave={async (modelId) => {
           await handleAddCustomModel(modelId);
           setShowAddCustomModel(false);
