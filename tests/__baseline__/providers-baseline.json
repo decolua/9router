@@ -1576,6 +1576,9 @@
   "routerplus": {
     "baseUrl": "https://api.routerplus.com/v1/chat/completions",
     "validateUrl": "https://api.routerplus.com/v1/models",
+    "usage": {
+      "url": "https://api.routerplus.com/v1/usage/t3code"
+    },
     "format": "openai"
   }
 }

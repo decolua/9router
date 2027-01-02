@@ -20,7 +20,10 @@
     "authModes": [
       "apikey"
     ],
-    "features": {}
+    "features": {
+      "usage": true,
+      "usageApikey": true
+    }
   },
   "models": [
     {

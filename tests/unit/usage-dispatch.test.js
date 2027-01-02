@@ -20,7 +20,7 @@ const SUPPORTED = [
   "github", "gemini-cli", "google-ai-plan", "antigravity", "claude", "codex", "kiro",
   "qoder", "qoder-cn", "iflow", "ollama", "glm", "glm-cn",
   "minimax", "minimax-cn", "minimax-code", "minimax-code-global", "vercel-ai-gateway", "grok-cli", "kimi",
-  "deepseek", "opencode-go", "zed", "commandcode", "synthetic",
+  "deepseek", "opencode-go", "zed", "commandcode", "synthetic", "routerplus",
 ];
 
 // The first case imports the usage-provider graph, which exceeds the 5s default under

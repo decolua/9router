@@ -19,6 +19,9 @@ export default {
   transport: {
     baseUrl: "https://api.routerplus.com/v1/chat/completions",
     validateUrl: "https://api.routerplus.com/v1/models",
+    usage: {
+      url: "https://api.routerplus.com/v1/usage/t3code",
+    },
   },
   // Seed snapshot of chat/text models from the public catalog
   // (https://app.routerplus.com/api/models.json). The live catalogue is
@@ -42,4 +45,8 @@ export default {
   ],
   modelsFetcher: { url: "https://api.routerplus.com/v1/models", type: "openai" },
   passthroughModels: true,
+  features: {
+    usage: true,
+    usageApikey: true,
+  },
 };
