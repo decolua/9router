@@ -9,7 +9,7 @@ const API_KEY = process.env.ROUTER_API_KEY;
 // Headers that must not be forwarded to 9Router
 const STRIP_HEADERS = new Set([
   "host", "content-length", "connection", "transfer-encoding",
-  "content-type", "authorization"
+  "content-type", "content-encoding", "authorization"
 ]);
 
 /**

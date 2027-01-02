@@ -1,6 +1,7 @@
 // All intercepted domains + URL patterns per tool
 
 const fs = require("fs");
+const zlib = require("zlib");
 
 const IS_DEV = process.env.NODE_ENV === "development";
 
@@ -54,6 +55,11 @@ const MODEL_SYNONYMS = {
     "gemini-default": "gemini-3.8-flash-medium",
     // Hydrogen tiers keep their own slot; a bare id takes the model's default "high" tier.
     "gemini-4-hydrogen": "gemini-4-hydrogen-high",
+    "gemini-4-hydrogen-tiered-high": "gemini-4-hydrogen-high",
+    "gemini-4-hydrogen-tiered-xhigh": "gemini-4-hydrogen-xhigh",
+    "gemini-helium": "gemini-helium-high",
+    "gemini-helium-tiered-high": "gemini-helium-high",
+    "gemini-helium-tiered-xhigh": "gemini-helium-xhigh",
     "gemini-3.5-flash-high": "gemini-3.8-flash-high",
     "gemini-3.5-flash-medium": "gemini-3.8-flash-medium",
     "gemini-3.5-flash-low": "gemini-3.8-flash-low",
@@ -105,6 +111,11 @@ const MODEL_SYNONYMS = {
 // Order matters: more specific patterns first. Catches AG renamed variants (e.g. gemini-pro-agent)
 const MODEL_PATTERNS = {
   antigravity: [
+    // Helium without its own mapping (saved before the slot existed) → same Hydrogen tier
+    { match: /helium.*xhigh/i,                                     alias: "gemini-4-hydrogen-xhigh" },
+    { match: /helium.*high/i,                                      alias: "gemini-4-hydrogen-high" },
+    { match: /helium.*medium/i,                                    alias: "gemini-4-hydrogen-medium" },
+    { match: /helium.*low/i,                                       alias: "gemini-4-hydrogen-low" },
     { match: /flash.*extra.*low|extra.*low.*flash|flash.*low|low.*flash/i, alias: "gemini-3.8-flash-low" },
     { match: /flash.*medium|medium.*flash/i,                       alias: "gemini-3.8-flash-medium" },
     { match: /flash.*agent|agent.*flash|flash/i,                   alias: "gemini-3.8-flash-high" },
@@ -168,6 +179,26 @@ function isBinaryData(buffer) {
   return (nonPrintable / sample.length) > 0.3;
 }
 
+const BODY_DECODERS = {
+  gzip: zlib.gunzipSync,
+  "x-gzip": zlib.gunzipSync,
+  deflate: zlib.inflateSync,
+  br: zlib.brotliDecompressSync,
+  zstd: zlib.zstdDecompressSync, // undefined on older Node → body left as-is
+};
+
+/**
+ * Undo request Content-Encoding so the body can be parsed. Antigravity (agy 1.6+)
+ * gzips generation requests; without this the model is unreadable and every chat
+ * silently passes through. Returns the original buffer if it can't be decoded.
+ */
+function decodeRequestBody(headers, body) {
+  const encoding = String(headers?.["content-encoding"] || "").trim().toLowerCase();
+  const decode = Object.hasOwn(BODY_DECODERS, encoding) ? BODY_DECODERS[encoding] : null;
+  if (!decode || !body?.length) return body;
+  try { return decode(body); } catch { return body; }
+}
+
 // Extract model from URL path (Gemini), body (OpenAI/Anthropic), or Kiro conversationState.
 function extractModel(url, body) {
   const urlMatch = url.match(/\/models\/([^/:]+)/);
@@ -197,4 +228,4 @@ function extractModel(url, body) {
   }
 }
 
-module.exports = { IS_DEV, LSOF_BIN, TARGET_HOSTS, URL_PATTERNS, MODEL_SYNONYMS, MODEL_PATTERNS, MODEL_NO_MAP, LOG_BLACKLIST_URL_PARTS, getToolForHost, isChatRequest, extractModel };
+module.exports = { IS_DEV, LSOF_BIN, TARGET_HOSTS, URL_PATTERNS, MODEL_SYNONYMS, MODEL_PATTERNS, MODEL_NO_MAP, LOG_BLACKLIST_URL_PARTS, getToolForHost, isChatRequest, decodeRequestBody, extractModel };

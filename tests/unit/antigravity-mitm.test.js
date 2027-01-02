@@ -4,7 +4,7 @@ import { MITM_TOOLS } from "../../src/shared/constants/cliTools.js";
 
 // config.js is the CJS MITM bundle module (dependency-isolated for the runtime copy).
 const require = createRequire(import.meta.url);
-const { MODEL_NO_MAP } = require("../../src/mitm/config.js");
+const { MODEL_NO_MAP, MODEL_SYNONYMS, MODEL_PATTERNS } = require("../../src/mitm/config.js");
 
 // All assertions below are grounded in a live MITM dump capture of Antigravity's
 // streamGenerateContent requests (see AI_JOURNAL): the agent loop sends
@@ -35,6 +35,20 @@ describe("Antigravity MITM model handling", () => {
   it("does not exclude real agent models from re-routing", () => {
     for (const id of ["gemini-3.8-flash-medium", "gemini-3.8-flash-high", "claude-sonnet-4-6"]) {
       expect((MODEL_NO_MAP.antigravity || []).some((re) => re.test(id))).toBe(false);
+    }
+  });
+
+  // Ids as returned by v1internal:fetchAvailableModels (agy 1.6.7).
+  it.each(["low", "medium", "high", "xhigh"])("gives Gemini Helium (%s) its own slot, falling back to Hydrogen", (tier) => {
+    const id = `gemini-helium-${tier}`;
+    expect(ag.modelAliases).toContain(id);
+    expect(ag.defaultModels.some((m) => m.alias === id)).toBe(true);
+    expect(MODEL_PATTERNS.antigravity.find(({ match }) => match.test(id)).alias).toBe(`gemini-4-hydrogen-${tier}`);
+  });
+
+  it.each(["gemini-helium", "gemini-4-hydrogen"])("maps %s tiered ids onto the matching tier", (family) => {
+    for (const tier of ["high", "xhigh"]) {
+      expect(MODEL_SYNONYMS.antigravity[`${family}-tiered-${tier}`]).toBe(`${family}-${tier}`);
     }
   });
 });
