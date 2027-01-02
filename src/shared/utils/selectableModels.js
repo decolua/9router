@@ -1,5 +1,6 @@
 import { createDisabledModelCheck } from "@/shared/utils/disabledModels";
 import { filterAvailableAccounts, getEarliestModelLockUntil } from "open-sse/services/accountFallback.js";
+import { filterMuseCatalog } from "open-sse/providers/models/helpers.js";
 import { applyQoderModelNames } from "@/shared/utils/providerCustomModels";
 // Model-set resolution for dashboard callers that need "the models a user can
 // currently route to". The rules mirror ModelSelectModal's picker memo (kept in
@@ -414,6 +415,11 @@ export function buildModelGroups({
   // Filter by enabledModels if explicitly configured on any active connection for this provider
   Object.entries(groups).forEach(([providerId, group]) => {
     const providerConns = filteredActiveProviders.filter((p) => p.provider === providerId);
+    group.models = filterMuseCatalog(providerId, group.models, providerConns);
+    if (group.models.length === 0) {
+      delete groups[providerId];
+      return;
+    }
     const explicitEnabled = [];
     for (const conn of providerConns) {
       if (Array.isArray(conn.providerSpecificData?.enabledModels) && conn.providerSpecificData.enabledModels.length > 0) {

@@ -30,6 +30,7 @@ import { capabilitiesFromServiceKind, getCapabilitiesForModel, aggregateComboCap
 import { getThinkingLevels } from "open-sse/providers/thinkingLevels.js";
 import { fetchOpencodeLiveModels, openCodeFreeLimits } from "@/app/api/providers/suggested-models/filters.js";
 import { getAzureDeploymentPool } from "open-sse/providers/azureDeployment.js";
+import { filterMuseCatalog } from "open-sse/providers/models/helpers.js";
 
 export { resetOpencodeModelsCache } from "@/app/api/providers/suggested-models/filters.js";
 
@@ -653,7 +654,7 @@ export async function buildModelsList(kindFilter, options = {}) {
 
       const mergedModelIds = Array.from(new Set([...modelIds, ...customModelIds, ...aliasModelIds]));
 
-      for (const modelId of mergedModelIds) {
+      for (const modelId of filterMuseCatalog(providerId, mergedModelIds, connections)) {
         // Resolve kind: prefer custom/live metadata, then static, then ID heuristics.
         const customKind = customModelKindById.get(modelId);
         const liveKind = liveModelKindById.get(modelId);
