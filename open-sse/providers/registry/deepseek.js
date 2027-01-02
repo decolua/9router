@@ -27,6 +27,8 @@ export default {
       scope: "all",
     },
     quirks: {
+      // Chat Completions accepts text and json_object only. https://api-docs.deepseek.com/guides/json_mode
+      jsonSchemaFallback: true,
       // DeepSeek's Anthropic-compatible endpoint
       // (https://api.deepseek.com/anthropic/v1/messages) accepts ONLY the
       // built-in web_search_* tools and rejects client-defined `custom` tools
