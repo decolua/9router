@@ -14,6 +14,7 @@ import { getDuePingSlot, normalizePingSchedule } from "@/shared/services/quotaPi
 
 const C = QUOTA_AUTOPING_CONFIG;
 const CLAUDE_PING_URL = "https://api.anthropic.com/v1/messages?beta=true";
+const PING_ERROR_BODY_LIMIT = 300;
 
 const providerHandlers = {
   claude: {
@@ -109,6 +110,22 @@ function buildProxyOptions(cfg) {
   };
 }
 
+async function readPingFailure(response) {
+  const status = typeof response?.status === "number" ? `HTTP ${response.status}` : "";
+  let body = "";
+  if (typeof response?.text === "function") {
+    try {
+      body = (await response.text()).replace(/\s+/g, " ").trim();
+    } catch { /* noop */ }
+  } else {
+    try { await response?.body?.cancel?.(); } catch { /* noop */ }
+  }
+  if (body.length > PING_ERROR_BODY_LIMIT) {
+    body = `${body.slice(0, PING_ERROR_BODY_LIMIT)}...`;
+  }
+  return [status, body].filter(Boolean).join(" - ");
+}
+
 async function sendClaudePing(connection, providerConfig, proxyOptions, deps) {
   const res = await deps.proxyAwareFetch(CLAUDE_PING_URL, {
     method: "POST",
@@ -123,7 +140,10 @@ async function sendClaudePing(connection, providerConfig, proxyOptions, deps) {
       messages: [{ role: "user", content: providerConfig.pingText }],
     }),
   }, proxyOptions);
-  return res.ok;
+  if (!res.ok) {
+    return { ok: false, error: await readPingFailure(res) };
+  }
+  return { ok: true };
 }
 
 function buildCodexPingInput(text) {
@@ -177,13 +197,12 @@ async function sendCodexPing(connection, providerConfig, proxyOptions, deps) {
     },
   });
   if (!response.ok) {
-    try { await response.body?.cancel?.(); } catch { /* noop */ }
-    return false;
+    return { ok: false, error: await readPingFailure(response) };
   }
 
   // Codex only starts the 5h window after the streaming response completes.
   await drainResponseBody(response);
-  return true;
+  return { ok: true };
 }
 
 function shouldSkipAfterFailure(state, key, nowMs = Date.now()) {
@@ -259,11 +278,13 @@ async function pingConnection(conn, provider, providerConfig, handler, deps, sta
   // the failure cooldown delays its retry rather than discarding the cycle.
   const catchingUpReset = resetAt !== quota?.resetAt;
   if (catchingUpReset) state.resetCache[key] = resetAt;
-  const ok = await handler.sendPing(connection, providerConfig, proxyOptions, deps);
+  const result = await handler.sendPing(connection, providerConfig, proxyOptions, deps);
+  const ok = typeof result === "boolean" ? result : Boolean(result?.ok);
   if (!ok) {
     // Do not mark reset/slot as pinged unless upstream accepted the tiny request.
     state.failureCache[key] = Date.now();
-    console.warn(`[AutoPing] ${provider}:${connection.id}: ping failed (${slotPending ? `slot ${dueSlot.key}` : `reset ${resetAt}`})`);
+    const detail = typeof result === "object" && result?.error ? `: ${result.error}` : "";
+    console.warn(`[AutoPing] ${provider}:${connection.id}: ping failed (${slotPending ? `slot ${dueSlot.key}` : `reset ${resetAt}`})${detail}`);
     return;
   }
 
